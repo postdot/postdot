@@ -36,6 +36,10 @@ const questions = [
         answer: 'Yes. The image includes tools to transfer an installation between SQLite and PostgreSQL, and media between local and S3-compatible storage. Stop the servers and follow the transfer guide; changing a setting alone does not move existing data.',
     },
     {
+        title: 'What if something stops working?',
+        answer: 'Administrators open Diagnostics in Studio to check the database, storage, e-mail, sign-in provider and platforms, and to see what failed recently. A report without secrets or content can be attached to a bug report. Postdot sends nothing anywhere on its own.',
+    },
+    {
         title: 'How do I update and back up my installation?',
         answer: 'Read the release notes before updating. Back up your database, media and deployment secrets. The installation and operations guides cover the steps for each storage setup.',
     },

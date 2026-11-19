@@ -38,7 +38,9 @@ available with PostgreSQL and S3.
 
 Start with the [Docker Compose guide](https://postdot.app/docs/installation/)
 and check the [account requirements](https://postdot.app/docs/provider-configuration/)
-for the platforms you want to connect. Postdot is in alpha;
+for the platforms you want to connect. When something fails, Studio's
+[Diagnostics](https://postdot.app/docs/diagnostics/) page checks the installation and
+prepares a report you can share. Postdot is in alpha;
 [release notes](https://postdot.app/docs/releases/) cover changes and upgrades.
 
 ## Development and support

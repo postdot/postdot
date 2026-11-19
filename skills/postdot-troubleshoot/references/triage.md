@@ -1,5 +1,26 @@
 # Select a diagnostic path
 
+## Start with Postdot's own diagnostics
+
+From `0.1.0-alpha.10`, an instance administrator (or an API key with
+`instance:admin`) can run the built-in checks and read recent failures before
+touching the host:
+
+```sh
+postdot diagnostics checks
+postdot diagnostics problems
+postdot diagnostics report --output postdot-diagnostics.txt
+```
+
+The same data is on Studio's Settings, Diagnostics page and at `/api/diagnostics/*`.
+Checks cover the database, background work, recovery hold, media storage, SMTP,
+the single sign-on provider, platform API hosts, clock and disk space; they send
+no e-mail and publish nothing. The report contains no secret, address, project
+name or content, so it can be attached to a report after reading it. A Studio
+message "Postdot hit an error on its side (code)" has a matching entry in recent
+problems. Fall back to the paths below when the API is unreachable or the
+checks do not explain the symptom.
+
 ## Startup or readiness
 
 Use the deployment's actual Compose project/directory and service `postdot`:
