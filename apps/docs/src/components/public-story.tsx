@@ -9,7 +9,7 @@ import { UsageGallery } from './usage-study'
 const questions = [
     {
         title: 'Which destinations can I connect?',
-        answer: 'Bluesky, Discord, LinkedIn, Mastodon, X, Telegram and DEV.to, plus manual and custom HTTP destinations. Check the connection guides for supported content and account requirements.',
+        answer: 'Bluesky, Discord, LinkedIn, Mastodon, X, Telegram, Facebook, Instagram and DEV.to, plus manual and custom HTTP destinations. Check the connection guides for supported content and account requirements.',
     },
     {
         title: 'Do I need developer accounts for the networks?',
