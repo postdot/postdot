@@ -18,9 +18,12 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+ALLOWED_ROUTE_PREFIXES = ("/api/projects", "/api/workspaces")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("method", choices=("GET", "POST", "PATCH", "DELETE"))
+    parser.add_argument("method", choices=("GET", "POST", "PUT", "PATCH", "DELETE"))
     parser.add_argument("path")
     parser.add_argument("--input", help="JSON file or - for stdin")
     args = parser.parse_args()
@@ -55,16 +58,20 @@ def main():
         parser.error("set POSTDOT_API_KEY privately; no key value is printed")
     route = urlsplit(args.path)
     decoded = unquote(route.path)
+    allowed_path = any(
+        decoded == prefix or decoded.startswith(prefix + "/")
+        for prefix in ALLOWED_ROUTE_PREFIXES
+    )
     if (
         route.scheme
         or route.netloc
         or route.fragment
-        or not (decoded == "/api/projects" or decoded.startswith("/api/projects/"))
+        or not allowed_path
         or any(part in (".", "..") for part in decoded.split("/"))
         or "\\" in decoded
         or any(c.isspace() for c in args.path)
     ):
-        parser.error("path must be an instance-relative project API route")
+        parser.error("path must be an instance-relative project or workspace API route")
     if args.method == "GET" and args.input:
         parser.error("GET does not accept a request body")
     data = None

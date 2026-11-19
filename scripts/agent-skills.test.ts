@@ -145,6 +145,45 @@ describe('installed API helper', () => {
         }
     })
 
+    test('accepts workspace routes and PUT requests documented in skill references', async () => {
+        const received: unknown[] = []
+        const server = Bun.serve({
+            hostname: '127.0.0.1',
+            port: 0,
+            async fetch(req) {
+                received.push({
+                    method: req.method,
+                    pathname: new URL(req.url).pathname,
+                    body: await req.json(),
+                })
+                return Response.json({ workspace: { websiteUrl: 'https://example.com' } })
+            },
+        })
+        try {
+            const input = join(workspace, 'website.json')
+            await writeFile(input, JSON.stringify({ websiteUrl: 'https://example.com' }))
+            const result = await run(
+                request,
+                ['PUT', '/api/workspaces/example/website', '--input', input],
+                {
+                    POSTDOT_URL: server.url.origin,
+                    POSTDOT_API_KEY: token,
+                }
+            )
+            expect(result.code).toBe(0)
+            expect(JSON.parse(result.stdout).workspace.websiteUrl).toBe('https://example.com')
+            expect(received).toEqual([
+                {
+                    method: 'PUT',
+                    pathname: '/api/workspaces/example/website',
+                    body: { websiteUrl: 'https://example.com' },
+                },
+            ])
+        } finally {
+            server.stop(true)
+        }
+    })
+
     test('rejects credential destinations, insecure remote HTTP and unrelated routes', async () => {
         for (const origin of [
             'http://public.example.com',
@@ -162,6 +201,9 @@ describe('installed API helper', () => {
             'https://example.com/api/projects',
             '/api/projects/../auth',
             '/api/projects/%2e%2e/auth',
+            '/api/workspaces/../api-keys',
+            '/api/workspaces/%2e%2e/api-keys',
+            '/api/workspaces-extra',
             '/api/api-keys',
         ]) {
             expect(

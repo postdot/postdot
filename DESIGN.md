@@ -79,10 +79,11 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   truth.
 - Primary job: prepare, review, schedule, and publish one source post into
   accountable destination publications.
-- Product objects and relationships: a `Project` owns `Channel` connections;
-  a `Post` is the shared source; each `Publication` is a destination-specific
-  version with its own state, schedule, draft, and execution history; media
-  may be shared by the source and adapted for a destination.
+- Product objects and relationships: a `Workspace` owns `Channel` connections
+  and attaches them to projects; a `Post` is the shared source; each
+  `Publication` is a destination-specific version with its own state, schedule,
+  draft, and execution history; media may be shared by the source and adapted
+  for a destination.
 - Content/data shape: content fans out from one source into several targets;
   target copy and capabilities can differ; the workflow includes queued,
   draft, published, due-manual, failed, and recovery states.
@@ -90,9 +91,9 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   use. The authenticated app is an operational workspace, not a centered
   marketing canvas.
 - Known constraints: React/TanStack Router/Vite, Tailwind and `@postdot/ui`,
-  Base UI, Recursive Variable, Solar Icons Linear, native-first motion policy,
-  English product copy, and the existing `Post` / `Publication` and `Channel`
-  boundaries.
+  Base UI, Host Grotesk, Solar Icons Linear, native-first motion policy,
+  localized product copy (`en`, `fr`, `es`, `de`), and the existing `Post` /
+  `Publication` and `Channel` boundaries.
 - Assumptions to validate: the exact first-run workflow, right-context surface,
   public audience, landing-page proposition, and primary conversion action.
 

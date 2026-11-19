@@ -24,22 +24,20 @@ it reports status and API error code without echoing arbitrary server messages.
 A transport failure has unknown write outcome. stdout can contain private project
 content on successful reads; inspect it privately and summarize only needed facts.
 
-`/openapi/json` on the running instance supplies the full contract. Examples here
-match the published alpha, not hypothetical future endpoints. There is no
-Postdot MCP server in this release and no standalone npm CLI package to install.
+`/openapi/json` on the running instance supplies the full contract. Postdot
+`0.1.0-alpha.9` serves MCP at `/mcp` (when `POSTDOT_MCP_ENABLED` is enabled, the
+default) and publishes the standalone `@postdot/cli` npm package (Node.js 24+).
 The published application container contains the server/maintenance executable,
-not the source CLI script.
+not the CLI.
 
-If a matching source checkout with dependencies and Bun is already available,
-`bun run postdot --help` and `bun run postdot projects list --json` provide the
-existing CLI. Do not install an unrelated `postdot` package or clone/install a
-whole development environment just to perform an HTTP request. The full source
-CLI guide is at
-https://github.com/postdot/postdot/blob/8de7fb5762324657aa4c74cfcdfdee8e73b9debf/apps/docs/content/docs/%28developers%29/%28clients%29/cli-reference.mdx.
+To use the CLI, install `@postdot/cli` (`postdot --help`, `postdot projects list
+--json`) or run `bun run postdot` in an existing source checkout. Do not install
+an unrelated `postdot` package or clone a whole development environment just to
+perform an HTTP request. The full CLI guide is at
+https://postdot.app/docs/cli-reference/.
 
-## Identity images in current source instances
+## Identity images
 
 Read [identity images](identity-images.md) for website, upload, image URL,
-favicon and removal operations on projects, workspaces and channels. Check the
-instance's OpenAPI contract before using these source additions on a published
-release.
+favicon and removal operations on projects, workspaces and channels (shipped in
+`0.1.0-alpha.8` and included in `0.1.0-alpha.9`).

@@ -155,7 +155,9 @@ external network.
 ```yaml
 services:
     postdot:
-        image: ghcr.io/postdot/postdot:0.1.0-alpha.6
+        # For reproducible pinning, use:
+        # ghcr.io/postdot/postdot@sha256:cdcbbbe2eeb1a211255542e2ce18f309094d44863fe7ea633006e0e05cd11230
+        image: ghcr.io/postdot/postdot:0.1.0-alpha.9
         restart: unless-stopped
         environment:
             - BETTER_AUTH_URL=https://postdot.example.com
@@ -184,17 +186,25 @@ buffering middleware.
 
 ## Environment configuration
 
-Update your `.env` file to instruct Postdot to bind to loopback and advertise its public
-canonical URL:
+`compose.yaml` binds the host loopback interface using
+`127.0.0.1:${POSTDOT_HTTP_PORT:-3000}:3000`. Set `POSTDOT_HTTP_PORT` to a bare
+port number (not an IP:port pair), and set both origin variables to your public
+HTTPS URL:
 
 ```dotenv
-# Bind to loopback interface on host
-POSTDOT_HTTP_PORT=127.0.0.1:3000
+# Host loopback port mapped to container port 3000
+POSTDOT_HTTP_PORT=3000
 
 # Canonical public HTTPS origin (no trailing slash)
 BETTER_AUTH_URL=https://postdot.example.com
 POSTDOT_WEB_ORIGIN=https://postdot.example.com
 ```
+
+Before exposing a fresh installation publicly, complete the first-account setup
+using the one-time bootstrap token written to `/data/bootstrap-token` (or set
+`POSTDOT_BOOTSTRAP_TOKEN`, `POSTDOT_BOOTSTRAP_TOKEN_FILE`, or
+`POSTDOT_BOOTSTRAP_TOKEN_HASH` before the first start). See
+[Installation step 3](/docs/installation/#3-create-the-administrator-account).
 
 ## Trusted proxy addresses
 

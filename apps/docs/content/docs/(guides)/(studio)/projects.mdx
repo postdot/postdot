@@ -104,8 +104,12 @@ manage in the confirmation screen. Postdot updates the default pointer in the
 same transaction. Workspace deletion also removes its local memberships, groups
 and invitations; the people's accounts and other workspaces remain.
 
-Project API keys require the owner's live role, permitted project scope and the
+API keys require the owner's live role, permitted project scope and the
 appropriate action capability: `project:manage` for project creation (with
-all-project key scope), scheduling timezone updates, and archive/restore;
-`project:permanently_delete` for deletion; and `project:read` for the preview.
-Workspace administration follows its existing human-session contract.
+All-projects key scope), scheduling timezone updates, and archive/restore;
+`project:permanently_delete` for permanent deletion; `project:access_manage`
+for project membership, user/team grants and invitations; `project:read` for
+impact previews; and `workspace:manage` (with All-projects key scope) for
+creating, configuring, archiving, restoring and administering workspaces, teams
+and workspace invitations. See [authentication](/docs/reference/authentication/)
+for the complete capability matrix.

@@ -39,8 +39,10 @@ docker compose up -d --no-build --wait
 ```
 
 Restore enables recovery hold. Login and reads work; mutations and delivery are
-held. `/ready` can succeed with `checks.recovery: held`. An authorized human
-administrator must inspect recovered state and explicitly resume in Administration.
+held. `/ready` can succeed with `checks.recovery: held`. An authorized instance
+administrator must inspect recovered state and explicitly resume it in Studio's
+Administration page, or via an All-projects API key with `instance:admin`
+(`postdot settings recovery resume` or MCP `resume_after_restore`).
 A backup may predate real provider effects: restoring it does not undo remote
 posts and must not automatically trigger repeat delivery. Do not delete the hold
 marker or retry ambiguous posts to make the system appear healthy.
@@ -48,8 +50,8 @@ marker or retry ambiguous posts to make the system appear healthy.
 ## Replacement and upgrades
 
 Upgrade from `0.1.0-alpha.8` to `0.1.0-alpha.9` and restoration of its pre-update
-backup were validated on native AMD64 and ARM64 with a live connection, queued work, the previous variable names and database file,
-drafts and local media. Read the target release's evidence before each upgrade; a
+backup were validated on native AMD64 and ARM64 with recorded connections, queued work,
+projects, channels, drafts and local media. Read the target release's evidence before each upgrade; a
 restart alone does not prove migration or rollback safety. Back up data and
 configuration, retain deployment secrets and the previous image, and confirm
 compatibility. Image rollback alone does not reverse migrations. Version tags
