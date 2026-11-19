@@ -40,6 +40,12 @@ const templates = [
         body: 'A previously uncertain publication was confirmed as failed.',
         titleMessage: m.notification_reconciled_failed_title,
     },
+    {
+        kind: 'publication_failed',
+        title: 'Webhook paused after delivery failures',
+        body: 'A project webhook was paused after 3 days of failed deliveries.',
+        titleMessage: m.notification_webhook_paused_title,
+    },
 ] as const
 
 export function notificationContent(

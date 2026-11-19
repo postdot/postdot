@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+    createWebhookTestEvent,
+    isWebhookDeliveryEventType,
     isWebhookEventType,
     mapJournalEventToWebhookEvent,
     webhookEventTypes,
+    webhookTestEventType,
     type WebhookEventJournalRow,
 } from './webhook-events'
 
@@ -520,5 +523,32 @@ describe('webhook event catalogue and journal mapping', () => {
         expect(
             mapJournalEventToWebhookEvent(row({ action: 'publication.tags_replaced' }))
         ).toBeNull()
+    })
+
+    it('builds synthetic webhook.test events outside the subscribable event catalogue', () => {
+        expect(isWebhookEventType(webhookTestEventType)).toBe(false)
+        expect(isWebhookDeliveryEventType(webhookTestEventType)).toBe(true)
+
+        const testEvent = createWebhookTestEvent({
+            id: 'test-1',
+            projectId: 'project-1',
+            webhookId: 'wh-1',
+            createdAt: occurredAt,
+            studioOrigin,
+        })
+        expect(testEvent).toEqual({
+            id: 'evt_test-1',
+            type: 'webhook.test',
+            createdAt: '2026-11-19T10:00:00.000Z',
+            projectId: 'project-1',
+            data: {
+                webhookId: 'wh-1',
+                message: 'Test event from Postdot.',
+            },
+            links: {
+                studio: 'https://studio.postdot.example/dashboard/projects/project-1/settings',
+                api: '/api/projects/project-1/webhooks/wh-1',
+            },
+        })
     })
 })

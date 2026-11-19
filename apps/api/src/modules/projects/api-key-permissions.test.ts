@@ -173,7 +173,13 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/webhooks/webhook-1/pause', 'webhook:manage'],
         ['POST', '/api/projects/project-1/webhooks/webhook-1/resume', 'webhook:manage'],
         ['POST', '/api/projects/project-1/webhooks/webhook-1/rotate-secret', 'webhook:manage'],
+        ['POST', '/api/projects/project-1/webhooks/webhook-1/test', 'webhook:manage'],
         ['GET', '/api/projects/project-1/webhooks/webhook-1/deliveries', 'webhook:manage'],
+        [
+            'POST',
+            '/api/projects/project-1/webhooks/webhook-1/deliveries/delivery-1/redeliver',
+            'webhook:manage',
+        ],
         ['GET', '/api/projects/project-1/publications/approval-requests', 'project:read'],
         [
             'POST',
@@ -266,6 +272,12 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/channel-profile-presets/extra'],
         ['GET', '/api/projects/project-1/channels/channel-1/profile/upgrade'],
         ['POST', '/api/projects/project-1/channels/channel-1/profile/upgrade/extra'],
+        ['GET', '/api/projects/project-1/webhooks/webhook-1/test'],
+        ['GET', '/api/projects/project-1/webhooks/webhook-1/deliveries/delivery-1/redeliver'],
+        [
+            'POST',
+            '/api/projects/project-1/webhooks/webhook-1/deliveries/delivery-1/redeliver/extra',
+        ],
         ['GET', '/api/instance/users'],
         ['GET', '/api/unregistered-project-operation'],
     ] as const)('keeps %s %s outside API-key access', (method, path) => {

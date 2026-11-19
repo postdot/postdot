@@ -401,3 +401,10 @@ export type { PublicationCommentsResponse }
 export type { PublicationRepliesResponse } from '@postdot/api'
 
 export type { PublicationFirstCommentResponse, PublicationFirstCommentItem } from '@postdot/api'
+
+export type {
+    CreatedWebhookSubscriptionResponse,
+    RotatedWebhookSecretResponse,
+    WebhookDeliveryResponse,
+    WebhookSubscriptionResponse,
+} from '@postdot/api'

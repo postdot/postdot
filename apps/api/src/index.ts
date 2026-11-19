@@ -61,6 +61,7 @@ import {
     type DraftChangeSignal,
 } from './modules/projects/realtime-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
+import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
@@ -279,6 +280,7 @@ async function startServerWithRuntimeLock(
     dependencies.stopNotificationProjection = () => notificationProjection.stop()
     const emailStore = createNotificationEmailStore(database)
     let emailRuntime: ReturnType<typeof createNotificationEmailRuntime> | undefined
+    let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     const emailSettings = await createEmailSettingsService({
         store: createInstallationEmailSettingsStore(
             database,
@@ -300,12 +302,13 @@ async function startServerWithRuntimeLock(
         webOrigin: config.web.origin,
     })
     const realtime = createProjectRealtimeRuntime({
-        // Both projections are independent wakeups and never reject.
+        // Projections and webhook delivery are independent wakeups and never reject.
         onProjectsChanged: projectIds => {
-            // Projection and email delivery are background runtimes: leader only.
+            // Projection, email, and webhook delivery are background runtimes: leader only.
             if (!coordination.isLeader()) return
             void notificationProjection.runProjects(projectIds)
             void emailRuntime?.runProjects(projectIds)
+            webhookRuntime?.enqueue(projectIds)
         },
         resolveUserIdsForProjects: projectIds => notifications.listUserIdsForProjects(projectIds),
         onError: error => console.error('[postdot-realtime] post-commit wakeup failed', error),
@@ -424,6 +427,12 @@ async function startServerWithRuntimeLock(
     const customHttpTransport = createCustomHttpTransport({
         privateDestinations: config.network.privateDestinations,
     })
+    webhookRuntime = createWebhookDeliveryRuntime({
+        database,
+        cipher: publisher.webhookSecretCipher,
+        privateDestinations: config.network.privateDestinations,
+        studioOrigin: config.web.origin,
+    })
     const builtInProviderRegistry = createBuiltInProviderRegistry(
         providerWorkerFactories.flatMap(createAdapters =>
             createAdapters({ publisher, fetcher: mastodonFetcher })
@@ -460,6 +469,7 @@ async function startServerWithRuntimeLock(
     dependencies.stopWorker = async () => {
         await worker.stop()
         await emailRuntime?.stop()
+        await webhookRuntime?.stop()
     }
     const baseApp = createApp({
         trustedProxies: config.network.trustedProxies,
@@ -525,6 +535,7 @@ async function startServerWithRuntimeLock(
 
     // Start runtimes together, then recheck shutdown after their async setup.
     resumeRuntimes = async () => {
+        webhookRuntime?.start()
         await Promise.all([
             worker.start(),
             mediaMaintenance.start(),
@@ -570,6 +581,7 @@ async function startServerWithRuntimeLock(
             ]
             if (coordination.isLeader()) {
                 work.push(notificationProjection.runNow(), worker.replan())
+                if (webhookRuntime !== undefined) work.push(webhookRuntime.dispatchAll())
                 if (posterRuntime !== undefined) work.push(posterRuntime.rescan())
             }
             const results = await Promise.allSettled(work)

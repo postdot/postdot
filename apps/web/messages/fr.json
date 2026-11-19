@@ -2882,5 +2882,12 @@
     "webhooks_status_pending": "En attente",
     "webhooks_status_retrying": "Nouvel essai prévu",
     "webhooks_status_delivered": "Livré",
-    "webhooks_status_failed": "Échoué"
+    "webhooks_status_failed": "Échoué",
+    "webhook_event_test": "Événement de test",
+    "webhooks_send_test": "Envoyer un événement de test",
+    "webhooks_test_delivered": "Événement de test envoyé (HTTP {status})",
+    "webhooks_test_delivered_no_status": "Événement de test envoyé",
+    "webhooks_test_failed_status": "Échec de l’événement de test (HTTP {status})",
+    "webhooks_test_failed": "Échec de l’événement de test",
+    "notification_webhook_paused_title": "Webhook mis en pause après des échecs d’envoi"
 }

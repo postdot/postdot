@@ -30,6 +30,12 @@ export const webhookParams = Type.Object({
     webhookId: Type.String({ minLength: 1 }),
 })
 
+export const webhookDeliveryParams = Type.Object({
+    projectId: Type.String({ minLength: 1 }),
+    webhookId: Type.String({ minLength: 1 }),
+    deliveryId: Type.String({ minLength: 1 }),
+})
+
 export const webhookSubscriptionSchema = Type.Object({
     id: Type.String({ minLength: 1 }),
     projectId: Type.String({ minLength: 1 }),
@@ -141,6 +147,10 @@ export const webhookDeliverySchema = Type.Object({
     responseExcerpt: Type.Union([Type.String(), Type.Null()]),
     nextAttemptAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     createdAt: Type.Integer({ minimum: 0 }),
+})
+
+export const webhookDeliveryResponseSchema = Type.Object({
+    delivery: webhookDeliverySchema,
 })
 
 export const webhookDeliveriesResponseSchema = Type.Object({

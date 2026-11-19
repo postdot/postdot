@@ -15,10 +15,24 @@ export const webhookEventTypes = [
 
 export type WebhookEventType = (typeof webhookEventTypes)[number]
 
+export const webhookTestEventType = 'webhook.test' as const
+
+export const webhookDeliveryEventTypes = [
+    ...webhookEventTypes,
+    webhookTestEventType,
+] as const
+
+export type WebhookDeliveryEventType = (typeof webhookDeliveryEventTypes)[number]
+
 const webhookEventTypeSet = new Set<string>(webhookEventTypes)
+const webhookDeliveryEventTypeSet = new Set<string>(webhookDeliveryEventTypes)
 
 export function isWebhookEventType(value: string): value is WebhookEventType {
     return webhookEventTypeSet.has(value)
+}
+
+export function isWebhookDeliveryEventType(value: string): value is WebhookDeliveryEventType {
+    return webhookDeliveryEventTypeSet.has(value)
 }
 
 export interface WebhookEventJournalRow {
@@ -58,15 +72,56 @@ export interface WebhookEventPublicationData {
     readonly decision?: 'approved' | 'rejected'
 }
 
-export type WebhookEventData = WebhookEventPostData | WebhookEventPublicationData
+export interface WebhookEventTestData {
+    readonly webhookId: string
+    readonly message: string
+}
+
+export type WebhookEventData =
+    | WebhookEventPostData
+    | WebhookEventPublicationData
+    | WebhookEventTestData
 
 export interface WebhookPublicEvent {
     readonly id: string
-    readonly type: WebhookEventType
+    readonly type: WebhookDeliveryEventType
     readonly createdAt: string
     readonly projectId: string
     readonly data: WebhookEventData
     readonly links: WebhookEventLinks
+}
+
+export interface CreateWebhookTestEventInput {
+    readonly id: string
+    readonly projectId: string
+    readonly webhookId: string
+    readonly createdAt: number
+    readonly studioOrigin?: string | null
+}
+
+export function createWebhookTestEvent(
+    input: CreateWebhookTestEventInput
+): WebhookPublicEvent {
+    const eventId = input.id.startsWith('evt_') ? input.id : `evt_${input.id}`
+    const encodedProject = encodeURIComponent(input.projectId)
+    const encodedWebhook = encodeURIComponent(input.webhookId)
+    return {
+        id: eventId,
+        type: webhookTestEventType,
+        createdAt: new Date(input.createdAt).toISOString(),
+        projectId: input.projectId,
+        data: {
+            webhookId: input.webhookId,
+            message: 'Test event from Postdot.',
+        },
+        links: {
+            studio: buildStudioUrl(
+                `/dashboard/projects/${encodedProject}/settings`,
+                input.studioOrigin
+            ),
+            api: `/api/projects/${encodedProject}/webhooks/${encodedWebhook}`,
+        },
+    }
 }
 
 /**

@@ -146,6 +146,8 @@ describe('MCP endpoint', () => {
                 'resume_webhook',
                 'delete_webhook',
                 'list_webhook_deliveries',
+                'test_webhook',
+                'redeliver_webhook_event',
             ])
                 expect(names).toContain(adminTool)
             const listPresetsTool = tools.find(tool => tool.name === 'list_channel_profile_presets')
@@ -160,6 +162,8 @@ describe('MCP endpoint', () => {
                 'pause_webhook',
                 'resume_webhook',
                 'delete_webhook',
+                'test_webhook',
+                'redeliver_webhook_event',
             ]) {
                 const tool = tools.find(item => item.name === webhookWrite)
                 expect(tool?.capability).toBe('webhook:manage')

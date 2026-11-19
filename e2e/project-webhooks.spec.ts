@@ -39,7 +39,23 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
         updatedAt: Date.now(),
     }
     let webhooks: (typeof webhook)[] = []
+    let deliveries: {
+        readonly id: string
+        readonly projectId: string
+        readonly subscriptionId: string
+        readonly eventId: string
+        readonly eventSequence: number | null
+        readonly eventType: string
+        readonly attemptNumber: number
+        readonly status: string
+        readonly responseStatus: number | null
+        readonly durationMs: number | null
+        readonly responseExcerpt: string | null
+        readonly nextAttemptAt: number | null
+        readonly createdAt: number
+    }[] = []
     let created: unknown = null
+    let testCalls = 0
     await page.route(`**/api/projects/${project.id}/webhooks`, async route => {
         if (route.request().method() === 'POST') {
             created = route.request().postDataJSON()
@@ -49,8 +65,46 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
         return route.fulfill({ json: { webhooks } })
     })
     await page.route(`**/api/projects/${project.id}/webhooks/wh_1/deliveries`, route =>
-        route.fulfill({ json: { deliveries: [] } })
+        route.fulfill({ json: { deliveries } })
     )
+    await page.route(`**/api/projects/${project.id}/webhooks/wh_1/test`, async route => {
+        if (route.request().method() !== 'POST') return route.continue()
+        testCalls += 1
+        const delivery =
+            testCalls === 1
+                ? {
+                      id: 'del_test_1',
+                      projectId: project.id,
+                      subscriptionId: webhook.id,
+                      eventId: 'evt_test_1',
+                      eventSequence: null,
+                      eventType: 'webhook.test',
+                      attemptNumber: 1,
+                      status: 'delivered',
+                      responseStatus: 204,
+                      durationMs: 42,
+                      responseExcerpt: null,
+                      nextAttemptAt: null,
+                      createdAt: Date.now(),
+                  }
+                : {
+                      id: 'del_test_2',
+                      projectId: project.id,
+                      subscriptionId: webhook.id,
+                      eventId: 'evt_test_2',
+                      eventSequence: null,
+                      eventType: 'webhook.test',
+                      attemptNumber: 1,
+                      status: 'failed',
+                      responseStatus: 502,
+                      durationMs: 118,
+                      responseExcerpt: 'Bad Gateway',
+                      nextAttemptAt: null,
+                      createdAt: Date.now(),
+                  }
+        deliveries = [delivery, ...deliveries]
+        return route.fulfill({ json: { delivery } })
+    })
     await page.route(`**/api/projects/${project.id}/webhooks/wh_1`, async route => {
         if (route.request().method() !== 'DELETE') return route.continue()
         webhooks = []
@@ -82,6 +136,28 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
     await expect(section).toContainText('Manual post due, Published')
     await section.getByRole('button', { name: 'Deliveries', exact: true }).click()
     await expect(page.getByRole('dialog')).toContainText('Nothing sent yet.')
+    await page.keyboard.press('Escape')
+
+    await section
+        .getByRole('button', { name: 'Actions for automation.example.test/postdot' })
+        .click()
+    await page.getByRole('menuitem', { name: 'Send test event', exact: true }).click()
+    await expect.poll(() => testCalls).toBe(1)
+    await expect(page.getByText('Test event sent (HTTP 204)')).toBeVisible()
+
+    await section
+        .getByRole('button', { name: 'Actions for automation.example.test/postdot' })
+        .click()
+    await page.getByRole('menuitem', { name: 'Send test event', exact: true }).click()
+    await expect.poll(() => testCalls).toBe(2)
+    await expect(page.getByText('Test event failed (HTTP 502)')).toBeVisible()
+    await expect(page.getByText('Bad Gateway')).toBeVisible()
+
+    await section.getByRole('button', { name: 'Deliveries', exact: true }).click()
+    const deliveriesDialog = page.getByRole('dialog')
+    await expect(deliveriesDialog).toContainText('Test event')
+    await expect(deliveriesDialog).toContainText('HTTP 204')
+    await expect(deliveriesDialog).toContainText('HTTP 502')
     await page.keyboard.press('Escape')
 
     await section

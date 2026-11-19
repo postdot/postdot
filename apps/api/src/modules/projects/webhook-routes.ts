@@ -1,4 +1,9 @@
-import { DomainInvariantError } from '@postdot/core'
+import {
+    createWebhookTestEvent,
+    DomainInvariantError,
+    mapJournalEventToWebhookEvent,
+    webhookTestEventType,
+} from '@postdot/core'
 import {
     createCustomHttpEndpointAuthorizer,
     CustomHttpPolicyError,
@@ -15,6 +20,12 @@ import {
 } from '@postdot/db'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import {
+    invokeWebhookSender,
+    redactSecretsFromExcerpt,
+    type WebhookEventSender,
+} from '../webhooks/runtime'
+import { createWebhookHttpSender } from '../webhooks/sender'
 import { canAccessProjectRole } from './authorization'
 import { errorResponse, projectParams } from './models'
 import {
@@ -26,6 +37,8 @@ import {
     webhookDeletedResponseSchema,
     webhookDeliveriesQuery,
     webhookDeliveriesResponseSchema,
+    webhookDeliveryParams,
+    webhookDeliveryResponseSchema,
     webhookParams,
     webhookSubscriptionResponseSchema,
     webhookSubscriptionsResponseSchema,
@@ -38,6 +51,10 @@ export interface WebhookRoutesOptions {
     readonly access: AccessStore
     readonly privateDestinations?: readonly PrivateDestinationRule[]
     readonly resolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly sender?: WebhookEventSender
+    readonly studioOrigin?: string | null
+    readonly now?: () => number
+    readonly createId?: () => string
 }
 
 type WebhookUrlValidationResult =
@@ -185,10 +202,19 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
     options: WebhookRoutesOptions
 ) {
     const { webhooks, access } = options
+    const now = options.now ?? Date.now
+    const createId = options.createId ?? (() => crypto.randomUUID())
     const authorizer = createCustomHttpEndpointAuthorizer({
         privateDestinations: options.privateDestinations,
         resolveHostname: options.resolveHostname,
     })
+    const sender: WebhookEventSender =
+        options.sender ??
+        createWebhookHttpSender({
+            privateDestinations: options.privateDestinations,
+            resolveHostname: options.resolveHostname,
+            now,
+        })
 
     return app
         .get(
@@ -617,6 +643,227 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                     return status(404, webhookNotFoundResponse())
                 }
                 return { deliveries: deliveries.map(toDeliveryResponse) }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/webhooks/:webhookId/test',
+            {
+                auth: true,
+                params: webhookParams,
+                response: {
+                    200: webhookDeliveryResponseSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                },
+                detail: {
+                    operationId: 'testWebhook',
+                    summary: 'Send a synthetic test event to a project webhook subscription',
+                    description:
+                        'Sends a signed webhook.test event to the subscription URL and records the delivery attempt without advancing the subscription journal cursor.',
+                    tags: ['Webhooks'],
+                },
+            },
+            async ({ authMethod, params, status, user }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'owner',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, webhookAdminForbiddenResponse())
+                }
+                const subscription = await webhooks.get(params.projectId, params.webhookId, user.id)
+                if (subscription === null) {
+                    return status(404, webhookNotFoundResponse())
+                }
+                const timestampMs = now()
+                const secrets = await webhooks.resolveSigningSecrets(
+                    params.projectId,
+                    params.webhookId,
+                    timestampMs
+                )
+                if (secrets === null) {
+                    return status(404, webhookNotFoundResponse())
+                }
+                const event = createWebhookTestEvent({
+                    id: createId(),
+                    projectId: params.projectId,
+                    webhookId: params.webhookId,
+                    createdAt: timestampMs,
+                    studioOrigin: options.studioOrigin,
+                })
+                const deliveryId = createId()
+                const outcome = await invokeWebhookSender(sender, {
+                    subscription,
+                    deliveryId,
+                    event,
+                    secret: secrets.current,
+                    timestampMs,
+                })
+                const redactedExcerpt = redactSecretsFromExcerpt(
+                    outcome.responseExcerpt,
+                    secrets.current,
+                    secrets.previous
+                )
+                const recorded = await webhooks.recordDelivery({
+                    deliveryId,
+                    projectId: params.projectId,
+                    subscriptionId: params.webhookId,
+                    eventId: event.id,
+                    eventSequence: null,
+                    eventType: event.type,
+                    attemptNumber: 1,
+                    status: outcome.ok ? 'delivered' : 'failed',
+                    responseStatus: outcome.responseStatus,
+                    durationMs: outcome.durationMs,
+                    responseExcerpt: redactedExcerpt,
+                    nextAttemptAt: null,
+                    createdAt: timestampMs,
+                })
+                if (recorded === null) {
+                    return status(404, webhookNotFoundResponse())
+                }
+                return { delivery: toDeliveryResponse(recorded) }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/webhooks/:webhookId/deliveries/:deliveryId/redeliver',
+            {
+                auth: true,
+                params: webhookDeliveryParams,
+                response: {
+                    200: webhookDeliveryResponseSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                },
+                detail: {
+                    operationId: 'redeliverWebhookEvent',
+                    summary: 'Redeliver a recorded project webhook delivery event',
+                    description:
+                        'Sends the event from an earlier delivery attempt again and records a new delivery row without moving the subscription journal cursor.',
+                    tags: ['Webhooks'],
+                },
+            },
+            async ({ authMethod, params, status, user }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'owner',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, webhookAdminForbiddenResponse())
+                }
+                const subscription = await webhooks.get(params.projectId, params.webhookId, user.id)
+                if (subscription === null) {
+                    return status(404, webhookNotFoundResponse())
+                }
+                const previousDelivery = await webhooks.getDelivery(
+                    params.projectId,
+                    params.webhookId,
+                    params.deliveryId,
+                    user.id
+                )
+                if (previousDelivery === null) {
+                    return status(404, {
+                        error: {
+                            code: 'not_found',
+                            message: 'Webhook delivery not found',
+                        },
+                    })
+                }
+
+                const timestampMs = now()
+                const secrets = await webhooks.resolveSigningSecrets(
+                    params.projectId,
+                    params.webhookId,
+                    timestampMs
+                )
+                if (secrets === null) {
+                    return status(404, webhookNotFoundResponse())
+                }
+
+                const event =
+                    previousDelivery.eventType === webhookTestEventType
+                        ? createWebhookTestEvent({
+                              id: previousDelivery.eventId,
+                              projectId: params.projectId,
+                              webhookId: params.webhookId,
+                              createdAt: previousDelivery.createdAt,
+                              studioOrigin: options.studioOrigin,
+                          })
+                        : await (async () => {
+                              const row = await webhooks.readJournalEvent({
+                                  projectId: params.projectId,
+                                  sequence: previousDelivery.eventSequence,
+                                  eventId: previousDelivery.eventId,
+                              })
+                              if (row === null) return null
+                              return mapJournalEventToWebhookEvent(row, {
+                                  studioOrigin: options.studioOrigin,
+                              })
+                          })()
+
+                if (event === null) {
+                    return status(404, {
+                        error: {
+                            code: 'not_found',
+                            message: 'Webhook event not found in project journal',
+                        },
+                    })
+                }
+
+                const existingAttempts = await webhooks.listDeliveriesForEvent(
+                    params.projectId,
+                    params.webhookId,
+                    event.id
+                )
+                const maxAttempt = existingAttempts.reduce(
+                    (max, item) => Math.max(max, item.attemptNumber),
+                    previousDelivery.attemptNumber
+                )
+                const attemptNumber = maxAttempt + 1
+                const deliveryId = createId()
+                const outcome = await invokeWebhookSender(sender, {
+                    subscription,
+                    deliveryId,
+                    event,
+                    secret: secrets.current,
+                    timestampMs,
+                })
+                const redactedExcerpt = redactSecretsFromExcerpt(
+                    outcome.responseExcerpt,
+                    secrets.current,
+                    secrets.previous
+                )
+                const recorded = await webhooks.recordDelivery({
+                    deliveryId,
+                    projectId: params.projectId,
+                    subscriptionId: params.webhookId,
+                    eventId: event.id,
+                    eventSequence: previousDelivery.eventSequence,
+                    eventType: event.type,
+                    attemptNumber,
+                    status: outcome.ok ? 'delivered' : 'failed',
+                    responseStatus: outcome.responseStatus,
+                    durationMs: outcome.durationMs,
+                    responseExcerpt: redactedExcerpt,
+                    nextAttemptAt: null,
+                    createdAt: timestampMs,
+                })
+                if (recorded === null) {
+                    return status(404, webhookNotFoundResponse())
+                }
+                return { delivery: toDeliveryResponse(recorded) }
             }
         )
 }

@@ -1,14 +1,18 @@
 import { randomBytes } from 'node:crypto'
 
 import {
+    createUserNotification,
     DomainInvariantError,
     isWebhookEventType,
     requireNonBlank,
     requireTimestamp,
+    type WebhookEventJournalRow,
     type WebhookEventType,
 } from '@postdot/core'
 
-import type { DatabaseHandle } from './client'
+import { createAccessStore } from './access-store'
+import { recordDatabaseCommitProject, type DatabaseHandle } from './client'
+import { createEventJournalStore } from './event-journal-store'
 import type { WebhookSecretCipher } from './webhook-secret-crypto'
 
 export const WEBHOOK_DELIVERY_HISTORY_LIMIT = 100
@@ -16,6 +20,20 @@ export const WEBHOOK_RESPONSE_EXCERPT_MAX_BYTES = 1024
 export const WEBHOOK_SECRET_ROTATION_WINDOW_MS = 24 * 60 * 60 * 1000
 export const WEBHOOK_URL_MAX_LENGTH = 2048
 export const WEBHOOK_PAUSED_REASON_MAX_LENGTH = 500
+export const WEBHOOK_MAX_RETRY_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
+export const WEBHOOK_RETRY_BACKOFF_MS = [
+    60_000,
+    5 * 60_000,
+    30 * 60_000,
+    2 * 60 * 60_000,
+    6 * 60 * 60_000,
+    12 * 60 * 60_000,
+] as const
+export const WEBHOOK_PAUSED_AFTER_RETRIES_REASON = 'Delivery failed after 3 days of retries'
+export const WEBHOOK_PAUSED_NOTIFICATION_TITLE = 'Webhook paused after delivery failures'
+export const WEBHOOK_PAUSED_NOTIFICATION_BODY =
+    'A project webhook was paused after 3 days of failed deliveries.'
+export const WEBHOOK_DELIVERY_LEASE_MS = 30_000
 
 export type WebhookSubscriptionState = 'active' | 'paused'
 export type WebhookDeliveryStatus = 'pending' | 'retrying' | 'delivered' | 'failed'
@@ -165,6 +183,7 @@ export interface RotateWebhookSecretInput {
 }
 
 export interface RecordWebhookDeliveryInput {
+    readonly deliveryId?: string
     readonly projectId: string
     readonly subscriptionId: string
     readonly eventId: string
@@ -184,6 +203,70 @@ export interface ListWebhookDeliveriesInput {
     readonly subscriptionId: string
     readonly subjectId: string
     readonly limit?: number
+}
+
+export interface WebhookJournalRow extends WebhookEventJournalRow {
+    readonly sequence: number
+    readonly actorId: string
+}
+
+export interface AdvanceWebhookCursorInput {
+    readonly projectId: string
+    readonly subscriptionId: string
+    readonly expectedCursorSequence: number
+    readonly nextCursorSequence: number
+}
+
+export interface PauseWebhookWithReasonInput {
+    readonly projectId: string
+    readonly subscriptionId: string
+    readonly reason: string
+    readonly pausedAt?: number
+}
+
+export interface PauseWebhookWithReasonResult {
+    readonly subscription: WebhookSubscription
+    readonly notifiedOwnerUserIds: readonly string[]
+}
+
+export interface ClaimWebhookDeliveryAttemptInput {
+    readonly projectId: string
+    readonly subscriptionId: string
+    readonly eventId: string
+    readonly eventSequence: number
+    readonly eventType: string
+    readonly attemptNumber: number
+    readonly deliveryId?: string
+    readonly createdAt?: number
+    readonly leaseDurationMs?: number
+}
+
+export type ClaimWebhookDeliveryAttemptResult =
+    | {
+          readonly kind: 'claimed'
+          readonly delivery: WebhookDelivery
+      }
+    | {
+          readonly kind: 'leased'
+          readonly leaseExpiresAt: number
+      }
+    | {
+          readonly kind: 'skipped'
+      }
+
+export interface CompleteWebhookDeliveryAttemptInput {
+    readonly projectId: string
+    readonly subscriptionId: string
+    readonly deliveryId: string
+    readonly expectedCursorSequence: number
+    readonly eventSequence: number
+    readonly status: 'delivered' | 'retrying' | 'failed'
+    readonly responseStatus?: number | null
+    readonly durationMs?: number | null
+    readonly responseExcerpt?: string | null
+    readonly nextAttemptAt?: number | null
+    readonly completedAt?: number
+    readonly pauseReason?: string | null
 }
 
 export interface WebhookStoreOptions {
@@ -478,6 +561,278 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
         )
     )
 
+    const listProjectIdsWithActiveSubscriptionsStatement = sql.statement<
+        { readonly projectId: string },
+        []
+    >(`
+        select distinct project_id as projectId
+        from webhook_subscriptions
+        where state = 'active'
+        order by project_id asc
+    `)
+
+    const listActiveSubscriptionsByProjectStatement = sql.statement<
+        SubscriptionRow,
+        [projectId: string]
+    >(
+        subscriptionSelect(
+            "where project_id = ?1 and state = 'active' order by created_at asc, id asc"
+        )
+    )
+
+    const listAllActiveSubscriptionsStatement = sql.statement<SubscriptionRow, []>(
+        subscriptionSelect("where state = 'active' order by project_id asc, created_at asc, id asc")
+    )
+
+    const readJournalEventsAfterStatement = sql.statement<
+        {
+            readonly sequence: number
+            readonly id: string
+            readonly projectId: string
+            readonly actorId: string
+            readonly action: string
+            readonly entityType: string
+            readonly entityId: string
+            readonly metadataJson: string | null
+            readonly createdAt: number
+        },
+        [projectId: string, afterSequence: number, limit: number]
+    >(`
+        select
+            sequence,
+            id,
+            project_id as projectId,
+            actor_id as actorId,
+            action,
+            entity_type as entityType,
+            entity_id as entityId,
+            metadata_json as metadataJson,
+            created_at as createdAt
+        from audit_events
+        where project_id = ?1
+          and sequence > ?2
+        order by sequence asc
+        limit ?3
+    `)
+
+    const readJournalEventBySequenceStatement = sql.statement<
+        {
+            readonly sequence: number
+            readonly id: string
+            readonly projectId: string
+            readonly actorId: string
+            readonly action: string
+            readonly entityType: string
+            readonly entityId: string
+            readonly metadataJson: string | null
+            readonly createdAt: number
+        },
+        [projectId: string, sequence: number]
+    >(`
+        select
+            sequence,
+            id,
+            project_id as projectId,
+            actor_id as actorId,
+            action,
+            entity_type as entityType,
+            entity_id as entityId,
+            metadata_json as metadataJson,
+            created_at as createdAt
+        from audit_events
+        where project_id = ?1
+          and sequence = ?2
+        limit 1
+    `)
+
+    const readJournalEventByIdStatement = sql.statement<
+        {
+            readonly sequence: number
+            readonly id: string
+            readonly projectId: string
+            readonly actorId: string
+            readonly action: string
+            readonly entityType: string
+            readonly entityId: string
+            readonly metadataJson: string | null
+            readonly createdAt: number
+        },
+        [projectId: string, id: string]
+    >(`
+        select
+            sequence,
+            id,
+            project_id as projectId,
+            actor_id as actorId,
+            action,
+            entity_type as entityType,
+            entity_id as entityId,
+            metadata_json as metadataJson,
+            created_at as createdAt
+        from audit_events
+        where project_id = ?1
+          and id = ?2
+        limit 1
+    `)
+
+    const advanceCursorStatement = sql.statement<
+        { readonly changes: number },
+        [
+            nextCursorSequence: number,
+            updatedAt: number,
+            projectId: string,
+            subscriptionId: string,
+            expectedCursorSequence: number,
+        ]
+    >(`
+        update webhook_subscriptions
+        set cursor_sequence = ?1,
+            updated_at = case when updated_at > ?2 then updated_at else ?2 end
+        where project_id = ?3
+          and id = ?4
+          and state = 'active'
+          and cursor_sequence = ?5
+    `)
+
+    const listDeliveriesForEventStatement = sql.statement<
+        DeliveryRow,
+        [projectId: string, subscriptionId: string, eventId: string]
+    >(
+        deliverySelect(
+            'where project_id = ?1 and subscription_id = ?2 and event_id = ?3 order by attempt_number asc, created_at asc, id asc'
+        )
+    )
+
+    const getNextRetryAtStatement = sql.statement<
+        { readonly nextAttemptAt: number | null },
+        []
+    >(`
+        select min(d.next_attempt_at) as nextAttemptAt
+        from webhook_deliveries as d
+        inner join webhook_subscriptions as s
+            on s.id = d.subscription_id
+           and s.project_id = d.project_id
+        where s.state = 'active'
+          and d.status in ('retrying', 'pending')
+          and d.next_attempt_at is not null
+          and (d.event_sequence is null or d.event_sequence > s.cursor_sequence)
+    `)
+
+    const listPendingDeliveriesForSubscriptionStatement = sql.statement<
+        DeliveryRow,
+        [projectId: string, subscriptionId: string]
+    >(
+        deliverySelect(
+            "where project_id = ?1 and subscription_id = ?2 and status = 'pending' order by created_at asc, id asc"
+        )
+    )
+
+    const expirePendingDeliveryStatement = sql.statement<
+        { readonly changes: number },
+        [
+            nextAttemptAt: number,
+            responseExcerpt: string,
+            projectId: string,
+            subscriptionId: string,
+            deliveryId: string,
+        ]
+    >(`
+        update webhook_deliveries
+        set status = 'retrying',
+            next_attempt_at = case when created_at > ?1 then created_at else ?1 end,
+            response_excerpt = ?2
+        where project_id = ?3
+          and subscription_id = ?4
+          and id = ?5
+          and status = 'pending'
+    `)
+
+    const updatePendingDeliveryStatement = sql.statement<
+        { readonly changes: number },
+        [
+            status: WebhookDeliveryStatus,
+            responseStatus: number | null,
+            durationMs: number | null,
+            responseExcerpt: string | null,
+            nextAttemptAt: number | null,
+            projectId: string,
+            subscriptionId: string,
+            deliveryId: string,
+        ]
+    >(`
+        update webhook_deliveries
+        set status = ?1,
+            response_status = ?2,
+            duration_ms = ?3,
+            response_excerpt = ?4,
+            next_attempt_at = ?5
+        where project_id = ?6
+          and subscription_id = ?7
+          and id = ?8
+          and status = 'pending'
+    `)
+
+    const loadActorByIdStatement = sql.statement<
+        { readonly id: string; readonly subjectId: string | null; readonly kind: string },
+        [projectId: string, actorId: string]
+    >(`
+        select id, subject_id as subjectId, kind
+        from actors
+        where project_id = ?1 and id = ?2
+        limit 1
+    `)
+
+    const loadSystemActorStatement = sql.statement<{ readonly id: string }, [projectId: string]>(`
+        select id from actors
+        where project_id = ?1 and kind = 'system'
+        order by created_at, id limit 1
+    `)
+
+    const loadUserPreferenceStatement = sql.statement<
+        { readonly enabled: number },
+        [userId: string, kind: string]
+    >(`
+        select in_app_enabled as enabled
+        from notification_user_preferences
+        where user_id = ?1 and kind = ?2
+    `)
+
+    const loadProjectPreferenceStatement = sql.statement<
+        { readonly enabled: number },
+        [projectId: string, actorId: string, kind: string]
+    >(`
+        select in_app_enabled as enabled
+        from notification_preferences
+        where project_id = ?1 and recipient_actor_id = ?2 and kind = ?3
+    `)
+
+    const insertNotificationStatement = sql.statement<
+        { readonly changes: number },
+        [
+            id: string,
+            projectId: string,
+            recipientUserId: string,
+            recipientActorId: string,
+            sourceEventId: string,
+            kind: string,
+            severity: string,
+            subjectType: string,
+            subjectId: string,
+            title: string,
+            body: string,
+            createdAt: number,
+        ]
+    >(`
+        insert into notifications (
+            id, project_id, recipient_user_id, recipient_actor_id, source_event_id,
+            kind, severity, subject_type, subject_id, title, body, created_at
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+        on conflict(recipient_user_id, project_id, source_event_id) do nothing
+    `)
+
+    const access = createAccessStore(database, { createId, now })
+    const journal = createEventJournalStore(database, { createId })
+
     const store = {
         async create(
             input: CreateWebhookSubscriptionInput
@@ -646,6 +1001,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                     projectId,
                     subscriptionId
                 )
+                recordDatabaseCommitProject(database, projectId)
                 const updated = await loadSubscriptionStatement.get(projectId, subscriptionId)
                 return updated === null ? null : toSubscription(updated, timestamp)
             }, 'immediate')
@@ -764,7 +1120,10 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                 input.nextAttemptAt === null || input.nextAttemptAt === undefined
                     ? null
                     : Math.max(requireTimestamp(input.nextAttemptAt, 'nextAttemptAt'), createdAt)
-            const deliveryId = createId()
+            const deliveryId =
+                input.deliveryId === undefined
+                    ? createId()
+                    : requireNonBlank(input.deliveryId, 'deliveryId')
 
             return database.sql.transaction(async () => {
                 const exists = await subscriptionExistsStatement.get(projectId, subscriptionId)
@@ -815,6 +1174,66 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                     toDelivery
                 )
             }, 'deferred')
+        },
+
+        async getDelivery(
+            projectId: string,
+            subscriptionId: string,
+            deliveryId: string,
+            subjectId?: string
+        ): Promise<WebhookDelivery | null> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedSubscriptionId = requireNonBlank(subscriptionId, 'subscriptionId')
+            const normalizedDeliveryId = requireNonBlank(deliveryId, 'deliveryId')
+            const normalizedSubjectId =
+                subjectId === undefined ? undefined : requireNonBlank(subjectId, 'subjectId')
+
+            return database.sql.transaction(async () => {
+                if (normalizedSubjectId !== undefined) {
+                    const actor = await loadHumanActorStatement.get(
+                        normalizedProjectId,
+                        normalizedSubjectId
+                    )
+                    if (actor === null) return null
+                }
+                const row = await loadDeliveryStatement.get(
+                    normalizedProjectId,
+                    normalizedSubscriptionId,
+                    normalizedDeliveryId
+                )
+                return row === null ? null : toDelivery(row)
+            }, 'deferred')
+        },
+
+        async readJournalEvent(input: {
+            readonly projectId: string
+            readonly sequence?: number | null
+            readonly eventId?: string | null
+        }): Promise<WebhookJournalRow | null> {
+            const normalizedProjectId = requireNonBlank(input.projectId, 'projectId')
+            if (input.sequence !== undefined && input.sequence !== null) {
+                const sequence = requirePositiveInteger(input.sequence, 'sequence')
+                const row = await readJournalEventBySequenceStatement.get(
+                    normalizedProjectId,
+                    sequence
+                )
+                if (row !== null) {
+                    return toJournalRow(row)
+                }
+            }
+            if (input.eventId !== undefined && input.eventId !== null) {
+                const trimmed = requireNonBlank(input.eventId, 'eventId')
+                const rawId = trimmed.startsWith('evt_') ? trimmed.slice(4) : trimmed
+                const row =
+                    (await readJournalEventByIdStatement.get(normalizedProjectId, rawId)) ??
+                    (rawId === trimmed
+                        ? null
+                        : await readJournalEventByIdStatement.get(normalizedProjectId, trimmed))
+                if (row !== null) {
+                    return toJournalRow(row)
+                }
+            }
+            return null
         },
 
         async resolveSigningSecrets(
@@ -871,6 +1290,442 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                 previousExpiresAt: row.previousSecretExpiresAt,
             }
         },
+
+        async listProjectIdsWithActiveSubscriptions(): Promise<readonly string[]> {
+            return (await listProjectIdsWithActiveSubscriptionsStatement.all()).map(
+                row => row.projectId
+            )
+        },
+
+        async listActiveSubscriptions(
+            projectId?: string
+        ): Promise<readonly WebhookSubscription[]> {
+            const timestamp = now()
+            if (projectId !== undefined) {
+                const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+                return (
+                    await listActiveSubscriptionsByProjectStatement.all(normalizedProjectId)
+                ).map(row => toSubscription(row, timestamp))
+            }
+            return (await listAllActiveSubscriptionsStatement.all()).map(row =>
+                toSubscription(row, timestamp)
+            )
+        },
+
+        async getById(
+            projectId: string,
+            subscriptionId: string
+        ): Promise<WebhookSubscription | null> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedSubscriptionId = requireNonBlank(subscriptionId, 'subscriptionId')
+            const row = await loadSubscriptionStatement.get(
+                normalizedProjectId,
+                normalizedSubscriptionId
+            )
+            return row === null ? null : toSubscription(row, now())
+        },
+
+        async readJournalEventsAfter(
+            projectId: string,
+            afterSequence: number,
+            limit = 100
+        ): Promise<readonly WebhookJournalRow[]> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedAfter = normalizeOptionalNonNegativeInteger(
+                afterSequence,
+                'afterSequence'
+            ) ?? 0
+            const normalizedLimit = requirePositiveInteger(limit, 'limit')
+            const rows = await readJournalEventsAfterStatement.all(
+                normalizedProjectId,
+                normalizedAfter,
+                normalizedLimit
+            )
+            return rows.map(toJournalRow)
+        },
+
+        async advanceCursor(input: AdvanceWebhookCursorInput): Promise<boolean> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
+            const expectedCursorSequence =
+                normalizeOptionalNonNegativeInteger(
+                    input.expectedCursorSequence,
+                    'expectedCursorSequence'
+                ) ?? 0
+            const nextCursorSequence = requirePositiveInteger(
+                input.nextCursorSequence,
+                'nextCursorSequence'
+            )
+            if (nextCursorSequence <= expectedCursorSequence) {
+                return false
+            }
+            const timestamp = requireTimestamp(now(), 'now')
+            const result = await advanceCursorStatement.run(
+                nextCursorSequence,
+                timestamp,
+                projectId,
+                subscriptionId,
+                expectedCursorSequence
+            )
+            return result.changes === 1
+        },
+
+        async listDeliveriesForEvent(
+            projectId: string,
+            subscriptionId: string,
+            eventId: string
+        ): Promise<readonly WebhookDelivery[]> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedSubscriptionId = requireNonBlank(subscriptionId, 'subscriptionId')
+            const normalizedEventId = requireNonBlank(eventId, 'eventId')
+            const rows = await listDeliveriesForEventStatement.all(
+                normalizedProjectId,
+                normalizedSubscriptionId,
+                normalizedEventId
+            )
+            return rows.map(toDelivery)
+        },
+
+        async getNextRetryAt(): Promise<number | null> {
+            const row = await getNextRetryAtStatement.get()
+            const nextAttemptAt = row?.nextAttemptAt ?? null
+            return nextAttemptAt === null ? null : Number(nextAttemptAt)
+        },
+
+        async pauseWithSystemReason(
+            input: PauseWebhookWithReasonInput
+        ): Promise<PauseWebhookWithReasonResult | null> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
+            const reason = normalizePausedReason(
+                requireNonBlank(input.reason, 'reason')
+            )
+
+            return database.sql.transaction(async () => {
+                return pauseSubscriptionAndNotifyOwners(
+                    projectId,
+                    subscriptionId,
+                    reason ?? WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
+                    input.pausedAt
+                )
+            }, 'immediate')
+        },
+
+        async claimDeliveryAttempt(
+            input: ClaimWebhookDeliveryAttemptInput
+        ): Promise<ClaimWebhookDeliveryAttemptResult> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
+            const eventId = requireNonBlank(input.eventId, 'eventId')
+            const eventType = requireNonBlank(input.eventType, 'eventType')
+            const eventSequence = requirePositiveInteger(input.eventSequence, 'eventSequence')
+            const attemptNumber = requirePositiveInteger(input.attemptNumber, 'attemptNumber')
+            const createdAt = requireTimestamp(input.createdAt ?? now(), 'createdAt')
+            const leaseDurationMs = requirePositiveInteger(
+                input.leaseDurationMs ?? WEBHOOK_DELIVERY_LEASE_MS,
+                'leaseDurationMs'
+            )
+            const deliveryId =
+                input.deliveryId === undefined
+                    ? createId()
+                    : requireNonBlank(input.deliveryId, 'deliveryId')
+            const leaseExpiresAt = createdAt + leaseDurationMs
+
+            return database.sql.transaction(async () => {
+                const subscription = await loadSubscriptionStatement.get(
+                    projectId,
+                    subscriptionId
+                )
+                if (
+                    subscription === null ||
+                    subscription.state !== 'active' ||
+                    subscription.cursorSequence >= eventSequence
+                ) {
+                    return { kind: 'skipped' } as const
+                }
+
+                const pendingDeliveries =
+                    await listPendingDeliveriesForSubscriptionStatement.all(
+                        projectId,
+                        subscriptionId
+                    )
+                for (const pending of pendingDeliveries) {
+                    if (
+                        pending.nextAttemptAt !== null &&
+                        pending.nextAttemptAt > createdAt
+                    ) {
+                        return {
+                            kind: 'leased',
+                            leaseExpiresAt: pending.nextAttemptAt,
+                        } as const
+                    }
+                    await expirePendingDeliveryStatement.run(
+                        createdAt,
+                        'Previous delivery attempt did not complete before lease expiry',
+                        projectId,
+                        subscriptionId,
+                        pending.id
+                    )
+                }
+
+                await insertDeliveryStatement.run(
+                    deliveryId,
+                    projectId,
+                    subscriptionId,
+                    eventId,
+                    eventSequence,
+                    eventType,
+                    attemptNumber,
+                    'pending',
+                    null,
+                    null,
+                    null,
+                    leaseExpiresAt,
+                    createdAt
+                )
+                await pruneDeliveriesStatement.run(
+                    projectId,
+                    subscriptionId,
+                    WEBHOOK_DELIVERY_HISTORY_LIMIT
+                )
+                const stored = await loadDeliveryStatement.get(
+                    projectId,
+                    subscriptionId,
+                    deliveryId
+                )
+                if (stored === null) {
+                    return { kind: 'skipped' } as const
+                }
+                return {
+                    kind: 'claimed',
+                    delivery: toDelivery(stored),
+                } as const
+            }, 'immediate')
+        },
+
+        async completeDeliveryAttempt(
+            input: CompleteWebhookDeliveryAttemptInput
+        ): Promise<WebhookDelivery | null> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
+            const deliveryId = requireNonBlank(input.deliveryId, 'deliveryId')
+            const expectedCursorSequence =
+                normalizeOptionalNonNegativeInteger(
+                    input.expectedCursorSequence,
+                    'expectedCursorSequence'
+                ) ?? 0
+            const eventSequence = requirePositiveInteger(input.eventSequence, 'eventSequence')
+            if (
+                input.status !== 'delivered' &&
+                input.status !== 'retrying' &&
+                input.status !== 'failed'
+            ) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'Webhook delivery completion status is invalid'
+                )
+            }
+            const responseStatus = normalizeOptionalHttpStatus(input.responseStatus)
+            const durationMs = normalizeOptionalNonNegativeInteger(input.durationMs, 'durationMs')
+            const responseExcerpt = truncateWebhookResponseExcerpt(input.responseExcerpt)
+            const completedAt = requireTimestamp(input.completedAt ?? now(), 'completedAt')
+            const pauseReason =
+                input.pauseReason === undefined || input.pauseReason === null
+                    ? null
+                    : normalizePausedReason(input.pauseReason)
+
+            return database.sql.transaction(async () => {
+                const existingDelivery = await loadDeliveryStatement.get(
+                    projectId,
+                    subscriptionId,
+                    deliveryId
+                )
+                if (existingDelivery === null || existingDelivery.status !== 'pending') {
+                    return null
+                }
+
+                const nextAttemptAt =
+                    input.status !== 'retrying' ||
+                    input.nextAttemptAt === null ||
+                    input.nextAttemptAt === undefined
+                        ? null
+                        : Math.max(
+                              requireTimestamp(input.nextAttemptAt, 'nextAttemptAt'),
+                              existingDelivery.createdAt
+                          )
+
+                const updated = await updatePendingDeliveryStatement.run(
+                    input.status,
+                    responseStatus,
+                    durationMs,
+                    responseExcerpt,
+                    nextAttemptAt,
+                    projectId,
+                    subscriptionId,
+                    deliveryId
+                )
+                if (updated.changes !== 1) {
+                    return null
+                }
+
+                await pruneDeliveriesStatement.run(
+                    projectId,
+                    subscriptionId,
+                    WEBHOOK_DELIVERY_HISTORY_LIMIT
+                )
+
+                if (input.status === 'delivered') {
+                    await advanceCursorStatement.run(
+                        eventSequence,
+                        completedAt,
+                        projectId,
+                        subscriptionId,
+                        expectedCursorSequence
+                    )
+                } else if (input.status === 'failed' && pauseReason !== null) {
+                    await pauseSubscriptionAndNotifyOwners(
+                        projectId,
+                        subscriptionId,
+                        pauseReason,
+                        completedAt
+                    )
+                }
+
+                const stored = await loadDeliveryStatement.get(
+                    projectId,
+                    subscriptionId,
+                    deliveryId
+                )
+                return stored === null ? null : toDelivery(stored)
+            }, 'immediate')
+        },
+    }
+
+    async function pauseSubscriptionAndNotifyOwners(
+        projectId: string,
+        subscriptionId: string,
+        reason: string,
+        pausedAt?: number
+    ): Promise<PauseWebhookWithReasonResult | null> {
+        const existing = await loadSubscriptionStatement.get(projectId, subscriptionId)
+        if (existing === null) return null
+
+        const timestamp = Math.max(
+            requireTimestamp(pausedAt ?? now(), 'pausedAt'),
+            existing.createdAt
+        )
+        const systemActor = await loadSystemActorStatement.get(projectId)
+        const updatedByActorId = systemActor?.id ?? existing.updatedByActorId
+
+        await pauseSubscriptionStatement.run(
+            reason,
+            updatedByActorId,
+            timestamp,
+            projectId,
+            subscriptionId
+        )
+
+        const updated = await loadSubscriptionStatement.get(projectId, subscriptionId)
+        if (updated === null) return null
+
+        const auditEvent = await journal.append({
+            projectId,
+            actorId: updatedByActorId,
+            name: 'webhook.paused',
+            version: 1,
+            subject: { type: 'webhook_subscription', id: subscriptionId },
+            payload: {
+                reason,
+            },
+            occurredAt: timestamp,
+        })
+
+        const memberships = await access.listProjectMemberships(projectId)
+        const ownerRecipients = new Map<
+            string,
+            { readonly userId: string; readonly actorId: string }
+        >()
+        for (const membership of memberships) {
+            if (membership.role !== 'owner') continue
+            const actor = await loadHumanActorStatement.get(projectId, membership.userId)
+            if (actor !== null) {
+                ownerRecipients.set(membership.userId, {
+                    userId: membership.userId,
+                    actorId: actor.id,
+                })
+            }
+        }
+
+        if (ownerRecipients.size === 0) {
+            for (const actorId of [
+                existing.createdByActorId,
+                existing.updatedByActorId,
+            ]) {
+                const actorRow = await loadActorByIdStatement.get(projectId, actorId)
+                if (
+                    actorRow !== null &&
+                    actorRow.kind === 'human' &&
+                    actorRow.subjectId !== null
+                ) {
+                    ownerRecipients.set(actorRow.subjectId, {
+                        userId: actorRow.subjectId,
+                        actorId: actorRow.id,
+                    })
+                }
+            }
+        }
+
+        const notifiedOwnerUserIds: string[] = []
+        for (const recipient of ownerRecipients.values()) {
+            const preference =
+                (await loadUserPreferenceStatement.get(
+                    recipient.userId,
+                    'publication_failed'
+                )) ??
+                (await loadProjectPreferenceStatement.get(
+                    projectId,
+                    recipient.actorId,
+                    'publication_failed'
+                ))
+            if (preference?.enabled === 0) continue
+
+            const notification = createUserNotification({
+                id: createId(),
+                projectId,
+                recipientUserId: recipient.userId,
+                recipientActorId: recipient.actorId,
+                sourceEventId: auditEvent.id,
+                kind: 'publication_failed',
+                severity: 'error',
+                subject: { type: 'webhook_subscription', id: subscriptionId },
+                title: WEBHOOK_PAUSED_NOTIFICATION_TITLE,
+                body: WEBHOOK_PAUSED_NOTIFICATION_BODY,
+                createdAt: timestamp,
+            })
+
+            const inserted = await insertNotificationStatement.run(
+                notification.id,
+                projectId,
+                notification.recipientUserId,
+                recipient.actorId,
+                notification.sourceEventId,
+                notification.kind,
+                notification.severity,
+                notification.subject.type,
+                notification.subject.id,
+                notification.title,
+                notification.body,
+                notification.createdAt
+            )
+            if (inserted.changes > 0) {
+                notifiedOwnerUserIds.push(recipient.userId)
+            }
+        }
+
+        return {
+            subscription: toSubscription(updated, timestamp),
+            notifiedOwnerUserIds,
+        }
     }
 
     return store
@@ -1081,5 +1936,40 @@ function toDelivery(row: DeliveryRow): WebhookDelivery {
         responseExcerpt: row.responseExcerpt,
         nextAttemptAt: row.nextAttemptAt,
         createdAt: row.createdAt,
+    }
+}
+
+function toJournalRow(row: {
+    readonly sequence: number
+    readonly id: string
+    readonly projectId: string
+    readonly actorId: string
+    readonly action: string
+    readonly entityType: string
+    readonly entityId: string
+    readonly metadataJson: string | null
+    readonly createdAt: number
+}): WebhookJournalRow {
+    let metadata: Record<string, unknown> = {}
+    if (row.metadataJson !== null) {
+        try {
+            const parsed: unknown = JSON.parse(row.metadataJson)
+            if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+                metadata = parsed as Record<string, unknown>
+            }
+        } catch {
+            metadata = {}
+        }
+    }
+    return {
+        sequence: Number(row.sequence),
+        id: row.id,
+        projectId: row.projectId,
+        actorId: row.actorId,
+        action: row.action,
+        entityType: row.entityType,
+        entityId: row.entityId,
+        metadata,
+        createdAt: Number(row.createdAt),
     }
 }

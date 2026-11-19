@@ -82,6 +82,7 @@ import {
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
 import { createBlueskyMetadataRoutes } from './modules/publishers/metadata-routes'
 import type { PublisherRuntime } from './modules/publishers/runtime'
+import type { WebhookEventSender } from './modules/webhooks/runtime'
 import { createAuthRoutes } from './plugins/auth'
 import { createClientIpPolicy } from './plugins/client-ip'
 import { createErrorHandler } from './plugins/error-handler'
@@ -134,6 +135,8 @@ export interface PostdotAppOptions {
     readonly webhooks?: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly webhookSender?: WebhookEventSender
+    readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
     readonly blueskyCommentsReader?: BlueskyThreadReader
@@ -176,6 +179,8 @@ function createDomainApp({
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
+    webhookSender,
+    webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
     blueskyCommentsReader,
@@ -397,6 +402,8 @@ function createDomainApp({
                 webhooks: webhookStore,
                 webhookPrivateDestinations,
                 webhookResolveHostname,
+                webhookSender,
+                webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
                 publicationReplies:
                     publicationReplies ?? createPublicationRepliesService({ database, publisher }),
                 publicationFirstComments:
@@ -455,6 +462,8 @@ export function createApp({
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
+    webhookSender,
+    webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
     blueskyCommentsReader,
@@ -499,6 +508,8 @@ export function createApp({
         webhooks,
         webhookPrivateDestinations,
         webhookResolveHostname,
+        webhookSender,
+        webhookStudioOrigin,
         publicationReplies,
         publicationFirstComments,
         blueskyCommentsReader,
