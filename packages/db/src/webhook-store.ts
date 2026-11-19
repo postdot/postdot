@@ -640,7 +640,12 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                 if (existing === null) return null
 
                 const timestamp = Math.max(requireTimestamp(now(), 'now'), existing.createdAt)
-                await resumeSubscriptionStatement.run(actor.id, timestamp, projectId, subscriptionId)
+                await resumeSubscriptionStatement.run(
+                    actor.id,
+                    timestamp,
+                    projectId,
+                    subscriptionId
+                )
                 const updated = await loadSubscriptionStatement.get(projectId, subscriptionId)
                 return updated === null ? null : toSubscription(updated, timestamp)
             }, 'immediate')
@@ -746,7 +751,10 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             )
             const attemptNumber = requirePositiveInteger(input.attemptNumber, 'attemptNumber')
             if (!validDeliveryStatuses.has(input.status)) {
-                throw new DomainInvariantError('invalid_input', 'Webhook delivery status is invalid')
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'Webhook delivery status is invalid'
+                )
             }
             const responseStatus = normalizeOptionalHttpStatus(input.responseStatus)
             const durationMs = normalizeOptionalNonNegativeInteger(input.durationMs, 'durationMs')
@@ -1005,7 +1013,11 @@ function normalizeOptionalHttpStatus(value: number | null | undefined): number |
 
 function normalizeDeliveryListLimit(limit: number | undefined): number {
     const resolved = limit ?? 50
-    if (!Number.isSafeInteger(resolved) || resolved < 1 || resolved > WEBHOOK_DELIVERY_HISTORY_LIMIT) {
+    if (
+        !Number.isSafeInteger(resolved) ||
+        resolved < 1 ||
+        resolved > WEBHOOK_DELIVERY_HISTORY_LIMIT
+    ) {
         throw new DomainInvariantError(
             'invalid_input',
             `Webhook delivery limit must be between 1 and ${WEBHOOK_DELIVERY_HISTORY_LIMIT}`

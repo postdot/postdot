@@ -449,10 +449,7 @@ export * from './channel-cadence'
 
 export type { MovePublicationInput } from './manual-store/publication-move-store'
 
-export {
-    createWebhookSecretCipher,
-    webhookSecretEnvelopeVersion,
-} from './webhook-secret-crypto'
+export { createWebhookSecretCipher, webhookSecretEnvelopeVersion } from './webhook-secret-crypto'
 export type {
     CreateWebhookSecretCipherOptions,
     EncryptedWebhookSecret,

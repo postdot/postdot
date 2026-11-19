@@ -490,7 +490,9 @@ describe('webhook event catalogue and journal mapping', () => {
             })
         )
         expect(reconciledPub?.type).toBe('publication.published')
-        expect(reconciledPub?.data).toMatchObject({ externalUrl: 'https://mastodon.example/@user/1' })
+        expect(reconciledPub?.data).toMatchObject({
+            externalUrl: 'https://mastodon.example/@user/1',
+        })
 
         const reconciledFail = mapJournalEventToWebhookEvent(
             row({
@@ -510,9 +512,7 @@ describe('webhook event catalogue and journal mapping', () => {
         expect(mapJournalEventToWebhookEvent(row({ projectId: null }))).toBeNull()
         expect(mapJournalEventToWebhookEvent(row({ eventVersion: 2 }))).toBeNull()
         expect(
-            mapJournalEventToWebhookEvent(
-                row({ action: 'channel.created', entityType: 'channel' })
-            )
+            mapJournalEventToWebhookEvent(row({ action: 'channel.created', entityType: 'channel' }))
         ).toBeNull()
         expect(
             mapJournalEventToWebhookEvent(row({ action: 'publication.execution.claimed' }))

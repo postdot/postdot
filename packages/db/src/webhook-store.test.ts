@@ -186,7 +186,7 @@ describe('webhook subscription store', () => {
                 )
             ).toBeNull()
         } finally {
-            closeTestDatabase(fixture.database)
+            await closeTestDatabase(fixture.database)
         }
     })
 
@@ -292,7 +292,7 @@ describe('webhook subscription store', () => {
                 .get(created.subscription.id)
             expect(remainingDeliveries?.count).toBe(0)
         } finally {
-            closeTestDatabase(fixture.database)
+            await closeTestDatabase(fixture.database)
         }
     })
 
@@ -375,7 +375,7 @@ describe('webhook subscription store', () => {
                 )
             ).rejects.toBeInstanceOf(SecretCipherError)
         } finally {
-            closeTestDatabase(fixture.database)
+            await closeTestDatabase(fixture.database)
         }
     })
 
@@ -454,7 +454,7 @@ describe('webhook subscription store', () => {
             expect(sub2Deliveries).toHaveLength(1)
             expect(sub2Deliveries![0]!.eventId).toBe('evt_sub2')
         } finally {
-            closeTestDatabase(fixture.database)
+            await closeTestDatabase(fixture.database)
         }
     })
 })

@@ -165,9 +165,9 @@ describe('MCP endpoint', () => {
                 expect(tool?.capability).toBe('webhook:manage')
                 expect(tool?.requiresConfirmation({})).toBe(true)
             }
-            expect(tools.find(item => item.name === 'delete_webhook')?.annotations.destructiveHint).toBe(
-                true
-            )
+            expect(
+                tools.find(item => item.name === 'delete_webhook')?.annotations.destructiveHint
+            ).toBe(true)
             expect(tools.find(item => item.name === 'list_webhooks')?.capability).toBe(
                 'webhook:manage'
             )

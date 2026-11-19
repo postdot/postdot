@@ -157,7 +157,10 @@ async function createApiKey(
     return ((await response.json()) as { token: string }).token
 }
 
-async function userIdByEmail(database: Awaited<ReturnType<typeof openTestDatabase>>['database'], email: string) {
+async function userIdByEmail(
+    database: Awaited<ReturnType<typeof openTestDatabase>>['database'],
+    email: string
+) {
     const row = await database.sql
         .statement<{ id: string }, [string]>('select id from "user" where email = ?1')
         .get(email)
@@ -402,7 +405,7 @@ describe('project webhook subscription routes', () => {
             )
             expect(afterDelete.status).toBe(404)
         } finally {
-            closeTestDatabase(database)
+            await closeTestDatabase(database)
         }
     })
 
@@ -444,7 +447,7 @@ describe('project webhook subscription routes', () => {
                 expect(body.error.code).toBe(expectedCode)
             }
         } finally {
-            closeTestDatabase(defaultFixture.database)
+            await closeTestDatabase(defaultFixture.database)
         }
 
         // Instance with explicit privateDestinations allows matching private target, never metadata.
@@ -530,7 +533,7 @@ describe('project webhook subscription routes', () => {
             )
             expect(metadataDenied.status).toBe(400)
         } finally {
-            closeTestDatabase(privateFixture.database)
+            await closeTestDatabase(privateFixture.database)
         }
     })
 
@@ -634,7 +637,7 @@ describe('project webhook subscription routes', () => {
             )
             expect(editorKeyList.status).toBe(403)
         } finally {
-            closeTestDatabase(database)
+            await closeTestDatabase(database)
         }
     })
 })

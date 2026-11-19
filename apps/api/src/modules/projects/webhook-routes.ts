@@ -325,11 +325,7 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                 ) {
                     return status(403, webhookAdminForbiddenResponse())
                 }
-                const subscription = await webhooks.get(
-                    params.projectId,
-                    params.webhookId,
-                    user.id
-                )
+                const subscription = await webhooks.get(params.projectId, params.webhookId, user.id)
                 if (subscription === null) {
                     return status(404, webhookNotFoundResponse())
                 }
@@ -573,11 +569,7 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                 ) {
                     return status(403, webhookAdminForbiddenResponse())
                 }
-                const deleted = await webhooks.delete(
-                    params.projectId,
-                    params.webhookId,
-                    user.id
-                )
+                const deleted = await webhooks.delete(params.projectId, params.webhookId, user.id)
                 if (deleted !== true) {
                     return status(404, webhookNotFoundResponse())
                 }
