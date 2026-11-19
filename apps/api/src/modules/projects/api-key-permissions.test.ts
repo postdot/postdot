@@ -117,6 +117,7 @@ describe('user API-key capability policy', () => {
         ['PATCH', '/api/api-keys/key-1', 'api_key:manage'],
         ['DELETE', '/api/api-keys/key-1', 'api_key:manage'],
         ['GET', '/api/categories', 'project:read'],
+        ['GET', '/api/channel-profile-presets', 'project:read'],
         ['POST', '/api/categories', 'instance:admin'],
         ['PATCH', '/api/categories/cat-1', 'instance:admin'],
         ['POST', '/api/categories/cat-1/archive', 'instance:admin'],
@@ -239,6 +240,8 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/publications/publication-1/draft/promote/extra'],
         ['POST', '/api/projects/project-1/channel-occupancy'],
         ['GET', '/api/projects/project-1/channel-occupancy/extra'],
+        ['POST', '/api/channel-profile-presets'],
+        ['GET', '/api/channel-profile-presets/extra'],
         ['GET', '/api/instance/users'],
         ['GET', '/api/unregistered-project-operation'],
     ] as const)('keeps %s %s outside API-key access', (method, path) => {

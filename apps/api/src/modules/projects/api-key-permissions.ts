@@ -152,6 +152,10 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'channel-profile-presets') {
+        return segments.length === 2 && normalizedMethod === 'GET' ? 'project:read' : null
+    }
+
     if (segments[1] === 'search') {
         return segments.length === 2 && normalizedMethod === 'GET' ? 'project:read' : null
     }
