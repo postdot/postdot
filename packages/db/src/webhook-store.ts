@@ -33,6 +33,7 @@ export const WEBHOOK_PAUSED_AFTER_RETRIES_REASON = 'Delivery failed after 3 days
 export const WEBHOOK_PAUSED_NOTIFICATION_TITLE = 'Webhook paused after delivery failures'
 export const WEBHOOK_PAUSED_NOTIFICATION_BODY =
     'A project webhook was paused after 3 days of failed deliveries.'
+export const WEBHOOK_DELIVERY_LEASE_MS = 30_000
 
 export type WebhookSubscriptionState = 'active' | 'paused'
 export type WebhookDeliveryStatus = 'pending' | 'retrying' | 'delivered' | 'failed'
@@ -225,6 +226,46 @@ export interface PauseWebhookWithReasonInput {
 export interface PauseWebhookWithReasonResult {
     readonly subscription: WebhookSubscription
     readonly notifiedOwnerUserIds: readonly string[]
+}
+
+export interface ClaimWebhookDeliveryAttemptInput {
+    readonly projectId: string
+    readonly subscriptionId: string
+    readonly eventId: string
+    readonly eventSequence: number
+    readonly eventType: string
+    readonly attemptNumber: number
+    readonly deliveryId?: string
+    readonly createdAt?: number
+    readonly leaseDurationMs?: number
+}
+
+export type ClaimWebhookDeliveryAttemptResult =
+    | {
+          readonly kind: 'claimed'
+          readonly delivery: WebhookDelivery
+      }
+    | {
+          readonly kind: 'leased'
+          readonly leaseExpiresAt: number
+      }
+    | {
+          readonly kind: 'skipped'
+      }
+
+export interface CompleteWebhookDeliveryAttemptInput {
+    readonly projectId: string
+    readonly subscriptionId: string
+    readonly deliveryId: string
+    readonly expectedCursorSequence: number
+    readonly eventSequence: number
+    readonly status: 'delivered' | 'retrying' | 'failed'
+    readonly responseStatus?: number | null
+    readonly durationMs?: number | null
+    readonly responseExcerpt?: string | null
+    readonly nextAttemptAt?: number | null
+    readonly completedAt?: number
+    readonly pauseReason?: string | null
 }
 
 export interface WebhookStoreOptions {
@@ -611,9 +652,63 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             on s.id = d.subscription_id
            and s.project_id = d.project_id
         where s.state = 'active'
-          and d.status = 'retrying'
+          and d.status in ('retrying', 'pending')
           and d.next_attempt_at is not null
           and (d.event_sequence is null or d.event_sequence > s.cursor_sequence)
+    `)
+
+    const listPendingDeliveriesForSubscriptionStatement = sql.statement<
+        DeliveryRow,
+        [projectId: string, subscriptionId: string]
+    >(
+        deliverySelect(
+            "where project_id = ?1 and subscription_id = ?2 and status = 'pending' order by created_at asc, id asc"
+        )
+    )
+
+    const expirePendingDeliveryStatement = sql.statement<
+        { readonly changes: number },
+        [
+            nextAttemptAt: number,
+            responseExcerpt: string,
+            projectId: string,
+            subscriptionId: string,
+            deliveryId: string,
+        ]
+    >(`
+        update webhook_deliveries
+        set status = 'retrying',
+            next_attempt_at = case when created_at > ?1 then created_at else ?1 end,
+            response_excerpt = ?2
+        where project_id = ?3
+          and subscription_id = ?4
+          and id = ?5
+          and status = 'pending'
+    `)
+
+    const updatePendingDeliveryStatement = sql.statement<
+        { readonly changes: number },
+        [
+            status: WebhookDeliveryStatus,
+            responseStatus: number | null,
+            durationMs: number | null,
+            responseExcerpt: string | null,
+            nextAttemptAt: number | null,
+            projectId: string,
+            subscriptionId: string,
+            deliveryId: string,
+        ]
+    >(`
+        update webhook_deliveries
+        set status = ?1,
+            response_status = ?2,
+            duration_ms = ?3,
+            response_excerpt = ?4,
+            next_attempt_at = ?5
+        where project_id = ?6
+          and subscription_id = ?7
+          and id = ?8
+          and status = 'pending'
     `)
 
     const loadActorByIdStatement = sql.statement<
@@ -1182,127 +1277,330 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             )
 
             return database.sql.transaction(async () => {
-                const existing = await loadSubscriptionStatement.get(projectId, subscriptionId)
-                if (existing === null) return null
-
-                const timestamp = Math.max(
-                    requireTimestamp(input.pausedAt ?? now(), 'pausedAt'),
-                    existing.createdAt
+                return pauseSubscriptionAndNotifyOwners(
+                    projectId,
+                    subscriptionId,
+                    reason ?? WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
+                    input.pausedAt
                 )
-                const systemActor = await loadSystemActorStatement.get(projectId)
-                const updatedByActorId = systemActor?.id ?? existing.updatedByActorId
+            }, 'immediate')
+        },
 
-                await pauseSubscriptionStatement.run(
-                    reason,
-                    updatedByActorId,
-                    timestamp,
+        async claimDeliveryAttempt(
+            input: ClaimWebhookDeliveryAttemptInput
+        ): Promise<ClaimWebhookDeliveryAttemptResult> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
+            const eventId = requireNonBlank(input.eventId, 'eventId')
+            const eventType = requireNonBlank(input.eventType, 'eventType')
+            const eventSequence = requirePositiveInteger(input.eventSequence, 'eventSequence')
+            const attemptNumber = requirePositiveInteger(input.attemptNumber, 'attemptNumber')
+            const createdAt = requireTimestamp(input.createdAt ?? now(), 'createdAt')
+            const leaseDurationMs = requirePositiveInteger(
+                input.leaseDurationMs ?? WEBHOOK_DELIVERY_LEASE_MS,
+                'leaseDurationMs'
+            )
+            const deliveryId =
+                input.deliveryId === undefined
+                    ? createId()
+                    : requireNonBlank(input.deliveryId, 'deliveryId')
+            const leaseExpiresAt = createdAt + leaseDurationMs
+
+            return database.sql.transaction(async () => {
+                const subscription = await loadSubscriptionStatement.get(
                     projectId,
                     subscriptionId
                 )
-
-                const updated = await loadSubscriptionStatement.get(projectId, subscriptionId)
-                if (updated === null) return null
-
-                const auditEvent = await journal.append({
-                    projectId,
-                    actorId: updatedByActorId,
-                    name: 'webhook.paused',
-                    version: 1,
-                    subject: { type: 'webhook_subscription', id: subscriptionId },
-                    payload: {
-                        reason,
-                    },
-                    occurredAt: timestamp,
-                })
-
-                const memberships = await access.listProjectMemberships(projectId)
-                const ownerRecipients = new Map<
-                    string,
-                    { readonly userId: string; readonly actorId: string }
-                >()
-                for (const membership of memberships) {
-                    if (membership.role !== 'owner') continue
-                    const actor = await loadHumanActorStatement.get(projectId, membership.userId)
-                    if (actor !== null) {
-                        ownerRecipients.set(membership.userId, {
-                            userId: membership.userId,
-                            actorId: actor.id,
-                        })
-                    }
+                if (
+                    subscription === null ||
+                    subscription.state !== 'active' ||
+                    subscription.cursorSequence >= eventSequence
+                ) {
+                    return { kind: 'skipped' } as const
                 }
 
-                if (ownerRecipients.size === 0) {
-                    for (const actorId of [
-                        existing.createdByActorId,
-                        existing.updatedByActorId,
-                    ]) {
-                        const actorRow = await loadActorByIdStatement.get(projectId, actorId)
-                        if (
-                            actorRow !== null &&
-                            actorRow.kind === 'human' &&
-                            actorRow.subjectId !== null
-                        ) {
-                            ownerRecipients.set(actorRow.subjectId, {
-                                userId: actorRow.subjectId,
-                                actorId: actorRow.id,
-                            })
-                        }
-                    }
-                }
-
-                const notifiedOwnerUserIds: string[] = []
-                for (const recipient of ownerRecipients.values()) {
-                    const preference =
-                        (await loadUserPreferenceStatement.get(
-                            recipient.userId,
-                            'publication_failed'
-                        )) ??
-                        (await loadProjectPreferenceStatement.get(
-                            projectId,
-                            recipient.actorId,
-                            'publication_failed'
-                        ))
-                    if (preference?.enabled === 0) continue
-
-                    const notification = createUserNotification({
-                        id: createId(),
+                const pendingDeliveries =
+                    await listPendingDeliveriesForSubscriptionStatement.all(
                         projectId,
-                        recipientUserId: recipient.userId,
-                        recipientActorId: recipient.actorId,
-                        sourceEventId: auditEvent.id,
-                        kind: 'publication_failed',
-                        severity: 'error',
-                        subject: { type: 'webhook_subscription', id: subscriptionId },
-                        title: WEBHOOK_PAUSED_NOTIFICATION_TITLE,
-                        body: WEBHOOK_PAUSED_NOTIFICATION_BODY,
-                        createdAt: timestamp,
-                    })
-
-                    const inserted = await insertNotificationStatement.run(
-                        notification.id,
-                        projectId,
-                        notification.recipientUserId,
-                        recipient.actorId,
-                        notification.sourceEventId,
-                        notification.kind,
-                        notification.severity,
-                        notification.subject.type,
-                        notification.subject.id,
-                        notification.title,
-                        notification.body,
-                        notification.createdAt
+                        subscriptionId
                     )
-                    if (inserted.changes > 0) {
-                        notifiedOwnerUserIds.push(recipient.userId)
+                for (const pending of pendingDeliveries) {
+                    if (
+                        pending.nextAttemptAt !== null &&
+                        pending.nextAttemptAt > createdAt
+                    ) {
+                        return {
+                            kind: 'leased',
+                            leaseExpiresAt: pending.nextAttemptAt,
+                        } as const
                     }
+                    await expirePendingDeliveryStatement.run(
+                        createdAt,
+                        'Previous delivery attempt did not complete before lease expiry',
+                        projectId,
+                        subscriptionId,
+                        pending.id
+                    )
                 }
 
-                return {
-                    subscription: toSubscription(updated, timestamp),
-                    notifiedOwnerUserIds,
+                await insertDeliveryStatement.run(
+                    deliveryId,
+                    projectId,
+                    subscriptionId,
+                    eventId,
+                    eventSequence,
+                    eventType,
+                    attemptNumber,
+                    'pending',
+                    null,
+                    null,
+                    null,
+                    leaseExpiresAt,
+                    createdAt
+                )
+                await pruneDeliveriesStatement.run(
+                    projectId,
+                    subscriptionId,
+                    WEBHOOK_DELIVERY_HISTORY_LIMIT
+                )
+                const stored = await loadDeliveryStatement.get(
+                    projectId,
+                    subscriptionId,
+                    deliveryId
+                )
+                if (stored === null) {
+                    return { kind: 'skipped' } as const
                 }
+                return {
+                    kind: 'claimed',
+                    delivery: toDelivery(stored),
+                } as const
             }, 'immediate')
         },
+
+        async completeDeliveryAttempt(
+            input: CompleteWebhookDeliveryAttemptInput
+        ): Promise<WebhookDelivery | null> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
+            const deliveryId = requireNonBlank(input.deliveryId, 'deliveryId')
+            const expectedCursorSequence =
+                normalizeOptionalNonNegativeInteger(
+                    input.expectedCursorSequence,
+                    'expectedCursorSequence'
+                ) ?? 0
+            const eventSequence = requirePositiveInteger(input.eventSequence, 'eventSequence')
+            if (
+                input.status !== 'delivered' &&
+                input.status !== 'retrying' &&
+                input.status !== 'failed'
+            ) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'Webhook delivery completion status is invalid'
+                )
+            }
+            const responseStatus = normalizeOptionalHttpStatus(input.responseStatus)
+            const durationMs = normalizeOptionalNonNegativeInteger(input.durationMs, 'durationMs')
+            const responseExcerpt = truncateWebhookResponseExcerpt(input.responseExcerpt)
+            const completedAt = requireTimestamp(input.completedAt ?? now(), 'completedAt')
+            const pauseReason =
+                input.pauseReason === undefined || input.pauseReason === null
+                    ? null
+                    : normalizePausedReason(input.pauseReason)
+
+            return database.sql.transaction(async () => {
+                const existingDelivery = await loadDeliveryStatement.get(
+                    projectId,
+                    subscriptionId,
+                    deliveryId
+                )
+                if (existingDelivery === null || existingDelivery.status !== 'pending') {
+                    return null
+                }
+
+                const nextAttemptAt =
+                    input.status !== 'retrying' ||
+                    input.nextAttemptAt === null ||
+                    input.nextAttemptAt === undefined
+                        ? null
+                        : Math.max(
+                              requireTimestamp(input.nextAttemptAt, 'nextAttemptAt'),
+                              existingDelivery.createdAt
+                          )
+
+                const updated = await updatePendingDeliveryStatement.run(
+                    input.status,
+                    responseStatus,
+                    durationMs,
+                    responseExcerpt,
+                    nextAttemptAt,
+                    projectId,
+                    subscriptionId,
+                    deliveryId
+                )
+                if (updated.changes !== 1) {
+                    return null
+                }
+
+                await pruneDeliveriesStatement.run(
+                    projectId,
+                    subscriptionId,
+                    WEBHOOK_DELIVERY_HISTORY_LIMIT
+                )
+
+                if (input.status === 'delivered') {
+                    await advanceCursorStatement.run(
+                        eventSequence,
+                        completedAt,
+                        projectId,
+                        subscriptionId,
+                        expectedCursorSequence
+                    )
+                } else if (input.status === 'failed' && pauseReason !== null) {
+                    await pauseSubscriptionAndNotifyOwners(
+                        projectId,
+                        subscriptionId,
+                        pauseReason,
+                        completedAt
+                    )
+                }
+
+                const stored = await loadDeliveryStatement.get(
+                    projectId,
+                    subscriptionId,
+                    deliveryId
+                )
+                return stored === null ? null : toDelivery(stored)
+            }, 'immediate')
+        },
+    }
+
+    async function pauseSubscriptionAndNotifyOwners(
+        projectId: string,
+        subscriptionId: string,
+        reason: string,
+        pausedAt?: number
+    ): Promise<PauseWebhookWithReasonResult | null> {
+        const existing = await loadSubscriptionStatement.get(projectId, subscriptionId)
+        if (existing === null) return null
+
+        const timestamp = Math.max(
+            requireTimestamp(pausedAt ?? now(), 'pausedAt'),
+            existing.createdAt
+        )
+        const systemActor = await loadSystemActorStatement.get(projectId)
+        const updatedByActorId = systemActor?.id ?? existing.updatedByActorId
+
+        await pauseSubscriptionStatement.run(
+            reason,
+            updatedByActorId,
+            timestamp,
+            projectId,
+            subscriptionId
+        )
+
+        const updated = await loadSubscriptionStatement.get(projectId, subscriptionId)
+        if (updated === null) return null
+
+        const auditEvent = await journal.append({
+            projectId,
+            actorId: updatedByActorId,
+            name: 'webhook.paused',
+            version: 1,
+            subject: { type: 'webhook_subscription', id: subscriptionId },
+            payload: {
+                reason,
+            },
+            occurredAt: timestamp,
+        })
+
+        const memberships = await access.listProjectMemberships(projectId)
+        const ownerRecipients = new Map<
+            string,
+            { readonly userId: string; readonly actorId: string }
+        >()
+        for (const membership of memberships) {
+            if (membership.role !== 'owner') continue
+            const actor = await loadHumanActorStatement.get(projectId, membership.userId)
+            if (actor !== null) {
+                ownerRecipients.set(membership.userId, {
+                    userId: membership.userId,
+                    actorId: actor.id,
+                })
+            }
+        }
+
+        if (ownerRecipients.size === 0) {
+            for (const actorId of [
+                existing.createdByActorId,
+                existing.updatedByActorId,
+            ]) {
+                const actorRow = await loadActorByIdStatement.get(projectId, actorId)
+                if (
+                    actorRow !== null &&
+                    actorRow.kind === 'human' &&
+                    actorRow.subjectId !== null
+                ) {
+                    ownerRecipients.set(actorRow.subjectId, {
+                        userId: actorRow.subjectId,
+                        actorId: actorRow.id,
+                    })
+                }
+            }
+        }
+
+        const notifiedOwnerUserIds: string[] = []
+        for (const recipient of ownerRecipients.values()) {
+            const preference =
+                (await loadUserPreferenceStatement.get(
+                    recipient.userId,
+                    'publication_failed'
+                )) ??
+                (await loadProjectPreferenceStatement.get(
+                    projectId,
+                    recipient.actorId,
+                    'publication_failed'
+                ))
+            if (preference?.enabled === 0) continue
+
+            const notification = createUserNotification({
+                id: createId(),
+                projectId,
+                recipientUserId: recipient.userId,
+                recipientActorId: recipient.actorId,
+                sourceEventId: auditEvent.id,
+                kind: 'publication_failed',
+                severity: 'error',
+                subject: { type: 'webhook_subscription', id: subscriptionId },
+                title: WEBHOOK_PAUSED_NOTIFICATION_TITLE,
+                body: WEBHOOK_PAUSED_NOTIFICATION_BODY,
+                createdAt: timestamp,
+            })
+
+            const inserted = await insertNotificationStatement.run(
+                notification.id,
+                projectId,
+                notification.recipientUserId,
+                recipient.actorId,
+                notification.sourceEventId,
+                notification.kind,
+                notification.severity,
+                notification.subject.type,
+                notification.subject.id,
+                notification.title,
+                notification.body,
+                notification.createdAt
+            )
+            if (inserted.changes > 0) {
+                notifiedOwnerUserIds.push(recipient.userId)
+            }
+        }
+
+        return {
+            subscription: toSubscription(updated, timestamp),
+            notifiedOwnerUserIds,
+        }
     }
 
     return store

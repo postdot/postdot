@@ -460,6 +460,7 @@ export {
     generateWebhookSecret,
     truncateWebhookResponseExcerpt,
     WEBHOOK_DELIVERY_HISTORY_LIMIT,
+    WEBHOOK_DELIVERY_LEASE_MS,
     WEBHOOK_MAX_RETRY_WINDOW_MS,
     WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
     WEBHOOK_PAUSED_NOTIFICATION_BODY,
@@ -472,6 +473,9 @@ export {
 } from './webhook-store'
 export type {
     AdvanceWebhookCursorInput,
+    ClaimWebhookDeliveryAttemptInput,
+    ClaimWebhookDeliveryAttemptResult,
+    CompleteWebhookDeliveryAttemptInput,
     CreatedWebhookSubscription,
     CreateWebhookSubscriptionInput,
     ListWebhookDeliveriesInput,

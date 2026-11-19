@@ -6,6 +6,7 @@ import type { PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createWebhookStore,
     truncateWebhookResponseExcerpt,
+    WEBHOOK_DELIVERY_LEASE_MS,
     WEBHOOK_MAX_RETRY_WINDOW_MS,
     WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
     WEBHOOK_RETRY_BACKOFF_MS,
@@ -61,6 +62,7 @@ export interface WebhookDeliveryRuntimeOptions {
     readonly now?: () => number
     readonly createId?: () => string
     readonly batchLimit?: number
+    readonly leaseDurationMs?: number
     readonly onError?: (error: unknown) => void
 }
 
@@ -102,6 +104,7 @@ export function createWebhookDeliveryRuntime(
     const now = options.now ?? Date.now
     const createId = options.createId ?? (() => crypto.randomUUID())
     const batchLimit = options.batchLimit ?? defaultJournalBatchLimit
+    const leaseDurationMs = options.leaseDurationMs ?? WEBHOOK_DELIVERY_LEASE_MS
     const reportError =
         options.onError ?? (error => console.error('[postdot-webhooks]', error))
     const store = createWebhookStore(options.database, {
@@ -247,7 +250,8 @@ export function createWebhookDeliveryRuntime(
                 const latestCycleAttempt = activeCycle.at(-1) ?? null
                 if (
                     latestCycleAttempt !== null &&
-                    latestCycleAttempt.status === 'retrying' &&
+                    (latestCycleAttempt.status === 'retrying' ||
+                        latestCycleAttempt.status === 'pending') &&
                     latestCycleAttempt.nextAttemptAt !== null &&
                     latestCycleAttempt.nextAttemptAt > currentTime
                 ) {
@@ -277,9 +281,30 @@ export function createWebhookDeliveryRuntime(
                 const cycleFirstAttemptAt = activeCycle[0]?.createdAt ?? attemptTimestamp
 
                 const deliveryId = createId()
+                const claim = await store.claimDeliveryAttempt({
+                    projectId: current.projectId,
+                    subscriptionId: current.id,
+                    eventId: mapped.id,
+                    eventSequence: row.sequence,
+                    eventType: mapped.type,
+                    attemptNumber,
+                    deliveryId,
+                    createdAt: attemptTimestamp,
+                    leaseDurationMs,
+                })
+                if (claim.kind === 'leased') {
+                    nextRetryAt = claim.leaseExpiresAt
+                    blocked = true
+                    break
+                }
+                if (claim.kind === 'skipped') {
+                    blocked = true
+                    break
+                }
+
                 const outcome = await invokeSender(sender, {
                     subscription: current,
-                    deliveryId,
+                    deliveryId: claim.delivery.id,
                     event: mapped,
                     secret: secrets.current,
                     timestampMs: attemptTimestamp,
@@ -290,29 +315,23 @@ export function createWebhookDeliveryRuntime(
                     secrets.current,
                     secrets.previous
                 )
+                const completedAt = Math.max(now(), attemptTimestamp)
 
                 if (outcome.ok) {
-                    await store.recordDelivery({
+                    const completed = await store.completeDeliveryAttempt({
                         projectId: current.projectId,
                         subscriptionId: current.id,
-                        eventId: mapped.id,
+                        deliveryId: claim.delivery.id,
+                        expectedCursorSequence: cursorSequence,
                         eventSequence: row.sequence,
-                        eventType: mapped.type,
-                        attemptNumber,
                         status: 'delivered',
                         responseStatus: outcome.responseStatus,
                         durationMs: outcome.durationMs,
                         responseExcerpt: redactedExcerpt,
                         nextAttemptAt: null,
-                        createdAt: attemptTimestamp,
+                        completedAt,
                     })
-                    const advanced = await store.advanceCursor({
-                        projectId: current.projectId,
-                        subscriptionId: current.id,
-                        expectedCursorSequence: cursorSequence,
-                        nextCursorSequence: row.sequence,
-                    })
-                    if (!advanced) {
+                    if (completed === null) {
                         blocked = true
                         break
                     }
@@ -326,41 +345,34 @@ export function createWebhookDeliveryRuntime(
                         candidateNextAttemptAt - cycleFirstAttemptAt > WEBHOOK_MAX_RETRY_WINDOW_MS
 
                     if (retryWindowExceeded) {
-                        await store.recordDelivery({
+                        await store.completeDeliveryAttempt({
                             projectId: current.projectId,
                             subscriptionId: current.id,
-                            eventId: mapped.id,
+                            deliveryId: claim.delivery.id,
+                            expectedCursorSequence: cursorSequence,
                             eventSequence: row.sequence,
-                            eventType: mapped.type,
-                            attemptNumber,
                             status: 'failed',
                             responseStatus: outcome.responseStatus,
                             durationMs: outcome.durationMs,
                             responseExcerpt: redactedExcerpt,
                             nextAttemptAt: null,
-                            createdAt: attemptTimestamp,
-                        })
-                        await store.pauseWithSystemReason({
-                            projectId: current.projectId,
-                            subscriptionId: current.id,
-                            reason: WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
-                            pausedAt: attemptTimestamp,
+                            completedAt,
+                            pauseReason: WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
                         })
                         paused = true
                     } else {
-                        await store.recordDelivery({
+                        await store.completeDeliveryAttempt({
                             projectId: current.projectId,
                             subscriptionId: current.id,
-                            eventId: mapped.id,
+                            deliveryId: claim.delivery.id,
+                            expectedCursorSequence: cursorSequence,
                             eventSequence: row.sequence,
-                            eventType: mapped.type,
-                            attemptNumber,
                             status: 'retrying',
                             responseStatus: outcome.responseStatus,
                             durationMs: outcome.durationMs,
                             responseExcerpt: redactedExcerpt,
                             nextAttemptAt: candidateNextAttemptAt,
-                            createdAt: attemptTimestamp,
+                            completedAt,
                         })
                         nextRetryAt = candidateNextAttemptAt
                     }
