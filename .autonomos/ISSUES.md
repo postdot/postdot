@@ -211,7 +211,7 @@
 - Impact: An instance exposed on the internet relies on passwords alone.
 - Desired outcome: Options that need no third-party application first: TOTP two-factor with backup codes, passkeys (WebAuthn, bound to the instance's domain). Then optional OIDC single sign-on against the operator's own identity provider (Authentik, Keycloak, Pocket ID, Authelia), configured by the operator. Social OAuth logins are out of scope.
 - Source: owner discussion, 2026-11-18.
-- Tasks: none (SPEC-015 proposed, 2026-11-19)
+- Tasks: AUTH-700, AUTH-701, AUTH-702, DOCS-703 (SPEC-015 accepted, 2026-11-19)
 
 ## [ISSUE-213] Which new platforms bring value to a self-hosted user
 

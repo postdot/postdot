@@ -1,7 +1,7 @@
 # SPEC-015 Sign-in options for self-hosting
 
-Status: proposed (2026-11-19), for owner review. Owner: Auth. Source: ISSUE-212.
-Tasks: none yet.
+Status: accepted (owner, 2026-11-19). Owner: Auth. Source: ISSUE-212.
+Tasks: AUTH-700 (two-factor), AUTH-701 (passkeys), AUTH-702 (OIDC), DOCS-703.
 
 ## Problem
 
@@ -31,8 +31,9 @@ Three steps, each shippable on its own, in this order.
 - Sign-in asks for a code after the password; a backup code works instead; "trust this
   device for 30 days" is offered.
 - Turning it off asks for a current code or the password.
-- An instance administrator can require it for everyone (Instance settings). People without
-  it are asked to set it up at their next sign-in before reaching Studio.
+- An instance administrator can require it for everyone (Instance settings, off by
+  default). When nothing is required, two-factor stays optional for each person. People
+  without it are asked to set it up at their next sign-in before reaching Studio.
 - Operator recovery: `postdot account reset-two-factor --email …` (offline, like the existing
   password recovery command), recorded in the audit journal.
 
@@ -47,16 +48,20 @@ Three steps, each shippable on its own, in this order.
 
 ### 3. Single sign-on with the operator's identity provider (OIDC)
 
-- One provider per instance, configured by the operator in environment variables
-  (issuer URL, client ID, client secret, button label), because it is part of how the
-  instance is deployed, like SMTP. Tested against Authentik, Keycloak, Pocket ID and
-  Authelia.
+- One provider per instance (issuer URL, client ID, client secret, button label), configured
+  while the instance runs, with no redeploy: in Studio's Instance settings, and through the
+  API, MCP and CLI for scripted setup right after deployment. The client secret is stored
+  encrypted in the database, like provider application secrets, and never returned.
+- Environment variables (`POSTDOT_OIDC_*`) remain possible and follow the SMTP precedent:
+  they provide the initial settings, Studio says the current settings come from the
+  deployment, and saving in Studio replaces them. One source of truth at a time, no conflict.
+- Tested against Authentik, Keycloak, Pocket ID and Authelia.
 - The sign-in page shows "Sign in with {label}".
 - Linking: a sign-in through the provider is matched to an existing Postdot account by
   verified e-mail address. A person without an account is refused unless they hold a
   pending invitation, which the sign-in then accepts. Automatic account creation for any
-  provider user is an explicit opt-in setting (`POSTDOT_OIDC_AUTO_PROVISION`), off by default.
-- Optional: `POSTDOT_OIDC_ONLY=true` hides the password form for everyone except the
+  provider user is an explicit opt-in setting, off by default.
+- Optional: an "identity provider only" setting hides the password form for everyone except the
   offline recovery path, for teams that manage access only in their provider.
 
 ### What does not change
@@ -70,11 +75,10 @@ Studio (sign-in, Personal settings "Security", Instance settings policy), the au
 routes Better Auth provides (documented in OpenAPI), the offline CLI recovery command, and a
 docs page "Sign-in and security" with provider recipes for the four tested providers.
 
-## Open questions for the owner
+## Owner decisions (2026-11-19)
 
-1. Should an administrator be able to require two-factor for the whole instance (proposed),
-   or is per-person opt-in enough for now?
-2. OIDC configured by environment variables (proposed, like SMTP), or in Studio's Instance
-   settings like provider applications?
-3. With OIDC on, keep refusing people who have no account and no invitation (proposed), or
-   create their account automatically?
+1. An administrator can require two-factor for everyone; without that policy it stays optional.
+2. OIDC is configured at runtime in Studio, with the same settings available through the API,
+   MCP and CLI; environment variables are accepted as initial settings, as for SMTP. The owner
+   chose Studio over environment variables after Postiz made settings a redeploy chore.
+3. A person with no account and no invitation is refused; automatic creation is opt-in.
