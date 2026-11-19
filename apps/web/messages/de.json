@@ -2822,5 +2822,16 @@
     "channel_options": "Kanaloptionen",
     "channel_option_default": "Standard",
     "channel_option_none": "Keine",
-    "channel_option_invalid": "Dieser Kanal akzeptiert diesen Wert nicht."
+    "channel_option_invalid": "Dieser Kanal akzeptiert diesen Wert nicht.",
+    "devto_field_tags": "Schlagwörter",
+    "devto_field_description": "Zusammenfassung",
+    "devto_field_series": "Serie",
+    "devto_field_canonical_url": "Kanonische URL",
+    "devto_field_ai_disclosure": "KI-Hinweis",
+    "devto_field_published": "Sofort veröffentlichen",
+    "devto_field_organization": "Organisations-ID",
+    "devto_ai_not_disclosed": "Nicht angegeben",
+    "devto_ai_no_ai": "Ohne KI",
+    "devto_ai_some_ai": "Teilweise mit KI",
+    "devto_ai_fully_autonomous": "Von KI geschrieben"
 }

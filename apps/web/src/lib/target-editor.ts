@@ -140,8 +140,10 @@ export function getTargetEditorFields(
                   }
                 : field
         const fieldSchema = schema === null ? null : resolveSchemaAtPath(schema, field.path)
+        // A built-in profile's English schema titles give way to the provider's localized names;
+        // a custom profile keeps the titles its author wrote.
         const label =
-            typeof fieldSchema?.title === 'string'
+            typeof fieldSchema?.title === 'string' && profile.origin !== 'built_in'
                 ? undefined
                 : provider?.fieldLabels?.[field.path]?.(locale)
         const options = provider?.optionLabels?.[field.path]

@@ -5,6 +5,23 @@ import type { ProviderDefinition } from '../contract'
 export const devtoProvider = {
     id: 'devto',
     templateUpgrade: { revision: 'article-v1', presetId: 'devto' },
+    fieldLabels: {
+        '/tags': locale => m.devto_field_tags({}, { locale }),
+        '/description': locale => m.devto_field_description({}, { locale }),
+        '/series': locale => m.devto_field_series({}, { locale }),
+        '/canonical_url': locale => m.devto_field_canonical_url({}, { locale }),
+        '/ai_disclosure_level': locale => m.devto_field_ai_disclosure({}, { locale }),
+        '/published': locale => m.devto_field_published({}, { locale }),
+        '/organization_id': locale => m.devto_field_organization({}, { locale }),
+    },
+    optionLabels: {
+        '/ai_disclosure_level': {
+            not_disclosed: locale => m.devto_ai_not_disclosed({}, { locale }),
+            no_ai: locale => m.devto_ai_no_ai({}, { locale }),
+            some_ai: locale => m.devto_ai_some_ai({}, { locale }),
+            fully_autonomous: locale => m.devto_ai_fully_autonomous({}, { locale }),
+        },
+    },
     name: 'DEV.to',
     suggestedName: 'DEV.to',
     profileLabel: () => m.channel_devto_profile(),

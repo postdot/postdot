@@ -286,7 +286,7 @@ test('authors DEV.to article metadata without defaulting AI disclosure and rejec
     // Each DEV option is a chip under the text; its control opens in place.
     await page.keyboard.press('Escape')
     for (const [path, label, value] of [
-        ['/description', 'Description', 'Article SEO summary'],
+        ['/description', 'Summary', 'Article SEO summary'],
         ['/series', 'Series', 'Release Notes'],
         ['/canonical_url', 'Canonical URL', 'https://example.com/original-article'],
         ['/organization_id', 'Organization ID', '42'],
@@ -297,9 +297,9 @@ test('authors DEV.to article metadata without defaulting AI disclosure and rejec
     await (
         await openChannelOption(page, '/ai_disclosure_level')
     )
-        .getByLabel('AI disclosure level', { exact: true })
+        .getByLabel('AI disclosure', { exact: true })
         .click()
-    await page.getByRole('option', { name: 'some_ai', exact: true }).click()
+    await page.getByRole('option', { name: 'Some AI help', exact: true }).click()
     await page.keyboard.press('Escape')
     await (await openChannelOption(page, '/published')).getByRole('combobox').click()
     await page.getByRole('option', { name: 'No', exact: true }).click()
