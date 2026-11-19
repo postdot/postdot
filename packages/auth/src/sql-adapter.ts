@@ -293,7 +293,7 @@ export function postdotSqlAdapter(database: DatabaseHandle): DBAdapterInstance {
                     const updates = [
                         ...Object.entries(increment).map(([field, delta]) => {
                             const name = column(target, field)
-                            return `${name} = ${name} + ${parameters.add(delta)}`
+                            return `${name} = coalesce(${name}, 0) + ${parameters.add(delta)}`
                         }),
                         ...(set === undefined ? [] : [assignments(target, set, parameters)]),
                     ].filter(part => part.length > 0)

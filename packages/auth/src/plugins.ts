@@ -1,6 +1,7 @@
 import { apiKey } from '@better-auth/api-key'
 import { admin } from 'better-auth/plugins/admin'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
+import { twoFactor } from 'better-auth/plugins/two-factor'
 
 import { postdotOrganizationAccess, postdotOrganizationRoles } from './access-control'
 
@@ -120,6 +121,7 @@ export type PostdotAuthPlugins = [
     ReturnType<typeof admin>,
     ReturnType<typeof organization>,
     ReturnType<typeof apiKey>,
+    ReturnType<typeof twoFactor>,
 ]
 
 export function createPostdotAuthPlugins(
@@ -212,5 +214,17 @@ export function createPostdotAuthPlugins(
                 requireName: true,
             },
         ]),
+        twoFactor({
+            issuer: 'Postdot',
+            totpOptions: {
+                digits: 6,
+                period: 30,
+            },
+            backupCodeOptions: {
+                amount: 10,
+                storeBackupCodes: 'encrypted',
+            },
+            trustDeviceMaxAge: 30 * 24 * 60 * 60,
+        }),
     ] as unknown as PostdotAuthPlugins
 }
