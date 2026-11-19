@@ -279,6 +279,98 @@ export function createWorkflowStore(
         )
     `)
 
+    const nextDueManualPublicationStatement = sql.statement<{ eventAt: number | null }, []>(`
+        select min(publications.scheduled_at) as eventAt
+        from publications
+        where publications.state = 'scheduled'
+          and publications.delivery_mode = 'manual'
+          and publications.review_state = 'compatible'
+          and publications.target_revision_id is not null
+          and publications.scheduled_at is not null
+          and not exists (
+              select 1 from resource_lifecycles
+              where kind = 'project'
+                and resource_id = publications.project_id
+                and state <> 'active'
+          )
+          and not exists (
+              select 1 from audit_events
+              where audit_events.project_id = publications.project_id
+                and audit_events.entity_type = 'publication'
+                and audit_events.entity_id = publications.id
+                and audit_events.action = 'publication.due'
+                and audit_events.correlation_id = cast(publications.scheduled_at as text)
+          )
+    `)
+
+    const listDueManualPublicationsForSweepStatement = sql.statement<
+        {
+            readonly id: string
+            readonly projectId: string
+            readonly postId: string
+            readonly channelId: string
+            readonly scheduledAt: number
+        },
+        [projectId: string, now: number]
+    >(`
+        select
+            publications.id as id,
+            publications.project_id as projectId,
+            publications.post_id as postId,
+            publications.channel_id as channelId,
+            publications.scheduled_at as scheduledAt
+        from publications
+        where publications.project_id = ?1
+          and publications.state = 'scheduled'
+          and publications.delivery_mode = 'manual'
+          and publications.review_state = 'compatible'
+          and publications.target_revision_id is not null
+          and publications.scheduled_at is not null
+          and publications.scheduled_at <= ?2
+          and not exists (
+              select 1 from resource_lifecycles
+              where kind = 'project'
+                and resource_id = publications.project_id
+                and state <> 'active'
+          )
+          and not exists (
+              select 1 from audit_events
+              where audit_events.project_id = publications.project_id
+                and audit_events.entity_type = 'publication'
+                and audit_events.entity_id = publications.id
+                and audit_events.action = 'publication.due'
+                and audit_events.correlation_id = cast(publications.scheduled_at as text)
+          )
+        order by publications.scheduled_at asc, publications.id asc
+    `)
+
+    const insertDueManualAuditEventStatement = sql.statement<
+        { readonly changes: number },
+        [
+            id: string,
+            projectId: string,
+            actorId: string,
+            publicationId: string,
+            metadataJson: string,
+            correlationId: string,
+            occurredAt: number,
+        ]
+    >(`
+        insert into audit_events (
+            id,
+            project_id,
+            actor_id,
+            action,
+            entity_type,
+            entity_id,
+            metadata_json,
+            event_version,
+            correlation_id,
+            created_at
+        ) values (?1, ?2, ?3, 'publication.due', 'publication', ?4, ?5, 1, ?6, ?7)
+        on conflict(id) do nothing
+    `)
+
     const claimNextDueStatement = sql.statement<
         Job,
         [claimToken: string, actorId: string, now: number, leaseExpiresAt: number]
@@ -1388,6 +1480,62 @@ export function createWorkflowStore(
         }
     )
 
+    const recordDueManualPublicationsTransaction = defineTransaction(
+        database,
+        async (projectId: string, now: number): Promise<number> => {
+            const dueRows = await listDueManualPublicationsForSweepStatement.all(projectId, now)
+            if (dueRows.length === 0) return 0
+
+            let actorId = (await loadSystemActorStatement.get(projectId))?.id ?? null
+            if (actorId === null) {
+                if ((await loadProjectStatement.get(projectId)) === null) return 0
+                const candidateActorId = `system:${projectId}`
+                await insertSystemActorStatement.run(
+                    candidateActorId,
+                    projectId,
+                    'Postdot Worker',
+                    now
+                )
+                actorId = (await loadSystemActorStatement.get(projectId))?.id ?? null
+                if (actorId === null) {
+                    throw new DomainInvariantError(
+                        'invalid_actor_kind',
+                        `Could not create a system actor for project ${projectId}`
+                    )
+                }
+            }
+
+            let insertedCount = 0
+            for (const row of dueRows) {
+                const scheduledAt = Number(row.scheduledAt)
+                const eventId = `pub_due_${row.id}_${scheduledAt}`
+                const result = await insertDueManualAuditEventStatement.run(
+                    eventId,
+                    row.projectId,
+                    actorId,
+                    row.id,
+                    JSON.stringify({
+                        postId: row.postId,
+                        channelId: row.channelId,
+                        state: 'ready',
+                        scheduledAt,
+                        deliveryMode: 'manual',
+                    }),
+                    String(scheduledAt),
+                    now
+                )
+                if (result.changes > 0) {
+                    insertedCount += 1
+                }
+            }
+
+            if (insertedCount > 0) {
+                recordDatabaseCommitProject(database, projectId)
+            }
+            return insertedCount
+        }
+    )
+
     return {
         async listProjectIds(): Promise<string[]> {
             return (await listProjectIdsStatement.all()).map(row => row.id)
@@ -1402,6 +1550,22 @@ export function createWorkflowStore(
 
         async getNextEventAt(): Promise<number | null> {
             return (await nextEventStatement.get())?.eventAt ?? null
+        },
+
+        async getNextDueManualPublicationAt(): Promise<number | null> {
+            const eventAt = (await nextDueManualPublicationStatement.get())?.eventAt ?? null
+            return eventAt === null ? null : Number(eventAt)
+        },
+
+        async recordDueManualPublications(input: {
+            readonly projectId: string
+            readonly now?: number
+        }): Promise<number> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const at = requireTimestamp(input.now ?? Date.now(), 'now')
+            const candidates = await listDueManualPublicationsForSweepStatement.all(projectId, at)
+            if (candidates.length === 0) return 0
+            return recordDueManualPublicationsTransaction.immediate(projectId, at)
         },
 
         async claimNextDueJob(input: ClaimDueJobInput): Promise<Job | null> {
