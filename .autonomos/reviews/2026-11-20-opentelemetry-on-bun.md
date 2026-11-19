@@ -1,3 +1,5 @@
+<!-- cspell:ignore pinojs BLRP -->
+
 # OpenTelemetry export on Bun (OPS-706)
 
 Date: 2026-11-20
