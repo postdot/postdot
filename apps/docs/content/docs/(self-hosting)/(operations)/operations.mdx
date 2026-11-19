@@ -90,6 +90,26 @@ sessions and pending reset links; it does not create an account, change admin
 roles or revoke API keys/provider credentials. Protect the reported backup like
 other application data and restart the installation afterward.
 
+## Reset two-factor authentication for an account
+
+If a person loses their authenticator app and all backup codes, stop Postdot
+and reset two-factor authentication offline against the exact database:
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps -it postdot account reset-two-factor \
+    --email person@example.com \
+    --database /data/postdot.sqlite
+```
+
+The command confirms the database path and creates a restricted pre-change
+backup. It turns two-factor authentication off for that account, removes its
+stored secret, backup codes and trusted devices, and writes an
+`account.two_factor_reset` entry to the audit journal. Passwords, API keys and
+roles are not changed. Restart Postdot afterward; if the instance requires
+two-factor for everyone, the person will be guided through setup at their next
+sign-in.
+
 ## Generate missing image previews
 
 Stop Postdot before this maintenance operation. Review the dry run first:

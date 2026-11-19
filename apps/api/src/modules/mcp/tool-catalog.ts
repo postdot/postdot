@@ -91,6 +91,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: 'Updates instance SMTP host, sender, and credentials.',
     },
     { operationId: 'testEmailSettings', openWorld: true, confirm: true },
+    { operationId: 'getSecuritySettings' },
+    {
+        operationId: 'saveSecuritySettings',
+        confirm: true,
+        guidance:
+            'Updates instance sign-in security policy, including whether two-factor authentication is required for everyone.',
+    },
     { operationId: 'getRecoveryState' },
     {
         operationId: 'resumeAfterRestore',

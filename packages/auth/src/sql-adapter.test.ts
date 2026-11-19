@@ -174,4 +174,51 @@ describe('Better Auth on the persistence port', () => {
             ).rejects.toThrow()
         })
     })
+
+    it('persists twoFactor rows and user.twoFactorEnabled through incrementOne', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const { twoFactor } = await import('better-auth/plugins/two-factor')
+            const adapter = postdotSqlAdapter(database)({
+                plugins: [twoFactor({ issuer: 'Postdot' })],
+            })
+            await seed(adapter)
+            const updatedUser = await adapter.update<UserRow & { twoFactorEnabled: boolean }>({
+                model: 'user',
+                where: [{ field: 'id', value: 'user-0' }],
+                update: { twoFactorEnabled: true },
+            })
+            expect(updatedUser?.twoFactorEnabled).toBe(true)
+
+            const created = await adapter.create({
+                model: 'twoFactor',
+                data: {
+                    userId: 'user-0',
+                    secret: 'encrypted-secret',
+                    backupCodes: 'encrypted-codes',
+                    verified: false,
+                },
+            })
+            expect(created).toMatchObject({
+                userId: 'user-0',
+                verified: false,
+                failedVerificationCount: 0,
+            })
+
+            const incremented = await adapter.incrementOne<{
+                id: string
+                failedVerificationCount: number
+                lockedUntil: Date | null
+            }>({
+                model: 'twoFactor',
+                where: [{ field: 'id', value: created.id }],
+                increment: { failedVerificationCount: 1 },
+                set: { lockedUntil: new Date(1_800_000_000_000) },
+            })
+            expect(incremented?.failedVerificationCount).toBe(1)
+            expect(incremented?.lockedUntil).toEqual(new Date(1_800_000_000_000))
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

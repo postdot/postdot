@@ -7,8 +7,12 @@ import {
     createPostgresDatabase,
     recoverAccountPasswordInDatabase,
     recoverLocalAccountPassword,
+    resetAccountTwoFactorInDatabase,
+    resetLocalAccountTwoFactor,
     type DatabaseAccountPasswordRecoveryResult,
+    type DatabaseAccountTwoFactorResetResult,
     type LocalAccountPasswordRecoveryResult,
+    type LocalAccountTwoFactorResetResult,
 } from '@postdot/db'
 
 export interface AccountRecoveryPromptOptions {
@@ -63,11 +67,94 @@ export async function runLocalAccountPasswordRecovery(
     return result
 }
 
+export async function runLocalAccountTwoFactorReset(
+    args: readonly string[],
+    prompt: AccountRecoveryPrompt = promptTerminal
+): Promise<LocalAccountTwoFactorResetResult | DatabaseAccountTwoFactorResetResult> {
+    const parsed = parseTwoFactorResetArguments(args)
+    if (parsed.target === '--database-url') {
+        return resetPostgresTwoFactor(parsed.targetValue, parsed.email, prompt)
+    }
+
+    const databaseFilename = resolve(parsed.targetValue)
+    let databaseStats
+    try {
+        databaseStats = statSync(databaseFilename)
+    } catch {
+        throw new Error(`The requested database file does not exist: ${parsed.targetValue}`)
+    }
+    if (!databaseStats.isFile()) {
+        throw new Error('The requested database path is not a regular file')
+    }
+
+    const confirmation = await prompt(
+        `Target database: ${databaseFilename}\nType the exact path to confirm: `
+    )
+    if (confirmation !== databaseFilename) {
+        throw new Error('Database path confirmation did not match; no changes were made')
+    }
+
+    const result = resetLocalAccountTwoFactor({
+        databaseFilename,
+        email: parsed.email,
+    })
+
+    console.log(`Two-factor authentication disabled for ${result.email}.`)
+    console.log(
+        `${result.clearedTwoFactorCount} authenticator configuration(s) removed; ${result.clearedTrustedDeviceCount} trusted device(s) removed.`
+    )
+    if (result.auditEventId !== null) {
+        console.log(`Audit event recorded: ${result.auditEventId}`)
+    }
+    console.log(`Recovery backup: ${result.backupFilename}`)
+
+    return result
+}
+
 /**
  * PostgreSQL profile: the account is changed in one transaction; servers may
  * keep running. Back the database up with the PostgreSQL tooling first.
  */
 async function recoverPostgresAccount(url: string, prompt: AccountRecoveryPrompt) {
+    const name = await confirmPostgresTarget(url, prompt)
+    void name
+    const { email, passwordHash } = await promptCredentials(prompt)
+    const database = createPostgresDatabase(url, { max: 1 })
+    try {
+        const result = await recoverAccountPasswordInDatabase(database, { email, passwordHash })
+        console.log(`Password updated for ${result.email}.`)
+        console.log(
+            `${result.revokedSessionCount} session(s) revoked; ${result.invalidatedResetTokenCount} reset link(s) invalidated.`
+        )
+        return result
+    } finally {
+        await closePostgresDatabase(database)
+    }
+}
+
+async function resetPostgresTwoFactor(
+    url: string,
+    email: string,
+    prompt: AccountRecoveryPrompt
+) {
+    await confirmPostgresTarget(url, prompt)
+    const database = createPostgresDatabase(url, { max: 1 })
+    try {
+        const result = await resetAccountTwoFactorInDatabase(database, { email })
+        console.log(`Two-factor authentication disabled for ${result.email}.`)
+        console.log(
+            `${result.clearedTwoFactorCount} authenticator configuration(s) removed; ${result.clearedTrustedDeviceCount} trusted device(s) removed.`
+        )
+        if (result.auditEventId !== null) {
+            console.log(`Audit event recorded: ${result.auditEventId}`)
+        }
+        return result
+    } finally {
+        await closePostgresDatabase(database)
+    }
+}
+
+async function confirmPostgresTarget(url: string, prompt: AccountRecoveryPrompt): Promise<string> {
     let target: URL
     try {
         target = new URL(url)
@@ -84,18 +171,7 @@ async function recoverPostgresAccount(url: string, prompt: AccountRecoveryPrompt
     if (confirmation !== name) {
         throw new Error('Database name confirmation did not match; no changes were made')
     }
-    const { email, passwordHash } = await promptCredentials(prompt)
-    const database = createPostgresDatabase(url, { max: 1 })
-    try {
-        const result = await recoverAccountPasswordInDatabase(database, { email, passwordHash })
-        console.log(`Password updated for ${result.email}.`)
-        console.log(
-            `${result.revokedSessionCount} session(s) revoked; ${result.invalidatedResetTokenCount} reset link(s) invalidated.`
-        )
-        return result
-    } finally {
-        await closePostgresDatabase(database)
-    }
+    return name
 }
 
 async function promptCredentials(prompt: AccountRecoveryPrompt) {
@@ -149,6 +225,55 @@ function assertRecoveryCommandArguments(args: readonly string[]): '--database' |
         )
     }
     return targets[0]!
+}
+
+function parseTwoFactorResetArguments(args: readonly string[]): {
+    readonly target: '--database' | '--database-url'
+    readonly targetValue: string
+    readonly email: string
+} {
+    if (args[0] !== 'account' || args[1] !== 'reset-two-factor') {
+        throw new Error(
+            'Usage: postdot account reset-two-factor --email <address> --database <path> | --database-url <postgres-url>'
+        )
+    }
+
+    const targets: { readonly flag: '--database' | '--database-url'; readonly value: string }[] = []
+    const emails: string[] = []
+    for (let index = 2; index < args.length; index += 1) {
+        const argument = args[index]
+        if (
+            argument !== '--database' &&
+            argument !== '--database-url' &&
+            argument !== '--email'
+        ) {
+            throw new Error(`Unknown account recovery option: ${argument ?? ''}`)
+        }
+        const value = args[index + 1]
+        if (value === undefined || value.startsWith('--')) {
+            throw new Error(`Missing value for ${argument}`)
+        }
+        if (argument === '--email') {
+            emails.push(value.trim())
+        } else {
+            targets.push({ flag: argument, value })
+        }
+        index += 1
+    }
+
+    if (emails.length !== 1 || emails[0]!.length === 0) {
+        throw new Error('Two-factor reset requires exactly one --email address')
+    }
+    if (targets.length !== 1) {
+        throw new Error(
+            'Account recovery requires exactly one explicit --database path or --database-url'
+        )
+    }
+    return {
+        target: targets[0]!.flag,
+        targetValue: targets[0]!.value,
+        email: emails[0]!,
+    }
 }
 
 function requiredOption(args: readonly string[], name: string): string {

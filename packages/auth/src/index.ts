@@ -398,12 +398,44 @@ export interface PostdotAdminAuthApi {
     unbanUser(input: { body: { userId: string }; headers: Headers }): Promise<unknown>
 }
 
+export interface PostdotTwoFactorAuthApi {
+    enableTwoFactor(input: {
+        body: { password: string; issuer?: string }
+        headers: Headers
+    }): Promise<{
+        readonly method: 'totp'
+        readonly totpURI: string
+        readonly backupCodes: readonly string[]
+    }>
+    disableTwoFactor(input: {
+        body: { password: string }
+        headers: Headers
+    }): Promise<{ readonly status: boolean }>
+    verifyTOTP(input: {
+        body: { code: string; trustDevice?: boolean }
+        headers: Headers
+    }): Promise<{ readonly token?: string; readonly user?: unknown }>
+    verifyBackupCode(input: {
+        body: { code: string; trustDevice?: boolean; disableSession?: boolean }
+        headers: Headers
+    }): Promise<{ readonly token?: string; readonly user?: unknown }>
+    generateBackupCodes(input: {
+        body: { password: string }
+        headers: Headers
+    }): Promise<{ readonly status: boolean; readonly backupCodes: readonly string[] }>
+    getTOTPURI(input: {
+        body: { password: string }
+        headers: Headers
+    }): Promise<{ readonly totpURI: string }>
+}
+
 export type PostdotAuth = Auth<PostdotAuthOptions> & {
     readonly api: Auth<PostdotAuthOptions>['api'] &
         PostdotOrganizationAuthApi &
         PostdotApiKeyAuthApi &
         PostdotOrganizationInvitationAuthApi &
-        PostdotAdminAuthApi
+        PostdotAdminAuthApi &
+        PostdotTwoFactorAuthApi
 }
 
 export function createAuth(
@@ -438,6 +470,7 @@ export function createAuth(
 
     return betterAuth({
         ...betterAuthOptions,
+        appName: 'Postdot',
         advanced: { ipAddress: { ipAddressHeaders: [postdotClientIpHeader] } },
         database: postdotSqlAdapter(database),
         hooks: {

@@ -128,6 +128,8 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/settings/email', 'instance:admin'],
         ['PUT', '/api/settings/email', 'instance:admin'],
         ['POST', '/api/settings/email/test', 'instance:admin'],
+        ['GET', '/api/settings/security', 'instance:admin'],
+        ['PUT', '/api/settings/security', 'instance:admin'],
         ['GET', '/api/settings/recovery', 'instance:admin'],
         ['POST', '/api/settings/recovery/resume', 'instance:admin'],
         ['GET', '/api/settings/provider-applications', 'instance:admin'],

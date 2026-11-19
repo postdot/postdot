@@ -108,6 +108,22 @@ It changes the password, signs the account out everywhere and invalidates its
 reset links, in one transaction. Servers may keep running. Take a `pg_dump`
 backup first.
 
+## Reset two-factor authentication for an account
+
+When a person loses both their authenticator app and backup codes, reset
+two-factor authentication against the PostgreSQL database. Pass the same URL as
+`POSTDOT_DATABASE_URL` and confirm the database name when prompted:
+
+```sh
+docker compose run --rm --no-deps -it postdot account reset-two-factor \
+    --email person@example.com \
+    --database-url 'postgres://postdot:replace-with-password@db.example.com:5432/postdot'
+```
+
+In one transaction, it disables two-factor for that account, removes its secret,
+backup codes and trusted devices, and writes an `account.two_factor_reset` entry
+to the audit journal. Servers may keep running. Take a `pg_dump` backup first.
+
 ## Text ordering
 
 PostgreSQL sorts text by the database collation. Lists ordered by name follow it:

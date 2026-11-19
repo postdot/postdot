@@ -46,8 +46,16 @@ describe('database migrations', () => {
                     'apikey',
                     'webhook_subscriptions',
                     'webhook_deliveries',
+                    'two_factor',
+                    'installation_security_settings',
                 ])
             )
+            expect(
+                database.$client
+                    .query<{ readonly name: string }, []>('pragma table_info("user")')
+                    .all()
+                    .map(column => column.name)
+            ).toContain('two_factor_enabled')
             expect(tables(database)).not.toContain('__drizzle_migrations')
             expect(
                 database.$client

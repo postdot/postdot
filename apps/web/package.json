@@ -63,7 +63,8 @@
         "react-full-screen": "1.1.1",
         "react-markdown": "10.1.0",
         "react-zoom-pan-pinch": "4.2.0",
-        "remark-inline-spoiler": "2.1.0"
+        "remark-inline-spoiler": "2.1.0",
+        "uqr": "^0.1.3"
     },
     "devDependencies": {
         "@inlang/paraglide-js": "2.25.4",
