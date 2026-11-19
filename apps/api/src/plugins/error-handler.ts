@@ -9,7 +9,13 @@ import type { Logger } from 'pino'
 
 type ResponseHeaders = Record<string, string | number | string[]>
 
-export function createErrorHandler(logger?: Logger) {
+/**
+ * Called once per request that failed on the server, with its route template when known.
+ * Never the concrete path: it can hold identifiers.
+ */
+export type ServerFailureReporter = (route: string | undefined, status: number) => void
+
+export function createErrorHandler(logger?: Logger, reportServerFailure?: ServerFailureReporter) {
     const loggedRequests = new WeakSet<Request>()
     const requestIds = new WeakMap<Request, string>()
 
@@ -85,6 +91,7 @@ export function createErrorHandler(logger?: Logger) {
                 error.code === 'write_limit_exceeded'
             set.status = clientInputError ? 400 : 500
             if (set.status >= 500) {
+                reportServerFailure?.(route, set.status)
                 logUnexpectedFailure(
                     logger,
                     request,
@@ -107,6 +114,7 @@ export function createErrorHandler(logger?: Logger) {
         }
 
         set.status = 500
+        reportServerFailure?.(route, set.status)
         logUnexpectedFailure(
             logger,
             request,

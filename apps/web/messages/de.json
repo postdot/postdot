@@ -1737,7 +1737,7 @@
     "theme_light": "hell",
     "theme_dark": "dunkel",
     "theme_system": "System",
-    "api_request_failed": "Etwas ist schiefgelaufen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "api_request_failed": "Postdot ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "api_empty_response": "Der Server gab eine leere Antwort zurück.",
     "api_unauthorized": "Ihre Sitzung ist nicht mehr gültig. Melden Sie sich erneut an.",
     "api_authentication_required": "Eine Authentifizierung ist erforderlich, um fortzufahren.",
@@ -1778,7 +1778,6 @@
     "api_size_mismatch": "Die hochgeladene Dateigröße stimmte nicht mit der Reservierung überein.",
     "api_provider_failure": "Der Anbieter konnte die Anfrage nicht ausführen.",
     "api_rate_limited": "Das Ratenlimit des Anbieters wurde erreicht. Versuchen Sie es später erneut.",
-    "api_internal_error": "Der Server konnte die Aktion nicht ausführen.",
     "api_validation_issue": "Prüfen Sie dieses Feld ({code})",
     "api_blockers": "{message}: {blockers}.",
     "api_blocker_active_work": "aktive Aufgaben",
@@ -3050,5 +3049,11 @@
     "diagnostics_report_preview": "Bericht vorbereiten",
     "diagnostics_report_review": "Lesen Sie ihn vor dem Teilen. Postdot sendet ihn nirgendwohin: Sie entscheiden, was damit geschieht.",
     "diagnostics_report_building": "Prüfungen für den Bericht laufen…",
-    "diagnostics_report_download": "Herunterladen"
+    "diagnostics_report_download": "Herunterladen",
+    "api_action_unfinished": "Diese Aktion wurde nicht abgeschlossen. Versuchen Sie es erneut.",
+    "api_server_failed": "Bei Postdot ist ein Fehler aufgetreten ({code}). Versuchen Sie es später erneut. Eine Administration findet ihn unter Diagnose.",
+    "api_refused_with_detail": "Postdot hat diese Aktion nicht angenommen: {detail} ({code})",
+    "api_refused": "Postdot hat diese Aktion nicht angenommen ({code}).",
+    "diagnostics_source_request": "Anfrage",
+    "api_unavailable_with_detail": "Postdot kann das gerade nicht ausführen: {detail} ({code}). Versuchen Sie es später erneut."
 }

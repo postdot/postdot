@@ -1737,7 +1737,7 @@
     "theme_light": "clair",
     "theme_dark": "sombre",
     "theme_system": "système",
-    "api_request_failed": "Une erreur est survenue. Vérifiez votre connexion et réessayez.",
+    "api_request_failed": "Impossible de joindre Postdot. Vérifiez votre connexion et réessayez.",
     "api_empty_response": "Le serveur a renvoyé une réponse vide.",
     "api_unauthorized": "Votre session n’est plus valide. Reconnectez-vous.",
     "api_authentication_required": "Une authentification est nécessaire pour continuer.",
@@ -1778,7 +1778,6 @@
     "api_size_mismatch": "La taille du fichier téléversé ne correspond pas à la réservation.",
     "api_provider_failure": "La plateforme n’a pas pu terminer la requête.",
     "api_rate_limited": "La limite de requêtes de la plateforme a été atteinte. Réessayez plus tard.",
-    "api_internal_error": "Le serveur n’a pas pu terminer l’action.",
     "api_validation_issue": "Vérifiez ce champ ({code})",
     "api_blockers": "{message} : {blockers}.",
     "api_blocker_active_work": "du travail actif",
@@ -3050,5 +3049,11 @@
     "diagnostics_report_preview": "Préparer le rapport",
     "diagnostics_report_review": "Relisez-le avant de le partager. Postdot ne l’envoie nulle part : vous décidez quoi en faire.",
     "diagnostics_report_building": "Vérifications en cours pour le rapport…",
-    "diagnostics_report_download": "Télécharger"
+    "diagnostics_report_download": "Télécharger",
+    "api_action_unfinished": "Cette action n’a pas abouti. Réessayez.",
+    "api_server_failed": "Postdot a rencontré une erreur de son côté ({code}). Réessayez plus tard. Un administrateur la retrouve dans Diagnostic.",
+    "api_refused_with_detail": "Postdot n’a pas accepté cette action : {detail} ({code})",
+    "api_refused": "Postdot n’a pas accepté cette action ({code}).",
+    "diagnostics_source_request": "Requête",
+    "api_unavailable_with_detail": "Postdot ne peut pas faire cela pour l’instant : {detail} ({code}). Réessayez plus tard."
 }

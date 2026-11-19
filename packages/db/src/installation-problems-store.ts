@@ -13,6 +13,7 @@ export const INSTALLATION_PROBLEM_SOURCES = [
     'media',
     'sign_in',
     'storage',
+    'request',
 ] as const
 
 export type InstallationProblemSource = (typeof INSTALLATION_PROBLEM_SOURCES)[number]
@@ -36,6 +37,7 @@ const genericMessagesBySource: Readonly<Record<InstallationProblemSource, string
     media: 'A media file could not be processed.',
     sign_in: 'Single sign-on configuration could not be loaded.',
     storage: 'Media storage could not be accessed.',
+    request: 'A request failed on the server.',
 }
 
 const errorCodeMessages: Readonly<Record<string, string>> = {

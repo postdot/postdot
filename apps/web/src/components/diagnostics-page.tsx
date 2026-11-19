@@ -222,6 +222,8 @@ function sourceLabel(source: Problem['source']) {
             return m.diagnostics_source_sign_in()
         case 'storage':
             return m.diagnostics_source_storage()
+        case 'request':
+            return m.diagnostics_source_request()
         default:
             return m.diagnostics_source_worker()
     }

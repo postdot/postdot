@@ -1737,7 +1737,7 @@
     "theme_light": "light",
     "theme_dark": "dark",
     "theme_system": "system",
-    "api_request_failed": "Something went wrong. Check your connection and try again.",
+    "api_request_failed": "Postdot could not be reached. Check your connection and try again.",
     "api_empty_response": "The server returned an empty response.",
     "api_unauthorized": "Your session is no longer valid. Sign in again.",
     "api_authentication_required": "Authentication is required to continue.",
@@ -1778,7 +1778,6 @@
     "api_size_mismatch": "The uploaded file size did not match the reservation.",
     "api_provider_failure": "The provider could not complete the request.",
     "api_rate_limited": "The provider rate limit was reached. Try again later.",
-    "api_internal_error": "The server could not complete the action.",
     "api_validation_issue": "Check this field ({code})",
     "api_blockers": "{message}: {blockers}.",
     "api_blocker_active_work": "active work",
@@ -3050,5 +3049,11 @@
     "diagnostics_report_preview": "Prepare report",
     "diagnostics_report_review": "Read it before sharing. Postdot sends it nowhere: you choose what to do with it.",
     "diagnostics_report_building": "Running the checks for the report…",
-    "diagnostics_report_download": "Download"
+    "diagnostics_report_download": "Download",
+    "api_action_unfinished": "This action did not finish. Try again.",
+    "api_server_failed": "Postdot hit an error on its side ({code}). Try again later. An administrator can find it in Diagnostics.",
+    "api_refused_with_detail": "Postdot did not accept this: {detail} ({code})",
+    "api_refused": "Postdot did not accept this ({code}).",
+    "diagnostics_source_request": "Request",
+    "api_unavailable_with_detail": "Postdot cannot do this right now: {detail} ({code}). Try again later."
 }

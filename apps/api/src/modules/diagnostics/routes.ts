@@ -34,6 +34,7 @@ export const installationProblemSourceSchema = Type.Union([
     Type.Literal('media'),
     Type.Literal('sign_in'),
     Type.Literal('storage'),
+    Type.Literal('request'),
 ])
 
 export const installationProblemSchema = Type.Object({

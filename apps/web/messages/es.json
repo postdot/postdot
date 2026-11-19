@@ -1737,7 +1737,7 @@
     "theme_light": "claro",
     "theme_dark": "oscuro",
     "theme_system": "del sistema",
-    "api_request_failed": "Algo ha fallado. Comprueba tu conexión e inténtalo de nuevo.",
+    "api_request_failed": "No se pudo contactar con Postdot. Revisa tu conexión e inténtalo de nuevo.",
     "api_empty_response": "El servidor devolvió una respuesta vacía.",
     "api_unauthorized": "Tu sesión ya no es válida. Inicia sesión de nuevo.",
     "api_authentication_required": "Se requiere autenticación para continuar.",
@@ -1778,7 +1778,6 @@
     "api_size_mismatch": "El tamaño del archivo subido no coincide con la reserva.",
     "api_provider_failure": "El proveedor no pudo completar la solicitud.",
     "api_rate_limited": "Se alcanzó el límite de solicitudes del proveedor. Inténtalo de nuevo más tarde.",
-    "api_internal_error": "El servidor no pudo completar la acción.",
     "api_validation_issue": "Revisa este campo ({code})",
     "api_blockers": "{message}: {blockers}.",
     "api_blocker_active_work": "trabajo activo",
@@ -3050,5 +3049,11 @@
     "diagnostics_report_preview": "Preparar informe",
     "diagnostics_report_review": "Léelo antes de compartirlo. Postdot no lo envía a ningún sitio: tú decides qué hacer con él.",
     "diagnostics_report_building": "Ejecutando las comprobaciones para el informe…",
-    "diagnostics_report_download": "Descargar"
+    "diagnostics_report_download": "Descargar",
+    "api_action_unfinished": "Esta acción no terminó. Inténtalo de nuevo.",
+    "api_server_failed": "Postdot tuvo un error de su lado ({code}). Inténtalo más tarde. Un administrador puede verlo en Diagnóstico.",
+    "api_refused_with_detail": "Postdot no aceptó esta acción: {detail} ({code})",
+    "api_refused": "Postdot no aceptó esta acción ({code}).",
+    "diagnostics_source_request": "Solicitud",
+    "api_unavailable_with_detail": "Postdot no puede hacerlo ahora: {detail} ({code}). Inténtalo más tarde."
 }

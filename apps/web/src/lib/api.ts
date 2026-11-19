@@ -1829,14 +1829,17 @@ export type {
 } from '@postdot/client'
 
 export function formatApiError(error: unknown): string {
-    if (!(error instanceof ApiError)) return m.api_request_failed()
+    if (!(error instanceof ApiError)) {
+        // fetch rejects with a TypeError only when the server could not be reached.
+        return error instanceof TypeError ? m.api_request_failed() : m.api_action_unfinished()
+    }
     if (error.code === 'cadence_conflict')
         return error.warnings?.length === 0
             ? m.cadence_timing_changed()
             : m.cadence_conflict_description()
     if (error.code === 'channel_lifecycle_conflict')
         return formatChannelLifecycleConflict(error.blockers)
-    const message = apiErrorMessage(error.code)
+    const message = apiErrorMessage(error.code) ?? unknownApiErrorMessage(error)
     if (error.blockers.length === 0) return message
 
     const labels = error.blockers.map(channelLifecycleBlockerLabel).join(', ')
@@ -1853,7 +1856,7 @@ function channelLifecycleBlockerLabel(blocker: string): string {
     return m.api_validation_issue({ code: blocker })
 }
 
-function apiErrorMessage(code: string): string {
+function apiErrorMessage(code: string): string | null {
     switch (code) {
         case 'stale_impact':
             return m.lifecycle_error_stale()
@@ -1962,10 +1965,27 @@ function apiErrorMessage(code: string): string {
         case 'rate_limited':
             return m.api_rate_limited()
         case 'internal_error':
-            return m.api_internal_error()
+            return m.api_server_failed({ code: 'internal_error' })
         default:
-            return m.api_request_failed()
+            return null
     }
+}
+
+/**
+ * An error code Studio has no sentence for. The server's own explanation beats a guess, and a
+ * failure on the server side says where an administrator can look.
+ */
+function unknownApiErrorMessage(error: ApiError): string {
+    const detail = error.message.trim()
+    if (error.status >= 500) {
+        // Only unexpected failures are recorded for Diagnostics; a declared outage has its reason.
+        return detail
+            ? m.api_unavailable_with_detail({ detail, code: error.code })
+            : m.api_server_failed({ code: error.code })
+    }
+    return detail
+        ? m.api_refused_with_detail({ detail, code: error.code })
+        : m.api_refused({ code: error.code })
 }
 
 export type { EmailSettings, EmailSettingsInput }

@@ -53,7 +53,11 @@ test('edits personal identity and safely changes the password across settings la
         mimeType: 'image/png',
         buffer: Buffer.from('fixture'),
     })
-    await expect(page.getByRole('alert')).toHaveText(en.api_request_failed)
+    await expect(page.getByRole('alert')).toHaveText(
+        en.api_unavailable_with_detail
+            .replace('{detail}', 'Storage unavailable')
+            .replace('{code}', 'avatar_unavailable')
+    )
     await expect(page.getByLabel(en.account_name, { exact: true })).toHaveValue(unsavedName)
     await page.unroute('**/api/account/avatar')
     await input.setInputFiles({

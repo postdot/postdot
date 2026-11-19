@@ -426,7 +426,21 @@ function createDomainApp({
                 specPath: '/openapi/json',
             })
         )
-        .use(createErrorHandler(logger))
+        .use(
+            createErrorHandler(logger, route => {
+                // A failed request shows up in Diagnostics; recording must never throw here.
+                void installationProblemsStore
+                    .record({
+                        source: 'request',
+                        code: 'internal_error',
+                        message:
+                            route === undefined
+                                ? 'A request failed on the server.'
+                                : `A request to ${route} failed on the server.`,
+                    })
+                    .catch(() => {})
+            })
+        )
         .use(createRequestLogger(logging, logger))
         .use(createHealthRoutes({ database, runtime }))
         .use(createAccountRoutes(auth, avatars, accountOrigins))

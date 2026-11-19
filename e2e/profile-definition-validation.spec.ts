@@ -135,9 +135,7 @@ test('explains profile errors by field and preserves work until a valid draft is
     await expect(alert).not.toContainText('/capabilities/textFields/0/bindingId')
     await expect(alert).toContainText('Reference a field identifier defined in the channel rules.')
     await expect(alert).not.toContainText('FAKE_SENTINEL')
-    await expect(alert).not.toContainText(
-        'Something went wrong. Check your connection and try again.'
-    )
+    await expect(alert).not.toContainText(en.api_request_failed)
     // The refusal keeps the operator's work and stays a single, field-level signal.
     await expect(bodyMaximum(dialog)).toHaveValue('900')
     await expect(page.getByText(en.channels_action_failed, { exact: true })).toHaveCount(0)
