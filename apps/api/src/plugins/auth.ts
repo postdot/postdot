@@ -20,7 +20,8 @@ export function createAuthRoutes(auth: Pick<PostdotAuth, 'handler'>) {
             .get('/api/auth/*', { parse: 'none', detail: { hide: true } }, ({ request }) =>
                 auth.handler(request)
             )
-            .mount(auth.handler)
+            // Late-bound: the auth instance is rebuilt when the sign-in settings change.
+            .mount(request => auth.handler(request))
     )
 }
 
@@ -56,8 +57,8 @@ export interface AuthenticatedElysiaOptions {
             readonly apiKeyPermissions?: PostdotApiKeyPermissions
         }
     ) => Promise<boolean>
-    /** When true, cookie-authenticated callers without two-factor must set it up first. */
-    readonly isTwoFactorRequired?: () => Promise<boolean>
+    /** When true, this cookie-authenticated person must set up two-factor first. */
+    readonly isTwoFactorRequired?: (userId: string) => Promise<boolean>
 }
 
 type PostdotAuthSession = NonNullable<Awaited<ReturnType<PostdotAuth['api']['getSession']>>>
@@ -265,7 +266,7 @@ export function createAuthenticatedElysia(
                         !twoFactorEnabled &&
                         !isTwoFactorSetupExemptPath(requestPathname) &&
                         options.isTwoFactorRequired !== undefined &&
-                        (await options.isTwoFactorRequired())
+                        (await options.isTwoFactorRequired(session.user.id))
                     ) {
                         return status(403, {
                             error: {

@@ -50,6 +50,8 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'help',
         'provider-applications',
         'recovery',
+        'security',
+        'single-sign-on',
     ])
 
     await expect(

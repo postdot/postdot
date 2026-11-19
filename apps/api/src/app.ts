@@ -84,6 +84,7 @@ import {
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
 import { createBlueskyMetadataRoutes } from './modules/publishers/metadata-routes'
 import type { PublisherRuntime } from './modules/publishers/runtime'
+import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
 import { createAuthRoutes } from './plugins/auth'
 import { createClientIpPolicy } from './plugins/client-ip'
@@ -127,6 +128,7 @@ export interface PostdotAppOptions {
     readonly securitySettings?: InstallationSecuritySettingsStore
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
+    readonly oidcSettings?: OidcSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -176,6 +178,7 @@ function createDomainApp({
     notifications,
     emailAlerts,
     emailSettings,
+    oidcSettings,
     recovery,
     analytics,
     providerAnalytics,
@@ -379,6 +382,7 @@ function createDomainApp({
                 allowAdditionalSignups,
                 bootstrap,
                 now: manualStoreOptions?.now,
+                singleSignOnLabel: () => oidcSettings?.current()?.buttonLabel,
             })
         )
         .use(
@@ -387,6 +391,7 @@ function createDomainApp({
                 auth,
                 emailAlerts,
                 emailSettings,
+                oidcSettings,
                 recovery,
                 manualStore,
                 publisher,
@@ -464,6 +469,7 @@ export function createApp({
     notifications,
     emailAlerts,
     emailSettings,
+    oidcSettings,
     recovery,
     analytics,
     providerAnalytics,
@@ -511,6 +517,7 @@ export function createApp({
         notifications,
         emailAlerts,
         emailSettings,
+        oidcSettings,
         recovery,
         analytics,
         providerAnalytics,

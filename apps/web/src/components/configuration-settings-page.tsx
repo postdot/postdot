@@ -3,6 +3,7 @@ import { RecoverySettings } from '@/components/recovery-settings'
 import { ReleaseSettings } from '@/components/release-settings'
 import { SecuritySettingsForm } from '@/components/security-settings-form'
 import { SettingsPage } from '@/components/settings-layout'
+import { SingleSignOnSettingsForm } from '@/components/single-sign-on-settings-form'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -17,6 +18,7 @@ export function ConfigurationSettingsPage() {
                 <>
                     <RecoverySettings />
                     <SecuritySettingsForm />
+                    <SingleSignOnSettingsForm />
                     <EmailSettingsForm />
                 </>
             )}

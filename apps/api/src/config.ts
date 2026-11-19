@@ -87,6 +87,11 @@ const environmentDefinitions = {
     POSTDOT_EMAIL_SMTP_USERNAME: env.optionalString({ minLength: 1 }),
     POSTDOT_EMAIL_SMTP_PASSWORD: env.optionalString({ minLength: 1 }),
     POSTDOT_EMAIL_FROM: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_ISSUER: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_CLIENT_ID: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_CLIENT_SECRET: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_LABEL: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_AUTO_CREATE: env.boolean({ defaultValue: false }),
     POSTDOT_MEDIA_PUBLIC_URL_SECRET: env.secret({ example: exampleMediaPublicUrlSecret }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY: env.hexSecret({ example: examplePublisherEncryptionKey }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: env.string({ defaultValue: 'v1', minLength: 1 }),
@@ -198,6 +203,14 @@ export interface PostdotConfig {
         readonly baseURL: string
         readonly secret: string
         readonly requireEmailVerificationOnInvitation: boolean
+    }
+    /** Initial single sign-on settings; Studio replaces them once saved. */
+    readonly oidc?: {
+        readonly issuerUrl: string
+        readonly clientId: string
+        readonly clientSecret?: string
+        readonly buttonLabel: string
+        readonly allowAutoCreate: boolean
     }
     readonly email?: {
         readonly smtp: {
@@ -451,6 +464,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
         'POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS'
     )
     const email = createEmailConfig(environment)
+    const oidc = createOidcConfig(environment)
     if (environment.POSTDOT_REQUIRE_EMAIL_VERIFICATION_ON_INVITATION && email === undefined) {
         throw new Error(
             'POSTDOT_REQUIRE_EMAIL_VERIFICATION_ON_INVITATION requires a configured email transport'
@@ -458,6 +472,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
     }
 
     return {
+        ...(oidc === undefined ? {} : { oidc }),
         environment: environment.NODE_ENV,
         server: {
             port: environment.PORT,
@@ -563,6 +578,35 @@ function createMediaConfig(environment: PostdotMediaEnvironment): PostdotConfig[
                   },
               }
             : {}),
+    }
+}
+
+function createOidcConfig(environment: PostdotEnvironment): PostdotConfig['oidc'] | undefined {
+    const issuer = environment.POSTDOT_OIDC_ISSUER
+    const clientId = environment.POSTDOT_OIDC_CLIENT_ID
+    if (issuer === undefined && clientId === undefined) {
+        if (
+            environment.POSTDOT_OIDC_CLIENT_SECRET !== undefined ||
+            environment.POSTDOT_OIDC_LABEL !== undefined
+        ) {
+            throw new Error(
+                'POSTDOT_OIDC_ISSUER and POSTDOT_OIDC_CLIENT_ID are required for single sign-on'
+            )
+        }
+        return undefined
+    }
+    if (issuer === undefined || clientId === undefined) {
+        throw new Error('POSTDOT_OIDC_ISSUER and POSTDOT_OIDC_CLIENT_ID must be set together')
+    }
+    validateHttpUrl(issuer, 'POSTDOT_OIDC_ISSUER')
+    return {
+        issuerUrl: issuer,
+        clientId,
+        ...(environment.POSTDOT_OIDC_CLIENT_SECRET === undefined
+            ? {}
+            : { clientSecret: environment.POSTDOT_OIDC_CLIENT_SECRET }),
+        buttonLabel: environment.POSTDOT_OIDC_LABEL ?? new URL(issuer).hostname,
+        allowAutoCreate: environment.POSTDOT_OIDC_AUTO_CREATE,
     }
 }
 

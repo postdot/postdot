@@ -30,6 +30,20 @@ These requirements do not mean that every provider needs a public HTTPS
 endpoint. They only become mandatory when the provider's authorization model
 requires a public web client or callback.
 
+## Optional single sign-on
+
+Postdot can let people sign in through the operator's OpenID Connect identity provider.
+Administrators configure it in Studio (Settings, System), and it takes effect without a
+restart; see [Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
+To provide the first settings from the deployment instead, set `POSTDOT_OIDC_ISSUER` and
+`POSTDOT_OIDC_CLIENT_ID`, plus `POSTDOT_OIDC_CLIENT_SECRET` for a confidential client,
+`POSTDOT_OIDC_LABEL` for the button and `POSTDOT_OIDC_AUTO_CREATE=true` to create accounts
+for provider users who have none. Settings saved in Studio replace these values.
+
+Register `<BETTER_AUTH_URL>/api/auth/callback/postdot-oidc` as the redirect URL in the
+provider. The API must reach the provider's issuer address to read its OpenID configuration
+and exchange codes.
+
 ## Optional account email delivery
 
 Postdot can deliver project invitations, signup verification, and password-reset

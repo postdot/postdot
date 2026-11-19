@@ -1,9 +1,9 @@
 ---
 title: Sign-in and security
-description: Sign in with a passkey, add a code from an authenticator app, and require it for everyone.
+description: Sign in with a passkey or your identity provider, add a code from an authenticator app, and require it for everyone.
 ---
 
-Passkeys and two-factor authentication are available from `0.1.0-alpha.10`.
+Passkeys, two-factor authentication and single sign-on are available from `0.1.0-alpha.10`.
 
 With two-factor authentication, signing in asks for your password and then a 6-digit code
 from an authenticator app on your phone or computer. Any app that supports standard
@@ -68,6 +68,68 @@ the password still works next to them.
 
 The same setting is available through the API (`GET` and `PUT /api/settings/security`) and
 the MCP tools `get_security_settings` and `save_security_settings`, for scripted setup.
+
+## Single sign-on with your identity provider
+
+If your team already signs in to its tools through an identity provider that speaks OpenID
+Connect, such as Authentik, Keycloak, Pocket ID or Authelia, Postdot can use it. The sign-in
+page then shows **Sign in with** followed by the name you choose. Passwords and passkeys keep
+working next to it. One provider can be configured per installation.
+
+### Set it up
+
+1. In Postdot, open **System** and turn on **Sign in with an identity provider** in
+   **Single sign-on**. Copy the **Redirect URL** it shows.
+2. In your provider, create an OpenID Connect application (a confidential client using the
+   authorization code flow) with that redirect URL and the scopes `openid`, `email` and
+   `profile`.
+3. Back in Postdot, enter the provider's **Issuer URL**, the **Client ID**, the **Client
+   secret** and the **Button label**, then **Save**.
+
+Postdot checks that it can read the provider's OpenID configuration before saving, and the
+button appears on the sign-in page at once, without a restart. The client secret is stored
+encrypted and never shown again.
+
+Where to find the issuer URL:
+
+| Provider  | Issuer URL                                                                |
+| --------- | ------------------------------------------------------------------------- |
+| Authentik | `https://authentik.example.com/application/o/<application-slug>/`         |
+| Keycloak  | `https://keycloak.example.com/realms/<realm>`                             |
+| Pocket ID | `https://id.example.com`                                                  |
+| Authelia  | `https://auth.example.com`, with the client declared in its configuration |
+
+These addresses follow each provider's documentation. Postdot's own tests use a generic
+OpenID Connect provider.
+
+### Who can sign in
+
+- A person whose Postdot account has the same e-mail address signs in to that account. The
+  provider must mark the address as verified; otherwise Postdot refuses, so that nobody can
+  claim an account by typing someone else's address in the provider.
+- A person with a pending invitation signs in and joins as invited.
+- Anyone else is refused, with a message asking them to request an invitation. Turn on
+  **Create accounts automatically** to let in everyone your provider accepts instead: they
+  join the default workspace as members, with no project access until someone grants it.
+
+Accounts created through the provider have no Postdot password. They are not asked to set up
+two-factor authentication in Postdot when it is required: your provider handles that step.
+
+### Configure it from scripts
+
+The same settings are available through the API (`GET` and `PUT
+/api/settings/single-sign-on`), the MCP tools `get_single_sign_on_settings` and
+`save_single_sign_on_settings`, and the CLI:
+
+```sh
+postdot settings single-sign-on set --enable --issuer https://id.example.com \
+    --client-id postdot --client-secret-file ./client-secret --label "Pocket ID"
+```
+
+The deployment can also provide the first settings with environment variables, as for
+SMTP: `POSTDOT_OIDC_ISSUER`, `POSTDOT_OIDC_CLIENT_ID`, `POSTDOT_OIDC_CLIENT_SECRET`,
+`POSTDOT_OIDC_LABEL` and `POSTDOT_OIDC_AUTO_CREATE`. Studio then says the settings come from
+the deployment, and saving them in Studio replaces them.
 
 ## API keys are not affected
 

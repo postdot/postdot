@@ -8,6 +8,11 @@ export interface InstallationSecuritySettings {
 export interface InstallationSecuritySettingsStore {
     read(): Promise<InstallationSecuritySettings>
     write(input: { readonly requireTwoFactor: boolean }): Promise<InstallationSecuritySettings>
+    /**
+     * Whether the two-factor requirement applies to this person: only accounts that can sign
+     * in with a Postdot password. Accounts from the identity provider rely on its own checks.
+     */
+    requiresTwoFactorSetup(userId: string): Promise<boolean>
 }
 
 interface InstallationSecuritySettingsRow {
@@ -38,7 +43,15 @@ export function createInstallationSecuritySettingsStore(
             updated_at = excluded.updated_at
     `)
 
-    return {
+    const passwordAccountStatement = sql.statement<{ readonly id: string }, [userId: string]>(`
+        select id from account where user_id = ?1 and provider_id = 'credential' limit 1
+    `)
+
+    const store: InstallationSecuritySettingsStore = {
+        async requiresTwoFactorSetup(userId: string): Promise<boolean> {
+            if (!(await store.read()).requireTwoFactor) return false
+            return (await passwordAccountStatement.get(userId)) !== null
+        },
         async read(): Promise<InstallationSecuritySettings> {
             const row = await readStatement.get()
             if (row === null) {
@@ -60,4 +73,5 @@ export function createInstallationSecuritySettingsStore(
             }
         },
     }
+    return store
 }

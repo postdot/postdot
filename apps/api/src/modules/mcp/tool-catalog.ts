@@ -98,6 +98,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Updates instance sign-in security policy, including whether two-factor authentication is required for everyone.',
     },
+    { operationId: 'getSingleSignOnSettings' },
+    {
+        operationId: 'saveSingleSignOnSettings',
+        confirm: true,
+        guidance:
+            'Updates the installation identity provider (OIDC): issuer, client, button label and automatic accounts. Takes effect at once.',
+    },
     { operationId: 'getRecoveryState' },
     {
         operationId: 'resumeAfterRestore',

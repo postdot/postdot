@@ -909,7 +909,9 @@ export function registerAdminCommands(program: Command) {
     // --- Instance settings (email, recovery, provider applications) ---
     const settings = program
         .command('settings')
-        .description('Manage instance-level SMTP email, recovery, and OAuth provider apps.')
+        .description(
+            'Manage instance-level SMTP email, sign-in security, single sign-on, recovery, and OAuth provider apps.'
+        )
 
     const email = settings
         .command('email')
@@ -961,6 +963,136 @@ export function registerAdminCommands(program: Command) {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.settings.email.test.post())
             output(body, 'Test email dispatched.', options)
+        })
+
+    const security = settings
+        .command('security')
+        .description('Inspect and set the sign-in security policy.')
+    security
+        .command('get')
+        .description('Show whether two-factor authentication is required for everyone.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.security.get())
+            output(
+                body,
+                `Two-factor required for everyone: ${body.requireTwoFactor ? 'yes' : 'no'}`,
+                options
+            )
+        })
+    security
+        .command('set')
+        .description('Require two-factor authentication for everyone, or stop requiring it.')
+        .option('--require-two-factor', 'Require two-factor for accounts with a password')
+        .option('--no-require-two-factor', 'Keep two-factor optional')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { requireTwoFactor?: boolean }>()
+            if (options.requireTwoFactor === undefined) {
+                throw new CliError(
+                    'Pass --require-two-factor or --no-require-two-factor.',
+                    'invalid_input',
+                    2
+                )
+            }
+            const body = await result(
+                connection(options).api.settings.security.put({
+                    requireTwoFactor: options.requireTwoFactor,
+                })
+            )
+            output(body, 'Sign-in security policy saved.', options)
+        })
+
+    const singleSignOn = settings
+        .command('single-sign-on')
+        .description('Inspect and configure the identity provider (OIDC) used to sign in.')
+    singleSignOn
+        .command('get')
+        .description('Show the identity provider settings and the callback URL to register.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings['single-sign-on'].get())
+            output(
+                body,
+                [
+                    `Enabled: ${body.enabled ? 'yes' : 'no'} (${body.source})`,
+                    `Issuer: ${body.issuerUrl || '-'}`,
+                    `Client ID: ${body.clientId || '-'}`,
+                    `Client secret: ${body.hasClientSecret ? 'stored' : 'none'}`,
+                    `Button label: ${body.buttonLabel || '-'}`,
+                    `Automatic accounts: ${body.allowAutoCreate ? 'on' : 'off'}`,
+                    `Callback URL: ${body.callbackUrl}`,
+                ].join('\n'),
+                options
+            )
+        })
+    singleSignOn
+        .command('set')
+        .description(
+            'Save identity provider settings; omitted options keep their current value. Takes effect at once.'
+        )
+        .option('--issuer <url>', 'Issuer URL of the provider')
+        .option('--client-id <id>', 'Client ID registered in the provider')
+        .option('--label <text>', 'Button label on the sign-in page, for example "Authentik"')
+        .option('--client-secret-file <path>', 'Read the client secret from a file')
+        .option('--client-secret-stdin', 'Read the client secret from stdin')
+        .option('--remove-client-secret', 'Remove the stored client secret (public client)')
+        .option('--auto-create', 'Create an account for provider users who have none')
+        .option('--no-auto-create', 'Only let in people with an account or an invitation')
+        .option('--enable', 'Offer the provider on the sign-in page')
+        .option('--disable', 'Stop offering the provider')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    issuer?: string
+                    clientId?: string
+                    label?: string
+                    clientSecretFile?: string
+                    clientSecretStdin?: boolean
+                    removeClientSecret?: boolean
+                    autoCreate?: boolean
+                    enable?: boolean
+                    disable?: boolean
+                }
+            >()
+            if (options.enable && options.disable) {
+                throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
+            }
+            const route = connection(options).api.settings['single-sign-on']
+            const current = await result(route.get())
+            const secret = await resolveOptionalSecret(
+                'Client secret',
+                undefined,
+                options.clientSecretStdin,
+                options.clientSecretFile,
+                undefined,
+                undefined
+            )
+            if (secret.value !== undefined && options.removeClientSecret) {
+                throw new CliError(
+                    'Pass a client secret or --remove-client-secret, not both.',
+                    'invalid_input',
+                    2
+                )
+            }
+            const body = await result(
+                route.put({
+                    enabled: options.disable ? false : options.enable ? true : current.enabled,
+                    issuerUrl: options.issuer ?? current.issuerUrl,
+                    clientId: options.clientId ?? current.clientId,
+                    buttonLabel: options.label ?? current.buttonLabel,
+                    allowAutoCreate: options.autoCreate ?? current.allowAutoCreate,
+                    ...(options.removeClientSecret
+                        ? { clientSecret: null }
+                        : secret.value === undefined
+                          ? {}
+                          : { clientSecret: secret.value }),
+                })
+            )
+            output(
+                body,
+                `Identity provider settings saved. Callback URL: ${body.callbackUrl}`,
+                options
+            )
         })
 
     const recovery = settings

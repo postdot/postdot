@@ -8,6 +8,7 @@ import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
+    createInstallationOidcSettingsStore,
     createSecretCipher,
 } from '@postdot/db'
 import {
@@ -61,6 +62,7 @@ import {
     type DraftChangeSignal,
 } from './modules/projects/realtime-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
+import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
@@ -281,6 +283,7 @@ async function startServerWithRuntimeLock(
     const emailStore = createNotificationEmailStore(database)
     let emailRuntime: ReturnType<typeof createNotificationEmailRuntime> | undefined
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
+    let rebuildAuth = () => {}
     const emailSettings = await createEmailSettingsService({
         store: createInstallationEmailSettingsStore(
             database,
@@ -294,6 +297,22 @@ async function startServerWithRuntimeLock(
         // Every instance rereads the settings; the leader replans delivery.
         onChange: () => coordination.publish({ kind: 'email-settings' }),
         deliveryAllowed: () => !recovery.held(),
+    })
+    const oidcSettings = await createOidcSettingsService({
+        store: createInstallationOidcSettingsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-oidc',
+                keyId: config.security.publisherEncryptionKeyId,
+                key: decodeHexKey(config.security.publisherEncryptionKey),
+            })
+        ),
+        authBaseURL: config.auth.baseURL,
+        initial: config.oidc,
+        onChange: () => {
+            rebuildAuth()
+            coordination.publish({ kind: 'sign-in-settings' })
+        },
     })
     emailRuntime = createNotificationEmailRuntime({
         store: emailStore,
@@ -392,7 +411,7 @@ async function startServerWithRuntimeLock(
         mediaDirectory: config.media.directory,
         instanceClaimable: (await access.getInstanceState()).state === 'claimable',
     })
-    const auth = createAuth(database, {
+    const authOptions = {
         baseURL: config.auth.baseURL,
         secret: config.auth.secret,
         trustedOrigins: studioOrigins(config.web.origin),
@@ -401,6 +420,20 @@ async function startServerWithRuntimeLock(
         access,
         isOpenSignupAllowed: () => bootstrapGuard.mode === 'open',
         allowAdditionalSignups,
+    }
+    // Better Auth reads its identity provider once, when an instance is built. Saving the
+    // sign-in settings builds a new one behind this stable reference, without a restart;
+    // sign-ins in progress live in the database and survive the swap.
+    let builtFor = JSON.stringify(oidcSettings.current() ?? null)
+    let currentAuth = createAuth(database, { ...authOptions, oidc: oidcSettings.current() })
+    rebuildAuth = () => {
+        const next = JSON.stringify(oidcSettings.current() ?? null)
+        if (next === builtFor) return
+        builtFor = next
+        currentAuth = createAuth(database, { ...authOptions, oidc: oidcSettings.current() })
+    }
+    const auth = new Proxy({} as typeof currentAuth, {
+        get: (_target, key) => Reflect.get(currentAuth, key, currentAuth),
     })
     const mastodonFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
@@ -505,6 +538,7 @@ async function startServerWithRuntimeLock(
         allowAdditionalSignups,
         notifications,
         emailSettings,
+        oidcSettings,
         emailAlerts: { store: emailStore, available: () => emailSettings.current() !== undefined },
         projectChanges: {
             ...realtime.hub,
@@ -564,6 +598,14 @@ async function startServerWithRuntimeLock(
                             console.error('[postdot-email] settings reload failed', error)
                         )
                     break
+                case 'sign-in-settings':
+                    void oidcSettings
+                        .reload()
+                        .then(rebuildAuth)
+                        .catch(error =>
+                            console.error('[postdot-auth] sign-in settings reload failed', error)
+                        )
+                    break
                 case 'draft':
                     realtime.hub.publishDraftChange?.(signal.change as unknown as DraftChangeSignal)
                     break
@@ -574,6 +616,7 @@ async function startServerWithRuntimeLock(
             if (shutdownRequested()) return
             realtime.wakeAll()
             const work: Promise<unknown>[] = [
+                oidcSettings.reload().then(rebuildAuth),
                 emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
                         return emailRuntime?.replan()

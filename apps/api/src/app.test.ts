@@ -1112,6 +1112,7 @@ describe('Postdot API', () => {
                 '/api/settings/email',
                 '/api/settings/email/test',
                 '/api/settings/security',
+                '/api/settings/single-sign-on',
                 '/api/access',
                 '/api/access/members',
                 '/api/access/members/{userId}',

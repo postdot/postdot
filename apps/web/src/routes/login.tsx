@@ -1,5 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
 import { FaceScanSquareIcon } from '@solar-icons/react/linear/face-scan-square'
+import { LoginIcon } from '@solar-icons/react/linear/login'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
@@ -18,12 +19,20 @@ export const Route = createFileRoute('/login')({
         } catch {
             // Login remains usable if the discovery endpoint is temporarily
             // unavailable; setup simply stays hidden until it can be confirmed.
-            return { setupAvailable: false, bootstrapMode: 'claimed' as const }
+            return {
+                setupAvailable: false,
+                bootstrapMode: 'claimed' as const,
+                singleSignOn: null,
+            }
         }
     },
-    validateSearch: (search: Record<string, unknown>) => ({
+    validateSearch: (
+        search: Record<string, unknown>
+    ): { readonly continue?: string; readonly error?: string } => ({
         continue:
             typeof search.continue === 'string' ? safeDashboardPath(search.continue) : undefined,
+        // Set by Better Auth when the identity provider sign-in did not finish.
+        ...(typeof search.error === 'string' ? { error: search.error.slice(0, 80) } : {}),
     }),
     component: LoginPage,
 })
@@ -36,7 +45,11 @@ function LoginPage() {
     const invitationFlow = isOrganizationInvitationContinuation(search.continue)
     const [mode, setMode] = useState<AuthMode>('sign-in')
     const setupStatus = Route.useLoaderData()
-    const [error, setError] = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(() =>
+        search.error === undefined
+            ? null
+            : m.sso_sign_in_failed({ provider: setupStatus.singleSignOn?.label ?? '' })
+    )
     const [pending, setPending] = useState(false)
     const [twoFactorStep, setTwoFactorStep] = useState(false)
 
@@ -63,6 +76,26 @@ function LoginPage() {
                     : formatApiError(caughtError)
             )
         } finally {
+            setPending(false)
+        }
+    }
+
+    async function handleSingleSignOn(providerId: string) {
+        setError(null)
+        setPending(true)
+        try {
+            const continuation = search.continue ?? '/dashboard'
+            const { url } = await api.startSingleSignOn({
+                providerId,
+                callbackURL: continuation,
+                errorCallbackURL:
+                    search.continue === undefined
+                        ? '/login'
+                        : `/login?${new URLSearchParams({ continue: search.continue }).toString()}`,
+            })
+            window.location.assign(url)
+        } catch (caughtError) {
+            setError(formatApiError(caughtError))
             setPending(false)
         }
     }
@@ -123,17 +156,39 @@ function LoginPage() {
         <AuthShell>
             <AuthForm
                 alternative={
-                    passkeysSupported() ? (
-                        <Button
-                            className="h-11 w-full"
-                            disabled={pending}
-                            size="lg"
-                            type="button"
-                            variant="outline"
-                            onClick={() => void handlePasskeySignIn()}>
-                            <FaceScanSquareIcon aria-hidden="true" />
-                            {m.passkeys_sign_in()}
-                        </Button>
+                    passkeysSupported() || setupStatus.singleSignOn !== null ? (
+                        <>
+                            {setupStatus.singleSignOn !== null ? (
+                                <Button
+                                    className="h-11 w-full"
+                                    disabled={pending}
+                                    size="lg"
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        void handleSingleSignOn(
+                                            setupStatus.singleSignOn!.providerId
+                                        )
+                                    }>
+                                    <LoginIcon aria-hidden="true" />
+                                    {m.sso_sign_in_with({
+                                        provider: setupStatus.singleSignOn.label,
+                                    })}
+                                </Button>
+                            ) : null}
+                            {passkeysSupported() ? (
+                                <Button
+                                    className="h-11 w-full"
+                                    disabled={pending}
+                                    size="lg"
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => void handlePasskeySignIn()}>
+                                    <FaceScanSquareIcon aria-hidden="true" />
+                                    {m.passkeys_sign_in()}
+                                </Button>
+                            ) : null}
+                        </>
                     ) : undefined
                 }
                 description={invitationFlow ? m.auth_invitation_account_description() : undefined}

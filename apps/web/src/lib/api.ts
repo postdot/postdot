@@ -315,6 +315,32 @@ export const api = {
         )
     },
 
+    /** Starts sign-in with the installation's identity provider; returns where to go. */
+    async startSingleSignOn(input: {
+        readonly providerId: string
+        readonly callbackURL: string
+        readonly errorCallbackURL: string
+    }) {
+        return requestBoundary<{ readonly url: string; readonly redirect: boolean }>(
+            '/api/auth/sign-in/social',
+            jsonBody({
+                provider: input.providerId,
+                callbackURL: input.callbackURL,
+                errorCallbackURL: input.errorCallbackURL,
+            })
+        )
+    },
+
+    async getSingleSignOnSettings() {
+        return unwrap(await client.api.settings['single-sign-on'].get())
+    },
+
+    async saveSingleSignOnSettings(
+        input: Parameters<(typeof client.api.settings)['single-sign-on']['put']>[0]
+    ) {
+        return unwrap(await client.api.settings['single-sign-on'].put(input))
+    },
+
     /** Signs in with a passkey; a passkey counts as both factors. */
     async signInWithPasskey() {
         const { startAuthentication } = await import('@simplewebauthn/browser')

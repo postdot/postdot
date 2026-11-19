@@ -6,6 +6,8 @@ import { hashPassword } from 'better-auth/crypto'
 
 import {
     createPostdotAuthPlugins,
+    postdotOidcProviderId,
+    type PostdotOidcProvider,
     type PostdotPasskeyOptions,
     type PostdotAuthInvitationOptions,
     type PostdotAuthPluginHooks,
@@ -14,7 +16,12 @@ import {
 import { postdotSqlAdapter } from './sql-adapter'
 
 export type { PostdotAuthInvitationOptions, PostdotOrganizationInvitationEmail } from './plugins'
-export { postdotUserApiKeyConfigId } from './plugins'
+export {
+    oidcDiscoveryUrl,
+    postdotOidcProviderId,
+    postdotUserApiKeyConfigId,
+    type PostdotOidcProvider,
+} from './plugins'
 export { createPostdotAuthServerActions, type PostdotAuthServerActions } from './server-actions'
 
 const bootstrapAuthorizationContext = new AsyncLocalStorage<boolean>()
@@ -94,6 +101,8 @@ export interface PostdotAuthRuntimeOptions
      * path and later users arrive through invitations.
      */
     readonly allowAdditionalSignups?: boolean
+    /** Single sign-on provider, when the installation configured one. */
+    readonly oidc?: PostdotOidcProvider
 }
 
 type PostdotAuthOptions = BetterAuthOptions & {
@@ -454,6 +463,7 @@ export function createAuth(
         sendEmailVerificationOnSignUp,
         sendPasswordResetEmail,
         emailDeliveryAvailable,
+        oidc,
         ...betterAuthOptions
     } = runtimeOptions
     const access = accessOption ?? createAccessStore(database)
@@ -472,6 +482,18 @@ export function createAuth(
     return betterAuth({
         ...betterAuthOptions,
         appName: 'Postdot',
+        account: {
+            accountLinking: {
+                enabled: true,
+                // A sign-in from the identity provider joins the Postdot account with the
+                // same address only when the provider verified it. The local address need
+                // not be verified: accounts exist only through an invitation or an
+                // administrator, so the installation chose that address, and many
+                // installations run without e-mail delivery.
+                requireLocalEmailVerified: false,
+                allowDifferentEmails: false,
+            },
+        },
         advanced: { ipAddress: { ipAddressHeaders: [postdotClientIpHeader] } },
         database: postdotSqlAdapter(database),
         hooks: {
@@ -627,12 +649,13 @@ export function createAuth(
                 sendOrganizationInvitationEmail,
             },
             allowAdditionalSignups,
-            resolvePasskeyOptions(betterAuthOptions.baseURL, betterAuthOptions.trustedOrigins)
+            resolvePasskeyOptions(betterAuthOptions.baseURL, betterAuthOptions.trustedOrigins),
+            oidc
         ),
         databaseHooks: {
             user: {
                 create: {
-                    before: async data => {
+                    before: async (data, context) => {
                         // The first account is claimed from account.create.before,
                         // after Better Auth has inserted the user in the same
                         // transaction. This early guard keeps public signup closed
@@ -650,7 +673,16 @@ export function createAuth(
                             authorizedBootstrap ||
                             authorizedMemberProvisioning ||
                             (instanceSignupAllowed && (await isOpenSignupAllowed()))
-                        if (!allowAdditionalSignups && !openSignupAllowed && !invited) {
+                        // A provider user without an account joins only by invitation,
+                        // unless the administrator opted into automatic accounts.
+                        const providerAutoCreate =
+                            oidc?.allowAutoCreate === true && isOidcCallback(context)
+                        if (
+                            !allowAdditionalSignups &&
+                            !openSignupAllowed &&
+                            !invited &&
+                            !providerAutoCreate
+                        ) {
                             return false
                         }
 
@@ -660,6 +692,23 @@ export function createAuth(
                         return (await access.getInstanceState()).state === 'claimable'
                             ? { data: { ...data, role: 'admin' } }
                             : { data }
+                    },
+                    after: async (user, context) => {
+                        // An automatic provider account joins the installation and its
+                        // default workspace as a member, with no project access yet.
+                        if (oidc?.allowAutoCreate !== true || !isOidcCallback(context)) return
+                        if ((await access.getInstanceMembership(user.id)) !== null) return
+                        if (
+                            (await access.hasPendingInvitationForEmail(user.email)) ||
+                            (await hasPendingBetterAuthInvitationForEmail(user.email))
+                        ) {
+                            return
+                        }
+                        await access.provisionDirectInstanceMembership({
+                            userId: user.id,
+                            role: 'member',
+                            displayName: user.name,
+                        })
                     },
                 },
             },
@@ -733,6 +782,18 @@ export function resolvePasskeyOptions(
               ? 'localhost'
               : primary.hostname
     return { rpID, origins: [...expected] }
+}
+
+/** True while Better Auth handles the return from the installation's identity provider. */
+function isOidcCallback(context: { readonly path?: string; readonly params?: unknown } | null) {
+    if (context === null || context.path === undefined) return false
+    const params = context.params as { readonly id?: unknown; readonly providerId?: unknown }
+    return (
+        context.path.includes('/callback/') &&
+        (params?.id === postdotOidcProviderId ||
+            params?.providerId === postdotOidcProviderId ||
+            context.path.endsWith(`/${postdotOidcProviderId}`))
+    )
 }
 
 function isLoopbackAddress(hostname: string): boolean {

@@ -40,6 +40,8 @@ import { registerMediaRoutes } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
 import { registerRecoveryRoutes } from '../recovery/routes'
+import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
+import type { OidcSettingsService } from '../sign-in/oidc-settings'
 import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
@@ -98,6 +100,7 @@ export interface ProjectModuleOptions {
     readonly securitySettings: InstallationSecuritySettingsStore
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
+    readonly oidcSettings?: OidcSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -128,7 +131,7 @@ export interface ProjectModuleOptions {
 export function createProjectModule(options: ProjectModuleOptions) {
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
-        isTwoFactorRequired: async () => (await options.securitySettings.read()).requireTwoFactor,
+        isTwoFactorRequired: userId => options.securitySettings.requiresTwoFactorSetup(userId),
         authorizeRetirementReceipt: async (projectId, userId, path) =>
             path === `/api/projects/${projectId}/lifecycle` &&
             (await options.resourceLifecycle.canReadReceipt('project', projectId, userId)),
@@ -180,14 +183,18 @@ export function createProjectModule(options: ProjectModuleOptions) {
             )
         },
     })
-    const securitySettingsRoutes = registerSecuritySettingsRoutes(
-        registerEmailSettingsRoutes(
-            registerRecoveryRoutes(authenticated, options.access, options.recovery),
+    const securitySettingsRoutes = registerOidcSettingsRoutes(
+        registerSecuritySettingsRoutes(
+            registerEmailSettingsRoutes(
+                registerRecoveryRoutes(authenticated, options.access, options.recovery),
+                options.access,
+                options.emailSettings
+            ),
             options.access,
-            options.emailSettings
+            options.securitySettings
         ),
         options.access,
-        options.securitySettings
+        options.oidcSettings
     )
     const accessRoutes = registerAccessRoutes(
         securitySettingsRoutes,

@@ -196,7 +196,10 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     isAdmin,
                     twoFactorRequired,
                     twoFactorSetupRequired:
-                        authMethod === 'session' && twoFactorRequired && !user.twoFactorEnabled,
+                        authMethod === 'session' &&
+                        twoFactorRequired &&
+                        !user.twoFactorEnabled &&
+                        (await securitySettings!.requiresTwoFactorSetup(user.id)),
                 }
             }
         )

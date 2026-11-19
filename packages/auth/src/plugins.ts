@@ -1,6 +1,7 @@
 import { apiKey } from '@better-auth/api-key'
 import { passkey } from '@better-auth/passkey'
 import { admin } from 'better-auth/plugins/admin'
+import { genericOAuth } from 'better-auth/plugins/generic-oauth'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
 import { twoFactor } from 'better-auth/plugins/two-factor'
 
@@ -126,6 +127,22 @@ export type PostdotAuthPlugins = [
     ReturnType<typeof passkey>,
 ]
 
+/** The one identity provider an installation can use for single sign-on. */
+export const postdotOidcProviderId = 'postdot-oidc'
+
+export interface PostdotOidcProvider {
+    /** Issuer URL; discovery reads `{issuer}/.well-known/openid-configuration`. */
+    readonly issuerUrl: string
+    readonly clientId: string
+    readonly clientSecret?: string
+    /** Create an account for a provider user who has none (off by default). */
+    readonly allowAutoCreate: boolean
+}
+
+export function oidcDiscoveryUrl(issuerUrl: string): string {
+    return `${issuerUrl.replace(/\/+$/u, '')}/.well-known/openid-configuration`
+}
+
 /** WebAuthn relying party: the installation's own address (BETTER_AUTH_URL). */
 export interface PostdotPasskeyOptions {
     readonly rpID: string
@@ -136,7 +153,8 @@ export function createPostdotAuthPlugins(
     hooks: PostdotAuthPluginHooks = {},
     invitationOptions: PostdotAuthInvitationOptions = {},
     fixtureMode = false,
-    passkeyOptions: PostdotPasskeyOptions = { rpID: 'localhost', origins: [] }
+    passkeyOptions: PostdotPasskeyOptions = { rpID: 'localhost', origins: [] },
+    oidc?: PostdotOidcProvider
 ): PostdotAuthPlugins {
     const requireEmailVerification = invitationOptions.requireEmailVerificationOnInvitation
 
@@ -242,5 +260,23 @@ export function createPostdotAuthPlugins(
             // Keep the table's column readable: credential_id rather than credential_i_d.
             schema: { passkey: { fields: { credentialID: 'credentialId' } } },
         }),
+        ...(oidc === undefined
+            ? []
+            : [
+                  genericOAuth({
+                      config: [
+                          {
+                              providerId: postdotOidcProviderId,
+                              discoveryUrl: oidcDiscoveryUrl(oidc.issuerUrl),
+                              clientId: oidc.clientId,
+                              ...(oidc.clientSecret === undefined
+                                  ? {}
+                                  : { clientSecret: oidc.clientSecret }),
+                              scopes: ['openid', 'email', 'profile'],
+                              pkce: true,
+                          },
+                      ],
+                  }),
+              ]),
     ] as unknown as PostdotAuthPlugins
 }
