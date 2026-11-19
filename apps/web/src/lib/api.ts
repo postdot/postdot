@@ -81,6 +81,15 @@ export interface SecuritySettings {
     readonly requireTwoFactor: boolean
 }
 
+export interface PasskeySummary {
+    readonly id: string
+    readonly name?: string | null
+    readonly createdAt: string | number
+    readonly deviceType: string
+    readonly backedUp: boolean
+    readonly aaguid?: string | null
+}
+
 export interface TwoFactorEnableResult {
     readonly totpURI: string
     readonly backupCodes: readonly string[]
@@ -270,6 +279,54 @@ export const api = {
         return requestBoundary<{ readonly status: boolean }>(
             '/api/auth/two-factor/disable',
             jsonBody({ password })
+        )
+    },
+
+    listPasskeys() {
+        return requestBoundary<readonly PasskeySummary[]>('/api/auth/passkey/list-user-passkeys')
+    },
+
+    /** Runs the browser's passkey creation, then stores the new passkey under `name`. */
+    async addPasskey(name: string) {
+        const { startRegistration } = await import('@simplewebauthn/browser')
+        const optionsJSON = await requestBoundary<
+            Parameters<typeof startRegistration>[0]['optionsJSON']
+        >(`/api/auth/passkey/generate-register-options?name=${encodeURIComponent(name)}`)
+        const { clientExtensionResults: _extensions, ...response } = await startRegistration({
+            optionsJSON,
+        })
+        return requestBoundary<PasskeySummary>(
+            '/api/auth/passkey/verify-registration',
+            jsonBody({ response, name })
+        )
+    },
+
+    renamePasskey(id: string, name: string) {
+        return requestBoundary<{ readonly passkey: PasskeySummary }>(
+            '/api/auth/passkey/update-passkey',
+            jsonBody({ id, name })
+        )
+    },
+
+    deletePasskey(id: string) {
+        return requestBoundary<{ readonly status: boolean }>(
+            '/api/auth/passkey/delete-passkey',
+            jsonBody({ id })
+        )
+    },
+
+    /** Signs in with a passkey; a passkey counts as both factors. */
+    async signInWithPasskey() {
+        const { startAuthentication } = await import('@simplewebauthn/browser')
+        const optionsJSON = await requestBoundary<
+            Parameters<typeof startAuthentication>[0]['optionsJSON']
+        >('/api/auth/passkey/generate-authenticate-options')
+        const { clientExtensionResults: _extensions, ...response } = await startAuthentication({
+            optionsJSON,
+        })
+        return requestBoundary<Session>(
+            '/api/auth/passkey/verify-authentication',
+            jsonBody({ response })
         )
     },
 

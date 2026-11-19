@@ -1,8 +1,11 @@
+import { Button } from '@postdot/ui/components/button'
+import { FaceScanSquareIcon } from '@solar-icons/react/linear/face-scan-square'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
+import { isPasskeyPromptDismissed, passkeysSupported } from '@/components/passkeys-settings'
 import { TwoFactorChallenge } from '@/components/two-factor-challenge'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
@@ -64,6 +67,25 @@ function LoginPage() {
         }
     }
 
+    async function handlePasskeySignIn() {
+        setError(null)
+        setPending(true)
+        try {
+            await api.signInWithPasskey()
+            await continueAfterAuthentication()
+        } catch (caughtError) {
+            setError(
+                isPasskeyPromptDismissed(caughtError)
+                    ? m.passkeys_prompt_dismissed()
+                    : caughtError instanceof ApiError && caughtError.status === 401
+                      ? m.passkeys_sign_in_failed()
+                      : formatApiError(caughtError)
+            )
+        } finally {
+            setPending(false)
+        }
+    }
+
     function handleSetup() {
         setError(null)
         void navigate({ to: '/setup' })
@@ -100,6 +122,20 @@ function LoginPage() {
     return (
         <AuthShell>
             <AuthForm
+                alternative={
+                    passkeysSupported() ? (
+                        <Button
+                            className="h-11 w-full"
+                            disabled={pending}
+                            size="lg"
+                            type="button"
+                            variant="outline"
+                            onClick={() => void handlePasskeySignIn()}>
+                            <FaceScanSquareIcon aria-hidden="true" />
+                            {m.passkeys_sign_in()}
+                        </Button>
+                    ) : undefined
+                }
                 description={invitationFlow ? m.auth_invitation_account_description() : undefined}
                 error={error}
                 mode={mode}

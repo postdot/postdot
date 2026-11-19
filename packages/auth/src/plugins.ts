@@ -1,4 +1,5 @@
 import { apiKey } from '@better-auth/api-key'
+import { passkey } from '@better-auth/passkey'
 import { admin } from 'better-auth/plugins/admin'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
 import { twoFactor } from 'better-auth/plugins/two-factor'
@@ -122,12 +123,20 @@ export type PostdotAuthPlugins = [
     ReturnType<typeof organization>,
     ReturnType<typeof apiKey>,
     ReturnType<typeof twoFactor>,
+    ReturnType<typeof passkey>,
 ]
+
+/** WebAuthn relying party: the installation's own address (BETTER_AUTH_URL). */
+export interface PostdotPasskeyOptions {
+    readonly rpID: string
+    readonly origins: readonly string[]
+}
 
 export function createPostdotAuthPlugins(
     hooks: PostdotAuthPluginHooks = {},
     invitationOptions: PostdotAuthInvitationOptions = {},
-    fixtureMode = false
+    fixtureMode = false,
+    passkeyOptions: PostdotPasskeyOptions = { rpID: 'localhost', origins: [] }
 ): PostdotAuthPlugins {
     const requireEmailVerification = invitationOptions.requireEmailVerificationOnInvitation
 
@@ -225,6 +234,13 @@ export function createPostdotAuthPlugins(
                 storeBackupCodes: 'encrypted',
             },
             trustDeviceMaxAge: 30 * 24 * 60 * 60,
+        }),
+        passkey({
+            rpID: passkeyOptions.rpID,
+            rpName: 'Postdot',
+            ...(passkeyOptions.origins.length === 0 ? {} : { origin: [...passkeyOptions.origins] }),
+            // Keep the table's column readable: credential_id rather than credential_i_d.
+            schema: { passkey: { fields: { credentialID: 'credentialId' } } },
         }),
     ] as unknown as PostdotAuthPlugins
 }

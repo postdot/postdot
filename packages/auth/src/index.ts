@@ -6,6 +6,7 @@ import { hashPassword } from 'better-auth/crypto'
 
 import {
     createPostdotAuthPlugins,
+    type PostdotPasskeyOptions,
     type PostdotAuthInvitationOptions,
     type PostdotAuthPluginHooks,
     type PostdotAuthPlugins,
@@ -625,7 +626,8 @@ export function createAuth(
                 requireEmailVerificationOnInvitation,
                 sendOrganizationInvitationEmail,
             },
-            allowAdditionalSignups
+            allowAdditionalSignups,
+            resolvePasskeyOptions(betterAuthOptions.baseURL, betterAuthOptions.trustedOrigins)
         ),
         databaseHooks: {
             user: {
@@ -693,4 +695,54 @@ export function createAuth(
             },
         },
     }) as unknown as PostdotAuth
+}
+
+/**
+ * Passkeys are bound to the host name people open Studio on (the relying party ID): the
+ * first trusted origin (POSTDOT_WEB_ORIGIN), else BETTER_AUTH_URL. Changing the domain makes
+ * existing passkeys unusable, which the sign-in guide states.
+ *
+ * Browsers refuse an IP address as relying party ID. A loopback address (a local machine,
+ * the browser tests) therefore uses `localhost`, which reaches the same server.
+ */
+export function resolvePasskeyOptions(
+    baseURL: unknown,
+    trustedOrigins: unknown
+): PostdotPasskeyOptions {
+    const origins: URL[] = []
+    const add = (value: unknown) => {
+        if (typeof value !== 'string' || value.length === 0 || value.includes('*')) return
+        try {
+            origins.push(new URL(value))
+        } catch {
+            // Not an absolute origin; Better Auth handles its own patterns.
+        }
+    }
+    if (Array.isArray(trustedOrigins)) trustedOrigins.forEach(add)
+    add(baseURL)
+    const primary = origins[0]
+    const expected = new Set(origins.map(origin => origin.origin))
+    for (const origin of origins) {
+        const twin = loopbackTwin(origin)
+        if (twin !== null) expected.add(twin)
+    }
+    const rpID =
+        primary === undefined
+            ? 'localhost'
+            : isLoopbackAddress(primary.hostname)
+              ? 'localhost'
+              : primary.hostname
+    return { rpID, origins: [...expected] }
+}
+
+function isLoopbackAddress(hostname: string): boolean {
+    return hostname === '127.0.0.1' || hostname === '[::1]'
+}
+
+/** `http://127.0.0.1:5173` and `http://localhost:5173` reach the same local server. */
+export function loopbackTwin(origin: URL): string | null {
+    if (!isLoopbackAddress(origin.hostname)) return null
+    const twin = new URL(origin.href)
+    twin.hostname = 'localhost'
+    return twin.origin
 }

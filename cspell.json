@@ -188,6 +188,8 @@
         "wakeup",
         "webapi",
         "whsec",
+        "simplewebauthn",
+        "ctap",
         "Bitwarden",
         "otpauth",
         "TOTPURI",

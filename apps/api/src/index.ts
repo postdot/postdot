@@ -1,4 +1,4 @@
-import { createAuth } from '@postdot/auth'
+import { createAuth, loopbackTwin } from '@postdot/auth'
 import {
     createCustomHttpTransport,
     createNetworkControlledBinaryFetcher,
@@ -395,7 +395,7 @@ async function startServerWithRuntimeLock(
     const auth = createAuth(database, {
         baseURL: config.auth.baseURL,
         secret: config.auth.secret,
-        trustedOrigins: [config.web.origin],
+        trustedOrigins: studioOrigins(config.web.origin),
         requireEmailVerificationOnInvitation: config.auth.requireEmailVerificationOnInvitation,
         ...email,
         access,
@@ -689,3 +689,12 @@ export type {
     RotatedWebhookSecretResponse,
     WebhookDeliveryResponse,
 } from './modules/projects/webhook-models'
+
+/**
+ * Studio's origin, plus its `localhost` twin when Studio runs on a loopback address: passkeys
+ * need a host name, and both names reach the same local server.
+ */
+function studioOrigins(origin: string): string[] {
+    const twin = loopbackTwin(new URL(origin))
+    return twin === null ? [origin] : [origin, twin]
+}

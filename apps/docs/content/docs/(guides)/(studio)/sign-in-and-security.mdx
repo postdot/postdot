@@ -1,9 +1,9 @@
 ---
 title: Sign-in and security
-description: Add a code from an authenticator app to your sign-in, and require it for everyone.
+description: Sign in with a passkey, add a code from an authenticator app, and require it for everyone.
 ---
 
-Two-factor authentication is available from `0.1.0-alpha.10`.
+Passkeys and two-factor authentication are available from `0.1.0-alpha.10`.
 
 With two-factor authentication, signing in asks for your password and then a 6-digit code
 from an authenticator app on your phone or computer. Any app that supports standard
@@ -37,6 +37,24 @@ replaces all previous codes.
 In **Account**, choose **Turn off** and enter your password. Your authenticator app and
 backup codes stop working for Postdot.
 
+## Passkeys
+
+A passkey lets you sign in with your fingerprint, your face, your device's screen lock or a
+security key, without typing a password or a code. It is stored by your device, your
+browser or your password manager, and it only works on your Postdot address.
+
+To add one, open **Account**, choose **Add passkey** in **Security**, give it a name you
+will recognize, then confirm the prompt from your browser. You can add several, for
+example one per device, and rename or remove each one from its menu.
+
+On the sign-in page, choose **Sign in with a passkey**. A passkey counts as both steps:
+Postdot does not ask for a code afterwards. Your password keeps working.
+
+Passkeys need Postdot to be served on a domain name over HTTPS, as in the
+[installation guide](/docs/installation/). They are tied to that domain: if the
+installation moves to another domain, existing passkeys stop working and each person adds
+new ones.
+
 ## Require it for everyone
 
 An administrator can require two-factor authentication for every person on the
@@ -45,7 +63,8 @@ by default.
 
 When it is on, a person who has not set up an authenticator app is asked to do it right
 after signing in, before reaching Studio. People who already use two-factor authentication
-see no change.
+see no change. Passkeys do not replace the authenticator app for this requirement, because
+the password still works next to them.
 
 The same setting is available through the API (`GET` and `PUT /api/settings/security`) and
 the MCP tools `get_security_settings` and `save_security_settings`, for scripted setup.

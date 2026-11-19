@@ -48,6 +48,7 @@ describe('database migrations', () => {
                     'webhook_deliveries',
                     'two_factor',
                     'installation_security_settings',
+                    'passkey',
                 ])
             )
             expect(

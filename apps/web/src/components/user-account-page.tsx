@@ -21,6 +21,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { UserAvatar } from '@/components/identity-visuals'
+import { PasskeysSettingsRows } from '@/components/passkeys-settings'
 import {
     SettingsPage,
     SettingsSection,
@@ -190,6 +191,7 @@ export function UserAccountPage() {
                         control={<PasswordChangeDialog />}
                     />
                     <TwoFactorSettingsRow />
+                    <PasskeysSettingsRows />
                 </SettingsCard>
             </SettingsSection>
         </SettingsPage>
