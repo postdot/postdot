@@ -72,6 +72,8 @@ export interface PostComposerProps {
     readonly tags?: ReactNode
     readonly sharedPanel?: ReactNode
     readonly channelPanel?: (target: PostCompositionTarget) => ReactNode
+    /** What continues the active channel's first message inside the writing card. */
+    readonly channelContinuation?: (target: PostCompositionTarget) => ReactNode
     /** The active channel's state strip, above the title and editor it acts on. */
     readonly channelStatus?: (target: PostCompositionTarget) => ReactNode
     /**
@@ -101,6 +103,7 @@ export function PostComposer({
     createChannel,
     footer,
     channelPanel,
+    channelContinuation,
     channelStatus,
     channelTitle,
     channelNavigation,
@@ -513,6 +516,9 @@ export function PostComposer({
                                 disabled={mediaDisabled || contentReadOnly}
                                 readOnly={mediaReadOnly || contentReadOnly}
                             />
+                            {activeContentTarget && channelContinuation
+                                ? channelContinuation(activeContentTarget)
+                                : null}
                         </div>
 
                         {activeContentTarget && channelPanel

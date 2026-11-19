@@ -49,12 +49,21 @@ export async function openChannel(page: Page, channelName: string): Promise<Loca
 /** Opens the active channel's "Content options" (language, thread, poll, provider fields). */
 export async function openContentOptions(page: Page): Promise<Locator> {
     const options = page.locator('[data-post-channel-panel] [data-publication-customization]')
-    await expect(options).toBeVisible()
+    // Thread and options live in the writing card; this panel remains only for advanced fields.
+    if ((await options.count()) === 0) return page.locator('[data-post-channel-panel]')
     if ((await options.getAttribute('open')) === null) {
         await options.locator(':scope > summary').click()
     }
     await expect(options).toHaveAttribute('open', '')
     return options
+}
+
+/** Opens a channel option chip (visibility, poll, tags...) and returns its popover. */
+export async function openChannelOption(page: Page, path: string): Promise<Locator> {
+    await page.locator(`[data-channel-option="${path}"]`).click()
+    const popover = page.locator('[data-slot="popover-content"]').last()
+    await expect(popover).toBeVisible()
+    return popover
 }
 
 /** The single action that applies every pending change. */

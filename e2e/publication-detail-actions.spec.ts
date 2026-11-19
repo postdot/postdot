@@ -76,16 +76,8 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(page.getByRole('heading', { name: 'Content', exact: true })).toHaveCount(0)
     await expect(composerText(page)).toBeVisible()
     await expect(composerText(page)).toHaveAccessibleName('Channel content')
-    const customization = page.locator('[data-post-channel-panel] [data-publication-customization]')
-    await expect(customization.locator(':scope > summary')).not.toContainText('Compatible')
-    await customization.locator(':scope > summary').focus()
-    await page.keyboard.press('Enter')
-    await expect(customization.locator('[data-target-editor]')).toBeVisible()
     // Studio never exposes JSON: the channel version is edited through its fields only.
-    await expect(customization.locator('[data-target-advanced], #target-json')).toHaveCount(0)
-    await customization.locator(':scope > summary').focus()
-    await page.keyboard.press('Enter')
-    await expect(customization.locator('[data-target-editor]')).not.toBeVisible()
+    await expect(page.locator('[data-target-advanced], #target-json')).toHaveCount(0)
 
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toHaveCount(0)
 

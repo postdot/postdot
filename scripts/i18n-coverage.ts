@@ -49,6 +49,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'delivery_destination',
             'thread_count',
             'thread_message',
+            'mastodon_visibility_public',
             'access_project_access_via_group',
             'api_keys_expiration',
             'calendar_event',

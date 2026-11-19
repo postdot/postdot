@@ -352,7 +352,7 @@ function EnumField({
                 { value: unsetTargetFieldValue, label: m.editor_target_not_set() },
                 ...field.enumValues.map(enumValue => ({
                     value: encodeTargetEnumValue(enumValue),
-                    label: enumLabel(enumValue),
+                    label: optionLabel(field, enumValue),
                 })),
             ]}
             onValueChange={next =>
@@ -373,7 +373,7 @@ function EnumField({
                     const encoded = encodeTargetEnumValue(enumValue)
                     return (
                         <SelectItem key={encoded} value={encoded}>
-                            {enumLabel(enumValue)}
+                            {optionLabel(field, enumValue)}
                         </SelectItem>
                     )
                 })}
@@ -609,6 +609,10 @@ function formatNumberValue(value: unknown): string {
 
 function isCompleteNumber(value: string): boolean {
     return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/u.test(value.trim())
+}
+
+export function optionLabel(field: TargetEditorField, value: TargetEditorPrimitive): string {
+    return field.optionLabels?.[String(value)] ?? enumLabel(value)
 }
 
 function enumLabel(value: TargetEditorPrimitive): string {

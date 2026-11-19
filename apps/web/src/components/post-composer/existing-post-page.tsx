@@ -51,6 +51,7 @@ import { getTargetEditorFields } from '@/lib/target-editor'
 import { getTargetMediaSelections, type MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 
+import { ChannelContinuation } from './channel-options'
 import { ExistingPostChannels } from './existing-post-channels'
 import {
     channelHasPendingChanges,
@@ -489,6 +490,19 @@ function ExistingPostEditor({
                             </div>
                         )
                     }}
+                    channelContinuation={target =>
+                        activeEditor && previewContent ? (
+                            <ChannelContinuation
+                                key={`continuation:${target.id}`}
+                                profile={activeEditor.profile.profile}
+                                target={previewContent}
+                                validationIssues={activeEditor.draft.validationIssues}
+                                publicationId={activeEditor.publication.id}
+                                disabled={blocked || target.locked === true}
+                                onTargetChange={changeTarget}
+                            />
+                        ) : null
+                    }
                     channelStatus={target =>
                         activeEditor ? (
                             <PostChannelPanel
