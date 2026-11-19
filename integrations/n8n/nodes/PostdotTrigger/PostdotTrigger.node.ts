@@ -1,5 +1,8 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow'
 import type {
+    IDataObject,
     IHookFunctions,
     INodeType,
     INodeTypeDescription,
@@ -7,6 +10,8 @@ import type {
     IWebhookResponseData,
     JsonObject,
 } from 'n8n-workflow'
+
+const WEBHOOK_SIGNATURE_MAX_AGE_SECONDS = 300
 
 interface PostdotCredential {
     url: string
@@ -22,6 +27,13 @@ interface CreatedWebhookResponse {
 
 function getBaseUrl(credentials: PostdotCredential): string {
     return String(credentials.url ?? '').replace(/\/+$/, '')
+}
+
+function getHeaderString(value: string | string[] | undefined): string {
+    if (Array.isArray(value)) {
+        return value[0] ?? ''
+    }
+    return typeof value === 'string' ? value : ''
 }
 
 function isNotFoundError(error: unknown): boolean {
@@ -51,6 +63,32 @@ function isNotFoundError(error: unknown): boolean {
         candidate.cause?.response?.statusCode,
     ]
     return codes.some(code => code === 404 || code === '404')
+}
+
+export function verifyPostdotWebhookSignature(input: {
+    rawBody: string
+    timestampHeader: string
+    signatureHeader: string
+    secret: string
+    nowMs?: number
+}): boolean {
+    const { rawBody, timestampHeader, signatureHeader, secret, nowMs = Date.now() } = input
+    if (!timestampHeader || !signatureHeader || !secret) {
+        return false
+    }
+    const timestamp = Number(timestampHeader)
+    if (!Number.isFinite(timestamp)) {
+        return false
+    }
+    if (Math.abs(nowMs / 1000 - timestamp) > WEBHOOK_SIGNATURE_MAX_AGE_SECONDS) {
+        return false
+    }
+    const expected = Buffer.from(
+        `sha256=${createHmac('sha256', secret).update(`${timestampHeader}.${rawBody}`).digest('hex')}`,
+        'utf8'
+    )
+    const received = Buffer.from(signatureHeader, 'utf8')
+    return expected.byteLength === received.byteLength && timingSafeEqual(expected, received)
 }
 
 export class PostdotTrigger implements INodeType {
@@ -325,8 +363,58 @@ export class PostdotTrigger implements INodeType {
     }
 
     async webhook(this: IWebhookFunctions): Promise<IWebhookResponseData> {
+        const req = this.getRequestObject()
+        const res = this.getResponseObject()
+        const headers = this.getHeaderData()
+        const webhookData = this.getWorkflowStaticData('node')
+        const secret =
+            typeof webhookData.webhookSecret === 'string' ? webhookData.webhookSecret : ''
+
+        const signatureHeader = getHeaderString(headers['x-postdot-signature'])
+        const timestampHeader = getHeaderString(headers['x-postdot-timestamp'])
+        const rawBody = Buffer.isBuffer(req.rawBody)
+            ? req.rawBody.toString('utf8')
+            : typeof req.body === 'string'
+              ? req.body
+              : JSON.stringify(this.getBodyData() ?? {})
+
+        const verified = verifyPostdotWebhookSignature({
+            rawBody,
+            timestampHeader,
+            signatureHeader,
+            secret,
+        })
+
+        if (!verified) {
+            res.status(401).json({
+                error: {
+                    code: 'invalid_signature',
+                    message: 'Invalid or expired Postdot webhook signature',
+                },
+            })
+            return {
+                noWebhookResponse: true,
+            }
+        }
+
+        const bodyData = this.getBodyData()
+        let eventPayload: IDataObject = bodyData
+        if (
+            (!eventPayload || Object.keys(eventPayload).length === 0) &&
+            rawBody.trim().length > 0
+        ) {
+            try {
+                const parsed = JSON.parse(rawBody) as unknown
+                if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+                    eventPayload = parsed as IDataObject
+                }
+            } catch {
+                // Keep parsed bodyData if rawBody is not valid JSON
+            }
+        }
+
         return {
-            workflowData: [this.helpers.returnJsonArray(this.getBodyData())],
+            workflowData: [this.helpers.returnJsonArray(eventPayload)],
         }
     }
 }
