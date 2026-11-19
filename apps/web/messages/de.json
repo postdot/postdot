@@ -2833,5 +2833,8 @@
     "devto_ai_not_disclosed": "Nicht angegeben",
     "devto_ai_no_ai": "Ohne KI",
     "devto_ai_some_ai": "Teilweise mit KI",
-    "devto_ai_fully_autonomous": "Von KI geschrieben"
+    "devto_ai_fully_autonomous": "Von KI geschrieben",
+    "editor_not_applied": "Noch nicht übernommen",
+    "editor_apply": "Übernehmen",
+    "editor_applying": "Wird übernommen…"
 }

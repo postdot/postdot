@@ -548,11 +548,12 @@ for (const scheduled of [false, true]) {
         try {
             const action = saveButton(page)
             await expect(action).toBeEnabled()
-            await expect(action).toHaveText('Save')
+            // A draft never applied reads "Apply" (ISSUE-217); an applied one saves changes.
+            await expect(action).toHaveText(scheduled ? 'Save' : 'Apply')
             await action.dblclick()
             await expect(action).toBeDisabled()
             await expect(action).toHaveAttribute('aria-busy', 'true')
-            await expect(action).toHaveText('Saving…')
+            await expect(action).toHaveText(scheduled ? 'Saving…' : 'Applying…')
             // One write at a time: the text stays visible but cannot change while it applies.
             await expect(composerText(page)).toHaveAttribute('contenteditable', 'false')
             // Save first writes the latest keystrokes, then applies: the held request may leave

@@ -2833,5 +2833,8 @@
     "devto_ai_not_disclosed": "Not disclosed",
     "devto_ai_no_ai": "No AI",
     "devto_ai_some_ai": "Some AI help",
-    "devto_ai_fully_autonomous": "Written by AI"
+    "devto_ai_fully_autonomous": "Written by AI",
+    "editor_not_applied": "Not applied yet",
+    "editor_apply": "Apply",
+    "editor_applying": "Applying…"
 }

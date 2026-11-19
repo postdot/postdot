@@ -278,6 +278,19 @@ function ExistingPostEditor({
             !composition.publicationTargets.find(target => target.id === editor.publication.id)
                 ?.locked && channelHasPendingChanges(editor)
     )
+    // Channels that were created (by Studio, the API or an agent) but never applied: nothing was
+    // edited, the versions only wait for someone to apply them (ISSUE-217).
+    const notApplied =
+        pendingApply &&
+        !session.dirty &&
+        !session.scheduleDirty &&
+        data.editors.every(
+            editor =>
+                composition.publicationTargets.find(target => target.id === editor.publication.id)
+                    ?.locked ||
+                !channelHasPendingChanges(editor) ||
+                editor.selectedTarget === null
+        )
     return (
         <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
             {access.notice}
@@ -385,6 +398,7 @@ function ExistingPostEditor({
                         <PublicationEditorSaveIndicator
                             state={session.saveState}
                             pendingApply={pendingApply || session.dirty || session.scheduleDirty}
+                            notApplied={notApplied}
                         />
                     }
                     back={
@@ -586,7 +600,8 @@ function ExistingPostEditor({
                     footer={
                         !readOnly ? (
                             <div className="flex flex-wrap items-center justify-end gap-3">
-                                {pendingApply || session.dirty || session.scheduleDirty ? (
+                                {(pendingApply || session.dirty || session.scheduleDirty) &&
+                                !notApplied ? (
                                     <Button
                                         type="button"
                                         variant="ghost"
@@ -615,7 +630,13 @@ function ExistingPostEditor({
                                     }
                                     aria-busy={session.applying}
                                     onClick={() => void session.save()}>
-                                    {session.applying ? m.editor_saving() : m.common_save()}
+                                    {notApplied
+                                        ? session.applying
+                                            ? m.editor_applying()
+                                            : m.editor_apply()
+                                        : session.applying
+                                          ? m.editor_saving()
+                                          : m.common_save()}
                                 </Button>
                             </div>
                         ) : null

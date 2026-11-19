@@ -2833,5 +2833,8 @@
     "devto_ai_not_disclosed": "Sin indicar",
     "devto_ai_no_ai": "Sin IA",
     "devto_ai_some_ai": "Con ayuda de IA",
-    "devto_ai_fully_autonomous": "Escrito por IA"
+    "devto_ai_fully_autonomous": "Escrito por IA",
+    "editor_not_applied": "Aún no aplicado",
+    "editor_apply": "Aplicar",
+    "editor_applying": "Aplicando…"
 }

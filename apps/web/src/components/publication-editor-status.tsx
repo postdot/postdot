@@ -80,19 +80,24 @@ export function PublicationEditorStatus({
 export function PublicationEditorSaveIndicator({
     state,
     pendingApply = false,
+    notApplied = false,
     compactOnMobile = false,
 }: {
     readonly state: PublicationEditorSaveState
     /** The edits are kept but not yet applied to what will be published (audit D2). */
     readonly pendingApply?: boolean
+    /** Nothing was edited; the channels were simply never applied (ISSUE-217). */
+    readonly notApplied?: boolean
     readonly compactOnMobile?: boolean
 }) {
     useLanguage()
     const label =
         state === 'saved'
-            ? pendingApply
-                ? m.editor_draft_kept()
-                : m.editor_saved()
+            ? notApplied
+                ? m.editor_not_applied()
+                : pendingApply
+                  ? m.editor_draft_kept()
+                  : m.editor_saved()
             : state === 'saving'
               ? m.editor_saving()
               : state === 'rebasing'
