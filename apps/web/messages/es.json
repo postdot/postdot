@@ -2882,5 +2882,6 @@
     "webhooks_status_pending": "En espera",
     "webhooks_status_retrying": "Reintentando",
     "webhooks_status_delivered": "Entregado",
-    "webhooks_status_failed": "Fallido"
+    "webhooks_status_failed": "Fallido",
+    "notification_webhook_paused_title": "Webhook en pausa tras fallos de entrega"
 }

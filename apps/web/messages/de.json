@@ -2882,5 +2882,6 @@
     "webhooks_status_pending": "Wartet",
     "webhooks_status_retrying": "Wird wiederholt",
     "webhooks_status_delivered": "Zugestellt",
-    "webhooks_status_failed": "Fehlgeschlagen"
+    "webhooks_status_failed": "Fehlgeschlagen",
+    "notification_webhook_paused_title": "Webhook nach fehlgeschlagenen Zustellungen pausiert"
 }

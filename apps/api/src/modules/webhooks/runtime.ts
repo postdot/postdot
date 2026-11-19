@@ -6,7 +6,11 @@ import type { PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createWebhookStore,
     truncateWebhookResponseExcerpt,
+    WEBHOOK_MAX_RETRY_WINDOW_MS,
+    WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
+    WEBHOOK_RETRY_BACKOFF_MS,
     type DatabaseHandle,
+    type WebhookDelivery,
     type WebhookSecretCipher,
     type WebhookSubscription,
 } from '@postdot/db'
@@ -14,6 +18,7 @@ import {
 import { createWebhookHttpSender } from './sender'
 
 const defaultJournalBatchLimit = 100
+const maxTimerDelayMs = 2_147_483_647
 
 export interface WebhookSendInput {
     readonly subscription: WebhookSubscription
@@ -37,6 +42,8 @@ export interface WebhookSubscriptionDispatchResult {
     readonly scanned: number
     readonly delivered: number
     readonly failed: number
+    readonly paused: boolean
+    readonly nextRetryAt: number | null
     readonly cursorSequence: number
 }
 
@@ -69,6 +76,26 @@ export interface WebhookDeliveryRuntime {
     dispatchAll(): Promise<readonly WebhookProjectDispatchResult[]>
 }
 
+export function computeWebhookRetryDelayMs(attemptNumber: number): number {
+    const index = Math.min(
+        Math.max(0, attemptNumber - 1),
+        WEBHOOK_RETRY_BACKOFF_MS.length - 1
+    )
+    return WEBHOOK_RETRY_BACKOFF_MS[index]!
+}
+
+function selectActiveRetryCycle(
+    deliveries: readonly WebhookDelivery[]
+): readonly WebhookDelivery[] {
+    let lastFailedIndex = -1
+    for (let index = 0; index < deliveries.length; index += 1) {
+        if (deliveries[index]!.status === 'failed') {
+            lastFailedIndex = index
+        }
+    }
+    return lastFailedIndex >= 0 ? deliveries.slice(lastFailedIndex + 1) : deliveries
+}
+
 export function createWebhookDeliveryRuntime(
     options: WebhookDeliveryRuntimeOptions
 ): WebhookDeliveryRuntime {
@@ -92,7 +119,53 @@ export function createWebhookDeliveryRuntime(
 
     let started = false
     let activeTask: Promise<void> | null = null
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let retryTimerDueAt: number | null = null
     const pendingProjectIds = new Set<string>()
+
+    function clearRetryTimer(): void {
+        if (retryTimer !== null) {
+            clearTimeout(retryTimer)
+            retryTimer = null
+        }
+        retryTimerDueAt = null
+    }
+
+    function scheduleRetryTimer(nextRetryAt: number | null): void {
+        if (!started || nextRetryAt === null) {
+            if (!started) clearRetryTimer()
+            return
+        }
+        if (retryTimer !== null && retryTimerDueAt !== null && retryTimerDueAt <= nextRetryAt) {
+            return
+        }
+        clearRetryTimer()
+        const delayMs = Math.min(maxTimerDelayMs, Math.max(0, nextRetryAt - now()))
+        retryTimerDueAt = nextRetryAt
+        retryTimer = setTimeout(() => {
+            retryTimer = null
+            retryTimerDueAt = null
+            if (!started) return
+            void store
+                .listProjectIdsWithActiveSubscriptions()
+                .then(enqueue)
+                .catch(reportError)
+        }, delayMs)
+    }
+
+    async function refreshRetryTimer(): Promise<void> {
+        if (!started) return
+        try {
+            const nextRetryAt = await store.getNextRetryAt()
+            if (nextRetryAt === null) {
+                clearRetryTimer()
+            } else {
+                scheduleRetryTimer(nextRetryAt)
+            }
+        } catch (error) {
+            reportError(error)
+        }
+    }
 
     async function dispatchSingleSubscription(
         initialSubscription: WebhookSubscription
@@ -101,6 +174,8 @@ export function createWebhookDeliveryRuntime(
         let scanned = 0
         let delivered = 0
         let failed = 0
+        let paused = false
+        let nextRetryAt: number | null = null
 
         while (true) {
             const current = await store.getById(
@@ -122,7 +197,7 @@ export function createWebhookDeliveryRuntime(
             }
 
             const subscribedEvents = new Set<string>(current.events)
-            let blockedOnFailure = false
+            let blocked = false
 
             for (const row of rows) {
                 scanned += 1
@@ -137,24 +212,70 @@ export function createWebhookDeliveryRuntime(
                         nextCursorSequence: row.sequence,
                     })
                     if (!advanced) {
-                        blockedOnFailure = true
+                        blocked = true
                         break
                     }
                     cursorSequence = row.sequence
                     continue
                 }
 
+                const existingDeliveries = await store.listDeliveriesForEvent(
+                    current.projectId,
+                    current.id,
+                    mapped.id
+                )
+                const alreadyDelivered = existingDeliveries.some(
+                    delivery => delivery.status === 'delivered'
+                )
+                if (alreadyDelivered) {
+                    const advanced = await store.advanceCursor({
+                        projectId: current.projectId,
+                        subscriptionId: current.id,
+                        expectedCursorSequence: cursorSequence,
+                        nextCursorSequence: row.sequence,
+                    })
+                    if (!advanced) {
+                        blocked = true
+                        break
+                    }
+                    cursorSequence = row.sequence
+                    continue
+                }
+
+                const currentTime = now()
+                const activeCycle = selectActiveRetryCycle(existingDeliveries)
+                const latestCycleAttempt = activeCycle.at(-1) ?? null
+                if (
+                    latestCycleAttempt !== null &&
+                    latestCycleAttempt.status === 'retrying' &&
+                    latestCycleAttempt.nextAttemptAt !== null &&
+                    latestCycleAttempt.nextAttemptAt > currentTime
+                ) {
+                    nextRetryAt = latestCycleAttempt.nextAttemptAt
+                    blocked = true
+                    break
+                }
+
                 const secrets = await store.resolveSigningSecrets(
                     current.projectId,
                     current.id,
-                    now()
+                    currentTime
                 )
                 if (secrets === null) {
-                    blockedOnFailure = true
+                    blocked = true
                     break
                 }
 
                 const attemptTimestamp = now()
+                const previousAttemptNumber =
+                    existingDeliveries.reduce(
+                        (max, item) => Math.max(max, item.attemptNumber),
+                        0
+                    )
+                const attemptNumber = previousAttemptNumber + 1
+                const cycleAttemptCount = activeCycle.length + 1
+                const cycleFirstAttemptAt = activeCycle[0]?.createdAt ?? attemptTimestamp
+
                 const deliveryId = createId()
                 const outcome = await invokeSender(sender, {
                     subscription: current,
@@ -177,7 +298,7 @@ export function createWebhookDeliveryRuntime(
                         eventId: mapped.id,
                         eventSequence: row.sequence,
                         eventType: mapped.type,
-                        attemptNumber: 1,
+                        attemptNumber,
                         status: 'delivered',
                         responseStatus: outcome.responseStatus,
                         durationMs: outcome.durationMs,
@@ -192,35 +313,70 @@ export function createWebhookDeliveryRuntime(
                         nextCursorSequence: row.sequence,
                     })
                     if (!advanced) {
-                        blockedOnFailure = true
+                        blocked = true
                         break
                     }
                     cursorSequence = row.sequence
                     delivered += 1
                 } else {
-                    await store.recordDelivery({
-                        projectId: current.projectId,
-                        subscriptionId: current.id,
-                        eventId: mapped.id,
-                        eventSequence: row.sequence,
-                        eventType: mapped.type,
-                        attemptNumber: 1,
-                        status: 'retrying',
-                        responseStatus: outcome.responseStatus,
-                        durationMs: outcome.durationMs,
-                        responseExcerpt: redactedExcerpt,
-                        nextAttemptAt: attemptTimestamp + 60_000,
-                        createdAt: attemptTimestamp,
-                    })
+                    const backoffMs = computeWebhookRetryDelayMs(cycleAttemptCount)
+                    const candidateNextAttemptAt = attemptTimestamp + backoffMs
+                    const retryWindowExceeded =
+                        attemptTimestamp - cycleFirstAttemptAt >= WEBHOOK_MAX_RETRY_WINDOW_MS ||
+                        candidateNextAttemptAt - cycleFirstAttemptAt > WEBHOOK_MAX_RETRY_WINDOW_MS
+
+                    if (retryWindowExceeded) {
+                        await store.recordDelivery({
+                            projectId: current.projectId,
+                            subscriptionId: current.id,
+                            eventId: mapped.id,
+                            eventSequence: row.sequence,
+                            eventType: mapped.type,
+                            attemptNumber,
+                            status: 'failed',
+                            responseStatus: outcome.responseStatus,
+                            durationMs: outcome.durationMs,
+                            responseExcerpt: redactedExcerpt,
+                            nextAttemptAt: null,
+                            createdAt: attemptTimestamp,
+                        })
+                        await store.pauseWithSystemReason({
+                            projectId: current.projectId,
+                            subscriptionId: current.id,
+                            reason: WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
+                            pausedAt: attemptTimestamp,
+                        })
+                        paused = true
+                    } else {
+                        await store.recordDelivery({
+                            projectId: current.projectId,
+                            subscriptionId: current.id,
+                            eventId: mapped.id,
+                            eventSequence: row.sequence,
+                            eventType: mapped.type,
+                            attemptNumber,
+                            status: 'retrying',
+                            responseStatus: outcome.responseStatus,
+                            durationMs: outcome.durationMs,
+                            responseExcerpt: redactedExcerpt,
+                            nextAttemptAt: candidateNextAttemptAt,
+                            createdAt: attemptTimestamp,
+                        })
+                        nextRetryAt = candidateNextAttemptAt
+                    }
                     failed += 1
-                    blockedOnFailure = true
+                    blocked = true
                     break
                 }
             }
 
-            if (blockedOnFailure || rows.length < batchLimit) {
+            if (blocked || rows.length < batchLimit) {
                 break
             }
+        }
+
+        if (nextRetryAt !== null) {
+            scheduleRetryTimer(nextRetryAt)
         }
 
         return {
@@ -228,6 +384,8 @@ export function createWebhookDeliveryRuntime(
             scanned,
             delivered,
             failed,
+            paused,
+            nextRetryAt,
             cursorSequence,
         }
     }
@@ -277,6 +435,7 @@ export function createWebhookDeliveryRuntime(
                 }
             }
         }
+        await refreshRetryTimer()
     }
 
     function scheduleDrain(): void {
@@ -307,10 +466,12 @@ export function createWebhookDeliveryRuntime(
                 .listProjectIdsWithActiveSubscriptions()
                 .then(enqueue)
                 .catch(reportError)
+            void refreshRetryTimer()
         },
 
         async stop() {
             started = false
+            clearRetryTimer()
             pendingProjectIds.clear()
             await activeTask
         },

@@ -2882,5 +2882,6 @@
     "webhooks_status_pending": "Waiting",
     "webhooks_status_retrying": "Retrying",
     "webhooks_status_delivered": "Delivered",
-    "webhooks_status_failed": "Failed"
+    "webhooks_status_failed": "Failed",
+    "notification_webhook_paused_title": "Webhook paused after delivery failures"
 }

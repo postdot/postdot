@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
 import {
+    createUserNotification,
     DomainInvariantError,
     isWebhookEventType,
     requireNonBlank,
@@ -9,7 +10,9 @@ import {
     type WebhookEventType,
 } from '@postdot/core'
 
+import { createAccessStore } from './access-store'
 import type { DatabaseHandle } from './client'
+import { createEventJournalStore } from './event-journal-store'
 import type { WebhookSecretCipher } from './webhook-secret-crypto'
 
 export const WEBHOOK_DELIVERY_HISTORY_LIMIT = 100
@@ -17,6 +20,19 @@ export const WEBHOOK_RESPONSE_EXCERPT_MAX_BYTES = 1024
 export const WEBHOOK_SECRET_ROTATION_WINDOW_MS = 24 * 60 * 60 * 1000
 export const WEBHOOK_URL_MAX_LENGTH = 2048
 export const WEBHOOK_PAUSED_REASON_MAX_LENGTH = 500
+export const WEBHOOK_MAX_RETRY_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
+export const WEBHOOK_RETRY_BACKOFF_MS = [
+    60_000,
+    5 * 60_000,
+    30 * 60_000,
+    2 * 60 * 60_000,
+    6 * 60 * 60_000,
+    12 * 60 * 60_000,
+] as const
+export const WEBHOOK_PAUSED_AFTER_RETRIES_REASON = 'Delivery failed after 3 days of retries'
+export const WEBHOOK_PAUSED_NOTIFICATION_TITLE = 'Webhook paused after delivery failures'
+export const WEBHOOK_PAUSED_NOTIFICATION_BODY =
+    'A project webhook was paused after 3 days of failed deliveries.'
 
 export type WebhookSubscriptionState = 'active' | 'paused'
 export type WebhookDeliveryStatus = 'pending' | 'retrying' | 'delivered' | 'failed'
@@ -197,6 +213,18 @@ export interface AdvanceWebhookCursorInput {
     readonly subscriptionId: string
     readonly expectedCursorSequence: number
     readonly nextCursorSequence: number
+}
+
+export interface PauseWebhookWithReasonInput {
+    readonly projectId: string
+    readonly subscriptionId: string
+    readonly reason: string
+    readonly pausedAt?: number
+}
+
+export interface PauseWebhookWithReasonResult {
+    readonly subscription: WebhookSubscription
+    readonly notifiedOwnerUserIds: readonly string[]
 }
 
 export interface WebhookStoreOptions {
@@ -563,6 +591,91 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
           and state = 'active'
           and cursor_sequence = ?5
     `)
+
+    const listDeliveriesForEventStatement = sql.statement<
+        DeliveryRow,
+        [projectId: string, subscriptionId: string, eventId: string]
+    >(
+        deliverySelect(
+            'where project_id = ?1 and subscription_id = ?2 and event_id = ?3 order by attempt_number asc, created_at asc, id asc'
+        )
+    )
+
+    const getNextRetryAtStatement = sql.statement<
+        { readonly nextAttemptAt: number | null },
+        []
+    >(`
+        select min(d.next_attempt_at) as nextAttemptAt
+        from webhook_deliveries as d
+        inner join webhook_subscriptions as s
+            on s.id = d.subscription_id
+           and s.project_id = d.project_id
+        where s.state = 'active'
+          and d.status = 'retrying'
+          and d.next_attempt_at is not null
+          and (d.event_sequence is null or d.event_sequence > s.cursor_sequence)
+    `)
+
+    const loadActorByIdStatement = sql.statement<
+        { readonly id: string; readonly subjectId: string | null; readonly kind: string },
+        [projectId: string, actorId: string]
+    >(`
+        select id, subject_id as subjectId, kind
+        from actors
+        where project_id = ?1 and id = ?2
+        limit 1
+    `)
+
+    const loadSystemActorStatement = sql.statement<{ readonly id: string }, [projectId: string]>(`
+        select id from actors
+        where project_id = ?1 and kind = 'system'
+        order by created_at, id limit 1
+    `)
+
+    const loadUserPreferenceStatement = sql.statement<
+        { readonly enabled: number },
+        [userId: string, kind: string]
+    >(`
+        select in_app_enabled as enabled
+        from notification_user_preferences
+        where user_id = ?1 and kind = ?2
+    `)
+
+    const loadProjectPreferenceStatement = sql.statement<
+        { readonly enabled: number },
+        [projectId: string, actorId: string, kind: string]
+    >(`
+        select in_app_enabled as enabled
+        from notification_preferences
+        where project_id = ?1 and recipient_actor_id = ?2 and kind = ?3
+    `)
+
+    const insertNotificationStatement = sql.statement<
+        { readonly changes: number },
+        [
+            id: string,
+            projectId: string,
+            recipientUserId: string,
+            recipientActorId: string,
+            sourceEventId: string,
+            kind: string,
+            severity: string,
+            subjectType: string,
+            subjectId: string,
+            title: string,
+            body: string,
+            createdAt: number,
+        ]
+    >(`
+        insert into notifications (
+            id, project_id, recipient_user_id, recipient_actor_id, source_event_id,
+            kind, severity, subject_type, subject_id, title, body, created_at
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+        on conflict(recipient_user_id, project_id, source_event_id) do nothing
+    `)
+
+    const access = createAccessStore(database, { createId, now })
+    const journal = createEventJournalStore(database, { createId })
 
     const store = {
         async create(
@@ -1035,6 +1148,160 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                 expectedCursorSequence
             )
             return result.changes === 1
+        },
+
+        async listDeliveriesForEvent(
+            projectId: string,
+            subscriptionId: string,
+            eventId: string
+        ): Promise<readonly WebhookDelivery[]> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedSubscriptionId = requireNonBlank(subscriptionId, 'subscriptionId')
+            const normalizedEventId = requireNonBlank(eventId, 'eventId')
+            const rows = await listDeliveriesForEventStatement.all(
+                normalizedProjectId,
+                normalizedSubscriptionId,
+                normalizedEventId
+            )
+            return rows.map(toDelivery)
+        },
+
+        async getNextRetryAt(): Promise<number | null> {
+            const row = await getNextRetryAtStatement.get()
+            const nextAttemptAt = row?.nextAttemptAt ?? null
+            return nextAttemptAt === null ? null : Number(nextAttemptAt)
+        },
+
+        async pauseWithSystemReason(
+            input: PauseWebhookWithReasonInput
+        ): Promise<PauseWebhookWithReasonResult | null> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
+            const reason = normalizePausedReason(
+                requireNonBlank(input.reason, 'reason')
+            )
+
+            return database.sql.transaction(async () => {
+                const existing = await loadSubscriptionStatement.get(projectId, subscriptionId)
+                if (existing === null) return null
+
+                const timestamp = Math.max(
+                    requireTimestamp(input.pausedAt ?? now(), 'pausedAt'),
+                    existing.createdAt
+                )
+                const systemActor = await loadSystemActorStatement.get(projectId)
+                const updatedByActorId = systemActor?.id ?? existing.updatedByActorId
+
+                await pauseSubscriptionStatement.run(
+                    reason,
+                    updatedByActorId,
+                    timestamp,
+                    projectId,
+                    subscriptionId
+                )
+
+                const updated = await loadSubscriptionStatement.get(projectId, subscriptionId)
+                if (updated === null) return null
+
+                const auditEvent = await journal.append({
+                    projectId,
+                    actorId: updatedByActorId,
+                    name: 'webhook.paused',
+                    version: 1,
+                    subject: { type: 'webhook_subscription', id: subscriptionId },
+                    payload: {
+                        reason,
+                    },
+                    occurredAt: timestamp,
+                })
+
+                const memberships = await access.listProjectMemberships(projectId)
+                const ownerRecipients = new Map<
+                    string,
+                    { readonly userId: string; readonly actorId: string }
+                >()
+                for (const membership of memberships) {
+                    if (membership.role !== 'owner') continue
+                    const actor = await loadHumanActorStatement.get(projectId, membership.userId)
+                    if (actor !== null) {
+                        ownerRecipients.set(membership.userId, {
+                            userId: membership.userId,
+                            actorId: actor.id,
+                        })
+                    }
+                }
+
+                if (ownerRecipients.size === 0) {
+                    for (const actorId of [
+                        existing.createdByActorId,
+                        existing.updatedByActorId,
+                    ]) {
+                        const actorRow = await loadActorByIdStatement.get(projectId, actorId)
+                        if (
+                            actorRow !== null &&
+                            actorRow.kind === 'human' &&
+                            actorRow.subjectId !== null
+                        ) {
+                            ownerRecipients.set(actorRow.subjectId, {
+                                userId: actorRow.subjectId,
+                                actorId: actorRow.id,
+                            })
+                        }
+                    }
+                }
+
+                const notifiedOwnerUserIds: string[] = []
+                for (const recipient of ownerRecipients.values()) {
+                    const preference =
+                        (await loadUserPreferenceStatement.get(
+                            recipient.userId,
+                            'publication_failed'
+                        )) ??
+                        (await loadProjectPreferenceStatement.get(
+                            projectId,
+                            recipient.actorId,
+                            'publication_failed'
+                        ))
+                    if (preference?.enabled === 0) continue
+
+                    const notification = createUserNotification({
+                        id: createId(),
+                        projectId,
+                        recipientUserId: recipient.userId,
+                        recipientActorId: recipient.actorId,
+                        sourceEventId: auditEvent.id,
+                        kind: 'publication_failed',
+                        severity: 'error',
+                        subject: { type: 'webhook_subscription', id: subscriptionId },
+                        title: WEBHOOK_PAUSED_NOTIFICATION_TITLE,
+                        body: WEBHOOK_PAUSED_NOTIFICATION_BODY,
+                        createdAt: timestamp,
+                    })
+
+                    const inserted = await insertNotificationStatement.run(
+                        notification.id,
+                        projectId,
+                        notification.recipientUserId,
+                        recipient.actorId,
+                        notification.sourceEventId,
+                        notification.kind,
+                        notification.severity,
+                        notification.subject.type,
+                        notification.subject.id,
+                        notification.title,
+                        notification.body,
+                        notification.createdAt
+                    )
+                    if (inserted.changes > 0) {
+                        notifiedOwnerUserIds.push(recipient.userId)
+                    }
+                }
+
+                return {
+                    subscription: toSubscription(updated, timestamp),
+                    notifiedOwnerUserIds,
+                }
+            }, 'immediate')
         },
     }
 
