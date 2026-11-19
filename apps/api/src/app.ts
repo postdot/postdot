@@ -6,6 +6,7 @@ import {
     type BlueskyThreadReader,
 } from '@postdot/bluesky'
 import { ChannelProfileCompiler } from '@postdot/core'
+import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import { createResourceLifecycleStore } from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
 import {
@@ -18,6 +19,7 @@ import {
     createPublicationCommentStore,
     createAccessStore,
     createTaxonomyStore,
+    createWebhookStore,
     type DatabaseHandle,
     type IdentityImageStore,
     type ManualStoreOptions,
@@ -28,6 +30,7 @@ import {
     type ProviderAnalyticsStore,
     type TaxonomyStore,
     type UserAvatarStore,
+    type WebhookStore,
 } from '@postdot/db'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -128,6 +131,9 @@ export interface PostdotAppOptions {
     readonly analytics?: AnalyticsStore
     readonly providerAnalytics?: ProviderAnalyticsStore
     readonly taxonomy?: TaxonomyStore
+    readonly webhooks?: WebhookStore
+    readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
+    readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
     readonly blueskyCommentsReader?: BlueskyThreadReader
@@ -167,6 +173,9 @@ function createDomainApp({
     analytics,
     providerAnalytics,
     taxonomy,
+    webhooks,
+    webhookPrivateDestinations,
+    webhookResolveHostname,
     publicationReplies,
     publicationFirstComments,
     blueskyCommentsReader,
@@ -230,6 +239,13 @@ function createDomainApp({
     const taxonomyStore =
         taxonomy ??
         createTaxonomyStore(database, {
+            now: manualStoreOptions?.now,
+            createId: manualStoreOptions?.createId,
+        })
+    const webhookStore =
+        webhooks ??
+        createWebhookStore(database, {
+            cipher: publisher.webhookSecretCipher,
             now: manualStoreOptions?.now,
             createId: manualStoreOptions?.createId,
         })
@@ -329,6 +345,10 @@ function createDomainApp({
                             name: 'Provider Analytics',
                             description: 'Persisted provider-owned metric observations.',
                         },
+                        {
+                            name: 'Webhooks',
+                            description: 'Project webhook subscriptions and delivery history.',
+                        },
                     ],
                 },
                 path: '/openapi',
@@ -374,6 +394,9 @@ function createDomainApp({
                 publicationComments: createPublicationCommentStore(database),
                 providerAnalytics: providerAnalyticsStore,
                 taxonomy: taxonomyStore,
+                webhooks: webhookStore,
+                webhookPrivateDestinations,
+                webhookResolveHostname,
                 publicationReplies:
                     publicationReplies ?? createPublicationRepliesService({ database, publisher }),
                 publicationFirstComments:
@@ -429,6 +452,9 @@ export function createApp({
     analytics,
     providerAnalytics,
     taxonomy,
+    webhooks,
+    webhookPrivateDestinations,
+    webhookResolveHostname,
     publicationReplies,
     publicationFirstComments,
     blueskyCommentsReader,
@@ -470,6 +496,9 @@ export function createApp({
         analytics,
         providerAnalytics,
         taxonomy,
+        webhooks,
+        webhookPrivateDestinations,
+        webhookResolveHostname,
         publicationReplies,
         publicationFirstComments,
         blueskyCommentsReader,

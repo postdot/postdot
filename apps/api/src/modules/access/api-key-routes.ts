@@ -44,6 +44,7 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('media:permanently_delete'),
     Type.Literal('project:access_manage'),
     Type.Literal('publication:approve'),
+    Type.Literal('webhook:manage'),
     Type.Literal('workspace:manage'),
     Type.Literal('api_key:manage'),
     Type.Literal('instance:admin'),

@@ -1364,6 +1364,7 @@ const allCapabilities = [
     'media:permanently_delete',
     'project:access_manage',
     'publication:approve',
+    'webhook:manage',
     'workspace:manage',
     'api_key:manage',
     'instance:admin',

@@ -1,5 +1,6 @@
 import type { PostdotAuth } from '@postdot/auth'
 import type { BlueskyFetcher, BlueskyThreadReader } from '@postdot/bluesky'
+import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import type { ResourceLifecycleStore } from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
 import type {
@@ -12,6 +13,7 @@ import type {
     ProviderAnalyticsStore,
     PublicationCommentStore,
     TaxonomyStore,
+    WebhookStore,
 } from '@postdot/db'
 import type { DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -63,6 +65,7 @@ import { registerProjectRoutes } from './routes'
 import { registerSearchRoutes } from './search-routes'
 import { registerTaxonomyRoutes } from './taxonomy-routes'
 import type { ManualStore, PublisherRuntime } from './types'
+import { registerWebhookRoutes } from './webhook-routes'
 import { registerWorkspaceChannelRoutes } from './workspace-channel-routes'
 
 function isProjectAccessPath(projectId: string, requestPath: string): boolean {
@@ -105,6 +108,9 @@ export interface ProjectModuleOptions {
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
+    readonly webhooks: WebhookStore
+    readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
+    readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly blueskyAnalyticsFetcher?: BlueskyFetcher
     readonly blueskyAnalyticsTimeoutMs?: number
     readonly blueskyAnalyticsNow?: () => number
@@ -323,8 +329,14 @@ export function createProjectModule(options: ProjectModuleOptions) {
         onWorkScheduled: options.onWorkScheduled,
     })
     const auditRoutes = registerAuditEventRoutes(firstCommentRoutes, options.manualStore)
+    const webhookRoutes = registerWebhookRoutes(auditRoutes, {
+        webhooks: options.webhooks,
+        access: options.access,
+        privateDestinations: options.webhookPrivateDestinations,
+        resolveHostname: options.webhookResolveHostname,
+    })
     return registerRealtimeRoutes(
-        auditRoutes,
+        webhookRoutes,
         options.eventJournal,
         options.notifications,
         options.access,

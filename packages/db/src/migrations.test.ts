@@ -40,7 +40,14 @@ describe('database migrations', () => {
     it('creates the current schema and seeds a claimable instance', async () => {
         await withDatabase(async database => {
             expect((await runMigrations(database)).applied).toHaveLength(allMigrations.length)
-            expect(tables(database)).toEqual(expect.arrayContaining(['instance_state', 'apikey']))
+            expect(tables(database)).toEqual(
+                expect.arrayContaining([
+                    'instance_state',
+                    'apikey',
+                    'webhook_subscriptions',
+                    'webhook_deliveries',
+                ])
+            )
             expect(tables(database)).not.toContain('__drizzle_migrations')
             expect(
                 database.$client

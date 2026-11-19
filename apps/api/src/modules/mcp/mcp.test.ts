@@ -33,6 +33,7 @@ async function createFixture(options: { mcp?: { enabled: boolean } } = {}) {
         manualStore: { now: () => now },
         notifications: createNotificationStore(database, { now: () => now + 1_000 }),
         accountOrigins: ['http://localhost:5173'],
+        webhookResolveHostname: async () => [{ address: '93.184.216.34', family: 4 }],
         ...options,
     })
     return { app, database }
@@ -139,6 +140,12 @@ describe('MCP endpoint', () => {
                 'approve_publication_request',
                 'list_channel_profile_presets',
                 'upgrade_channel_profile',
+                'list_webhooks',
+                'create_webhook',
+                'pause_webhook',
+                'resume_webhook',
+                'delete_webhook',
+                'list_webhook_deliveries',
             ])
                 expect(names).toContain(adminTool)
             const listPresetsTool = tools.find(tool => tool.name === 'list_channel_profile_presets')
@@ -147,6 +154,26 @@ describe('MCP endpoint', () => {
             const upgradeTool = tools.find(tool => tool.name === 'upgrade_channel_profile')
             expect(upgradeTool?.capability).toBe('channel:manage')
             expect(upgradeTool?.requiresConfirmation({})).toBe(true)
+
+            for (const webhookWrite of [
+                'create_webhook',
+                'pause_webhook',
+                'resume_webhook',
+                'delete_webhook',
+            ]) {
+                const tool = tools.find(item => item.name === webhookWrite)
+                expect(tool?.capability).toBe('webhook:manage')
+                expect(tool?.requiresConfirmation({})).toBe(true)
+            }
+            expect(tools.find(item => item.name === 'delete_webhook')?.annotations.destructiveHint).toBe(
+                true
+            )
+            expect(tools.find(item => item.name === 'list_webhooks')?.capability).toBe(
+                'webhook:manage'
+            )
+            expect(tools.find(item => item.name === 'list_webhook_deliveries')?.capability).toBe(
+                'webhook:manage'
+            )
         } finally {
             await closeTestDatabase(database)
         }

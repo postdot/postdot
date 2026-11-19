@@ -384,6 +384,33 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'collectBlueskyProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectMastodonProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectDevtoProviderAnalytics', openWorld: true, confirm: true },
+
+    // Webhooks
+    { operationId: 'listWebhooks' },
+    {
+        operationId: 'createWebhook',
+        confirm: true,
+        guidance:
+            'Creates a project webhook subscription starting at the current project journal sequence. Security notice: the generated signing secret is returned once in the tool output. Transfer it securely and avoid exposing it in logs or prompts.',
+    },
+    {
+        operationId: 'pauseWebhook',
+        confirm: true,
+        guidance:
+            'Pauses webhook delivery for this subscription while preserving its journal cursor.',
+    },
+    {
+        operationId: 'resumeWebhook',
+        confirm: true,
+        guidance: 'Resumes a paused webhook subscription from its saved journal cursor.',
+    },
+    {
+        operationId: 'deleteWebhook',
+        destructive: true,
+        confirm: true,
+        guidance: 'Permanently deletes the webhook subscription and its delivery history.',
+    },
+    { operationId: 'listWebhookDeliveries' },
 ]
 
 export type { PostdotApiKeyCapability }

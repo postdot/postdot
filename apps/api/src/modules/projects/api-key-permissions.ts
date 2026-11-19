@@ -11,6 +11,7 @@ export const postdotApiKeyCapabilities = [
     'media:permanently_delete',
     'project:access_manage',
     'publication:approve',
+    'webhook:manage',
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
@@ -42,6 +43,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'media:permanently_delete': ['media', 'permanently_delete'],
     'project:access_manage': ['project', 'access_manage'],
     'publication:approve': ['publication', 'approve'],
+    'webhook:manage': ['webhook', 'manage'],
     'workspace:manage': ['workspace', 'manage'],
     'api_key:manage': ['api_key', 'manage'],
     'instance:admin': ['instance', 'admin'],
@@ -663,6 +665,31 @@ export function requiredApiKeyCapability(
             normalizedMethod === 'POST'
         ) {
             return 'publication:manage'
+        }
+        return null
+    }
+
+    if (resource === 'webhooks') {
+        if (detail.length === 0 && (normalizedMethod === 'GET' || normalizedMethod === 'POST')) {
+            return 'webhook:manage'
+        }
+        if (
+            detail.length === 1 &&
+            (normalizedMethod === 'GET' ||
+                normalizedMethod === 'PATCH' ||
+                normalizedMethod === 'DELETE')
+        ) {
+            return 'webhook:manage'
+        }
+        if (detail.length === 2 && detail[1] === 'deliveries' && normalizedMethod === 'GET') {
+            return 'webhook:manage'
+        }
+        if (
+            detail.length === 2 &&
+            ['pause', 'resume', 'rotate-secret'].includes(detail[1] ?? '') &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'webhook:manage'
         }
         return null
     }

@@ -448,6 +448,44 @@ export type {
 export * from './channel-cadence'
 
 export type { MovePublicationInput } from './manual-store/publication-move-store'
+
+export {
+    createWebhookSecretCipher,
+    webhookSecretEnvelopeVersion,
+} from './webhook-secret-crypto'
+export type {
+    CreateWebhookSecretCipherOptions,
+    EncryptedWebhookSecret,
+    WebhookSecretCipher,
+} from './webhook-secret-crypto'
+export {
+    createWebhookStore,
+    generateWebhookSecret,
+    truncateWebhookResponseExcerpt,
+    WEBHOOK_DELIVERY_HISTORY_LIMIT,
+    WEBHOOK_PAUSED_REASON_MAX_LENGTH,
+    WEBHOOK_RESPONSE_EXCERPT_MAX_BYTES,
+    WEBHOOK_SECRET_ROTATION_WINDOW_MS,
+    WEBHOOK_URL_MAX_LENGTH,
+} from './webhook-store'
+export type {
+    CreatedWebhookSubscription,
+    CreateWebhookSubscriptionInput,
+    ListWebhookDeliveriesInput,
+    PauseWebhookSubscriptionInput,
+    RecordWebhookDeliveryInput,
+    ResumeWebhookSubscriptionInput,
+    RotatedWebhookSecret,
+    RotateWebhookSecretInput,
+    UpdateWebhookSubscriptionInput,
+    WebhookDelivery,
+    WebhookDeliveryStatus,
+    WebhookSigningSecrets,
+    WebhookStore,
+    WebhookStoreOptions,
+    WebhookSubscription,
+    WebhookSubscriptionState,
+} from './webhook-store'
 export { everySequential, filterSequential, mapSequential, someSequential } from './sql/sequential'
 export { isResourceReadOnlyTriggerError, isUniqueConstraintError } from './sql/dialect'
 export * from './transfer'
