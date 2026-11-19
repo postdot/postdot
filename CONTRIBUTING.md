@@ -89,3 +89,6 @@ After approval and green CI, merge using the hosting repository's configured pol
 Prefer a clean history of focused commits; use squash merge when the review branch
 contains exploratory commits that do not carry useful history. Delete merged branches
 and confirm the local worktree is clean.
+
+Releases follow [RELEASING.md](RELEASING.md): dependency upgrades, a check of every page,
+skill and package that describes the product, then publication.
