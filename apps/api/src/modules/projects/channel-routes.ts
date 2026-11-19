@@ -233,7 +233,9 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                 },
             },
             async ({ params, status, user, authMethod, apiKeyPermissions, apiKeyProjectIds }) => {
-                const channels = await manualStore.listChannels(params.projectId, user.id)
+                const channels = await manualStore.listChannels(params.projectId, user.id, {
+                    includeActiveProfile: true,
+                })
                 if (channels === null) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
