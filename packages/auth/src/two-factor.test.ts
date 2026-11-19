@@ -76,11 +76,7 @@ async function createFixture() {
     return { auth, access, database }
 }
 
-async function signUpOwner(
-    auth: ReturnType<typeof createAuth>,
-    email: string,
-    password: string
-) {
+async function signUpOwner(auth: ReturnType<typeof createAuth>, email: string, password: string) {
     const jar = new Map<string, string>()
     const response = await auth.handler(
         new Request(`${baseURL}/api/auth/sign-up/email`, {

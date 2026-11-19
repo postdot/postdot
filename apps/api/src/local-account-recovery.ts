@@ -132,11 +132,7 @@ async function recoverPostgresAccount(url: string, prompt: AccountRecoveryPrompt
     }
 }
 
-async function resetPostgresTwoFactor(
-    url: string,
-    email: string,
-    prompt: AccountRecoveryPrompt
-) {
+async function resetPostgresTwoFactor(url: string, email: string, prompt: AccountRecoveryPrompt) {
     await confirmPostgresTarget(url, prompt)
     const database = createPostgresDatabase(url, { max: 1 })
     try {
@@ -242,11 +238,7 @@ function parseTwoFactorResetArguments(args: readonly string[]): {
     const emails: string[] = []
     for (let index = 2; index < args.length; index += 1) {
         const argument = args[index]
-        if (
-            argument !== '--database' &&
-            argument !== '--database-url' &&
-            argument !== '--email'
-        ) {
+        if (argument !== '--database' && argument !== '--database-url' && argument !== '--email') {
             throw new Error(`Unknown account recovery option: ${argument ?? ''}`)
         }
         const value = args[index + 1]

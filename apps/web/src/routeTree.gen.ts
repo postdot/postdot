@@ -17,6 +17,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as TwoFactorSetupRouteImport } from './routes/two-factor-setup'
 import { Route as DashboardChannelsRouteImport } from './routes/dashboard/channels'
 import { Route as DashboardPreferencesRouteImport } from './routes/dashboard/preferences'
 import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboard/preferences/index'
@@ -84,6 +85,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TwoFactorSetupRoute = TwoFactorSetupRouteImport.update({
+  id: '/two-factor-setup',
+  path: '/two-factor-setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardChannelsRoute = DashboardChannelsRouteImport.update({
@@ -259,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
@@ -334,6 +342,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
@@ -374,6 +383,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences'
     | '/dashboard/preferences/account'
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
@@ -448,6 +459,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences'
     | '/dashboard/preferences/account'
@@ -487,6 +499,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SetupRoute: typeof SetupRoute
+  TwoFactorSetupRoute: typeof TwoFactorSetupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -545,6 +558,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/two-factor-setup': {
+      id: '/two-factor-setup'
+      path: '/two-factor-setup'
+      fullPath: '/two-factor-setup'
+      preLoaderRoute: typeof TwoFactorSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/channels': {
@@ -866,6 +886,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SetupRoute: SetupRoute,
+  TwoFactorSetupRoute: TwoFactorSetupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

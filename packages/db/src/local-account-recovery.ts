@@ -325,7 +325,9 @@ export function resetLocalAccountTwoFactor(
 
                 const timestamp = now()
                 database
-                    .query('UPDATE "user" SET two_factor_enabled = 0, updated_at = ?1 WHERE id = ?2')
+                    .query(
+                        'UPDATE "user" SET two_factor_enabled = 0, updated_at = ?1 WHERE id = ?2'
+                    )
                     .run(timestamp, userId)
 
                 const clearedTwoFactorCount = database
@@ -453,10 +455,7 @@ export async function resetAccountTwoFactorInDatabase(
             if (actorId === null) {
                 actorId = randomUUID()
                 await sql
-                    .statement<
-                        void,
-                        [string, string, string, string, number, number]
-                    >(
+                    .statement<void, [string, string, string, string, number, number]>(
                         `INSERT INTO actors (
                              id, project_id, workspace_id, origin_actor_id, kind, subject_id, display_name, created_at, updated_at
                          ) VALUES (?1, NULL, ?2, NULL, 'system', ?3, ?4, ?5, ?6)`
@@ -479,10 +478,7 @@ export async function resetAccountTwoFactorInDatabase(
                 source: 'offline_cli',
             })
             await sql
-                .statement<
-                    void,
-                    [string, string, string, string, string, string, string, number]
-                >(
+                .statement<void, [string, string, string, string, string, string, string, number]>(
                     `INSERT INTO audit_events (
                          id, project_id, workspace_id, actor_id, action, entity_type, entity_id,
                          metadata_json, event_version, correlation_id, causation_id, created_at

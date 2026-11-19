@@ -27,7 +27,7 @@ import {
     SettingsCard,
     SettingsRow,
 } from '@/components/settings-layout'
-import { TwoFactorSettingsSection } from '@/components/two-factor-setup'
+import { TwoFactorSettingsRow } from '@/components/two-factor-setup'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -189,9 +189,9 @@ export function UserAccountPage() {
                         title={m.account_change_password()}
                         control={<PasswordChangeDialog />}
                     />
+                    <TwoFactorSettingsRow />
                 </SettingsCard>
             </SettingsSection>
-            <TwoFactorSettingsSection />
         </SettingsPage>
     )
 }

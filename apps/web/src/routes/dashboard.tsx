@@ -68,14 +68,16 @@ export const Route = createFileRoute('/dashboard')({
             })
         }
 
-        const [{ projects }, { categories }, workspaceResponse, instanceAccess] = await Promise.all(
-            [
-                api.listProjects(),
-                api.listCategories({ includeArchived: true }),
-                api.listWorkspaces(),
-                api.getInstanceAccess(),
-            ]
-        )
+        // The API refuses Studio calls until a required two-factor setup is done.
+        const instanceAccess = await api.getInstanceAccess()
+        if (instanceAccess.twoFactorSetupRequired) {
+            throw redirect({ to: '/two-factor-setup' })
+        }
+        const [{ projects }, { categories }, workspaceResponse] = await Promise.all([
+            api.listProjects(),
+            api.listCategories({ includeArchived: true }),
+            api.listWorkspaces(),
+        ])
         const { workspaces, canCreateWorkspace } = workspaceResponse
         const remembered = readDashboardScope(session.user.id)
         const scope = resolveDashboardScope({

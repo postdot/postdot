@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
+import { TwoFactorChallenge } from '@/components/two-factor-challenge'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -34,6 +35,7 @@ function LoginPage() {
     const setupStatus = Route.useLoaderData()
     const [error, setError] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
+    const [twoFactorStep, setTwoFactorStep] = useState(false)
 
     async function handleSubmit({ name, email, password }: AuthFormValues) {
         setError(null)
@@ -43,7 +45,11 @@ function LoginPage() {
             if (mode === 'sign-up') {
                 await api.signUp(name ?? '', email, password)
             } else {
-                await api.signIn(email, password)
+                const result = await api.signIn(email, password)
+                if ('twoFactorRedirect' in result && result.twoFactorRedirect) {
+                    setTwoFactorStep(true)
+                    return
+                }
             }
             await continueAfterAuthentication()
         } catch (caughtError) {
@@ -78,6 +84,17 @@ function LoginPage() {
         } else {
             await navigate({ to: '/dashboard' })
         }
+    }
+
+    if (twoFactorStep) {
+        return (
+            <AuthShell>
+                <TwoFactorChallenge
+                    onCancel={() => setTwoFactorStep(false)}
+                    onVerified={continueAfterAuthentication}
+                />
+            </AuthShell>
+        )
     }
 
     return (

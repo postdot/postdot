@@ -11,6 +11,7 @@ import {
 } from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
+import { toast } from '@postdot/ui/components/toast'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
@@ -19,11 +20,12 @@ import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
 import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
 import { ShieldKeyholeIcon } from '@solar-icons/react/linear/shield-keyhole'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useMemo, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
 
-import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import { SettingsRow } from '@/components/settings-layout'
 import { api, ApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import * as m from '@/paraglide/messages.js'
@@ -51,7 +53,7 @@ export function TotpQrCode({ value, label }: { readonly value: string; readonly 
     }, [value])
 
     return (
-        <div className="inline-flex rounded-md border border-border-default bg-white p-2">
+        <div className="inline-flex rounded-md border border-border bg-white p-2">
             <svg
                 aria-label={label}
                 className="size-44"
@@ -104,12 +106,12 @@ export function BackupCodesPanel({
 
     return (
         <div className="grid gap-4">
-            <p className="text-sm text-text-secondary" role="status">
+            <p className="text-sm text-muted-foreground" role="status">
                 {m.two_factor_backup_codes_warning()}
             </p>
             <ul
                 aria-label={m.two_factor_backup_codes_title()}
-                className="grid grid-cols-2 gap-2 rounded-md border border-border-default bg-surface-base p-3 font-mono text-sm">
+                className="grid grid-cols-2 gap-2 rounded-md border border-border bg-muted p-3 font-mono text-sm">
                 {codes.map(code => (
                     <li
                         key={code}
@@ -121,7 +123,11 @@ export function BackupCodesPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-2">
                     <Button onClick={copyCodes} size="sm" type="button" variant="outline">
-                        {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+                        {copied ? (
+                            <CheckIcon aria-hidden="true" />
+                        ) : (
+                            <CopyIcon aria-hidden="true" />
+                        )}
                         {copied ? m.two_factor_copied() : m.common_copy()}
                     </Button>
                     <Button onClick={downloadCodes} size="sm" type="button" variant="outline">
@@ -224,7 +230,7 @@ export function TwoFactorSetupFlow({
                 aria-busy={pending}
                 className="grid gap-4"
                 onSubmit={event => void startSetup(event)}>
-                <p className="text-sm text-text-secondary">
+                <p className="text-sm text-muted-foreground">
                     {m.two_factor_setup_password_description()}
                 </p>
                 <SecretPasswordField
@@ -265,7 +271,7 @@ export function TwoFactorSetupFlow({
                 aria-busy={pending}
                 className="grid gap-4"
                 onSubmit={event => void confirmCode(event)}>
-                <p className="text-sm text-text-secondary">
+                <p className="text-sm text-muted-foreground">
                     {m.two_factor_setup_scan_description()}
                 </p>
                 <div className="flex justify-center">
@@ -273,20 +279,16 @@ export function TwoFactorSetupFlow({
                 </div>
                 {setupKey ? (
                     <div className="grid gap-1.5">
-                        <span className="text-xs font-medium text-text-secondary">
+                        <span className="text-xs font-medium text-muted-foreground">
                             {m.two_factor_setup_key_label()}
                         </span>
-                        <div className="flex items-center gap-2 rounded-md border border-border-default bg-surface-base px-3 py-2">
+                        <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2">
                             <code
                                 className="min-w-0 flex-1 break-all font-mono text-xs select-all"
                                 data-testid="two-factor-setup-key">
-                                {setupKey}
+                                {setupKey.match(/.{1,4}/gu)?.join(' ') ?? setupKey}
                             </code>
-                            <Button
-                                onClick={copySetupKey}
-                                size="sm"
-                                type="button"
-                                variant="ghost">
+                            <Button onClick={copySetupKey} size="sm" type="button" variant="ghost">
                                 {copiedKey ? (
                                     <CheckIcon aria-hidden="true" />
                                 ) : (
@@ -344,51 +346,39 @@ export function TwoFactorSetupFlow({
     return <BackupCodesPanel codes={backupCodes} doneLabel={doneLabel} onDone={onComplete} />
 }
 
-export function TwoFactorSettingsSection() {
-    const { session, instanceAccess } = useDashboardGlobal()
+/** Row for the Security card in Personal settings. */
+export function TwoFactorSettingsRow() {
+    const { session } = useDashboardGlobal()
     const router = useRouter()
+    const access = useQuery({ queryKey: ['instance-access'], queryFn: api.getInstanceAccess })
     const enabled = session.user.twoFactorEnabled === true
-    const [notice, setNotice] = useState<string | null>(null)
 
     async function handleUpdated(message: string) {
-        setNotice(message)
+        toast.add({ title: message, type: 'success' })
         await router.invalidate()
     }
 
     return (
-        <SettingsSection id="account-two-factor" title={m.two_factor_title()}>
-            <SettingsCard>
-                <SettingsRow
-                    description={
-                        enabled ? m.two_factor_description_on() : m.two_factor_description_off()
-                    }
-                    icon={enabled ? <ShieldCheckIcon /> : <ShieldKeyholeIcon />}
-                    title={m.two_factor_title()}
-                    control={
-                        enabled ? (
-                            <div className="flex flex-wrap justify-end gap-2">
-                                <RegenerateBackupCodesDialog />
-                                <DisableTwoFactorDialog
-                                    onDisabled={() =>
-                                        void handleUpdated(m.two_factor_disabled_notice())
-                                    }
-                                    requiredByPolicy={instanceAccess.twoFactorRequired}
-                                />
-                            </div>
-                        ) : (
-                            <EnableTwoFactorDialog
-                                onEnabled={() => void handleUpdated(m.two_factor_enabled_notice())}
-                            />
-                        )
-                    }
-                />
-                {notice ? (
-                    <p className="mt-3 text-sm text-state-success" role="status">
-                        {notice}
-                    </p>
-                ) : null}
-            </SettingsCard>
-        </SettingsSection>
+        <SettingsRow
+            description={enabled ? m.two_factor_description_on() : m.two_factor_description_off()}
+            icon={enabled ? <ShieldCheckIcon /> : <ShieldKeyholeIcon />}
+            title={m.two_factor_title()}
+            control={
+                enabled ? (
+                    <div className="flex flex-wrap justify-end gap-2">
+                        <RegenerateBackupCodesDialog />
+                        <DisableTwoFactorDialog
+                            onDisabled={() => void handleUpdated(m.two_factor_disabled_notice())}
+                            requiredByPolicy={access.data?.twoFactorRequired === true}
+                        />
+                    </div>
+                ) : (
+                    <EnableTwoFactorDialog
+                        onEnabled={() => void handleUpdated(m.two_factor_enabled_notice())}
+                    />
+                )
+            }
+        />
     )
 }
 
@@ -500,7 +490,9 @@ function RegenerateBackupCodesDialog() {
                         {codes ? m.two_factor_backup_codes_title() : m.two_factor_new_codes_title()}
                     </DialogTitle>
                     {!codes ? (
-                        <DialogDescription>{m.two_factor_new_codes_description()}</DialogDescription>
+                        <DialogDescription>
+                            {m.two_factor_new_codes_description()}
+                        </DialogDescription>
                     ) : null}
                 </DialogHeader>
                 {codes ? (
@@ -524,10 +516,14 @@ function RegenerateBackupCodesDialog() {
                             </p>
                         ) : null}
                         <DialogFooter>
-                            <DialogClose render={<Button size="sm" type="button" variant="outline" />}>
+                            <DialogClose
+                                render={<Button size="sm" type="button" variant="outline" />}>
                                 {m.common_cancel()}
                             </DialogClose>
-                            <Button disabled={pending || password.length === 0} size="sm" type="submit">
+                            <Button
+                                disabled={pending || password.length === 0}
+                                size="sm"
+                                type="submit">
                                 {m.two_factor_new_codes_submit()}
                             </Button>
                         </DialogFooter>
@@ -606,7 +602,7 @@ function DisableTwoFactorDialog({
                     className="grid gap-4"
                     onSubmit={event => void submit(event)}>
                     {requiredByPolicy ? (
-                        <p className="text-sm text-text-secondary">
+                        <p className="text-sm text-muted-foreground">
                             {m.two_factor_disable_required_note()}
                         </p>
                     ) : null}
@@ -675,13 +671,17 @@ function SecretPasswordField({
                 <Button
                     aria-label={visible ? m.auth_hide_password() : m.auth_show_password()}
                     aria-pressed={visible}
-                    className="absolute top-1/2 right-1 -translate-y-1/2 text-text-tertiary hover:text-text-primary"
+                    className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     disabled={disabled}
                     onClick={() => setVisible(current => !current)}
                     size="icon-sm"
                     type="button"
                     variant="ghost">
-                    {visible ? <EyeClosedIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+                    {visible ? (
+                        <EyeClosedIcon aria-hidden="true" />
+                    ) : (
+                        <EyeIcon aria-hidden="true" />
+                    )}
                 </Button>
             </div>
         </Field>

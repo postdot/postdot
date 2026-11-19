@@ -1,0 +1,64 @@
+---
+title: Sign-in and security
+description: Add a code from an authenticator app to your sign-in, and require it for everyone.
+---
+
+Two-factor authentication is available from `0.1.0-alpha.10`.
+
+With two-factor authentication, signing in asks for your password and then a 6-digit code
+from an authenticator app on your phone or computer. Any app that supports standard
+time-based codes works, for example Aegis, 2FAS, Google Authenticator, 1Password or
+Bitwarden. Postdot does not depend on any outside service for this.
+
+## Turn it on
+
+1. Open **Settings**, then **Account**. In **Security**, choose **Turn on** next to
+   **Two-factor authentication**.
+2. Enter your password.
+3. Scan the QR code with your authenticator app. If you cannot scan, copy the setup key
+   into the app instead.
+4. Enter the 6-digit code the app shows, then **Confirm and turn on**.
+5. Save the 10 backup codes: copy them or download them as a text file, and keep them
+   somewhere other than the device that holds your authenticator app.
+
+Postdot shows the backup codes only once.
+
+## Sign in with a code
+
+After your password, Postdot asks for the code from your app. **Trust this device for 30
+days** skips the code on that browser for 30 days.
+
+If you do not have your app, choose **Use a backup code instead**. Each backup code works
+once. After using one, create new codes with **New backup codes** in **Account**: this
+replaces all previous codes.
+
+## Turn it off
+
+In **Account**, choose **Turn off** and enter your password. Your authenticator app and
+backup codes stop working for Postdot.
+
+## Require it for everyone
+
+An administrator can require two-factor authentication for every person on the
+installation: open **System** and turn on **Require two-factor for everyone**. It is off
+by default.
+
+When it is on, a person who has not set up an authenticator app is asked to do it right
+after signing in, before reaching Studio. People who already use two-factor authentication
+see no change.
+
+The same setting is available through the API (`GET` and `PUT /api/settings/security`) and
+the MCP tools `get_security_settings` and `save_security_settings`, for scripted setup.
+
+## API keys are not affected
+
+API keys used by the CLI, the MCP server, n8n or your own scripts keep working without a
+code, with or without the requirement. Treat them as passwords: give each one only the
+capabilities it needs, and revoke it in **API keys** when you no longer use it.
+
+## Lost your app and your backup codes
+
+The administrator of the installation can turn two-factor authentication off for your
+account with an offline command on the server. See
+[Reset two-factor authentication for an account](/docs/operations/#reset-two-factor-authentication-for-an-account).
+You then sign in with your password and can turn it on again.

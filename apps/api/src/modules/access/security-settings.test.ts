@@ -117,11 +117,7 @@ async function signUp(app: ReturnType<typeof createApp>, email: string) {
     return { cookie: mergeCookies('', response), userId: body.user.id }
 }
 
-async function createMember(
-    app: ReturnType<typeof createApp>,
-    adminCookie: string,
-    email: string
-) {
+async function createMember(app: ReturnType<typeof createApp>, adminCookie: string, email: string) {
     const invite = await app.handle(
         new Request(`${baseURL}/api/access/invitations`, {
             method: 'POST',
@@ -438,9 +434,7 @@ describe('installation security policy and two-factor enforcement', () => {
             })
             expect(confirmed.isError).not.toBe(true)
             expect(
-                JSON.parse(
-                    ((confirmed.content as { text: string }[])[0] as { text: string }).text
-                )
+                JSON.parse(((confirmed.content as { text: string }[])[0] as { text: string }).text)
             ).toEqual({ requireTwoFactor: true })
 
             await adminMcp.close()
