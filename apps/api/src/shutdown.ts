@@ -30,6 +30,7 @@ export interface ShutdownDependencies {
     readonly stopRealtime: () => Promise<void> | void
     readonly clearCommitObserver: () => void
     readonly stopServer: () => Promise<void> | void
+    readonly flushTelemetry?: () => Promise<void> | void
     readonly closeDatabase: () => Promise<void> | void
     /** Returns true when no runtime marker remains after the call. */
     readonly releaseRuntimeLock: () => boolean
@@ -67,6 +68,7 @@ export function createShutdownDependencies(
         stopRealtime: () => {},
         clearCommitObserver: () => {},
         stopServer: () => {},
+        flushTelemetry: () => {},
         closeDatabase: () => {},
         releaseRuntimeLock,
         exit,
@@ -109,6 +111,10 @@ export function createShutdownHandler(
             await dependencies.stopRealtime()
             step = 'server-stop'
             await dependencies.stopServer()
+            if (dependencies.flushTelemetry) {
+                step = 'telemetry-flush'
+                await dependencies.flushTelemetry()
+            }
         } catch (error) {
             exitCode = 1
             log('drain failed', JSON.stringify(describeShutdownError(step, error)))
