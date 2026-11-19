@@ -77,6 +77,16 @@ license texts or a transitive dependency review.
 | `@iconify-icons/flag`                   | 2.0.0             | MIT                       |
 | `@iconify-icons/logos`                  | 2.0.2             | CC0-1.0                   |
 | `@iconify/react`                        | 6.0.2             | MIT                       |
+| `@opentelemetry/api`                    | 1.10.0            | Apache-2.0                |
+| `@opentelemetry/context-async-hooks`    | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/core`                   | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/exporter-logs-otlp-http` | 0.301.2          | Apache-2.0                |
+| `@opentelemetry/exporter-logs-otlp-proto` | 0.301.2         | Apache-2.0                |
+| `@opentelemetry/exporter-trace-otlp-http` | 0.301.2         | Apache-2.0                |
+| `@opentelemetry/exporter-trace-otlp-proto` | 0.301.2        | Apache-2.0                |
+| `@opentelemetry/resources`              | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/sdk-logs`               | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/sdk-trace`              | 3.1.1             | Apache-2.0                |
 | `@prometheus-io/client`                 | 0.16.1            | Apache-2.0                |
 | `@react-email/body`                     | 0.3.0             | MIT                       |
 | `@react-email/button`                   | 0.2.1             | MIT                       |
