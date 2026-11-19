@@ -53,7 +53,8 @@
             "dist/credentials/PostdotApi.credentials.js"
         ],
         "nodes": [
-            "dist/nodes/Postdot/Postdot.node.js"
+            "dist/nodes/Postdot/Postdot.node.js",
+            "dist/nodes/PostdotTrigger/PostdotTrigger.node.js"
         ]
     }
 }
