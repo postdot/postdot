@@ -10,10 +10,7 @@ import {
     type CustomHttpRequest,
     type CustomHttpRequester,
 } from '@postdot/custom-http'
-import {
-    truncateWebhookResponseExcerpt,
-    WEBHOOK_RESPONSE_EXCERPT_MAX_BYTES,
-} from '@postdot/db'
+import { truncateWebhookResponseExcerpt, WEBHOOK_RESPONSE_EXCERPT_MAX_BYTES } from '@postdot/db'
 
 import {
     redactSecretsFromExcerpt,
@@ -59,9 +56,7 @@ export function computeWebhookSignature(
     timestampSeconds: string,
     rawBody: string
 ): string {
-    const mac = createHmac('sha256', secret)
-        .update(`${timestampSeconds}.${rawBody}`)
-        .digest('hex')
+    const mac = createHmac('sha256', secret).update(`${timestampSeconds}.${rawBody}`).digest('hex')
     return `sha256=${mac}`
 }
 
@@ -88,7 +83,7 @@ export function verifyWebhookSignature(input: {
     if (!timestampHeader || !signatureHeader) return false
     const timestamp = Number(timestampHeader)
     if (!Number.isFinite(timestamp)) return false
-    if (Math.abs(Date.now === undefined ? 0 : nowMs / 1000 - timestamp) > maxAgeSeconds) {
+    if (Math.abs(nowMs / 1000 - timestamp) > maxAgeSeconds) {
         return false
     }
 
@@ -101,10 +96,7 @@ export function verifyWebhookSignature(input: {
             `sha256=${createHmac('sha256', secret).update(signed).digest('hex')}`,
             'utf8'
         )
-        return (
-            expected.byteLength === received.byteLength &&
-            timingSafeEqual(expected, received)
-        )
+        return expected.byteLength === received.byteLength && timingSafeEqual(expected, received)
     })
 }
 

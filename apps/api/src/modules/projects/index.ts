@@ -38,6 +38,7 @@ import { registerMediaRoutes } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
 import { registerRecoveryRoutes } from '../recovery/routes'
+import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
 import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
@@ -67,7 +68,6 @@ import { registerTaxonomyRoutes } from './taxonomy-routes'
 import type { ManualStore, PublisherRuntime } from './types'
 import { registerWebhookRoutes } from './webhook-routes'
 import { registerWorkspaceChannelRoutes } from './workspace-channel-routes'
-import type { WebhookEventSender } from '../webhooks/runtime'
 
 function isProjectAccessPath(projectId: string, requestPath: string): boolean {
     const basePath = `/api/projects/${projectId}/`

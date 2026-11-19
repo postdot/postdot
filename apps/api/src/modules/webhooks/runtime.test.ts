@@ -153,8 +153,16 @@ describe('webhook delivery runtime', () => {
     it('delivers subscribed events in strict sequence order and advances cursor across unmapped and unsubscribed rows', async () => {
         const fixture = await seedProjectWithMembers()
         try {
-            const { database, publisher, webhooks, journal, projectId, ownerUserId, ownerActorId, now } =
-                fixture
+            const {
+                database,
+                publisher,
+                webhooks,
+                journal,
+                projectId,
+                ownerUserId,
+                ownerActorId,
+                now,
+            } = fixture
             const created = await webhooks.create({
                 projectId,
                 subjectId: ownerUserId,
@@ -682,9 +690,9 @@ describe('webhook delivery runtime', () => {
             expect(created).not.toBeNull()
 
             // Repeated sweeps emit only one publication.due row.
-            expect(
-                await workflowStore.recordDueManualPublications({ projectId, now: dueAt })
-            ).toBe(1)
+            expect(await workflowStore.recordDueManualPublications({ projectId, now: dueAt })).toBe(
+                1
+            )
             expect(
                 await workflowStore.recordDueManualPublications({
                     projectId,

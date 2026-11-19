@@ -9,10 +9,10 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[API-695]** Webhook subscriptions and signed delivery from the journal (SPEC-014) `Priority: 🟠` `Complexity: XL`
-- [ ] **[API-696]** Record `publication.due` once when a manual publication reaches its time (SPEC-014) `Priority: 🟠` `Complexity: M`
-- [/] **[UX-697]** Studio project webhooks: list, create, pause, test, delivery log (SPEC-014) `Priority: 🔵` `Complexity: L`
-- [/] **[DOCS-698]** Webhooks guide, signature verification and manual-channel recipe (SPEC-014; drafted ahead of step B: check test/redeliver/notification wording against it) `Priority: 🔵` `Complexity: M`
+- [x] **[API-695]** Webhook subscriptions and signed delivery from the journal (SPEC-014) `Priority: 🟠` `Complexity: XL`
+- [x] **[API-696]** Record `publication.due` once when a manual publication reaches its time (SPEC-014) `Priority: 🟠` `Complexity: M`
+- [x] **[UX-697]** Studio project webhooks: list, create, pause, test, delivery log (SPEC-014) `Priority: 🔵` `Complexity: L`
+- [x] **[DOCS-698]** Webhooks guide, signature verification and manual-channel recipe (SPEC-014) `Priority: 🔵` `Complexity: M`
 - [ ] **[INT-699]** n8n Postdot Trigger node on webhook subscriptions (SPEC-014) `Priority: ⚪` `Complexity: M`
 - [ ] **[AUTH-700]** Two-factor (TOTP) with backup codes, optional instance requirement and offline reset (SPEC-015) `Priority: 🟠` `Complexity: L`
 - [ ] **[AUTH-701]** Passkeys bound to the instance origin (SPEC-015) `Priority: 🔵` `Complexity: M`

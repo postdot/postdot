@@ -2088,7 +2088,10 @@ describe('manual publication.due journal sweep', () => {
                 await store.recordDueManualPublications({ projectId, now: rescheduledDueAt })
             ).toBe(2)
             expect(
-                await store.recordDueManualPublications({ projectId, now: rescheduledDueAt + 1_000 })
+                await store.recordDueManualPublications({
+                    projectId,
+                    now: rescheduledDueAt + 1_000,
+                })
             ).toBe(0)
 
             const allDueRows = await database.sql

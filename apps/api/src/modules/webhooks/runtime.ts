@@ -1,7 +1,4 @@
-import {
-    mapJournalEventToWebhookEvent,
-    type WebhookPublicEvent,
-} from '@postdot/core'
+import { mapJournalEventToWebhookEvent, type WebhookPublicEvent } from '@postdot/core'
 import type { PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createWebhookStore,
@@ -79,10 +76,7 @@ export interface WebhookDeliveryRuntime {
 }
 
 export function computeWebhookRetryDelayMs(attemptNumber: number): number {
-    const index = Math.min(
-        Math.max(0, attemptNumber - 1),
-        WEBHOOK_RETRY_BACKOFF_MS.length - 1
-    )
+    const index = Math.min(Math.max(0, attemptNumber - 1), WEBHOOK_RETRY_BACKOFF_MS.length - 1)
     return WEBHOOK_RETRY_BACKOFF_MS[index]!
 }
 
@@ -105,8 +99,7 @@ export function createWebhookDeliveryRuntime(
     const createId = options.createId ?? (() => crypto.randomUUID())
     const batchLimit = options.batchLimit ?? defaultJournalBatchLimit
     const leaseDurationMs = options.leaseDurationMs ?? WEBHOOK_DELIVERY_LEASE_MS
-    const reportError =
-        options.onError ?? (error => console.error('[postdot-webhooks]', error))
+    const reportError = options.onError ?? (error => console.error('[postdot-webhooks]', error))
     const store = createWebhookStore(options.database, {
         cipher: options.cipher,
         now,
@@ -149,10 +142,7 @@ export function createWebhookDeliveryRuntime(
             retryTimer = null
             retryTimerDueAt = null
             if (!started) return
-            void store
-                .listProjectIdsWithActiveSubscriptions()
-                .then(enqueue)
-                .catch(reportError)
+            void store.listProjectIdsWithActiveSubscriptions().then(enqueue).catch(reportError)
         }, delayMs)
     }
 
@@ -271,11 +261,10 @@ export function createWebhookDeliveryRuntime(
                 }
 
                 const attemptTimestamp = now()
-                const previousAttemptNumber =
-                    existingDeliveries.reduce(
-                        (max, item) => Math.max(max, item.attemptNumber),
-                        0
-                    )
+                const previousAttemptNumber = existingDeliveries.reduce(
+                    (max, item) => Math.max(max, item.attemptNumber),
+                    0
+                )
                 const attemptNumber = previousAttemptNumber + 1
                 const cycleAttemptCount = activeCycle.length + 1
                 const cycleFirstAttemptAt = activeCycle[0]?.createdAt ?? attemptTimestamp
@@ -474,10 +463,7 @@ export function createWebhookDeliveryRuntime(
         start() {
             if (started) return
             started = true
-            void store
-                .listProjectIdsWithActiveSubscriptions()
-                .then(enqueue)
-                .catch(reportError)
+            void store.listProjectIdsWithActiveSubscriptions().then(enqueue).catch(reportError)
             void refreshRetryTimer()
         },
 

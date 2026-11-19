@@ -17,10 +17,7 @@ export type WebhookEventType = (typeof webhookEventTypes)[number]
 
 export const webhookTestEventType = 'webhook.test' as const
 
-export const webhookDeliveryEventTypes = [
-    ...webhookEventTypes,
-    webhookTestEventType,
-] as const
+export const webhookDeliveryEventTypes = [...webhookEventTypes, webhookTestEventType] as const
 
 export type WebhookDeliveryEventType = (typeof webhookDeliveryEventTypes)[number]
 
@@ -99,9 +96,7 @@ export interface CreateWebhookTestEventInput {
     readonly studioOrigin?: string | null
 }
 
-export function createWebhookTestEvent(
-    input: CreateWebhookTestEventInput
-): WebhookPublicEvent {
+export function createWebhookTestEvent(input: CreateWebhookTestEventInput): WebhookPublicEvent {
     const eventId = input.id.startsWith('evt_') ? input.id : `evt_${input.id}`
     const encodedProject = encodeURIComponent(input.projectId)
     const encodedWebhook = encodeURIComponent(input.webhookId)

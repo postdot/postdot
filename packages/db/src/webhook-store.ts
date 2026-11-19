@@ -703,10 +703,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
         )
     )
 
-    const getNextRetryAtStatement = sql.statement<
-        { readonly nextAttemptAt: number | null },
-        []
-    >(`
+    const getNextRetryAtStatement = sql.statement<{ readonly nextAttemptAt: number | null }, []>(`
         select min(d.next_attempt_at) as nextAttemptAt
         from webhook_deliveries as d
         inner join webhook_subscriptions as s
@@ -1297,9 +1294,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             )
         },
 
-        async listActiveSubscriptions(
-            projectId?: string
-        ): Promise<readonly WebhookSubscription[]> {
+        async listActiveSubscriptions(projectId?: string): Promise<readonly WebhookSubscription[]> {
             const timestamp = now()
             if (projectId !== undefined) {
                 const normalizedProjectId = requireNonBlank(projectId, 'projectId')
@@ -1331,10 +1326,8 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             limit = 100
         ): Promise<readonly WebhookJournalRow[]> {
             const normalizedProjectId = requireNonBlank(projectId, 'projectId')
-            const normalizedAfter = normalizeOptionalNonNegativeInteger(
-                afterSequence,
-                'afterSequence'
-            ) ?? 0
+            const normalizedAfter =
+                normalizeOptionalNonNegativeInteger(afterSequence, 'afterSequence') ?? 0
             const normalizedLimit = requirePositiveInteger(limit, 'limit')
             const rows = await readJournalEventsAfterStatement.all(
                 normalizedProjectId,
@@ -1397,9 +1390,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
         ): Promise<PauseWebhookWithReasonResult | null> {
             const projectId = requireNonBlank(input.projectId, 'projectId')
             const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
-            const reason = normalizePausedReason(
-                requireNonBlank(input.reason, 'reason')
-            )
+            const reason = normalizePausedReason(requireNonBlank(input.reason, 'reason'))
 
             return database.sql.transaction(async () => {
                 return pauseSubscriptionAndNotifyOwners(
@@ -1432,10 +1423,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             const leaseExpiresAt = createdAt + leaseDurationMs
 
             return database.sql.transaction(async () => {
-                const subscription = await loadSubscriptionStatement.get(
-                    projectId,
-                    subscriptionId
-                )
+                const subscription = await loadSubscriptionStatement.get(projectId, subscriptionId)
                 if (
                     subscription === null ||
                     subscription.state !== 'active' ||
@@ -1444,16 +1432,12 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                     return { kind: 'skipped' } as const
                 }
 
-                const pendingDeliveries =
-                    await listPendingDeliveriesForSubscriptionStatement.all(
-                        projectId,
-                        subscriptionId
-                    )
+                const pendingDeliveries = await listPendingDeliveriesForSubscriptionStatement.all(
+                    projectId,
+                    subscriptionId
+                )
                 for (const pending of pendingDeliveries) {
-                    if (
-                        pending.nextAttemptAt !== null &&
-                        pending.nextAttemptAt > createdAt
-                    ) {
+                    if (pending.nextAttemptAt !== null && pending.nextAttemptAt > createdAt) {
                         return {
                             kind: 'leased',
                             leaseExpiresAt: pending.nextAttemptAt,
@@ -1657,16 +1641,9 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
         }
 
         if (ownerRecipients.size === 0) {
-            for (const actorId of [
-                existing.createdByActorId,
-                existing.updatedByActorId,
-            ]) {
+            for (const actorId of [existing.createdByActorId, existing.updatedByActorId]) {
                 const actorRow = await loadActorByIdStatement.get(projectId, actorId)
-                if (
-                    actorRow !== null &&
-                    actorRow.kind === 'human' &&
-                    actorRow.subjectId !== null
-                ) {
+                if (actorRow !== null && actorRow.kind === 'human' && actorRow.subjectId !== null) {
                     ownerRecipients.set(actorRow.subjectId, {
                         userId: actorRow.subjectId,
                         actorId: actorRow.id,
@@ -1678,10 +1655,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
         const notifiedOwnerUserIds: string[] = []
         for (const recipient of ownerRecipients.values()) {
             const preference =
-                (await loadUserPreferenceStatement.get(
-                    recipient.userId,
-                    'publication_failed'
-                )) ??
+                (await loadUserPreferenceStatement.get(recipient.userId, 'publication_failed')) ??
                 (await loadProjectPreferenceStatement.get(
                     projectId,
                     recipient.actorId,

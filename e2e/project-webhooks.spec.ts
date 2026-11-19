@@ -154,7 +154,7 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
     await expect(page.getByText('Bad Gateway')).toBeVisible()
 
     await section.getByRole('button', { name: 'Deliveries', exact: true }).click()
-    const deliveriesDialog = page.getByRole('dialog')
+    const deliveriesDialog = page.getByRole('dialog', { name: 'Recent deliveries' })
     await expect(deliveriesDialog).toContainText('Test event')
     await expect(deliveriesDialog).toContainText('HTTP 204')
     await expect(deliveriesDialog).toContainText('HTTP 502')
@@ -164,6 +164,9 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
         .getByRole('button', { name: 'Actions for automation.example.test/postdot' })
         .click()
     await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+    await page
+        .locator('[role="dialog"]:not([data-slot="toast"])')
+        .getByRole('button', { name: 'Delete', exact: true })
+        .click()
     await expect(section).toContainText('No webhook yet.')
 })

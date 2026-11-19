@@ -138,8 +138,9 @@ When your endpoint fails, Postdot retries after about 1 minute, 5 minutes, 30 mi
 After 3 days of failure the webhook pauses itself and project owners are notified.
 **Resume** continues from the event that failed: nothing is skipped.
 
-**Deliveries** shows the last 100 attempts with their result. From the API you can send a
-test event and deliver a past event again.
+**Deliveries** shows the last 100 attempts with their result. **Send test event** in the
+webhook's menu sends a `webhook.test` event at once and shows the answer. From the API you
+can also deliver a past event again.
 
 ## Recipe: publish a manual post from a tool
 
