@@ -39,10 +39,17 @@ Inspect the current active version before submitting another change.
 
 ## Update built-in requirements
 
-After upgrading Postdot, open the channel's profile editor and choose **Load
-shipped template** to compare the installed provider template with your channel.
-Loading prepares a draft; save it, review the impact and activate explicitly.
-Postdot does not monitor provider changes or replace active profiles automatically.
+When an upgrade of Postdot ships newer rules for a platform, **Channels** says
+"Newer rules are available for this channel" under each channel concerned. Choose
+**Review new rules** (or **Content rules** in the channel's menu), then **Update to
+the latest rules**. This replaces rules you changed for that channel. Save, review
+the impact on pending publications, and apply. Postdot never replaces a channel's
+rules on its own. **Restore the default rules** appears instead when the channel's
+rules were only edited, without a newer version.
+
+API keys with `channel:manage` and MCP clients can do the same:
+`GET /api/projects/{projectId}/channels/{channelId}/profile` reports `upgradeAvailable`,
+and `POST …/profile/upgrade` (MCP `upgrade_channel_profile`) applies it.
 
 New work uses the activated profile. Existing draft text and selected target
 revisions remain intact. A shorter limit can leave one publication compatible
