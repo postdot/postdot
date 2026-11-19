@@ -2986,5 +2986,69 @@
     "sso_load_failed": "Die Single-Sign-on-Einstellungen konnten nicht geladen werden.",
     "sso_error_discovery": "Postdot konnte die OpenID-Konfiguration des Anbieters unter dieser Aussteller-URL nicht lesen. Prüfen Sie die Adresse und ob Postdot sie erreichen kann.",
     "sso_error_issuer": "Die Aussteller-URL passt nicht zum Anbieter: {detail}",
-    "sso_error_missing": "Geben Sie die Aussteller-URL, die Client-ID und die Beschriftung der Schaltfläche ein."
+    "sso_error_missing": "Geben Sie die Aussteller-URL, die Client-ID und die Beschriftung der Schaltfläche ein.",
+    "nav_instance_diagnostics": "Diagnose",
+    "search_aliases_diagnostics": "zustand prüfungen probleme fehler bericht support",
+    "diagnostics_title": "Diagnose",
+    "diagnostics_intro": "Prüfen Sie, ob die Installation funktioniert, sehen Sie, was zuletzt fehlgeschlagen ist, und erstellen Sie einen Bericht für die Person, die Ihnen hilft.",
+    "diagnostics_checks_title": "Prüfungen",
+    "diagnostics_checks_description": "Testet Datenbank, Speicher, E-Mail-Server, Identitätsanbieter und die genutzten Plattformen. Es wird nichts veröffentlicht oder gesendet.",
+    "diagnostics_checks_run": "Prüfungen starten",
+    "diagnostics_checks_rerun": "Erneut prüfen",
+    "diagnostics_checks_running": "Wird geprüft…",
+    "diagnostics_checks_empty": "Starten Sie die Prüfungen, um den Zustand der Installation zu sehen.",
+    "diagnostics_checks_summary_ok": "Alles funktioniert.",
+    "diagnostics_checks_summary_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Prüfung fehlgeschlagen.",
+                "countPlural=other": "{count} Prüfungen fehlgeschlagen."
+            }
+        }
+    ],
+    "diagnostics_checks_summary_warning": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Prüfung braucht Aufmerksamkeit.",
+                "countPlural=other": "{count} Prüfungen brauchen Aufmerksamkeit."
+            }
+        }
+    ],
+    "diagnostics_checked_at": "Geprüft am {time}.",
+    "diagnostics_status_ok": "OK",
+    "diagnostics_status_warning": "Achtung",
+    "diagnostics_status_failed": "Fehlgeschlagen",
+    "diagnostics_status_skipped": "Nicht genutzt",
+    "diagnostics_check_database": "Datenbank",
+    "diagnostics_check_runtimes": "Planer und Hintergrundarbeit",
+    "diagnostics_check_recovery": "Pause nach Wiederherstellung",
+    "diagnostics_check_media": "Medienspeicher",
+    "diagnostics_check_email": "E-Mail-Server",
+    "diagnostics_check_sso": "Identitätsanbieter",
+    "diagnostics_check_platforms": "Plattformen",
+    "diagnostics_check_platform": "{platform}-API",
+    "diagnostics_check_clock": "Serveruhr",
+    "diagnostics_check_disk": "Freier Speicherplatz",
+    "diagnostics_problems_title": "Letzte Probleme",
+    "diagnostics_problems_description": "Fehler der letzten 14 Tage, neueste zuerst.",
+    "diagnostics_problems_empty": "Kein Problem in den letzten 14 Tagen.",
+    "diagnostics_source_publication": "Veröffentlichung",
+    "diagnostics_source_webhook": "Webhook",
+    "diagnostics_source_email": "E-Mail",
+    "diagnostics_source_worker": "Hintergrundarbeit",
+    "diagnostics_source_media": "Medien",
+    "diagnostics_source_sign_in": "Anmeldung",
+    "diagnostics_source_storage": "Speicher",
+    "diagnostics_open_publication": "Veröffentlichung öffnen",
+    "diagnostics_open_webhooks": "Webhooks öffnen",
+    "diagnostics_report_title": "Diagnosebericht",
+    "diagnostics_report_description": "Eine Textdatei für einen Fehlerbericht oder für die Person, die Ihnen hilft. Sie enthält keine Passwörter, Schlüssel, E-Mail-Adressen, Projektnamen oder Beitragsinhalte.",
+    "diagnostics_report_preview": "Bericht vorbereiten",
+    "diagnostics_report_review": "Lesen Sie ihn vor dem Teilen. Postdot sendet ihn nirgendwohin: Sie entscheiden, was damit geschieht.",
+    "diagnostics_report_building": "Prüfungen für den Bericht laufen…",
+    "diagnostics_report_download": "Herunterladen"
 }

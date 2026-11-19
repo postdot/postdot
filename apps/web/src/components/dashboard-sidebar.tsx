@@ -17,6 +17,7 @@ import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { ListIcon } from '@solar-icons/react/linear/list'
@@ -58,6 +59,7 @@ export type DashboardSection =
     | 'settings-help'
     | 'settings-access'
     | 'settings-provider-applications'
+    | 'settings-diagnostics'
     | 'settings-workspace'
     | 'settings-workspace-settings'
     | 'settings'
@@ -326,6 +328,14 @@ export function DashboardSidebar({
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
                                             />
+                                            <WorkspaceMenuItem
+                                                active={activeSection === 'settings-diagnostics'}
+                                                destination="settings-diagnostics"
+                                                icon={<HeartPulseIcon aria-hidden="true" />}
+                                                label={m.nav_instance_diagnostics()}
+                                                projectId={selectedProjectId}
+                                                workspaceId={selectedWorkspaceId}
+                                            />
                                         </SidebarMenu>
                                     </nav>
                                 </SidebarGroupContent>
@@ -505,6 +515,7 @@ export function workspaceSection(pathname: string): DashboardSection {
     if (pathname.includes('/settings/access')) return 'settings-access'
     if (pathname.includes('/settings/workspace/settings')) return 'settings-workspace-settings'
     if (pathname.includes('/settings/workspace')) return 'settings-workspace'
+    if (pathname.includes('/settings/diagnostics')) return 'settings-diagnostics'
     if (pathname.includes('/settings/provider-applications')) {
         return 'settings-provider-applications'
     }
@@ -534,6 +545,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'settings-help') return m.help_title()
     if (section === 'settings-access') return m.nav_instance_access()
     if (section === 'settings-provider-applications') return m.nav_instance_provider_apps()
+    if (section === 'settings-diagnostics') return m.nav_instance_diagnostics()
     if (section === 'settings-workspace-settings') return m.nav_workspace_settings()
     if (section === 'settings-workspace') return m.nav_workspace_administration()
     if (section === 'settings') return m.nav_instance_configuration()
@@ -653,6 +665,18 @@ function workspaceLink(
                     invitation: undefined,
                     organizationInvitation: undefined,
                 }}
+                activeOptions={{ exact: true }}
+                aria-label={ariaLabel}
+                aria-current={active ? 'page' : undefined}
+            />
+        )
+    }
+
+    if (destination === 'settings-diagnostics') {
+        return (
+            <Link
+                to="/dashboard/settings/diagnostics"
+                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}

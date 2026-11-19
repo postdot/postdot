@@ -86,29 +86,30 @@ export function createDiagnosticsReportService(
         options.listConfiguredApplicationProviders ??
         (async () => {
             const rows = await options.database.sql
-                .statement<
-                    { readonly provider_id: string },
-                    []
-                >(`select distinct provider_id from provider_application_configurations where state = 'active' order by provider_id asc`)
+                .statement<{ readonly provider_id: string }, []>(
+                    `select distinct provider_id from provider_application_configurations where state = 'active' order by provider_id asc`
+                )
                 .all()
             return rows.map(row => row.provider_id)
         })
 
     async function readCounts(): Promise<DiagnosticsReportCounts> {
         const [projectsRow, channelsRow, publicationRows, webhookRows] = await Promise.all([
-            options.database.sql.statement<CountRow, []>('select count(*) as total from projects').get(),
-            options.database.sql.statement<CountRow, []>('select count(*) as total from channels').get(),
             options.database.sql
-                .statement<
-                    GroupedCountRow,
-                    []
-                >('select state, count(*) as total from publications group by state order by state asc')
+                .statement<CountRow, []>('select count(*) as total from projects')
+                .get(),
+            options.database.sql
+                .statement<CountRow, []>('select count(*) as total from channels')
+                .get(),
+            options.database.sql
+                .statement<GroupedCountRow, []>(
+                    'select state, count(*) as total from publications group by state order by state asc'
+                )
                 .all(),
             options.database.sql
-                .statement<
-                    GroupedCountRow,
-                    []
-                >('select state, count(*) as total from webhook_subscriptions group by state order by state asc')
+                .statement<GroupedCountRow, []>(
+                    'select state, count(*) as total from webhook_subscriptions group by state order by state asc'
+                )
                 .all(),
         ])
 
@@ -132,10 +133,9 @@ export function createDiagnosticsReportService(
     async function readTwoFactorRequired(): Promise<boolean> {
         try {
             const row = await options.database.sql
-                .statement<
-                    SecurityRow,
-                    []
-                >(`select require_two_factor from installation_security_settings where id = 'default'`)
+                .statement<SecurityRow, []>(
+                    `select require_two_factor from installation_security_settings where id = 'default'`
+                )
                 .get()
             return Number(row?.require_two_factor ?? 0) === 1
         } catch {
@@ -168,7 +168,9 @@ export function createDiagnosticsReportService(
 
             const [checksResult, problems, counts, twoFactorRequired, appProviders] =
                 await Promise.all([
-                    precomputedChecks ? Promise.resolve(precomputedChecks) : options.checks.runChecks(),
+                    precomputedChecks
+                        ? Promise.resolve(precomputedChecks)
+                        : options.checks.runChecks(),
                     listAllRecentProblems(),
                     readCounts(),
                     readTwoFactorRequired(),

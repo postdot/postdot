@@ -3,20 +3,14 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import {
-    createManualStore,
-    type DatabaseHandle,
-} from '@postdot/db'
+import { createManualStore, type DatabaseHandle } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 import { mastodonChannelProfile } from '@postdot/mastodon'
 import { createLocalMediaStore, type MediaStore } from '@postdot/media'
 
 import { createPublisherRuntime } from '../publishers/runtime'
 import { OidcSettingsError } from '../sign-in/oidc-settings'
-import {
-    createDiagnosticsChecksService,
-    type PlatformHostTarget,
-} from './checks'
+import { createDiagnosticsChecksService, type PlatformHostTarget } from './checks'
 
 const openDatabases: DatabaseHandle[] = []
 const tempDirs: string[] = []
@@ -163,7 +157,8 @@ describe('createDiagnosticsChecksService', () => {
                     oidcCheckedIssuers.push(issuerUrl)
                 },
             },
-            listConfiguredApplicationProviders: () => publisher.listConfiguredApplicationProviders(),
+            listConfiguredApplicationProviders: () =>
+                publisher.listConfiguredApplicationProviders(),
             verifySmtp: async () => {
                 smtpVerifiedCount += 1
             },
@@ -498,5 +493,15 @@ describe('createDiagnosticsChecksService', () => {
         expect(findCheck(result.checks, 'single_sign_on').status).toBe('failed')
         expect(findCheck(result.checks, 'platform:x').status).toBe('failed')
         expect(findCheck(result.checks, 'platform:x').summary).toContain('timeout')
+    })
+})
+
+describe('free disk space on a folder not created yet', () => {
+    test('measures the nearest existing parent instead of failing', async () => {
+        const { statfsNearestExisting } = await import('./checks')
+        const stats = await statfsNearestExisting(
+            `${tmpdir()}/postdot-missing-${crypto.randomUUID()}/media/originals`
+        )
+        expect(Number(stats.bavail)).toBeGreaterThan(0)
     })
 })

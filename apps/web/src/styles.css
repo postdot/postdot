@@ -64,7 +64,8 @@
 
 :is(
         [data-navigation-destination='media'],
-        [data-navigation-destination='settings-provider-applications']
+        [data-navigation-destination='settings-provider-applications'],
+        [data-navigation-destination='settings-diagnostics']
     )
     > svg {
     color: var(--navigation-violet);

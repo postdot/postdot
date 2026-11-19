@@ -1745,9 +1745,7 @@ export function createMediaAssetStore(
                     assetId,
                     source: 'media',
                     code:
-                        source.family === 'video'
-                            ? 'video_preview_failed'
-                            : 'image_preview_failed',
+                        source.family === 'video' ? 'video_preview_failed' : 'image_preview_failed',
                     message:
                         source.family === 'video'
                             ? 'Video preview processing failed.'

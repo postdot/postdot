@@ -16,7 +16,11 @@ const checksPayload = {
     checkedAt: Date.UTC(2026, 10, 19, 14, 30, 0),
     checks: [
         { id: 'database', status: 'ok', summary: 'SQLite answered in 1 ms.' },
-        { id: 'email', status: 'skipped', summary: 'E-mail delivery is not configured or is disabled.' },
+        {
+            id: 'email',
+            status: 'skipped',
+            summary: 'E-mail delivery is not configured or is disabled.',
+        },
     ],
 }
 

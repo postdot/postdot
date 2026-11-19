@@ -162,7 +162,10 @@ export function createVideoPosterRuntime(options: {
     readonly pending: () => Promise<readonly { projectId: string; id: string }[]>
     readonly generate: (projectId: string, assetId: string) => Promise<boolean>
     readonly cancel: () => void
-    readonly onError?: (error: unknown, item: { readonly projectId: string; readonly id: string }) => void
+    readonly onError?: (
+        error: unknown,
+        item: { readonly projectId: string; readonly id: string }
+    ) => void
 }) {
     const queue = new Map<string, { projectId: string; id: string }>()
     const seen = new Set<string>()

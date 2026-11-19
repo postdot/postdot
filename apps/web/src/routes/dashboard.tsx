@@ -396,7 +396,8 @@ function isInstanceAdminSettingsPath(pathname: string) {
     return (
         pathname === '/dashboard/settings' ||
         pathname.startsWith('/dashboard/settings/access') ||
-        pathname.startsWith('/dashboard/settings/provider-applications')
+        pathname.startsWith('/dashboard/settings/provider-applications') ||
+        pathname.startsWith('/dashboard/settings/diagnostics')
     )
 }
 

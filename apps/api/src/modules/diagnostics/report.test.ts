@@ -218,7 +218,8 @@ describe('createDiagnosticsReportService', () => {
                 }),
                 checkDiscovery: async () => {},
             },
-            listConfiguredApplicationProviders: () => publisher.listConfiguredApplicationProviders(),
+            listConfiguredApplicationProviders: () =>
+                publisher.listConfiguredApplicationProviders(),
             verifySmtp: async () => {},
             probePlatformHost: async () => {},
             readDiskSpace: async () => ({
@@ -249,7 +250,8 @@ describe('createDiagnosticsReportService', () => {
                     allowAutoCreate: false,
                 }),
             },
-            listConfiguredApplicationProviders: () => publisher.listConfiguredApplicationProviders(),
+            listConfiguredApplicationProviders: () =>
+                publisher.listConfiguredApplicationProviders(),
             readRelease: () => ({
                 version: '0.10.0',
                 revision: '0123456789abcdef0123456789abcdef01234567',

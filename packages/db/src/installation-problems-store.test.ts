@@ -265,9 +265,9 @@ describe('safe problem message helpers', () => {
         expect(sanitizeProblemMessage('worker', 'Worker failed \u2014 retrying')).toBe(
             genericProblemMessage('worker')
         )
-        expect(
-            sanitizeProblemMessage('email', 'Failed to send to bob@company.org.')
-        ).toBe(genericProblemMessage('email'))
+        expect(sanitizeProblemMessage('email', 'Failed to send to bob@company.org.')).toBe(
+            genericProblemMessage('email')
+        )
         expect(
             sanitizeProblemMessage('webhook', 'POST https://hooks.example.com/cb?token=xyz failed.')
         ).toBe(genericProblemMessage('webhook'))

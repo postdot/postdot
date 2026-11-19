@@ -2986,5 +2986,69 @@
     "sso_load_failed": "The single sign-on settings could not be loaded.",
     "sso_error_discovery": "Postdot could not read the provider’s OpenID configuration at this issuer URL. Check the address and that Postdot can reach it.",
     "sso_error_issuer": "The issuer URL does not match the provider: {detail}",
-    "sso_error_missing": "Enter the issuer URL, the client ID and the button label."
+    "sso_error_missing": "Enter the issuer URL, the client ID and the button label.",
+    "nav_instance_diagnostics": "Diagnostics",
+    "search_aliases_diagnostics": "health checks problems errors report support",
+    "diagnostics_title": "Diagnostics",
+    "diagnostics_intro": "Check that the installation works, see what failed recently, and prepare a report for whoever helps you.",
+    "diagnostics_checks_title": "Checks",
+    "diagnostics_checks_description": "Tests the database, storage, e-mail, sign-in provider and the platforms you use. Nothing is published or sent.",
+    "diagnostics_checks_run": "Run checks",
+    "diagnostics_checks_rerun": "Run again",
+    "diagnostics_checks_running": "Checking…",
+    "diagnostics_checks_empty": "Run the checks to see the state of the installation.",
+    "diagnostics_checks_summary_ok": "Everything works.",
+    "diagnostics_checks_summary_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} check failed.",
+                "countPlural=other": "{count} checks failed."
+            }
+        }
+    ],
+    "diagnostics_checks_summary_warning": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} check needs attention.",
+                "countPlural=other": "{count} checks need attention."
+            }
+        }
+    ],
+    "diagnostics_checked_at": "Checked {time}.",
+    "diagnostics_status_ok": "OK",
+    "diagnostics_status_warning": "Attention",
+    "diagnostics_status_failed": "Failed",
+    "diagnostics_status_skipped": "Not used",
+    "diagnostics_check_database": "Database",
+    "diagnostics_check_runtimes": "Scheduler and background work",
+    "diagnostics_check_recovery": "Recovery hold",
+    "diagnostics_check_media": "Media storage",
+    "diagnostics_check_email": "E-mail server",
+    "diagnostics_check_sso": "Single sign-on provider",
+    "diagnostics_check_platforms": "Platforms",
+    "diagnostics_check_platform": "{platform} API",
+    "diagnostics_check_clock": "Server clock",
+    "diagnostics_check_disk": "Free disk space",
+    "diagnostics_problems_title": "Recent problems",
+    "diagnostics_problems_description": "Failures from the last 14 days, newest first.",
+    "diagnostics_problems_empty": "No problem in the last 14 days.",
+    "diagnostics_source_publication": "Publication",
+    "diagnostics_source_webhook": "Webhook",
+    "diagnostics_source_email": "E-mail",
+    "diagnostics_source_worker": "Background work",
+    "diagnostics_source_media": "Media",
+    "diagnostics_source_sign_in": "Sign-in",
+    "diagnostics_source_storage": "Storage",
+    "diagnostics_open_publication": "Open the publication",
+    "diagnostics_open_webhooks": "Open the webhooks",
+    "diagnostics_report_title": "Diagnostic report",
+    "diagnostics_report_description": "A text file to attach to a bug report or send to whoever helps you. It contains no password, key, e-mail address, project name or post content.",
+    "diagnostics_report_preview": "Prepare report",
+    "diagnostics_report_review": "Read it before sharing. Postdot sends it nowhere: you choose what to do with it.",
+    "diagnostics_report_building": "Running the checks for the report…",
+    "diagnostics_report_download": "Download"
 }

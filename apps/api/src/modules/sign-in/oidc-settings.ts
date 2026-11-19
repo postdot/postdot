@@ -152,9 +152,7 @@ export async function createOidcSettingsService(options: {
         return {
             issuerUrl: settings.issuerUrl,
             clientId: settings.clientId,
-            ...(settings.clientSecret === undefined
-                ? {}
-                : { clientSecret: settings.clientSecret }),
+            ...(settings.clientSecret === undefined ? {} : { clientSecret: settings.clientSecret }),
             buttonLabel: settings.buttonLabel,
             allowAutoCreate: settings.allowAutoCreate,
         }

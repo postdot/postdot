@@ -40,9 +40,8 @@ export function describeOidcDiscoveryProblem(error: unknown): {
                 message: 'The single sign-on provider returned an unexpected issuer address.',
             }
         }
-        const httpStatusMatch = /^The provider answered HTTP (\d{3}) for its OpenID configuration$/i.exec(
-            error.message
-        )
+        const httpStatusMatch =
+            /^The provider answered HTTP (\d{3}) for its OpenID configuration$/i.exec(error.message)
         if (httpStatusMatch) {
             return {
                 code: 'oidc_discovery_http_error',
@@ -82,9 +81,7 @@ export interface SafeProblemRecorder {
  * Fire-and-forget wrapper around the installation problems store.
  * Never throws and never blocks hot paths.
  */
-export function createSafeProblemRecorder(
-    store: InstallationProblemsStore
-): SafeProblemRecorder {
+export function createSafeProblemRecorder(store: InstallationProblemsStore): SafeProblemRecorder {
     const record = (input: RecordInstallationProblemInput): void => {
         try {
             void store.record(input).catch(() => {

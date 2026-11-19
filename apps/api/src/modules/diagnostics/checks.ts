@@ -11,11 +11,7 @@ import { createTransport } from 'nodemailer'
 
 import type { PostdotSmtpConfig } from '../email/delivery'
 import type { EmailSettingsService } from '../email/settings'
-import {
-    computeReadinessChecks,
-    type HealthRuntime,
-    type ReadinessChecks,
-} from '../health/routes'
+import { computeReadinessChecks, type HealthRuntime, type ReadinessChecks } from '../health/routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
 import { describeOidcDiscoveryProblem, describeSmtpProblem } from './problem-recorder'
 
@@ -376,7 +372,8 @@ function summarizeRuntimes(checks: ReadinessChecks): DiagnosticCheckResult {
         return {
             id: 'runtimes',
             status: 'ok',
-            summary: 'Background workers are paused for recovery hold while notifications remain active.',
+            summary:
+                'Background workers are paused for recovery hold while notifications remain active.',
             detail,
         }
     }
@@ -409,7 +406,7 @@ export function createDiagnosticsChecksService(
     const createProbeId = options.createProbeId ?? randomUUID
     const verifySmtp = options.verifySmtp ?? defaultVerifySmtp
     const probePlatformHost = options.probePlatformHost ?? defaultProbePlatformHost
-    const readDiskSpace: DiskSpaceReader = options.readDiskSpace ?? (path => statfs(path))
+    const readDiskSpace: DiskSpaceReader = options.readDiskSpace ?? statfsNearestExisting
 
     const totalTimeoutMs = options.timeouts?.totalMs ?? DIAGNOSTICS_TOTAL_TIMEOUT_MS
     const databaseTimeoutMs = options.timeouts?.databaseMs ?? DIAGNOSTICS_DATABASE_TIMEOUT_MS
@@ -428,10 +425,9 @@ export function createDiagnosticsChecksService(
         options.listConfiguredApplicationProviders ??
         (async () => {
             const rows = await options.database.sql
-                .statement<
-                    { readonly provider_id: string },
-                    []
-                >(`select distinct provider_id from provider_application_configurations where state = 'active' order by provider_id asc`)
+                .statement<{ readonly provider_id: string }, []>(
+                    `select distinct provider_id from provider_application_configurations where state = 'active' order by provider_id asc`
+                )
                 .all()
             return rows.map(row => row.provider_id)
         })
@@ -717,16 +713,14 @@ export function createDiagnosticsChecksService(
                             Promise.all([
                                 listApplicationProviders(),
                                 options.database.sql
-                                    .statement<
-                                        { readonly kind: string },
-                                        []
-                                    >(`select distinct p.kind as kind from publisher_connections pc inner join publishers p on p.id = pc.publisher_id`)
+                                    .statement<{ readonly kind: string }, []>(
+                                        `select distinct p.kind as kind from publisher_connections pc inner join publishers p on p.id = pc.publisher_id`
+                                    )
                                     .all(),
                                 options.database.sql
-                                    .statement<
-                                        { readonly endpoint_url: string },
-                                        []
-                                    >(`select distinct pc.endpoint_url from publisher_connections pc inner join publishers p on p.id = pc.publisher_id where p.kind = 'mastodon' and pc.endpoint_url is not null`)
+                                    .statement<{ readonly endpoint_url: string }, []>(
+                                        `select distinct pc.endpoint_url from publisher_connections pc inner join publishers p on p.id = pc.publisher_id where p.kind = 'mastodon' and pc.endpoint_url is not null`
+                                    )
                                     .all(),
                             ]),
                         remainingBudget(platformHostTimeoutMs)
@@ -765,7 +759,9 @@ export function createDiagnosticsChecksService(
 
                 const probeTarget = async (
                     target: PlatformHostTarget
-                ): Promise<{ readonly ok: true } | { readonly ok: false; readonly step: string }> => {
+                ): Promise<
+                    { readonly ok: true } | { readonly ok: false; readonly step: string }
+                > => {
                     const budget = remainingBudget(platformHostTimeoutMs)
                     try {
                         await withTimeout(() => probePlatformHost(target, budget), budget)
@@ -820,15 +816,15 @@ export function createDiagnosticsChecksService(
                                 }
                             }
                             const steps = Array.from(
-                                new Set(
-                                    failed.map(outcome => (outcome.ok ? '' : outcome.step))
-                                )
+                                new Set(failed.map(outcome => (outcome.ok ? '' : outcome.step)))
                             ).filter(Boolean)
                             return {
                                 id: 'platform:mastodon',
                                 status: 'failed',
                                 summary: `${failed.length + invalidCount} of ${targets.length + invalidCount} Mastodon instance hosts failed DNS or TLS checks.`,
-                                ...(steps.length > 0 ? { detail: `Steps: ${steps.join(', ')}` } : {}),
+                                ...(steps.length > 0
+                                    ? { detail: `Steps: ${steps.join(', ')}` }
+                                    : {}),
                             }
                         }
 
@@ -883,10 +879,9 @@ export function createDiagnosticsChecksService(
                     const row = await withTimeout(
                         () =>
                             options.database.sql
-                                .statement<
-                                    { readonly now_ms: number | string | bigint },
-                                    []
-                                >('select floor(extract(epoch from now()) * 1000)::bigint as now_ms')
+                                .statement<{ readonly now_ms: number | string | bigint }, []>(
+                                    'select floor(extract(epoch from now()) * 1000)::bigint as now_ms'
+                                )
                                 .get(),
                         remainingBudget(clockTimeoutMs)
                     )
@@ -1057,5 +1052,23 @@ export function createDiagnosticsChecksService(
                 ],
             }
         },
+    }
+}
+
+/**
+ * Free space of the disk that holds `path`. A folder created on first use (local media)
+ * may not exist yet; its nearest existing parent lives on the same disk.
+ */
+export async function statfsNearestExisting(path: string) {
+    let current = path
+    for (;;) {
+        try {
+            return await statfs(current)
+        } catch (error) {
+            const parent = dirname(current)
+            if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || parent === current)
+                throw error
+            current = parent
+        }
     }
 }

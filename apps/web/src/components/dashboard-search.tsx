@@ -20,6 +20,7 @@ import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { KeyboardIcon } from '@solar-icons/react/linear/keyboard'
 import { LinkIcon } from '@solar-icons/react/linear/link'
@@ -212,6 +213,11 @@ export function DashboardSearch({
                             title: m.nav_instance_provider_apps(),
                             href: `/dashboard/settings/provider-applications?${context}`,
                             keywords: m.search_aliases_provider_apps(),
+                        },
+                        {
+                            title: m.nav_instance_diagnostics(),
+                            href: `/dashboard/settings/diagnostics?${context}`,
+                            keywords: m.search_aliases_diagnostics(),
                         },
                     ]
                   : []),
@@ -680,6 +686,7 @@ function pageIcon(href: string) {
     if (path === '/dashboard/settings') return ServerIcon
     if (path.endsWith('/settings/access')) return UserPlusRoundedIcon
     if (path.endsWith('/provider-applications')) return LinkIcon
+    if (path.endsWith('/settings/diagnostics')) return HeartPulseIcon
     if (path.endsWith('/settings') && path.startsWith('/dashboard/projects/'))
         return SettingsMinimalisticIcon
     if (path.endsWith('/workspace/settings')) return SettingsMinimalisticIcon

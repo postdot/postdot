@@ -27,6 +27,7 @@ import { Route as DashboardProjectsProjectIdRouteImport } from './routes/dashboa
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsAccessRouteImport } from './routes/dashboard/settings/access'
 import { Route as DashboardSettingsArchivesRouteImport } from './routes/dashboard/settings/archives'
+import { Route as DashboardSettingsDiagnosticsRouteImport } from './routes/dashboard/settings/diagnostics'
 import { Route as DashboardSettingsHelpRouteImport } from './routes/dashboard/settings/help'
 import { Route as DashboardSettingsProviderApplicationsRouteImport } from './routes/dashboard/settings/provider-applications'
 import { Route as DashboardSettingsWorkspaceRouteImport } from './routes/dashboard/settings/workspace'
@@ -140,6 +141,12 @@ const DashboardSettingsArchivesRoute =
   DashboardSettingsArchivesRouteImport.update({
     id: '/settings/archives',
     path: '/settings/archives',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardSettingsDiagnosticsRoute =
+  DashboardSettingsDiagnosticsRouteImport.update({
+    id: '/settings/diagnostics',
+    path: '/settings/diagnostics',
     getParentRoute: () => DashboardRoute,
   } as any)
 const DashboardSettingsHelpRoute = DashboardSettingsHelpRouteImport.update({
@@ -273,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRouteWithChildren
@@ -311,6 +319,7 @@ export interface FileRoutesByTo {
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
   '/dashboard/workspace/channels': typeof DashboardWorkspaceChannelsRoute
@@ -350,6 +359,7 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRouteWithChildren
@@ -391,6 +401,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
     | '/dashboard/settings/workspace'
@@ -429,6 +440,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
     | '/dashboard/workspace/channels'
@@ -467,6 +479,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
     | '/dashboard/settings/workspace'
@@ -628,6 +641,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/archives'
       fullPath: '/dashboard/settings/archives'
       preLoaderRoute: typeof DashboardSettingsArchivesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/settings/diagnostics': {
+      id: '/dashboard/settings/diagnostics'
+      path: '/settings/diagnostics'
+      fullPath: '/dashboard/settings/diagnostics'
+      preLoaderRoute: typeof DashboardSettingsDiagnosticsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/settings/help': {
@@ -852,6 +872,7 @@ interface DashboardRouteChildren {
   DashboardProjectsProjectIdRoute: typeof DashboardProjectsProjectIdRouteWithChildren
   DashboardSettingsAccessRoute: typeof DashboardSettingsAccessRoute
   DashboardSettingsArchivesRoute: typeof DashboardSettingsArchivesRoute
+  DashboardSettingsDiagnosticsRoute: typeof DashboardSettingsDiagnosticsRoute
   DashboardSettingsHelpRoute: typeof DashboardSettingsHelpRoute
   DashboardSettingsProviderApplicationsRoute: typeof DashboardSettingsProviderApplicationsRoute
   DashboardSettingsWorkspaceRoute: typeof DashboardSettingsWorkspaceRouteWithChildren
@@ -865,6 +886,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProjectsProjectIdRoute: DashboardProjectsProjectIdRouteWithChildren,
   DashboardSettingsAccessRoute: DashboardSettingsAccessRoute,
   DashboardSettingsArchivesRoute: DashboardSettingsArchivesRoute,
+  DashboardSettingsDiagnosticsRoute: DashboardSettingsDiagnosticsRoute,
   DashboardSettingsHelpRoute: DashboardSettingsHelpRoute,
   DashboardSettingsProviderApplicationsRoute:
     DashboardSettingsProviderApplicationsRoute,

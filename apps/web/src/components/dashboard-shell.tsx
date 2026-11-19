@@ -63,7 +63,8 @@ export function DashboardShell({
         activeSection === 'settings-help' ||
         activeSection === 'settings' ||
         activeSection === 'settings-access' ||
-        activeSection === 'settings-provider-applications'
+        activeSection === 'settings-provider-applications' ||
+        activeSection === 'settings-diagnostics'
     const global = useDashboardGlobal()
     const selectedProjectId = selectedProject?.id ?? null
     const selectedWorkspaceId = selectedProject?.workspaceId ?? global.selectedWorkspaceId

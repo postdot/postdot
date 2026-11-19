@@ -2986,5 +2986,69 @@
     "sso_load_failed": "Les réglages d’authentification unique n’ont pas pu être chargés.",
     "sso_error_discovery": "Postdot n’a pas pu lire la configuration OpenID du fournisseur à cette URL d’émetteur. Vérifiez l’adresse et que Postdot peut l’atteindre.",
     "sso_error_issuer": "L’URL de l’émetteur ne correspond pas au fournisseur : {detail}",
-    "sso_error_missing": "Saisissez l’URL de l’émetteur, l’ID client et le libellé du bouton."
+    "sso_error_missing": "Saisissez l’URL de l’émetteur, l’ID client et le libellé du bouton.",
+    "nav_instance_diagnostics": "Diagnostic",
+    "search_aliases_diagnostics": "santé vérifications problèmes erreurs rapport support",
+    "diagnostics_title": "Diagnostic",
+    "diagnostics_intro": "Vérifiez que l’installation fonctionne, voyez ce qui a échoué récemment et préparez un rapport pour la personne qui vous aide.",
+    "diagnostics_checks_title": "Vérifications",
+    "diagnostics_checks_description": "Teste la base de données, le stockage, le serveur d’e-mail, le fournisseur d’identité et les plateformes utilisées. Rien n’est publié ni envoyé.",
+    "diagnostics_checks_run": "Lancer les vérifications",
+    "diagnostics_checks_rerun": "Relancer",
+    "diagnostics_checks_running": "Vérification…",
+    "diagnostics_checks_empty": "Lancez les vérifications pour voir l’état de l’installation.",
+    "diagnostics_checks_summary_ok": "Tout fonctionne.",
+    "diagnostics_checks_summary_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} vérification en échec.",
+                "countPlural=other": "{count} vérifications en échec."
+            }
+        }
+    ],
+    "diagnostics_checks_summary_warning": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} vérification demande votre attention.",
+                "countPlural=other": "{count} vérifications demandent votre attention."
+            }
+        }
+    ],
+    "diagnostics_checked_at": "Vérifié le {time}.",
+    "diagnostics_status_ok": "OK",
+    "diagnostics_status_warning": "À surveiller",
+    "diagnostics_status_failed": "Échec",
+    "diagnostics_status_skipped": "Non utilisé",
+    "diagnostics_check_database": "Base de données",
+    "diagnostics_check_runtimes": "Planificateur et tâches de fond",
+    "diagnostics_check_recovery": "Mise en attente après restauration",
+    "diagnostics_check_media": "Stockage des médias",
+    "diagnostics_check_email": "Serveur d’e-mail",
+    "diagnostics_check_sso": "Fournisseur d’identité",
+    "diagnostics_check_platforms": "Plateformes",
+    "diagnostics_check_platform": "API {platform}",
+    "diagnostics_check_clock": "Horloge du serveur",
+    "diagnostics_check_disk": "Espace disque libre",
+    "diagnostics_problems_title": "Problèmes récents",
+    "diagnostics_problems_description": "Les échecs des 14 derniers jours, du plus récent au plus ancien.",
+    "diagnostics_problems_empty": "Aucun problème ces 14 derniers jours.",
+    "diagnostics_source_publication": "Publication",
+    "diagnostics_source_webhook": "Webhook",
+    "diagnostics_source_email": "E-mail",
+    "diagnostics_source_worker": "Tâche de fond",
+    "diagnostics_source_media": "Média",
+    "diagnostics_source_sign_in": "Connexion",
+    "diagnostics_source_storage": "Stockage",
+    "diagnostics_open_publication": "Ouvrir la publication",
+    "diagnostics_open_webhooks": "Ouvrir les webhooks",
+    "diagnostics_report_title": "Rapport de diagnostic",
+    "diagnostics_report_description": "Un fichier texte à joindre à un signalement ou à envoyer à la personne qui vous aide. Il ne contient ni mot de passe, ni clé, ni adresse e-mail, ni nom de projet, ni contenu de publication.",
+    "diagnostics_report_preview": "Préparer le rapport",
+    "diagnostics_report_review": "Relisez-le avant de le partager. Postdot ne l’envoie nulle part : vous décidez quoi en faire.",
+    "diagnostics_report_building": "Vérifications en cours pour le rapport…",
+    "diagnostics_report_download": "Télécharger"
 }

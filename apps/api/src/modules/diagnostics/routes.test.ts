@@ -62,7 +62,10 @@ async function createFixture() {
         installationProblems,
         mediaDriver: 'local',
         listConfiguredApplicationProviders: () => publisher.listConfiguredApplicationProviders(),
-        readRelease: () => ({ version: '0.10.0', revision: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }),
+        readRelease: () => ({
+            version: '0.10.0',
+            revision: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        }),
         readImageDigest: () => null,
         now: () => clock,
     })
@@ -337,7 +340,9 @@ describe('diagnostics API routes and MCP tools', () => {
 
         expect(checksTool?.annotations?.readOnlyHint).toBe(true)
         expect(checksTool?.annotations?.destructiveHint).toBe(false)
-        expect('confirm' in ((checksTool?.inputSchema.properties ?? {}) as Record<string, unknown>)).toBe(false)
+        expect(
+            'confirm' in ((checksTool?.inputSchema.properties ?? {}) as Record<string, unknown>)
+        ).toBe(false)
         expect(problemsTool?.annotations?.readOnlyHint).toBe(true)
         expect(reportTool?.annotations?.readOnlyHint).toBe(true)
 
@@ -346,7 +351,7 @@ describe('diagnostics API routes and MCP tools', () => {
             arguments: {},
         })
         expect(checksCall.isError).toBe(false)
-        const checksText = ((checksCall.content as Array<{ text: string }>)[0]!).text
+        const checksText = (checksCall.content as Array<{ text: string }>)[0]!.text
         expect(JSON.parse(checksText).checks).toBeArray()
 
         const problemsCall = await adminClient.callTool({
@@ -354,7 +359,7 @@ describe('diagnostics API routes and MCP tools', () => {
             arguments: { limit: 10 },
         })
         expect(problemsCall.isError).toBe(false)
-        const problemsText = ((problemsCall.content as Array<{ text: string }>)[0]!).text
+        const problemsText = (problemsCall.content as Array<{ text: string }>)[0]!.text
         expect(JSON.parse(problemsText).items[0].code).toBe('webhook_paused')
 
         const reportCall = await adminClient.callTool({
@@ -362,7 +367,7 @@ describe('diagnostics API routes and MCP tools', () => {
             arguments: {},
         })
         expect(reportCall.isError).toBe(false)
-        const reportText = ((reportCall.content as Array<{ text: string }>)[0]!).text
+        const reportText = (reportCall.content as Array<{ text: string }>)[0]!.text
         expect(reportText).toContain('Postdot Diagnostics Report')
     })
 })

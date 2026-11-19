@@ -1,3 +1,4 @@
+// cspell:ignore ESOCKETTIMEDOUT baprs
 import { randomUUID } from 'node:crypto'
 
 import { DomainInvariantError, requireNonBlank, requireTimestamp } from '@postdot/core'
@@ -51,9 +52,11 @@ const errorCodeMessages: Readonly<Record<string, string>> = {
     ENETUNREACH: 'The remote server could not be reached over the network.',
     CERT_HAS_EXPIRED: 'The remote server presented an expired TLS certificate.',
     CERT_NOT_YET_VALID: 'The remote server presented a TLS certificate that is not yet valid.',
-    DEPTH_ZERO_SELF_SIGNED_CERT: 'The remote server presented an untrusted self-signed TLS certificate.',
+    DEPTH_ZERO_SELF_SIGNED_CERT:
+        'The remote server presented an untrusted self-signed TLS certificate.',
     SELF_SIGNED_CERT_IN_CHAIN: 'The remote server presented an untrusted TLS certificate chain.',
-    UNABLE_TO_VERIFY_LEAF_SIGNATURE: 'The TLS certificate from the remote server could not be verified.',
+    UNABLE_TO_VERIFY_LEAF_SIGNATURE:
+        'The TLS certificate from the remote server could not be verified.',
     UNABLE_TO_GET_ISSUER_CERT_LOCALLY: 'The TLS certificate issuer could not be verified.',
     ERR_TLS_CERT_ALTNAME_INVALID: 'The TLS certificate does not match the remote host name.',
     ERR_SSL_WRONG_VERSION_NUMBER: 'The TLS handshake with the remote server failed.',
@@ -185,10 +188,7 @@ export function isSafeProblemText(text: string): boolean {
  * Ensures a curated message is a single plain sentence safe to display or share.
  * Falls back to the generic sentence for `source` if the text fails any safety check.
  */
-export function sanitizeProblemMessage(
-    source: InstallationProblemSource,
-    message: string
-): string {
+export function sanitizeProblemMessage(source: InstallationProblemSource, message: string): string {
     const trimmed = message.trim()
     if (!isSafeProblemText(trimmed)) {
         return genericProblemMessage(source)
@@ -213,10 +213,7 @@ export function toSafeProblemMessage(
     const candidate = extractErrorMessage(error)
     if (candidate !== null) {
         const trimmed = candidate.trim()
-        if (
-            isSafeProblemText(trimmed) &&
-            allowlist.some(pattern => pattern.test(trimmed))
-        ) {
+        if (isSafeProblemText(trimmed) && allowlist.some(pattern => pattern.test(trimmed))) {
             return ensureSentenceEnding(trimmed)
         }
     }

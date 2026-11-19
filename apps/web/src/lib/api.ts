@@ -331,6 +331,18 @@ export const api = {
         )
     },
 
+    async runDiagnosticChecks() {
+        return unwrap(await client.api.diagnostics.checks.post())
+    },
+
+    async listDiagnosticProblems(query: { readonly limit?: number; readonly before?: string }) {
+        return unwrap(await client.api.diagnostics.problems.get({ query }))
+    },
+
+    async getDiagnosticReport(): Promise<string> {
+        return unwrap(await client.api.diagnostics.report.get())
+    },
+
     async getSingleSignOnSettings() {
         return unwrap(await client.api.settings['single-sign-on'].get())
     },

@@ -71,9 +71,7 @@ export function registerDiagnosticsCommands(program: Command) {
         .option('--limit <count>', 'Maximum problems to return (1-200)', positiveInteger)
         .option('--before <cursor>', 'Pagination cursor returned by a previous call')
         .action(async (_options, command: Command) => {
-            const options = command.optsWithGlobals<
-                Options & { limit?: number; before?: string }
-            >()
+            const options = command.optsWithGlobals<Options & { limit?: number; before?: string }>()
             if (options.limit !== undefined && options.limit > 200) {
                 throw new CliError('--limit must be between 1 and 200.', 'invalid_input', 2)
             }
