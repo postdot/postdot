@@ -211,6 +211,19 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/channels/channel-1/image/url', 'channel:manage'],
         ['POST', '/api/projects/project-1/channels/channel-1/image/favicon', 'channel:manage'],
         ['DELETE', '/api/projects/project-1/channels/channel-1/image', 'channel:manage'],
+        ['GET', '/api/projects/project-1/channels/channel-1/profile', 'project:read'],
+        ['POST', '/api/projects/project-1/channels/channel-1/profile/upgrade', 'channel:manage'],
+        ['POST', '/api/projects/project-1/channels/channel-1/profile-drafts', 'channel:manage'],
+        [
+            'POST',
+            '/api/projects/project-1/channels/channel-1/profile-drafts/version-1/preview',
+            'channel:manage',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/channels/channel-1/profile-drafts/version-1/activate',
+            'channel:manage',
+        ],
     ] as const)('maps %s %s to %s', (method, path, expected) => {
         expect(requiredApiKeyCapability(method, path)).toBe(expected)
     })
@@ -242,6 +255,8 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/projects/project-1/channel-occupancy/extra'],
         ['POST', '/api/channel-profile-presets'],
         ['GET', '/api/channel-profile-presets/extra'],
+        ['GET', '/api/projects/project-1/channels/channel-1/profile/upgrade'],
+        ['POST', '/api/projects/project-1/channels/channel-1/profile/upgrade/extra'],
         ['GET', '/api/instance/users'],
         ['GET', '/api/unregistered-project-operation'],
     ] as const)('keeps %s %s outside API-key access', (method, path) => {
