@@ -273,3 +273,13 @@
 - Desired outcome: A dedicated `webhook_paused` kind (one migration rebuilding the constrained tables, SQLite and PostgreSQL) with its own preference and e-mail; manual redelivery rows that do not affect the automatic retry cycle (a separate status or a `manual` flag).
 - Source: review of API-695 step B, 2026-11-19.
 - Tasks: none
+
+## [ISSUE-219] Sign-in follow-ups after SPEC-015
+
+- Type: proposal
+- Status: open
+- Evidence: AUTH-700 to AUTH-702 shipped two-factor, passkeys and one OIDC provider. Left out: the optional "identity provider only" setting (hide the password form for everyone except the offline recovery path); trials against real Authentik, Keycloak, Pocket ID and Authelia instances (tests use a generic fake provider, the docs give issuer formats from each provider's documentation); passkeys do not satisfy the two-factor requirement because the password still works next to them (owner may prefer otherwise).
+- Impact: Teams that manage access only in their provider still see a password form; a provider-specific quirk could surface only in the field.
+- Desired outcome: Decide on "identity provider only" with the owner; run each recipe once against a real provider (container) and adjust the docs.
+- Source: AUTH-702 delivery, 2026-11-19.
+- Tasks: none
