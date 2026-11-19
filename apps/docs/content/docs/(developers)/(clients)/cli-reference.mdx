@@ -22,12 +22,17 @@ storage has not been qualified.
 
 ## Verified compatibility
 
-The registry package `@postdot/cli@0.1.0-alpha.1` has been exercised against
-published Postdot server images `0.1.0-alpha.5` and `0.1.0-alpha.6` on Linux AMD64,
-using Bun 1.4.4, Node.js 24.22.2 and Node.js 25.9.0. The workflows cover saved
-profiles, isolated credentials, byte-for-byte media upload, drafts, scheduling,
-cancellation, stale revisions, denied actions and uncertain transport. Earlier
-server versions and other operating systems are not covered by this qualification.
+The current published package is `@postdot/cli@0.1.0-alpha.5`, aligned with
+Postdot server `0.1.0-alpha.9` (including `posts compose`, `publications
+undo-publish`, identity images, and `instance` / `access` / `api-keys` /
+`workspaces` / `settings` administration commands). The released-container
+acceptance harness last qualified `@postdot/cli@0.1.0-alpha.1` against published
+Postdot server images `0.1.0-alpha.5` and `0.1.0-alpha.6` on Linux AMD64, using
+Bun 1.4.4, Node.js 24.22.2 and Node.js 25.9.0 (covering saved profiles, isolated
+credentials, byte-for-byte media upload, drafts, scheduling, cancellation, stale
+revisions, denied actions and uncertain transport); subsequent CLI releases are
+checked against the source server in CI. Earlier server versions and other
+operating systems are not covered by this qualification.
 
 ## Shell completion
 
@@ -248,11 +253,12 @@ state (`active`, `reconnect_required`, or `revoked`). Credentials are referenced
 by ID; access tokens and refresh tokens are not returned. An empty connection
 list is valid, including for projects using manual channels.
 
-`oauthReadiness` describes application configuration for LinkedIn, Bluesky, and X:
-`ready`, `not_configured`, or `unavailable`. It is not a live provider health check,
-and does not describe every provider. An active connection plus ready application
-configuration does not guarantee a successful delivery. This read command neither
-connects a provider nor sends a test publication.
+`oauthReadiness` describes application configuration for LinkedIn, Bluesky, X,
+Facebook, and Instagram: `ready`, `not_configured`, or `unavailable`. It is not a
+live provider health check, and does not describe every provider. An active
+connection plus ready application configuration does not guarantee a successful
+delivery. This read command neither connects a provider nor sends a test
+publication.
 
 ## Share and manage channels
 

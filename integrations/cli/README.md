@@ -189,13 +189,19 @@ cursor with `--cursor` for the next page.
 ## Permissions and command help
 
 Use a key with `project:read` for discovery and inspection,
-`publication:manage` to prepare drafts, `publication:dispatch` for scheduling and
-completion, and `media:manage` for uploads/imports. Existing project roles and
-server rules also apply.
+`publication:manage` to prepare drafts and compositions, `publication:dispatch`
+for scheduling and completion, `media:manage` for uploads/imports, and
+`project:manage` / `channel:manage` / `workspace:manage` / `api_key:manage` /
+`instance:admin` for identity images and administration commands (`instance`,
+`access`, `api-keys`, `workspaces`, `settings`). Existing project roles, key
+project scope and server rules also apply.
 
 Run `postdot --help` or `postdot publications promote --help` for command-specific
-options. Project/channel setup, sharing configuration, account administration and
-audit remain in Studio for this first CLI alpha.
+options. `posts compose` saves post text and channel drafts together, and
+`projects`, `workspaces` and `channels` include website and identity image
+commands. Project/channel creation, sharing configuration, interactive provider
+OAuth connections, publication approvals and audit log inspection remain in
+Studio (or the HTTP API / MCP).
 
 ## Shell completion
 
