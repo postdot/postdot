@@ -8,6 +8,7 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
+import type { WebhookEventSender, WebhookSendInput } from '../webhooks/runtime'
 
 const baseURL = 'http://localhost:3000'
 const authSecret = 'postdot-test-secret-with-at-least-32-characters'
@@ -19,6 +20,7 @@ async function createFixture(
     options: {
         readonly privateDestinations?: readonly PrivateDestinationRule[]
         readonly resolveHostname?: (hostname: string) => Promise<readonly ResolvedNetworkAddress[]>
+        readonly webhookSender?: WebhookEventSender
         readonly now?: () => number
     } = {}
 ) {
@@ -76,6 +78,7 @@ async function createFixture(
         webhooks,
         webhookPrivateDestinations: options.privateDestinations,
         webhookResolveHostname: resolveHostname,
+        webhookSender: options.webhookSender,
         manualStore: { now },
     })
 
@@ -636,6 +639,392 @@ describe('project webhook subscription routes', () => {
                 editorWebhookKey
             )
             expect(editorKeyList.status).toBe(403)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('sends a synthetic webhook.test event without advancing cursor and redelivers past events with secret redaction', async () => {
+        const sent: WebhookSendInput[] = []
+        let nextOutcome: {
+            readonly ok: boolean
+            readonly responseStatus: number | null
+            readonly durationMs: number
+            readonly responseExcerpt: string | null
+        } = {
+            ok: true,
+            responseStatus: 204,
+            durationMs: 18,
+            responseExcerpt: null,
+        }
+        const fixture = await createFixture({
+            webhookSender: async input => {
+                sent.push(input)
+                if (nextOutcome.responseExcerpt === 'ECHO_SECRET') {
+                    return {
+                        ...nextOutcome,
+                        responseExcerpt: `rejected secret=${input.secret}`,
+                    }
+                }
+                return nextOutcome
+            },
+        })
+        const { app, database, webhooks, advanceTime } = fixture
+        try {
+            const ownerCookie = await signUp(app, 'test-route-owner@postdot.local', 'Owner')
+            const projectId = await createProject(app, ownerCookie, 'Test & Redeliver Project')
+
+            // Create a channel and webhook first.
+            const channelRes = await sessionRequest(
+                app,
+                `/api/projects/${projectId}/channels`,
+                ownerCookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ name: 'Desk', kind: 'manual' }),
+                }
+            )
+            expect(channelRes.status).toBe(201)
+            const channelId = ((await channelRes.json()) as { channel: { id: string } }).channel.id
+
+            const createRes = await sessionRequest(
+                app,
+                `/api/projects/${projectId}/webhooks`,
+                ownerCookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        url: 'https://hooks.example.test/receiver',
+                        events: ['post.created'],
+                    }),
+                }
+            )
+            expect(createRes.status).toBe(201)
+            const created = (await createRes.json()) as {
+                webhook: { id: string; cursorSequence: number }
+                secret: string
+            }
+            const webhookId = created.webhook.id
+            const initialCursor = created.webhook.cursorSequence
+
+            // Create a post AFTER the webhook so an unread journal event exists past cursorSequence.
+            const postRes = await sessionRequest(
+                app,
+                `/api/projects/${projectId}/posts`,
+                ownerCookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        title: 'Unread Post',
+                        sourceContent: {
+                            body: { text: 'Body text', format: 'plain_text' },
+                            media: [],
+                        },
+                        publications: [
+                            {
+                                channelId,
+                                deliveryMode: 'manual',
+                                targetContent: { body: 'Body text', media: [] },
+                            },
+                        ],
+                    }),
+                }
+            )
+            expect(postRes.status).toBe(201)
+
+            // 1. Send a successful test event.
+            const testRes = await sessionRequest(
+                app,
+                `/api/projects/${projectId}/webhooks/${webhookId}/test`,
+                ownerCookie,
+                { method: 'POST' }
+            )
+            expect(testRes.status).toBe(200)
+            const testBody = (await testRes.json()) as { delivery: Record<string, unknown> }
+            expect(testBody.delivery.eventType).toBe('webhook.test')
+            expect(testBody.delivery.eventSequence).toBeNull()
+            expect(testBody.delivery.status).toBe('delivered')
+            expect(testBody.delivery.responseStatus).toBe(204)
+            expect(testBody.delivery.attemptNumber).toBe(1)
+            expect(sent).toHaveLength(1)
+            expect(sent[0]?.event.type).toBe('webhook.test')
+            expect(sent[0]?.secret).toBe(created.secret)
+
+            // Subscription cursor did NOT advance on test delivery.
+            const afterTest = await webhooks.getById(projectId, webhookId)
+            expect(afterTest?.cursorSequence).toBe(initialCursor)
+
+            // 2. Failing test event records failed status and redacts secret from excerpt.
+            advanceTime(1_000)
+            nextOutcome = {
+                ok: false,
+                responseStatus: 502,
+                durationMs: 95,
+                responseExcerpt: 'ECHO_SECRET',
+            }
+            const failedTestRes = await sessionRequest(
+                app,
+                `/api/projects/${projectId}/webhooks/${webhookId}/test`,
+                ownerCookie,
+                { method: 'POST' }
+            )
+            expect(failedTestRes.status).toBe(200)
+            const failedTestBody = (await failedTestRes.json()) as {
+                delivery: {
+                    id: string
+                    status: string
+                    responseStatus: number
+                    responseExcerpt: string
+                }
+            }
+            expect(failedTestBody.delivery.status).toBe('failed')
+            expect(failedTestBody.delivery.responseStatus).toBe(502)
+            expect(failedTestBody.delivery.responseExcerpt).not.toContain(created.secret)
+            expect(failedTestBody.delivery.responseExcerpt).toContain('[REDACTED]')
+
+            // 3. Redeliver the failed webhook.test delivery.
+            advanceTime(1_000)
+            nextOutcome = {
+                ok: true,
+                responseStatus: 200,
+                durationMs: 12,
+                responseExcerpt: 'ok',
+            }
+            const redeliverTestRes = await sessionRequest(
+                app,
+                `/api/projects/${projectId}/webhooks/${webhookId}/deliveries/${failedTestBody.delivery.id}/redeliver`,
+                ownerCookie,
+                { method: 'POST' }
+            )
+            expect(redeliverTestRes.status).toBe(200)
+            const redeliveredTest = (await redeliverTestRes.json()) as {
+                delivery: Record<string, unknown>
+            }
+            expect(redeliveredTest.delivery.eventType).toBe('webhook.test')
+            expect(redeliveredTest.delivery.status).toBe('delivered')
+            expect(redeliveredTest.delivery.attemptNumber).toBe(2)
+
+            // 4. Record a past journal delivery for the created post and redeliver it.
+            const journalRows = await webhooks.readJournalEventsAfter(projectId, initialCursor, 10)
+            const postRow = journalRows.find(row => row.action === 'post.created')
+            expect(postRow).toBeDefined()
+            const originalDelivery = await webhooks.recordDelivery({
+                projectId,
+                subscriptionId: webhookId,
+                eventId: `evt_${postRow!.id}`,
+                eventSequence: postRow!.sequence,
+                eventType: 'post.created',
+                attemptNumber: 1,
+                status: 'failed',
+                responseStatus: 500,
+                durationMs: 40,
+                responseExcerpt: 'initial failure',
+            })
+            expect(originalDelivery).not.toBeNull()
+
+            advanceTime(1_000)
+            const redeliverJournalRes = await sessionRequest(
+                app,
+                `/api/projects/${projectId}/webhooks/${webhookId}/deliveries/${originalDelivery!.id}/redeliver`,
+                ownerCookie,
+                { method: 'POST' }
+            )
+            expect(redeliverJournalRes.status).toBe(200)
+            const redeliveredJournal = (await redeliverJournalRes.json()) as {
+                delivery: Record<string, unknown>
+            }
+            expect(redeliveredJournal.delivery.eventId).toBe(`evt_${postRow!.id}`)
+            expect(redeliveredJournal.delivery.eventSequence).toBe(postRow!.sequence)
+            expect(redeliveredJournal.delivery.eventType).toBe('post.created')
+            expect(redeliveredJournal.delivery.attemptNumber).toBe(2)
+            expect(redeliveredJournal.delivery.status).toBe('delivered')
+            expect(sent.at(-1)?.event.id).toBe(`evt_${postRow!.id}`)
+
+            // Missing delivery returns 404.
+            const missingRedeliver = await sessionRequest(
+                app,
+                `/api/projects/${projectId}/webhooks/${webhookId}/deliveries/nonexistent-delivery/redeliver`,
+                ownerCookie,
+                { method: 'POST' }
+            )
+            expect(missingRedeliver.status).toBe(404)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('enforces project owner role and webhook:manage API key capability on test and redeliver routes', async () => {
+        const fixture = await createFixture({
+            webhookSender: async () => ({
+                ok: true,
+                responseStatus: 200,
+                durationMs: 5,
+                responseExcerpt: 'ok',
+            }),
+        })
+        const { access, app, database } = fixture
+        try {
+            const ownerCookie = await signUp(app, 'perm-owner@postdot.local', 'Owner')
+            const editorCookie = await signUp(app, 'perm-editor@postdot.local', 'Editor')
+            const editorUserId = await userIdByEmail(database, 'perm-editor@postdot.local')
+
+            const projectA = await createProject(app, ownerCookie, 'Perm Project A')
+            const projectB = await createProject(app, ownerCookie, 'Perm Project B')
+
+            await access.grantProjectUserAccess({
+                projectId: projectA,
+                userId: editorUserId,
+                role: 'editor',
+            })
+
+            // Create a webhook and one test delivery on Project A as owner.
+            const createdRes = await sessionRequest(
+                app,
+                `/api/projects/${projectA}/webhooks`,
+                ownerCookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        url: 'https://hooks.example.test/perm',
+                        events: ['post.created'],
+                    }),
+                }
+            )
+            expect(createdRes.status).toBe(201)
+            const webhookId = ((await createdRes.json()) as { webhook: { id: string } }).webhook.id
+
+            const initialTestRes = await sessionRequest(
+                app,
+                `/api/projects/${projectA}/webhooks/${webhookId}/test`,
+                ownerCookie,
+                { method: 'POST' }
+            )
+            expect(initialTestRes.status).toBe(200)
+            const deliveryId = ((await initialTestRes.json()) as { delivery: { id: string } })
+                .delivery.id
+
+            // Editor session is refused on both /test and /redeliver.
+            expect(
+                (
+                    await sessionRequest(
+                        app,
+                        `/api/projects/${projectA}/webhooks/${webhookId}/test`,
+                        editorCookie,
+                        { method: 'POST' }
+                    )
+                ).status
+            ).toBe(403)
+            expect(
+                (
+                    await sessionRequest(
+                        app,
+                        `/api/projects/${projectA}/webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
+                        editorCookie,
+                        { method: 'POST' }
+                    )
+                ).status
+            ).toBe(403)
+
+            // Owner API key without webhook:manage is refused on both /test and /redeliver.
+            const withoutCapKey = await createApiKey(app, ownerCookie, {
+                name: 'No Webhook Manage',
+                projectIds: [projectA],
+                actionAccess: ['project:read', 'project:manage'],
+            })
+            const noCapTest = await bearerRequest(
+                app,
+                `/api/projects/${projectA}/webhooks/${webhookId}/test`,
+                withoutCapKey,
+                { method: 'POST' }
+            )
+            expect(noCapTest.status).toBe(403)
+            expect(((await noCapTest.json()) as { error: { code: string } }).error.code).toBe(
+                'insufficient_api_key_permissions'
+            )
+            const noCapRedeliver = await bearerRequest(
+                app,
+                `/api/projects/${projectA}/webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
+                withoutCapKey,
+                { method: 'POST' }
+            )
+            expect(noCapRedeliver.status).toBe(403)
+            expect(((await noCapRedeliver.json()) as { error: { code: string } }).error.code).toBe(
+                'insufficient_api_key_permissions'
+            )
+
+            // Owner API key WITH webhook:manage scoped to Project A succeeds on Project A and gets 404 on Project B.
+            const webhookKey = await createApiKey(app, ownerCookie, {
+                name: 'Webhook Manage Key',
+                projectIds: [projectA],
+                actionAccess: ['webhook:manage'],
+            })
+            expect(
+                (
+                    await bearerRequest(
+                        app,
+                        `/api/projects/${projectA}/webhooks/${webhookId}/test`,
+                        webhookKey,
+                        { method: 'POST' }
+                    )
+                ).status
+            ).toBe(200)
+            expect(
+                (
+                    await bearerRequest(
+                        app,
+                        `/api/projects/${projectA}/webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
+                        webhookKey,
+                        { method: 'POST' }
+                    )
+                ).status
+            ).toBe(200)
+            expect(
+                (
+                    await bearerRequest(
+                        app,
+                        `/api/projects/${projectB}/webhooks/${webhookId}/test`,
+                        webhookKey,
+                        { method: 'POST' }
+                    )
+                ).status
+            ).toBe(404)
+            expect(
+                (
+                    await bearerRequest(
+                        app,
+                        `/api/projects/${projectB}/webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
+                        webhookKey,
+                        { method: 'POST' }
+                    )
+                ).status
+            ).toBe(404)
+
+            // Editor API key WITH webhook:manage is still refused by live owner role check.
+            const editorKey = await createApiKey(app, editorCookie, {
+                name: 'Editor Webhook Key',
+                projectIds: [projectA],
+                actionAccess: ['webhook:manage'],
+            })
+            expect(
+                (
+                    await bearerRequest(
+                        app,
+                        `/api/projects/${projectA}/webhooks/${webhookId}/test`,
+                        editorKey,
+                        { method: 'POST' }
+                    )
+                ).status
+            ).toBe(403)
+            expect(
+                (
+                    await bearerRequest(
+                        app,
+                        `/api/projects/${projectA}/webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
+                        editorKey,
+                        { method: 'POST' }
+                    )
+                ).status
+            ).toBe(403)
         } finally {
             await closeTestDatabase(database)
         }
