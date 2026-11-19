@@ -11,7 +11,7 @@ import {
 } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
-import type { DatabaseHandle } from './client'
+import { recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import type { WebhookSecretCipher } from './webhook-secret-crypto'
 
@@ -1001,6 +1001,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                     projectId,
                     subscriptionId
                 )
+                recordDatabaseCommitProject(database, projectId)
                 const updated = await loadSubscriptionStatement.get(projectId, subscriptionId)
                 return updated === null ? null : toSubscription(updated, timestamp)
             }, 'immediate')

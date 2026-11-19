@@ -85,4 +85,24 @@ describe('notification content', () => {
             title: mismatched.title,
         })
     })
+
+    test('localizes webhook paused notifications across all supported locales', () => {
+        const paused = {
+            kind: 'publication_failed' as const,
+            title: 'Webhook paused after delivery failures',
+            body: 'A project webhook was paused after 3 days of failed deliveries.',
+        }
+        expect(notificationContent(paused, 'en').title).toBe(
+            'Webhook paused after delivery failures'
+        )
+        expect(notificationContent(paused, 'fr').title).toBe(
+            m.notification_webhook_paused_title({}, { locale: 'fr' })
+        )
+        expect(notificationContent(paused, 'de').title).toBe(
+            m.notification_webhook_paused_title({}, { locale: 'de' })
+        )
+        expect(notificationContent(paused, 'es').title).toBe(
+            m.notification_webhook_paused_title({}, { locale: 'es' })
+        )
+    })
 })

@@ -509,7 +509,10 @@ function NotificationItem({
         ? publicationIdentityLabel(context)
         : notificationContent(notification, locale).title
     const channels = notificationChannels(group)
-    const canOpen = notification.projectId !== null && notification.subject.type === 'publication'
+    const canOpen =
+        notification.projectId !== null &&
+        (notification.subject.type === 'publication' ||
+            notification.subject.type === 'webhook_subscription')
     const StatusIcon =
         notification.severity === 'error'
             ? DangerTriangleIcon
@@ -534,7 +537,15 @@ function NotificationItem({
                 ref={rowRef}
                 className="group relative flex items-start gap-2 rounded-md px-2 py-3 hover:bg-muted/60 focus-within:bg-muted/60">
                 {canOpen ? (
-                    context ? (
+                    notification.subject.type === 'webhook_subscription' ? (
+                        <Link
+                            className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={m.notifications_open_subject({ title })}
+                            to="/dashboard/projects/$projectId/settings"
+                            params={{ projectId: notification.projectId! }}
+                            onClick={onClose}
+                        />
+                    ) : context ? (
                         <Link
                             className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             aria-label={m.notifications_open_subject({ title })}
