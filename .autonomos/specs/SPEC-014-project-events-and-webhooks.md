@@ -1,7 +1,7 @@
 # SPEC-014 Project events and webhooks
 
-Status: proposed (2026-11-19), for owner review. Owner: API. Source: ISSUE-210.
-Tasks: none yet.
+Status: accepted (owner, 2026-11-19). Owner: API. Source: ISSUE-210.
+Tasks: API-695 (delivery engine), API-696 (due sweep), UX-697 (Studio), DOCS-698, INT-699 (n8n trigger).
 
 ## Problem
 
@@ -144,10 +144,8 @@ for later, if a case shows the conflict is not enough.
 Custom payload templates (the custom HTTP channel does that), inbound webhooks, instance-wide
 events, event replay beyond the retry window, and per-event filters such as "only this channel".
 
-## Open questions for the owner
+## Owner decisions (2026-11-19)
 
-1. Thin payload with links (proposed) or full content in the payload?
-2. Is the version 1 catalogue the right size, or should channel events (connection lost,
-   profile update available) be in it?
-3. Should Studio also let a person subscribe a Slack or Discord incoming webhook with a
-   readable message, or keep version 1 to signed JSON for tools?
+1. Thin payload with links, no post content.
+2. Version 1 catalogue as listed; channel events stay out.
+3. Version 1 sends signed JSON for tools only; readable Slack or Discord messages are later.
