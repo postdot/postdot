@@ -8,6 +8,7 @@ import { positiveInteger } from './context'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerPublicationCommands } from './publication-commands'
+import { registerWebhookCommands } from './webhook-commands'
 
 export function createProgram({
     jsonErrors = false,
@@ -36,6 +37,7 @@ export function createProgram({
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
     registerMediaCommands(program)
+    registerWebhookCommands(program)
     registerConfigurationCommands(program)
     registerAdminCommands(program)
     registerCompletionCommands(program, writeOut)

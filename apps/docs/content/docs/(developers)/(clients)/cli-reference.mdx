@@ -468,13 +468,16 @@ Both `@postdot/cli` (`postdot`) and the source-checkout script (`bun run postdot
 expose administrative command groups governed by your API key's capability ceiling
 and live roles:
 
-| Command group                                                                 | Purpose & required capability                                                                                                                                                   |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `instance status \| bootstrap`                                                | Check setup readiness (`bootstrapMode`) or claim an unclaimed instance with optional `--issue-api-key`                                                                          |
-| `api-keys list \| create \| update \| revoke`                                 | List, mint, update (`--projects` / `--all-projects`, `--actions` / `--all-actions`, `--no-expiry`), and revoke your API keys (`api_key:manage`)                                 |
-| `access summary \| members \| invitations`                                    | Inspect membership, provision user or agent accounts (`members create --issue-api-key`), update roles/state, list/revoke member keys, and manage invitations (`instance:admin`) |
-| `workspaces list \| show \| create \| impact \| archive \| restore \| delete` | Create, inspect, and retire workspaces (`workspace:manage` with **All projects** scope)                                                                                         |
-| `settings email \| recovery \| provider-applications`                         | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`instance:admin`)      |
+| Command group                                                                                              | Purpose & required capability                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `instance status \| bootstrap`                                                                             | Check setup readiness (`bootstrapMode`) or claim an unclaimed instance with optional `--issue-api-key`                                                                                                                         |
+| `api-keys list \| create \| update \| revoke`                                                              | List, mint, update (`--projects` / `--all-projects`, `--actions` / `--all-actions`, `--no-expiry`), and revoke your API keys (`api_key:manage`)                                                                                |
+| `access summary \| members \| invitations`                                                                 | Inspect membership, provision user or agent accounts (`members create --issue-api-key`), update roles/state, list/revoke member keys, and manage invitations (`instance:admin`)                                                |
+| `workspaces list \| show \| create \| impact \| archive \| restore \| delete`                              | Create, inspect, and retire workspaces (`workspace:manage` with **All projects** scope)                                                                                                                                        |
+| `settings email \| recovery \| provider-applications`                                                      | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`instance:admin`)                                                     |
+| `webhooks list \| create \| pause \| resume \| rotate-secret \| delete \| deliveries \| test \| redeliver` | Send a project's events to your tools; `create` and `rotate-secret` print the signing secret once (`webhook:manage`, project owners)                                                                                           |
+| `settings security get \| set`                                                                             | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                 |
+| `settings single-sign-on get \| set`                                                                       | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`) |
 
 For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file`,
 `--bootstrap-token-stdin`, `POSTDOT_BOOTSTRAP_TOKEN`, or
@@ -483,6 +486,12 @@ For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file
 lines). For `settings recovery resume`, `@postdot/cli` takes `--token <token>`
 while `bun run postdot` accepts `--recovery-token <token>` so it does not collide
 with its global `--token` API-key flag.
+
+`settings single-sign-on get` prints the redirect URL to register in the provider. Saving
+checks the provider's OpenID configuration and takes effect without a restart; see
+[Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
+The offline `account reset-two-factor` command is part of the server image, not of this
+CLI; see [Operations](/docs/operations/#reset-two-factor-authentication-for-an-account).
 
 ## Identity images
 

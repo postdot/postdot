@@ -186,6 +186,18 @@ URL imports can remain pending; inspect the asset rather than assuming it is rea
 Publication and media lists return one page and a continuation cursor; pass that
 cursor with `--cursor` for the next page.
 
+## Send project events to a tool
+
+```sh
+postdot webhooks create --url https://hooks.example.com/postdot \
+    --events publication.due,publication.published --json
+postdot webhooks test --webhook WEBHOOK_ID
+postdot webhooks deliveries --webhook WEBHOOK_ID
+```
+
+`create` prints the signing secret once. The key needs the `webhook:manage`
+capability. See the [webhooks guide](https://postdot.app/docs/webhooks/).
+
 ## Permissions and command help
 
 Use a key with `project:read` for discovery and inspection,

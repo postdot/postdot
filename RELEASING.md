@@ -34,7 +34,8 @@ first: a wrong statement there breaks an installation or misleads about access.
 | `compose.env.example`, `skills/postdot-self-host/assets/compose.env.example`, `apps/api/.env.example` | Image pin, new required or commonly needed variables |
 | `skills/` (all `SKILL.md` metadata, `references/`, `scripts/prepare.py`, `scripts/request.py`) | Version, digest, endpoints, what API keys can do, what the CLI and MCP cover |
 | `README.md` and its Studio screenshot, `apps/docs/public/product/*` | Screenshots of a Studio that changed; feature and provider lists |
-| Docs homepage (`apps/docs/src/components/public-*.tsx`) and FAQ | Provider list, feature claims |
+| Docs homepage (`apps/docs/src/components/public-*.tsx`) and FAQ, feature pages (`apps/docs/content/features/`), comparisons (`apps/docs/content/alternatives/`) | Provider list, feature claims, what Postdot offers next to other tools |
+| Release notes draft (`.autonomos/reviews/alpha-10-release-notes-draft.md` or the next one) | Every change merged into the milestone branch, kept as it lands |
 | `apps/docs/content/docs/(developers)/(clients)/` (CLI reference, MCP, n8n) and `integrations/cli/README.md`, `integrations/n8n/README.md` | Commands, versions, tested n8n version, install tag |
 | Guides under `apps/docs/content/docs/(guides)/` | Renamed labels and moved controls |
 | `.github/workflows/container-release.yml`, `container-candidate.yml`, `scripts/production-container-upgrade.py` | `previous_image` must be the release being upgraded from |

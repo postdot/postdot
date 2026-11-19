@@ -28,6 +28,10 @@ const questions = [
         answer: 'An unscheduled draft stays in your queue for review. Scheduling and delivery require separate actions and permissions. A draft-only API key lets an agent prepare content without permission to publish it.',
     },
     {
+        title: 'How do people sign in?',
+        answer: 'With a password, plus an authenticator app code if they turn on two-factor authentication, or with a passkey. An administrator can require two-factor for everyone and connect your own identity provider, such as Authentik or Keycloak, from Studio without editing the deployment. People join by invitation.',
+    },
+    {
         title: 'Can I change databases or media storage later?',
         answer: 'Yes. The image includes tools to transfer an installation between SQLite and PostgreSQL, and media between local and S3-compatible storage. Stop the servers and follow the transfer guide; changing a setting alone does not move existing data.',
     },

@@ -22,7 +22,10 @@ browser, connect your agent, or build publishing into your own workflows.
   automated and manual channels in the same calendar.
 - **Organization:** projects, shared channels, a media library and a publication queue.
 - **Integrations:** [CLI](integrations/cli/), [API](https://postdot.app/docs/reference/),
-  [MCP](https://postdot.app/docs/mcp/), [agent skills](skills/) and [n8n](integrations/n8n/).
+  [MCP](https://postdot.app/docs/mcp/), [webhooks](https://postdot.app/docs/webhooks/),
+  [agent skills](skills/) and [n8n](integrations/n8n/).
+- **Sign-in:** two-factor authentication, passkeys and single sign-on with your own
+  identity provider, [configured in Studio](https://postdot.app/docs/sign-in-and-security/).
 - **Languages:** English, French, Spanish and German in Studio.
 
 ## Self-hosting

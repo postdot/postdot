@@ -56,3 +56,10 @@ restart alone does not prove migration or rollback safety. Back up data and
 configuration, retain deployment secrets and the previous image, and confirm
 compatibility. Image rollback alone does not reverse migrations. Version tags
 are immutable; use a new version for corrected executables.
+
+## Locked-out accounts
+
+When a person lost both their authenticator app and backup codes, the operator
+runs the offline `account reset-two-factor --email <address>` command in the
+stopped container, as for password recovery. It keeps a pre-change backup and
+writes an audit entry. Steps: https://postdot.app/docs/operations/#reset-two-factor-authentication-for-an-account

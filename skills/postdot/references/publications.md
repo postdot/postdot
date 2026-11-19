@@ -72,3 +72,14 @@ becomes due by hand again. `publications retry` applies only to eligible failed
 automatic work. Ambiguous effects require inspection/reconciliation, not
 unconditional retry. A lost response to post creation may have created drafts;
 inspect the list before creating them again. Report unverified delivery honestly.
+
+## Reacting to due manual work
+
+From `0.1.0-alpha.10`, a project owner can subscribe a tool to project events with
+a webhook (Studio project settings, `/api/projects/{projectId}/webhooks`, MCP
+`create_webhook`; API keys need `webhook:manage`). A `publication.due` event names
+a manual publication that reached its time. Read its content with the API, post it,
+then record the address at once with `publications publish --external-url` (MCP
+`publish_manual_publication`). A second recording is refused, which protects
+against two tools handling the same event. Events carry identifiers only, never
+post text. Guide: https://postdot.app/docs/webhooks/
