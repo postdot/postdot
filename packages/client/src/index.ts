@@ -8,7 +8,9 @@ import type {
     ChannelProfileAssessmentResponse,
     ChannelProfilePresetResponse,
     ChannelProfilePresetsResponse,
+    ChannelProfileShippedPresetResponse,
     ChannelProfileStateResponse,
+    ChannelProfileUpgradeResponse,
     ChannelProfileVersionResponse,
     DuePublicationResponse,
     MediaAssetResponse,
@@ -347,9 +349,11 @@ export type Channel = ChannelResponse
 export type ChannelProfileVersion = ChannelProfileVersionResponse
 export type ChannelProfilePreset = ChannelProfilePresetResponse
 export type ChannelProfilePresets = ChannelProfilePresetsResponse
+export type ChannelProfileShippedPreset = ChannelProfileShippedPresetResponse
 export type ChannelProfileState = ChannelProfileStateResponse
 export type ChannelProfileAssessment = ChannelProfileAssessmentResponse
 export type ChannelProfileActivation = ChannelProfileActivationResponse
+export type ChannelProfileUpgrade = ChannelProfileUpgradeResponse
 export type Post = PostResponse
 export type Publication = PublicationResponse
 export type PublicationApprovalRequest = PublicationApprovalRequestResponse

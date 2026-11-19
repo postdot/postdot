@@ -27,7 +27,10 @@ import type {
 import { Type, type Static } from 'typebox'
 
 import { serverProviders } from '../../providers/registry'
-import { resolveBuiltInChannelProfile } from './channel-profile-presets'
+import {
+    resolveBuiltInChannelProfile,
+    type ChannelProfileShippedPresetSummary,
+} from './channel-profile-presets'
 import {
     auditEventRowSchema,
     channelRowSchema,
@@ -335,11 +338,23 @@ export const channelProfileAssessmentSchema = Type.Unsafe<ChannelProfileImpactAs
     })
 )
 
-export const channelProfileStateSchema = Type.Unsafe<ChannelProfileState>(
+export const channelProfileShippedPresetSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    version: Type.Integer({ minimum: 1 }),
+})
+
+export const channelProfileStateSchema = Type.Unsafe<
+    ChannelProfileState & {
+        readonly shippedPreset: ChannelProfileShippedPresetSummary | null
+        readonly upgradeAvailable: boolean
+    }
+>(
     Type.Object({
         channel: channelSchema,
         active: channelProfileVersionSchema,
         draft: Type.Union([channelProfileVersionSchema, Type.Null()]),
+        shippedPreset: Type.Union([channelProfileShippedPresetSchema, Type.Null()]),
+        upgradeAvailable: Type.Boolean(),
     })
 )
 
@@ -348,6 +363,22 @@ export const channelProfileActivationSchema = Type.Unsafe<ChannelProfileActivati
         channel: channelSchema,
         profile: channelProfileVersionSchema,
         assessment: channelProfileAssessmentSchema,
+    })
+)
+
+export const channelProfileUpgradeSchema = Type.Unsafe<{
+    readonly upgraded: boolean
+    readonly channel: Channel
+    readonly profile: ChannelProfileVersion
+    readonly assessment: ChannelProfileImpactAssessment | null
+    readonly shippedPreset: ChannelProfileShippedPresetSummary
+}>(
+    Type.Object({
+        upgraded: Type.Boolean(),
+        channel: channelSchema,
+        profile: channelProfileVersionSchema,
+        assessment: Type.Union([channelProfileAssessmentSchema, Type.Null()]),
+        shippedPreset: channelProfileShippedPresetSchema,
     })
 )
 
@@ -665,9 +696,11 @@ export type ChannelResponse = Static<typeof channelSchema>
 export type ChannelProfileVersionResponse = Static<typeof channelProfileVersionSchema>
 export type ChannelProfilePresetResponse = Static<typeof channelProfilePresetSchema>
 export type ChannelProfilePresetsResponse = Static<typeof channelProfilePresetsSchema>
+export type ChannelProfileShippedPresetResponse = Static<typeof channelProfileShippedPresetSchema>
 export type ChannelProfileStateResponse = Static<typeof channelProfileStateSchema>
 export type ChannelProfileAssessmentResponse = Static<typeof channelProfileAssessmentSchema>
 export type ChannelProfileActivationResponse = Static<typeof channelProfileActivationSchema>
+export type ChannelProfileUpgradeResponse = Static<typeof channelProfileUpgradeSchema>
 export type PostResponse = Static<typeof postSchema>
 export type PublicationResponse = Static<typeof publicationSchema>
 export type PublicationApprovalRequestResponse = Static<typeof publicationApprovalRequestSchema>

@@ -152,6 +152,10 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'channel-profile-presets') {
+        return segments.length === 2 && normalizedMethod === 'GET' ? 'project:read' : null
+    }
+
     if (segments[1] === 'search') {
         return segments.length === 2 && normalizedMethod === 'GET' ? 'project:read' : null
     }
@@ -424,6 +428,9 @@ export function requiredApiKeyCapability(
 
         if (detail.length === 2 && detail[1] === 'profile') {
             return normalizedMethod === 'GET' ? 'project:read' : null
+        }
+        if (detail.length === 3 && detail[1] === 'profile' && detail[2] === 'upgrade') {
+            return normalizedMethod === 'POST' ? 'channel:manage' : null
         }
         if (detail.length === 2 && detail[1] === 'profile-drafts') {
             return normalizedMethod === 'POST' ? 'channel:manage' : null
