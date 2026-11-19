@@ -170,6 +170,15 @@ export function requiredApiKeyCapability(
         return segments.length === 3 && normalizedMethod === 'GET' ? 'project:read' : null
     }
 
+    if (segments[1] === 'diagnostics') {
+        if (segments.length === 3) {
+            if (segments[2] === 'checks' && normalizedMethod === 'POST') return 'instance:admin'
+            if (segments[2] === 'problems' && normalizedMethod === 'GET') return 'instance:admin'
+            if (segments[2] === 'report' && normalizedMethod === 'GET') return 'instance:admin'
+        }
+        return null
+    }
+
     if (segments[1] === 'settings') {
         if (segments[2] === 'email') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))

@@ -5,6 +5,7 @@ import { registerAdminCommands } from './admin-commands'
 import { registerCompletionCommands } from './completion'
 import { registerConfigurationCommands } from './configuration-commands'
 import { positiveInteger } from './context'
+import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerPublicationCommands } from './publication-commands'
@@ -40,6 +41,7 @@ export function createProgram({
     registerWebhookCommands(program)
     registerConfigurationCommands(program)
     registerAdminCommands(program)
+    registerDiagnosticsCommands(program)
     registerCompletionCommands(program, writeOut)
     return program
 }

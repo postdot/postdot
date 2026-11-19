@@ -49,6 +49,8 @@ describe('database migrations', () => {
                     'two_factor',
                     'installation_security_settings',
                     'passkey',
+                    'installation_oidc_settings',
+                    'installation_problems',
                 ])
             )
             expect(

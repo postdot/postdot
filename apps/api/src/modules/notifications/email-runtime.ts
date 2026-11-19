@@ -17,6 +17,11 @@ export function createNotificationEmailRuntime(options: {
     getSmtp?: () => PostdotSmtpConfig | undefined
     webOrigin: string
     transport?: { sendMail(message: SendMailOptions): Promise<unknown> }
+    onDeliveryError?: (
+        error: unknown,
+        context: { readonly projectId: string; readonly publicationId: string }
+    ) => void
+    onError?: (error: unknown) => void
 }) {
     const { store } = options
     const getSmtp = options.getSmtp ?? (() => options.smtp)
@@ -37,7 +42,14 @@ export function createNotificationEmailRuntime(options: {
     const scheduler = new NextEventScheduler({
         getNextEventAt: async () =>
             (await getSmtp()) === undefined ? null : store.deliveries.getNextAttemptAt(),
-        onError: () => console.error('[postdot-notification-email] delivery scheduler failed'),
+        onError: error => {
+            console.error('[postdot-notification-email] delivery scheduler failed')
+            try {
+                options.onError?.(error)
+            } catch {
+                // Error reporting must not break the scheduler.
+            }
+        },
         async processDueEvents() {
             for (let count = 0; count < 100; count++) {
                 if (getSmtp() === undefined) break
@@ -91,6 +103,14 @@ export function createNotificationEmailRuntime(options: {
                             await transport.sendMail({ ...message, from: getSmtp()?.from })
                             return { type: 'published' }
                         } catch (error) {
+                            try {
+                                options.onDeliveryError?.(error, {
+                                    projectId: delivery.projectId,
+                                    publicationId: delivery.subject.id,
+                                })
+                            } catch {
+                                // Error reporting must not change delivery classification.
+                            }
                             // SMTP may have accepted DATA before the connection failed. Never blindly resend.
                             return classifySmtpFailure(error)
                         }
@@ -109,7 +129,16 @@ export function createNotificationEmailRuntime(options: {
                 return result
             },
         },
-        { onError: () => console.error('[postdot-notification-email] projection failed') }
+        {
+            onError: error => {
+                console.error('[postdot-notification-email] projection failed')
+                try {
+                    options.onError?.(error)
+                } catch {
+                    // Error reporting must not break projection recovery.
+                }
+            },
+        }
     )
     return {
         async start() {

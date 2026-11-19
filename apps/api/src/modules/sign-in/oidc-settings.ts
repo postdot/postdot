@@ -73,6 +73,7 @@ export async function createOidcSettingsService(options: {
     readonly authBaseURL: string
     readonly initial?: OidcInitialSettings
     readonly onChange?: () => void
+    readonly onDiscoveryError?: (error: unknown) => void
     readonly fetchDiscovery?: OidcDiscoveryFetch
 }) {
     const fetchDiscovery: OidcDiscoveryFetch =
@@ -105,9 +106,9 @@ export async function createOidcSettingsService(options: {
         }
     }
 
-    async function checkDiscovery(issuerUrl: string): Promise<void> {
+    async function checkDiscovery(issuerUrl: string, timeoutMs = 10_000): Promise<void> {
         const controller = new AbortController()
-        const timer = setTimeout(() => controller.abort(), 10_000)
+        const timer = setTimeout(() => controller.abort(), timeoutMs)
         try {
             const response = await fetchDiscovery(oidcDiscoveryUrl(issuerUrl), controller.signal)
             if (!response.ok) {
@@ -145,20 +146,39 @@ export async function createOidcSettingsService(options: {
     }
 
     let tail: Promise<unknown> = Promise.resolve()
+    const current = (): (PostdotOidcProvider & { readonly buttonLabel: string }) | undefined => {
+        const settings = configured()
+        if (settings === undefined || !settings.enabled) return undefined
+        return {
+            issuerUrl: settings.issuerUrl,
+            clientId: settings.clientId,
+            ...(settings.clientSecret === undefined
+                ? {}
+                : { clientSecret: settings.clientSecret }),
+            buttonLabel: settings.buttonLabel,
+            allowAutoCreate: settings.allowAutoCreate,
+        }
+    }
     return {
         view,
         /** The provider to offer on the sign-in page, or nothing. */
-        current(): (PostdotOidcProvider & { readonly buttonLabel: string }) | undefined {
-            const settings = configured()
-            if (settings === undefined || !settings.enabled) return undefined
-            return {
-                issuerUrl: settings.issuerUrl,
-                clientId: settings.clientId,
-                ...(settings.clientSecret === undefined
-                    ? {}
-                    : { clientSecret: settings.clientSecret }),
-                buttonLabel: settings.buttonLabel,
-                allowAutoCreate: settings.allowAutoCreate,
+        current,
+        /** Checks discovery for the given issuer URL, throwing OidcSettingsError on failure. */
+        checkDiscovery,
+        /** Checks discovery for the currently active provider, reporting failures without throwing. */
+        async verifyCurrent(timeoutMs = 10_000): Promise<boolean> {
+            const active = current()
+            if (active === undefined) return true
+            try {
+                await checkDiscovery(active.issuerUrl, timeoutMs)
+                return true
+            } catch (error) {
+                try {
+                    options.onDiscoveryError?.(error)
+                } catch {
+                    // Reporting a discovery failure must never break auth rebuild.
+                }
+                return false
             }
         },
         /** Rereads the stored settings after another instance changed them. */

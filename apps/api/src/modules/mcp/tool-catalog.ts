@@ -18,6 +18,8 @@ export interface McpToolEntry {
     /** The operation fetches a remote resource or reaches a provider. */
     readonly openWorld?: boolean
     readonly destructive?: boolean
+    /** Override readOnlyHint for non-GET read-only operations such as live diagnostic probes. */
+    readonly readOnly?: boolean
     /** Body field → tool input name, for fields that would collide with a path parameter. */
     readonly rename?: Readonly<Record<string, string>>
 }
@@ -112,6 +114,22 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         guidance:
             'Clears the restore hold and resumes scheduled dispatch. Pass confirm:true and acknowledgeRecovery:true with the hold token.',
+    },
+
+    // Installation diagnostics
+    {
+        operationId: 'runDiagnosticChecks',
+        readOnly: true,
+        openWorld: true,
+        guidance:
+            'Runs live read-only checks for database, workers, media storage, SMTP greeting, single sign-on discovery, platform API reachability, clock skew, and disk space. Sends no e-mail and changes no data.',
+    },
+    { operationId: 'listDiagnosticProblems' },
+    {
+        operationId: 'getDiagnosticsReport',
+        openWorld: true,
+        guidance:
+            'Builds and returns a shareable plain-text diagnostics report without secrets, e-mail addresses, project names, or post content.',
     },
     { operationId: 'listProviderApplicationConfigurations' },
     {

@@ -9,6 +9,7 @@ import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
+    createInstallationProblemsStore,
     createSecretCipher,
 } from '@postdot/db'
 import {
@@ -42,6 +43,7 @@ import {
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
+import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import type { InstanceTopology } from './modules/health/routes'
@@ -277,8 +279,19 @@ async function startServerWithRuntimeLock(
         )
     }
     const access = createAccessStore(database)
+    const installationProblems = createInstallationProblemsStore(database)
+    const problemRecorder = createSafeProblemRecorder(installationProblems)
     const notifications = createNotificationStore(database)
-    const notificationProjection = createNotificationProjectionRuntime(notifications)
+    const notificationProjection = createNotificationProjectionRuntime(notifications, {
+        onError: error => {
+            console.error('[postdot-notifications] projection failed', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'notification_projection_error',
+                error,
+            })
+        },
+    })
     dependencies.stopNotificationProjection = () => notificationProjection.stop()
     const emailStore = createNotificationEmailStore(database)
     let emailRuntime: ReturnType<typeof createNotificationEmailRuntime> | undefined
@@ -313,12 +326,32 @@ async function startServerWithRuntimeLock(
             rebuildAuth()
             coordination.publish({ kind: 'sign-in-settings' })
         },
+        onDiscoveryError: error => {
+            console.error('[postdot-auth] single sign-on discovery failed', error)
+            problemRecorder.recordOidcDiscoveryFailure(error)
+        },
     })
     emailRuntime = createNotificationEmailRuntime({
         store: emailStore,
         getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
         transport: emailSettings,
         webOrigin: config.web.origin,
+        onDeliveryError: (error, context) => {
+            problemRecorder.recordEmailFailure({
+                codePrefix: 'notification_email',
+                error,
+                projectId: context.projectId,
+                subjectType: 'publication',
+                subjectId: context.publicationId,
+            })
+        },
+        onError: error => {
+            problemRecorder.record({
+                source: 'email',
+                code: 'notification_email_runtime_error',
+                error,
+            })
+        },
     })
     const realtime = createProjectRealtimeRuntime({
         // Projections and webhook delivery are independent wakeups and never reject.
@@ -330,14 +363,28 @@ async function startServerWithRuntimeLock(
             webhookRuntime?.enqueue(projectIds)
         },
         resolveUserIdsForProjects: projectIds => notifications.listUserIdsForProjects(projectIds),
-        onError: error => console.error('[postdot-realtime] post-commit wakeup failed', error),
+        onError: error => {
+            console.error('[postdot-realtime] post-commit wakeup failed', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'realtime_wakeup_error',
+                error,
+            })
+        },
     })
     dependencies.stopRealtime = () => realtime.stop()
     const clearDatabaseCommitObserver = setDatabaseCommitObserver(
         database,
         // Every instance's streams reread the journal after this signal.
         projectIds => coordination.publish({ kind: 'projects', projectIds }),
-        error => console.error('[postdot-realtime] post-commit observer failed', error)
+        error => {
+            console.error('[postdot-realtime] post-commit observer failed', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'commit_observer_error',
+                error,
+            })
+        }
     )
     dependencies.clearCommitObserver = () => clearDatabaseCommitObserver()
     const resourceLifecycle = createResourceLifecycleStore(database, {
@@ -360,6 +407,16 @@ async function startServerWithRuntimeLock(
             if (coordination.isLeader()) posterRuntime?.enqueue(projectId, assetId)
             else coordination.publish({ kind: 'media' })
         },
+        onProcessingFailure: failure => {
+            problemRecorder.record({
+                source: failure.source,
+                code: failure.code,
+                message: failure.message,
+                projectId: failure.projectId,
+                subjectType: 'media',
+                subjectId: failure.assetId,
+            })
+        },
         uploadIntentTtlMs: config.media.uploadIntentTtlMs,
         deletionGracePeriodMs: config.media.deletionGracePeriodMs,
     })
@@ -368,6 +425,16 @@ async function startServerWithRuntimeLock(
             await (posterExtractor.available ? await media.listPendingVideoPreviews() : []),
         generate: (projectId, assetId) => media.generateVideoPreviews(projectId, assetId),
         cancel: () => posterExtractor.cancel(),
+        onError: (error, item) => {
+            problemRecorder.record({
+                source: 'media',
+                code: 'video_poster_runtime_error',
+                error,
+                projectId: item.projectId,
+                subjectType: 'media',
+                subjectId: item.id,
+            })
+        },
     })
     const mediaPublicDelivery = createMediaPublicDelivery({
         baseURL: config.auth.baseURL,
@@ -382,15 +449,27 @@ async function startServerWithRuntimeLock(
         await resourceLifecycle.reconcile(objectStorage)
     }
     if (coordination.mode === 'single') await reconcileAtStart()
-    const mediaMaintenance = createMediaReconciliationRuntime({
-        reconcile: async () => {
-            const result = await media.reconcile()
-            await avatars.reconcile()
-            await identityImages.cleanupUnreferenced()
-            await resourceLifecycle.reconcile(objectStorage)
-            return result
+    const mediaMaintenance = createMediaReconciliationRuntime(
+        {
+            reconcile: async () => {
+                const result = await media.reconcile()
+                await avatars.reconcile()
+                await identityImages.cleanupUnreferenced()
+                await resourceLifecycle.reconcile(objectStorage)
+                return result
+            },
         },
-    })
+        {
+            onError: error => {
+                console.error('[postdot-media] reconciliation failed', error)
+                problemRecorder.record({
+                    source: 'media',
+                    code: 'media_reconciliation_error',
+                    error,
+                })
+            },
+        }
+    )
     dependencies.stopMediaMaintenance = async () => {
         await posterRuntime?.stop()
         await mediaMaintenance.stop()
@@ -399,8 +478,12 @@ async function startServerWithRuntimeLock(
         getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
         transport: emailSettings,
         webOrigin: config.web.origin,
-        onDeliveryError: kind => {
+        onDeliveryError: (kind, error) => {
             console.error(`[postdot-email] ${kind} delivery failed`)
+            problemRecorder.recordEmailFailure({
+                codePrefix: `auth_email_${kind}`,
+                error,
+            })
         },
     })
     const allowAdditionalSignups =
@@ -426,11 +509,18 @@ async function startServerWithRuntimeLock(
     // sign-ins in progress live in the database and survive the swap.
     let builtFor = JSON.stringify(oidcSettings.current() ?? null)
     let currentAuth = createAuth(database, { ...authOptions, oidc: oidcSettings.current() })
+    if (oidcSettings.current() !== undefined) {
+        void oidcSettings.verifyCurrent()
+    }
     rebuildAuth = () => {
         const next = JSON.stringify(oidcSettings.current() ?? null)
         if (next === builtFor) return
         builtFor = next
-        currentAuth = createAuth(database, { ...authOptions, oidc: oidcSettings.current() })
+        const activeOidc = oidcSettings.current()
+        currentAuth = createAuth(database, { ...authOptions, oidc: activeOidc })
+        if (activeOidc !== undefined) {
+            void oidcSettings.verifyCurrent()
+        }
     }
     const auth = new Proxy({} as typeof currentAuth, {
         get: (_target, key) => Reflect.get(currentAuth, key, currentAuth),
@@ -465,6 +555,15 @@ async function startServerWithRuntimeLock(
         cipher: publisher.webhookSecretCipher,
         privateDestinations: config.network.privateDestinations,
         studioOrigin: config.web.origin,
+        problems: installationProblems,
+        onError: error => {
+            console.error('[postdot-webhooks]', error)
+            problemRecorder.record({
+                source: 'webhook',
+                code: 'webhook_runtime_error',
+                error,
+            })
+        },
     })
     const builtInProviderRegistry = createBuiltInProviderRegistry(
         providerWorkerFactories.flatMap(createAdapters =>
@@ -496,6 +595,14 @@ async function startServerWithRuntimeLock(
                 assetId: mediaReference.assetId,
                 representationId: mediaReference.representationId,
             }),
+        onError: error => {
+            console.error('[postdot-workflow] publication worker failed', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'publication_worker_error',
+                error,
+            })
+        },
         onRunCompleted: metrics?.observeWorkerRun,
     })
     metrics?.bindScheduler(worker.scheduler)
@@ -535,6 +642,17 @@ async function startServerWithRuntimeLock(
         onWorkScheduled: () => coordination.publish({ kind: 'work' }),
         bootstrap: bootstrapGuard,
         access,
+        installationProblems,
+        mediaStore: objectStorage,
+        mediaDriver: config.media.driver,
+        diskPaths: {
+            ...(config.database.engine === 'sqlite'
+                ? { sqliteFileName: config.database.fileName }
+                : {}),
+            ...(config.media.driver === 'local'
+                ? { localMediaDirectory: config.media.directory }
+                : {}),
+        },
         allowAdditionalSignups,
         notifications,
         emailSettings,
@@ -594,17 +712,27 @@ async function startServerWithRuntimeLock(
                     void emailSettings
                         .reload()
                         .then(() => (coordination.isLeader() ? emailRuntime?.replan() : undefined))
-                        .catch(error =>
+                        .catch(error => {
                             console.error('[postdot-email] settings reload failed', error)
-                        )
+                            problemRecorder.record({
+                                source: 'email',
+                                code: 'email_settings_reload_failed',
+                                error,
+                            })
+                        })
                     break
                 case 'sign-in-settings':
                     void oidcSettings
                         .reload()
                         .then(rebuildAuth)
-                        .catch(error =>
+                        .catch(error => {
                             console.error('[postdot-auth] sign-in settings reload failed', error)
-                        )
+                            problemRecorder.record({
+                                source: 'sign_in',
+                                code: 'oidc_settings_reload_failed',
+                                error,
+                            })
+                        })
                     break
                 case 'draft':
                     realtime.hub.publishDraftChange?.(signal.change as unknown as DraftChangeSignal)

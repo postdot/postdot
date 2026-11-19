@@ -14,6 +14,7 @@ import {
     createAnalyticsStore,
     createEventJournalStore,
     createIdentityImageStore,
+    createInstallationProblemsStore,
     createInstallationSecuritySettingsStore,
     createNotificationStore,
     createProviderAnalyticsStore,
@@ -23,6 +24,7 @@ import {
     createWebhookStore,
     type DatabaseHandle,
     type IdentityImageStore,
+    type InstallationProblemsStore,
     type InstallationSecuritySettingsStore,
     type ManualStoreOptions,
     type MediaAssetStore,
@@ -43,6 +45,7 @@ import {
     type MastodonThreadReader,
     type MastodonAnalyticsReader,
 } from '@postdot/mastodon'
+import type { MediaStore } from '@postdot/media'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
@@ -61,6 +64,15 @@ import {
     type PostdotBootstrapController,
 } from './modules/access/public-routes'
 import { createAccountRoutes } from './modules/account/routes'
+import {
+    createDiagnosticsChecksService,
+    type DiagnosticsChecksService,
+    type DiagnosticsDiskPaths,
+} from './modules/diagnostics/checks'
+import {
+    createDiagnosticsReportService,
+    type DiagnosticsReportService,
+} from './modules/diagnostics/report'
 import type { EmailSettingsService } from './modules/email/settings'
 import { createHealthRoutes, type HealthRoutesOptions } from './modules/health/routes'
 import {
@@ -126,6 +138,12 @@ export interface PostdotAppOptions {
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
     readonly securitySettings?: InstallationSecuritySettingsStore
+    readonly installationProblems?: InstallationProblemsStore
+    readonly mediaStore?: MediaStore
+    readonly mediaDriver?: 'local' | 's3'
+    readonly diskPaths?: DiagnosticsDiskPaths
+    readonly diagnosticsChecks?: DiagnosticsChecksService
+    readonly diagnosticsReport?: DiagnosticsReportService
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
@@ -175,6 +193,12 @@ function createDomainApp({
     runtime,
     access,
     securitySettings,
+    installationProblems,
+    mediaStore,
+    mediaDriver,
+    diskPaths,
+    diagnosticsChecks,
+    diagnosticsReport,
     notifications,
     emailAlerts,
     emailSettings,
@@ -219,6 +243,38 @@ function createDomainApp({
     const securitySettingsStore =
         securitySettings ??
         createInstallationSecuritySettingsStore(database, { now: manualStoreOptions?.now })
+    const installationProblemsStore =
+        installationProblems ??
+        createInstallationProblemsStore(database, {
+            now: manualStoreOptions?.now,
+        })
+    const resolvedDiagnosticsChecks =
+        diagnosticsChecks ??
+        createDiagnosticsChecksService({
+            database,
+            runtime,
+            mediaStore,
+            mediaDriver,
+            diskPaths,
+            emailSettings,
+            oidcSettings,
+            listConfiguredApplicationProviders: () =>
+                publisher.listConfiguredApplicationProviders(),
+            now: manualStoreOptions?.now,
+        })
+    const resolvedDiagnosticsReport =
+        diagnosticsReport ??
+        createDiagnosticsReportService({
+            database,
+            checks: resolvedDiagnosticsChecks,
+            installationProblems: installationProblemsStore,
+            mediaDriver,
+            emailSettings,
+            oidcSettings,
+            listConfiguredApplicationProviders: () =>
+                publisher.listConfiguredApplicationProviders(),
+            now: manualStoreOptions?.now,
+        })
     const identityImageStore =
         identityImages ?? createIdentityImageStore(database, { now: manualStoreOptions?.now })
     const resolvedIdentityImageResolver = identityImageResolver ?? createIdentityImageResolver()
@@ -407,6 +463,9 @@ function createDomainApp({
                 devtoFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
+                installationProblems: installationProblemsStore,
+                diagnosticsChecks: resolvedDiagnosticsChecks,
+                diagnosticsReport: resolvedDiagnosticsReport,
                 notifications: notificationStore,
                 analytics: analyticsStore,
                 publicationComments: createPublicationCommentStore(database),
@@ -466,6 +525,12 @@ export function createApp({
     runtime,
     access,
     securitySettings,
+    installationProblems,
+    mediaStore,
+    mediaDriver,
+    diskPaths,
+    diagnosticsChecks,
+    diagnosticsReport,
     notifications,
     emailAlerts,
     emailSettings,
@@ -514,6 +579,12 @@ export function createApp({
         runtime,
         access,
         securitySettings,
+        installationProblems,
+        mediaStore,
+        mediaDriver,
+        diskPaths,
+        diagnosticsChecks,
+        diagnosticsReport,
         notifications,
         emailAlerts,
         emailSettings,

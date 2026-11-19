@@ -8,6 +8,7 @@ import type {
     AccessStore,
     EventJournalStore,
     IdentityImageStore,
+    InstallationProblemsStore,
     InstallationSecuritySettingsStore,
     MediaAssetStore,
     NotificationStore,
@@ -32,6 +33,9 @@ import { registerAccessRoutes } from '../access/routes'
 import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
+import type { DiagnosticsChecksService } from '../diagnostics/checks'
+import type { DiagnosticsReportService } from '../diagnostics/report'
+import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import type { IdentityImageResolver } from '../identity-images/resolver'
@@ -98,6 +102,9 @@ export interface ProjectModuleOptions {
     readonly devtoFetcher?: DevtoFetcher
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
+    readonly installationProblems: InstallationProblemsStore
+    readonly diagnosticsChecks: DiagnosticsChecksService
+    readonly diagnosticsReport: DiagnosticsReportService
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
@@ -183,18 +190,26 @@ export function createProjectModule(options: ProjectModuleOptions) {
             )
         },
     })
-    const securitySettingsRoutes = registerOidcSettingsRoutes(
-        registerSecuritySettingsRoutes(
-            registerEmailSettingsRoutes(
-                registerRecoveryRoutes(authenticated, options.access, options.recovery),
+    const securitySettingsRoutes = registerDiagnosticsRoutes(
+        registerOidcSettingsRoutes(
+            registerSecuritySettingsRoutes(
+                registerEmailSettingsRoutes(
+                    registerRecoveryRoutes(authenticated, options.access, options.recovery),
+                    options.access,
+                    options.emailSettings
+                ),
                 options.access,
-                options.emailSettings
+                options.securitySettings
             ),
             options.access,
-            options.securitySettings
+            options.oidcSettings
         ),
         options.access,
-        options.oidcSettings
+        {
+            checks: options.diagnosticsChecks,
+            installationProblems: options.installationProblems,
+            report: options.diagnosticsReport,
+        }
     )
     const accessRoutes = registerAccessRoutes(
         securitySettingsRoutes,

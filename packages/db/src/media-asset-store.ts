@@ -66,9 +66,19 @@ export type MediaAssetDateFilter = (typeof mediaAssetDateFilters)[number]
 
 export type MediaAssetFamilyFilter = 'all' | MediaFamily
 
+export interface MediaProcessingFailure {
+    readonly projectId: string
+    readonly assetId: string
+    readonly source: 'media' | 'storage'
+    readonly code: string
+    readonly message: string
+    readonly error?: unknown
+}
+
 export interface MediaAssetStoreOptions {
     readonly videoPoster?: (objectKey: string) => Promise<Blob>
     readonly onVideoReady?: (projectId: string, assetId: string) => void
+    readonly onProcessingFailure?: (failure: MediaProcessingFailure) => void
     readonly now?: () => number
     readonly createId?: () => string
     readonly uploadIntentTtlMs?: number
@@ -1729,6 +1739,24 @@ export function createMediaAssetStore(
                     )
             }
             console.error('[postdot-media] Preview generation failed')
+            try {
+                options.onProcessingFailure?.({
+                    projectId,
+                    assetId,
+                    source: 'media',
+                    code:
+                        source.family === 'video'
+                            ? 'video_preview_failed'
+                            : 'image_preview_failed',
+                    message:
+                        source.family === 'video'
+                            ? 'Video preview processing failed.'
+                            : 'Image preview processing failed.',
+                    error,
+                })
+            } catch {
+                // Reporting a diagnostic problem must never break media processing.
+            }
             return false
         }
         return true
@@ -1795,6 +1823,18 @@ export function createMediaAssetStore(
             })
         } catch (error) {
             if (error instanceof MediaStoreError && isPermanentMediaStoreFailure(error)) {
+                try {
+                    options.onProcessingFailure?.({
+                        projectId,
+                        assetId: inspecting.asset.id,
+                        source: 'storage',
+                        code: `media_${error.code}`,
+                        message: 'Media storage failed to read an object.',
+                        error,
+                    })
+                } catch {
+                    // Reporting a diagnostic problem must never break finalization.
+                }
                 return failFinalization(
                     projectId,
                     intentId,
@@ -1807,6 +1847,17 @@ export function createMediaAssetStore(
             throw error
         }
         if (opened === null) {
+            try {
+                options.onProcessingFailure?.({
+                    projectId,
+                    assetId: inspecting.asset.id,
+                    source: 'storage',
+                    code: 'media_storage_missing',
+                    message: 'Media storage failed to read an object.',
+                })
+            } catch {
+                // Reporting a diagnostic problem must never break finalization.
+            }
             return failFinalization(
                 projectId,
                 intentId,
@@ -1891,6 +1942,18 @@ export function createMediaAssetStore(
                 : { kind: 'pending', reservation: ready }
         } catch (error) {
             if (error instanceof MediaStoreError && isPermanentMediaStoreFailure(error)) {
+                try {
+                    options.onProcessingFailure?.({
+                        projectId,
+                        assetId: inspecting.asset.id,
+                        source: 'storage',
+                        code: `media_${error.code}`,
+                        message: 'Media storage failed to read an object.',
+                        error,
+                    })
+                } catch {
+                    // Reporting a diagnostic problem must never break finalization.
+                }
                 return failFinalization(
                     projectId,
                     intentId,

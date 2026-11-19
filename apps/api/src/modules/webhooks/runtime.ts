@@ -1,6 +1,7 @@
 import { mapJournalEventToWebhookEvent, type WebhookPublicEvent } from '@postdot/core'
 import type { PrivateDestinationRule } from '@postdot/custom-http'
 import {
+    createInstallationProblemsStore,
     createWebhookStore,
     truncateWebhookResponseExcerpt,
     WEBHOOK_DELIVERY_LEASE_MS,
@@ -8,6 +9,7 @@ import {
     WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
     WEBHOOK_RETRY_BACKOFF_MS,
     type DatabaseHandle,
+    type InstallationProblemsStore,
     type WebhookDelivery,
     type WebhookSecretCipher,
     type WebhookSubscription,
@@ -60,6 +62,7 @@ export interface WebhookDeliveryRuntimeOptions {
     readonly createId?: () => string
     readonly batchLimit?: number
     readonly leaseDurationMs?: number
+    readonly problems?: InstallationProblemsStore
     readonly onError?: (error: unknown) => void
 }
 
@@ -100,6 +103,7 @@ export function createWebhookDeliveryRuntime(
     const batchLimit = options.batchLimit ?? defaultJournalBatchLimit
     const leaseDurationMs = options.leaseDurationMs ?? WEBHOOK_DELIVERY_LEASE_MS
     const reportError = options.onError ?? (error => console.error('[postdot-webhooks]', error))
+    const problems = options.problems ?? createInstallationProblemsStore(options.database, { now })
     const store = createWebhookStore(options.database, {
         cipher: options.cipher,
         now,
@@ -334,7 +338,7 @@ export function createWebhookDeliveryRuntime(
                         candidateNextAttemptAt - cycleFirstAttemptAt > WEBHOOK_MAX_RETRY_WINDOW_MS
 
                     if (retryWindowExceeded) {
-                        await store.completeDeliveryAttempt({
+                        const completed = await store.completeDeliveryAttempt({
                             projectId: current.projectId,
                             subscriptionId: current.id,
                             deliveryId: claim.delivery.id,
@@ -349,6 +353,22 @@ export function createWebhookDeliveryRuntime(
                             pauseReason: WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
                         })
                         paused = true
+                        if (completed !== null) {
+                            try {
+                                await problems.record({
+                                    occurredAt: completedAt,
+                                    source: 'webhook',
+                                    code: 'webhook_paused',
+                                    message:
+                                        'A webhook was paused after 3 days of failed deliveries.',
+                                    projectId: current.projectId,
+                                    subjectType: 'webhook',
+                                    subjectId: current.id,
+                                })
+                            } catch {
+                                // Recording a diagnostic problem must never break webhook dispatch.
+                            }
+                        }
                     } else {
                         await store.completeDeliveryAttempt({
                             projectId: current.projectId,

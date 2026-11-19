@@ -136,6 +136,7 @@ export function buildMcpTools(
         if (names.has(name)) throw new Error(`MCP tool name ${name} is duplicated`)
         names.add(name)
 
+        const readOnly = entry.readOnly ?? method === 'GET'
         const summary = typeof found.operation.summary === 'string' ? found.operation.summary : name
         const effect = confirmation === undefined ? '' : ' Requires confirm:true.'
         return {
@@ -149,9 +150,8 @@ export function buildMcpTools(
             },
             annotations: {
                 title: summary,
-                readOnlyHint: method === 'GET',
-                destructiveHint:
-                    method === 'GET' ? false : (entry.destructive ?? method === 'DELETE'),
+                readOnlyHint: readOnly,
+                destructiveHint: readOnly ? false : (entry.destructive ?? method === 'DELETE'),
                 idempotentHint: method === 'GET' || method === 'PUT' || method === 'DELETE',
                 openWorldHint: entry.openWorld ?? dispatches,
             },
