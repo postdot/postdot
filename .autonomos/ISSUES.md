@@ -189,7 +189,7 @@
 - Impact: An automation or an AI workflow cannot start when a draft is created, a publication is approved, fails, or a manual publication becomes due. Manual channels are where this matters most: an external script or agent could publish on a platform Postdot cannot reach, then report the URL back.
 - Desired outcome: A person subscribes an endpoint (or an n8n trigger, or a future built-in agent) to chosen events of a project, with signed deliveries, retries and a delivery log; an external tool can claim a due manual publication and confirm it with the published URL. First decide whether a custom HTTP channel already covers "publish this manual post elsewhere" and document it if so.
 - Source: owner request, 2026-11-18.
-- Tasks: none
+- Tasks: none (SPEC-014 proposed, 2026-11-19)
 
 ## [ISSUE-211] A built-in AI agent in Studio
 
