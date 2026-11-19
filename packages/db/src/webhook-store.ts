@@ -1,6 +1,12 @@
 import { randomBytes } from 'node:crypto'
 
-import { DomainInvariantError, requireNonBlank, requireTimestamp } from '@postdot/core'
+import {
+    DomainInvariantError,
+    isWebhookEventType,
+    requireNonBlank,
+    requireTimestamp,
+    type WebhookEventType,
+} from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
 import type { WebhookSecretCipher } from './webhook-secret-crypto'
@@ -79,7 +85,7 @@ export interface WebhookSubscription {
     readonly id: string
     readonly projectId: string
     readonly url: string
-    readonly events: readonly string[]
+    readonly events: readonly WebhookEventType[]
     readonly state: WebhookSubscriptionState
     readonly pausedReason: string | null
     readonly cursorSequence: number
@@ -128,7 +134,7 @@ export interface CreateWebhookSubscriptionInput {
     readonly projectId: string
     readonly subjectId: string
     readonly url: string
-    readonly events: readonly string[]
+    readonly events: readonly WebhookEventType[]
 }
 
 export interface UpdateWebhookSubscriptionInput {
@@ -136,7 +142,7 @@ export interface UpdateWebhookSubscriptionInput {
     readonly subscriptionId: string
     readonly subjectId: string
     readonly url?: string
-    readonly events?: readonly string[]
+    readonly events?: readonly WebhookEventType[]
 }
 
 export interface PauseWebhookSubscriptionInput {
@@ -220,7 +226,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
     const generateSecret = options.generateSecret ?? generateWebhookSecret
     const now = options.now ?? Date.now
     const rotationWindowMs = options.rotationWindowMs ?? WEBHOOK_SECRET_ROTATION_WINDOW_MS
-    const validateEventType = options.validateEventType
+    const validateEventType = options.validateEventType ?? isWebhookEventType
 
     const loadHumanActorStatement = sql.statement<
         HumanActorRow,
@@ -1008,20 +1014,23 @@ function normalizeDeliveryListLimit(limit: number | undefined): number {
     return resolved
 }
 
-function parseEventsJson(eventsJson: string): readonly string[] {
+function parseEventsJson(eventsJson: string): readonly WebhookEventType[] {
     let parsed: unknown
     try {
         parsed = JSON.parse(eventsJson)
     } catch {
         throw new DomainInvariantError('invalid_content', 'Stored webhook events JSON is invalid')
     }
-    if (!Array.isArray(parsed) || parsed.some(item => typeof item !== 'string')) {
+    if (
+        !Array.isArray(parsed) ||
+        parsed.some(item => typeof item !== 'string' || !isWebhookEventType(item))
+    ) {
         throw new DomainInvariantError(
             'invalid_content',
-            'Stored webhook events JSON must be a string array'
+            'Stored webhook events JSON must be an array of supported webhook event types'
         )
     }
-    return parsed as readonly string[]
+    return parsed as readonly WebhookEventType[]
 }
 
 function toSubscription(row: SubscriptionRow, at: number): WebhookSubscription {

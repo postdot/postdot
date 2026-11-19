@@ -220,6 +220,15 @@ describe('webhook subscription store', () => {
                 })
             ).rejects.toBeInstanceOf(DomainInvariantError)
 
+            await expect(
+                fixture.webhooks.update({
+                    projectId: fixture.projectA.project.id,
+                    subscriptionId: created.subscription.id,
+                    subjectId: 'human-1',
+                    events: ['channel.created' as never],
+                })
+            ).rejects.toBeInstanceOf(DomainInvariantError)
+
             fixture.advanceNow(1_000)
             const paused = await fixture.webhooks.pause({
                 projectId: fixture.projectA.project.id,
