@@ -228,10 +228,8 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
             publicationIds: [firstPublication.id, secondPublication.id],
             scheduledAt: expect.any(Number),
         })
-    await expect(queueBulkActionBar).toBeVisible()
-    await expect(
-        queueBulkActionBar.getByRole('button', { name: 'Reschedule', exact: true })
-    ).toHaveCount(0)
+    // A successful action clears the selection, so the floating bar leaves with it.
+    await expect(queueBulkActionBar).toHaveCount(0)
 
     await selectionToggles.nth(0).click()
     const cancelButton = page.getByRole('button', { name: 'Cancel publications', exact: true })
@@ -247,10 +245,8 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
         .toEqual({
             publicationIds: [firstPublication.id],
         })
-    await expect(queueBulkActionBar).toBeVisible()
-    await expect(
-        queueBulkActionBar.getByRole('button', { name: 'Reschedule', exact: true })
-    ).toHaveCount(0)
+    // A successful action clears the selection, so the floating bar leaves with it.
+    await expect(queueBulkActionBar).toHaveCount(0)
 })
 
 function publicationFixture(input: {

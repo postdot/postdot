@@ -241,7 +241,11 @@ test('unavailable names preserve references and retry details without refreshing
     })
     const mediaMatcher = `**/api/projects/${data.projectId}/media/${data.first}`
     const tagMatcher = `**/api/projects/${data.projectId}/tags*`
+    // The routes stay installed and pass requests through once `failing` ends: removing them
+    // with `unroute` while a refetch is in flight left that request unanswered (ISSUE-214).
+    let failing = true
     await page.route(mediaMatcher, async route => {
+        if (!failing) return route.continue()
         await gate
         await route.fulfill({
             status: 404,
@@ -249,10 +253,12 @@ test('unavailable names preserve references and retry details without refreshing
         })
     })
     await page.route(tagMatcher, route =>
-        route.fulfill({
-            status: 503,
-            json: { error: { code: 'unavailable', message: 'Temporary failure' } },
-        })
+        failing
+            ? route.fulfill({
+                  status: 503,
+                  json: { error: { code: 'unavailable', message: 'Temporary failure' } },
+              })
+            : route.continue()
     )
     let reads = 0
     let writes = 0
@@ -276,8 +282,8 @@ test('unavailable names preserve references and retry details without refreshing
     await expect(retry).toBeEnabled()
     expect(writes).toBe(0)
     const before = reads
-    await page.unroute(mediaMatcher)
-    await page.unroute(tagMatcher)
+    failing = false
+    await expect(retry).toBeEnabled()
     await retry.click()
     await expect(local).toContainText('Maintenance')
     await expect(local).toContainText(data.filenames[0]!)
