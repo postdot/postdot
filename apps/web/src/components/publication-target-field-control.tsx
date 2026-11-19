@@ -302,6 +302,12 @@ function BooleanField({
     return (
         <Select
             value={selectedValue}
+            // Without the labels, the closed select would show the raw value.
+            items={[
+                { value: unsetTargetFieldValue, label: m.editor_target_not_set() },
+                { value: 'true', label: m.editor_target_yes() },
+                { value: 'false', label: m.editor_target_no() },
+            ]}
             onValueChange={next =>
                 onChange(next === unsetTargetFieldValue ? undefined : next === 'true')
             }>
@@ -342,6 +348,13 @@ function EnumField({
     return (
         <Select
             value={selectedValue}
+            items={[
+                { value: unsetTargetFieldValue, label: m.editor_target_not_set() },
+                ...field.enumValues.map(enumValue => ({
+                    value: encodeTargetEnumValue(enumValue),
+                    label: enumLabel(enumValue),
+                })),
+            ]}
             onValueChange={next =>
                 onChange(decodeTargetEnumValue(next ?? unsetTargetFieldValue, field.enumValues))
             }>

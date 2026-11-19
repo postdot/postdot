@@ -55,6 +55,8 @@ for (const profile of ['x', 'bluesky', 'mastodon']) {
         await expect(thread).toBeVisible()
         await thread.getByRole('button', { name: 'Add a reply', exact: true }).click()
         if (profile === 'mastodon') {
+            // An unset option reads "Not set", never the internal sentinel value.
+            await expect(page.getByRole('combobox', { name: /visibility/i })).toHaveText('Not set')
             await page.getByRole('combobox', { name: /visibility/i }).click()
             await page.getByRole('option', { name: 'public', exact: true }).click()
         }
