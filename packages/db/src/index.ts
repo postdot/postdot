@@ -323,6 +323,7 @@ export type {
     MediaAssetReference,
     MediaAssetStore,
     MediaAssetStoreOptions,
+    MediaProcessingFailure,
     MediaUploadReservation,
     MediaUploadResult,
     PurgeMediaAssetResult,

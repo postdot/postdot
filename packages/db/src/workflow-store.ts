@@ -21,6 +21,11 @@ import {
     serializeAutomaticExecutionAuditMetadata,
     type AutomaticExecutionAuditAction,
 } from './execution-audit'
+import {
+    createInstallationProblemsStore,
+    toSafeProblemMessage,
+    type InstallationProblemsStore,
+} from './installation-problems-store'
 import { createRetainedTargetAssessor } from './retained-target-assessment'
 import { isPostgresTransactionConflict } from './sql/postgres-adapter'
 
@@ -100,10 +105,14 @@ const claimedJobColumns = `
 
 export function createWorkflowStore(
     database: DatabaseHandle,
-    options: { publicMediaUrlAvailable?: boolean } = {}
+    options: {
+        readonly publicMediaUrlAvailable?: boolean
+        readonly problems?: InstallationProblemsStore
+    } = {}
 ) {
     const cadence = createChannelCadenceStore(database)
     const sql = database.sql
+    const problems = options.problems ?? createInstallationProblemsStore(database)
     const createId = () => crypto.randomUUID()
     const profileCompiler = new ChannelProfileCompiler()
     const assessRetainedTarget = createRetainedTargetAssessor(
@@ -979,9 +988,17 @@ export function createWorkflowStore(
           and effect_started_at is not null
     `)
 
+    interface CompletedExternalEffect {
+        readonly persisted: PersistedEffectOutcome
+        readonly projectId: string
+        readonly publicationId: string
+        readonly completedAt: number
+        readonly errorMessage?: string
+    }
+
     const completeExternalEffectTransaction = defineTransaction(
         database,
-        async (input: CompleteExternalEffectInput): Promise<PersistedEffectOutcome | null> => {
+        async (input: CompleteExternalEffectInput): Promise<CompletedExternalEffect | null> => {
             const job = await loadCompletableJobStatement.get(input.jobId, input.claimToken)
             if (job === null) return null
 
@@ -997,6 +1014,7 @@ export function createWorkflowStore(
             let persisted: PersistedEffectOutcome
             let auditAction: AutomaticExecutionAuditAction
             let auditDetails: Readonly<Record<string, unknown>>
+            let recordedErrorMessage: string | undefined
 
             if (input.outcome.type === 'published') {
                 const externalId = normalizeOptionalResult(input.outcome.externalId, 'externalId')
@@ -1125,6 +1143,7 @@ export function createWorkflowStore(
                         )
                     ).changes
                     persisted = publicationState
+                    recordedErrorMessage = errorMessage
                     auditAction =
                         publicationState === 'ambiguous'
                             ? automaticExecutionAuditActions.ambiguous
@@ -1167,7 +1186,15 @@ export function createWorkflowStore(
                 details: auditDetails,
             })
 
-            return persisted
+            return {
+                persisted,
+                projectId: job.projectId,
+                publicationId: job.publicationId,
+                completedAt,
+                ...(recordedErrorMessage === undefined
+                    ? {}
+                    : { errorMessage: recordedErrorMessage }),
+            }
         }
     )
 
@@ -1371,11 +1398,22 @@ export function createWorkflowStore(
         }
     )
 
+    interface RecoveredExpiredClaims extends ExpiredClaimRecovery {
+        readonly ambiguousPublications: readonly {
+            readonly projectId: string
+            readonly publicationId: string
+        }[]
+    }
+
     const recoverExpiredClaimsTransaction = defineTransaction(
         database,
-        async (now: number): Promise<ExpiredClaimRecovery> => {
+        async (now: number): Promise<RecoveredExpiredClaims> => {
             const requeuedJobIds: string[] = []
             const ambiguousJobIds: string[] = []
+            const ambiguousPublications: {
+                readonly projectId: string
+                readonly publicationId: string
+            }[] = []
 
             for (const claim of await loadExpiredClaimsStatement.all(now)) {
                 if (claim.effectStartedAt === null) {
@@ -1451,9 +1489,13 @@ export function createWorkflowStore(
                     },
                 })
                 ambiguousJobIds.push(claim.id)
+                ambiguousPublications.push({
+                    projectId: claim.projectId,
+                    publicationId: claim.publicationId,
+                })
             }
 
-            return { requeuedJobIds, ambiguousJobIds }
+            return { requeuedJobIds, ambiguousJobIds, ambiguousPublications }
         }
     )
 
@@ -1636,11 +1678,34 @@ export function createWorkflowStore(
         async completeExternalEffect(
             input: CompleteExternalEffectInput
         ): Promise<PersistedEffectOutcome | null> {
-            return completeExternalEffectTransaction.immediate({
+            const completed = await completeExternalEffectTransaction.immediate({
                 ...input,
                 jobId: requireNonBlank(input.jobId, 'jobId'),
                 claimToken: requireNonBlank(input.claimToken, 'claimToken'),
             })
+            if (completed === null) return null
+            if (completed.persisted === 'failed' || completed.persisted === 'ambiguous') {
+                try {
+                    await problems.record({
+                        occurredAt: completed.completedAt,
+                        source: 'publication',
+                        code:
+                            completed.persisted === 'ambiguous'
+                                ? 'publication_ambiguous'
+                                : 'publication_failed',
+                        message:
+                            completed.persisted === 'ambiguous'
+                                ? 'The publication outcome is uncertain and needs review.'
+                                : toSafeProblemMessage('publication', completed.errorMessage),
+                        projectId: completed.projectId,
+                        subjectType: 'publication',
+                        subjectId: completed.publicationId,
+                    })
+                } catch {
+                    // Recording a diagnostic problem must never break publication completion.
+                }
+            }
+            return completed.persisted
         },
 
         async cancelPendingJob(jobId: string, actorId: string, now: number): Promise<boolean> {
@@ -1652,7 +1717,28 @@ export function createWorkflowStore(
         },
 
         async recoverExpiredClaims(now: number): Promise<ExpiredClaimRecovery> {
-            return recoverExpiredClaimsTransaction.immediate(requireTimestamp(now, 'now'))
+            const at = requireTimestamp(now, 'now')
+            const recovered = await recoverExpiredClaimsTransaction.immediate(at)
+            for (const item of recovered.ambiguousPublications) {
+                try {
+                    await problems.record({
+                        occurredAt: at,
+                        source: 'publication',
+                        code: 'publication_ambiguous_lease_expired',
+                        message:
+                            'The publication outcome is uncertain because the worker claim expired.',
+                        projectId: item.projectId,
+                        subjectType: 'publication',
+                        subjectId: item.publicationId,
+                    })
+                } catch {
+                    // Recording a diagnostic problem must never break claim recovery.
+                }
+            }
+            return {
+                requeuedJobIds: recovered.requeuedJobIds,
+                ambiguousJobIds: recovered.ambiguousJobIds,
+            }
         },
     }
 }

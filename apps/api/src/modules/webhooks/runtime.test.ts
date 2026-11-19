@@ -6,6 +6,7 @@ import type { CustomHttpRequest, CustomHttpRequester } from '@postdot/custom-htt
 import {
     createAccessStore,
     createEventJournalStore,
+    createInstallationProblemsStore,
     createManualStore,
     createNotificationStore,
     createWebhookStore,
@@ -463,6 +464,17 @@ describe('webhook delivery runtime', () => {
             expect(pausedStep).not.toBeNull()
             expect(pausedStep?.paused).toBe(true)
             expect(now() - startedAt).toBeLessThanOrEqual(WEBHOOK_MAX_RETRY_WINDOW_MS)
+
+            const problems = await createInstallationProblemsStore(database, { now }).list()
+            expect(problems.items).toHaveLength(1)
+            expect(problems.items[0]).toMatchObject({
+                source: 'webhook',
+                code: 'webhook_paused',
+                message: 'A webhook was paused after 3 days of failed deliveries.',
+                projectId,
+                subjectType: 'webhook',
+                subjectId: subscriptionId,
+            })
             expect(now() - startedAt).toBeGreaterThan(2 * 24 * 60 * 60 * 1000)
 
             // Subscription is paused and cursor has NOT moved past the failed event.
