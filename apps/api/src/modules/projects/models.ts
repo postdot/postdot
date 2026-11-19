@@ -95,6 +95,8 @@ export const channelListItemSchema = Type.Intersect([
         /** More than one project actively uses the channel; the count is never exposed. */
         shared: Type.Boolean(),
         canManage: Type.Optional(Type.Boolean()),
+        /** A newer version of this channel's shipped rules exists (GH #48). */
+        profileUpgradeAvailable: Type.Optional(Type.Boolean()),
         execution: Type.Union([
             Type.Object({ kind: Type.Literal('manual') }),
             Type.Object({ kind: Type.Literal('declarative_http') }),

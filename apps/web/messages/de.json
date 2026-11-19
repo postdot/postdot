@@ -2836,5 +2836,9 @@
     "devto_ai_fully_autonomous": "Von KI geschrieben",
     "editor_not_applied": "Noch nicht übernommen",
     "editor_apply": "Übernehmen",
-    "editor_applying": "Wird übernommen…"
+    "editor_applying": "Wird übernommen…",
+    "profile_update_rules": "Auf die neuesten Regeln aktualisieren",
+    "profile_update_rules_hint": "Fügt hinzu, was Postdot jetzt für diese Plattform unterstützt. Für diesen Kanal geänderte Regeln werden ersetzt.",
+    "channel_rules_update_available": "Für diesen Kanal gibt es neuere Regeln.",
+    "channel_review_new_rules": "Neue Regeln ansehen"
 }

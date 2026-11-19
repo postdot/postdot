@@ -289,6 +289,15 @@ describe('channel profile preset catalog and upgrade routes', () => {
                 shippedPreset: { id: 'x', version: 3 },
                 upgradeAvailable: true,
             })
+            // The channel list marks it too, without exposing the profile itself.
+            const listed = await fixture.request(`/api/projects/${projectId}/channels`, {
+                token: readerKey,
+            })
+            const listedChannel = (
+                (await listed.json()) as { channels: Record<string, unknown>[] }
+            ).channels.find(channel => channel.id === xChannel.id)
+            expect(listedChannel).toMatchObject({ profileUpgradeAvailable: true })
+            expect(listedChannel).not.toHaveProperty('activeProfile')
 
             const forbiddenUpgrade = await fixture.request(
                 `/api/projects/${projectId}/channels/${xChannel.id}/profile/upgrade`,

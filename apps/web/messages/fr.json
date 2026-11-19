@@ -2836,5 +2836,9 @@
     "devto_ai_fully_autonomous": "Écrit par l’IA",
     "editor_not_applied": "Pas encore appliqué",
     "editor_apply": "Appliquer",
-    "editor_applying": "Application…"
+    "editor_applying": "Application…",
+    "profile_update_rules": "Passer aux dernières règles",
+    "profile_update_rules_hint": "Ajoute ce que Postdot prend désormais en charge pour cette plateforme. Les règles modifiées pour ce canal sont remplacées.",
+    "channel_rules_update_available": "De nouvelles règles sont disponibles pour ce canal.",
+    "channel_review_new_rules": "Voir les nouvelles règles"
 }

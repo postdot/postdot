@@ -5,6 +5,7 @@ import { Type } from 'typebox'
 
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { createChannelAccessPolicy } from './channel-access-policy'
+import { describeChannelProfileUpgrade } from './channel-profile-presets'
 import {
     attachChannelBody,
     attachedChannelParams,
@@ -249,9 +250,20 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                     ? await manualStore.sharedChannels.listProject(ctx, params.projectId, true)
                     : null
                 return {
-                    channels: channels.map(channel => ({
+                    channels: channels.map(({ activeProfile, ...channel }) => ({
                         ...channel,
                         canManage: views?.find(view => view.id === channel.id)?.canManage ?? false,
+                        // Lets Studio mark channels whose shipped rules have a newer version
+                        // without reading every channel's profile (GH #48).
+                        profileUpgradeAvailable:
+                            activeProfile === undefined
+                                ? false
+                                : describeChannelProfileUpgrade({
+                                      origin: activeProfile.origin,
+                                      profileId: activeProfile.id,
+                                      version: activeProfile.version,
+                                      profile: activeProfile,
+                                  }).upgradeAvailable,
                     })),
                 }
             }

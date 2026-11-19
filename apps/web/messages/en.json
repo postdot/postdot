@@ -2836,5 +2836,9 @@
     "devto_ai_fully_autonomous": "Written by AI",
     "editor_not_applied": "Not applied yet",
     "editor_apply": "Apply",
-    "editor_applying": "Applying…"
+    "editor_applying": "Applying…",
+    "profile_update_rules": "Update to the latest rules",
+    "profile_update_rules_hint": "Adds what Postdot now supports for this platform. Rules you changed for this channel are replaced.",
+    "channel_rules_update_available": "Newer rules are available for this channel.",
+    "channel_review_new_rules": "Review new rules"
 }

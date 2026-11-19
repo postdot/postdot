@@ -45,6 +45,8 @@ export function ChannelProfileEditorDialog({
     const [profileText, setProfileText] = useState('')
     const [latestTemplateAvailable, setLatestTemplateAvailable] = useState(false)
     const [shippedTemplateText, setShippedTemplateText] = useState<string | null>(null)
+    /** The server says a newer shipped version exists (GH #48), not just edited rules. */
+    const [upgradeAvailable, setUpgradeAvailable] = useState(false)
     const [savedProfileText, setSavedProfileText] = useState('')
     const [activeDefinition, setActiveDefinition] = useState<unknown>(null)
     const session = useRef(0)
@@ -113,6 +115,7 @@ export function ChannelProfileEditorDialog({
                 )
                 setDraftId(state.draft?.id ?? null)
                 setDraftRevision(state.draft?.revision)
+                setUpgradeAvailable(state.draft === null && state.upgradeAvailable === true)
                 if (state.draft === null && state.active.profile.origin === 'built_in') {
                     void api
                         .listChannelProfilePresets()
@@ -122,8 +125,9 @@ export function ChannelProfileEditorDialog({
                             if (preset === undefined) return
                             const text = profilePresentation(preset.profile).text
                             if (
+                                state.upgradeAvailable === true ||
                                 canonicalProfileValue(JSON.parse(text)) !==
-                                canonicalProfileValue(JSON.parse(presentation.text))
+                                    canonicalProfileValue(JSON.parse(presentation.text))
                             ) {
                                 setShippedTemplateText(text)
                             }
@@ -186,6 +190,7 @@ export function ChannelProfileEditorDialog({
             setDraftRevision(response.profile.revision)
             setShippedTemplateText(null)
             setLatestTemplateAvailable(false)
+            setUpgradeAvailable(false)
             const presentation = profilePresentation(response.profile.profile)
             setProfileText(presentation.text)
             setSavedProfileText(presentation.text)
@@ -297,6 +302,7 @@ export function ChannelProfileEditorDialog({
             setBuilderValid(true)
             setShippedTemplateText(null)
             setLatestTemplateAvailable(false)
+            setUpgradeAvailable(false)
             setError(null)
             return
         }
@@ -376,16 +382,24 @@ export function ChannelProfileEditorDialog({
                     {stage === 'edit' &&
                     draftId === null &&
                     (shippedTemplateText !== null || latestTemplateAvailable) ? (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="justify-self-start"
-                            disabled={busy || !builderValid || unsaved || reloadRequired}
-                            onClick={() => void loadLatestTemplate()}>
-                            {shippedTemplateText !== null
-                                ? m.profile_load_shipped_template()
-                                : m.profile_load_latest_linkedin_template()}
-                        </Button>
+                        <div className="grid justify-items-start gap-1.5" data-profile-upgrade>
+                            <Button
+                                type="button"
+                                variant={upgradeAvailable ? 'default' : 'outline'}
+                                disabled={busy || !builderValid || unsaved || reloadRequired}
+                                onClick={() => void loadLatestTemplate()}>
+                                {upgradeAvailable
+                                    ? m.profile_update_rules()
+                                    : shippedTemplateText !== null
+                                      ? m.profile_load_shipped_template()
+                                      : m.profile_load_latest_linkedin_template()}
+                            </Button>
+                            {upgradeAvailable ? (
+                                <p className="text-xs text-muted-foreground">
+                                    {m.profile_update_rules_hint()}
+                                </p>
+                            ) : null}
+                        </div>
                     ) : null}
                     {stage === 'edit' && !loading && profileText !== '' ? (
                         <ChannelContentBuilder
