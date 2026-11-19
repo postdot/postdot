@@ -16,7 +16,10 @@ import {
 import type { MediaStore } from '@postdot/media'
 
 import { runLocalAccountBootstrap } from './local-account-bootstrap'
-import { runLocalAccountPasswordRecovery } from './local-account-recovery'
+import {
+    runLocalAccountPasswordRecovery,
+    runLocalAccountTwoFactorReset,
+} from './local-account-recovery'
 import { transferUsage } from './transfer'
 
 const maintenanceUsage = {
@@ -40,11 +43,14 @@ Stop the server first. --dry-run reports work without generating previews.`,
     account: `Usage: bun /app/postdot.js account bootstrap (--database <path> | --database-url <postgres-url>) --input <private-json-file> [--issue-api-key] [--api-key-name <name>] [--api-key-output <path>] [--json]
        bun /app/postdot.js account recover-password --database <path>
        bun /app/postdot.js account recover-password --database-url <postgres-url>
+       bun /app/postdot.js account reset-two-factor --email <address> --database <path>
+       bun /app/postdot.js account reset-two-factor --email <address> --database-url <postgres-url>
 
 Bootstrap creates the first administrator offline from a private JSON file with
 name, email and password, and optionally issues an unrestricted API key.
 Stop the SQLite server before running; existing installations are refused.
-Password recovery changes an existing account and requires an interactive terminal.`,
+Password recovery and two-factor reset change an existing account and require
+an interactive terminal.`,
 } as const
 
 export function printMaintenanceHelp(args: readonly string[]): boolean {
@@ -86,6 +92,7 @@ export async function runMaintenanceCommand(
     const command = args[0]
     if (command === 'account') {
         if (args[1] === 'bootstrap') await runLocalAccountBootstrap(args)
+        else if (args[1] === 'reset-two-factor') await runLocalAccountTwoFactorReset(args)
         else await runLocalAccountPasswordRecovery(args)
         return true
     }

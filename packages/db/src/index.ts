@@ -30,18 +30,23 @@ export { backupDatabase, backupWithMedia, restoreDatabase, restoreWithMedia } fr
 export {
     recoverAccountPasswordInDatabase,
     recoverLocalAccountPassword,
+    resetAccountTwoFactorInDatabase,
+    resetLocalAccountTwoFactor,
 } from './local-account-recovery'
-export type { DatabaseAccountPasswordRecoveryResult } from './local-account-recovery'
+export type {
+    DatabaseAccountPasswordRecoveryResult,
+    DatabaseAccountTwoFactorResetResult,
+    LocalAccountPasswordRecoveryOptions,
+    LocalAccountPasswordRecoveryResult,
+    LocalAccountTwoFactorResetOptions,
+    LocalAccountTwoFactorResetResult,
+} from './local-account-recovery'
 export type {
     MediaBackupManifest,
     MediaBackupOptions,
     MediaBackupRepresentation,
     MediaRestoreOptions,
 } from './backup'
-export type {
-    LocalAccountPasswordRecoveryOptions,
-    LocalAccountPasswordRecoveryResult,
-} from './local-account-recovery'
 export { acquireRuntimeQuiescenceLock } from './runtime-quiescence'
 export { createLocalCoordination, createPostgresCoordination } from './coordination'
 export type {
