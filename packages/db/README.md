@@ -87,5 +87,5 @@ the original key before starting the application, and verify publisher credentia
 with an intentionally approved provider operation when such verification is
 required. A replacement key cannot decrypt existing credentials.
 
-See the [publisher encryption key recovery runbook](../../README.md#publisher-encryption-key-recovery)
+See the [backups and recovery guide](../../apps/docs/content/docs/(self-hosting)/(operations)/operations.mdx)
 for the complete operator procedure.

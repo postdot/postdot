@@ -47,8 +47,8 @@ pages own the operator's vocabulary, hierarchy, and progressive disclosure.
 - Do not add explanatory prose to a primitive by default. Page-level copy is
   justified when it changes the next action, explains a state, or provides a
   recovery path.
-- Controls must remain usable with keyboard input, long labels, English and
-  French copy, and both themes. Truncation must not remove the complete
-  accessible value.
+- Controls must remain usable with keyboard input, long labels, localized copy
+  (`en`, `fr`, `es`, `de`), and both themes. Truncation must not remove the
+  complete accessible value.
 - Errors, destructive consequences, capability limits, and recovery actions
   are never hidden merely to make a surface look simpler.

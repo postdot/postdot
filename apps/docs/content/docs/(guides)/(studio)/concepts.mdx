@@ -18,9 +18,10 @@ gets a **publication** with its own adaptation, schedule and execution history.
 | Bluesky publication  | A short message scheduled for Friday morning         |
 | LinkedIn publication | A longer introduction scheduled for Friday afternoon |
 
-Editing the source does not overwrite destination adaptations or past
-publications. Applying a source update to an existing destination requires an
-explicit review action. Saving the source sends nothing.
+In the unified composer, the **All channels** tab holds the shared text. Any
+channel still following the shared text updates with it; editing a channel tab
+gives that channel its own text without changing the others or past publications.
+Saving the source sends nothing.
 
 You can also add a destination to an existing post. The new destination starts as
 a draft from the saved source; existing publications stay unchanged. If the post
@@ -33,7 +34,7 @@ A **channel** describes the destination and its content requirements. A connecte
 **publisher** supplies the connection for automated delivery. A manual channel has
 no publisher: you deliver the content yourself and record the result in Postdot.
 
-In current source builds, the workspace owns channels, profiles and connections.
+Starting in `0.1.0-alpha.3`, the workspace owns channels, profiles and connections.
 A project uses a channel through an explicit attachment. The managing project
 controls its common configuration; each project keeps its own posts, media and
 publication history. Connections remain available when the person who connected
