@@ -94,8 +94,8 @@ export function DeliveryAnalyticsDashboard({
     }
     const isReportEmpty =
         report !== undefined && counters !== null && !Object.values(counters).some(Boolean)
-    const showControls = !neverPublished || (report !== undefined && !isReportEmpty)
-    const showDestinationSelect = channels.length > 1 || channelId !== undefined
+    const hasActivity = !neverPublished || (report !== undefined && !isReportEmpty)
+    const showDestinationSelect = (hasActivity && channels.length > 1) || channelId !== undefined
     const visibleCounterKeys = counters
         ? (Object.keys(labels) as (keyof typeof labels)[]).filter(
               key => key === 'published' || counters[key] > 0
@@ -141,41 +141,36 @@ export function DeliveryAnalyticsDashboard({
             data-delivery-dashboard
             className="mt-6 min-w-0 space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
-                {/* With nothing to report the tab name already says it; the heading stays for readers. */}
-                <h2
-                    id="delivery-analytics-heading"
-                    className={showControls ? 'text-lg font-semibold' : 'sr-only'}>
+                <h2 id="delivery-analytics-heading" className="text-lg font-semibold">
                     {m.delivery_results_heading()}
                 </h2>
-                {showControls ? (
-                    <div className="flex max-w-full flex-wrap items-center gap-1">
-                        {/* A period is not a filter: it keeps its own control (DESIGN.md "Filters"). */}
-                        <ChoiceMenu
-                            ariaLabel={m.delivery_period()}
-                            data-delivery-period="true"
-                            detail={project.timeZone}
-                            heading={m.delivery_period()}
-                            icon={<CalendarIcon aria-hidden="true" />}
-                            onChange={value => {
-                                setSelectedDate(null)
-                                void navigate({
-                                    search: current => ({
-                                        ...current,
-                                        days: Number(value) as DeliveryAnalyticsPeriod,
-                                    }),
-                                })
-                            }}
-                            options={deliveryAnalyticsPeriods.map(period => ({
-                                label: m.delivery_period_days({ days: period }),
-                                value: String(period),
-                            }))}
-                            value={String(days)}
-                        />
-                        {showDestinationSelect ? <FilterMenu groups={destinationFilter} /> : null}
-                    </div>
-                ) : null}
+                <div className="flex max-w-full flex-wrap items-center gap-1">
+                    {/* A period is not a filter: it keeps its own control (DESIGN.md "Filters"). */}
+                    <ChoiceMenu
+                        ariaLabel={m.delivery_period()}
+                        data-delivery-period="true"
+                        detail={project.timeZone}
+                        heading={m.delivery_period()}
+                        icon={<CalendarIcon aria-hidden="true" />}
+                        onChange={value => {
+                            setSelectedDate(null)
+                            void navigate({
+                                search: current => ({
+                                    ...current,
+                                    days: Number(value) as DeliveryAnalyticsPeriod,
+                                }),
+                            })
+                        }}
+                        options={deliveryAnalyticsPeriods.map(period => ({
+                            label: m.delivery_period_days({ days: period }),
+                            value: String(period),
+                        }))}
+                        value={String(days)}
+                    />
+                    {showDestinationSelect ? <FilterMenu groups={destinationFilter} /> : null}
+                </div>
             </div>
-            {showControls ? (
+            {showDestinationSelect ? (
                 <div className="empty:hidden">
                     <ActiveFilters groups={destinationFilter} />
                 </div>
