@@ -21,6 +21,9 @@ export async function createContainerCliFixture(
         POSTDOT_PUBLISHER_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
         POSTDOT_MEDIA_DIRECTORY: '/data/media',
         LOG_LEVEL: 'error',
+        // Production images since 0.1.0-alpha.8 require a bootstrap token for the first
+        // account; this disposable instance creates it by open sign-up instead.
+        POSTDOT_BOOTSTRAP_MODE: 'open',
     }
     await Bun.write(
         environment,
