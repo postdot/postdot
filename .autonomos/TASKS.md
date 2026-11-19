@@ -14,7 +14,7 @@
 - [x] **[UX-697]** Studio project webhooks: list, create, pause, test, delivery log (SPEC-014) `Priority: 🔵` `Complexity: L`
 - [x] **[DOCS-698]** Webhooks guide, signature verification and manual-channel recipe (SPEC-014) `Priority: 🔵` `Complexity: M`
 - [ ] **[INT-699]** n8n Postdot Trigger node on webhook subscriptions (SPEC-014) `Priority: ⚪` `Complexity: M`
-- [/] **[AUTH-700]** Two-factor (TOTP) with backup codes, optional instance requirement and offline reset (SPEC-015) `Priority: 🟠` `Complexity: L`
+- [x] **[AUTH-700]** Two-factor (TOTP) with backup codes, optional instance requirement and offline reset (SPEC-015) `Priority: 🟠` `Complexity: L`
 - [ ] **[AUTH-701]** Passkeys bound to the instance origin (SPEC-015) `Priority: 🔵` `Complexity: M`
 - [ ] **[AUTH-702]** OIDC sign-in configured in Studio, API, MCP and CLI, with deployment defaults (SPEC-015) `Priority: 🔵` `Complexity: L`
 - [ ] **[DOCS-703]** Sign-in and security guide with Authentik, Keycloak, Pocket ID and Authelia recipes (SPEC-015) `Priority: 🔵` `Complexity: M`
