@@ -1,11 +1,57 @@
-import { NodeConnectionTypes } from 'n8n-workflow'
+import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow'
 import type {
     IHookFunctions,
     INodeType,
     INodeTypeDescription,
     IWebhookFunctions,
     IWebhookResponseData,
+    JsonObject,
 } from 'n8n-workflow'
+
+interface PostdotCredential {
+    url: string
+    apiKey: string
+}
+
+interface CreatedWebhookResponse {
+    webhook?: {
+        id?: string
+    }
+    secret?: string
+}
+
+function getBaseUrl(credentials: PostdotCredential): string {
+    return String(credentials.url ?? '').replace(/\/+$/, '')
+}
+
+function isNotFoundError(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) {
+        return false
+    }
+    const candidate = error as {
+        httpCode?: string | number
+        statusCode?: number
+        status?: number
+        response?: { status?: number; statusCode?: number }
+        cause?: {
+            statusCode?: number
+            status?: number
+            response?: { status?: number; statusCode?: number }
+        }
+    }
+    const codes = [
+        candidate.httpCode,
+        candidate.statusCode,
+        candidate.status,
+        candidate.response?.status,
+        candidate.response?.statusCode,
+        candidate.cause?.statusCode,
+        candidate.cause?.status,
+        candidate.cause?.response?.status,
+        candidate.cause?.response?.statusCode,
+    ]
+    return codes.some(code => code === 404 || code === '404')
+}
 
 export class PostdotTrigger implements INodeType {
     description: INodeTypeDescription = {
@@ -131,14 +177,148 @@ export class PostdotTrigger implements INodeType {
     webhookMethods = {
         default: {
             async checkExists(this: IHookFunctions): Promise<boolean> {
-                return false
+                const webhookData = this.getWorkflowStaticData('node')
+                const webhookId =
+                    typeof webhookData.webhookId === 'string' ? webhookData.webhookId.trim() : ''
+                const secret =
+                    typeof webhookData.webhookSecret === 'string'
+                        ? webhookData.webhookSecret.trim()
+                        : ''
+                if (!webhookId || !secret) {
+                    return false
+                }
+                const projectId = String(this.getNodeParameter('projectId', '')).trim()
+                if (!projectId) {
+                    return false
+                }
+                const credentials = await this.getCredentials<PostdotCredential>('postdotApi')
+                const baseURL = getBaseUrl(credentials)
+                try {
+                    await this.helpers.httpRequestWithAuthentication.call(this, 'postdotApi', {
+                        method: 'GET',
+                        baseURL,
+                        url: `/api/projects/${encodeURIComponent(projectId)}/webhooks/${encodeURIComponent(webhookId)}`,
+                        headers: { Accept: 'application/json' },
+                        json: true,
+                        disableFollowRedirect: true,
+                        timeout: 30000,
+                    })
+                    return true
+                } catch (error) {
+                    if (isNotFoundError(error)) {
+                        delete webhookData.webhookId
+                        delete webhookData.webhookSecret
+                        return false
+                    }
+                    throw new NodeApiError(this.getNode(), error as JsonObject)
+                }
             },
 
             async create(this: IHookFunctions): Promise<boolean> {
-                return true
+                const webhookUrl = this.getNodeWebhookUrl('default')
+                if (!webhookUrl) {
+                    throw new NodeOperationError(
+                        this.getNode(),
+                        'Could not determine the n8n webhook URL for Postdot Trigger'
+                    )
+                }
+                const projectId = String(this.getNodeParameter('projectId', '')).trim()
+                if (!projectId) {
+                    throw new NodeOperationError(
+                        this.getNode(),
+                        'Select a project before activating Postdot Trigger'
+                    )
+                }
+                const events = this.getNodeParameter('events', []) as string[]
+                if (!Array.isArray(events) || events.length === 0) {
+                    throw new NodeOperationError(
+                        this.getNode(),
+                        'Select at least one event before activating Postdot Trigger'
+                    )
+                }
+                const credentials = await this.getCredentials<PostdotCredential>('postdotApi')
+                const baseURL = getBaseUrl(credentials)
+                try {
+                    const response = (await this.helpers.httpRequestWithAuthentication.call(
+                        this,
+                        'postdotApi',
+                        {
+                            method: 'POST',
+                            baseURL,
+                            url: `/api/projects/${encodeURIComponent(projectId)}/webhooks`,
+                            headers: {
+                                Accept: 'application/json',
+                                'Content-Type': 'application/json',
+                            },
+                            body: {
+                                url: webhookUrl,
+                                events,
+                            },
+                            json: true,
+                            disableFollowRedirect: true,
+                            timeout: 30000,
+                        }
+                    )) as CreatedWebhookResponse
+
+                    const createdId = response?.webhook?.id
+                    const secret = response?.secret
+                    if (
+                        typeof createdId !== 'string' ||
+                        createdId.length === 0 ||
+                        typeof secret !== 'string' ||
+                        secret.length === 0
+                    ) {
+                        return false
+                    }
+                    const webhookData = this.getWorkflowStaticData('node')
+                    webhookData.webhookId = createdId
+                    webhookData.webhookSecret = secret
+                    return true
+                } catch (error) {
+                    throw new NodeApiError(this.getNode(), error as JsonObject)
+                }
             },
 
             async delete(this: IHookFunctions): Promise<boolean> {
+                const webhookData = this.getWorkflowStaticData('node')
+                const webhookId =
+                    typeof webhookData.webhookId === 'string' ? webhookData.webhookId.trim() : ''
+                if (!webhookId) {
+                    delete webhookData.webhookId
+                    delete webhookData.webhookSecret
+                    return true
+                }
+                const projectId = String(this.getNodeParameter('projectId', '')).trim()
+                if (!projectId) {
+                    delete webhookData.webhookId
+                    delete webhookData.webhookSecret
+                    return true
+                }
+                const credentials = await this.getCredentials<PostdotCredential>('postdotApi')
+                const baseURL = getBaseUrl(credentials)
+                try {
+                    await this.helpers.httpRequestWithAuthentication.call(this, 'postdotApi', {
+                        method: 'DELETE',
+                        baseURL,
+                        url: `/api/projects/${encodeURIComponent(projectId)}/webhooks/${encodeURIComponent(webhookId)}`,
+                        headers: { Accept: 'application/json' },
+                        json: true,
+                        disableFollowRedirect: true,
+                        timeout: 30000,
+                    })
+                } catch (error) {
+                    if (!isNotFoundError(error)) {
+                        delete webhookData.webhookId
+                        delete webhookData.webhookSecret
+                        this.logger.warn('Failed to delete Postdot webhook subscription', {
+                            projectId,
+                            webhookId,
+                        })
+                        return false
+                    }
+                }
+                delete webhookData.webhookId
+                delete webhookData.webhookSecret
                 return true
             },
         },
