@@ -1299,6 +1299,7 @@
     "api_keys_action_refresh_analytics": "Actualizar analíticas del proveedor",
     "api_keys_action_delete_media": "Eliminar multimedia permanentemente",
     "api_keys_action_manage_project_access": "Gestionar miembros y accesos del proyecto",
+    "api_keys_action_manage_webhooks": "Gestionar webhooks del proyecto",
     "api_keys_action_manage_workspaces": "Crear y administrar espacios de trabajo",
     "api_keys_action_manage_api_keys": "Gestionar tus propias claves de API",
     "api_keys_action_administer_instance": "Administrar usuarios, ajustes y aplicaciones de la instancia",

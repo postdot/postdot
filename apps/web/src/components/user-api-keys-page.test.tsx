@@ -8,12 +8,13 @@ import {
     editableCapabilities,
 } from './user-api-keys-actions'
 
-test('exposes all 15 SPEC-012 capabilities with non-empty labels', () => {
-    expect(editableCapabilities).toHaveLength(15)
+test('exposes all 16 API key capabilities with non-empty labels', () => {
+    expect(editableCapabilities).toHaveLength(16)
     expect(editableCapabilities).toEqual(
         expect.arrayContaining([
             'project:access_manage',
             'publication:approve',
+            'webhook:manage',
             'workspace:manage',
             'api_key:manage',
             'instance:admin',

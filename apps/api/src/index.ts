@@ -457,6 +457,7 @@ async function startServerWithRuntimeLock(
     }
     const baseApp = createApp({
         trustedProxies: config.network.trustedProxies,
+        webhookPrivateDestinations: config.network.privateDestinations,
         publicationReplies,
         publicationFirstComments,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
@@ -663,3 +664,10 @@ export type {
     PublicationFirstCommentResponse,
     PublicationFirstCommentItem,
 } from './modules/projects/publication-first-comment-models'
+
+export type {
+    WebhookSubscriptionResponse,
+    CreatedWebhookSubscriptionResponse,
+    RotatedWebhookSecretResponse,
+    WebhookDeliveryResponse,
+} from './modules/projects/webhook-models'

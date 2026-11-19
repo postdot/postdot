@@ -1299,6 +1299,7 @@
     "api_keys_action_refresh_analytics": "Provider-Analysen aktualisieren",
     "api_keys_action_delete_media": "Medien dauerhaft löschen",
     "api_keys_action_manage_project_access": "Projektmitglieder und Zugriffe verwalten",
+    "api_keys_action_manage_webhooks": "Projekt-Webhooks verwalten",
     "api_keys_action_manage_workspaces": "Arbeitsbereiche erstellen und verwalten",
     "api_keys_action_manage_api_keys": "Eigene API-Schlüssel verwalten",
     "api_keys_action_administer_instance": "Instanzbenutzer, Einstellungen und Provider-Apps verwalten",

@@ -5,6 +5,7 @@ import {
     createPublisherStore,
     createProviderApplicationStore,
     createSecretCipher,
+    createWebhookSecretCipher,
     type DatabaseHandle,
 } from '@postdot/db'
 import { validateReturnPath } from '@postdot/oauth'
@@ -36,6 +37,10 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         keyId: options.publisherEncryptionKeyId,
         key: options.publisherEncryptionKey,
     })
+    const webhookSecretCipher = createWebhookSecretCipher({
+        keyId: options.publisherEncryptionKeyId,
+        key: options.publisherEncryptionKey,
+    })
     const providerApplicationStore = createProviderApplicationStore(database, {
         policies: providerApplicationPolicies,
         cipher: applicationCipher,
@@ -63,6 +68,7 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         credentialStore,
         authorizationAttemptStore,
         providerApplicationStore,
+        webhookSecretCipher,
         ...createProviderRuntime({ options, providerApplicationStore, now }),
     }
 }
