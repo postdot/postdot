@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 import de from '../apps/web/messages/de.json' with { type: 'json' }
 import en from '../apps/web/messages/en.json' with { type: 'json' }
@@ -54,6 +54,7 @@ for (const [locale, copy] of [
             .getByRole('button', { name: copy.access_project_invite_button, exact: true })
             .click()
         const dialog = page.getByRole('dialog')
+        await settled(dialog)
         const email = dialog.getByLabel(copy.access_project_invite_email, { exact: true })
         const role = dialog.getByLabel(copy.access_project_invite_role, { exact: true })
         const labels = dialog.locator('label')
@@ -121,6 +122,7 @@ for (const [locale, copy] of [
             .getByRole('button', { name: copy.access_project_invite_button, exact: true })
             .click()
         const wsDialog = page.getByRole('dialog')
+        await settled(wsDialog)
         const wsEmail = wsDialog.getByLabel(copy.access_workspace_invite_email, { exact: true })
         const wsGroup = wsDialog.getByLabel(copy.access_workspace_invite_group, { exact: true })
         const wsLabels = wsDialog.locator('label')
@@ -162,4 +164,12 @@ for (const [locale, copy] of [
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         }
     })
+}
+
+// Measure after the dialog's open animation: a scaling frame shifts aligned labels apart.
+async function settled(dialog: Locator) {
+    await expect(dialog).toBeVisible()
+    await dialog.evaluate(element =>
+        Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished))
+    )
 }
