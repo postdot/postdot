@@ -27,6 +27,7 @@ import {
     SettingsCard,
     SettingsRow,
 } from '@/components/settings-layout'
+import { TwoFactorSettingsSection } from '@/components/two-factor-setup'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -190,6 +191,7 @@ export function UserAccountPage() {
                     />
                 </SettingsCard>
             </SettingsSection>
+            <TwoFactorSettingsSection />
         </SettingsPage>
     )
 }

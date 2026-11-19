@@ -63,10 +63,27 @@ export interface Session {
         readonly name: string
         readonly email: string
         readonly image?: string | null
+        readonly twoFactorEnabled?: boolean | null
     }
     readonly session: {
         readonly id: string
     }
+}
+
+export interface TwoFactorSignInRedirect {
+    readonly twoFactorRedirect: true
+    readonly twoFactorMethods?: readonly string[]
+}
+
+export type SignInResult = Session | TwoFactorSignInRedirect
+
+export interface SecuritySettings {
+    readonly requireTwoFactor: boolean
+}
+
+export interface TwoFactorEnableResult {
+    readonly totpURI: string
+    readonly backupCodes: readonly string[]
 }
 
 export type PublicationComposerDraft = Omit<PublicationComposerDraftResponse, 'content'> & {
@@ -151,6 +168,12 @@ export const api = {
     async saveEmailSettings(input: EmailSettingsInput) {
         return unwrap(await client.api.settings.email.put(input))
     },
+    async getSecuritySettings(): Promise<SecuritySettings> {
+        return unwrap(await client.api.settings.security.get())
+    },
+    async saveSecuritySettings(input: SecuritySettings): Promise<SecuritySettings> {
+        return unwrap(await client.api.settings.security.put(input))
+    },
     /** The step that failed and the server's reply, so the form can say what to change. */
     async testEmailSettings(): Promise<EmailTestOutcome> {
         const result = await client.api.settings.email.test.post()
@@ -203,7 +226,51 @@ export const api = {
     },
 
     signIn(email: string, password: string) {
-        return requestBoundary<Session>('/api/auth/sign-in/email', jsonBody({ email, password }))
+        return requestBoundary<SignInResult>(
+            '/api/auth/sign-in/email',
+            jsonBody({ email, password })
+        )
+    },
+
+    enableTwoFactor(password: string) {
+        return requestBoundary<TwoFactorEnableResult>(
+            '/api/auth/two-factor/enable',
+            jsonBody({ password })
+        )
+    },
+
+    verifyTwoFactorCode(code: string, options: { readonly trustDevice?: boolean } = {}) {
+        return requestBoundary<Session>(
+            '/api/auth/two-factor/verify-totp',
+            jsonBody({
+                code: code.trim(),
+                ...(options.trustDevice === true ? { trustDevice: true } : {}),
+            })
+        )
+    },
+
+    verifyTwoFactorBackupCode(code: string, options: { readonly trustDevice?: boolean } = {}) {
+        return requestBoundary<Session>(
+            '/api/auth/two-factor/verify-backup-code',
+            jsonBody({
+                code: code.trim(),
+                ...(options.trustDevice === true ? { trustDevice: true } : {}),
+            })
+        )
+    },
+
+    generateTwoFactorBackupCodes(password: string) {
+        return requestBoundary<{ readonly backupCodes: readonly string[] }>(
+            '/api/auth/two-factor/generate-backup-codes',
+            jsonBody({ password })
+        )
+    },
+
+    disableTwoFactor(password: string) {
+        return requestBoundary<{ readonly status: boolean }>(
+            '/api/auth/two-factor/disable',
+            jsonBody({ password })
+        )
     },
 
     signUp(name: string, email: string, password: string) {
