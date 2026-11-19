@@ -215,8 +215,15 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'resendProjectInvitation', openWorld: true, confirm: true },
 
     // Channels, non-OAuth connections, profiles and sharing
+    { operationId: 'listChannelProfilePresets' },
     { operationId: 'listProjectChannels' },
     { operationId: 'getChannelProfileState' },
+    {
+        operationId: 'upgradeChannelProfile',
+        confirm: true,
+        guidance:
+            'Upgrades a built-in channel to the current shipped profile preset, replacing its active rules and reassessing drafts and pending publications.',
+    },
     { operationId: 'listProjectPublishers' },
     {
         operationId: 'createProjectChannel',
