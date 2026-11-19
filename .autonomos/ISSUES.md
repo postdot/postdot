@@ -249,8 +249,8 @@
 - Impact: The owner, running alpha.8 in production on Kubernetes, could not tell whether the SMTP failure was configuration, TLS or a blocked port. Other users will hit the same wall without anyone to ask.
 - Desired outcome: (1) failures shown in Studio say which step failed with a safe, specific reason; (2) an administrator can download a redacted diagnostic report (version, configuration summary without secrets, recent sanitized errors, connectivity checks such as SMTP and provider reachability) to attach to an issue; (3) an optional, operator-enabled OpenTelemetry export (traces, metrics, logs) for those who run a collector, off by default, never phoning home. Discuss scope with the owner before tasks.
 - Source: owner discussion, 2026-11-19.
-- Proposal: [SPEC-016](specs/SPEC-016-diagnosing-a-running-installation.md), proposed 2026-11-19, waiting for owner decisions.
-- Tasks: none
+- Proposal: [SPEC-016](specs/SPEC-016-diagnosing-a-running-installation.md), accepted 2026-11-19.
+- Tasks: OPS-704, UX-705, OPS-706, DOCS-707
 
 ## [ISSUE-217] A post created through the API opens with "Changes pending"
 

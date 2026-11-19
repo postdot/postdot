@@ -1,6 +1,7 @@
 # SPEC-016 Diagnosing a running installation
 
-Status: proposed (2026-11-19), waiting for owner decisions. Owner: Operations. Source: ISSUE-216.
+Status: accepted (owner, 2026-11-19). Owner: Operations. Source: ISSUE-216.
+Tasks: OPS-704 (diagnostics page and report), UX-705 (failure explanations), OPS-706 (OpenTelemetry export), DOCS-707.
 
 ## Problem
 
@@ -77,3 +78,14 @@ variables to the operator's endpoint. Off by default. Prometheus metrics stay as
 
 Sending reports or crash data to the Postdot project, remote access for support, log
 storage or search inside Postdot.
+
+## Owner decisions (2026-11-19)
+
+1. All three parts are in scope. Parts 1 and 2 come first; part 3 follows once OpenTelemetry
+   instrumentation is confirmed to work on Bun at a reasonable cost.
+2. Recent problems live in a database table (last 500 or 14 days).
+3. OpenTelemetry uses the standard `OTEL_*` variables; Studio shows whether export is on. The
+   owner sees this as infrastructure, not an exception to settings in Studio, unlike sign-in
+   or platform applications. Runtime control can be reconsidered if it becomes a chore.
+4. The report contains structured data only, no log lines.
+
