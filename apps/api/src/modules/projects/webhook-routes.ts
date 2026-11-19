@@ -825,7 +825,7 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                 const existingAttempts = await webhooks.listDeliveriesForEvent(
                     params.projectId,
                     params.webhookId,
-                    previousDelivery.eventId
+                    event.id
                 )
                 const maxAttempt = existingAttempts.reduce(
                     (max, item) => Math.max(max, item.attemptNumber),
