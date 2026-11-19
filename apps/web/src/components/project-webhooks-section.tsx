@@ -17,6 +17,7 @@ import {
 } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
+import { toast } from '@postdot/ui/components/toast'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { PlugCircleIcon } from '@solar-icons/react/linear/plug-circle'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -59,6 +60,14 @@ function eventLabel(type: WebhookEventType): string {
         case 'publication.needs_review':
             return m.webhook_event_needs_review()
     }
+}
+
+function deliveryEventLabel(type: string): string {
+    if (type === 'webhook.test') return m.webhook_event_test()
+    if ((webhookEventTypes as readonly string[]).includes(type)) {
+        return eventLabel(type as WebhookEventType)
+    }
+    return type
 }
 
 /** Where a subscription sends: host and path, without the scheme. */
@@ -109,6 +118,44 @@ export function ProjectWebhooksSection({
             await queryClient.invalidateQueries({ queryKey })
         } catch (caught) {
             setError(formatApiError(caught))
+        } finally {
+            setBusy(false)
+        }
+    }
+
+    async function sendTestEvent(webhookId: string) {
+        setBusy(true)
+        setError(null)
+        try {
+            const { delivery } = await api.testWebhook(projectId, webhookId)
+            await queryClient.invalidateQueries({
+                queryKey: ['project', projectId, 'webhooks', webhookId, 'deliveries'],
+            })
+            if (delivery.status === 'delivered') {
+                toast.add({
+                    title:
+                        delivery.responseStatus !== null
+                            ? m.webhooks_test_delivered({ status: delivery.responseStatus })
+                            : m.webhooks_test_delivered_no_status(),
+                    type: 'success',
+                })
+            } else {
+                const detail = delivery.responseExcerpt?.trim() || undefined
+                toast.add({
+                    title:
+                        delivery.responseStatus !== null
+                            ? m.webhooks_test_failed_status({ status: delivery.responseStatus })
+                            : m.webhooks_test_failed(),
+                    description: detail,
+                    type: 'error',
+                })
+            }
+        } catch (caught) {
+            toast.add({
+                title: m.webhooks_test_failed(),
+                description: formatApiError(caught),
+                type: 'error',
+            })
         } finally {
             setBusy(false)
         }
@@ -176,6 +223,10 @@ export function ProjectWebhooksSection({
                                             <MenuDotsIcon aria-hidden="true" />
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
+                                            <DropdownMenuItem
+                                                onClick={() => void sendTestEvent(webhook.id)}>
+                                                {m.webhooks_send_test()}
+                                            </DropdownMenuItem>
                                             <DropdownMenuItem
                                                 onClick={() =>
                                                     void run(() =>
@@ -456,7 +507,7 @@ function DeliveriesDialog({
                                 className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
                                 <span className="min-w-0">
                                     <span className="font-medium">
-                                        {eventLabel(delivery.eventType as WebhookEventType)}
+                                        {deliveryEventLabel(delivery.eventType)}
                                     </span>
                                     <span className="ml-2 text-xs text-muted-foreground">
                                         {formatDateTime(delivery.createdAt, timeZone, locale)}

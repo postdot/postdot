@@ -2883,5 +2883,11 @@
     "webhooks_status_retrying": "Reintentando",
     "webhooks_status_delivered": "Entregado",
     "webhooks_status_failed": "Fallido",
+    "webhook_event_test": "Evento de prueba",
+    "webhooks_send_test": "Enviar evento de prueba",
+    "webhooks_test_delivered": "Evento de prueba enviado (HTTP {status})",
+    "webhooks_test_delivered_no_status": "Evento de prueba enviado",
+    "webhooks_test_failed_status": "Error en el evento de prueba (HTTP {status})",
+    "webhooks_test_failed": "Error en el evento de prueba",
     "notification_webhook_paused_title": "Webhook en pausa tras fallos de entrega"
 }

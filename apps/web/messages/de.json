@@ -2883,5 +2883,11 @@
     "webhooks_status_retrying": "Wird wiederholt",
     "webhooks_status_delivered": "Zugestellt",
     "webhooks_status_failed": "Fehlgeschlagen",
+    "webhook_event_test": "Testereignis",
+    "webhooks_send_test": "Testereignis senden",
+    "webhooks_test_delivered": "Testereignis gesendet (HTTP {status})",
+    "webhooks_test_delivered_no_status": "Testereignis gesendet",
+    "webhooks_test_failed_status": "Testereignis fehlgeschlagen (HTTP {status})",
+    "webhooks_test_failed": "Testereignis fehlgeschlagen",
     "notification_webhook_paused_title": "Webhook nach fehlgeschlagenen Zustellungen pausiert"
 }
