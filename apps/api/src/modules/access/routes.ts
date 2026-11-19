@@ -4,7 +4,7 @@ import {
     runWithAuthorizedMemberProvisioning,
     type PostdotAuth,
 } from '@postdot/auth'
-import type { AccessStore } from '@postdot/db'
+import type { AccessStore, InstallationSecuritySettingsStore } from '@postdot/db'
 import { everySequential } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -80,6 +80,8 @@ const accessSummarySchema = Type.Object({
     instance: instanceStateSchema,
     membership: Type.Union([instanceMembershipSchema, Type.Null()]),
     isAdmin: Type.Boolean(),
+    twoFactorRequired: Type.Boolean(),
+    twoFactorSetupRequired: Type.Boolean(),
 })
 const instanceMembershipsSchema = Type.Object({
     members: Type.Array(instanceMembershipSchema),
@@ -159,7 +161,8 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
     app: AuthenticatedElysia<Routes>,
     access: AccessStore,
     auth: PostdotAuth,
-    now: () => number = Date.now
+    now: () => number = Date.now,
+    securitySettings?: InstallationSecuritySettingsStore
 ) {
     const serverActions = createPostdotAuthServerActions(auth)
 
@@ -179,12 +182,21 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     tags: ['Access'],
                 },
             },
-            async ({ user }) => {
-                const instance = await access.getInstanceState()
+            async ({ authMethod, user }) => {
+                const [instance, membership, isAdmin, security] = await Promise.all([
+                    access.getInstanceState(),
+                    access.getInstanceMembership(user.id),
+                    access.isInstanceAdmin(user.id),
+                    securitySettings?.read(),
+                ])
+                const twoFactorRequired = security?.requireTwoFactor ?? false
                 return {
                     instance,
-                    membership: await access.getInstanceMembership(user.id),
-                    isAdmin: await access.isInstanceAdmin(user.id),
+                    membership,
+                    isAdmin,
+                    twoFactorRequired,
+                    twoFactorSetupRequired:
+                        authMethod === 'session' && twoFactorRequired && !user.twoFactorEnabled,
                 }
             }
         )

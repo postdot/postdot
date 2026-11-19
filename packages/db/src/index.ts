@@ -395,6 +395,11 @@ export {
     type NotificationEmailStore,
 } from './notification-email-store'
 export { createInstallationEmailSettingsStore } from './installation-email-settings-store'
+export {
+    createInstallationSecuritySettingsStore,
+    type InstallationSecuritySettings,
+    type InstallationSecuritySettingsStore,
+} from './installation-security-settings-store'
 
 export { createRecoveryHold, readRecoveryHold, releaseRecoveryHold } from './recovery-hold'
 export type { RecoveryHold } from './recovery-hold'

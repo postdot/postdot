@@ -14,6 +14,7 @@ import {
     createAnalyticsStore,
     createEventJournalStore,
     createIdentityImageStore,
+    createInstallationSecuritySettingsStore,
     createNotificationStore,
     createProviderAnalyticsStore,
     createPublicationCommentStore,
@@ -22,6 +23,7 @@ import {
     createWebhookStore,
     type DatabaseHandle,
     type IdentityImageStore,
+    type InstallationSecuritySettingsStore,
     type ManualStoreOptions,
     type MediaAssetStore,
     type NotificationStore,
@@ -122,6 +124,7 @@ export interface PostdotAppOptions {
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
+    readonly securitySettings?: InstallationSecuritySettingsStore
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
     readonly emailAlerts?: {
@@ -169,6 +172,7 @@ function createDomainApp({
     allowAdditionalSignups,
     runtime,
     access,
+    securitySettings,
     notifications,
     emailAlerts,
     emailSettings,
@@ -209,6 +213,9 @@ function createDomainApp({
         },
     })
     const accessStore = access ?? createAccessStore(database)
+    const securitySettingsStore =
+        securitySettings ??
+        createInstallationSecuritySettingsStore(database, { now: manualStoreOptions?.now })
     const identityImageStore =
         identityImages ?? createIdentityImageStore(database, { now: manualStoreOptions?.now })
     const resolvedIdentityImageResolver = identityImageResolver ?? createIdentityImageResolver()
@@ -394,6 +401,7 @@ function createDomainApp({
                 telegramFetcher,
                 devtoFetcher,
                 access: accessStore,
+                securitySettings: securitySettingsStore,
                 notifications: notificationStore,
                 analytics: analyticsStore,
                 publicationComments: createPublicationCommentStore(database),
@@ -452,6 +460,7 @@ export function createApp({
     allowAdditionalSignups,
     runtime,
     access,
+    securitySettings,
     notifications,
     emailAlerts,
     emailSettings,
@@ -498,6 +507,7 @@ export function createApp({
         allowAdditionalSignups,
         runtime,
         access,
+        securitySettings,
         notifications,
         emailAlerts,
         emailSettings,

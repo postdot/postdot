@@ -8,6 +8,7 @@ import type {
     AccessStore,
     EventJournalStore,
     IdentityImageStore,
+    InstallationSecuritySettingsStore,
     MediaAssetStore,
     NotificationStore,
     ProviderAnalyticsStore,
@@ -28,6 +29,7 @@ import { createMastodonAnalyticsService } from '../../providers/mastodon/analyti
 import type { RecoveryService } from '../../recovery'
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
 import { registerAccessRoutes } from '../access/routes'
+import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
 import type { EmailSettingsService } from '../email/settings'
@@ -93,6 +95,7 @@ export interface ProjectModuleOptions {
     readonly telegramFetcher?: TelegramFetcher
     readonly devtoFetcher?: DevtoFetcher
     readonly access: AccessStore
+    readonly securitySettings: InstallationSecuritySettingsStore
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
     readonly emailAlerts?: {
@@ -125,6 +128,7 @@ export interface ProjectModuleOptions {
 export function createProjectModule(options: ProjectModuleOptions) {
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
+        isTwoFactorRequired: async () => (await options.securitySettings.read()).requireTwoFactor,
         authorizeRetirementReceipt: async (projectId, userId, path) =>
             path === `/api/projects/${projectId}/lifecycle` &&
             (await options.resourceLifecycle.canReadReceipt('project', projectId, userId)),
@@ -176,16 +180,21 @@ export function createProjectModule(options: ProjectModuleOptions) {
             )
         },
     })
-    const emailSettingsRoutes = registerEmailSettingsRoutes(
-        registerRecoveryRoutes(authenticated, options.access, options.recovery),
+    const securitySettingsRoutes = registerSecuritySettingsRoutes(
+        registerEmailSettingsRoutes(
+            registerRecoveryRoutes(authenticated, options.access, options.recovery),
+            options.access,
+            options.emailSettings
+        ),
         options.access,
-        options.emailSettings
+        options.securitySettings
     )
     const accessRoutes = registerAccessRoutes(
-        emailSettingsRoutes,
+        securitySettingsRoutes,
         options.access,
         options.auth,
-        options.now
+        options.now,
+        options.securitySettings
     )
     const userApiKeyRoutes = registerUserApiKeyRoutes(
         accessRoutes,
