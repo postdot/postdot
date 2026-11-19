@@ -37,15 +37,18 @@ with its inspected `expectedRevision` and intended `sourceContent`/`targetConten
 Read the live schema before constructing less common fields. If a conflict occurs,
 re-read and compare; do not substitute a newer revision to overwrite user edits.
 
-## Request human review without dispatch
+## Request review without dispatch
 
 POST `/api/projects/{projectId}/publications/{publicationId}/approval-request`
 with `expectedDraftRevision` and `proposedScheduledAt` (Unix milliseconds).
 A `publication:manage` key can submit this request. It remains a draft with an
 inert proposal: no worker job or executable schedule exists. Report "requested
-review", not "scheduled". Human sessions approve/reject through Studio; machine
-keys cannot approve. Editing the draft supersedes a pending request. An overdue
-proposal does not automatically publish.
+review", not "scheduled". Approving or rejecting the request requires a human
+session with project approval authority or an API key carrying the separate
+`publication:approve` capability. Keeping `publication:approve` off a
+draft-preparation key prevents it from approving its own proposals. Editing the
+draft supersedes a pending request. An overdue proposal does not automatically
+publish.
 
 ## Authorized direct scheduling
 
@@ -55,15 +58,17 @@ with `expectedRevision` and the authorized `scheduledAt` in Unix milliseconds.
 Read back the publication and report the server's actual state/time. Resolve the
 user's timezone and daylight-saving ambiguity before converting a civil time.
 A queued job is not a confirmed publication. Existing queued jobs use the
-rescheduling contract, not draft promotion; inspect the live API schema or source
-CLI help before using it.
+rescheduling contract, not draft promotion; inspect the live API schema or
+`postdot --help` before using it.
 
 ## Unknown, failed or manual outcomes
 
-The source CLI's `publications publish` records completion of a due manual item;
-it does not send an automatic provider request. Do not use it as a generic
-publish-now operation. `undo-publish` (MCP `undo_manual_publication`) withdraws a
-mistaken manual record; the item becomes due by hand again. `retry` applies only to eligible failed automatic work.
-Ambiguous effects require inspection/reconciliation, not unconditional retry.
-A lost response to post creation may have created drafts; inspect the list before
-creating them again. Report unverified delivery honestly.
+In `@postdot/cli` (or `bun run postdot`), `posts compose` saves post text and
+channel drafts atomically without promotion. `publications publish` records
+completion of a due manual item; it does not send an automatic provider request.
+Do not use it as a generic publish-now operation. `publications undo-publish`
+(MCP `undo_manual_publication`) withdraws a mistaken manual record; the item
+becomes due by hand again. `publications retry` applies only to eligible failed
+automatic work. Ambiguous effects require inspection/reconciliation, not
+unconditional retry. A lost response to post creation may have created drafts;
+inspect the list before creating them again. Report unverified delivery honestly.

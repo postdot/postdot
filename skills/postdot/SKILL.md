@@ -21,10 +21,15 @@ Postdot development checkout and Bun are not required.
 
 Keys authenticate as their owner, within current project roles, project scope
 and action ceilings. `project:read` permits inspection; `publication:manage`
-permits drafts and review requests; `publication:dispatch` permits executable
-scheduling/retry. Key possession does not authorize extra publications. Built-in
-publisher OAuth, key/account administration and human review require a human
-session. Do not obtain a broader credential to bypass a refused operation.
+permits drafts and review requests; `publication:approve` permits approving or
+rejecting review requests; `publication:dispatch` permits executable
+scheduling/retry; administrative actions require matching capabilities
+(`project:access_manage`, `workspace:manage`, `api_key:manage` or
+`instance:admin`, with `workspace:manage` and `instance:admin` restricted to
+All-projects keys). Key possession does not authorize extra publications.
+Interactive provider OAuth flows, account password changes, invitation
+acceptance and notification/realtime session routes require a human session. Do
+not obtain a broader credential to bypass a refused operation.
 
 List projects/channels and inspect the selected channel's active profile. Keep
 its version and validate destination-specific fields/media. A profile draft is

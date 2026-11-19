@@ -6,14 +6,14 @@ GET `/api/projects/{projectId}/media/{assetId}`. Confirm the exact contract in t
 running `/openapi/json` before reserving or streaming bytes; the bundled JSON
 helper does not implement a binary upload client.
 
-Use Studio's upload workflow when no matching source CLI is
-available. If the source CLI is already set up, these supported commands cover
+Use Studio's upload workflow when `@postdot/cli` is not installed. With
+`@postdot/cli` (or `bun run postdot` in a source checkout), these commands cover
 the complete transfer flow:
 
 ```sh
-bun run postdot media policy --project "$PROJECT_ID" --json
-bun run postdot media upload --project "$PROJECT_ID" --file image.png --alt "Release dashboard" --json
-bun run postdot media show --project "$PROJECT_ID" --asset "$ASSET_ID" --json
+postdot media policy --project "$PROJECT_ID" --json
+postdot media upload --project "$PROJECT_ID" --file image.png --alt "Release dashboard" --json
+postdot media show --project "$PROJECT_ID" --asset "$ASSET_ID" --json
 ```
 
 `media upload` checks policy, reserves an asset, streams bytes and finalizes it.
