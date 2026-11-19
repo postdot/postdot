@@ -40,6 +40,9 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
   disk space; the failures of the last 14 days with links; a text report to share, with no
   secret, address, project name or content. Also `GET/POST /api/diagnostics/*`, MCP and
   `postdot diagnostics`.
+- Error messages say what happened: "check your connection" only when Postdot cannot be
+  reached; otherwise the server's reason and code, and for unexpected server errors a
+  pointer to Diagnostics, where they are now recorded.
 
 ## Studio
 
