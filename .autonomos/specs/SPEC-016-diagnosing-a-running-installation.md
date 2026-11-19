@@ -53,7 +53,7 @@ the API (`GET /api/diagnostics`), MCP and `postdot diagnostics`:
 
 ### 3. Optional OpenTelemetry export
 
-For operators who run a collector (Grafana, SigNoz, Uptrace...): traces for HTTP requests,
+For operators who run a collector (Grafana, SigNoz and similar tools): traces for HTTP requests,
 scheduled work and outgoing platform calls, plus logs, sent with the standard `OTEL_*`
 variables to the operator's endpoint. Off by default. Prometheus metrics stay as they are.
 

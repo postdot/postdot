@@ -29,6 +29,9 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
 - New `publication.due` event when a manual publication reaches its time, for tools that
   post manual publications and record the URL.
 - New API key capability `webhook:manage`.
+- n8n: a Postdot Trigger node creates the project webhook when the workflow is activated,
+  checks each event's signature and removes the webhook when the workflow stops
+  (`@postdot/n8n-nodes-postdot`, next npm release).
 
 ## Studio
 
