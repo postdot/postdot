@@ -34,7 +34,11 @@ export function recoveryBlocksRequest(request: Request): boolean {
         return true
     if (path.startsWith('/api/oauth/') && path.endsWith('/callback')) return true
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return false
-    if (request.method === 'POST' && path === '/api/settings/recovery/resume') return false
+    if (
+        request.method === 'POST' &&
+        (path === '/api/settings/recovery/resume' || path === '/api/diagnostics/checks')
+    )
+        return false
     return !['/api/auth/sign-in/email', '/api/auth/sign-out', '/api/auth/get-session'].includes(
         path
     )

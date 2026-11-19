@@ -642,6 +642,17 @@ async function startServerWithRuntimeLock(
         onWorkScheduled: () => coordination.publish({ kind: 'work' }),
         bootstrap: bootstrapGuard,
         access,
+        installationProblems,
+        mediaStore: objectStorage,
+        mediaDriver: config.media.driver,
+        diskPaths: {
+            ...(config.database.engine === 'sqlite'
+                ? { sqliteFileName: config.database.fileName }
+                : {}),
+            ...(config.media.driver === 'local'
+                ? { localMediaDirectory: config.media.directory }
+                : {}),
+        },
         allowAdditionalSignups,
         notifications,
         emailSettings,
