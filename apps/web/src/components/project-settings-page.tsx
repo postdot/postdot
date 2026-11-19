@@ -1,5 +1,6 @@
 import { IdentityImageSection } from '@/components/identity-image-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
+import { ProjectWebhooksSection } from '@/components/project-webhooks-section'
 import { ResourceLifecycleSection } from '@/components/resource-lifecycle-section'
 import { SettingsPage } from '@/components/settings-layout'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -21,6 +22,11 @@ export function ProjectSettingsPage() {
                 onRefusal={access.reportRefusal}
             />
             <ProjectTimeZoneSection />
+            <ProjectWebhooksSection
+                projectId={project.id}
+                timeZone={project.timeZone}
+                canManage={projectRole === 'owner' && access.canWrite()}
+            />
             <ResourceLifecycleSection kind="project" id={project.id} />
         </SettingsPage>
     )

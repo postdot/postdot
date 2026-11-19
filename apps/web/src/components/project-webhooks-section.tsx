@@ -1,0 +1,495 @@
+import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/components/field'
+import { Input } from '@postdot/ui/components/input'
+import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
+import { PlugCircleIcon } from '@solar-icons/react/linear/plug-circle'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+
+import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import { StatusText } from '@/components/status-text'
+import { api, formatApiError, webhookEventTypes, type WebhookEventType } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
+import { useLanguage } from '@/lib/i18n'
+import * as m from '@/paraglide/messages.js'
+
+const DEFAULT_EVENTS: readonly WebhookEventType[] = [
+    'publication.due',
+    'publication.published',
+    'publication.failed',
+    'publication.needs_review',
+]
+
+function eventLabel(type: WebhookEventType): string {
+    switch (type) {
+        case 'post.created':
+            return m.webhook_event_post_created()
+        case 'post.updated':
+            return m.webhook_event_post_updated()
+        case 'publication.scheduled':
+            return m.webhook_event_scheduled()
+        case 'publication.cancelled':
+            return m.webhook_event_cancelled()
+        case 'publication.review_requested':
+            return m.webhook_event_review_requested()
+        case 'publication.review_decided':
+            return m.webhook_event_review_decided()
+        case 'publication.due':
+            return m.webhook_event_due()
+        case 'publication.published':
+            return m.webhook_event_published()
+        case 'publication.failed':
+            return m.webhook_event_failed()
+        case 'publication.needs_review':
+            return m.webhook_event_needs_review()
+    }
+}
+
+/** Where a subscription sends: host and path, without the scheme. */
+function endpointLabel(url: string): string {
+    try {
+        const parsed = new URL(url)
+        return `${parsed.host}${parsed.pathname === '/' ? '' : parsed.pathname}`
+    } catch {
+        return url
+    }
+}
+
+/**
+ * SPEC-014: a project's webhook subscriptions. Each sends chosen events, signed, to one
+ * endpoint; the signing secret appears once, when it is created or replaced.
+ */
+export function ProjectWebhooksSection({
+    projectId,
+    timeZone,
+    canManage,
+}: {
+    readonly projectId: string
+    readonly timeZone: string
+    readonly canManage: boolean
+}) {
+    const { locale } = useLanguage()
+    const queryClient = useQueryClient()
+    const queryKey = ['project', projectId, 'webhooks'] as const
+    const webhooks = useQuery({
+        queryKey,
+        queryFn: () => api.listWebhooks(projectId),
+        enabled: canManage,
+    })
+    const [creating, setCreating] = useState(false)
+    const [secret, setSecret] = useState<{ value: string; rotated: boolean } | null>(null)
+    const [deliveriesFor, setDeliveriesFor] = useState<string | null>(null)
+    const [deleting, setDeleting] = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(null)
+    const [busy, setBusy] = useState(false)
+
+    if (!canManage) return null
+
+    async function run(action: () => Promise<unknown>) {
+        setBusy(true)
+        setError(null)
+        try {
+            await action()
+            await queryClient.invalidateQueries({ queryKey })
+        } catch (caught) {
+            setError(formatApiError(caught))
+        } finally {
+            setBusy(false)
+        }
+    }
+
+    const list = webhooks.data?.webhooks ?? []
+    return (
+        <SettingsSection
+            id="project-webhooks"
+            title={m.webhooks_title()}
+            description={m.webhooks_description()}
+            action={
+                <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
+                    {m.webhooks_add()}
+                </Button>
+            }>
+            {error ? (
+                <p role="alert" className="text-sm text-state-failed">
+                    {error}
+                </p>
+            ) : null}
+            <SettingsCard>
+                {webhooks.isPending ? (
+                    <p role="status" className="px-4 py-3 text-sm text-muted-foreground">
+                        {m.common_loading()}
+                    </p>
+                ) : list.length === 0 ? (
+                    <p className="px-4 py-3 text-sm text-muted-foreground">{m.webhooks_empty()}</p>
+                ) : (
+                    list.map(webhook => (
+                        <SettingsRow
+                            key={webhook.id}
+                            icon={<PlugCircleIcon />}
+                            title={
+                                <span className="flex flex-wrap items-center gap-x-2">
+                                    <span className="break-all">{endpointLabel(webhook.url)}</span>
+                                    {webhook.state === 'paused' ? (
+                                        <StatusText tone="attention">
+                                            {m.webhooks_paused()}
+                                        </StatusText>
+                                    ) : null}
+                                </span>
+                            }
+                            description={webhook.events.map(eventLabel).join(', ')}
+                            control={
+                                <div className="flex items-center gap-1">
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => setDeliveriesFor(webhook.id)}>
+                                        {m.webhooks_deliveries()}
+                                    </Button>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger
+                                            render={
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="ghost"
+                                                    disabled={busy}
+                                                    aria-label={m.webhooks_actions({
+                                                        endpoint: endpointLabel(webhook.url),
+                                                    })}
+                                                />
+                                            }>
+                                            <MenuDotsIcon aria-hidden="true" />
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    void run(() =>
+                                                        webhook.state === 'paused'
+                                                            ? api.resumeWebhook(
+                                                                  projectId,
+                                                                  webhook.id
+                                                              )
+                                                            : api.pauseWebhook(
+                                                                  projectId,
+                                                                  webhook.id
+                                                              )
+                                                    )
+                                                }>
+                                                {webhook.state === 'paused'
+                                                    ? m.webhooks_resume()
+                                                    : m.webhooks_pause()}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    void run(async () => {
+                                                        const rotated =
+                                                            await api.rotateWebhookSecret(
+                                                                projectId,
+                                                                webhook.id
+                                                            )
+                                                        setSecret({
+                                                            value: rotated.secret,
+                                                            rotated: true,
+                                                        })
+                                                    })
+                                                }>
+                                                {m.webhooks_rotate()}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem
+                                                variant="destructive"
+                                                onClick={() => setDeleting(webhook.id)}>
+                                                {m.webhooks_delete()}
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                            }
+                        />
+                    ))
+                )}
+            </SettingsCard>
+
+            <CreateWebhookDialog
+                open={creating}
+                onOpenChange={setCreating}
+                onCreate={async (url, events) => {
+                    const created = await api.createWebhook(projectId, { url, events })
+                    await queryClient.invalidateQueries({ queryKey })
+                    setCreating(false)
+                    setSecret({ value: created.secret, rotated: false })
+                }}
+            />
+            <SecretDialog secret={secret} onClose={() => setSecret(null)} />
+            <Dialog open={deleting !== null} onOpenChange={open => !open && setDeleting(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{m.webhooks_delete_title()}</DialogTitle>
+                        <DialogDescription>{m.webhooks_delete_description()}</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setDeleting(null)}>
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            disabled={busy}
+                            onClick={() => {
+                                const id = deleting
+                                setDeleting(null)
+                                if (id) void run(() => api.deleteWebhook(projectId, id))
+                            }}>
+                            {m.webhooks_delete()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <DeliveriesDialog
+                projectId={projectId}
+                webhookId={deliveriesFor}
+                locale={locale}
+                timeZone={timeZone}
+                onClose={() => setDeliveriesFor(null)}
+            />
+        </SettingsSection>
+    )
+}
+
+function CreateWebhookDialog({
+    open,
+    onOpenChange,
+    onCreate,
+}: {
+    readonly open: boolean
+    readonly onOpenChange: (open: boolean) => void
+    readonly onCreate: (url: string, events: WebhookEventType[]) => Promise<void>
+}) {
+    const [url, setUrl] = useState('')
+    const [events, setEvents] = useState<readonly WebhookEventType[]>(DEFAULT_EVENTS)
+    const [error, setError] = useState<string | null>(null)
+    const [pending, setPending] = useState(false)
+
+    function reset(next: boolean) {
+        if (!next) {
+            setUrl('')
+            setEvents(DEFAULT_EVENTS)
+            setError(null)
+        }
+        onOpenChange(next)
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={reset}>
+            <DialogContent className="sm:max-w-lg">
+                <form
+                    className="grid gap-4"
+                    onSubmit={event => {
+                        event.preventDefault()
+                        setPending(true)
+                        setError(null)
+                        onCreate(url.trim(), [...events])
+                            .then(() => {
+                                setUrl('')
+                                setEvents(DEFAULT_EVENTS)
+                            })
+                            .catch(caught => setError(formatApiError(caught)))
+                            .finally(() => setPending(false))
+                    }}>
+                    <DialogHeader>
+                        <DialogTitle>{m.webhooks_add()}</DialogTitle>
+                        <DialogDescription>{m.webhooks_create_description()}</DialogDescription>
+                    </DialogHeader>
+                    <Field>
+                        <FieldLabel htmlFor="webhook-url">{m.webhooks_url()}</FieldLabel>
+                        <Input
+                            id="webhook-url"
+                            type="url"
+                            required
+                            inputMode="url"
+                            placeholder="https://"
+                            value={url}
+                            aria-invalid={error ? true : undefined}
+                            onChange={event => setUrl(event.target.value)}
+                        />
+                        <FieldDescription>{m.webhooks_url_hint()}</FieldDescription>
+                        {error ? <FieldError>{error}</FieldError> : null}
+                    </Field>
+                    <fieldset className="grid gap-2">
+                        <legend className="mb-1 text-sm font-medium">{m.webhooks_events()}</legend>
+                        <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                            {webhookEventTypes.map(type => (
+                                <label key={type} className="flex items-center gap-2 text-sm">
+                                    <Checkbox
+                                        checked={events.includes(type)}
+                                        onCheckedChange={checked =>
+                                            setEvents(current =>
+                                                checked
+                                                    ? [...current, type]
+                                                    : current.filter(item => item !== type)
+                                            )
+                                        }
+                                    />
+                                    {eventLabel(type)}
+                                </label>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <DialogFooter>
+                        <Button type="button" variant="ghost" onClick={() => reset(false)}>
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={pending || url.trim() === '' || events.length === 0}>
+                            {m.webhooks_create()}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
+function SecretDialog({
+    secret,
+    onClose,
+}: {
+    readonly secret: { value: string; rotated: boolean } | null
+    readonly onClose: () => void
+}) {
+    const [copied, setCopied] = useState(false)
+    return (
+        <Dialog
+            open={secret !== null}
+            onOpenChange={open => {
+                if (!open) {
+                    setCopied(false)
+                    onClose()
+                }
+            }}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{m.webhooks_secret_title()}</DialogTitle>
+                    <DialogDescription>
+                        {secret?.rotated ? m.webhooks_secret_rotated() : m.webhooks_secret_hint()}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="flex items-center gap-2">
+                    <Input readOnly value={secret?.value ?? ''} className="font-mono text-xs" />
+                    <Button
+                        variant="outline"
+                        onClick={() => {
+                            if (!secret) return
+                            void navigator.clipboard
+                                .writeText(secret.value)
+                                .then(() => setCopied(true))
+                        }}>
+                        {copied ? m.webhooks_copied() : m.webhooks_copy()}
+                    </Button>
+                </div>
+                <DialogFooter>
+                    <Button
+                        onClick={() => {
+                            setCopied(false)
+                            onClose()
+                        }}>
+                        {m.webhooks_done()}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
+function DeliveriesDialog({
+    projectId,
+    webhookId,
+    locale,
+    timeZone,
+    onClose,
+}: {
+    readonly projectId: string
+    readonly webhookId: string | null
+    readonly locale: string
+    readonly timeZone: string
+    readonly onClose: () => void
+}) {
+    const deliveries = useQuery({
+        queryKey: ['project', projectId, 'webhooks', webhookId, 'deliveries'],
+        queryFn: () => api.listWebhookDeliveries(projectId, webhookId!),
+        enabled: webhookId !== null,
+    })
+    const items = deliveries.data?.deliveries ?? []
+    return (
+        <Dialog open={webhookId !== null} onOpenChange={open => !open && onClose()}>
+            <DialogContent className="sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>{m.webhooks_deliveries_title()}</DialogTitle>
+                    <DialogDescription>{m.webhooks_deliveries_description()}</DialogDescription>
+                </DialogHeader>
+                {deliveries.isPending ? (
+                    <p role="status" className="text-sm text-muted-foreground">
+                        {m.common_loading()}
+                    </p>
+                ) : items.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{m.webhooks_deliveries_empty()}</p>
+                ) : (
+                    <ul className="max-h-96 divide-y divide-border overflow-y-auto text-sm">
+                        {items.map(delivery => (
+                            <li
+                                key={delivery.id}
+                                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
+                                <span className="min-w-0">
+                                    <span className="font-medium">
+                                        {eventLabel(delivery.eventType as WebhookEventType)}
+                                    </span>
+                                    <span className="ml-2 text-xs text-muted-foreground">
+                                        {formatDateTime(delivery.createdAt, timeZone, locale)}
+                                    </span>
+                                </span>
+                                <span className="flex items-center gap-3 text-xs">
+                                    {delivery.responseStatus !== null ? (
+                                        <span className="tabular-nums text-muted-foreground">
+                                            HTTP {delivery.responseStatus}
+                                        </span>
+                                    ) : null}
+                                    <StatusText
+                                        tone={
+                                            delivery.status === 'delivered'
+                                                ? 'positive'
+                                                : delivery.status === 'failed'
+                                                  ? 'critical'
+                                                  : 'attention'
+                                        }>
+                                        {delivery.status === 'delivered'
+                                            ? m.webhooks_status_delivered()
+                                            : delivery.status === 'failed'
+                                              ? m.webhooks_status_failed()
+                                              : delivery.status === 'retrying'
+                                                ? m.webhooks_status_retrying()
+                                                : m.webhooks_status_pending()}
+                                    </StatusText>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </DialogContent>
+        </Dialog>
+    )
+}

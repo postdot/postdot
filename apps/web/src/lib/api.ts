@@ -35,6 +35,8 @@ import * as m from '@/paraglide/messages.js'
 import { formatChannelLifecycleConflict } from './channel-lifecycle-feedback'
 
 export type { MediaImportSource } from '@postdot/client'
+export { webhookEventTypes, type WebhookEventType } from '@postdot/core'
+import type { WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
@@ -821,6 +823,40 @@ export const api = {
 
     mediaContentUrl(projectId: string, assetId: string, variant?: 'thumbnail' | 'preview'): string {
         return `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content${variant === undefined ? '' : `?variant=${variant}`}`
+    },
+
+    async listWebhooks(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).webhooks.get())
+    },
+
+    async createWebhook(projectId: string, input: { url: string; events: WebhookEventType[] }) {
+        return unwrap(await client.api.projects({ projectId }).webhooks.post(input))
+    },
+
+    async pauseWebhook(projectId: string, webhookId: string) {
+        return unwrap(await client.api.projects({ projectId }).webhooks({ webhookId }).pause.post())
+    },
+
+    async resumeWebhook(projectId: string, webhookId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).webhooks({ webhookId }).resume.post()
+        )
+    },
+
+    async rotateWebhookSecret(projectId: string, webhookId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).webhooks({ webhookId })['rotate-secret'].post()
+        )
+    },
+
+    async deleteWebhook(projectId: string, webhookId: string) {
+        return unwrap(await client.api.projects({ projectId }).webhooks({ webhookId }).delete())
+    },
+
+    async listWebhookDeliveries(projectId: string, webhookId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).webhooks({ webhookId }).deliveries.get()
+        )
     },
 
     async getChannelProfileState(projectId: string, channelId: string) {
