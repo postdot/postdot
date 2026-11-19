@@ -72,4 +72,5 @@ In one change on `main`:
   (digest, source, runs, changes, upgrade notes).
 - Point every pin from the table above at the new tag and digest, including the
   `previous_image` defaults for the next release.
+- `bun test scripts/release-pins.test.ts` must pass.
 - Record the release in `.autonomos` (task and worklog).
