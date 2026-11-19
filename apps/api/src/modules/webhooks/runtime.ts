@@ -2,6 +2,7 @@ import {
     mapJournalEventToWebhookEvent,
     type WebhookPublicEvent,
 } from '@postdot/core'
+import type { PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createWebhookStore,
     truncateWebhookResponseExcerpt,
@@ -9,6 +10,8 @@ import {
     type WebhookSecretCipher,
     type WebhookSubscription,
 } from '@postdot/db'
+
+import { createWebhookHttpSender } from './sender'
 
 const defaultJournalBatchLimit = 100
 
@@ -46,6 +49,8 @@ export interface WebhookDeliveryRuntimeOptions {
     readonly database: DatabaseHandle
     readonly cipher: WebhookSecretCipher
     readonly sender?: WebhookEventSender
+    readonly privateDestinations?: readonly PrivateDestinationRule[]
+    readonly studioOrigin?: string | null
     readonly now?: () => number
     readonly createId?: () => string
     readonly batchLimit?: number
@@ -80,12 +85,10 @@ export function createWebhookDeliveryRuntime(
 
     const sender: WebhookEventSender =
         options.sender ??
-        (async () => ({
-            ok: false,
-            responseStatus: null,
-            durationMs: 0,
-            responseExcerpt: 'Webhook HTTP sender is not configured',
-        }))
+        createWebhookHttpSender({
+            privateDestinations: options.privateDestinations,
+            now,
+        })
 
     let started = false
     let activeTask: Promise<void> | null = null
@@ -123,7 +126,9 @@ export function createWebhookDeliveryRuntime(
 
             for (const row of rows) {
                 scanned += 1
-                const mapped = mapJournalEventToWebhookEvent(row)
+                const mapped = mapJournalEventToWebhookEvent(row, {
+                    studioOrigin: options.studioOrigin,
+                })
                 if (mapped === null || !subscribedEvents.has(mapped.type)) {
                     const advanced = await store.advanceCursor({
                         projectId: current.projectId,

@@ -430,6 +430,8 @@ async function startServerWithRuntimeLock(
     webhookRuntime = createWebhookDeliveryRuntime({
         database,
         cipher: publisher.webhookSecretCipher,
+        privateDestinations: config.network.privateDestinations,
+        studioOrigin: config.web.origin,
     })
     const builtInProviderRegistry = createBuiltInProviderRegistry(
         providerWorkerFactories.flatMap(createAdapters =>
