@@ -227,6 +227,19 @@ test('webhookMethods lifecycle creates, checks and deletes the Postdot webhook s
         url: '/api/projects/proj_123/webhooks/wh_abc123',
     })
 
+    // A webhook Postdot paused after failed deliveries resumes when the workflow is activated
+    const pausedCheck = createMockHookContext({
+        staticData,
+        async httpHandler() {
+            return { webhook: { id: 'wh_abc123', state: 'paused' } }
+        },
+    })
+    expect(await node.webhookMethods.default.checkExists.call(pausedCheck.context)).toBe(true)
+    expect(pausedCheck.calls[1]?.options).toMatchObject({
+        method: 'POST',
+        url: '/api/projects/proj_123/webhooks/wh_abc123/resume',
+    })
+
     // checkExists returns false and clears static data when the webhook is gone (404)
     const missingCheck = createMockHookContext({
         staticData: {

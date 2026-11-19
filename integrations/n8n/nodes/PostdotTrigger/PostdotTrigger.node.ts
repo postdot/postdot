@@ -231,16 +231,35 @@ export class PostdotTrigger implements INodeType {
                 }
                 const credentials = await this.getCredentials<PostdotCredential>('postdotApi')
                 const baseURL = getBaseUrl(credentials)
+                const webhookPath = `/api/projects/${encodeURIComponent(projectId)}/webhooks/${encodeURIComponent(webhookId)}`
                 try {
-                    await this.helpers.httpRequestWithAuthentication.call(this, 'postdotApi', {
-                        method: 'GET',
-                        baseURL,
-                        url: `/api/projects/${encodeURIComponent(projectId)}/webhooks/${encodeURIComponent(webhookId)}`,
-                        headers: { Accept: 'application/json' },
-                        json: true,
-                        disableFollowRedirect: true,
-                        timeout: 30000,
-                    })
+                    const existing = (await this.helpers.httpRequestWithAuthentication.call(
+                        this,
+                        'postdotApi',
+                        {
+                            method: 'GET',
+                            baseURL,
+                            url: webhookPath,
+                            headers: { Accept: 'application/json' },
+                            json: true,
+                            disableFollowRedirect: true,
+                            timeout: 30000,
+                        }
+                    )) as { webhook?: { state?: string } }
+                    // Postdot pauses a webhook after 3 days of failed deliveries (n8n down).
+                    // Activating the workflow again means the events are wanted: resume from
+                    // the first event not delivered.
+                    if (existing?.webhook?.state === 'paused') {
+                        await this.helpers.httpRequestWithAuthentication.call(this, 'postdotApi', {
+                            method: 'POST',
+                            baseURL,
+                            url: `${webhookPath}/resume`,
+                            headers: { Accept: 'application/json' },
+                            json: true,
+                            disableFollowRedirect: true,
+                            timeout: 30000,
+                        })
+                    }
                     return true
                 } catch (error) {
                     if (isNotFoundError(error)) {
