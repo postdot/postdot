@@ -33,6 +33,14 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
   checks each event's signature and removes the webhook when the workflow stops
   (`@postdot/n8n-nodes-postdot`, next npm release).
 
+## Diagnostics (SPEC-016)
+
+- Installation, Diagnostics (administrators): on-demand checks of the database, background
+  work, media storage, e-mail server, single sign-on provider, platform API hosts, clock and
+  disk space; the failures of the last 14 days with links; a text report to share, with no
+  secret, address, project name or content. Also `GET/POST /api/diagnostics/*`, MCP and
+  `postdot diagnostics`.
+
 ## Studio
 
 - Thread replies and channel options sit in the post card (GH #50).
