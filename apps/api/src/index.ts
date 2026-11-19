@@ -99,6 +99,10 @@ export type {
     MediaUrlImportResponse,
 } from './modules/media/routes'
 export type {
+    ChannelProfileShippedPresetSummary,
+    ChannelProfileUpgradeStatus,
+} from './modules/projects/channel-profile-presets'
+export type {
     AuditEventResponse,
     ChannelResponse,
     ChannelListItemResponse,
