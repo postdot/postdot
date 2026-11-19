@@ -5,6 +5,7 @@ import {
     isWebhookEventType,
     requireNonBlank,
     requireTimestamp,
+    type WebhookEventJournalRow,
     type WebhookEventType,
 } from '@postdot/core'
 
@@ -184,6 +185,18 @@ export interface ListWebhookDeliveriesInput {
     readonly subscriptionId: string
     readonly subjectId: string
     readonly limit?: number
+}
+
+export interface WebhookJournalRow extends WebhookEventJournalRow {
+    readonly sequence: number
+    readonly actorId: string
+}
+
+export interface AdvanceWebhookCursorInput {
+    readonly projectId: string
+    readonly subscriptionId: string
+    readonly expectedCursorSequence: number
+    readonly nextCursorSequence: number
 }
 
 export interface WebhookStoreOptions {
@@ -477,6 +490,79 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             'where project_id = ?1 and subscription_id = ?2 order by created_at desc, id desc limit ?3'
         )
     )
+
+    const listProjectIdsWithActiveSubscriptionsStatement = sql.statement<
+        { readonly projectId: string },
+        []
+    >(`
+        select distinct project_id as projectId
+        from webhook_subscriptions
+        where state = 'active'
+        order by project_id asc
+    `)
+
+    const listActiveSubscriptionsByProjectStatement = sql.statement<
+        SubscriptionRow,
+        [projectId: string]
+    >(
+        subscriptionSelect(
+            "where project_id = ?1 and state = 'active' order by created_at asc, id asc"
+        )
+    )
+
+    const listAllActiveSubscriptionsStatement = sql.statement<SubscriptionRow, []>(
+        subscriptionSelect("where state = 'active' order by project_id asc, created_at asc, id asc")
+    )
+
+    const readJournalEventsAfterStatement = sql.statement<
+        {
+            readonly sequence: number
+            readonly id: string
+            readonly projectId: string
+            readonly actorId: string
+            readonly action: string
+            readonly entityType: string
+            readonly entityId: string
+            readonly metadataJson: string | null
+            readonly createdAt: number
+        },
+        [projectId: string, afterSequence: number, limit: number]
+    >(`
+        select
+            sequence,
+            id,
+            project_id as projectId,
+            actor_id as actorId,
+            action,
+            entity_type as entityType,
+            entity_id as entityId,
+            metadata_json as metadataJson,
+            created_at as createdAt
+        from audit_events
+        where project_id = ?1
+          and sequence > ?2
+        order by sequence asc
+        limit ?3
+    `)
+
+    const advanceCursorStatement = sql.statement<
+        { readonly changes: number },
+        [
+            nextCursorSequence: number,
+            updatedAt: number,
+            projectId: string,
+            subscriptionId: string,
+            expectedCursorSequence: number,
+        ]
+    >(`
+        update webhook_subscriptions
+        set cursor_sequence = ?1,
+            updated_at = case when updated_at > ?2 then updated_at else ?2 end
+        where project_id = ?3
+          and id = ?4
+          and state = 'active'
+          and cursor_sequence = ?5
+    `)
 
     const store = {
         async create(
@@ -871,6 +957,85 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                 previousExpiresAt: row.previousSecretExpiresAt,
             }
         },
+
+        async listProjectIdsWithActiveSubscriptions(): Promise<readonly string[]> {
+            return (await listProjectIdsWithActiveSubscriptionsStatement.all()).map(
+                row => row.projectId
+            )
+        },
+
+        async listActiveSubscriptions(
+            projectId?: string
+        ): Promise<readonly WebhookSubscription[]> {
+            const timestamp = now()
+            if (projectId !== undefined) {
+                const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+                return (
+                    await listActiveSubscriptionsByProjectStatement.all(normalizedProjectId)
+                ).map(row => toSubscription(row, timestamp))
+            }
+            return (await listAllActiveSubscriptionsStatement.all()).map(row =>
+                toSubscription(row, timestamp)
+            )
+        },
+
+        async getById(
+            projectId: string,
+            subscriptionId: string
+        ): Promise<WebhookSubscription | null> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedSubscriptionId = requireNonBlank(subscriptionId, 'subscriptionId')
+            const row = await loadSubscriptionStatement.get(
+                normalizedProjectId,
+                normalizedSubscriptionId
+            )
+            return row === null ? null : toSubscription(row, now())
+        },
+
+        async readJournalEventsAfter(
+            projectId: string,
+            afterSequence: number,
+            limit = 100
+        ): Promise<readonly WebhookJournalRow[]> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedAfter = normalizeOptionalNonNegativeInteger(
+                afterSequence,
+                'afterSequence'
+            ) ?? 0
+            const normalizedLimit = requirePositiveInteger(limit, 'limit')
+            const rows = await readJournalEventsAfterStatement.all(
+                normalizedProjectId,
+                normalizedAfter,
+                normalizedLimit
+            )
+            return rows.map(toJournalRow)
+        },
+
+        async advanceCursor(input: AdvanceWebhookCursorInput): Promise<boolean> {
+            const projectId = requireNonBlank(input.projectId, 'projectId')
+            const subscriptionId = requireNonBlank(input.subscriptionId, 'subscriptionId')
+            const expectedCursorSequence =
+                normalizeOptionalNonNegativeInteger(
+                    input.expectedCursorSequence,
+                    'expectedCursorSequence'
+                ) ?? 0
+            const nextCursorSequence = requirePositiveInteger(
+                input.nextCursorSequence,
+                'nextCursorSequence'
+            )
+            if (nextCursorSequence <= expectedCursorSequence) {
+                return false
+            }
+            const timestamp = requireTimestamp(now(), 'now')
+            const result = await advanceCursorStatement.run(
+                nextCursorSequence,
+                timestamp,
+                projectId,
+                subscriptionId,
+                expectedCursorSequence
+            )
+            return result.changes === 1
+        },
     }
 
     return store
@@ -1081,5 +1246,40 @@ function toDelivery(row: DeliveryRow): WebhookDelivery {
         responseExcerpt: row.responseExcerpt,
         nextAttemptAt: row.nextAttemptAt,
         createdAt: row.createdAt,
+    }
+}
+
+function toJournalRow(row: {
+    readonly sequence: number
+    readonly id: string
+    readonly projectId: string
+    readonly actorId: string
+    readonly action: string
+    readonly entityType: string
+    readonly entityId: string
+    readonly metadataJson: string | null
+    readonly createdAt: number
+}): WebhookJournalRow {
+    let metadata: Record<string, unknown> = {}
+    if (row.metadataJson !== null) {
+        try {
+            const parsed: unknown = JSON.parse(row.metadataJson)
+            if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+                metadata = parsed as Record<string, unknown>
+            }
+        } catch {
+            metadata = {}
+        }
+    }
+    return {
+        sequence: Number(row.sequence),
+        id: row.id,
+        projectId: row.projectId,
+        actorId: row.actorId,
+        action: row.action,
+        entityType: row.entityType,
+        entityId: row.entityId,
+        metadata,
+        createdAt: Number(row.createdAt),
     }
 }

@@ -466,6 +466,7 @@ export {
     WEBHOOK_URL_MAX_LENGTH,
 } from './webhook-store'
 export type {
+    AdvanceWebhookCursorInput,
     CreatedWebhookSubscription,
     CreateWebhookSubscriptionInput,
     ListWebhookDeliveriesInput,
@@ -477,6 +478,7 @@ export type {
     UpdateWebhookSubscriptionInput,
     WebhookDelivery,
     WebhookDeliveryStatus,
+    WebhookJournalRow,
     WebhookSigningSecrets,
     WebhookStore,
     WebhookStoreOptions,
