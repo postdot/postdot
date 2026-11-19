@@ -408,6 +408,27 @@ export {
     type InstallationSecuritySettings,
     type InstallationSecuritySettingsStore,
 } from './installation-security-settings-store'
+export {
+    createInstallationProblemsStore,
+    genericProblemMessage,
+    INSTALLATION_PROBLEM_CODE_MAX_LENGTH,
+    INSTALLATION_PROBLEM_DEFAULT_LIMIT,
+    INSTALLATION_PROBLEM_MAX_LIMIT,
+    INSTALLATION_PROBLEM_MAX_ROWS,
+    INSTALLATION_PROBLEM_MESSAGE_MAX_LENGTH,
+    INSTALLATION_PROBLEM_RETENTION_MS,
+    INSTALLATION_PROBLEM_SOURCES,
+    isSafeProblemText,
+    sanitizeProblemMessage,
+    toSafeProblemMessage,
+    type InstallationProblem,
+    type InstallationProblemPage,
+    type InstallationProblemsStore,
+    type InstallationProblemsStoreOptions,
+    type InstallationProblemSource,
+    type ListInstallationProblemsInput,
+    type RecordInstallationProblemInput,
+} from './installation-problems-store'
 
 export { createRecoveryHold, readRecoveryHold, releaseRecoveryHold } from './recovery-hold'
 export type { RecoveryHold } from './recovery-hold'
