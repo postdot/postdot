@@ -411,6 +411,20 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: 'Permanently deletes the webhook subscription and its delivery history.',
     },
     { operationId: 'listWebhookDeliveries' },
+    {
+        operationId: 'testWebhook',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Sends a synthetic webhook.test event to the subscription URL without moving its journal cursor.',
+    },
+    {
+        operationId: 'redeliverWebhookEvent',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Sends a previously recorded webhook event to the subscription URL again without moving its journal cursor.',
+    },
 ]
 
 export type { PostdotApiKeyCapability }

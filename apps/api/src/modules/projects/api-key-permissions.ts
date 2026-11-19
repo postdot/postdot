@@ -686,7 +686,15 @@ export function requiredApiKeyCapability(
         }
         if (
             detail.length === 2 &&
-            ['pause', 'resume', 'rotate-secret'].includes(detail[1] ?? '') &&
+            ['pause', 'resume', 'rotate-secret', 'test'].includes(detail[1] ?? '') &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'webhook:manage'
+        }
+        if (
+            detail.length === 4 &&
+            detail[1] === 'deliveries' &&
+            detail[3] === 'redeliver' &&
             normalizedMethod === 'POST'
         ) {
             return 'webhook:manage'

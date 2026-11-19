@@ -183,6 +183,7 @@ export interface RotateWebhookSecretInput {
 }
 
 export interface RecordWebhookDeliveryInput {
+    readonly deliveryId?: string
     readonly projectId: string
     readonly subscriptionId: string
     readonly eventId: string
@@ -612,6 +613,66 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
           and sequence > ?2
         order by sequence asc
         limit ?3
+    `)
+
+    const readJournalEventBySequenceStatement = sql.statement<
+        {
+            readonly sequence: number
+            readonly id: string
+            readonly projectId: string
+            readonly actorId: string
+            readonly action: string
+            readonly entityType: string
+            readonly entityId: string
+            readonly metadataJson: string | null
+            readonly createdAt: number
+        },
+        [projectId: string, sequence: number]
+    >(`
+        select
+            sequence,
+            id,
+            project_id as projectId,
+            actor_id as actorId,
+            action,
+            entity_type as entityType,
+            entity_id as entityId,
+            metadata_json as metadataJson,
+            created_at as createdAt
+        from audit_events
+        where project_id = ?1
+          and sequence = ?2
+        limit 1
+    `)
+
+    const readJournalEventByIdStatement = sql.statement<
+        {
+            readonly sequence: number
+            readonly id: string
+            readonly projectId: string
+            readonly actorId: string
+            readonly action: string
+            readonly entityType: string
+            readonly entityId: string
+            readonly metadataJson: string | null
+            readonly createdAt: number
+        },
+        [projectId: string, id: string]
+    >(`
+        select
+            sequence,
+            id,
+            project_id as projectId,
+            actor_id as actorId,
+            action,
+            entity_type as entityType,
+            entity_id as entityId,
+            metadata_json as metadataJson,
+            created_at as createdAt
+        from audit_events
+        where project_id = ?1
+          and id = ?2
+        limit 1
     `)
 
     const advanceCursorStatement = sql.statement<
@@ -1058,7 +1119,10 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                 input.nextAttemptAt === null || input.nextAttemptAt === undefined
                     ? null
                     : Math.max(requireTimestamp(input.nextAttemptAt, 'nextAttemptAt'), createdAt)
-            const deliveryId = createId()
+            const deliveryId =
+                input.deliveryId === undefined
+                    ? createId()
+                    : requireNonBlank(input.deliveryId, 'deliveryId')
 
             return database.sql.transaction(async () => {
                 const exists = await subscriptionExistsStatement.get(projectId, subscriptionId)
@@ -1109,6 +1173,66 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                     toDelivery
                 )
             }, 'deferred')
+        },
+
+        async getDelivery(
+            projectId: string,
+            subscriptionId: string,
+            deliveryId: string,
+            subjectId?: string
+        ): Promise<WebhookDelivery | null> {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedSubscriptionId = requireNonBlank(subscriptionId, 'subscriptionId')
+            const normalizedDeliveryId = requireNonBlank(deliveryId, 'deliveryId')
+            const normalizedSubjectId =
+                subjectId === undefined ? undefined : requireNonBlank(subjectId, 'subjectId')
+
+            return database.sql.transaction(async () => {
+                if (normalizedSubjectId !== undefined) {
+                    const actor = await loadHumanActorStatement.get(
+                        normalizedProjectId,
+                        normalizedSubjectId
+                    )
+                    if (actor === null) return null
+                }
+                const row = await loadDeliveryStatement.get(
+                    normalizedProjectId,
+                    normalizedSubscriptionId,
+                    normalizedDeliveryId
+                )
+                return row === null ? null : toDelivery(row)
+            }, 'deferred')
+        },
+
+        async readJournalEvent(input: {
+            readonly projectId: string
+            readonly sequence?: number | null
+            readonly eventId?: string | null
+        }): Promise<WebhookJournalRow | null> {
+            const normalizedProjectId = requireNonBlank(input.projectId, 'projectId')
+            if (input.sequence !== undefined && input.sequence !== null) {
+                const sequence = requirePositiveInteger(input.sequence, 'sequence')
+                const row = await readJournalEventBySequenceStatement.get(
+                    normalizedProjectId,
+                    sequence
+                )
+                if (row !== null) {
+                    return toJournalRow(row)
+                }
+            }
+            if (input.eventId !== undefined && input.eventId !== null) {
+                const trimmed = requireNonBlank(input.eventId, 'eventId')
+                const rawId = trimmed.startsWith('evt_') ? trimmed.slice(4) : trimmed
+                const row =
+                    (await readJournalEventByIdStatement.get(normalizedProjectId, rawId)) ??
+                    (rawId === trimmed
+                        ? null
+                        : await readJournalEventByIdStatement.get(normalizedProjectId, trimmed))
+                if (row !== null) {
+                    return toJournalRow(row)
+                }
+            }
+            return null
         },
 
         async resolveSigningSecrets(

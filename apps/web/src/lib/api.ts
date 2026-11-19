@@ -35,7 +35,13 @@ import * as m from '@/paraglide/messages.js'
 import { formatChannelLifecycleConflict } from './channel-lifecycle-feedback'
 
 export type { MediaImportSource } from '@postdot/client'
-export { webhookEventTypes, type WebhookEventType } from '@postdot/core'
+export {
+    webhookDeliveryEventTypes,
+    webhookEventTypes,
+    webhookTestEventType,
+    type WebhookDeliveryEventType,
+    type WebhookEventType,
+} from '@postdot/core'
 import type { WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
@@ -856,6 +862,20 @@ export const api = {
     async listWebhookDeliveries(projectId: string, webhookId: string) {
         return unwrap(
             await client.api.projects({ projectId }).webhooks({ webhookId }).deliveries.get()
+        )
+    },
+
+    async testWebhook(projectId: string, webhookId: string) {
+        return unwrap(await client.api.projects({ projectId }).webhooks({ webhookId }).test.post())
+    },
+
+    async redeliverWebhookEvent(projectId: string, webhookId: string, deliveryId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .webhooks({ webhookId })
+                .deliveries({ deliveryId })
+                .redeliver.post()
         )
     },
 

@@ -67,6 +67,7 @@ import { registerTaxonomyRoutes } from './taxonomy-routes'
 import type { ManualStore, PublisherRuntime } from './types'
 import { registerWebhookRoutes } from './webhook-routes'
 import { registerWorkspaceChannelRoutes } from './workspace-channel-routes'
+import type { WebhookEventSender } from '../webhooks/runtime'
 
 function isProjectAccessPath(projectId: string, requestPath: string): boolean {
     const basePath = `/api/projects/${projectId}/`
@@ -111,6 +112,8 @@ export interface ProjectModuleOptions {
     readonly webhooks: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly webhookSender?: WebhookEventSender
+    readonly webhookStudioOrigin?: string | null
     readonly blueskyAnalyticsFetcher?: BlueskyFetcher
     readonly blueskyAnalyticsTimeoutMs?: number
     readonly blueskyAnalyticsNow?: () => number
@@ -334,6 +337,9 @@ export function createProjectModule(options: ProjectModuleOptions) {
         access: options.access,
         privateDestinations: options.webhookPrivateDestinations,
         resolveHostname: options.webhookResolveHostname,
+        sender: options.webhookSender,
+        studioOrigin: options.webhookStudioOrigin,
+        now: options.now,
     })
     return registerRealtimeRoutes(
         webhookRoutes,

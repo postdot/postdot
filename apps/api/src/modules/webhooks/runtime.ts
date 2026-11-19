@@ -302,7 +302,7 @@ export function createWebhookDeliveryRuntime(
                     break
                 }
 
-                const outcome = await invokeSender(sender, {
+                const outcome = await invokeWebhookSender(sender, {
                     subscription: current,
                     deliveryId: claim.delivery.id,
                     event: mapped,
@@ -495,7 +495,7 @@ export function createWebhookDeliveryRuntime(
     }
 }
 
-async function invokeSender(
+export async function invokeWebhookSender(
     sender: WebhookEventSender,
     input: WebhookSendInput
 ): Promise<WebhookSendOutcome> {
