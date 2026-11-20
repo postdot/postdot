@@ -3,7 +3,7 @@ title: Diagnostics
 description: Check that an installation works, see what failed recently and share a safe report.
 ---
 
-Diagnostics are available from `0.1.0-alpha.10`, for instance administrators.
+Diagnostics are available from `0.1.0-alpha.10`, for installation administrators.
 
 When something does not work, open **Settings**, then **Diagnostics** under
 **Installation**. You need no access to the server or its logs.
@@ -23,6 +23,7 @@ When something does not work, open **Settings**, then **Diagnostics** under
 | Platforms                     | Resolves and opens a secure connection to each platform you use. No request is made with your accounts |
 | Server clock                  | Compares the server clock with PostgreSQL (not used with SQLite)                                       |
 | Free disk space               | Warns under 1 GB where SQLite and local media live                                                     |
+| OpenTelemetry export          | Says whether traces and logs are sent to a collector, and where (not in the shared report)             |
 
 Checks that do not apply, for example e-mail when it is off, show **Not used**.
 Failures come first, each with a short explanation.
@@ -60,4 +61,5 @@ The same data is available to API keys with the `instance:admin` capability:
 - the CLI: `postdot diagnostics checks`, `postdot diagnostics problems` and
   `postdot diagnostics report --output report.txt`.
 
-For metrics and traces in your own monitoring tools, see [Metrics](/docs/metrics/).
+For your own monitoring tools, see [Metrics](/docs/metrics/) and
+[Traces and logs (OpenTelemetry)](/docs/opentelemetry/).

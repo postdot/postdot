@@ -43,6 +43,11 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
 - Error messages say what happened: "check your connection" only when Postdot cannot be
   reached; otherwise the server's reason and code, and for unexpected server errors a
   pointer to Diagnostics, where they are now recorded.
+- Optional OpenTelemetry export with the standard `OTEL_*` variables: a span per request
+  (named after the route), per publication, webhook and e-mail delivery, and per platform
+  call, plus the API's logs and recorded problems with their trace. No headers, query
+  strings, bodies or credentials are sent, and platforms never receive a `traceparent`.
+  Off by default, with no cost when off. Diagnostics shows whether export is on and where.
 
 ## Studio
 
@@ -61,5 +66,5 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
 
 ## Documentation
 
-- New guides: Webhooks, Sign-in and security. Reverse proxy, deployment configuration,
+- New guides: Webhooks, Sign-in and security, Diagnostics, Traces and logs (OpenTelemetry). Reverse proxy, deployment configuration,
   CLI reference, authentication reference, README, FAQ and comparisons updated.

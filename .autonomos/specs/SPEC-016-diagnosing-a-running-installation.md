@@ -1,6 +1,6 @@
 # SPEC-016 Diagnosing a running installation
 
-Status: accepted (owner, 2026-11-19). Owner: Operations. Source: ISSUE-216.
+Status: implemented on milestone/alpha-10 (OPS-704, UX-705, OPS-706, DOCS-707). Accepted by the owner 2026-11-19. Owner: Operations. Source: ISSUE-216.
 Tasks: OPS-704 (diagnostics page and report), UX-705 (failure explanations), OPS-706 (OpenTelemetry export), DOCS-707.
 
 ## Problem
