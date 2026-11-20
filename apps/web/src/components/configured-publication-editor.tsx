@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { Extension } from '@tiptap/core'
+import { closeHistory } from '@tiptap/pm/history'
 import { Plugin } from '@tiptap/pm/state'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -405,10 +406,15 @@ export function ConfiguredPublicationEditor({
                                     {emojiOpen ? (
                                         <EmojiPicker
                                             onSelect={emoji => {
-                                                editor.commands.insertContent({
-                                                    type: 'text',
-                                                    text: emoji,
-                                                })
+                                                // One undo step per emoji, even right after another edit.
+                                                editor
+                                                    .chain()
+                                                    .command(({ tr }) => {
+                                                        closeHistory(tr)
+                                                        return true
+                                                    })
+                                                    .insertContent({ type: 'text', text: emoji })
+                                                    .run()
                                                 setEmojiOpen(false)
                                             }}
                                         />
