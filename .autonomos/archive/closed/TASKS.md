@@ -707,3 +707,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[UX-705]** Say which step failed and what to do, where people look (SPEC-016) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
 - [x] **[OPS-706]** Optional OpenTelemetry export with standard OTEL_* variables (SPEC-016) `Priority: ⚪` `Complexity: M` `Completed: 2026-11-20`
 - [x] **[DOCS-707]** Diagnostics and observability guide (SPEC-016) `Priority: 🔵` `Complexity: S` `Completed: 2026-11-20`
+- [x] **[AI-709]** Assistant step 1: provider and limits in Studio, API, MCP and CLI, stored per-person credential, lazy chunk, docs (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
