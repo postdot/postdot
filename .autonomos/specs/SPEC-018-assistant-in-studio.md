@@ -2,7 +2,7 @@
 
 # SPEC-018 An assistant in Studio
 
-Status: proposed (2026-11-20). Owner: Product. Source: ISSUE-211, ISSUE-210.
+Status: to revise (owner, 2026-11-20): subscriptions are a plus, not the core; study existing products and libraries first, see ISSUE-211. Owner: Product. Source: ISSUE-211, ISSUE-210.
 Research: [AI agent survey](../reviews/2026-11-18-ai-agent-survey.md), plus the checks below.
 
 ## Problem

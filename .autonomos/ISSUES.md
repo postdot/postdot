@@ -1,3 +1,5 @@
+<!-- cspell:ignore trycompai Openpost -->
+
 # Project Issues
 
 ## [ISSUE-021] Validate the central publication loop through real use
@@ -199,6 +201,7 @@
 - Impact: Makes Postdot usable by conversation, and turns events into automations without external tooling.
 - Desired outcome: A decision on framework, provider layer (OpenAI-compatible, Anthropic, local models), reuse of the MCP tool catalog and API key scopes for permissions, key storage and cost limits, and event triggers with human approval for risky actions. Also assess the owner's idea of driving subscription CLIs (Claude Code, Codex, Gemini CLI) from the server, which is cheaper for users but fragile to install, update and authenticate, and must respect each provider's terms.
 - Research (2026-11-18, [AI agent survey](reviews/2026-11-18-ai-agent-survey.md)): Twenty uses the Vercel AI SDK with lazily discovered tools, chat runs under the user's own role, and event triggers skip agent-caused events and run under a dedicated role. Suggested fit: Vercel AI SDK (Apache-2.0), provider registry for OpenAI-compatible, OpenAI Responses and Anthropic, keys encrypted with the existing secret cipher, an in-process executor shared with the MCP catalog, `confirm` rules mapped to tool approval, triggers on the existing scheduler with no new broker. Subscription CLIs on the server conflict with the consumer terms of Anthropic, OpenAI and Google as reported (to confirm before any decision) and would run a shell next to the instance secrets; the supported path for subscription users is their local CLI connected to Postdot's MCP endpoint.
+- Owner direction (2026-11-20): subscriptions are a plus, not the core. Rely on a well-maintained package suite for providers, models and authentication (API key, OAuth, subscriptions) rather than building that layer; learn first from open-source products that already ship the experience (Twenty CRM, trycompai/crm, Postiz, Openpost) and compare agent libraries (TanStack AI, Vercel AI SDK, Mastra, OpenAI Agents SDK, LangGraph) against the single-process constraints. SPEC-018 is to be revised accordingly.
 - Spec: [SPEC-018](specs/SPEC-018-assistant-in-studio.md) proposes three steps (bring your own key, Sign in with ChatGPT, event-driven runs) after checking subscription routes on 2026-11-20.
 - Owner position (2026-11-18): Postdot targets one person running their own instance with their own subscription, not a hosted service; most of that audience pays for AI subscriptions and few use metered APIs, which cost far more for the same volume. Subscription CLIs remain desirable; the obstacles are technical (installing, updating and authenticating CLIs on a server) and the providers' terms, not multi-user abuse. Priority: last, after the smaller items.
 - Source: owner request, 2026-11-18.
@@ -286,4 +289,59 @@
 - Impact: Teams that manage access only in their provider still see a password form; a provider-specific quirk could surface only in the field.
 - Desired outcome: Decide on "identity provider only" with the owner; run each recipe once against a real provider (container) and adjust the docs.
 - Source: AUTH-702 delivery, 2026-11-19.
+- Tasks: none
+
+## [ISSUE-220] A manual publication cannot be recorded before its scheduled time
+
+- Type: problem
+- Status: open
+- Evidence: Owner, 2026-11-20. A post planned for 14:00 had two manual channels (X, daily.dev); the owner posted both by hand before 14:00 and could not mark them published: "Mark published" only appears once the time has passed. The rule is enforced twice: Studio shows the action only when `due` (`publication-lifecycle-panel.tsx:44`, `dashboard-publication-parts.tsx:294`) and the outcome store requires `publications.scheduled_at <= now` (`packages/db/src/manual-store/publication-outcome-store.ts:71,208`). The workaround (moving the time earlier) then hits `editor_schedule_past` and the editing problems of ISSUE-221.
+- Rule: a person may always record what already happened. A schedule is an intention, not a lock on reporting the real outcome.
+- Impact: Manual channels are the main use for people who publish ahead of time; the only way out is a frustrating edit.
+- Desired outcome: "Mark published" available on any scheduled manual publication (Studio, API, MCP, CLI), recording the real publication time; due-only behavior kept for reminders and the `publication.due` event. Sweep: other actions gated on time or state that block reporting reality (cancel, retry, undo, review of ambiguous outcomes).
+- Source: owner report, 2026-11-20.
+- Tasks: none
+
+## [ISSUE-221] Changing an existing post is confusing: hidden save, local copies, reconciliation dialogs
+
+- Type: problem
+- Status: open
+- Evidence: Owner, 2026-11-20, changing the time of a scheduled publication on the post page (`post-composer/existing-post-page.tsx`, `use-existing-post-composition.ts`): (1) the new time is kept as an unsaved change, with nothing saying so at the place of the change; (2) the save action sits at the bottom of a scrolling pane, out of view, and the pane gives no sign that it scrolls (see ISSUE-224); (3) saving then raises "local copy" versus "saved version" recovery and comparison dialogs (`editor_recovery_choice_*`, `editor_server_newer_local`, `editor_post_conflict_*`) that the owner found hard to understand, for a single-person edit. The owner questions keeping a local copy next to the server copy at all.
+- Rules: (a) when there are unsaved changes, the save action is always visible (sticky bar) and the page says what is unsaved; (b) simple, low-risk edits such as a time or a delivery mode apply immediately, or in one obvious step; (c) local recovery is a silent safety net after a crash, not a choice offered during normal editing; conflict dialogs appear only for real concurrent edits by someone else, in plain words.
+- Impact: The most common edit (move a publication) feels broken; trust in saving is lost.
+- Desired outcome: A design pass on editing existing posts (save model, autosave or explicit save, recovery and conflict copy), then the change. Sweep: every form whose save button can leave the viewport (settings cards, channel profile editor, provider applications, webhooks, sign-in settings) and every place that keeps a browser copy of server data.
+- Source: owner report, 2026-11-20.
+- Tasks: none
+
+## [ISSUE-222] Popovers without padding and icon buttons without a tooltip
+
+- Type: problem
+- Status: open
+- Evidence: Owner, 2026-11-20: the publication time popover on the post page has no inner padding (content touches the border) and its calendar icon button has no tooltip (`post-composer/existing-post-channels.tsx:111-125`). Cause: the UI kit's `PopoverContent` (`packages/ui/src/components/popover.tsx`) has no default padding, so each use must add it; one other use lacks it (`providers/telegram/connection-dialog.tsx:175`). A scan finds about 50 of 68 icon-only buttons (`size="icon*"`) with no tooltip, most in `workspace-groups-section.tsx`, `two-factor-setup.tsx`, `thread-control.tsx`, `project-members-section.tsx`, `configured-publication-editor.tsx` and `media-attachment-picker.tsx` (heuristic count, to confirm).
+- Rules: shared components carry the right defaults (padding in `PopoverContent`, opt-out when needed); every icon-only button has a tooltip naming its action, in addition to its accessible name.
+- Impact: Unfinished look; icons whose meaning must be guessed.
+- Desired outcome: Default padding in the popover component and a review of its uses; tooltips on every icon-only button, with a lint or test guard so new ones cannot ship without one; the rules written in DESIGN.md.
+- Source: owner report, 2026-11-20.
+- Tasks: none
+
+## [ISSUE-223] The Groups tab of People looks unfinished and unlike other settings pages
+
+- Type: problem
+- Status: open
+- Evidence: Owner, 2026-11-20, screenshot of Settings › People › Groups (`components/workspace-groups-section.tsx`): a "Groups" heading repeated under the "Groups" tab, a "Create group" button inside an otherwise empty bordered box, group blocks with uneven spacing, an empty divider row, default groups showing raw English names ("Administrators", "Editors", "Reviewers", "Viewers") in a French interface, and edit icons without tooltips (ISSUE-222). It does not follow the settings anatomy used by the Members tab and other settings pages.
+- Rule: every settings page uses the same anatomy (page header with its primary action, cards, rows, empty states); names Postdot creates are translated.
+- Impact: The page looks broken next to the rest of Studio.
+- Desired outcome: Rebuild the Groups tab on the shared settings anatomy, translate default group names at display, and sweep all settings pages for the same drift (duplicate headings, actions inside empty boxes, inconsistent spacing).
+- Source: owner report, 2026-11-20.
+- Tasks: none
+
+## [ISSUE-224] Studio scrolls inside a pane, with no sign that more content is below
+
+- Type: problem
+- Status: open
+- Evidence: Owner, 2026-11-20: the Studio layout scrolls an inner pane rather than the browser window, so the usual cues (window scrollbar, scroll position) are missing and content or actions below the fold go unnoticed, as with the post page's save button (ISSUE-221).
+- Rule: content that continues below the fold must look like it does (visible scrollbar or edge fade), and important actions must not depend on scrolling.
+- Impact: People miss actions and content on every long page.
+- Desired outcome: Decide between window scrolling and a visible scroll affordance for the main pane, apply it to every layout, and check long pages (post page, settings, channel pages) at desktop and phone widths.
+- Source: owner report, 2026-11-20.
 - Tasks: none
