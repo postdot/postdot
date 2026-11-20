@@ -1,4 +1,4 @@
-<!-- cspell:ignore trycompai Openpost earendil Zechner nitro Ollama openrouter mariozechner waivable qwen -->
+<!-- cspell:ignore trycompai Openpost earendil Zechner nitro Ollama openrouter mariozechner waivable qwen netzlabor -->
 
 # Agentic experiences in open-source products, and the libraries behind them
 
@@ -144,3 +144,56 @@ running answer covers the first; Postdot's `InstanceCoordination` (in-process, o
 `LISTEN/NOTIFY` with an advisory-lock leader, ADR-097) already covers the second and its
 scheduler the third. No experiment needed Redis. If a later need appears, it would be a third
 `InstanceCoordination` implementation for signals, never a second home for durable state.
+
+## 7. Durable sessions and resource use (pi-durable)
+
+The owner's concern: long contexts (100k tokens and more), several sessions at once,
+history, resuming, and limits an administrator sets from the capacity they allocate. The
+fewer of these Postdot writes itself, the better.
+
+**`@earendil-works/pi-durable` 1.6.0** (MIT, same repository as pi-ai) covers most of it:
+conversations, model turns and tool calls committed to storage before they are shown;
+resume after a crash, with a retry budget and a crash-loop limit; tools and hooks that park
+on a signal or a deadline without holding a process (an approval card is a parked
+`beforeTool` hook); automatic compaction with per-model and per-conversation settings,
+the full history kept in storage; follow-up and steering queues for a busy conversation;
+idempotent submissions (`requestId`); per-conversation token and cost totals; turn limits;
+a `tool_search` extension for large tool sets; idle conversations unloaded from memory
+(`contextRetentionMs`); OpenTelemetry-compatible spans without message content. Storage:
+memory, SQLite (`node:sqlite`, works on Bun) with a table prefix, JSONL, and a conformance
+suite for custom backends.
+
+Measured on Bun 1.4.4 with the fake provider (the model's own cost is the provider's):
+
+| Check                                                        | Result                                                                                                                                          |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Approval across a restart                                    | The tool parked on a signal, the process closed, a new process opened the same SQLite file, the signal was delivered, the tool ran exactly once |
+| 20 conversations of about 100k tokens                        | Built in 0.7 s; +80 MB resident; 13.7 MB on disk                                                                                                |
+| 50 conversations of about 100k tokens, all answering at once | 0.07 s of Postdot time; +140 MB at the peak; +62 MB once idle conversations unloaded; 27.6 MB on disk (about 0.5 MB per conversation)           |
+| Automatic compaction, 32k-token model                        | Requests stayed between 4k and 27k tokens over 15 turns of 4k; two summaries made on their own; all 34 entries kept in storage                  |
+
+What this means: a conversation costs Postdot about 2 to 3 MB while it runs and almost
+nothing once idle; the CPU work is serialization, small next to waiting for the model. No
+worker processes are needed for this load. Local models are the real memory cost, and they
+run in the person's Ollama, not in Postdot.
+
+Limits Postdot would expose (settings in Studio, API, MCP and CLI): conversations running at
+once (admission before `submit`), context budget per model (compaction thresholds, or a
+smaller window than the model's), turns per answer and answer time (`maxTurns`,
+`stream.timeoutMs`), and history retention.
+
+**Risks.**
+
+- Marked experimental: 21 releases in two months, breaking API changes in most minor
+  releases, and a database written by a newer version is not meant for an older one. Pin
+  exact versions, keep it behind one Postdot module, upgrade deliberately with its tests.
+- Its own tables, outside Postdot's portable migrations.
+- PostgreSQL: only a community backend (`@netzlabor/pi-durable-postgres` 0.2.0). Options:
+  write Postdot's own backend against the conformance suite, or keep the assistant's
+  storage in a SQLite file in the data directory on every installation.
+- One process writes a storage at a time: with several replicas, only the leader runs the
+  assistant, as for the other background runtimes.
+- Deleting a conversation for retention needs checking.
+
+`pi-web-ui` (Lit components, keys stored in the browser, version 0.75 behind the rest) does
+not fit Studio.
