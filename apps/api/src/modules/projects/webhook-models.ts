@@ -146,6 +146,7 @@ export const webhookDeliverySchema = Type.Object({
     durationMs: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     responseExcerpt: Type.Union([Type.String(), Type.Null()]),
     nextAttemptAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    manual: Type.Boolean(),
     createdAt: Type.Integer({ minimum: 0 }),
 })
 

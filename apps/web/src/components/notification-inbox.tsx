@@ -39,6 +39,7 @@ import { useLanguage } from '@/lib/i18n'
 import {
     notificationChannelSummary,
     notificationContent,
+    notificationWebhookPausedCopy,
     notificationOutcomeCopy,
 } from '@/lib/notification-content'
 import {
@@ -509,6 +510,7 @@ function NotificationItem({
         ? publicationIdentityLabel(context)
         : notificationContent(notification, locale).title
     const channels = notificationChannels(group)
+    const webhookPausedCopy = notificationWebhookPausedCopy(notification, locale)
     const canOpen =
         notification.projectId !== null &&
         (notification.subject.type === 'publication' ||
@@ -540,9 +542,10 @@ function NotificationItem({
                     notification.subject.type === 'webhook_subscription' ? (
                         <Link
                             className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            aria-label={m.notifications_open_subject({ title })}
+                            aria-label={m.notifications_open_webhook_settings()}
                             to="/dashboard/projects/$projectId/settings"
                             params={{ projectId: notification.projectId! }}
+                            hash="project-webhooks"
                             onClick={onClose}
                         />
                     ) : context ? (
@@ -623,6 +626,12 @@ function NotificationItem({
                                         locale
                                     )}
                                 </span>
+                                <span aria-hidden="true"> · </span>
+                            </>
+                        ) : null}
+                        {webhookPausedCopy !== null ? (
+                            <>
+                                <span className="min-w-0 break-words">{webhookPausedCopy}</span>
                                 <span aria-hidden="true"> · </span>
                             </>
                         ) : null}
@@ -799,6 +808,12 @@ function preferenceCopy(kind: NotificationPreference['kind']) {
         return {
             label: m.notification_failed_preference(),
             description: m.notification_failed_preference_description(),
+        }
+    }
+    if (kind === 'webhook_paused') {
+        return {
+            label: m.notification_webhook_paused_preference(),
+            description: m.notification_webhook_paused_preference_description(),
         }
     }
     return {

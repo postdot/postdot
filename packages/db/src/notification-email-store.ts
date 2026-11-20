@@ -12,7 +12,7 @@ import {
 } from './notification-delivery-store'
 
 const transportId = 'email'
-const kinds = ['publication_failed', 'publication_ambiguous'] as const
+const kinds = ['publication_failed', 'publication_ambiguous', 'webhook_paused'] as const
 
 export function createNotificationEmailStore(database: DatabaseHandle) {
     const access = createAccessStore(database)
@@ -21,6 +21,15 @@ export function createNotificationEmailStore(database: DatabaseHandle) {
         transportId,
         acceptDestination: async input => {
             const after = input.configuration.afterSequence
+            // Webhook pauses go to project owners only, like the in-app alert.
+            if (
+                input.kind === 'webhook_paused' &&
+                !(await access.listProjectMemberships(input.projectId)).some(
+                    membership =>
+                        membership.userId === input.subjectId && membership.role === 'owner'
+                )
+            )
+                return false
             return (
                 (await access.canAccessProject(input.projectId, input.subjectId)) &&
                 typeof after === 'number' &&

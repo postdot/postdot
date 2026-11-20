@@ -74,15 +74,19 @@ export function createNotificationEmailRuntime(options: {
                             }
                         if (
                             delivery.kind !== 'publication_failed' &&
-                            delivery.kind !== 'publication_ambiguous'
+                            delivery.kind !== 'publication_ambiguous' &&
+                            delivery.kind !== 'webhook_paused'
                         )
                             return {
                                 type: 'permanent_failure',
                                 effectOccurred: false,
                                 errorMessage: 'Unsupported email alert kind',
                             }
+                        const webhookPaused = delivery.kind === 'webhook_paused'
                         const url = new URL(
-                            `/dashboard/projects/${encodeURIComponent(delivery.projectId)}/publications/${encodeURIComponent(delivery.subject.id)}`,
+                            webhookPaused
+                                ? `/dashboard/projects/${encodeURIComponent(delivery.projectId)}/settings#project-webhooks`
+                                : `/dashboard/projects/${encodeURIComponent(delivery.projectId)}/publications/${encodeURIComponent(delivery.subject.id)}`,
                             options.webOrigin
                         )
                         try {
@@ -91,6 +95,7 @@ export function createNotificationEmailRuntime(options: {
                                 title: delivery.title,
                                 body: delivery.body,
                                 url: url.toString(),
+                                actionLabel: webhookPaused ? 'Open webhook settings' : undefined,
                             })
                             if (
                                 (await store.resolveRecipient(delivery)) !== email ||

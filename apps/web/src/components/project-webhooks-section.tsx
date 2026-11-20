@@ -519,6 +519,11 @@ function DeliveriesDialog({
                                             HTTP {delivery.responseStatus}
                                         </span>
                                     ) : null}
+                                    {delivery.manual ? (
+                                        <span className="text-muted-foreground">
+                                            {m.common_manual()}
+                                        </span>
+                                    ) : null}
                                     <StatusText
                                         tone={
                                             delivery.status === 'delivered'

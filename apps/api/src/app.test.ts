@@ -2185,7 +2185,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(3)
+            ).toHaveLength(4)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

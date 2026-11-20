@@ -1,3 +1,5 @@
+import { WEBHOOK_PAUSED_NOTIFICATION_TITLE, webhookPausedNotificationHost } from '@postdot/core'
+
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
@@ -40,18 +42,18 @@ const templates = [
         body: 'A previously uncertain publication was confirmed as failed.',
         titleMessage: m.notification_reconciled_failed_title,
     },
-    {
-        kind: 'publication_failed',
-        title: 'Webhook paused after delivery failures',
-        body: 'A project webhook was paused after 3 days of failed deliveries.',
-        titleMessage: m.notification_webhook_paused_title,
-    },
 ] as const
 
 export function notificationContent(
     notification: Pick<Notification, 'kind' | 'title' | 'body'>,
     locale: Locale
 ): NotificationCopy {
+    if (
+        notification.kind === 'webhook_paused' &&
+        notification.title === WEBHOOK_PAUSED_NOTIFICATION_TITLE
+    ) {
+        return { title: m.notification_webhook_paused_title({}, { locale }) }
+    }
     const template = templates.find(
         item =>
             item.kind === notification.kind &&
@@ -75,7 +77,8 @@ export function notificationOutcome(notification: Pick<Notification, 'kind' | 't
     )
     if (template === templates[3]) return 'confirmedPublished'
     if (template === templates[4]) return 'confirmedFailed'
-    if (notification.kind === 'publication_failed') return 'failed'
+    if (notification.kind === 'publication_failed' || notification.kind === 'webhook_paused')
+        return 'failed'
     if (notification.kind === 'publication_ambiguous') return 'ambiguous'
     return 'published'
 }
@@ -100,4 +103,14 @@ export function notificationOutcomeCopy(
         confirmedFailed: m.notifications_confirmed_failed_on,
     }
     return messages[notificationOutcome(notification)]({ channels }, { locale })
+}
+
+/** The localized sentence naming the paused webhook, or null when the stored copy is custom. */
+export function notificationWebhookPausedCopy(
+    notification: Pick<Notification, 'kind' | 'title' | 'body'>,
+    locale: Locale
+): string | null {
+    if (notification.kind !== 'webhook_paused') return null
+    const host = webhookPausedNotificationHost(notification.body)
+    return host === null ? null : m.notification_webhook_paused_body({ host }, { locale })
 }

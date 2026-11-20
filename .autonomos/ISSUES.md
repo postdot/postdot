@@ -270,10 +270,11 @@
 ## [ISSUE-218] Webhook follow-ups left after the first delivery engine
 
 - Type: problem
-- Status: open
+- Status: resolved (2026-11-20)
 - Evidence: API-695 shipped with two shortcuts. (1) The "webhook paused" alert reuses the `publication_failed` notification kind with a `webhook_subscription` subject, because notification kinds are fixed by CHECK constraints on five tables; a person who turns off failure notifications also loses webhook pause alerts, and the alert is in-app only. (2) A manual redeliver that fails records a `failed` row, which the dispatcher treats as the end of a retry cycle, so redelivering the event that is currently retrying restarts its 3-day window.
 - Impact: Small: pause alerts follow a preference with another name; a person who keeps redelivering a failing event delays the automatic pause.
 - Desired outcome: A dedicated `webhook_paused` kind (one migration rebuilding the constrained tables, SQLite and PostgreSQL) with its own preference and e-mail; manual redelivery rows that do not affect the automatic retry cycle (a separate status or a `manual` flag).
+- Resolution: migration 0011 adds the `webhook_paused` notification kind (own in-app preference and e-mail to owners) and a `manual` flag on webhook deliveries that the retry cycle and the pause ignore.
 - Source: review of API-695 step B, 2026-11-19.
 - Tasks: none
 

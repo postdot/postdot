@@ -162,6 +162,7 @@ export interface NotificationDeliveryStoreOptions {
         subjectId: string
         configuration: Readonly<Record<string, unknown>>
         cursor: string
+        kind: NotificationKind
     }) => Promise<boolean>
 }
 
@@ -472,6 +473,7 @@ export function createNotificationDeliveryStore(
                             subjectId: candidate.subjectId,
                             configuration,
                             cursor: event.cursor,
+                            kind: template.kind,
                         })) === false
                     )
                         continue

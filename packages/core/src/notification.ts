@@ -5,6 +5,7 @@ export const notificationKinds = [
     'publication_published',
     'publication_failed',
     'publication_ambiguous',
+    'webhook_paused',
 ] as const
 export type NotificationKind = (typeof notificationKinds)[number]
 
@@ -137,10 +138,37 @@ export function createUserNotification(input: CreateUserNotificationInput): User
     }
 }
 
+export const WEBHOOK_PAUSED_NOTIFICATION_TITLE = 'Webhook paused after delivery failures'
+
+/** The stored English body names the webhook by the host of its URL. */
+export function webhookPausedNotificationBody(host: string): string {
+    return `Webhook ${host} was paused after 3 days of failed deliveries.`
+}
+
+const webhookPausedBodyPattern = /^Webhook (.+) was paused after 3 days of failed deliveries\.$/
+
+/** The webhook host recorded in a `webhook_paused` notification body, or null for custom copy. */
+export function webhookPausedNotificationHost(body: string): string | null {
+    return webhookPausedBodyPattern.exec(body)?.[1] ?? null
+}
+
 export function projectNotificationTemplate(
     event: DomainEvent
 ): ProjectNotificationTemplate | null {
-    if (event.version !== 1 || event.subject.type !== 'publication') return null
+    if (event.version !== 1) return null
+    if (event.subject.type === 'webhook_subscription') {
+        if (event.name !== 'webhook.paused') return null
+        const host = event.payload.host
+        return {
+            kind: 'webhook_paused',
+            severity: 'error',
+            title: WEBHOOK_PAUSED_NOTIFICATION_TITLE,
+            body: webhookPausedNotificationBody(
+                typeof host === 'string' && host.trim().length > 0 ? host : 'URL'
+            ),
+        }
+    }
+    if (event.subject.type !== 'publication') return null
 
     switch (event.name) {
         case 'publication.execution.succeeded':
