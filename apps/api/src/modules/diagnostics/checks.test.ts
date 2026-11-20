@@ -42,6 +42,7 @@ function findCheck(
         readonly status: string
         readonly summary: string
         readonly detail?: string
+        readonly target?: string
     }[],
     id: string
 ) {
@@ -226,6 +227,26 @@ describe('createDiagnosticsChecksService', () => {
         expect(findCheck(result.checks, 'platforms').status).toBe('skipped')
         expect(findCheck(result.checks, 'clock').status).toBe('skipped')
         expect(findCheck(result.checks, 'disk_space').status).toBe('skipped')
+        expect(findCheck(result.checks, 'telemetry').status).toBe('skipped')
+    })
+
+    test('shows where OpenTelemetry export goes, for administrators only', async () => {
+        const database = await createTestDb()
+        const service = createDiagnosticsChecksService({
+            database,
+            listConfiguredApplicationProviders: async () => [],
+            telemetry: {
+                enabled: true,
+                endpointOrigin: 'http://collector:4318',
+                protocol: 'http/json',
+                serviceName: 'postdot-eu',
+            },
+        })
+
+        const telemetry = findCheck((await service.runChecks()).checks, 'telemetry')
+        expect(telemetry.status).toBe('ok')
+        expect(telemetry.summary).toBe('OpenTelemetry export is on as postdot-eu (http/json).')
+        expect(telemetry.target).toBe('http://collector:4318')
     })
 
     test('reports recovery hold warning, paused runtimes ok, and follower topology ok', async () => {

@@ -262,6 +262,7 @@
       "name": "@postdot/custom-http",
       "version": "0.0.0",
       "dependencies": {
+        "@opentelemetry/api": "1.10.0",
         "@postdot/core": "workspace:*",
       },
       "devDependencies": {

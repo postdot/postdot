@@ -285,7 +285,10 @@ async function startServerWithRuntimeLock(
     }
     const access = createAccessStore(database)
     const installationProblems = createInstallationProblemsStore(database)
-    const problemRecorder = createSafeProblemRecorder(installationProblems)
+    const problemRecorder = createSafeProblemRecorder(
+        installationProblems,
+        telemetry.otelLogger === null ? {} : { otelLogger: telemetry.otelLogger }
+    )
     const notifications = createNotificationStore(database)
     const notificationProjection = createNotificationProjectionRuntime(notifications, {
         onError: error => {
@@ -636,6 +639,11 @@ async function startServerWithRuntimeLock(
         mediaUrlImporter,
         mediaPublicDelivery,
         logging: config.logging,
+        telemetry: {
+            tracing: telemetry.tracerProvider !== null,
+            status: telemetry.status,
+            ...(telemetry.otelLogger === null ? {} : { logger: telemetry.otelLogger }),
+        },
         ...(metrics === undefined || metricsConfiguration === undefined
             ? {}
             : {

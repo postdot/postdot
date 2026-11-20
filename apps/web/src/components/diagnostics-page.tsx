@@ -105,6 +105,8 @@ function checkTitle(id: string): string {
             return m.diagnostics_check_clock()
         case 'disk_space':
             return m.diagnostics_check_disk()
+        case 'telemetry':
+            return m.diagnostics_check_telemetry()
         default:
             return id
     }
@@ -190,6 +192,11 @@ function ChecksSection() {
                                     {check.detail ? (
                                         <span className="mt-1 block font-mono text-xs break-words text-muted-foreground">
                                             {check.detail}
+                                        </span>
+                                    ) : null}
+                                    {check.target ? (
+                                        <span className="mt-1 block font-mono text-xs break-words text-muted-foreground">
+                                            {check.target}
                                         </span>
                                     ) : null}
                                 </span>

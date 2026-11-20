@@ -208,6 +208,12 @@ describe('createDiagnosticsReportService', () => {
                     password: 'smtp_secret_password_999',
                 }),
             },
+            telemetry: {
+                enabled: true,
+                endpointOrigin: 'https://collector.secret.internal:4318',
+                protocol: 'http/protobuf',
+                serviceName: 'postdot',
+            },
             oidcSettings: {
                 current: () => ({
                     issuerUrl: 'https://id.acme.example/realms/prod',
@@ -242,6 +248,12 @@ describe('createDiagnosticsReportService', () => {
                     from: 'alerts@acme.example',
                 }),
             },
+            telemetry: {
+                enabled: true,
+                endpointOrigin: 'https://collector.secret.internal:4318',
+                protocol: 'http/protobuf',
+                serviceName: 'postdot',
+            },
             oidcSettings: {
                 current: () => ({
                     issuerUrl: 'https://id.acme.example/realms/prod',
@@ -275,6 +287,9 @@ describe('createDiagnosticsReportService', () => {
         expect(report.text).toContain('Media storage: local')
         expect(report.text).toContain('E-mail: on')
         expect(report.text).toContain('Single sign-on: on')
+        expect(report.text).toContain('OpenTelemetry export: on (http/protobuf)')
+        expect(report.text).toContain('- [ok] telemetry: OpenTelemetry export is on as postdot')
+        expect(report.text).not.toContain('collector.secret.internal')
         expect(report.text).toContain('Two-factor required: yes')
         expect(report.text).toContain('Platform applications: linkedin, x')
         expect(report.text).toContain('- [ok] database: SQLite answered in 0 ms.')
@@ -355,6 +370,7 @@ describe('createDiagnosticsReportService', () => {
         expect(report.text).toContain('Image digest: unknown')
         expect(report.text).toContain('E-mail: off')
         expect(report.text).toContain('Single sign-on: off')
+        expect(report.text).toContain('OpenTelemetry export: off')
         expect(report.text).toContain('Two-factor required: no')
         expect(report.text).toContain('Platform applications: none')
         expect(report.text).toContain('Projects: 0')

@@ -16,11 +16,7 @@ import {
     LoggerProvider,
     SimpleLogRecordProcessor,
 } from '@opentelemetry/sdk-logs'
-import {
-    BatchSpanProcessor,
-    SimpleSpanProcessor,
-    TracerProvider,
-} from '@opentelemetry/sdk-trace'
+import { BatchSpanProcessor, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 
 import type { EnvironmentSource } from './environment'
 
@@ -170,7 +166,9 @@ function joinSignalPath(baseUrlString: string, signalSuffix: string): string {
  * Returns a redacted summary of the OpenTelemetry export state from standard `OTEL_*` variables.
  * Never includes `OTEL_EXPORTER_OTLP_HEADERS`, URL userinfo, paths, or query parameters.
  */
-export function readTelemetryStatus(source: EnvironmentSource = process.env): TelemetryStatusSummary {
+export function readTelemetryStatus(
+    source: EnvironmentSource = process.env
+): TelemetryStatusSummary {
     return parseTelemetryEnv(source).status
 }
 

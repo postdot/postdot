@@ -1,9 +1,11 @@
+import type { Logger as OtelLogger } from '@opentelemetry/api'
 import {
     toSafeProblemMessage,
     type InstallationProblemsStore,
     type RecordInstallationProblemInput,
 } from '@postdot/db'
 
+import { emitProblemLog } from '../../telemetry-instrumentation'
 import { describeSmtpFailure, type SmtpFailureReason } from '../email/smtp-failure'
 import { OidcSettingsError } from '../sign-in/oidc-settings'
 
@@ -81,9 +83,19 @@ export interface SafeProblemRecorder {
  * Fire-and-forget wrapper around the installation problems store.
  * Never throws and never blocks hot paths.
  */
-export function createSafeProblemRecorder(store: InstallationProblemsStore): SafeProblemRecorder {
+export function createSafeProblemRecorder(
+    store: InstallationProblemsStore,
+    options: { readonly otelLogger?: OtelLogger } = {}
+): SafeProblemRecorder {
     const record = (input: RecordInstallationProblemInput): void => {
         try {
+            if (options.otelLogger !== undefined) {
+                emitProblemLog(options.otelLogger, {
+                    source: input.source,
+                    code: input.code,
+                    message: input.message ?? toSafeProblemMessage(input.source, input.error),
+                })
+            }
             void store.record(input).catch(() => {
                 // Diagnostic recording failures must never break the caller.
             })

@@ -5,6 +5,7 @@ import {
 } from '@postdot/db'
 
 import { readReleaseInfo, type ReleaseInfo } from '../../release'
+import type { TelemetryStatusSummary } from '../../telemetry'
 import type { EmailSettingsService } from '../email/settings'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
 import type { DiagnosticChecksRunResult, DiagnosticsChecksService } from './checks'
@@ -23,6 +24,7 @@ export interface DiagnosticsReportServiceOptions {
     readonly mediaDriver?: 'local' | 's3'
     readonly emailSettings?: Pick<EmailSettingsService, 'current'>
     readonly oidcSettings?: Pick<OidcSettingsService, 'current'>
+    readonly telemetry?: TelemetryStatusSummary
     readonly listConfiguredApplicationProviders?: () => Promise<readonly string[]>
     readonly readRelease?: () => ReleaseInfo
     readonly readImageDigest?: () => string | null
@@ -197,6 +199,7 @@ export function createDiagnosticsReportService(
                 `Media storage: ${mediaKind}`,
                 `E-mail: ${emailEnabled ? 'on' : 'off'}`,
                 `Single sign-on: ${ssoEnabled ? 'on' : 'off'}`,
+                `OpenTelemetry export: ${options.telemetry?.enabled ? `on (${options.telemetry.protocol})` : 'off'}`,
                 `Two-factor required: ${twoFactorRequired ? 'yes' : 'no'}`,
                 `Platform applications: ${sortedApps.length > 0 ? sortedApps.join(', ') : 'none'}`,
                 '',

@@ -8,6 +8,7 @@ import type { NotificationEmailStore } from '@postdot/db'
 import { renderPostdotPublicationOutcomeEmail } from '@postdot/email'
 import { createTransport, type SendMailOptions } from 'nodemailer'
 
+import { withWorkSpan } from '../../telemetry-instrumentation'
 import type { PostdotSmtpConfig } from '../email/delivery'
 import { createNotificationProjectionRuntime } from './runtime'
 
@@ -100,7 +101,9 @@ export function createNotificationEmailRuntime(options: {
                                     effectOccurred: false,
                                     errorMessage: 'The email recipient changed before dispatch',
                                 }
-                            await transport.sendMail({ ...message, from: getSmtp()?.from })
+                            await withWorkSpan('postdot.email.send', {}, () =>
+                                transport.sendMail({ ...message, from: getSmtp()?.from })
+                            )
                             return { type: 'published' }
                         } catch (error) {
                             try {

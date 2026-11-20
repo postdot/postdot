@@ -3032,6 +3032,7 @@
     "diagnostics_check_platform": "{platform}-API",
     "diagnostics_check_clock": "Serveruhr",
     "diagnostics_check_disk": "Freier Speicherplatz",
+    "diagnostics_check_telemetry": "OpenTelemetry-Export",
     "diagnostics_problems_title": "Letzte Probleme",
     "diagnostics_problems_description": "Fehler der letzten 14 Tage, neueste zuerst.",
     "diagnostics_problems_empty": "Kein Problem in den letzten 14 Tagen.",

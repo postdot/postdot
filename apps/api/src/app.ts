@@ -1,4 +1,5 @@
 import { openapi } from '@elysiajs/openapi'
+import type { Logger as OtelLogger } from '@opentelemetry/api'
 import type { PostdotAuth } from '@postdot/auth'
 import {
     blueskyChannelProfileValidationAdapter,
@@ -105,6 +106,8 @@ import { createHttpPolicy } from './plugins/http-policy'
 import { createPostdotLogger, createRequestLogger } from './plugins/logger'
 import { validateThreadReceipt } from './providers/registry'
 import { recoveryBlocksRequest, type RecoveryService } from './recovery'
+import { readTelemetryStatus, type TelemetryStatusSummary } from './telemetry'
+import { createHttpTracingPlugin } from './telemetry-instrumentation'
 
 export interface PostdotAppOptions {
     readonly trustedProxies?: readonly string[]
@@ -122,6 +125,13 @@ export interface PostdotAppOptions {
     readonly mediaPublicDelivery?: MediaPublicDelivery
     readonly manualStore?: ManualStoreOptions
     readonly logging?: PostdotLoggingConfig
+    /** OpenTelemetry export (OPS-706): request spans and, when a logs endpoint is set, logs. */
+    readonly telemetry?: {
+        readonly tracing: boolean
+        readonly logger?: OtelLogger
+        /** Shown in Diagnostics; defaults to reading the OTEL_* variables. */
+        readonly status?: TelemetryStatusSummary
+    }
     readonly metrics?: {
         readonly registry: Registry
         readonly bearerToken: string
@@ -186,6 +196,7 @@ function createDomainApp({
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
     logging,
+    telemetry,
     metrics,
     onWorkScheduled,
     bootstrap,
@@ -248,6 +259,7 @@ function createDomainApp({
         createInstallationProblemsStore(database, {
             now: manualStoreOptions?.now,
         })
+    const telemetryStatus = telemetry?.status ?? readTelemetryStatus()
     const resolvedDiagnosticsChecks =
         diagnosticsChecks ??
         createDiagnosticsChecksService({
@@ -258,6 +270,7 @@ function createDomainApp({
             diskPaths,
             emailSettings,
             oidcSettings,
+            telemetry: telemetryStatus,
             listConfiguredApplicationProviders: () =>
                 publisher.listConfiguredApplicationProviders(),
             now: manualStoreOptions?.now,
@@ -271,6 +284,7 @@ function createDomainApp({
             mediaDriver,
             emailSettings,
             oidcSettings,
+            telemetry: telemetryStatus,
             listConfiguredApplicationProviders: () =>
                 publisher.listConfiguredApplicationProviders(),
             now: manualStoreOptions?.now,
@@ -303,7 +317,8 @@ function createDomainApp({
         media === undefined || mediaPublicDelivery === undefined
             ? new Elysia({ name: 'postdot-public-media-disabled' })
             : createPublicMediaRoutes(media, mediaPublicDelivery)
-    const logger = logging?.enabled === true ? createPostdotLogger(logging) : undefined
+    const logger =
+        logging?.enabled === true ? createPostdotLogger(logging, telemetry?.logger) : undefined
     const notificationStore = notifications ?? createNotificationStore(database)
     const analyticsStore = analytics ?? createAnalyticsStore(database)
     const providerAnalyticsStore = providerAnalytics ?? createProviderAnalyticsStore(database)
@@ -323,6 +338,7 @@ function createDomainApp({
     const eventJournal = createEventJournalStore(database)
 
     const app = new Elysia({ name: 'postdot-api' })
+        .use(createHttpTracingPlugin(telemetry?.tracing === true))
         .use(createClientIpPolicy(trustedProxies))
         .use(createHttpPolicy(async (request): Promise<Response> => app.handle(request)))
         .request(({ request }) => {
@@ -532,6 +548,7 @@ export function createApp({
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
     logging,
+    telemetry,
     metrics,
     onWorkScheduled,
     bootstrap,
@@ -586,6 +603,7 @@ export function createApp({
         mediaPublicDelivery,
         manualStore: manualStoreOptions,
         logging,
+        telemetry,
         metrics,
         onWorkScheduled,
         bootstrap,

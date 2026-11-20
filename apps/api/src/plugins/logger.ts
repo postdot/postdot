@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
+import type { Logger as OtelLogger } from '@opentelemetry/api'
 import { Elysia } from 'elysia'
 import pino, { type DestinationStream, type Logger } from 'pino'
 
 import type { PostdotLoggingConfig } from '../config'
+import { emitPinoLine } from '../telemetry-instrumentation'
 
 const levelNames: Record<number, string> = {
     10: 'TRACE',
@@ -63,7 +65,14 @@ export function createRequestLogger(options: PostdotLoggingConfig | undefined, l
         .as('global')
 }
 
-export function createPostdotLogger(options: PostdotLoggingConfig): Logger {
+/**
+ * The API logger. With an OpenTelemetry logger, every line is also exported as a log record
+ * carrying the active trace, while stdout keeps the same output.
+ */
+export function createPostdotLogger(
+    options: PostdotLoggingConfig,
+    otelLogger?: OtelLogger
+): Logger {
     const loggerOptions = {
         base: null,
         level: options.level,
@@ -71,7 +80,22 @@ export function createPostdotLogger(options: PostdotLoggingConfig): Logger {
         timestamp: pino.stdTimeFunctions.isoTime,
     }
 
-    return options.pretty ? pino(loggerOptions, createPrettyStream()) : pino(loggerOptions)
+    if (otelLogger === undefined) {
+        return options.pretty ? pino(loggerOptions, createPrettyStream()) : pino(loggerOptions)
+    }
+    const output = options.pretty ? createPrettyStream() : stdoutStream
+    return pino(loggerOptions, {
+        write(line: string) {
+            output.write(line)
+            emitPinoLine(otelLogger, line)
+        },
+    })
+}
+
+const stdoutStream: DestinationStream = {
+    write(line) {
+        process.stdout.write(line)
+    },
 }
 
 function requestFields(

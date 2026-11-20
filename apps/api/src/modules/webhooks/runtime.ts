@@ -15,6 +15,7 @@ import {
     type WebhookSubscription,
 } from '@postdot/db'
 
+import { withWorkSpan } from '../../telemetry-instrumentation'
 import { createWebhookHttpSender } from './sender'
 
 const defaultJournalBatchLimit = 100
@@ -295,13 +296,18 @@ export function createWebhookDeliveryRuntime(
                     break
                 }
 
-                const outcome = await invokeWebhookSender(sender, {
-                    subscription: current,
-                    deliveryId: claim.delivery.id,
-                    event: mapped,
-                    secret: secrets.current,
-                    timestampMs: attemptTimestamp,
-                })
+                const outcome = await withWorkSpan(
+                    'postdot.webhook.deliver',
+                    { 'postdot.webhook.event': mapped.type },
+                    () =>
+                        invokeWebhookSender(sender, {
+                            subscription: current,
+                            deliveryId: claim.delivery.id,
+                            event: mapped,
+                            secret: secrets.current,
+                            timestampMs: attemptTimestamp,
+                        })
+                )
 
                 const redactedExcerpt = redactSecretsFromExcerpt(
                     outcome.responseExcerpt,

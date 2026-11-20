@@ -19,6 +19,7 @@ export const diagnosticCheckResultSchema = Type.Object({
     status: diagnosticCheckStatusSchema,
     summary: Type.String(),
     detail: Type.Optional(Type.String()),
+    target: Type.Optional(Type.String()),
 })
 
 export const diagnosticChecksResponseSchema = Type.Object({
@@ -99,6 +100,7 @@ export function registerDiagnosticsRoutes<const Routes extends Record<string, un
                         status: check.status,
                         summary: check.summary,
                         ...(check.detail === undefined ? {} : { detail: check.detail }),
+                        ...(check.target === undefined ? {} : { target: check.target }),
                     })),
                 }
             }

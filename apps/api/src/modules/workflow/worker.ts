@@ -25,6 +25,7 @@ import {
     type PublisherExecutionTarget,
 } from '@postdot/db'
 
+import { withWorkSpan } from '../../telemetry-instrumentation'
 import { ambiguousFailure, permanentFailure, retryableFailure } from './outcomes'
 import { cancelMediaStream, verifyPinnedMediaContent } from './providers/media-integrity'
 import type { BuiltInProviderRegistry } from './providers/registry'
@@ -212,23 +213,27 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                                 retryPolicy,
                                 createClaimToken,
                                 performExternalEffect: (job, context) =>
-                                    performExternalEffect({
-                                        job,
-                                        signal: context.signal,
-                                        assertActive: context.assertActive,
-                                        builtInProviderRegistry: options.builtInProviderRegistry,
-                                        providerMediaDeliveryStore,
-                                        providerMediaGroupDeliveryStore,
-                                        threadStore,
-                                        publisherStore,
-                                        publisherCredentialStore: options.publisherCredentialStore,
-                                        media: options.media,
-                                        resolveBuiltInMediaUrl: options.resolveBuiltInMediaUrl,
-                                        customHttpTransport,
-                                        resolveCustomHttpMediaUrl:
-                                            options.resolveCustomHttpMediaUrl,
-                                        now: processingNow(),
-                                    }),
+                                    withWorkSpan('postdot.publication.deliver', {}, () =>
+                                        performExternalEffect({
+                                            job,
+                                            signal: context.signal,
+                                            assertActive: context.assertActive,
+                                            builtInProviderRegistry:
+                                                options.builtInProviderRegistry,
+                                            providerMediaDeliveryStore,
+                                            providerMediaGroupDeliveryStore,
+                                            threadStore,
+                                            publisherStore,
+                                            publisherCredentialStore:
+                                                options.publisherCredentialStore,
+                                            media: options.media,
+                                            resolveBuiltInMediaUrl: options.resolveBuiltInMediaUrl,
+                                            customHttpTransport,
+                                            resolveCustomHttpMediaUrl:
+                                                options.resolveCustomHttpMediaUrl,
+                                            now: processingNow(),
+                                        })
+                                    ),
                                 now: processingNow,
                             })
                             processed = result.jobId !== null

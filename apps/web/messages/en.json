@@ -3032,6 +3032,7 @@
     "diagnostics_check_platform": "{platform} API",
     "diagnostics_check_clock": "Server clock",
     "diagnostics_check_disk": "Free disk space",
+    "diagnostics_check_telemetry": "OpenTelemetry export",
     "diagnostics_problems_title": "Recent problems",
     "diagnostics_problems_description": "Failures from the last 14 days, newest first.",
     "diagnostics_problems_empty": "No problem in the last 14 days.",

@@ -9,6 +9,7 @@ import type { DatabaseHandle } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
 import { createTransport } from 'nodemailer'
 
+import type { TelemetryStatusSummary } from '../../telemetry'
 import type { PostdotSmtpConfig } from '../email/delivery'
 import type { EmailSettingsService } from '../email/settings'
 import { computeReadinessChecks, type HealthRuntime, type ReadinessChecks } from '../health/routes'
@@ -37,6 +38,8 @@ export interface DiagnosticCheckResult {
     readonly status: DiagnosticCheckStatus
     readonly summary: string
     readonly detail?: string
+    /** Where the check points (an address). Shown to administrators, never in the report. */
+    readonly target?: string
 }
 
 export interface DiagnosticChecksRunResult {
@@ -84,6 +87,8 @@ export interface DiagnosticsChecksServiceOptions {
     readonly diskPaths?: DiagnosticsDiskPaths
     readonly emailSettings?: Pick<EmailSettingsService, 'current'>
     readonly oidcSettings?: Pick<OidcSettingsService, 'current' | 'checkDiscovery'>
+    /** OpenTelemetry export state read from the standard OTEL_* variables. */
+    readonly telemetry?: TelemetryStatusSummary
     readonly listConfiguredApplicationProviders?: () => Promise<readonly string[]>
     readonly verifySmtp?: SmtpVerifier
     readonly probePlatformHost?: PlatformHostProbe
@@ -1015,6 +1020,26 @@ export function createDiagnosticsChecksService(
                 }
             }
 
+            const telemetryCheck = ((): DiagnosticCheckResult => {
+                const telemetry = options.telemetry
+                if (!telemetry?.enabled) {
+                    return {
+                        id: 'telemetry',
+                        status: 'skipped',
+                        summary:
+                            'OpenTelemetry export is off. Set OTEL_EXPORTER_OTLP_ENDPOINT to send traces and logs to a collector.',
+                    }
+                }
+                return {
+                    id: 'telemetry',
+                    status: 'ok',
+                    summary: `OpenTelemetry export is on as ${telemetry.serviceName} (${telemetry.protocol}).`,
+                    ...(telemetry.endpointOrigin === null
+                        ? {}
+                        : { target: telemetry.endpointOrigin }),
+                }
+            })()
+
             const [
                 database,
                 runtimes,
@@ -1049,6 +1074,7 @@ export function createDiagnosticsChecksService(
                     ...platforms,
                     clock,
                     diskSpace,
+                    telemetryCheck,
                 ],
             }
         },
