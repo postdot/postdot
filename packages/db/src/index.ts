@@ -401,9 +401,15 @@ export {
     type NotificationEmailStore,
 } from './notification-email-store'
 export {
+    createInstallationAssistantSettingsStore,
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
 } from './installation-email-settings-store'
+export {
+    createAssistantPeopleStore,
+    type AssistantPerson,
+    type AssistantPeopleStore,
+} from './assistant-people-store'
 export {
     createInstallationSecuritySettingsStore,
     type InstallationSecuritySettings,
