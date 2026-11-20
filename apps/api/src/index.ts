@@ -78,6 +78,7 @@ import {
     createShutdownHandler,
     type MutableShutdownDependencies,
 } from './shutdown'
+import { initializeTelemetry } from './telemetry'
 import { isTransferCommand, runTransferCommand } from './transfer'
 import { createVideoPosterExtractor, createVideoPosterRuntime } from './video-posters'
 
@@ -256,6 +257,10 @@ async function startServerWithRuntimeLock(
     shutdownRequested: () => boolean,
     server: ServerTopology
 ) {
+    const telemetry = initializeTelemetry()
+    if (telemetry.status.enabled) {
+        dependencies.flushTelemetry = () => telemetry.shutdown()
+    }
     const { coordination } = server
     let resumeRuntimes: (() => Promise<void>) | undefined
     // Recovery holds are written by the SQLite restore command; PostgreSQL is
