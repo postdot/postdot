@@ -9,8 +9,6 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [ ] **[AI-710]** Assistant step 2: about 15 tools made for the assistant, evaluated with capable models (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L`
-
 ## Current direction
 
 Shared-channel implementation follows [ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md)
