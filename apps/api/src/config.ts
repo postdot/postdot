@@ -21,6 +21,7 @@ const defaultMigrationsDirectory = fileURLToPath(
 )
 const defaultWebAssetsDirectory = fileURLToPath(new URL('../../../apps/web/dist', import.meta.url))
 export const defaultMediaDirectory = fileURLToPath(new URL('../../../data/media', import.meta.url))
+const defaultAssistantDirectory = fileURLToPath(new URL('../../../data/assistant', import.meta.url))
 const exampleBetterAuthSecret = 'replace-with-a-random-secret-of-at-least-32-characters'
 const exampleMediaPublicUrlSecret = 'replace-with-a-random-secret-of-at-least-32-characters'
 const examplePublisherEncryptionKey = 'replace-with-64-hex-characters'
@@ -107,6 +108,16 @@ const environmentDefinitions = {
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
+    // Spike (AI-708): the assistant's provider comes from the environment until Studio settings exist.
+    POSTDOT_ASSISTANT_BASE_URL: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_MODEL: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_API_KEY: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_CONTEXT_WINDOW: env.integer({ defaultValue: 32_000, minimum: 4_000 }),
+    POSTDOT_ASSISTANT_DIRECTORY: env.string({
+        defaultValue: defaultAssistantDirectory,
+        minLength: 1,
+    }),
+    POSTDOT_ASSISTANT_MAX_RUNNING: env.integer({ defaultValue: 4, minimum: 1 }),
     POSTDOT_METRICS_TOKEN: env.optionalString(),
     POSTDOT_BOOTSTRAP_MODE: env.optionalEnum(['open', 'token_required']),
     POSTDOT_BOOTSTRAP_TOKEN: env.optionalString({ minLength: 16 }),
@@ -251,6 +262,15 @@ export interface PostdotConfig {
     }
     readonly mcp: {
         readonly enabled: boolean
+    }
+    /** Present only when a model is configured: the assistant is off otherwise. */
+    readonly assistant?: {
+        readonly baseUrl: string
+        readonly model: string
+        readonly apiKey?: string
+        readonly contextWindow: number
+        readonly directory: string
+        readonly maxRunning: number
     }
     readonly web: {
         readonly enabled: boolean
@@ -517,6 +537,21 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             ? { metrics: { bearerToken: environment.POSTDOT_METRICS_TOKEN! } }
             : {}),
         mcp: { enabled: environment.POSTDOT_MCP_ENABLED },
+        ...(environment.POSTDOT_ASSISTANT_BASE_URL !== undefined &&
+        environment.POSTDOT_ASSISTANT_MODEL !== undefined
+            ? {
+                  assistant: {
+                      baseUrl: environment.POSTDOT_ASSISTANT_BASE_URL,
+                      model: environment.POSTDOT_ASSISTANT_MODEL,
+                      ...(environment.POSTDOT_ASSISTANT_API_KEY === undefined
+                          ? {}
+                          : { apiKey: environment.POSTDOT_ASSISTANT_API_KEY }),
+                      contextWindow: environment.POSTDOT_ASSISTANT_CONTEXT_WINDOW,
+                      directory: environment.POSTDOT_ASSISTANT_DIRECTORY,
+                      maxRunning: environment.POSTDOT_ASSISTANT_MAX_RUNNING,
+                  },
+              }
+            : {}),
         bootstrap: createBootstrapConfig(environment),
     }
 }

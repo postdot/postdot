@@ -28,6 +28,7 @@ DEVto
 distroless
 Drizzle
 dynamicconfig
+earendil
 Elysia
 emojibase
 Español

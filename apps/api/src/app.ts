@@ -65,6 +65,8 @@ import {
     type PostdotBootstrapController,
 } from './modules/access/public-routes'
 import { createAccountRoutes } from './modules/account/routes'
+import { createAssistantRoutes } from './modules/assistant/routes'
+import { createAssistantRuntime, type AssistantRuntimeConfig } from './modules/assistant/runtime'
 import {
     createDiagnosticsChecksService,
     type DiagnosticsChecksService,
@@ -80,6 +82,7 @@ import {
     createIdentityImageResolver,
     type IdentityImageResolver,
 } from './modules/identity-images/resolver'
+import { buildMcpTools, type McpTool } from './modules/mcp/openapi-tools'
 import { createMcpRoutes } from './modules/mcp/routes'
 import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
@@ -120,6 +123,8 @@ export interface PostdotAppOptions {
     readonly accountOrigins?: readonly string[]
     /** The agent endpoint (ADR-096); enabled unless a deployment turns it off. */
     readonly mcp?: { readonly enabled: boolean }
+    /** Spike (AI-708): the Studio assistant, off unless a model is configured. */
+    readonly assistant?: AssistantRuntimeConfig
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly mediaPublicDelivery?: MediaPublicDelivery
@@ -544,6 +549,7 @@ export function createApp({
     identityImageResolver,
     accountOrigins,
     mcp,
+    assistant,
     mediaUrlImporter,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -644,12 +650,32 @@ export function createApp({
         telegramFetcher,
         devtoFetcher,
     }).use(createAuthRoutes(auth))
-    return app.use(
-        createMcpRoutes({
-            auth,
-            enabled: mcp?.enabled ?? true,
-            dispatch: request => app.handle(request),
-            allowedOrigins: accountOrigins ?? [],
-        })
-    )
+    let assistantTools: Promise<readonly McpTool[]> | undefined
+    const assistantRuntime =
+        assistant === undefined
+            ? undefined
+            : createAssistantRuntime({
+                  config: assistant,
+                  dispatch: request => app.handle(request),
+                  loadTools: origin =>
+                      (assistantTools ??= app
+                          .handle(new Request(`${origin}/openapi/json`))
+                          .then(async response =>
+                              buildMcpTools((await response.json()) as Record<string, unknown>)
+                          )
+                          .catch(error => {
+                              assistantTools = undefined
+                              throw error
+                          })),
+              })
+    return app
+        .use(
+            createMcpRoutes({
+                auth,
+                enabled: mcp?.enabled ?? true,
+                dispatch: request => app.handle(request),
+                allowedOrigins: accountOrigins ?? [],
+            })
+        )
+        .use(createAssistantRoutes({ auth, runtime: assistantRuntime }))
 }

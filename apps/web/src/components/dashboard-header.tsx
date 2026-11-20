@@ -19,6 +19,7 @@ import { Link } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
+import { AssistantPanel } from '@/components/assistant-panel'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
 import { UserAvatar } from '@/components/identity-visuals'
@@ -112,6 +113,7 @@ export function DashboardHeader({
 
             <div className="flex shrink-0 items-center gap-1">
                 <DashboardSearch projectId={projectId} workspaceId={workspaceId} />
+                <AssistantPanel projectId={isUserPreferences ? null : projectId} />
                 <NotificationInbox
                     projectId={isUserPreferences ? null : projectId}
                     projects={projects}

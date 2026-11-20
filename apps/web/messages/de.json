@@ -3060,5 +3060,42 @@
     "api_refused_with_detail": "Postdot hat diese Aktion nicht angenommen: {detail} ({code})",
     "api_refused": "Postdot hat diese Aktion nicht angenommen ({code}).",
     "diagnostics_source_request": "Anfrage",
-    "api_unavailable_with_detail": "Postdot kann das gerade nicht ausführen: {detail} ({code}). Versuchen Sie es später erneut."
+    "api_unavailable_with_detail": "Postdot kann das gerade nicht ausführen: {detail} ({code}). Versuchen Sie es später erneut.",
+    "assistant_open": "Assistent öffnen",
+    "assistant_title": "Assistent",
+    "assistant_description": "Liest Ihre Projekte und fragt Sie, bevor es ändert, was veröffentlicht wird.",
+    "assistant_empty": "Fragen Sie nach Ihren Posts oder lassen Sie einen Entwurf schreiben.",
+    "assistant_placeholder": "Nachricht schreiben",
+    "assistant_send": "Senden",
+    "assistant_stop": "Anhalten",
+    "assistant_working": "In Arbeit…",
+    "assistant_clear": "Unterhaltung löschen",
+    "assistant_did": "Aktion: {action}",
+    "assistant_used": "Abgerufen: {action}",
+    "assistant_action_failed": "Nicht gelungen: {action}",
+    "assistant_approval_title": "Diese Aktion genehmigen?",
+    "assistant_approve": "Genehmigen",
+    "assistant_decline": "Ablehnen",
+    "assistant_publications_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Veröffentlichung",
+                "countPlural=other": "{count} Veröffentlichungen"
+            }
+        }
+    ],
+    "assistant_new_time": "Neuer Zeitpunkt: {time}",
+    "assistant_failure": "Der Assistent hat ohne Antwort aufgehört.",
+    "assistant_send_failed": "Die Nachricht wurde nicht gesendet. Versuchen Sie es gleich noch einmal.",
+    "assistant_action_list_projects": "Projekte",
+    "assistant_action_search_postdot": "Suche",
+    "assistant_action_list_project_channels": "Kanäle",
+    "assistant_action_list_publication_summaries": "Veröffentlichungen",
+    "assistant_action_get_publication_editor": "eine Veröffentlichung",
+    "assistant_action_list_due_manual_publications": "fällige manuelle Veröffentlichungen",
+    "assistant_action_create_post": "Post erstellen",
+    "assistant_action_reschedule_publications": "Veröffentlichungen neu planen",
+    "assistant_action_cancel_publications": "Veröffentlichungen abbrechen"
 }

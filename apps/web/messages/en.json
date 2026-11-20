@@ -3060,5 +3060,42 @@
     "api_refused_with_detail": "Postdot did not accept this: {detail} ({code})",
     "api_refused": "Postdot did not accept this ({code}).",
     "diagnostics_source_request": "Request",
-    "api_unavailable_with_detail": "Postdot cannot do this right now: {detail} ({code}). Try again later."
+    "api_unavailable_with_detail": "Postdot cannot do this right now: {detail} ({code}). Try again later.",
+    "assistant_open": "Open the assistant",
+    "assistant_title": "Assistant",
+    "assistant_description": "Reads your projects and asks before it changes what gets published.",
+    "assistant_empty": "Ask about your posts, or ask for a draft.",
+    "assistant_placeholder": "Write a message",
+    "assistant_send": "Send",
+    "assistant_stop": "Stop",
+    "assistant_working": "Working…",
+    "assistant_clear": "Clear the conversation",
+    "assistant_did": "Action: {action}",
+    "assistant_used": "Looked up: {action}",
+    "assistant_action_failed": "Did not work: {action}",
+    "assistant_approval_title": "Approve this action?",
+    "assistant_approve": "Approve",
+    "assistant_decline": "Decline",
+    "assistant_publications_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} publication",
+                "countPlural=other": "{count} publications"
+            }
+        }
+    ],
+    "assistant_new_time": "New time: {time}",
+    "assistant_failure": "The assistant stopped without an answer.",
+    "assistant_send_failed": "The message was not sent. Try again in a moment.",
+    "assistant_action_list_projects": "projects",
+    "assistant_action_search_postdot": "search",
+    "assistant_action_list_project_channels": "channels",
+    "assistant_action_list_publication_summaries": "publications",
+    "assistant_action_get_publication_editor": "a publication",
+    "assistant_action_list_due_manual_publications": "manual publications due",
+    "assistant_action_create_post": "Create a post",
+    "assistant_action_reschedule_publications": "Reschedule publications",
+    "assistant_action_cancel_publications": "Cancel publications"
 }

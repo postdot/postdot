@@ -3060,5 +3060,42 @@
     "api_refused_with_detail": "Postdot no aceptó esta acción: {detail} ({code})",
     "api_refused": "Postdot no aceptó esta acción ({code}).",
     "diagnostics_source_request": "Solicitud",
-    "api_unavailable_with_detail": "Postdot no puede hacerlo ahora: {detail} ({code}). Inténtalo más tarde."
+    "api_unavailable_with_detail": "Postdot no puede hacerlo ahora: {detail} ({code}). Inténtalo más tarde.",
+    "assistant_open": "Abrir el asistente",
+    "assistant_title": "Asistente",
+    "assistant_description": "Lee tus proyectos y te pide aprobación antes de cambiar lo que se publica.",
+    "assistant_empty": "Pregunta por tus posts o pide un borrador.",
+    "assistant_placeholder": "Escribe un mensaje",
+    "assistant_send": "Enviar",
+    "assistant_stop": "Detener",
+    "assistant_working": "Trabajando…",
+    "assistant_clear": "Borrar la conversación",
+    "assistant_did": "Acción: {action}",
+    "assistant_used": "Consultado: {action}",
+    "assistant_action_failed": "No funcionó: {action}",
+    "assistant_approval_title": "¿Aprobar esta acción?",
+    "assistant_approve": "Aprobar",
+    "assistant_decline": "Rechazar",
+    "assistant_publications_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} publicación",
+                "countPlural=other": "{count} publicaciones"
+            }
+        }
+    ],
+    "assistant_new_time": "Nueva fecha: {time}",
+    "assistant_failure": "El asistente se detuvo sin responder.",
+    "assistant_send_failed": "El mensaje no se envió. Vuelve a intentarlo en un momento.",
+    "assistant_action_list_projects": "proyectos",
+    "assistant_action_search_postdot": "búsqueda",
+    "assistant_action_list_project_channels": "canales",
+    "assistant_action_list_publication_summaries": "publicaciones",
+    "assistant_action_get_publication_editor": "una publicación",
+    "assistant_action_list_due_manual_publications": "publicaciones manuales pendientes",
+    "assistant_action_create_post": "Crear un post",
+    "assistant_action_reschedule_publications": "Reprogramar publicaciones",
+    "assistant_action_cancel_publications": "Cancelar publicaciones"
 }

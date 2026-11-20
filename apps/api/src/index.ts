@@ -636,6 +636,7 @@ async function startServerWithRuntimeLock(
         identityImageResolver,
         accountOrigins: [config.web.origin, config.auth.baseURL],
         mcp: { enabled: config.mcp.enabled },
+        ...(config.assistant === undefined ? {} : { assistant: config.assistant }),
         mediaUrlImporter,
         mediaPublicDelivery,
         logging: config.logging,
