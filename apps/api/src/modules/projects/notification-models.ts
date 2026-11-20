@@ -3,6 +3,7 @@ import { Type, type Static } from 'typebox'
 export const notificationKindSchema = Type.Union([
     Type.Literal('publication_published'),
     Type.Literal('publication_failed'),
+    Type.Literal('webhook_paused'),
     Type.Literal('publication_ambiguous'),
 ])
 

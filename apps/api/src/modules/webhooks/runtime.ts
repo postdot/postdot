@@ -87,13 +87,15 @@ export function computeWebhookRetryDelayMs(attemptNumber: number): number {
 function selectActiveRetryCycle(
     deliveries: readonly WebhookDelivery[]
 ): readonly WebhookDelivery[] {
+    // Manual attempts (tests and redeliveries) never start, extend or end a retry cycle.
+    const automatic = deliveries.filter(delivery => !delivery.manual)
     let lastFailedIndex = -1
-    for (let index = 0; index < deliveries.length; index += 1) {
-        if (deliveries[index]!.status === 'failed') {
+    for (let index = 0; index < automatic.length; index += 1) {
+        if (automatic[index]!.status === 'failed') {
             lastFailedIndex = index
         }
     }
-    return lastFailedIndex >= 0 ? deliveries.slice(lastFailedIndex + 1) : deliveries
+    return lastFailedIndex >= 0 ? automatic.slice(lastFailedIndex + 1) : automatic
 }
 
 export function createWebhookDeliveryRuntime(

@@ -6,6 +6,8 @@ import {
     isWebhookEventType,
     requireNonBlank,
     requireTimestamp,
+    WEBHOOK_PAUSED_NOTIFICATION_TITLE,
+    webhookPausedNotificationBody,
     type WebhookEventJournalRow,
     type WebhookEventType,
 } from '@postdot/core'
@@ -30,9 +32,7 @@ export const WEBHOOK_RETRY_BACKOFF_MS = [
     12 * 60 * 60_000,
 ] as const
 export const WEBHOOK_PAUSED_AFTER_RETRIES_REASON = 'Delivery failed after 3 days of retries'
-export const WEBHOOK_PAUSED_NOTIFICATION_TITLE = 'Webhook paused after delivery failures'
-export const WEBHOOK_PAUSED_NOTIFICATION_BODY =
-    'A project webhook was paused after 3 days of failed deliveries.'
+export { WEBHOOK_PAUSED_NOTIFICATION_TITLE }
 export const WEBHOOK_DELIVERY_LEASE_MS = 30_000
 
 export type WebhookSubscriptionState = 'active' | 'paused'
@@ -96,6 +96,7 @@ interface DeliveryRow {
     readonly durationMs: number | null
     readonly responseExcerpt: string | null
     readonly nextAttemptAt: number | null
+    readonly manual: number
     readonly createdAt: number
 }
 
@@ -145,6 +146,8 @@ export interface WebhookDelivery {
     readonly durationMs: number | null
     readonly responseExcerpt: string | null
     readonly nextAttemptAt: number | null
+    /** Sent by a person (test or redelivery), outside the automatic retry cycle. */
+    readonly manual: boolean
     readonly createdAt: number
 }
 
@@ -195,6 +198,7 @@ export interface RecordWebhookDeliveryInput {
     readonly durationMs?: number | null
     readonly responseExcerpt?: string | null
     readonly nextAttemptAt?: number | null
+    readonly manual?: boolean
     readonly createdAt?: number
 }
 
@@ -513,6 +517,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             responseExcerpt: string | null,
             nextAttemptAt: number | null,
             createdAt: number,
+            manual: number,
         ]
     >(`
         insert into webhook_deliveries (
@@ -528,8 +533,9 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             duration_ms,
             response_excerpt,
             next_attempt_at,
-            created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+            created_at,
+            manual
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
     `)
 
     const pruneDeliveriesStatement = sql.statement<
@@ -1138,7 +1144,8 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                     durationMs,
                     responseExcerpt,
                     nextAttemptAt,
-                    createdAt
+                    createdAt,
+                    input.manual === true ? 1 : 0
                 )
                 await pruneDeliveriesStatement.run(
                     projectId,
@@ -1465,7 +1472,8 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                     null,
                     null,
                     leaseExpiresAt,
-                    createdAt
+                    createdAt,
+                    0
                 )
                 await pruneDeliveriesStatement.run(
                     projectId,
@@ -1620,6 +1628,7 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
             subject: { type: 'webhook_subscription', id: subscriptionId },
             payload: {
                 reason,
+                host: webhookHost(existing.url),
             },
             occurredAt: timestamp,
         })
@@ -1655,11 +1664,11 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
         const notifiedOwnerUserIds: string[] = []
         for (const recipient of ownerRecipients.values()) {
             const preference =
-                (await loadUserPreferenceStatement.get(recipient.userId, 'publication_failed')) ??
+                (await loadUserPreferenceStatement.get(recipient.userId, 'webhook_paused')) ??
                 (await loadProjectPreferenceStatement.get(
                     projectId,
                     recipient.actorId,
-                    'publication_failed'
+                    'webhook_paused'
                 ))
             if (preference?.enabled === 0) continue
 
@@ -1669,11 +1678,11 @@ export function createWebhookStore(database: DatabaseHandle, options: WebhookSto
                 recipientUserId: recipient.userId,
                 recipientActorId: recipient.actorId,
                 sourceEventId: auditEvent.id,
-                kind: 'publication_failed',
+                kind: 'webhook_paused',
                 severity: 'error',
                 subject: { type: 'webhook_subscription', id: subscriptionId },
                 title: WEBHOOK_PAUSED_NOTIFICATION_TITLE,
-                body: WEBHOOK_PAUSED_NOTIFICATION_BODY,
+                body: webhookPausedNotificationBody(webhookHost(existing.url)),
                 createdAt: timestamp,
             })
 
@@ -1743,10 +1752,20 @@ function deliverySelect(predicate: string): string {
             duration_ms as durationMs,
             response_excerpt as responseExcerpt,
             next_attempt_at as nextAttemptAt,
+            manual,
             created_at as createdAt
         from webhook_deliveries
         ${predicate}
     `
+}
+
+/** The host of a webhook URL, used to name the webhook in alerts. */
+function webhookHost(url: string): string {
+    try {
+        return new URL(url).host || url
+    } catch {
+        return url
+    }
 }
 
 function normalizeWebhookUrl(value: string): string {
@@ -1909,6 +1928,7 @@ function toDelivery(row: DeliveryRow): WebhookDelivery {
         durationMs: row.durationMs,
         responseExcerpt: row.responseExcerpt,
         nextAttemptAt: row.nextAttemptAt,
+        manual: Number(row.manual) === 1,
         createdAt: row.createdAt,
     }
 }

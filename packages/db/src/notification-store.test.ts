@@ -103,6 +103,7 @@ describe('notification store', () => {
                 { kind: 'publication_published', inAppEnabled: true },
                 { kind: 'publication_failed', inAppEnabled: true },
                 { kind: 'publication_ambiguous', inAppEnabled: true },
+                { kind: 'webhook_paused', inAppEnabled: true },
             ])
             await fixture.notifications.updatePreference({
                 projectId: fixture.project.project.id,

@@ -116,6 +116,7 @@ function toDeliveryResponse(delivery: WebhookDelivery): WebhookDeliveryResponse 
         durationMs: delivery.durationMs,
         responseExcerpt: delivery.responseExcerpt,
         nextAttemptAt: delivery.nextAttemptAt,
+        manual: delivery.manual,
         createdAt: delivery.createdAt,
     }
 }
@@ -723,6 +724,7 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                     durationMs: outcome.durationMs,
                     responseExcerpt: redactedExcerpt,
                     nextAttemptAt: null,
+                    manual: true,
                     createdAt: timestampMs,
                 })
                 if (recorded === null) {
@@ -858,6 +860,7 @@ export function registerWebhookRoutes<const Routes extends Record<string, unknow
                     durationMs: outcome.durationMs,
                     responseExcerpt: redactedExcerpt,
                     nextAttemptAt: null,
+                    manual: true,
                     createdAt: timestampMs,
                 })
                 if (recorded === null) {

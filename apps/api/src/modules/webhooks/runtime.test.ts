@@ -489,7 +489,11 @@ describe('webhook delivery runtime', () => {
                 projectId,
             })
             expect(ownerInbox.items).toHaveLength(1)
+            expect(ownerInbox.items[0]?.kind).toBe('webhook_paused')
             expect(ownerInbox.items[0]?.title).toBe(WEBHOOK_PAUSED_NOTIFICATION_TITLE)
+            expect(ownerInbox.items[0]?.body).toBe(
+                'Webhook hooks.example.test was paused after 3 days of failed deliveries.'
+            )
             expect(ownerInbox.items[0]?.subject).toEqual({
                 type: 'webhook_subscription',
                 id: subscriptionId,
@@ -546,6 +550,93 @@ describe('webhook delivery runtime', () => {
                 `evt_${firstEvent.id}`,
                 `evt_${whilePausedEvent.id}`,
             ])
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('ignores failed manual redeliveries when computing the retry window and the pause', async () => {
+        const fixture = await seedProjectWithMembers()
+        try {
+            const { database, publisher, webhooks, journal, projectId, ownerUserId, ownerActorId } =
+                fixture
+            const { now, advanceTime, setTime } = fixture
+            const created = await webhooks.create({
+                projectId,
+                subjectId: ownerUserId,
+                url: 'https://hooks.example.test/manual',
+                events: ['post.created'],
+            })
+            const subscriptionId = created!.subscription.id
+            const event = await journal.append({
+                projectId,
+                actorId: ownerActorId,
+                name: 'post.created',
+                version: 1,
+                subject: { type: 'post', id: 'post_manual' },
+                payload: {},
+                occurredAt: now(),
+            })
+            const runtime = createWebhookDeliveryRuntime({
+                database,
+                cipher: publisher.webhookSecretCipher,
+                now,
+                sender: async () => ({
+                    ok: false,
+                    responseStatus: 500,
+                    durationMs: 10,
+                    responseExcerpt: 'down',
+                }),
+            })
+
+            const startedAt = now()
+            const first = await runtime.dispatchSubscription(projectId, subscriptionId)
+            expect(first?.nextRetryAt).not.toBeNull()
+
+            // A person redelivers the failing event many times; each failure is recorded as manual.
+            let paused = false
+            for (let iteration = 0; iteration < 20 && !paused; iteration += 1) {
+                advanceTime(60_000)
+                const attempts = await webhooks.listDeliveriesForEvent(
+                    projectId,
+                    subscriptionId,
+                    `evt_${event.id}`
+                )
+                await webhooks.recordDelivery({
+                    projectId,
+                    subscriptionId,
+                    eventId: `evt_${event.id}`,
+                    eventSequence: attempts[0]?.eventSequence ?? null,
+                    eventType: 'post.created',
+                    attemptNumber: Math.max(...attempts.map(item => item.attemptNumber)) + 1,
+                    status: 'failed',
+                    responseStatus: 500,
+                    manual: true,
+                })
+                const next = (
+                    await webhooks.listDeliveriesForEvent(
+                        projectId,
+                        subscriptionId,
+                        `evt_${event.id}`
+                    )
+                )
+                    .filter(item => !item.manual && item.nextAttemptAt !== null)
+                    .at(-1)?.nextAttemptAt
+                if (next !== undefined && next !== null && next > now()) setTime(next)
+                const result = await runtime.dispatchSubscription(projectId, subscriptionId)
+                paused = result?.paused === true
+            }
+
+            // The window still counts from the first automatic attempt.
+            expect(paused).toBe(true)
+            expect(now() - startedAt).toBeLessThanOrEqual(WEBHOOK_MAX_RETRY_WINDOW_MS)
+            const attempts = await webhooks.listDeliveriesForEvent(
+                projectId,
+                subscriptionId,
+                `evt_${event.id}`
+            )
+            expect(attempts.some(item => item.manual)).toBe(true)
+            expect((await webhooks.getById(projectId, subscriptionId))?.state).toBe('paused')
         } finally {
             await closeTestDatabase(fixture.database)
         }

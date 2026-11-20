@@ -263,6 +263,30 @@ describe('webhook subscription store', () => {
                 durationMs: 42,
                 responseExcerpt: 'ok',
             })
+            await fixture.webhooks.recordDelivery({
+                projectId: fixture.projectA.project.id,
+                subscriptionId: created.subscription.id,
+                eventId: 'evt_1',
+                eventSequence: 1,
+                eventType: 'publication.failed',
+                attemptNumber: 2,
+                status: 'failed',
+                responseStatus: 500,
+                manual: true,
+            })
+            const recorded = await fixture.webhooks.listDeliveries({
+                projectId: fixture.projectA.project.id,
+                subscriptionId: created.subscription.id,
+                subjectId: 'human-1',
+            })
+            expect(
+                recorded
+                    ?.map(delivery => [delivery.attemptNumber, delivery.status, delivery.manual])
+                    .sort()
+            ).toEqual([
+                [1, 'delivered', false],
+                [2, 'failed', true],
+            ])
 
             const deleted = await fixture.webhooks.delete(
                 fixture.projectA.project.id,
