@@ -65,7 +65,7 @@ rescheduling contract, not draft promotion; inspect the live API schema or
 
 In `@postdot/cli` (or `bun run postdot`), `posts compose` saves post text and
 channel drafts atomically without promotion. `publications publish` records
-completion of a due manual item; it does not send an automatic provider request.
+completion of a scheduled manual item, before its time too; it does not send an automatic provider request.
 Do not use it as a generic publish-now operation. `publications undo-publish`
 (MCP `undo_manual_publication`) withdraws a mistaken manual record; the item
 becomes due by hand again. `publications retry` applies only to eligible failed

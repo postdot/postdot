@@ -79,7 +79,8 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     // Studio never exposes JSON: the channel version is edited through its fields only.
     await expect(page.locator('[data-target-advanced], #target-json')).toHaveCount(0)
 
-    await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toHaveCount(0)
+    // A manual publication can be recorded as soon as it is done, before its time too (ISSUE-220).
+    await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByRole('link', { name: 'Back to queue' })).toBeVisible()

@@ -295,7 +295,7 @@
 ## [ISSUE-220] A manual publication cannot be recorded before its scheduled time
 
 - Type: problem
-- Status: open
+- Status: resolved (2026-11-20): Studio, API, MCP and CLI record a scheduled manual publication at any time; the outcome store no longer requires the scheduled time to have passed. Sweep: cancel, retry, undo and ambiguous review are gated by state, not by time, so no other action had this flaw.
 - Evidence: Owner, 2026-11-20. A post planned for 14:00 had two manual channels (X, daily.dev); the owner posted both by hand before 14:00 and could not mark them published: "Mark published" only appears once the time has passed. The rule is enforced twice: Studio shows the action only when `due` (`publication-lifecycle-panel.tsx:44`, `dashboard-publication-parts.tsx:294`) and the outcome store requires `publications.scheduled_at <= now` (`packages/db/src/manual-store/publication-outcome-store.ts:71,208`). The workaround (moving the time earlier) then hits `editor_schedule_past` and the editing problems of ISSUE-221.
 - Rule: a person may always record what already happened. A schedule is an intention, not a lock on reporting the real outcome.
 - Impact: Manual channels are the main use for people who publish ahead of time; the only way out is a frustrating edit.

@@ -1369,7 +1369,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     return status(404, {
                         error: {
                             code: 'not_found',
-                            message: 'Due manual publication not found',
+                            message: 'Scheduled manual publication not found',
                         },
                     })
                 }

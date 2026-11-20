@@ -66,6 +66,8 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
 - Analytics keep the period selector when a period has no data.
 - On phones, the media library search field has its own row.
 - Undo after inserting an emoji removes only the emoji.
+- A manual publication can be marked published before its scheduled time, for when you
+  posted it early (Studio, API, MCP and `postdot publications publish`).
 
 ## Fixes
 

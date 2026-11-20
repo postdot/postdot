@@ -44,6 +44,7 @@ import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import { canEditPublication } from '@/lib/publication-lifecycle'
+import { canRecordManualPublication } from '@/lib/publication-lifecycle'
 import { groupQueuePublicationsByPost } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
@@ -291,7 +292,7 @@ function PublicationListItem({
     readonly timeZone: string
 }) {
     const selectionEnabled = onToggleSelection !== undefined
-    const showManualAction = due && onPublish !== undefined
+    const showManualAction = canRecordManualPublication(publication) && onPublish !== undefined
     const showRetryAction =
         publication.state === 'failed' &&
         publication.deliveryMode === 'automatic' &&

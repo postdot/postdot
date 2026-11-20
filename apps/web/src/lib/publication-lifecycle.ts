@@ -17,3 +17,13 @@ export function isManualPublicationDue(
         publication.scheduledAt <= now
     )
 }
+
+/**
+ * A scheduled manual publication can be recorded as published at any time, before its
+ * time too: people often post by hand ahead of schedule (ISSUE-220).
+ */
+export function canRecordManualPublication(
+    publication: Pick<Publication, 'deliveryMode' | 'state'>
+): boolean {
+    return publication.deliveryMode === 'manual' && publication.state === 'scheduled'
+}

@@ -454,6 +454,28 @@ describe('manual workflow store', () => {
                 'publication.ready',
                 'publication.ready',
             ])
+
+            // Posted by hand ahead of schedule: it can be recorded before its time (ISSUE-220).
+            const early = await store.createPost({
+                projectId: createdProject.project.id,
+                subjectId: 'user-1',
+                title: 'Posted early',
+                sourceContent: sourceContent('Posted by hand before its time.'),
+                publications: [
+                    {
+                        channelId: manualChannel?.id ?? '',
+                        targetContent: { body: 'Early copy', media: [] },
+                        scheduledAt: now + 3_600_000,
+                    },
+                ],
+            })
+            expect(
+                await store.publishManualPublication({
+                    projectId: createdProject.project.id,
+                    publicationId: early?.publications[0]?.id ?? '',
+                    subjectId: 'user-1',
+                })
+            ).toMatchObject({ state: 'published' })
         } finally {
             await closeTestDatabase(database)
         }

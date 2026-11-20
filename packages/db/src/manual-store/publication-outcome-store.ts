@@ -53,9 +53,11 @@ export function createPublicationOutcomeStore(
 ) {
     const sql = database.sql
 
-    const loadDuePublicationStatement = sql.statement<
+    // A person may record a manual publication as soon as it is done, before its time too:
+    // the schedule is an intention, not a lock on reporting what happened (ISSUE-220).
+    const loadRecordablePublicationStatement = sql.statement<
         PublicationRow,
-        [projectId: string, publicationId: string, now: number]
+        [projectId: string, publicationId: string]
     >(`
         select ${publicationColumns}
         from publications
@@ -68,7 +70,6 @@ export function createPublicationOutcomeStore(
           and publications.state = 'scheduled'
           and publications.delivery_mode = 'manual'
           and publications.review_state = 'compatible'
-          and publications.scheduled_at <= ?3
     `)
     const loadAmbiguousExecutionProviderStatement = sql.statement<
         { readonly provider: string | null },
@@ -216,10 +217,9 @@ export function createPublicationOutcomeStore(
             if (actorRow === null) return null
 
             const timestamp = requireTimestamp(options.now(), 'now')
-            const row = await loadDuePublicationStatement.get(
+            const row = await loadRecordablePublicationStatement.get(
                 input.projectId,
-                input.publicationId,
-                timestamp
+                input.publicationId
             )
             if (row === null) return null
 

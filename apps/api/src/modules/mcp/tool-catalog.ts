@@ -375,7 +375,8 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'publishManualPublication',
         openWorld: true,
-        guidance: 'Marks a manual publication as published by a human.',
+        guidance:
+            'Marks a scheduled manual publication as published by a human, before its time too.',
     },
     {
         operationId: 'undoManualPublication',
