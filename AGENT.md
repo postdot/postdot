@@ -1,7 +1,7 @@
 ---
-name: 'postdot'
-type: 'project'
-status: 'active'
+name: "postdot"
+type: "project"
+status: "active"
 ---
 
 # AGENT CONTEXT: Postdot
@@ -10,8 +10,9 @@ status: 'active'
 
 Postdot is a lightweight, self-hosted orchestrator for multichannel publications.
 It provides one source of truth for automated and manual destinations. It does not
-replace project-specific communications repositories or act as an embedded AI
-content generator.
+replace project-specific communications repositories. Its optional assistant acts only
+through Postdot's own actions with approval for delivery changes
+([ADR-104](.autonomos/decisions/ADR-104-assistant-in-studio.md)).
 
 - **Licensing:** Original Postdot code is AGPL-3.0-only with minimal third-party attribution; follow [ADR-086](.autonomos/decisions/ADR-086-agpl-only-distribution.md) for license review and distribution scope.
 - **Naming, hosting, provider access, and publication scope:** Follow [SPEC-005](.autonomos/specs/SPEC-005-continuous-product-scope.md) for the Postdot naming/legacy-prefix boundary, `apps/docs` static hosting, self-hosted provider-access documentation, public readiness, publication history preservation, and repository hygiene.

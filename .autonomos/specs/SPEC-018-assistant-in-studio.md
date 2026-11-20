@@ -2,7 +2,7 @@
 
 # SPEC-018 An assistant in Studio
 
-Status: draft, revised 2026-11-20 after the [study](../reviews/2026-11-20-agentic-products-study.md) and the AI-708 spike; awaiting the owner's decisions below. Owner: Product. Source: ISSUE-211, ISSUE-210.
+Status: accepted, 2026-11-20 (owner took the four recommendations; [ADR-104](../decisions/ADR-104-assistant-in-studio.md)). Owner: Product. Source: ISSUE-211, ISSUE-210.
 
 ## Problem
 
@@ -68,7 +68,7 @@ multi-person installation qualifies, or one person per installation until then. 
 **Step 4. Event-driven runs (ISSUE-210).** Drafts and notifications only, under a role chosen
 with the rule, never triggered by the assistant's own events, daily caps. Estimate: 4 to 6 days.
 
-## Decisions for the owner
+## Decisions (owner, 2026-11-20: recommendations taken)
 
 1. **Who sets providers.** (a) An administrator for the installation; each person may add their
    own key or ChatGPT sign-in later (recommended). (b) Administrator only. (c) Each person only.
@@ -80,6 +80,13 @@ with the rule, never triggered by the assistant's own events, daily caps. Estima
 4. **Product scope.** The root `AGENT.md` says Postdot is not "an embedded AI content
    generator". The assistant changes that: record it in a decision (recommended), naming what
    stays out (publishing without approval, generated images, hosted service).
+
+## Evaluation
+
+Results from very small local models (1.7B in the spike) say nothing about quality. Tools and
+prompts are evaluated with capable models: free models through OpenRouter supplied by the owner,
+and at most 7B models locally (the owner's RTX 3070). Day-to-day use targets models served
+through an OpenAI- or Anthropic-compatible API.
 
 ## Not in scope
 
