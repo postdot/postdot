@@ -200,7 +200,7 @@ not fit Studio.
 
 ## 8. Spike in Postdot (AI-708)
 
-A prototype on branch `spike/assistant` wires pi-durable into the API and a side panel into
+A prototype, now the base of branch `feat/assistant`, wires pi-durable into the API and a side panel into
 Studio; details in the [AI-708 worklog](../worklogs/2026-11-20-AI-708.md). What it settled:
 
 - The architecture holds in one process: per-person harnesses on SQLite files, Postdot's MCP
