@@ -197,3 +197,17 @@ smaller window than the model's), turns per answer and answer time (`maxTurns`,
 
 `pi-web-ui` (Lit components, keys stored in the browser, version 0.75 behind the rest) does
 not fit Studio.
+
+## 8. Spike in Postdot (AI-708)
+
+A prototype on branch `spike/assistant` wires pi-durable into the API and a side panel into
+Studio; details in the [AI-708 worklog](../worklogs/2026-11-20-AI-708.md). What it settled:
+
+- The architecture holds in one process: per-person harnesses on SQLite files, Postdot's MCP
+  tools dispatched in process with the person's access, approval cards that survive restarts,
+  deltas streamed over server-sent events, Stop.
+- Cost: 0.9 MB of bundle, 6 MB resident while unused (loading it as a separate chunk would
+  remove that), about 25 MB once people use it.
+- The weak point is the tool layer, not the harness: program-shaped schemas defeat small
+  models. A specialized assistant needs its own short list of tools with plain inputs, built
+  on the same API and checks.

@@ -22,6 +22,7 @@
 - [x] **[UX-705]** Say which step failed and what to do, where people look (SPEC-016) `Priority: 🔵` `Complexity: M`
 - [x] **[OPS-706]** Optional OpenTelemetry export with standard OTEL_* variables (SPEC-016) `Priority: ⚪` `Complexity: M`
 - [x] **[DOCS-707]** Diagnostics and observability guide (SPEC-016) `Priority: 🔵` `Complexity: S`
+- [x] **[AI-708]** Spike: assistant in Studio on pi-durable, behind a flag (ISSUE-211, SPEC-018) `Priority: 🔵` `Complexity: L`
 
 ## Current direction
 
