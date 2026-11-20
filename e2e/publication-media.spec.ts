@@ -656,6 +656,10 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(previewImage).toHaveJSProperty('naturalWidth', 1)
     await page.setViewportSize({ width: 390, height: 844 })
     const mediaToolbar = page.locator('[data-media-library-toolbar="true"]')
+    // On phones the search field takes its own row instead of being squeezed by the controls.
+    const searchWidth = (await mediaToolbar.locator('[data-media-search="true"]').boundingBox())!
+        .width
+    expect(searchWidth).toBeGreaterThan((await mediaToolbar.boundingBox())!.width - 2)
     // One Filter menu at every width; the condition in force shows under the toolbar.
     const filterMenu = mediaToolbar.locator('[data-filter-menu="true"]')
     await filterMenu.click()
