@@ -1,6 +1,6 @@
 <!-- cspell:ignore earendil -->
 
-# ADR-104 — An assistant in Studio
+# ADR-104: An assistant in Studio
 
 - Status: accepted
 - Accepted by: owner, 2026-11-20 (took the recommendations on SPEC-018 decisions 1 to 4)
