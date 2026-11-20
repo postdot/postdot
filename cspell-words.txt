@@ -70,6 +70,8 @@ namor
 networkidle
 Northline
 Ntfy
+ollama
+openrouter
 oxfmt
 oxlint
 Paraglide
@@ -98,6 +100,7 @@ privkey
 PWTEST
 pyyaml
 quicktime
+qwen
 reblog
 reblogs
 rebuildable

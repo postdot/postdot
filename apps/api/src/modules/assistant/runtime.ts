@@ -5,6 +5,9 @@ import { join } from 'node:path'
 import type { Harness, WatchCall } from '@earendil-works/pi-durable'
 
 import type { McpTool } from '../mcp/openapi-tools'
+import type { AssistantCredentials } from './credentials'
+import { createModelAccess } from './provider'
+import type { AssistantProviderConfig } from './settings'
 import {
     assistantToolNames,
     modelSchema,
@@ -15,55 +18,46 @@ import {
 import { AssistantFrameTracker, type AssistantFrame } from './view'
 
 /**
- * Spike (AI-708): an assistant per person on pi-durable. Each person has their own storage
- * file, so their history is deleted by deleting the file; a harness is opened on first use
- * and closed after a quiet period. Tools are Postdot's MCP tools, dispatched in process with
- * the person's own session, so they act with exactly that person's access.
+ * The assistant (SPEC-018, ADR-104): one pi-durable harness per person, on that person's own
+ * SQLite file, opened on first use and closed after a quiet period. Tools are Postdot's MCP
+ * tools, dispatched in process with the person's "Studio assistant" API key, so they act with
+ * exactly that person's access, also when an answer resumes after a restart.
  *
- * pi is loaded only when the assistant is first used: an installation without a configured
- * model never imports it.
+ * pi is loaded on first use: an installation that never uses the assistant never imports it.
  */
-export interface AssistantRuntimeConfig {
-    readonly baseUrl: string
-    readonly model: string
-    readonly apiKey?: string
-    readonly contextWindow: number
-    readonly directory: string
-    readonly maxRunning: number
-}
-
 export interface AssistantRuntimeOptions {
-    readonly config: AssistantRuntimeConfig
-    readonly loadTools: (origin: string) => Promise<readonly McpTool[]>
+    readonly settings: { current(): AssistantProviderConfig | undefined }
+    readonly credentials: AssistantCredentials
+    readonly directory: string
+    /** The API's own origin, for in-process requests. */
+    readonly origin: string
+    readonly loadTools: () => Promise<readonly McpTool[]>
     readonly dispatch: (request: Request) => Promise<Response>
     readonly idleCloseMs?: number
     readonly now?: () => number
-}
-
-/** What the person's own request carries, used for tool calls made on their behalf. */
-export interface AssistantCaller {
-    readonly userId: string
-    readonly origin: string
-    readonly headers: Readonly<Record<string, string>>
+    readonly onError?: (error: unknown) => void
 }
 
 export class AssistantBusyError extends Error {}
+export class AssistantOffError extends Error {}
 
-const providerId = 'postdot-assistant'
-const maxTurns = 12
+const dayMs = 24 * 60 * 60 * 1000
 
 type Pi = Awaited<ReturnType<typeof loadPi>>
 
 async function loadPi() {
-    const [durable, sqlite, ai, completions, schema, chord] = await Promise.all([
+    const [durable, sqlite, schema, chord] = await Promise.all([
         import('@earendil-works/pi-durable'),
         import('@earendil-works/pi-durable/storage/sqlite/node'),
-        import('@earendil-works/pi-ai'),
-        import('@earendil-works/pi-ai/api/openai-completions.lazy'),
         import('@earendil-works/pi-schema'),
         import('@earendil-works/chord/context'),
     ])
-    return { durable, sqlite, ai, completions, schema, chord }
+    const Approval = durable.defineSignal({
+        name: 'postdot.approval',
+        version: 1,
+        schema: schema.obj({ allow: schema.bool() }),
+    })
+    return { durable, sqlite, chord, Approval }
 }
 
 interface PersonAssistant {
@@ -81,93 +75,68 @@ const systemPrompt = [
     'If an action was declined, do not retry it unless the person asks again.',
 ].join(' ')
 
+const toolText = (text: string) => ({
+    output: [{ type: 'text' as const, text }],
+    isError: true,
+})
+
 export function createAssistantRuntime(options: AssistantRuntimeOptions) {
-    const { config } = options
     const now = options.now ?? Date.now
     const idleCloseMs = options.idleCloseMs ?? 10 * 60_000
-    const callers = new Map<string, AssistantCaller>()
     const people = new Map<string, Promise<PersonAssistant>>()
     let pi: Promise<Pi> | undefined
     const loadedPi = () => (pi ??= loadPi())
 
-    async function openPerson(userId: string, origin: string): Promise<PersonAssistant> {
+    function config(): AssistantProviderConfig {
+        const current = options.settings.current()
+        if (current === undefined) throw new AssistantOffError('The assistant is not configured')
+        return current
+    }
+
+    function storageFile(userId: string): string {
+        if (!/^[A-Za-z0-9_-]+$/.test(userId)) throw new Error('Unexpected user identifier')
+        return join(options.directory, `${userId}.sqlite`)
+    }
+
+    async function openPerson(userId: string): Promise<PersonAssistant> {
+        const settings = config()
         const lib = await loadedPi()
-        const tools = (await options.loadTools(origin)).filter(tool =>
+        const access = await createModelAccess(settings)
+        const tools = (await options.loadTools()).filter(tool =>
             (assistantToolNames as readonly string[]).includes(tool.name)
         )
         const byName = new Map(tools.map(tool => [tool.name, tool]))
 
-        const models = lib.ai.createModels({
-            authContext: { env: async () => undefined, fileExists: async () => false },
-            identity: { userAgent: { custom: 'Postdot' }, attribution: null },
-        })
-        models.setProvider(
-            lib.ai.createProvider({
-                id: providerId,
-                name: 'Postdot assistant',
-                baseUrl: config.baseUrl,
-                auth: {
-                    apiKey: {
-                        name: 'Assistant',
-                        // Local servers take any key; a missing key is sent as a placeholder.
-                        resolve: async () => ({ auth: { apiKey: config.apiKey ?? 'none' } }),
-                    },
-                },
-                models: [
-                    {
-                        id: config.model,
-                        name: config.model,
-                        api: 'openai-completions',
-                        provider: providerId,
-                        baseUrl: config.baseUrl,
-                        reasoning: false,
-                        input: ['text'],
-                        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-                        contextWindow: config.contextWindow,
-                        maxTokens: Math.min(8_000, Math.floor(config.contextWindow / 4)),
-                        compat: { supportsDeveloperRole: false, supportsReasoningEffort: false },
-                    },
-                ],
-                api: lib.completions.openAICompletionsApi(),
-            })
-        )
-
-        const Approval = lib.durable.defineSignal({
-            name: 'postdot.approval',
-            version: 1,
-            schema: lib.schema.obj({ allow: lib.schema.bool() }),
-        })
         const postdotTools = tools.map(tool =>
             lib.durable.defineTool({
                 name: tool.name,
                 description: tool.description,
                 parameters: modelSchema(tool),
                 async execute(args: Record<string, unknown>) {
-                    const caller = callers.get(userId)
-                    if (caller === undefined)
-                        return {
-                            output: [
-                                {
-                                    type: 'text' as const,
-                                    text: 'Not done: the person is not connected. Ask them to open the assistant again.',
-                                },
-                            ],
-                            isError: true,
-                        }
-                    // Approval was given by the person (see the gate below): MCP's confirm flag follows.
+                    const token = await options.credentials.stored(userId)
+                    if (token === null)
+                        return toolText(
+                            'Not done: the assistant has no access for this person. They can send a new message to restore it.'
+                        )
+                    // The person approved it (see the gate below): MCP's confirm flag follows.
                     const input = needsApproval(tool, args) ? { ...args, confirm: true } : args
                     const response = await options.dispatch(
-                        toolRequest(tool, input, caller.origin, caller.headers)
+                        toolRequest(tool, input, options.origin, {
+                            authorization: `Bearer ${token}`,
+                        })
                     )
+                    if (response.status === 401) {
+                        await options.credentials.invalidate(userId)
+                        return toolText(
+                            'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.'
+                        )
+                    }
                     const text = toolResultText({
                         ok: response.ok,
                         status: response.status,
                         body: await response.text(),
                     })
-                    return {
-                        output: [{ type: 'text' as const, text }],
-                        isError: !response.ok,
-                    }
+                    return { output: [{ type: 'text' as const, text }], isError: !response.ok }
                 },
             })
         )
@@ -179,9 +148,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         const tool = byName.get(call.name)
                         if (tool === undefined || !needsApproval(tool, call.arguments))
                             return undefined
-                        const state = await api.readSignal(Approval, call.id, context)
+                        const state = await api.readSignal(lib.Approval, call.id, context)
                         if (state === undefined)
-                            return { sleep: { signals: [Approval.key(call.id)] } }
+                            return { sleep: { signals: [lib.Approval.key(call.id)] } }
                         if ('expired' in state) return { block: 'Not done: nobody approved it.' }
                         return state.value.allow
                             ? undefined
@@ -200,51 +169,58 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         )
         registry.install(approvals)
 
-        await mkdir(config.directory, { recursive: true })
+        await mkdir(options.directory, { recursive: true })
         const storage = await lib.sqlite.openNodeSqliteStorage(storageFile(userId))
-        const reserve = Math.min(16_384, Math.floor(config.contextWindow / 4))
+        const window = access.contextWindow
+        const reserve = Math.min(16_384, Math.floor(window / 4))
         const harness = await lib.durable.Harness.open(
             storage,
             {
-                models,
+                models: access.models,
                 registry,
                 identity: { attribution: null },
                 settings: {
                     compaction: {
                         reserveTokens: reserve,
-                        keepRecentTokens: Math.floor(config.contextWindow / 4),
+                        keepRecentTokens: Math.floor(window / 4),
                         backgroundTokens: reserve,
                     },
                     retry: { maxRetries: 2 },
-                    stream: { timeoutMs: 120_000 },
+                    stream: { timeoutMs: settings.limits.answerTimeoutSeconds * 1000 },
                     contextRetentionMs: idleCloseMs,
                 },
             },
             lib.chord.BACKGROUND_CONTEXT
         )
-        const conversation = await harness.root(lib.chord.BACKGROUND_CONTEXT, {
-            agent: { model: { provider: providerId, modelId: config.model }, maxTurns },
-        })
+        const agent = {
+            model: { provider: access.model.provider, modelId: access.model.id },
+            maxTurns: settings.limits.maxTurns,
+        }
+        const conversation = await harness.root(lib.chord.BACKGROUND_CONTEXT, { agent })
+        // An existing conversation follows the current model and limits.
+        await conversation.configure(agent, lib.chord.BACKGROUND_CONTEXT)
         harness.resume()
         return { harness, conversation, lastUsed: now(), watchers: 0 }
     }
 
-    function storageFile(userId: string): string {
-        if (!/^[A-Za-z0-9_-]+$/.test(userId)) throw new Error('Unexpected user identifier')
-        return join(config.directory, `${userId}.sqlite`)
-    }
-
-    async function person(caller: AssistantCaller): Promise<PersonAssistant> {
-        callers.set(caller.userId, caller)
-        let opened = people.get(caller.userId)
+    async function person(userId: string): Promise<PersonAssistant> {
+        let opened = people.get(userId)
         if (opened === undefined) {
-            opened = openPerson(caller.userId, caller.origin)
-            people.set(caller.userId, opened)
-            opened.catch(() => people.delete(caller.userId))
+            opened = openPerson(userId)
+            people.set(userId, opened)
+            opened.catch(() => people.delete(userId))
         }
         const assistant = await opened
         assistant.lastUsed = now()
         return assistant
+    }
+
+    async function close(userId: string): Promise<void> {
+        const opened = people.get(userId)
+        people.delete(userId)
+        const assistant = await opened?.catch(() => undefined)
+        if (assistant !== undefined)
+            await assistant.harness.close((await loadedPi()).chord.BACKGROUND_CONTEXT)
     }
 
     async function isRunning(assistant: PersonAssistant): Promise<boolean> {
@@ -270,27 +246,66 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         return count
     }
 
+    async function forget(userId: string): Promise<void> {
+        await close(userId)
+        const file = storageFile(userId)
+        await Promise.all(['', '-wal', '-shm'].map(suffix => rm(file + suffix, { force: true })))
+        await options.credentials.remove(userId)
+    }
+
+    const report = (error: unknown) => {
+        try {
+            options.onError?.(error)
+        } catch {
+            // Reporting never breaks the sweep.
+        }
+    }
+
+    // Closes quiet harnesses each minute; deletes conversations past the retention each hour.
+    let minutes = 0
     const sweep = setInterval(() => {
         for (const [userId, opened] of people) {
-            void opened.then(async assistant => {
-                if (assistant.watchers > 0 || now() - assistant.lastUsed < idleCloseMs) return
-                if (await isRunning(assistant)) return
-                people.delete(userId)
-                callers.delete(userId)
-                await assistant.harness.close((await loadedPi()).chord.BACKGROUND_CONTEXT)
-            })
+            void opened
+                .then(async assistant => {
+                    if (assistant.watchers > 0 || now() - assistant.lastUsed < idleCloseMs) return
+                    if (await isRunning(assistant)) return
+                    await close(userId)
+                })
+                .catch(report)
         }
+        if (minutes++ % 60 !== 0) return
+        const retentionDays = options.settings.current()?.limits.retentionDays
+        if (retentionDays === undefined) return
+        void options.credentials
+            .inactiveSince(now() - retentionDays * dayMs)
+            .then(async userIds => {
+                for (const userId of userIds) await forget(userId)
+            })
+            .catch(report)
     }, 60_000)
     sweep.unref?.()
 
     return {
-        model: config.model,
+        /** Whether the assistant can answer; Studio hides it otherwise. */
+        status(): { readonly enabled: boolean; readonly model?: string } {
+            const current = options.settings.current()
+            return current === undefined
+                ? { enabled: false }
+                : { enabled: true, model: current.model }
+        },
 
-        async send(caller: AssistantCaller, text: string, projectId?: string) {
-            const assistant = await person(caller)
+        /** Closes every harness so the next message uses the new provider and limits. */
+        async reconfigure(): Promise<void> {
+            await Promise.all([...people.keys()].map(userId => close(userId)))
+        },
+
+        async send(userId: string, text: string, projectId?: string) {
+            const settings = config()
+            await options.credentials.ensure(userId)
+            const assistant = await person(userId)
             if (
                 !(await isRunning(assistant)) &&
-                (await runningCount(caller.userId)) >= config.maxRunning
+                (await runningCount(userId)) >= settings.limits.maxRunning
             )
                 throw new AssistantBusyError('Too many conversations are running')
             const content =
@@ -302,8 +317,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return { submissionId: String(submission.id) }
         },
 
-        async decide(caller: AssistantCaller, callId: string, allow: boolean) {
-            const assistant = await person(caller)
+        async decide(userId: string, callId: string, allow: boolean): Promise<boolean> {
+            config()
+            if (allow) await options.credentials.ensure(userId)
+            const assistant = await person(userId)
             const lib = await loadedPi()
             const context = lib.chord.BACKGROUND_CONTEXT
             const live = (await assistant.harness.snapshot(
@@ -315,14 +332,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 candidate => candidate.callId === callId && candidate.status === 'sleeping'
             )
             if (slot?.taskId === undefined) return false
-            const Approval = lib.durable.defineSignal({
-                name: 'postdot.approval',
-                version: 1,
-                schema: lib.schema.obj({ allow: lib.schema.bool() }),
-            })
             const result = await assistant.harness.signal(
                 slot.taskId as never,
-                Approval,
+                lib.Approval,
                 callId,
                 { allow },
                 context
@@ -330,36 +342,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return result === 'delivered'
         },
 
-        async stop(caller: AssistantCaller) {
-            const assistant = await person(caller)
+        async stop(userId: string) {
+            config()
+            const assistant = await person(userId)
             await assistant.conversation.abort((await loadedPi()).chord.BACKGROUND_CONTEXT)
         },
 
-        async forget(caller: AssistantCaller) {
-            const opened = people.get(caller.userId)
-            people.delete(caller.userId)
-            if (opened !== undefined) {
-                const assistant = await opened.catch(() => undefined)
-                if (assistant !== undefined)
-                    await assistant.harness.close((await loadedPi()).chord.BACKGROUND_CONTEXT)
-            }
-            const file = storageFile(caller.userId)
-            await Promise.all(
-                ['', '-wal', '-shm'].map(suffix => rm(file + suffix, { force: true }))
-            )
-        },
+        /** Deletes the person's conversation and their assistant key. */
+        forget,
 
         /** Streams frames until `signal` aborts. The first frame holds the newest entries. */
-        async watch(
-            caller: AssistantCaller,
-            onFrame: (frame: AssistantFrame) => void,
-            signal: AbortSignal
-        ) {
-            const assistant = await person(caller)
+        async watch(userId: string, onFrame: (frame: AssistantFrame) => void, signal: AbortSignal) {
+            config()
+            const assistant = await person(userId)
             const lib = await loadedPi()
             // Only the approval gate parks a call, so every sleeping call is an approval card.
-            const approvalTools = new Set<string>(assistantToolNames)
-            const tracker = new AssistantFrameTracker(approvalTools)
+            const tracker = new AssistantFrameTracker(new Set<string>(assistantToolNames))
             const watch = await assistant.conversation.watch(lib.chord.BACKGROUND_CONTEXT, {
                 min: 40,
                 max: 80,
@@ -370,7 +368,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     const frame = tracker.next(value as never)
                     if (frame !== null) onFrame(frame)
                 } catch (error) {
-                    console.error('[assistant] frame failed', error)
+                    report(error)
                 }
             }
             send(watch.value)
@@ -391,13 +389,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         async close() {
             clearInterval(sweep)
             if (pi === undefined) return
-            const lib = await pi
-            for (const opened of people.values()) {
-                const assistant = await opened.catch(() => undefined)
-                if (assistant !== undefined)
-                    await assistant.harness.close(lib.chord.BACKGROUND_CONTEXT)
-            }
-            people.clear()
+            await Promise.all([...people.keys()].map(userId => close(userId)))
         },
     }
 }

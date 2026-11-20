@@ -100,6 +100,20 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Updates instance sign-in security policy, including whether two-factor authentication is required for everyone.',
     },
+    { operationId: 'getAssistantSettings' },
+    {
+        operationId: 'saveAssistantSettings',
+        confirm: true,
+        guidance:
+            'Updates the Studio assistant: model provider, model, API key, context budget and limits (conversations at once, tool rounds, answer time, retention days). Omit apiKey to keep the stored key. Takes effect at once.',
+    },
+    {
+        operationId: 'testAssistantSettings',
+        readOnly: true,
+        openWorld: true,
+        guidance: 'Sends one short request to the provider with these settings; saves nothing.',
+    },
+    { operationId: 'listAssistantModels' },
     { operationId: 'getSingleSignOnSettings' },
     {
         operationId: 'saveSingleSignOnSettings',

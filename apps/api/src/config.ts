@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { parsePrivateDestinationRules, type PrivateDestinationRule } from '@postdot/custom-http'
@@ -21,7 +22,6 @@ const defaultMigrationsDirectory = fileURLToPath(
 )
 const defaultWebAssetsDirectory = fileURLToPath(new URL('../../../apps/web/dist', import.meta.url))
 export const defaultMediaDirectory = fileURLToPath(new URL('../../../data/media', import.meta.url))
-const defaultAssistantDirectory = fileURLToPath(new URL('../../../data/assistant', import.meta.url))
 const exampleBetterAuthSecret = 'replace-with-a-random-secret-of-at-least-32-characters'
 const exampleMediaPublicUrlSecret = 'replace-with-a-random-secret-of-at-least-32-characters'
 const examplePublisherEncryptionKey = 'replace-with-64-hex-characters'
@@ -108,16 +108,20 @@ const environmentDefinitions = {
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
-    // Spike (AI-708): the assistant's provider comes from the environment until Studio settings exist.
+    // Initial assistant provider; Studio, the API, MCP and the CLI replace it once saved.
+    POSTDOT_ASSISTANT_PROVIDER: env.optionalEnum([
+        'openai-compatible',
+        'openai',
+        'anthropic',
+        'google',
+        'openrouter',
+    ]),
     POSTDOT_ASSISTANT_BASE_URL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_MODEL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_API_KEY: env.optionalString({ minLength: 1 }),
-    POSTDOT_ASSISTANT_CONTEXT_WINDOW: env.integer({ defaultValue: 32_000, minimum: 4_000 }),
-    POSTDOT_ASSISTANT_DIRECTORY: env.string({
-        defaultValue: defaultAssistantDirectory,
-        minLength: 1,
-    }),
-    POSTDOT_ASSISTANT_MAX_RUNNING: env.integer({ defaultValue: 4, minimum: 1 }),
+    POSTDOT_ASSISTANT_CONTEXT_WINDOW: env.optionalInteger({ minimum: 4_000 }),
+    // Where each person's conversation file lives; next to the SQLite database by default.
+    POSTDOT_ASSISTANT_DIRECTORY: env.optionalString({ minLength: 1 }),
     POSTDOT_METRICS_TOKEN: env.optionalString(),
     POSTDOT_BOOTSTRAP_MODE: env.optionalEnum(['open', 'token_required']),
     POSTDOT_BOOTSTRAP_TOKEN: env.optionalString({ minLength: 16 }),
@@ -263,14 +267,22 @@ export interface PostdotConfig {
     readonly mcp: {
         readonly enabled: boolean
     }
-    /** Present only when a model is configured: the assistant is off otherwise. */
-    readonly assistant?: {
-        readonly baseUrl: string
-        readonly model: string
-        readonly apiKey?: string
-        readonly contextWindow: number
+    readonly assistant: {
+        /** Each person's conversation file lives here. */
         readonly directory: string
-        readonly maxRunning: number
+        /** Initial provider from the environment; saved settings replace it. */
+        readonly initial?: {
+            readonly provider:
+                | 'openai-compatible'
+                | 'openai'
+                | 'anthropic'
+                | 'google'
+                | 'openrouter'
+            readonly baseUrl?: string
+            readonly model: string
+            readonly apiKey?: string
+            readonly contextWindow?: number
+        }
     }
     readonly web: {
         readonly enabled: boolean
@@ -382,6 +394,37 @@ export function createPostdotMaintenanceConfig(
     return {
         databaseFileName: environment.DB_FILE_NAME,
         media: createMediaConfig(environment),
+    }
+}
+
+function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['assistant'] {
+    const directory =
+        environment.POSTDOT_ASSISTANT_DIRECTORY ??
+        join(dirname(environment.DB_FILE_NAME), 'assistant')
+    const model = environment.POSTDOT_ASSISTANT_MODEL
+    if (model === undefined) return { directory }
+    const provider =
+        environment.POSTDOT_ASSISTANT_PROVIDER ??
+        (environment.POSTDOT_ASSISTANT_BASE_URL === undefined ? undefined : 'openai-compatible')
+    if (provider === undefined)
+        throw new Error(
+            'POSTDOT_ASSISTANT_MODEL needs POSTDOT_ASSISTANT_PROVIDER, or POSTDOT_ASSISTANT_BASE_URL for an OpenAI-compatible server'
+        )
+    return {
+        directory,
+        initial: {
+            provider,
+            model,
+            ...(environment.POSTDOT_ASSISTANT_BASE_URL === undefined
+                ? {}
+                : { baseUrl: environment.POSTDOT_ASSISTANT_BASE_URL }),
+            ...(environment.POSTDOT_ASSISTANT_API_KEY === undefined
+                ? {}
+                : { apiKey: environment.POSTDOT_ASSISTANT_API_KEY }),
+            ...(environment.POSTDOT_ASSISTANT_CONTEXT_WINDOW === undefined
+                ? {}
+                : { contextWindow: environment.POSTDOT_ASSISTANT_CONTEXT_WINDOW }),
+        },
     }
 }
 
@@ -537,21 +580,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             ? { metrics: { bearerToken: environment.POSTDOT_METRICS_TOKEN! } }
             : {}),
         mcp: { enabled: environment.POSTDOT_MCP_ENABLED },
-        ...(environment.POSTDOT_ASSISTANT_BASE_URL !== undefined &&
-        environment.POSTDOT_ASSISTANT_MODEL !== undefined
-            ? {
-                  assistant: {
-                      baseUrl: environment.POSTDOT_ASSISTANT_BASE_URL,
-                      model: environment.POSTDOT_ASSISTANT_MODEL,
-                      ...(environment.POSTDOT_ASSISTANT_API_KEY === undefined
-                          ? {}
-                          : { apiKey: environment.POSTDOT_ASSISTANT_API_KEY }),
-                      contextWindow: environment.POSTDOT_ASSISTANT_CONTEXT_WINDOW,
-                      directory: environment.POSTDOT_ASSISTANT_DIRECTORY,
-                      maxRunning: environment.POSTDOT_ASSISTANT_MAX_RUNNING,
-                  },
-              }
-            : {}),
+        assistant: createAssistantConfig(environment),
         bootstrap: createBootstrapConfig(environment),
     }
 }

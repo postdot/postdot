@@ -9,7 +9,7 @@ import {
 import { ChannelProfileCompiler } from '@postdot/core'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import { createResourceLifecycleStore } from '@postdot/db'
-import type { NotificationEmailStore } from '@postdot/db'
+import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
@@ -65,8 +65,11 @@ import {
     type PostdotBootstrapController,
 } from './modules/access/public-routes'
 import { createAccountRoutes } from './modules/account/routes'
+import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantRoutes } from './modules/assistant/routes'
-import { createAssistantRuntime, type AssistantRuntimeConfig } from './modules/assistant/runtime'
+import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
+import type { AssistantSettingsService } from './modules/assistant/settings'
+import { assistantToolNames } from './modules/assistant/tools'
 import {
     createDiagnosticsChecksService,
     type DiagnosticsChecksService,
@@ -123,8 +126,18 @@ export interface PostdotAppOptions {
     readonly accountOrigins?: readonly string[]
     /** The agent endpoint (ADR-096); enabled unless a deployment turns it off. */
     readonly mcp?: { readonly enabled: boolean }
-    /** Spike (AI-708): the Studio assistant, off unless a model is configured. */
-    readonly assistant?: AssistantRuntimeConfig
+    /** The Studio assistant (ADR-104): settings always; conversations on a single server only. */
+    readonly assistant?: {
+        readonly settings: AssistantSettingsService
+        readonly people: AssistantPeopleStore
+        readonly directory: string
+        /** The API's public origin, for in-process tool requests. */
+        readonly origin: string
+        /** False when several servers share the database: conversations are then unavailable. */
+        readonly conversations: boolean
+        readonly onRuntime?: (runtime: AssistantRuntime) => void
+        readonly onError?: (error: unknown) => void
+    }
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly mediaPublicDelivery?: MediaPublicDelivery
@@ -162,6 +175,7 @@ export interface PostdotAppOptions {
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
+    readonly assistantSettings?: AssistantSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -219,6 +233,7 @@ function createDomainApp({
     emailAlerts,
     emailSettings,
     oidcSettings,
+    assistantSettings,
     recovery,
     analytics,
     providerAnalytics,
@@ -483,6 +498,7 @@ function createDomainApp({
                 emailAlerts,
                 emailSettings,
                 oidcSettings,
+                ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 recovery,
                 manualStore,
                 publisher,
@@ -627,6 +643,7 @@ export function createApp({
         emailAlerts,
         emailSettings,
         oidcSettings,
+        ...(assistant === undefined ? {} : { assistantSettings: assistant.settings }),
         recovery,
         analytics,
         providerAnalytics,
@@ -651,23 +668,41 @@ export function createApp({
         devtoFetcher,
     }).use(createAuthRoutes(auth))
     let assistantTools: Promise<readonly McpTool[]> | undefined
-    const assistantRuntime =
-        assistant === undefined
-            ? undefined
-            : createAssistantRuntime({
-                  config: assistant,
-                  dispatch: request => app.handle(request),
-                  loadTools: origin =>
-                      (assistantTools ??= app
-                          .handle(new Request(`${origin}/openapi/json`))
-                          .then(async response =>
-                              buildMcpTools((await response.json()) as Record<string, unknown>)
-                          )
-                          .catch(error => {
-                              assistantTools = undefined
-                              throw error
-                          })),
-              })
+    const loadAssistantTools = () =>
+        (assistantTools ??= app
+            .handle(new Request(`${assistant?.origin ?? 'http://localhost'}/openapi/json`))
+            .then(async response =>
+                buildMcpTools((await response.json()) as Record<string, unknown>)
+            )
+            .catch(error => {
+                assistantTools = undefined
+                throw error
+            }))
+    let assistantRuntime: AssistantRuntime | undefined
+    if (assistant !== undefined && assistant.conversations) {
+        assistantRuntime = createAssistantRuntime({
+            settings: assistant.settings,
+            credentials: createAssistantCredentials({
+                auth,
+                people: assistant.people,
+                capabilities: async () => [
+                    ...new Set(
+                        (await loadAssistantTools())
+                            .filter(tool =>
+                                (assistantToolNames as readonly string[]).includes(tool.name)
+                            )
+                            .map(tool => tool.capability)
+                    ),
+                ],
+            }),
+            directory: assistant.directory,
+            origin: assistant.origin,
+            loadTools: loadAssistantTools,
+            dispatch: request => app.handle(request),
+            ...(assistant.onError === undefined ? {} : { onError: assistant.onError }),
+        })
+        assistant.onRuntime?.(assistantRuntime)
+    }
     return app
         .use(
             createMcpRoutes({
