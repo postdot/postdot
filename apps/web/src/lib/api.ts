@@ -343,6 +343,28 @@ export const api = {
         return unwrap(await client.api.diagnostics.report.get())
     },
 
+    async getAssistantSettings() {
+        return unwrap(await client.api.settings.assistant.get())
+    },
+
+    async saveAssistantSettings(
+        input: Parameters<(typeof client.api.settings)['assistant']['put']>[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.put(input))
+    },
+
+    async testAssistantSettings(
+        input: Parameters<(typeof client.api.settings)['assistant']['test']['post']>[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.test.post(input))
+    },
+
+    async listAssistantModels(
+        provider: 'openai-compatible' | 'openai' | 'anthropic' | 'google' | 'openrouter'
+    ) {
+        return unwrap(await client.api.settings.assistant.models.get({ query: { provider } }))
+    },
+
     async getSingleSignOnSettings() {
         return unwrap(await client.api.settings['single-sign-on'].get())
     },
