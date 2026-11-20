@@ -65,11 +65,11 @@ import {
     type PostdotBootstrapController,
 } from './modules/access/public-routes'
 import { createAccountRoutes } from './modules/account/routes'
+import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
 import type { AssistantSettingsService } from './modules/assistant/settings'
-import { assistantToolNames } from './modules/assistant/tools'
 import {
     createDiagnosticsChecksService,
     type DiagnosticsChecksService,
@@ -85,7 +85,6 @@ import {
     createIdentityImageResolver,
     type IdentityImageResolver,
 } from './modules/identity-images/resolver'
-import { buildMcpTools, type McpTool } from './modules/mcp/openapi-tools'
 import { createMcpRoutes } from './modules/mcp/routes'
 import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
@@ -667,17 +666,6 @@ export function createApp({
         telegramFetcher,
         devtoFetcher,
     }).use(createAuthRoutes(auth))
-    let assistantTools: Promise<readonly McpTool[]> | undefined
-    const loadAssistantTools = () =>
-        (assistantTools ??= app
-            .handle(new Request(`${assistant?.origin ?? 'http://localhost'}/openapi/json`))
-            .then(async response =>
-                buildMcpTools((await response.json()) as Record<string, unknown>)
-            )
-            .catch(error => {
-                assistantTools = undefined
-                throw error
-            }))
     let assistantRuntime: AssistantRuntime | undefined
     if (assistant !== undefined && assistant.conversations) {
         assistantRuntime = createAssistantRuntime({
@@ -685,19 +673,10 @@ export function createApp({
             credentials: createAssistantCredentials({
                 auth,
                 people: assistant.people,
-                capabilities: async () => [
-                    ...new Set(
-                        (await loadAssistantTools())
-                            .filter(tool =>
-                                (assistantToolNames as readonly string[]).includes(tool.name)
-                            )
-                            .map(tool => tool.capability)
-                    ),
-                ],
+                capabilities: async () => assistantKeyCapabilities,
             }),
             directory: assistant.directory,
             origin: assistant.origin,
-            loadTools: loadAssistantTools,
             dispatch: request => app.handle(request),
             ...(assistant.onError === undefined ? {} : { onError: assistant.onError }),
         })

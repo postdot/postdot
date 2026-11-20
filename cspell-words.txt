@@ -67,6 +67,7 @@ Mixpost
 modelcontextprotocol
 nama
 namor
+nemotron
 networkidle
 Northline
 Ntfy

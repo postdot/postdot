@@ -25,11 +25,25 @@ Postdot action it takes is listed above the answer.
 **Stop** ends the current answer. **Clear the conversation** deletes it, and the assistant
 starts fresh with your next message.
 
+## What it can do
+
+| Without asking                                                 | After your approval                                             |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| List projects, channels and publications, by state or dates    | Schedule drafts, or move scheduled publications to another time |
+| Read a publication's text and its channel version              | Cancel scheduled publications                                   |
+| Search posts, channels and media                               | Record a by-hand publication as published                       |
+| List what you must publish by hand, now and in the next 7 days | Try a failed publication again                                  |
+| Create a post as drafts on the channels you name               | Delete a draft                                                  |
+
+Times are read and written in the project's time zone, so "tomorrow at 10" means 10:00 where
+the project is. When a schedule goes past a channel's posting limit, the assistant tells you and
+asks before going ahead.
+
 ## Approve actions
 
-Anything that changes what gets published waits for you: scheduling, rescheduling and
-cancelling publications. The assistant shows a card with the action, the number of
-publications and the new time, if any. Nothing happens until you choose **Approve**.
+Anything that changes what gets published waits for you: the actions in the right-hand column
+above. The assistant shows a card with the action, the number of publications and the new
+time, if any. Nothing happens until you choose **Approve**.
 **Decline** tells the assistant you said no.
 
 The card stays until you answer, even if Postdot restarts in the meantime. Reading, searching

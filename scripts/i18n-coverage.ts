@@ -29,7 +29,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'fr',
         new Set([
             // French uses the same words: "Assistant", "publication(s)".
-            'assistant_action_list_publication_summaries',
+            'assistant_action_list_publications',
             'assistant_publications_count',
             'assistant_settings_title',
             'assistant_title',

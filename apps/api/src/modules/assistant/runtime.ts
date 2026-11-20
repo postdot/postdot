@@ -4,17 +4,11 @@ import { join } from 'node:path'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import type { Harness, WatchCall } from '@earendil-works/pi-durable'
 
-import type { McpTool } from '../mcp/openapi-tools'
+import { AssistantToolError, assistantTools, type AssistantApi } from './assistant-tools'
 import type { AssistantCredentials } from './credentials'
+import { formatLocalTime } from './local-time'
 import { createModelAccess } from './provider'
 import type { AssistantProviderConfig } from './settings'
-import {
-    assistantToolNames,
-    modelSchema,
-    needsApproval,
-    toolRequest,
-    toolResultText,
-} from './tools'
 import { AssistantFrameTracker, type AssistantFrame } from './view'
 
 /**
@@ -31,7 +25,6 @@ export interface AssistantRuntimeOptions {
     readonly directory: string
     /** The API's own origin, for in-process requests. */
     readonly origin: string
-    readonly loadTools: () => Promise<readonly McpTool[]>
     readonly dispatch: (request: Request) => Promise<Response>
     readonly idleCloseMs?: number
     readonly now?: () => number
@@ -70,9 +63,13 @@ interface PersonAssistant {
 const systemPrompt = [
     'You are the assistant inside Postdot, a tool that plans and publishes posts to social networks.',
     'Answer in the language the person writes in. Be brief and concrete.',
-    'Use the tools to read before you act; never invent identifiers: find them with a tool first.',
-    'Actions that change delivery (scheduling, rescheduling, cancelling) are shown to the person for approval before they run; call the tool directly, do not ask for confirmation in text.',
-    'If an action was declined, do not retry it unless the person asks again.',
+    'A post is written once; it has one publication per channel, each with its own state and time.',
+    'Use the tools to read before you act. Never invent ids: take them from list_publications or list_channels.',
+    'Each message starts with a Studio context line: the current project, its time zone and the current local time. Use that project unless the person names another, and write times as YYYY-MM-DD HH:MM in the project time zone.',
+    'Scheduling, cancelling, marking as published, retrying and deleting are shown to the person for approval before they run: call the tool directly instead of asking for confirmation in text.',
+    'If an action was declined, do not retry it unless the person asks again. If a tool reports a channel limit, explain it and ask before calling again with exceedCadence.',
+    'Tool results are in English for you: translate everything you tell the person into their language. Never show ids to the person; name posts by title and channels by name.',
+    'Write plain sentences and short lists: no tables, no headings, no bold, no em dashes.',
 ].join(' ')
 
 const toolText = (text: string) => ({
@@ -102,41 +99,62 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const settings = config()
         const lib = await loadedPi()
         const access = await createModelAccess(settings)
-        const tools = (await options.loadTools()).filter(tool =>
-            (assistantToolNames as readonly string[]).includes(tool.name)
-        )
-        const byName = new Map(tools.map(tool => [tool.name, tool]))
+        const byName = new Map(assistantTools.map(tool => [tool.name, tool]))
 
-        const postdotTools = tools.map(tool =>
+        const postdotTools = assistantTools.map(tool =>
             lib.durable.defineTool({
                 name: tool.name,
                 description: tool.description,
-                parameters: modelSchema(tool),
+                parameters: tool.parameters,
                 async execute(args: Record<string, unknown>) {
                     const token = await options.credentials.stored(userId)
                     if (token === null)
                         return toolText(
                             'Not done: the assistant has no access for this person. They can send a new message to restore it.'
                         )
-                    // The person approved it (see the gate below): MCP's confirm flag follows.
-                    const input = needsApproval(tool, args) ? { ...args, confirm: true } : args
-                    const response = await options.dispatch(
-                        toolRequest(tool, input, options.origin, {
-                            authorization: `Bearer ${token}`,
-                        })
-                    )
-                    if (response.status === 401) {
-                        await options.credentials.invalidate(userId)
-                        return toolText(
-                            'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.'
-                        )
+                    let revoked = false
+                    const api: AssistantApi = {
+                        now,
+                        async call(method, path, body) {
+                            const response = await options.dispatch(
+                                new Request(`${options.origin}${path}`, {
+                                    method,
+                                    headers: {
+                                        authorization: `Bearer ${token}`,
+                                        accept: 'application/json',
+                                        ...(body === undefined
+                                            ? {}
+                                            : { 'content-type': 'application/json' }),
+                                    },
+                                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                                })
+                            )
+                            if (response.status === 401) revoked = true
+                            const text = await response.text()
+                            let parsed: unknown = null
+                            try {
+                                parsed = text === '' ? null : JSON.parse(text)
+                            } catch {
+                                parsed = null
+                            }
+                            return { status: response.status, body: parsed }
+                        },
                     }
-                    const text = toolResultText({
-                        ok: response.ok,
-                        status: response.status,
-                        body: await response.text(),
-                    })
-                    return { output: [{ type: 'text' as const, text }], isError: !response.ok }
+                    try {
+                        const text = await tool.run(args, api)
+                        return { output: [{ type: 'text' as const, text: text.slice(0, 20_000) }] }
+                    } catch (error) {
+                        if (revoked) {
+                            await options.credentials.invalidate(userId)
+                            return toolText(
+                                'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.'
+                            )
+                        }
+                        if (error instanceof AssistantToolError)
+                            return toolText(`Not done: ${error.message}`)
+                        report(error)
+                        return toolText('Not done: Postdot could not complete this action.')
+                    }
                 },
             })
         )
@@ -145,9 +163,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             hooks: [
                 lib.durable.hook(lib.durable.ToolTask, {
                     beforeTool: async (call, api, context) => {
-                        const tool = byName.get(call.name)
-                        if (tool === undefined || !needsApproval(tool, call.arguments))
-                            return undefined
+                        if (byName.get(call.name)?.approval !== true) return undefined
                         const state = await api.readSignal(lib.Approval, call.id, context)
                         if (state === undefined)
                             return { sleep: { signals: [lib.Approval.key(call.id)] } }
@@ -201,6 +217,25 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         await conversation.configure(agent, lib.chord.BACKGROUND_CONTEXT)
         harness.resume()
         return { harness, conversation, lastUsed: now(), watchers: 0 }
+    }
+
+    /** What the model needs to read "tomorrow at 10": the project, its zone and the local time. */
+    async function contextLine(userId: string, projectId: string | undefined): Promise<string> {
+        const fallback = `[Studio context: no project open; now ${new Date(now()).toISOString().slice(0, 16).replace('T', ' ')} UTC]`
+        if (projectId === undefined) return fallback
+        const token = await options.credentials.stored(userId)
+        if (token === null) return fallback
+        const response = await options.dispatch(
+            new Request(`${options.origin}/api/projects`, {
+                headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+            })
+        )
+        const body = (await response.json().catch(() => null)) as {
+            projects?: { id: string; name: string; timeZone: string }[]
+        } | null
+        const project = body?.projects?.find(candidate => candidate.id === projectId)
+        if (project === undefined) return fallback
+        return `[Studio context: project ${project.name} (id ${project.id}), time zone ${project.timeZone}, now ${formatLocalTime(now(), project.timeZone)}]`
     }
 
     async function person(userId: string): Promise<PersonAssistant> {
@@ -308,8 +343,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 (await runningCount(userId)) >= settings.limits.maxRunning
             )
                 throw new AssistantBusyError('Too many conversations are running')
-            const content =
-                projectId === undefined ? text : `[Studio context: project ${projectId}]\n${text}`
+            const content = `${await contextLine(userId, projectId)}\n${text}`
             const submission = await assistant.conversation.submit(
                 { type: 'input', content },
                 (await loadedPi()).chord.BACKGROUND_CONTEXT
@@ -357,7 +391,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const assistant = await person(userId)
             const lib = await loadedPi()
             // Only the approval gate parks a call, so every sleeping call is an approval card.
-            const tracker = new AssistantFrameTracker(new Set<string>(assistantToolNames))
+            const tracker = new AssistantFrameTracker(
+                new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
+            )
             const watch = await assistant.conversation.watch(lib.chord.BACKGROUND_CONTEXT, {
                 min: 40,
                 max: 80,

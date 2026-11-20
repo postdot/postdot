@@ -89,24 +89,27 @@ function applyFrame(state: PanelState, frame: Frame): PanelState {
 
 const actionLabels: Record<string, () => string> = {
     list_projects: m.assistant_action_list_projects,
-    search_postdot: m.assistant_action_search_postdot,
-    list_project_channels: m.assistant_action_list_project_channels,
-    list_publication_summaries: m.assistant_action_list_publication_summaries,
-    get_publication_editor: m.assistant_action_get_publication_editor,
-    list_due_manual_publications: m.assistant_action_list_due_manual_publications,
-    create_post: m.assistant_action_create_post,
-    reschedule_publications: m.assistant_action_reschedule_publications,
+    list_channels: m.assistant_action_list_channels,
+    list_publications: m.assistant_action_list_publications,
+    list_manual_due: m.assistant_action_list_manual_due,
+    read_publication: m.assistant_action_read_publication,
+    search: m.assistant_action_search,
+    create_draft: m.assistant_action_create_draft,
+    schedule_publications: m.assistant_action_schedule_publications,
     cancel_publications: m.assistant_action_cancel_publications,
+    mark_published: m.assistant_action_mark_published,
+    retry_failed: m.assistant_action_retry_failed,
+    delete_draft: m.assistant_action_delete_draft,
 }
 
 const actionLabel = (name: string) => actionLabels[name]?.() ?? name
 const readTools = new Set([
     'list_projects',
-    'search_postdot',
-    'list_project_channels',
-    'list_publication_summaries',
-    'get_publication_editor',
-    'list_due_manual_publications',
+    'list_channels',
+    'list_publications',
+    'list_manual_due',
+    'read_publication',
+    'search',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
@@ -151,7 +154,7 @@ export function AssistantPanel({ projectId }: { readonly projectId: string | nul
 }
 
 function AssistantConversation({ projectId }: { readonly projectId: string | null }) {
-    const { locale } = useLanguage()
+    useLanguage()
     const [state, setState] = useState<PanelState>(emptyState)
     const [draft, setDraft] = useState('')
     const [sendFailed, setSendFailed] = useState(false)
@@ -197,13 +200,6 @@ function AssistantConversation({ projectId }: { readonly projectId: string | nul
         setGeneration(value => value + 1)
     }
 
-    const formatTime = (value: unknown) =>
-        typeof value === 'number'
-            ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-                  value
-              )
-            : null
-
     return (
         <div className="flex h-full min-h-0 flex-col">
             <SheetHeader className="flex-row items-start justify-between gap-3 border-b border-border/60 p-4 pr-12">
@@ -236,9 +232,12 @@ function AssistantConversation({ projectId }: { readonly projectId: string | nul
                 </ol>
 
                 {state.approvals.map(approval => {
-                    const ids = approval.arguments.publicationIds
+                    const ids = approval.arguments.publications
                     const count = Array.isArray(ids) ? ids.length : null
-                    const time = formatTime(approval.arguments.scheduledAt)
+                    // The assistant's tools take times as written in the project time zone.
+                    const time =
+                        typeof approval.arguments.time === 'string' ? approval.arguments.time : null
+                    const overLimit = approval.arguments.exceedCadence === true
                     return (
                         <section
                             aria-label={m.assistant_approval_title()}
@@ -256,6 +255,11 @@ function AssistantConversation({ projectId }: { readonly projectId: string | nul
                                     {m.assistant_new_time({ time })}
                                 </p>
                             )}
+                            {overLimit ? (
+                                <p className="text-sm text-muted-foreground">
+                                    {m.assistant_over_limit()}
+                                </p>
+                            ) : null}
                             <div className="mt-3 flex gap-2">
                                 <Button
                                     onClick={() =>
