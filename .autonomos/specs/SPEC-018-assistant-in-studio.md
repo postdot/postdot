@@ -65,6 +65,10 @@ installation (pi's flow opens a fixed local port). After OpenAI confirms a self-
 multi-person installation qualifies, or one person per installation until then. Estimate: 2 to
 3 days.
 
+**Later brick. Images.** An image model (configured like the chat provider) that the assistant
+calls through a tool; generated images land in the media library and follow its rules. Valuable
+for social publishing, not needed for the first release.
+
 **Step 4. Event-driven runs (ISSUE-210).** Drafts and notifications only, under a role chosen
 with the rule, never triggered by the assistant's own events, daily caps. Estimate: 4 to 6 days.
 
@@ -79,7 +83,8 @@ with the rule, never triggered by the assistant's own events, daily caps. Estima
    (recommended). (b) Step 1 first, step 2 after use. (c) Step 3 before step 2.
 4. **Product scope.** The root `AGENT.md` says Postdot is not "an embedded AI content
    generator". The assistant changes that: record it in a decision (recommended), naming what
-   stays out (publishing without approval, generated images, hosted service).
+   stays out (publishing without approval, hosted service). Owner: images are a later brick,
+   not excluded.
 
 ## Evaluation
 
@@ -90,5 +95,5 @@ through an OpenAI- or Anthropic-compatible API.
 
 ## Not in scope
 
-A hosted Postdot service, model fine-tuning, voice, image generation, autonomous publishing
-without approval, a shell or file tools, agent marketplaces.
+A hosted Postdot service, model fine-tuning, voice, autonomous publishing without approval, a
+shell or file tools, agent marketplaces.

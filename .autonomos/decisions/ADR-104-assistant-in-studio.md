@@ -40,8 +40,11 @@ showed it fits one process with maintained packages, at a measured cost.
 
 ## Consequences
 
-- Still out of scope: publishing without approval, generated images or video, a hosted Postdot
-  service, model fine-tuning, voice, agent marketplaces.
+- Out of scope: publishing without approval, a hosted Postdot service, model fine-tuning, voice,
+  agent marketplaces.
+- Images matter for social publishing and are a later brick (owner, 2026-11-20): an image model
+  the assistant calls through a tool, configured like the chat provider, its results landing in
+  the media library. Not part of steps 1 and 2.
 - pi-durable is experimental: upgrades are deliberate tasks with their tests.
 - Results from very small local models (under about 7B) are not evidence of the assistant's
   quality; evaluation uses capable models through OpenRouter or another compatible API.
