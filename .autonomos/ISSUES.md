@@ -221,7 +221,7 @@
 - Impact: Adding a logo nobody can connect brings no value; each provider costs maintenance.
 - Desired outcome: A short list ranked by "a self-hoster can connect it alone in minutes" and demand, with setup effort recorded per provider (as `providers/setup-effort.mdx` does). Likely first candidates to verify: Pixelfed (Mastodon-like API, per-instance app registration), Threads, Reddit.
 - Source: owner discussion, 2026-11-18.
-- Proposal: [SPEC-017](specs/SPEC-017-next-platforms.md), proposed 2026-11-20, waiting for owner decisions.
+- Proposal: [SPEC-017](specs/SPEC-017-next-platforms.md), accepted and deferred 2026-11-20 (Studio, UX and the agent study first).
 - Tasks: none
 
 ## [ISSUE-214] Browser tests fail intermittently on the production build

@@ -2,7 +2,8 @@
 
 # SPEC-017 Next platforms worth adding
 
-Status: proposed (2026-11-20), waiting for owner decisions. Owner: Providers. Source: ISSUE-213.
+Status: accepted and deferred (owner, 2026-11-20). Owner: Providers. Source: ISSUE-213.
+Not scheduled now: Studio, UX and technical work and the Studio agent study come first.
 
 ## Problem
 
@@ -69,3 +70,27 @@ changes.
 4. **Live accounts for testing.** Threads needs a Meta app and a Threads account like the
    Instagram test; Pixelfed needs an account on an instance (pixelfed.social or a test
    instance in a container, which needs no account). Which do you prefer for Pixelfed?
+
+## Owner decisions (2026-11-20)
+
+1. First wave when the topic resumes: Pixelfed, then Threads.
+2. Blogs: WordPress and Ghost after the first wave.
+3. A "Platforms we do not support yet, and why" docs page: yes.
+4. Pixelfed is tested against a throwaway instance in a container, with no real account;
+   platforms that allow this also get regression tests on every change.
+
+Long-term direction: Postdot aims to support as many platforms as possible, YouTube and
+TikTok included. Supporting a platform does not promise that every self-hoster can connect
+it: when a platform requires an audited or approved application, the docs explain the
+requirement plainly, and the "Out" verdicts above become "supported, with this platform
+requirement".
+
+Corrections:
+- YouTube: the owner published public videos through the API a few months ago. Google's
+  `videos.insert` reference pages disagree across locales about the private lock for
+  unaudited projects. Verify with a real test project before writing the guide; do not
+  treat YouTube as closed.
+- TikTok: a test-mode application reaches only the developer's own audience and is
+  harmful to use on a real channel; approval needs a website and a demo video, which suits
+  a hosted service, not an individual. Document this when TikTok is added.
+
