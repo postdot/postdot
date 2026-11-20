@@ -9,21 +9,6 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [x] **[API-695]** Webhook subscriptions and signed delivery from the journal (SPEC-014) `Priority: 🟠` `Complexity: XL`
-- [x] **[API-696]** Record `publication.due` once when a manual publication reaches its time (SPEC-014) `Priority: 🟠` `Complexity: M`
-- [x] **[UX-697]** Studio project webhooks: list, create, pause, test, delivery log (SPEC-014) `Priority: 🔵` `Complexity: L`
-- [x] **[DOCS-698]** Webhooks guide, signature verification and manual-channel recipe (SPEC-014) `Priority: 🔵` `Complexity: M`
-- [x] **[INT-699]** n8n Postdot Trigger node on webhook subscriptions (SPEC-014) `Priority: ⚪` `Complexity: M`
-- [x] **[AUTH-700]** Two-factor (TOTP) with backup codes, optional instance requirement and offline reset (SPEC-015) `Priority: 🟠` `Complexity: L`
-- [x] **[AUTH-701]** Passkeys bound to the instance origin (SPEC-015) `Priority: 🔵` `Complexity: M`
-- [x] **[AUTH-702]** OIDC sign-in configured in Studio, API, MCP and CLI, with deployment defaults (SPEC-015) `Priority: 🔵` `Complexity: L`
-- [x] **[DOCS-703]** Sign-in and security guide with Authentik, Keycloak, Pocket ID and Authelia recipes (SPEC-015) `Priority: 🔵` `Complexity: M`
-- [x] **[OPS-704]** Diagnostics page, live checks, recent problems store and shareable report (SPEC-016) `Priority: 🟠` `Complexity: L`
-- [x] **[UX-705]** Say which step failed and what to do, where people look (SPEC-016) `Priority: 🔵` `Complexity: M`
-- [x] **[OPS-706]** Optional OpenTelemetry export with standard OTEL_* variables (SPEC-016) `Priority: ⚪` `Complexity: M`
-- [x] **[DOCS-707]** Diagnostics and observability guide (SPEC-016) `Priority: 🔵` `Complexity: S`
-- [x] **[AI-708]** Spike: assistant in Studio on pi-durable, behind a flag (ISSUE-211, SPEC-018) `Priority: 🔵` `Complexity: L`
-
 ## Current direction
 
 Shared-channel implementation follows [ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md)

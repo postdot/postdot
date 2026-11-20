@@ -690,3 +690,20 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[UX-693]** Treat a failed upload as a problem to resolve, not library media `Priority: 🔵` `Complexity: M` Completed: 2026-11-19 GH #52 [worklog](../../worklogs/2026-11-19-UX-693.md)
 - [x] **[UX-691]** Lighten the image description popover `Priority: 🟠` `Complexity: S` Completed: 2026-11-19 GH #51 [worklog](../../worklogs/2026-11-19-UX-691.md)
 - [x] **[OPS-692]** Say which step of the SMTP test failed `Priority: 🟠` `Complexity: S` Completed: 2026-11-19 GH #49 [worklog](../../worklogs/2026-11-19-OPS-692.md)
+
+## Closed 2026-11-20
+
+- [x] **[AI-708]** Spike: assistant in Studio on pi-durable, behind a flag (ISSUE-211, SPEC-018) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[API-695]** Webhook subscriptions and signed delivery from the journal (SPEC-014) `Priority: 🟠` `Complexity: XL` `Completed: 2026-11-20`
+- [x] **[API-696]** Record `publication.due` once when a manual publication reaches its time (SPEC-014) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[UX-697]** Studio project webhooks: list, create, pause, test, delivery log (SPEC-014) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[DOCS-698]** Webhooks guide, signature verification and manual-channel recipe (SPEC-014) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[INT-699]** n8n Postdot Trigger node on webhook subscriptions (SPEC-014) `Priority: ⚪` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[AUTH-700]** Two-factor (TOTP) with backup codes, optional instance requirement and offline reset (SPEC-015) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[AUTH-701]** Passkeys bound to the instance origin (SPEC-015) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[AUTH-702]** OIDC sign-in configured in Studio, API, MCP and CLI, with deployment defaults (SPEC-015) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[DOCS-703]** Sign-in and security guide with Authentik, Keycloak, Pocket ID and Authelia recipes (SPEC-015) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[OPS-704]** Diagnostics page, live checks, recent problems store and shareable report (SPEC-016) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[UX-705]** Say which step failed and what to do, where people look (SPEC-016) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[OPS-706]** Optional OpenTelemetry export with standard OTEL_* variables (SPEC-016) `Priority: ⚪` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[DOCS-707]** Diagnostics and observability guide (SPEC-016) `Priority: 🔵` `Complexity: S` `Completed: 2026-11-20`

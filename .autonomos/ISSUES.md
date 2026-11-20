@@ -161,28 +161,6 @@
 - Source: UX-683, 2026-11-18.
 - Tasks: none
 
-## [ISSUE-204] Instance bootstrap with an API key can fail on PostgreSQL
-
-- Type: problem
-- Status: resolved (2026-11-18)
-- Evidence: CI run 44318221807 (PR #40), "Unit tests on PostgreSQL": `access HTTP routes > closes public sign-up in token_required mode and bootstraps admin, workspace, session cookie, and API key atomically` returned 500 instead of 201. The log shows `[Better Auth]: Failed to delete expired API keys: PostgresError: cannot run a query after its transaction or savepoint ended`. The same code passed on the previous run; the API key plugin's background expired-key cleanup appears to run on the bootstrap transaction after it ended (ambient transaction from ADR-097 leaking into a fire-and-forget query).
-- Impact: Intermittent 500 on `POST /api/instance/bootstrap` with an initial API key on PostgreSQL instances (AUTH-648); intermittent CI.
-- Desired outcome: Fire-and-forget work started inside a request transaction runs outside it (or the cleanup is disabled during bootstrap); a test that reproduces the race.
-- Source: PR #40 CI, 2026-11-18.
-- Resolution: reproduced on every run against a local PostgreSQL 18. The bootstrap route now runs the plugin's expired-key cleanup before opening its transaction, so key creation inside it skips the cleanup (ten-second throttle). An adapter-level fix (closing the frame when the body returns) did not help: the cleanup query is already in flight on the transaction connection.
-- Tasks: none
-
-## [ISSUE-205] The access suspension journey is timing-sensitive
-
-- Type: problem
-- Status: resolved (2026-11-18)
-- Evidence: `e2e/web-314-editor-access-state.spec.ts:10` ("an ambiguous signal suspends writes, verifies once, then shows removal") failed in PR #40 CI (run 44319733363: the editor textbox was gone while "Checking project access…" should hold it frozen) and once in five local development-mode repeats (test timeout; the typed attempt after revocation never reached the editor). The live revocation signal can start verification, or conclude removal, before the test's held membership read and its typed write.
-- Impact: Intermittent CI; possibly a real path where removal is shown without the frozen intermediate state.
-- Desired outcome: Determine whether the product can skip the frozen state (then decide if that is acceptable) and make the journey deterministic by controlling the live signal as well as the membership read.
-- Source: PR #40 CI, 2026-11-18.
-- Resolution: the CI trace showed a navigation to `/publications/new`. The live revocation froze the editor while the test was typing; the frozen editor lost focus, so the typed letters reached the document and the plain N shortcut (new post) fired. A real hazard for anyone typing at that moment. N now does nothing when it arrives within a second of another key. 4/4 local repeats in development mode.
-- Tasks: none
-
 ## [ISSUE-210] External tools cannot react to what happens in Postdot
 
 - Type: proposal
@@ -230,15 +208,6 @@
 - Proposal: [SPEC-017](specs/SPEC-017-next-platforms.md), accepted and deferred 2026-11-20 (Studio, UX and the agent study first).
 - Tasks: none
 
-## [ISSUE-214] Browser tests fail intermittently on the production build
-
-- Type: problem
-- Status: resolved (2026-11-20): the measured specs wait for settled states, the refetch race was a product bug (fixed in #56), and emoji insertion is now its own undo step instead of merging with the previous edit. The four named specs passed 75 runs in a row.
-- Evidence: On PR #46 (run 44408936164, shard 4/5) `e2e/settings-people.spec.ts` measured the invitation e-mail and role labels 1.4 px apart (limit 1 px) and `e2e/queue-bulk-actions.spec.ts` did not find the bulk action bar after rescheduling two publications. Both passed on rerun and twice locally with `POSTDOT_E2E_PRODUCTION_WEB=true`. The same run also showed `publication-media` depending on which of two same-time publications leads a grouped calendar entry (fixed on PR #43), and `editor-experiment` emoji undo failing once on the development server. On PR #43 (run 44411996480, shard 3/5) `publication-concurrent-editing.spec.ts` "applies a scheduled version once" hit its 30 s timeout in CI while it takes about 6 s locally (3 of 3 passes); a full rerun passed. It failed again on PR #54 (run 44426327071): the trace shows two editor refetches that left while the held apply had not reached the server; they landed after it, the editor adopted them over the acknowledged result (the stale guard compared draft revisions only), and the next fresh refetch looked like a change made elsewhere, so a "This post changed elsewhere" conflict blocked the person's own next save. A real product race, fixed by also treating a refetch with an older application sequence as stale (branch `fix/stale-refetch-after-apply`).
-- Impact: A red round costs about 8 minutes and erodes trust in the suite.
-- Desired outcome: Each test waits for the state it asserts (dialog open animation finished, bar rendered after the refresh) instead of measuring a transient frame; no rerun needed for these specs.
-- Tasks: none
-
 ## [ISSUE-215] Should media be shareable between projects?
 
 - Type: question
@@ -272,17 +241,6 @@
 - Source: found while capturing the composer for GH #50, 2026-11-19.
 - Tasks: none
 
-## [ISSUE-218] Webhook follow-ups left after the first delivery engine
-
-- Type: problem
-- Status: resolved (2026-11-20)
-- Evidence: API-695 shipped with two shortcuts. (1) The "webhook paused" alert reuses the `publication_failed` notification kind with a `webhook_subscription` subject, because notification kinds are fixed by CHECK constraints on five tables; a person who turns off failure notifications also loses webhook pause alerts, and the alert is in-app only. (2) A manual redeliver that fails records a `failed` row, which the dispatcher treats as the end of a retry cycle, so redelivering the event that is currently retrying restarts its 3-day window.
-- Impact: Small: pause alerts follow a preference with another name; a person who keeps redelivering a failing event delays the automatic pause.
-- Desired outcome: A dedicated `webhook_paused` kind (one migration rebuilding the constrained tables, SQLite and PostgreSQL) with its own preference and e-mail; manual redelivery rows that do not affect the automatic retry cycle (a separate status or a `manual` flag).
-- Resolution: migration 0011 adds the `webhook_paused` notification kind (own in-app preference and e-mail to owners) and a `manual` flag on webhook deliveries that the retry cycle and the pause ignore.
-- Source: review of API-695 step B, 2026-11-19.
-- Tasks: none
-
 ## [ISSUE-219] Sign-in follow-ups after SPEC-015
 
 - Type: proposal
@@ -291,17 +249,6 @@
 - Impact: Teams that manage access only in their provider still see a password form; a provider-specific quirk could surface only in the field.
 - Desired outcome: Decide on "identity provider only" with the owner; run each recipe once against a real provider (container) and adjust the docs.
 - Source: AUTH-702 delivery, 2026-11-19.
-- Tasks: none
-
-## [ISSUE-220] A manual publication cannot be recorded before its scheduled time
-
-- Type: problem
-- Status: resolved (2026-11-20): Studio, API, MCP and CLI record a scheduled manual publication at any time; the outcome store no longer requires the scheduled time to have passed. Sweep: cancel, retry, undo and ambiguous review are gated by state, not by time, so no other action had this flaw.
-- Evidence: Owner, 2026-11-20. A post planned for 14:00 had two manual channels (X, daily.dev); the owner posted both by hand before 14:00 and could not mark them published: "Mark published" only appears once the time has passed. The rule is enforced twice: Studio shows the action only when `due` (`publication-lifecycle-panel.tsx:44`, `dashboard-publication-parts.tsx:294`) and the outcome store requires `publications.scheduled_at <= now` (`packages/db/src/manual-store/publication-outcome-store.ts:71,208`). The workaround (moving the time earlier) then hits `editor_schedule_past` and the editing problems of ISSUE-221.
-- Rule: a person may always record what already happened. A schedule is an intention, not a lock on reporting the real outcome.
-- Impact: Manual channels are the main use for people who publish ahead of time; the only way out is a frustrating edit.
-- Desired outcome: "Mark published" available on any scheduled manual publication (Studio, API, MCP, CLI), recording the real publication time; due-only behavior kept for reminders and the `publication.due` event. Sweep: other actions gated on time or state that block reporting reality (cancel, retry, undo, review of ambiguous outcomes).
-- Source: owner report, 2026-11-20.
 - Tasks: none
 
 ## [ISSUE-221] Changing an existing post is confusing: hidden save, local copies, reconciliation dialogs
