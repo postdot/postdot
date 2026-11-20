@@ -18,8 +18,8 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
   the API (`/api/settings/single-sign-on`), MCP and `postdot settings single-sign-on`.
   `POSTDOT_OIDC_*` variables seed it. Accounts link by provider-verified email; people
   without an account need an invitation unless automatic accounts are turned on.
-- Upgrade note: migrations 0006 to 0009 add the two-factor, security settings, passkey and
-  single sign-on tables. No action needed.
+- Upgrade note: migrations 0006 to 0011 add the two-factor, security settings, passkey,
+  single sign-on and installation problem tables, and the paused webhook notification kind. No action needed.
 
 ## Webhooks (SPEC-014)
 
@@ -29,6 +29,11 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
 - New `publication.due` event when a manual publication reaches its time, for tools that
   post manual publications and record the URL.
 - New API key capability `webhook:manage`.
+- Paused webhooks have their own notification ("Paused webhooks" in notification settings),
+  name the webhook's host, link to its settings and are also sent by e-mail to project
+  owners whose e-mail alerts follow failures.
+- Manual tests and redeliveries no longer restart the automatic 3-day retry window; the
+  delivery log marks them "Manual".
 - n8n: a Postdot Trigger node creates the project webhook when the workflow is activated,
   checks each event's signature and removes the webhook when the workflow stops
   (`@postdot/n8n-nodes-postdot`, next npm release).
@@ -59,6 +64,8 @@ Kept up to date as work lands on `milestone/alpha-10`. At release, move the fina
 - Closed channel option menus show the option label (Mastodon visibility and others); DEV
   options are named in each language.
 - Analytics keep the period selector when a period has no data.
+- On phones, the media library search field has its own row.
+- Undo after inserting an emoji removes only the emoji.
 
 ## Fixes
 
