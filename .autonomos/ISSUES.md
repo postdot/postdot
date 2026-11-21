@@ -286,13 +286,13 @@
 - Source: owner report, 2026-11-20.
 - Tasks: none
 
-## [ISSUE-224] Studio scrolls inside a pane, with no sign that more content is below
+## [ISSUE-225] A page can show two languages at once after the French catalog loads
 
 - Type: problem
 - Status: open
-- Evidence: Owner, 2026-11-20: the Studio layout scrolls an inner pane rather than the browser window, so the usual cues (window scrollbar, scroll position) are missing and content or actions below the fold go unnoticed, as with the post page's save button (ISSUE-221).
-- Rule: content that continues below the fold must look like it does (visible scrollbar or edge fade), and important actions must not depend on scrolling.
-- Impact: People miss actions and content on every long page.
-- Desired outcome: Decide between window scrolling and a visible scroll affordance for the main pane, apply it to every layout, and check long pages (post page, settings, channel pages) at desktop and phone widths.
-- Source: owner report, 2026-11-20.
+- Evidence: 2026-11-20, rendering Studio with `?lang=fr` and a French browser for UX-711: Settings › System showed English headings and rows with the French footnote of "About this installation" (`release_unknown`), and the post page showed English labels next to French dates ("22 nov., 18:00"). `LanguageProvider` loads non-English catalogs asynchronously and bumps `catalogVersion`; parts of the tree rendered before the load are not re-rendered, while components that render later (query results) use the new catalog. Dates format with the browser locale, labels with the loaded catalog.
+- Rule: a page renders in one language: nothing is shown until the chosen catalog is loaded (or every consumer re-renders when it arrives), and dates follow the interface language, not the browser.
+- Impact: Mixed-language pages look broken and undermine the four-language promise.
+- Desired outcome: Reproduce with a fresh session in each locale; gate the first render on the catalog or re-render the tree on load; use the interface locale for every date and number; sweep components that format dates with the browser default; add an e2e check that a French page has no English labels.
+- Source: agent observation, 2026-11-20.
 - Tasks: none

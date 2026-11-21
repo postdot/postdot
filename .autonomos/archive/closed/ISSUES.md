@@ -2088,3 +2088,17 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Desired outcome: "Mark published" available on any scheduled manual publication (Studio, API, MCP, CLI), recording the real publication time; due-only behavior kept for reminders and the `publication.due` event. Sweep: other actions gated on time or state that block reporting reality (cancel, retry, undo, review of ambiguous outcomes).
 - Source: owner report, 2026-11-20.
 - Tasks: none
+
+## Closed 2026-11-21
+
+## [ISSUE-224] Studio scrolls inside a pane, with no sign that more content is below
+
+- Type: problem
+- Status: resolved
+- Resolution: the window scrolls with a sticky header (owner choice, 2026-11-20); UX-711.
+- Evidence: Owner, 2026-11-20: the Studio layout scrolls an inner pane rather than the browser window, so the usual cues (window scrollbar, scroll position) are missing and content or actions below the fold go unnoticed, as with the post page's save button (ISSUE-221).
+- Rule: content that continues below the fold must look like it does (visible scrollbar or edge fade), and important actions must not depend on scrolling.
+- Impact: People miss actions and content on every long page.
+- Desired outcome: Decide between window scrolling and a visible scroll affordance for the main pane, apply it to every layout, and check long pages (post page, settings, channel pages) at desktop and phone widths.
+- Source: owner report, 2026-11-20.
+- Tasks: none
