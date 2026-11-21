@@ -29,6 +29,6 @@ export const linkedinProvider = {
         layout: 'professional',
         accountDriven: true,
         Footer,
-        footerClassName: 'gap-1 px-3 pb-2 pt-2 text-[11px] text-[#61666b]',
+        footerClassName: 'gap-1 px-3 pb-2 pt-2 text-[11px] text-[#5c6066] dark:text-[#b0b7bf]',
     },
 } as const satisfies ProviderDefinition

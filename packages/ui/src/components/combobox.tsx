@@ -44,6 +44,7 @@ function ComboboxPortal({ ...props }: ComboboxPrimitive.Portal.Props) {
 function ComboboxPositioner({ className, ...props }: ComboboxPrimitive.Positioner.Props) {
     return (
         <ComboboxPrimitive.Positioner
+            positionMethod="fixed"
             data-slot="combobox-positioner"
             className={cn('isolate z-50', className)}
             {...props}

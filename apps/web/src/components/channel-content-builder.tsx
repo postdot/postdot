@@ -394,7 +394,7 @@ export function ChannelContentBuilder({
             </div>
             <section
                 aria-label={m.builder_preview()}
-                className="min-w-0 self-start rounded-sm bg-background p-4 shadow-field lg:sticky lg:top-0">
+                className="min-w-0 self-start rounded-sm bg-background p-4 shadow-field lg:sticky lg:top-[4.5rem]">
                 <h3 className="text-sm font-medium">{m.builder_preview()}</h3>
                 <p className="mb-5 mt-1 text-xs leading-5 text-muted-foreground">
                     {m.builder_preview_hint()}

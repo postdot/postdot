@@ -31,6 +31,7 @@ function TooltipContent({
     return (
         <TooltipPrimitive.Portal container={container}>
             <TooltipPrimitive.Positioner
+                positionMethod="fixed"
                 align={align}
                 alignOffset={alignOffset}
                 side={side}

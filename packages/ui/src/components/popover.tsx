@@ -27,6 +27,7 @@ function PopoverContent({
     return (
         <PopoverPortal>
             <PopoverPrimitive.Positioner
+                positionMethod="fixed"
                 className="isolate z-50 outline-none"
                 align={align}
                 alignOffset={alignOffset}

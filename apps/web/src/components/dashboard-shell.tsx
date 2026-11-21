@@ -1,7 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { SidebarInset, SidebarProvider } from '@postdot/ui/components/sidebar'
 import { useLocation } from '@tanstack/react-router'
-import { useEffect, useRef, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { type CSSProperties, type FormEvent, type ReactNode } from 'react'
 
 import { DashboardHeader } from '@/components/dashboard-header'
 import { DashboardSidebar, workspaceSection } from '@/components/dashboard-sidebar'
@@ -48,7 +48,6 @@ export function DashboardShell({
 }: DashboardShellProps) {
     const { pathname } = useLocation()
     useLanguage()
-    const scrollRegionRef = useRef<HTMLDivElement>(null)
     const isPublicationRoute =
         pathname.includes('/publications/') && !pathname.endsWith('/publications/new')
     const activeSection = workspaceSection(pathname)
@@ -73,13 +72,9 @@ export function DashboardShell({
             ? [...projects, selectedProject]
             : projects
 
-    useEffect(() => {
-        scrollRegionRef.current?.scrollTo({ behavior: 'auto', left: 0, top: 0 })
-    }, [pathname])
-
     return (
         <SidebarProvider
-            className="postdot-dashboard h-svh min-h-0 overflow-hidden !bg-surface-canvas"
+            className="postdot-dashboard min-h-svh !bg-surface-canvas"
             style={{ '--sidebar-width-icon': '2rem' } as CSSProperties}>
             <CadenceConfirmationDialog channels={channels} />
             <DashboardSidebar
@@ -101,8 +96,9 @@ export function DashboardShell({
                 workspaces={global.workspaces}
             />
 
-            <SidebarInset className="!m-0 !rounded-none !bg-surface-canvas !shadow-none">
-                <div className="flex min-h-0 flex-1 flex-col bg-surface-canvas">
+            <SidebarInset className="!m-0 !min-w-0 !overflow-visible !rounded-none !bg-surface-canvas !shadow-none">
+                {/* The window scrolls (ISSUE-224): the header sticks, the page flows under it. */}
+                <div className="flex flex-1 flex-col bg-surface-canvas">
                     <DashboardHeader
                         canCreateWorkspace={global.canCreateWorkspace}
                         categories={global.categories}
@@ -127,13 +123,8 @@ export function DashboardShell({
                     />
                     <div
                         data-dashboard-frame="true"
-                        className="relative flex min-h-0 flex-1 overflow-hidden bg-surface-background md:mr-2 md:mb-2 md:rounded-lg">
-                        <div
-                            key={pathname}
-                            ref={scrollRegionRef}
-                            data-dashboard-scroll="true"
-                            tabIndex={0}
-                            className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+                        className="relative flex min-h-[calc(100svh-3.5rem)] flex-1 overflow-clip bg-surface-background md:mr-2 md:mb-2 md:min-h-[calc(100svh-4rem)] md:rounded-lg">
+                        <div key={pathname} data-dashboard-scroll="true" className="min-w-0 flex-1">
                             {error ? (
                                 <div className="px-4 pt-4 sm:px-6 lg:px-8">
                                     <Alert

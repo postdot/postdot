@@ -83,12 +83,11 @@
     display: none;
 }
 
+/* The window scrolls the dashboard (ISSUE-224). */
 html:has(.postdot-dashboard) {
-    overflow: hidden;
-}
-
-body:has(.postdot-dashboard) {
-    overflow: hidden;
+    background: var(--surface-canvas);
+    /* A popup placed past the edge must not widen the page, or it repositions endlessly. */
+    overflow-x: clip;
 }
 
 /* C5: days outside the month only mute their number; no texture competes with the work. */

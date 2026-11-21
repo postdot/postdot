@@ -228,17 +228,24 @@ test('keeps a fixed page edge, readable menus and transient action feedback', as
     await expect(page.getByRole('heading', { name: 'Channels', exact: true })).toBeVisible()
     const frame = page.locator('[data-dashboard-frame]')
     const edge = page.locator('[data-dashboard-frame-edge]')
-    const scroll = page.locator('[data-dashboard-scroll]')
-    const before = await edge.boundingBox()
-    await scroll.evaluate(element => {
-        element.scrollTop = element.scrollHeight
-    })
-    await expect.poll(() => scroll.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
-    expect(await edge.boundingBox()).toEqual(before)
-    await expect(frame).toHaveCSS('overflow', 'hidden')
+    const header = page.locator('[data-dashboard-header]')
+    // The browser window scrolls (ISSUE-224): no inner pane, the header stays at the top.
+    await page.setViewportSize({ width: 1280, height: 420 })
+    await page.mouse.move(640, 300)
+    await page.mouse.wheel(0, 2000)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    expect(Math.round((await header.boundingBox())!.y)).toBe(0)
+    expect(
+        await page.locator('[data-dashboard-scroll]').evaluate(element => {
+            const style = getComputedStyle(element)
+            return style.overflowY === 'auto' || style.overflowY === 'scroll'
+        })
+    ).toBe(false)
+    await expect(frame).toHaveCSS('overflow', 'clip')
     await expect(edge).toHaveCSS('pointer-events', 'none')
     await expect(edge).not.toHaveCSS('box-shadow', 'none')
-    await page.screenshot({ path: info.outputPath('fixed-edge-scrolled.png') })
+    await page.screenshot({ path: info.outputPath('window-scrolled.png') })
+    await page.setViewportSize({ width: 1280, height: 720 })
 
     const { channels } = (await (
         await page.request.get(`/api/projects/${projectId}/channels`)
