@@ -151,7 +151,7 @@ describe('existing post composition', () => {
     })
 })
 
-test('counts only changed channels already scheduled and recognises an acknowledged revision', () => {
+test('counts only changed channels already scheduled and recognizes an acknowledged revision', () => {
     const draft = fixture('draft')
     const before = {
         ...fixture('scheduled'),
