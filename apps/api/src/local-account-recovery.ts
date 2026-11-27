@@ -116,8 +116,7 @@ export async function runLocalAccountTwoFactorReset(
  * keep running. Back the database up with the PostgreSQL tooling first.
  */
 async function recoverPostgresAccount(url: string, prompt: AccountRecoveryPrompt) {
-    const name = await confirmPostgresTarget(url, prompt)
-    void name
+    await confirmPostgresTarget(url, prompt)
     const { email, passwordHash } = await promptCredentials(prompt)
     const database = createPostgresDatabase(url, { max: 1 })
     try {

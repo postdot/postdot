@@ -274,3 +274,13 @@
 - Impact: the scripts suite is never green locally, so a new failure there is easy to miss.
 - Desired outcome: find whether Bun now resolves `fs/promises` as a builtin and `ws` from its global cache, adjust the probe to test only what the image lacks, and check it in CI.
 - Source: AI-718 and AI-719 integration.
+
+## [ISSUE-229] The API has no global request body limit
+
+- Type: problem
+- Status: open
+- Evidence: alpha.10 dependency audit, 2026-11-27: Zod below 4.6.6 can exhaust memory while validating oversized constrained collections (GHSA-mrhx-c7xc-m3w5), and Better Auth, the MCP SDK and the Bluesky client still validate with it. Apart from one account route that returns 413, `apps/api/src` sets no request body limit, so Bun's default (128 MB) applies to every route.
+- Rule: every public route bounds what it reads before parsing or validating it.
+- Impact: a single large request can use a lot of memory on a small installation, with or without the Zod advisory.
+- Desired outcome: a global JSON body limit sized for the largest legitimate request (media uploads keep their own limits), a 413 problem response, tests, and the limit documented for reverse proxies.
+- Source: alpha.10 release preparation.

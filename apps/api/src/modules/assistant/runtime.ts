@@ -224,7 +224,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         const state = await api.readSignal(lib.Approval, call.id, context)
                         if (state === undefined)
                             return { sleep: { signals: [lib.Approval.key(call.id)] } }
-                        if ('expired' in state) return { block: 'Not done: nobody approved it.' }
+                        if (state.kind === 'expired')
+                            return { block: 'Not done: nobody approved it.' }
                         return state.value.allow
                             ? undefined
                             : { block: 'Not done: the person declined this action.' }

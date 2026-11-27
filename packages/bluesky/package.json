@@ -21,7 +21,7 @@
     },
     "dependencies": {
         "@atproto/api": "0.22.0",
-        "@atproto/common-web": "0.5.13",
+        "@atproto/common-web": "0.5.20",
         "@atproto/jwk-jose": "0.2.4",
         "@atproto/jwk-webcrypto": "0.3.4",
         "@atproto/oauth-client": "0.8.8",
@@ -29,7 +29,7 @@
         "@postdot/core": "workspace:*"
     },
     "devDependencies": {
-        "@tala-tools/tsconfig": "0.1.0",
+        "@tala-tools/tsconfig": "0.1.2",
         "@types/bun": "1.4.4",
         "typescript": "7.0.2"
     },

@@ -36,8 +36,8 @@
         "postbuild": "node scripts/copy-metadata.cjs"
     },
     "devDependencies": {
-        "@n8n/node-cli": "0.57.4",
-        "n8n-workflow": "2.48.3",
+        "@n8n/node-cli": "0.58.8",
+        "n8n-workflow": "2.49.6",
         "typescript": "5.9.3"
     },
     "peerDependencies": {
