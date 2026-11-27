@@ -7,6 +7,7 @@ import {
     usePublicationReplies,
 } from '@/components/publication-replies-panel'
 import { api, ApiError } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
@@ -50,12 +51,7 @@ export function PublicationCommentsPanel({
     })
     const platform = { platform: providerRegistry.get(provider)?.name ?? provider }
     const snapshot = query.data?.snapshot
-    const date = (timestamp: number) =>
-        new Intl.DateTimeFormat(locale, {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-            timeZone,
-        }).format(timestamp)
+    const date = (timestamp: number) => formatDateTime(timestamp, timeZone, locale)
     return (
         <details
             className="mt-5 min-w-0 rounded-md bg-surface-inset/35 px-4 py-3"
