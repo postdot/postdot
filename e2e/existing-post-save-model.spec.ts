@@ -102,7 +102,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
         'Join us on Tuesday for the launch briefing and a live walkthrough. Bring your questions for the product team.'
     await composerText(page).fill(pending)
     const bar = page
-        .locator('div.fixed')
+        .locator('[data-unsaved-changes-bar]')
         .filter({ has: page.getByText('2 channels changed, not applied yet', { exact: true }) })
     await expect(bar.getByRole('button', { name: 'Apply', exact: true })).toBeInViewport()
     await expect(page.locator('[data-channel-pending]')).toHaveCount(2)
@@ -181,6 +181,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
             (
                 await other.request.post('/api/auth/organization/accept-invitation', {
                     data: { invitationId: invitation.id },
+                    headers: { origin: new URL(other.url()).origin },
                 })
             ).ok()
         ).toBe(true)

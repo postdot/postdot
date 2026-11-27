@@ -183,7 +183,7 @@ export function DateTimePicker({
                     today={today}
                     startMonth={today}
                     endMonth={lastSelectableMonth}
-                    disabled={{ before: today }}
+                    disabled={disabled ? true : { before: today }}
                     autoFocus
                 />
                 <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-surface-inset/45 px-2.5 py-2">
