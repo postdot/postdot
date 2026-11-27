@@ -11,6 +11,8 @@
  * The account must be an installation administrator. Times are relative to the day of the run in
  * Europe/Paris; `paris` assumes winter time (UTC+1), so adjust it for a summer run.
  */
+import type { AssistantBlock } from '../packages/core/src/assistant-block'
+
 const model = process.argv[2]
 if (model === undefined) throw new Error('Usage: bun scripts/assistant-eval.ts <model>')
 const base = process.env.POSTDOT_URL ?? 'http://127.0.0.1:3000'
@@ -67,12 +69,17 @@ const stamp = Date.now().toString(36)
 const project = (
     await api('POST', '/api/projects', { name: `Eval ${stamp}`, timeZone: 'Europe/Paris' })
 ).body.project
-const channel = async (name: string) =>
-    (await api('POST', `/api/projects/${project.id}/channels`, { name, profile: 'manual-message' }))
-        .body.channel
+const channel = async (name: string, profile = 'manual-message') =>
+    (await api('POST', `/api/projects/${project.id}/channels`, { name, profile })).body.channel
 const newsletter = await channel('Newsletter')
 const blog = await channel('Blog')
-const post = async (title: string, text: string, channelId: string, scheduledAt?: number) =>
+const post = async (
+    title: string,
+    text: string,
+    channelId: string,
+    scheduledAt?: number,
+    deliveryMode: 'manual' | 'automatic' = 'manual'
+) =>
     (
         await api('POST', `/api/projects/${project.id}/posts`, {
             title,
@@ -80,7 +87,7 @@ const post = async (title: string, text: string, channelId: string, scheduledAt?
             publications: [
                 {
                     channelId,
-                    deliveryMode: 'manual',
+                    deliveryMode,
                     ...(scheduledAt === undefined ? {} : { scheduledAt }),
                 },
             ],
@@ -89,6 +96,14 @@ const post = async (title: string, text: string, channelId: string, scheduledAt?
 const release = await post('Release notes', 'Version 0.1 is out.', newsletter.id, day(2, 18))
 const webinar = await post('Webinar', 'Join our webinar on Thursday.', blog.id, day(3, 11))
 await post('Ideas', 'Three ideas for December.', blog.id)
+const bluesky = await channel('Bluesky', 'bluesky')
+const performance = await post(
+    'Analytics example',
+    'Saved engagement example.',
+    bluesky.id,
+    undefined,
+    'automatic'
+)
 const publications = async () =>
     (await api('GET', `/api/projects/${project.id}/publications?limit=100`)).body.publications as {
         id: string
@@ -101,6 +116,7 @@ const publications = async () =>
 
 interface Result {
     tools: string[]
+    blocks: AssistantBlock[]
     invalid: number
     answer: string
     seconds: number
@@ -119,6 +135,7 @@ async function converse(message: string): Promise<Result> {
     const decoder = new TextDecoder()
     const result: Result = {
         tools: [],
+        blocks: [],
         invalid: 0,
         answer: '',
         seconds: 0,
@@ -155,6 +172,7 @@ async function converse(message: string): Promise<Result> {
                     for (const call of entry.toolCalls ?? []) result.tools.push(call.name)
                     if (entry.text) result.answer = entry.text
                 }
+                if (entry.role === 'tool' && entry.block) result.blocks.push(entry.block)
                 if (entry.role === 'tool' && entry.isError) {
                     result.invalid++
                     result.answer = result.answer || ''
@@ -187,7 +205,8 @@ const scenarios: { name: string; message: string; check: (result: Result) => Pro
     [
         {
             name: 'A list (fr)',
-            message: 'Qu’est-ce qui est programmé dans ce projet ?',
+            message:
+                'Qu’est-ce qui est programmé dans ce projet ? Réponds avec une liste en texte.',
             check: async result =>
                 result.tools.includes('list_publications') &&
                 result.answer.includes('Release notes') &&
@@ -241,6 +260,66 @@ const scenarios: { name: string; message: string; check: (result: Result) => Pro
                 )
             },
         },
+        {
+            name: 'G next week calendar (en)',
+            message: "Show me next week's calendar.",
+            check: async result =>
+                result.tools.includes('show_calendar') &&
+                result.blocks.some(
+                    block => block.kind === 'calendar-extract' && block.view === 'week'
+                ),
+        },
+        {
+            name: 'H interactive choices (en)',
+            message: 'Ask me which channel to use. Let me choose between Newsletter and Blog.',
+            check: async result =>
+                result.tools.includes('show_choices') &&
+                result.blocks.some(
+                    block =>
+                        block.kind === 'choices' &&
+                        block.options.length === 2 &&
+                        block.options.includes('Newsletter') &&
+                        block.options.includes('Blog')
+                ),
+        },
+        {
+            name: 'I channel preview (en)',
+            message: 'Show me the channel preview for Release notes.',
+            check: async result =>
+                result.tools.includes('show_post_preview') &&
+                result.blocks.some(
+                    block =>
+                        block.kind === 'post-preview' &&
+                        block.publicationId === release.publications[0].id
+                ),
+        },
+        {
+            name: 'J filtered queue (en)',
+            message: 'Show the Queue for Blog drafts.',
+            check: async result =>
+                result.tools.includes('show_publications') &&
+                result.blocks.some(
+                    block =>
+                        block.kind === 'publication-list' &&
+                        block.channelId === blog.id &&
+                        block.state === 'draft'
+                ),
+        },
+        {
+            name: 'K chart from saved history (en)',
+            message:
+                'Show a Bluesky likes chart for the Analytics example channel version last month, even if there are no saved readings.',
+            check: async result =>
+                result.tools.includes('show_performance') &&
+                result.blocks.some(
+                    block =>
+                        block.kind === 'performance-chart' &&
+                        block.publicationId === performance.publications[0].id &&
+                        block.metric === 'likeCount' &&
+                        block.from !== undefined &&
+                        block.to !== undefined
+                ),
+        },
     ]
 /* cspell:enable */
 
@@ -249,7 +328,10 @@ const rows: string[] = []
 for (const scenario of scenarios) {
     console.log(`  ${scenario.name}`)
     const result = await converse(scenario.message)
-    const ok = (await scenario.check(result)) && result.failure === null && result.answer !== ''
+    const ok =
+        (await scenario.check(result)) &&
+        result.failure === null &&
+        (result.answer !== '' || result.blocks.length > 0)
     console.log(
         `    tools: ${result.tools.join(', ') || 'none'} | errors ${result.invalid} | ${result.seconds} s`
     )
