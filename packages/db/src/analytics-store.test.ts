@@ -558,6 +558,18 @@ describe('analytics store', () => {
                 },
             })
             await appendFact(journal, fixture, {
+                id: 'history-manual-due',
+                name: 'publication.due',
+                entityId: manualPublication,
+                occurredAt: start + 25,
+                payload: {
+                    channelId: fixture.manualChannel.id,
+                    state: 'ready',
+                    scheduledAt: start,
+                    deliveryMode: 'manual',
+                },
+            })
+            await appendFact(journal, fixture, {
                 id: 'history-manual-ready',
                 name: 'publication.ready',
                 entityId: manualPublication,
