@@ -3127,5 +3127,7 @@
     "assistant_resize_page": "Redimensionner la page Studio",
     "assistant_collapse": "Réduire l’assistant",
     "assistant_back_to_conversation": "Retour à la conversation",
-    "assistant_pending_approvals": "Approbations en attente : {count}"
+    "assistant_pending_approvals": "Approbations en attente : {count}",
+    "assistant_current_conversation": "Conversation",
+    "assistant_no_messages": "Aucun message pour l’instant"
 }

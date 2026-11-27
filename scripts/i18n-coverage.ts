@@ -32,6 +32,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'assistant_action_list_publications',
             'assistant_publications_count',
             'assistant_settings_title',
+            'assistant_current_conversation',
             'assistant_title',
             'media_accessibility_badge',
             'help_docs',

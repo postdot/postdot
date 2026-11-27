@@ -9,17 +9,20 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { clampPaneWidth, paneLimits } from '@/lib/assistant-layout'
 import * as m from '@/paraglide/messages.js'
 
+const modeClass =
+    'flex-1 text-muted-foreground hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-surface'
+
 export function AssistantModeSwitch() {
     const workspace = useAssistantWorkspace()
     if (!workspace.enabled) return null
     const assistantSelected = workspace.assistant && !workspace.phonePage
     const approvals = workspace.state.approvals.length
     return (
-        <div className="flex gap-1 group-data-[collapsible=icon]:hidden md:px-3 md:pb-2">
+        <div className="flex gap-0.5 rounded-lg bg-muted p-[3px] group-data-[collapsible=icon]:hidden md:mx-3 md:mb-2">
             <Button
                 aria-pressed={!assistantSelected}
-                className="flex-1"
-                variant={assistantSelected ? 'ghost' : 'secondary'}
+                className={modeClass}
+                variant="ghost"
                 size="sm"
                 onClick={() => void workspace.showStudio()}>
                 {m.release_studio()}
@@ -32,8 +35,8 @@ export function AssistantModeSwitch() {
                         : undefined
                 }
                 aria-pressed={assistantSelected}
-                className="flex-1"
-                variant={assistantSelected ? 'secondary' : 'ghost'}
+                className={modeClass}
+                variant="ghost"
                 size="sm"
                 onClick={workspace.showAssistant}>
                 {m.assistant_title()}

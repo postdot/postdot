@@ -108,7 +108,8 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
-    const { assistant, phonePage } = useAssistantWorkspace()
+    const { assistant, phonePage, state: conversation } = useAssistantWorkspace()
+    const conversationTitle = conversation.entries.find(entry => entry.role === 'user')?.text.trim()
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
     // personal, workspace and installation settings use the settings list (ADR-103 §4).
@@ -156,6 +157,16 @@ export function DashboardSidebar({
                 <AssistantModeSwitch />
                 <CollapsedAssistantModeSwitch />
             </div>
+            {assistant && !phonePage ? (
+                <SidebarGroup className="px-3 group-data-[collapsible=icon]:hidden">
+                    <SidebarGroupLabel>{m.assistant_current_conversation()}</SidebarGroupLabel>
+                    <p
+                        aria-current="page"
+                        className="truncate rounded-md bg-sidebar-accent px-2 py-1.5 text-sm text-sidebar-accent-foreground">
+                        {conversationTitle || m.assistant_no_messages()}
+                    </p>
+                </SidebarGroup>
+            ) : null}
 
             {!isSettingsShell && (!assistant || phonePage) ? (
                 <div className="mx-3 mb-2 group-data-[collapsible=icon]:hidden">
@@ -636,7 +647,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/settings"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -648,7 +662,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/settings/help"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -660,7 +677,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/settings/archives"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -689,7 +709,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/settings/diagnostics"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -701,7 +724,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/settings/provider-applications"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -717,7 +743,10 @@ function workspaceLink(
                         ? '/dashboard/settings/workspace/people'
                         : '/dashboard/settings/workspace/settings'
                 }
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -729,7 +758,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -741,7 +773,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/account"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -753,7 +788,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/api-keys"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -779,7 +817,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}

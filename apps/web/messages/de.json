@@ -3127,5 +3127,7 @@
     "assistant_resize_page": "Breite der Studio-Seite ändern",
     "assistant_collapse": "Assistenten einklappen",
     "assistant_back_to_conversation": "Zurück zur Unterhaltung",
-    "assistant_pending_approvals": "Ausstehende Genehmigungen: {count}"
+    "assistant_pending_approvals": "Ausstehende Genehmigungen: {count}",
+    "assistant_current_conversation": "Unterhaltung",
+    "assistant_no_messages": "Noch keine Nachrichten"
 }

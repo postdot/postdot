@@ -93,33 +93,29 @@ export function DashboardHeader({
                     size="icon"
                     className={conversationOnly ? 'hidden md:inline-flex' : undefined}
                 />
-                <div className={conversationOnly ? 'hidden' : 'contents'}>
-                    <DashboardProjectContext
-                        canCreateWorkspace={canCreateWorkspace}
-                        categories={categories}
-                        onCreateProject={onCreateProject}
-                        onCreateWorkspace={onCreateWorkspace}
-                        onProjectChange={onProjectChange}
-                        onProjectNameChange={onProjectNameChange}
-                        onProjectTimeZoneChange={onProjectTimeZoneChange}
-                        onWorkspaceChange={onWorkspaceChange}
-                        onWorkspaceNameChange={onWorkspaceNameChange}
-                        pending={pending}
-                        projectName={projectName}
-                        projectTimeZone={projectTimeZone}
-                        projects={projects}
-                        selectedProjectId={projectId}
-                        selectedWorkspaceId={workspaceId}
-                        workspaceName={workspaceName}
-                        workspaces={workspaces}
-                    />
-                </div>
+                <DashboardProjectContext
+                    canCreateWorkspace={canCreateWorkspace}
+                    categories={categories}
+                    onCreateProject={onCreateProject}
+                    onCreateWorkspace={onCreateWorkspace}
+                    onProjectChange={onProjectChange}
+                    onProjectNameChange={onProjectNameChange}
+                    onProjectTimeZoneChange={onProjectTimeZoneChange}
+                    onWorkspaceChange={onWorkspaceChange}
+                    onWorkspaceNameChange={onWorkspaceNameChange}
+                    pending={pending}
+                    projectName={projectName}
+                    projectTimeZone={projectTimeZone}
+                    projects={projects}
+                    selectedProjectId={projectId}
+                    selectedWorkspaceId={workspaceId}
+                    workspaceName={workspaceName}
+                    workspaces={workspaces}
+                />
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-                {!conversationOnly && (
-                    <DashboardSearch projectId={projectId} workspaceId={workspaceId} />
-                )}
+                <DashboardSearch projectId={projectId} workspaceId={workspaceId} />
                 <NotificationInbox
                     projectId={isUserPreferences ? null : projectId}
                     projects={projects}
