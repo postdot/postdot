@@ -154,7 +154,7 @@ it('serves scoped conversations and requires a confirmed model change', async ()
             }
         } finally {
             release.resolve()
-            provider.stop(true)
+            await provider.stop(true)
         }
         settings = undefined
         expect((await call('GET', '/conversations')).status).toBe(404)

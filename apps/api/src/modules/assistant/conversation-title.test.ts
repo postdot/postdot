@@ -30,7 +30,7 @@ it('keeps a readable fallback when the title provider fails', async () => {
             )
         ).toBe('Find my upcoming posts.')
     } finally {
-        server.stop(true)
+        await server.stop(true)
     }
 })
 
