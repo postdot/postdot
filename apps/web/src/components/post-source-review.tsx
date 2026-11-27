@@ -14,7 +14,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
-import { SourceComparisonContent } from '@/components/publication-editor-sidebar'
+import { SourceComparisonContent } from '@/components/post-source-comparison'
 import {
     api,
     ApiError,

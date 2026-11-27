@@ -8,6 +8,7 @@ import {
     compositionSource,
     isCompositionChannelLocked,
 } from './existing-post-composition'
+import { pendingChannelIds, revisionMoved } from './use-existing-post-composition'
 import { reducePostComposition } from './use-post-composition'
 
 const profile = {
@@ -148,4 +149,43 @@ describe('existing post composition', () => {
         state = reducePostComposition(state, { type: 'resetText', targetId: 'one' })
         expect(compositionChannelContent(state, editor).text).toBe('Shared')
     })
+})
+
+test('counts only changed channels already scheduled and recognizes an acknowledged revision', () => {
+    const draft = fixture('draft')
+    const before = {
+        ...fixture('scheduled'),
+        draft: { ...fixture('scheduled').draft, revision: 1 },
+    }
+    const scheduled = {
+        ...before,
+        publication: { ...before.publication, state: 'scheduled' as const },
+        selectedTarget: {
+            sequence: 1,
+            profileVersionId: before.draft.profileVersionId,
+            content: before.draft.content,
+        } as PublicationEditorState['selectedTarget'],
+    }
+    const data = { post: before.post, editors: [draft, scheduled], publications: [] }
+    const initial = compositionFromPost(data.post, data.editors, 'UTC')
+    const channelContent = compositionChannelContent(initial, scheduled)
+    const matching = {
+        ...scheduled,
+        draft: { ...scheduled.draft, content: channelContent },
+        selectedTarget: { ...scheduled.selectedTarget!, content: channelContent },
+    }
+    const saved = { ...data, editors: [draft, matching] }
+    expect(pendingChannelIds(initial, saved)).toEqual(new Set())
+    const changed = { ...initial, postContent: 'A revised announcement' }
+    expect(pendingChannelIds(changed, saved)).toEqual(new Set(['scheduled']))
+    expect(revisionMoved(data, structuredClone(data))).toBe(false)
+    const next = {
+        ...data,
+        editors: [
+            draft,
+            { ...scheduled, draft: { ...scheduled.draft, revision: scheduled.draft.revision + 1 } },
+        ],
+    }
+    expect(revisionMoved(data, next)).toBe(true)
+    expect(revisionMoved(next, data)).toBe(false)
 })

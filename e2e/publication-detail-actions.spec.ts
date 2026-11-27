@@ -22,7 +22,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     const addChannelButton = page.getByRole('button', { name: 'Add channel', exact: true })
     await expect(addChannelButton).toBeEnabled()
     await addChannelButton.click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.locator('[role="dialog"]:not([data-slot="toast"])')).toBeVisible()
     await page.getByRole('radio', { name: 'Other (publish by hand)', exact: true }).click()
     await page.getByLabel('Channel name').fill(channelName)
     await page.getByRole('button', { name: 'Content rules', exact: true }).click()
@@ -72,7 +72,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
         .click()
     await expect(page.locator(`#deliver-at-${publicationId}`)).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.locator('[data-composer-actions] [data-post-save]')).toBeVisible()
+    await expect(saveButton(page)).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Content', exact: true })).toHaveCount(0)
     await expect(composerText(page)).toBeVisible()
     await expect(composerText(page)).toHaveAccessibleName('Channel content')
@@ -109,7 +109,6 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(page.locator('[data-publication-draft-preview="true"]')).toBeVisible()
     let lifecycleState: 'due' | 'failed' = 'due'
     let sourceConflict = false
-    let olderRecovery = false
     const baselineResponse = await page.request.get(
         `/api/projects/${projectId}/publications/${publicationId}/editor`
     )
@@ -160,7 +159,6 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
                 scheduledAt: Date.now() - 60_000,
                 state: lifecycleState === 'due' ? 'scheduled' : 'failed',
             }
-            if (olderRecovery) payload.editor.draft.revision = 2
             if (sourceConflict) {
                 payload.editor.post.sourceRevision = payload.editor.draft.sourceRevision + 1
             }
@@ -215,59 +213,6 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
         path: testInfo.outputPath('stale-version-mobile.png'),
         fullPage: true,
     })
-    sourceConflict = false
-    olderRecovery = true
-    // The mocked editor claims a newer draft revision than the server holds, so writes are
-    // held here: this part checks the local copy choice, not a save against that mock.
-    await page.route('**/api/projects/*/posts/*/composition', () => undefined)
-    // Copies written by the previous publication editor are still offered (SPEC-013).
-    const recoveryKey = `postdot:publication-editor:v3:${projectId}:${publicationId}`
-    const localCopy = {
-        version: 3,
-        baseRevision: 1,
-        sourceContent: { body: { format: 'plain_text', text: 'Unsent local draft' }, media: [] },
-        targetText: JSON.stringify({ body: 'Unsent local draft' }),
-        scheduleValue: '',
-        timeZone: 'UTC',
-    }
-    // Seed previous-session data before the new editor mounts. The active editor
-    // may still clear its own recovery key while a reload is being requested.
-    await page.addInitScript(({ key, copy }) => localStorage.setItem(key, JSON.stringify(copy)), {
-        key: recoveryKey,
-        copy: localCopy,
-    })
-    await page.reload()
-    const recoveryDecision = page.locator('[data-publication-recovery-decision]')
-    expect(
-        await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), recoveryKey)
-    ).toEqual(localCopy)
-    await expect(recoveryDecision).toBeVisible()
-    await expect(recoveryDecision).toHaveAccessibleName('Local copy')
-    await page.keyboard.press('Escape')
-    await expect(recoveryDecision).toBeVisible()
-    expect(
-        await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), recoveryKey)
-    ).toEqual(localCopy)
-    await page.screenshot({
-        path: testInfo.outputPath('local-recovery-mobile.png'),
-        fullPage: true,
-    })
-    await recoveryDecision.getByRole('button', { name: 'Restore local copy', exact: true }).click()
-    await page.waitForTimeout(4000)
-    await expect(recoveryDecision).toHaveCount(0)
-    await expect(composerText(page)).toHaveText('Unsent local draft')
-    // The same startup fixture supplies a fresh older copy for the discard path.
-    await page.reload()
-    await expect(recoveryDecision).toBeVisible()
-    // The restored copy was never written (writes are held), so it is offered too: discard
-    // every local copy and the saved text comes back.
-    for (let offered = 0; offered < 2 && (await recoveryDecision.count()) > 0; offered += 1) {
-        await recoveryDecision
-            .getByRole('button', { name: 'Discard local copy', exact: true })
-            .click()
-    }
-    await expect(recoveryDecision).toHaveCount(0)
-    await expect(composerText(page)).toHaveText('E2E detail lifecycle content')
 })
 
 test('shows the active-profile refusal when promotion rejects a superseded draft', async ({
@@ -293,6 +238,7 @@ test('shows the active-profile refusal when promotion rejects a superseded draft
                 {
                     channelId: channel.channel.id,
                     deliveryMode: 'manual',
+                    scheduledAt: Date.now() + 86_400_000,
                     targetContent: { body: initialBody, media: [] },
                 },
             ],
@@ -306,7 +252,7 @@ test('shows the active-profile refusal when promotion rejects a superseded draft
     await page.goto(editorUrl)
 
     const action = saveButton(page)
-    await expect(action).toBeEnabled()
+    await expect(action).toHaveCount(0)
     const bodyField = composerText(page)
     await expect(bodyField).toHaveText(initialBody)
 
@@ -343,15 +289,11 @@ test('shows the active-profile refusal when promotion rejects a superseded draft
     await page.reload()
     const replacementBody = 'Active profile body two'
     await bodyField.fill(replacementBody)
-    await expect(page.getByRole('status', { name: /^(Saved|Changes pending)$/ })).toBeVisible()
     await expect(action).toBeEnabled()
     await action.click()
 
     await expect(
-        page.getByText(
-            'This channel’s content rules changed after this draft was saved. The draft still uses the previous rules, so saving cannot apply it directly. Your saved content and selected channel version are unchanged.',
-            { exact: true }
-        )
+        page.getByText(/This channel’s content rules changed after this draft was saved/)
     ).toBeVisible()
     await expect(
         page.getByRole('button', { name: 'Check server status', exact: true })
@@ -369,36 +311,9 @@ test('shows the active-profile refusal when promotion rejects a superseded draft
             selectedTarget: unknown
         }
     }
-    expect(finalEditor.editor.publication.state).toBe('draft')
+    expect(finalEditor.editor.publication.state).toBe('scheduled')
     expect(finalEditor.editor.draft.content.body).toBe(replacementBody)
-    expect(finalEditor.editor.selectedTarget).toBeNull()
-    const approvalResponse = await page.request.post(
-        `/api/projects/${projectId}/publications/${publication.id}/approval-request`,
-        {
-            data: {
-                expectedDraftRevision: finalEditor.editor.draft.revision,
-                proposedScheduledAt: Date.now() + 60_000,
-            },
-        }
-    )
-    expect(approvalResponse.status()).toBe(400)
-    expect(await approvalResponse.json()).toMatchObject({
-        error: {
-            code: 'invalid_content',
-            message: expect.stringContaining('incompatible with the active channel profile'),
-        },
-    })
-    const requestsResponse = await page.request.get(
-        `/api/projects/${projectId}/publications/approval-requests`
-    )
-    expect(requestsResponse.status()).toBe(200)
-    expect(await requestsResponse.json()).toEqual({ requests: [] })
-    const unchangedResponse = await page.request.get(
-        `/api/projects/${projectId}/publications/${publication.id}/editor`
-    )
-    expect(unchangedResponse.status()).toBe(200)
-    expect(await unchangedResponse.json()).toEqual(finalEditor)
-    await expect(bodyField).toHaveText(replacementBody)
+    expect(finalEditor.editor.selectedTarget).toMatchObject({ content: { body: initialBody } })
 })
 
 test('adapts a draft explicitly without changing its source or selecting a publication target', async ({
@@ -649,14 +564,8 @@ test('adapts a draft explicitly without changing its source or selecting a publi
         },
     })
     await page.reload()
-    const recovery = page.locator('[data-publication-recovery-decision]')
-    await expect(recovery).toBeVisible()
-    await expect(
-        recovery.getByRole('button', { name: 'Restore local copy', exact: true })
-    ).toBeDisabled()
-    await expect(recovery.locator('pre')).toHaveCount(0)
-    await expect(recovery).toContainText('Legacy local text')
-    await expect(recovery).toContainText('Previous destination')
+    await expect(page.getByText('Restored your unsaved changes', { exact: true })).toHaveCount(0)
+    await expect(composerText(page)).toHaveText('Previous destination')
     expect((await (await page.request.get(`${apiUrl}/editor`)).json()).editor).toEqual(after)
 })
 

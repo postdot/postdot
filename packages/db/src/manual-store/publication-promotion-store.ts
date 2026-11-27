@@ -272,6 +272,8 @@ export function createPublicationPromotionStore(
             updatedAt: number,
             projectId: string,
             publicationId: string,
+            deliveryMode: string,
+            profileVersionId: string,
         ]
     >(`
         update publications
@@ -279,12 +281,8 @@ export function createPublicationPromotionStore(
             state = ?2,
             review_state = 'compatible',
             profile_assessment_issues_json = '[]',
-            last_assessed_profile_version_id = (
-                select profile_version_id
-                from publication_working_drafts
-                where publication_working_drafts.project_id = publications.project_id
-                  and publication_working_drafts.publication_id = publications.id
-            ),
+            delivery_mode = ?9,
+            last_assessed_profile_version_id = ?10,
             scheduled_at = ?3,
             scheduled_by_actor_id = ?4,
             error_message = null,
@@ -294,6 +292,30 @@ export function createPublicationPromotionStore(
           and id = ?8
           and state in ('draft', 'scheduled', 'failed')
         `)
+
+    const changeDraftDeliveryModeStatement = sql.statement<
+        { changes: number },
+        [
+            deliveryMode: string,
+            actorId: string,
+            updatedAt: number,
+            projectId: string,
+            publicationId: string,
+        ]
+    >(`
+        update publications
+        set delivery_mode = ?1, state_changed_by_actor_id = ?2, updated_at = ?3
+        where project_id = ?4 and id = ?5 and state = 'draft' and target_revision_id is null
+    `)
+    const loadSelectedContentStatement = sql.statement<
+        { contentJson: string; profileVersionId: string; sourceRevision: number },
+        [projectId: string, publicationId: string, targetRevisionId: string]
+    >(`
+        select content_json as contentJson, profile_version_id as profileVersionId,
+               source_revision as sourceRevision
+        from publication_target_revisions
+        where project_id = ?1 and publication_id = ?2 and id = ?3
+    `)
 
     function invalidActiveProfileContentError(
         activeProfile: ChannelProfileDefinition,
@@ -391,6 +413,26 @@ export function createPublicationPromotionStore(
                 )
             }
 
+            const settingsOnly = input.expectedPublicationUpdatedAt !== undefined
+            if (settingsOnly && input.expectedPublicationUpdatedAt !== publicationRow.updatedAt)
+                throw new DomainInvariantError('write_conflict', 'Publication settings changed')
+            if (input.deliveryMode !== undefined && !settingsOnly)
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'Changing delivery mode requires the current publication timestamp'
+                )
+            const deliveryMode = input.deliveryMode ?? publicationRow.deliveryMode
+            const selected =
+                settingsOnly &&
+                publicationRow.targetRevisionId &&
+                (publicationRow.state !== 'draft' || input.scheduledAt == null)
+                    ? await loadSelectedContentStatement.get(
+                          input.projectId,
+                          input.publicationId,
+                          publicationRow.targetRevisionId
+                      )
+                    : null
+            const contentRow = selected ?? draftRow
             const postRow = await options.loadPostSource(input.projectId, publicationRow.postId)
             if (postRow === null) {
                 throw new DomainInvariantError(
@@ -398,14 +440,21 @@ export function createPublicationPromotionStore(
                     `Publication ${input.publicationId} has no source post`
                 )
             }
-            if (postRow.sourceRevision !== draftRow.sourceRevision) {
+            if (
+                selected === null &&
+                postRow.sourceRevision !== draftRow.sourceRevision &&
+                (!settingsOnly || input.scheduledAt != null)
+            ) {
                 throw new DomainInvariantError(
                     'write_conflict',
                     `Source post ${publicationRow.postId} changed after this publication draft was loaded`
                 )
             }
 
-            const profileRow = await options.loadProfile(input.projectId, draftRow.profileVersionId)
+            const profileRow = await options.loadProfile(
+                input.projectId,
+                contentRow.profileVersionId
+            )
             const channelRow = await options.loadChannel(input.projectId, publicationRow.channelId)
             if (
                 channelRow === null ||
@@ -415,7 +464,7 @@ export function createPublicationPromotionStore(
                 throw new DomainInvariantError('invalid_input', 'Profile unavailable')
             }
             const activeProfileRow =
-                draftRow.profileVersionId === channelRow.profileVersionId
+                contentRow.profileVersionId === channelRow.profileVersionId
                     ? profileRow
                     : await options.loadProfile(input.projectId, channelRow.profileVersionId)
             if (activeProfileRow === null || activeProfileRow.channelId !== channelRow.id) {
@@ -431,7 +480,47 @@ export function createPublicationPromotionStore(
                 parseProfile(profileRow.profileJson)
             )
             if (!profileResult.ok) throw invalidProfileError(profileResult.issues)
-            const content = parseJsonObject(draftRow.contentJson, 'publication draft content')
+            if (
+                input.deliveryMode === 'automatic' &&
+                (channelRow.publisherId === null ||
+                    profileResult.value.profile.execution.kind === 'manual')
+            ) {
+                throw new DomainInvariantError(
+                    'invalid_transition',
+                    'Automatic delivery requires a connected publisher'
+                )
+            }
+            if (
+                settingsOnly &&
+                input.deliveryMode &&
+                input.scheduledAt === undefined &&
+                publicationRow.state === 'draft' &&
+                publicationRow.targetRevisionId === null
+            ) {
+                const timestamp = requireTimestamp(options.now(), 'now')
+                const result = await changeDraftDeliveryModeStatement.run(
+                    deliveryMode,
+                    actorRow.id,
+                    timestamp,
+                    input.projectId,
+                    input.publicationId
+                )
+                if (result.changes !== 1)
+                    throw new DomainInvariantError('write_conflict', 'Publication settings changed')
+                await options.insertAuditEvent({
+                    id: options.createId(),
+                    projectId: input.projectId,
+                    actorId: actorRow.id,
+                    action: 'publication.delivery_mode_changed',
+                    entityType: 'publication',
+                    entityId: input.publicationId,
+                    metadataJson: JSON.stringify({ deliveryMode }),
+                    createdAt: timestamp,
+                })
+                const updated = await options.loadPublication(input.projectId, input.publicationId)
+                return updated === null ? null : toPublication(updated)
+            }
+            const content = parseJsonObject(contentRow.contentJson, 'publication content')
             const validation = profileResult.value.validate(content)
             if (!validation.ok) throw invalidTargetContentError(validation.issues)
             if (activeProfileRow.id !== profileRow.id) {
@@ -451,7 +540,7 @@ export function createPublicationPromotionStore(
                     )),
                 ]
                 if (
-                    publicationRow.deliveryMode === 'automatic' &&
+                    deliveryMode === 'automatic' &&
                     canonicalJson(profileResult.value.profile.execution) !==
                         canonicalJson(activeProfile.execution)
                 ) {
@@ -577,9 +666,9 @@ export function createPublicationPromotionStore(
                     projectId: input.projectId,
                     publicationId: input.publicationId,
                     sequence,
-                    profileVersionId: draftRow.profileVersionId,
-                    sourceRevision: draftRow.sourceRevision,
-                    deliveryMode: publicationRow.deliveryMode,
+                    profileVersionId: contentRow.profileVersionId,
+                    sourceRevision: contentRow.sourceRevision,
+                    deliveryMode,
                     mediaReferenceCount: targetMedia.length,
                     contentJson,
                     contentHash: contentHash(content),
@@ -613,7 +702,9 @@ export function createPublicationPromotionStore(
                 actorRow.id,
                 timestamp,
                 input.projectId,
-                input.publicationId
+                input.publicationId,
+                deliveryMode,
+                contentRow.profileVersionId
             )
             if (promoted.changes !== 1) {
                 throw new DomainInvariantError(
@@ -622,7 +713,7 @@ export function createPublicationPromotionStore(
                 )
             }
 
-            if (nextState === 'scheduled' && publicationRow.deliveryMode === 'automatic') {
+            if (nextState === 'scheduled' && deliveryMode === 'automatic') {
                 if (activeJob !== null) {
                     if (
                         !(await options.updatePendingJob(
@@ -644,6 +735,7 @@ export function createPublicationPromotionStore(
                             ...toPublication({
                                 ...publicationRow,
                                 targetRevisionId,
+                                deliveryMode,
                                 reviewState: 'compatible',
                                 state: nextState,
                             }),
@@ -736,18 +828,17 @@ export function createPublicationPromotionStore(
                 id: options.createId(),
                 projectId: input.projectId,
                 actorId: actorRow.id,
-                action: 'publication.target_promoted',
+                action: settingsOnly
+                    ? 'publication.settings_changed'
+                    : 'publication.target_promoted',
                 entityType: 'publication',
                 entityId: input.publicationId,
                 metadataJson: JSON.stringify({
                     targetRevisionId,
                     sequence,
                     scheduledAt,
-                    deliveryMode: publicationRow.deliveryMode,
-                    provider:
-                        publicationRow.deliveryMode === 'manual'
-                            ? 'manual'
-                            : channelRow.publisherKind,
+                    deliveryMode,
+                    provider: deliveryMode === 'manual' ? 'manual' : channelRow.publisherKind,
                 }),
                 createdAt: timestamp,
             })

@@ -1525,9 +1525,12 @@ export const api = {
         )
     },
 
-    async getPublicationEditor(projectId: string, publicationId: string) {
+    async getPublicationEditor(projectId: string, publicationId: string, expectedUserId?: string) {
         return unwrap(
-            await client.api.projects({ projectId }).publications({ publicationId }).editor.get()
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                .editor.get({ query: { expectedUserId } })
         )
     },
 
@@ -1595,14 +1598,25 @@ export const api = {
         projectId: string,
         publicationId: string,
         expectedRevision: number,
-        scheduledAt?: number | null
+        scheduledAt?: number | null,
+        expectedUserId?: string,
+        settings?: {
+            readonly expectedPublicationUpdatedAt: number
+            readonly deliveryMode?: 'manual' | 'automatic'
+        }
     ) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(
                 await client.api
                     .projects({ projectId })
                     .publications({ publicationId })
-                    .draft.promote.post({ expectedRevision, scheduledAt, cadenceConfirmation })
+                    .draft.promote.post({
+                        expectedRevision,
+                        scheduledAt,
+                        cadenceConfirmation,
+                        expectedUserId,
+                        ...settings,
+                    })
             )
         )
     },
@@ -1610,7 +1624,9 @@ export const api = {
         projectId: string,
         publicationIds: readonly string[],
         scheduledAt: number,
-        scheduledTimes?: Record<string, number>
+        scheduledTimes?: Record<string, number>,
+        expectedUserId?: string,
+        expectedPublicationUpdatedAt?: number
     ) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(
@@ -1618,6 +1634,8 @@ export const api = {
                     publicationIds: [...publicationIds],
                     scheduledAt,
                     scheduledTimes,
+                    expectedUserId,
+                    expectedPublicationUpdatedAt,
                     cadenceConfirmation,
                 })
             )

@@ -148,3 +148,18 @@ input[type='radio']:not(.sr-only) {
     height: 1rem;
     accent-color: var(--color-primary);
 }
+
+[data-slot='toast-viewport'] {
+    bottom: calc(1rem + var(--studio-action-bar-height, env(safe-area-inset-bottom)));
+}
+
+/* Keep entering and departing toasts clear of the actions they sit above. */
+:root:has([data-unsaved-changes-visible])
+    [data-slot='toast']:is([data-starting-style], [data-ending-style]:not([data-swipe-direction])) {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+}
+
+[data-unsaved-changes-bar]:has([data-unsaved-changes-actions]:empty) {
+    display: none;
+}

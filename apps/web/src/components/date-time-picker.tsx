@@ -29,6 +29,7 @@ export interface DateTimePickerProps {
     readonly ariaInvalid?: boolean
     readonly autoFocus?: boolean
     readonly clearLabel?: string
+    readonly commitTimeOnBlur?: boolean
     readonly dateLabel: string
     readonly disabled?: boolean
     readonly displayLocale?: string
@@ -46,6 +47,7 @@ export function DateTimePicker({
     ariaInvalid = false,
     autoFocus = false,
     clearLabel,
+    commitTimeOnBlur = false,
     dateLabel,
     disabled = false,
     displayLocale,
@@ -121,7 +123,7 @@ export function DateTimePicker({
                 ? parseClockTime(nextInput)
                 : null
             : parseTimeInput(nextInput)
-        if (parsed !== null) updateTime(parsed, true)
+        if (parsed !== null && !commitTimeOnBlur) updateTime(parsed, true)
     }
 
     function commitTimeInput() {
@@ -181,7 +183,7 @@ export function DateTimePicker({
                     today={today}
                     startMonth={today}
                     endMonth={lastSelectableMonth}
-                    disabled={{ before: today }}
+                    disabled={disabled ? true : { before: today }}
                     autoFocus
                 />
                 <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-surface-inset/45 px-2.5 py-2">
@@ -201,6 +203,12 @@ export function DateTimePicker({
                         value={timeInput}
                         onChange={event => handleTimeInputChange(event.target.value)}
                         onBlur={commitTimeInput}
+                        onKeyDown={event => {
+                            if (commitTimeOnBlur && event.key === 'Enter') {
+                                event.preventDefault()
+                                event.currentTarget.blur()
+                            }
+                        }}
                         disabled={disabled}
                         aria-label={timeLabel}
                         className={cn(

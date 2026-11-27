@@ -1,6 +1,13 @@
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { useState } from 'react'
 
@@ -32,7 +39,7 @@ export function ExistingPostChannels({
     readonly onSelect: (id: string) => void
 }) {
     const { locale } = useLanguage()
-    const { project, channels, activeChannels } = useProjectDashboard()
+    const { project, channels, activeChannels, connections } = useProjectDashboard()
     const actions = useProjectPublicationActions()
     const [deleteId, setDeleteId] = useState<string | null>(null)
     const [moveId, setMoveId] = useState<string | null>(null)
@@ -41,7 +48,8 @@ export function ExistingPostChannels({
     const disabled =
         blocked ||
         session.dirty ||
-        session.scheduleDirty ||
+        session.pendingIds.size > 0 ||
+        session.changingSettings ||
         session.saving ||
         session.applying ||
         actions.pending
@@ -73,6 +81,21 @@ export function ExistingPostChannels({
                         publication => publication.id === target.id
                     )
                     if (!editor || !publication) return null
+                    const settingsDisabled =
+                        blocked ||
+                        target.locked ||
+                        !['draft', 'scheduled'].includes(editor.publication.state) ||
+                        session.saving ||
+                        session.changingSettings ||
+                        session.applying ||
+                        session.applyResults[target.id]?.state === 'unconfirmed'
+                    const automaticAvailable =
+                        editor.profile.profile.execution.kind !== 'manual' &&
+                        connections.some(
+                            connection =>
+                                connection.channelId === target.channelId &&
+                                connection.state === 'active'
+                        )
                     const result = session.applyResults[target.id]
                     return (
                         <div
@@ -86,10 +109,22 @@ export function ExistingPostChannels({
                                 data-channel-selected-button
                                 data-channel-id={target.channelId}
                                 aria-label={editor.channel.name}
+                                aria-description={
+                                    session.pendingIds.has(target.id)
+                                        ? m.editor_pending_channels({ count: 1 })
+                                        : undefined
+                                }
                                 aria-pressed={composition.activeContentScopeId === target.id}
                                 onClick={() => onSelect(target.id)}>
                                 <ChannelAvatar channel={editor.channel} size="sm" />
                                 <span className="truncate">{editor.channel.name}</span>
+                                {session.pendingIds.has(target.id) ? (
+                                    <span
+                                        className="size-1.5 shrink-0 rounded-full bg-primary"
+                                        data-channel-pending
+                                        aria-hidden="true"
+                                    />
+                                ) : null}
                             </Button>
                             {result ? (
                                 <StatusText
@@ -121,41 +156,58 @@ export function ExistingPostChannels({
                                 </PopoverTrigger>
                                 <PopoverContent
                                     align="start"
-                                    className="w-80 max-w-[calc(100vw-2rem)]">
+                                    className="w-80 max-w-[calc(100vw-2rem)] p-3">
                                     <div className="space-y-4">
                                         <p className="text-sm font-medium">{editor.channel.name}</p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {target.deliveryMode === 'automatic'
-                                                ? m.publication_new_automatic_publication()
-                                                : m.publication_new_manual_publication()}
-                                        </p>
+                                        <Field>
+                                            <FieldLabel htmlFor={`delivery-mode-${target.id}`}>
+                                                {m.publication_new_delivery_mode()}
+                                            </FieldLabel>
+                                            <Select
+                                                value={target.deliveryMode}
+                                                onValueChange={mode => {
+                                                    if (mode === 'manual' || mode === 'automatic')
+                                                        session.changeDeliveryMode(target.id, mode)
+                                                }}>
+                                                <SelectTrigger
+                                                    id={`delivery-mode-${target.id}`}
+                                                    disabled={
+                                                        settingsDisabled ||
+                                                        (!automaticAvailable &&
+                                                            target.deliveryMode === 'manual')
+                                                    }>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="manual">
+                                                        {m.publication_new_manual_publication()}
+                                                    </SelectItem>
+                                                    <SelectItem
+                                                        value="automatic"
+                                                        disabled={!automaticAvailable}>
+                                                        {m.publication_new_automatic_publication()}
+                                                    </SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </Field>
                                         <Field>
                                             <FieldLabel htmlFor={`deliver-at-${target.id}`}>
                                                 {m.editor_deliver_at()}
                                             </FieldLabel>
                                             <DateTimePicker
                                                 id={`deliver-at-${target.id}`}
+                                                commitTimeOnBlur
+                                                clearLabel={m.common_clear()}
                                                 value={target.scheduledAt}
                                                 onChange={scheduledAt =>
-                                                    composition.onPublicationTargetsChange(
-                                                        current =>
-                                                            current.map(item =>
-                                                                item.id === target.id
-                                                                    ? { ...item, scheduledAt }
-                                                                    : item
-                                                            )
+                                                    void session.changeSchedule(
+                                                        target.id,
+                                                        scheduledAt
                                                     )
                                                 }
-                                                disabled={
-                                                    blocked ||
-                                                    target.locked ||
-                                                    session.applying ||
-                                                    session.applyResults[target.id]?.state ===
-                                                        'unconfirmed'
-                                                }
+                                                disabled={settingsDisabled}
                                                 timeZone={project.timeZone}
                                                 locale={locale}
-                                                clearLabel={m.common_clear()}
                                                 dateLabel={m.date_time_picker_date()}
                                                 timeLabel={m.date_time_picker_time()}
                                                 placeholder={m.date_time_picker_placeholder()}

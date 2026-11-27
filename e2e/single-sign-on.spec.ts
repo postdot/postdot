@@ -35,7 +35,16 @@ test('configures single sign-on in Studio and signs in through the provider', as
         await section.getByLabel(en.sso_client_id, { exact: true }).fill(provider.clientId)
         await section.getByLabel(en.sso_client_secret, { exact: true }).fill(provider.clientSecret)
         await section.getByLabel(en.sso_label, { exact: true }).fill('Test provider')
-        await section.getByRole('button', { name: en.common_save, exact: true }).click()
+        await page.getByRole('switch', { name: en.smtp_enabled, exact: true }).click()
+        const actions = page.locator('[data-unsaved-changes-bar]')
+        await expect(actions).toHaveCount(1)
+        await expect(
+            actions.getByRole('button', { name: en.smtp_save_settings, exact: true })
+        ).toBeInViewport()
+        await actions.getByRole('button', { name: en.sso_save_settings, exact: true }).click()
+        await expect(
+            actions.getByRole('button', { name: en.smtp_save_settings, exact: true })
+        ).toBeVisible()
         await expect(section.getByRole('status')).toHaveText(en.sso_saved_enabled)
 
         const visitor = await browser.newContext()

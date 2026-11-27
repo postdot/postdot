@@ -118,6 +118,8 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     postId: Type.String({ minLength: 1 }),
                 }),
                 body: Type.Object({
+                    includeSiblingEditors: Type.Optional(Type.Boolean()),
+                    expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
                     expectedSourceRevision: Type.Integer({ minimum: 1 }),
                     sourceContent: Type.Optional(sourceContentSchema),
                     publications: Type.Array(
@@ -157,6 +159,8 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 },
             },
             async ({ params, body, authMethod, apiKeyPermissions, user, status }) => {
+                if (body.expectedUserId !== undefined && body.expectedUserId !== user.id)
+                    return status(409, accountChanged())
                 if (
                     !(await canAccessProjectRole({
                         access,
