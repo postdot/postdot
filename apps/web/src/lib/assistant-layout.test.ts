@@ -5,6 +5,7 @@ import {
     defaultPanePreferences,
     readPanePreferences,
     savePanePreferences,
+    linkStudioPaths,
     studioAnswerLink,
 } from './assistant-layout'
 
@@ -36,11 +37,14 @@ describe('assistant pane preferences', () => {
     })
 })
 
-test('only HTTP Studio links on this origin can open beside the answer', () => {
+test('only Studio paths can open beside the answer', () => {
     const origin = 'https://postdot.example.test'
     const path = '/dashboard/projects/editorial/queue?state=draft#posts'
     expect(studioAnswerLink(path, origin)).toBe(path)
     expect(studioAnswerLink(origin + path, origin)).toBe(path)
+    // A model once wrote the path from a tool result on a made-up host (AI-718 live pass).
+    const project = '/dashboard/projects/p1/publications/n1'
+    expect(studioAnswerLink(`https://app.postdot.example${project}`, origin)).toBe(project)
     for (const href of [
         'javascript:alert(1)',
         'data:text/html,bad',
@@ -53,5 +57,21 @@ test('only HTTP Studio links on this origin can open beside the answer', () => {
         undefined,
     ]) {
         expect(studioAnswerLink(href, origin)).toBeNull()
+    }
+})
+
+test('bare Studio paths in an answer become links, other text stays as written', () => {
+    const path = '/dashboard/projects/p1/publications/n1'
+    expect(linkStudioPaths(`Open it in Studio at: ${path}.`)).toBe(
+        `Open it in Studio at: [](${path}).`
+    )
+    expect(linkStudioPaths(`See ${path}\nor the queue.`)).toBe(`See [](${path})\nor the queue.`)
+    for (const text of [
+        `[Ideas](${path})`,
+        `\`${path}\``,
+        'Use /dashboard/settings',
+        'a/dashboard/projects/x',
+    ]) {
+        expect(linkStudioPaths(text)).toBe(text)
     }
 })

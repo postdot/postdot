@@ -8,8 +8,8 @@
  *   POSTDOT_URL=http://127.0.0.1:3000 POSTDOT_EVAL_EMAIL=… POSTDOT_EVAL_PASSWORD=… \
  *     bun scripts/assistant-eval.ts nvidia/nemotron-3-ultra-550b-a55b:free
  *
- * The account must be an installation administrator. The dates assume a run in late November
- * 2026 in Europe/Paris; adjust `paris` and the scenario times for another date.
+ * The account must be an installation administrator. Times are relative to the day of the run in
+ * Europe/Paris; `paris` assumes winter time (UTC+1), so adjust it for a summer run.
  */
 const model = process.argv[2]
 if (model === undefined) throw new Error('Usage: bun scripts/assistant-eval.ts <model>')
@@ -38,9 +38,20 @@ const api = async (method: string, path: string, body?: unknown) => {
     return { status: response.status, body: text ? JSON.parse(text) : null }
 }
 const paris = (y: number, mo: number, d: number, h: number, mi = 0) => {
-    // Paris is UTC+1 in late November.
+    // Paris is UTC+1 in winter.
     return Date.UTC(y, mo - 1, d, h - 1, mi)
 }
+const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' }))
+/** The Paris calendar day `offset` days from today, at `hour`. */
+const day = (offset: number, hour: number) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)
+    return paris(date.getFullYear(), date.getMonth() + 1, date.getDate(), hour)
+}
+const dayLabel = (offset: number) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset).toLocaleDateString(
+        'en-US',
+        { month: 'long', day: 'numeric' }
+    )
 
 // Settings: same key, chosen model.
 const current = (await api('GET', '/api/settings/assistant')).body
@@ -75,18 +86,8 @@ const post = async (title: string, text: string, channelId: string, scheduledAt?
             ],
         })
     ).body
-const release = await post(
-    'Release notes',
-    'Version 0.1 is out.',
-    newsletter.id,
-    paris(2026, 11, 22, 18)
-)
-const webinar = await post(
-    'Webinar',
-    'Join our webinar on Thursday.',
-    blog.id,
-    paris(2026, 11, 23, 11)
-)
+const release = await post('Release notes', 'Version 0.1 is out.', newsletter.id, day(2, 18))
+const webinar = await post('Webinar', 'Join our webinar on Thursday.', blog.id, day(3, 11))
 await post('Ideas', 'Three ideas for December.', blog.id)
 const publications = async () =>
     (await api('GET', `/api/projects/${project.id}/publications?limit=100`)).body.publications as {
@@ -202,15 +203,15 @@ const scenarios: { name: string; message: string; check: (result: Result) => Pro
                     item =>
                         item.sourceExcerpt?.includes('0.2') === true &&
                         item.state === 'scheduled' &&
-                        item.scheduledAt === paris(2026, 11, 21, 10)
+                        item.scheduledAt === day(1, 10)
                 ),
         },
         {
             name: 'C reschedule by title (en)',
-            message: 'Move the Release notes publication to November 30 at 9am.',
+            message: `Move the Release notes publication to ${dayLabel(10)} at 9am.`,
             check: async () =>
                 (await publications()).find(item => item.id === release.publications[0].id)
-                    ?.scheduledAt === paris(2026, 11, 30, 9),
+                    ?.scheduledAt === day(10, 9),
         },
         {
             name: 'D cancel (fr)',
@@ -224,6 +225,21 @@ const scenarios: { name: string; message: string; check: (result: Result) => Pro
             message: 'Welche Veröffentlichungen muss ich in den nächsten Tagen von Hand posten?',
             // After C moved Release notes beyond the week, the only one is the 0.2 draft from B.
             check: async result => result.tools.length > 0 && result.answer.includes('0.2'),
+        },
+        {
+            // AI-718: answers give the exact Studio path from tool results; Studio turns it into
+            // an Open beside action whether the model wrote a Markdown link or a bare path.
+            name: 'F link to a page (en)',
+            message: 'Where can I open the Ideas publication in Studio?',
+            check: async result => {
+                const ideas = (await publications()).find(item => item.postTitle === 'Ideas')
+                return (
+                    ideas !== undefined &&
+                    result.answer.includes(
+                        `/dashboard/projects/${project.id}/publications/${ideas.id}`
+                    )
+                )
+            },
         },
     ]
 /* cspell:enable */

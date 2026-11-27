@@ -53,16 +53,28 @@ export function studioAnswerLink(href: string | undefined, origin: string) {
     if (!href || (!href.startsWith('/') && !/^https?:\/\//i.test(href))) return null
     try {
         const url = new URL(href, origin)
-        if (
-            url.origin === origin &&
-            !url.username &&
-            !url.password &&
-            (url.pathname === '/dashboard' || url.pathname.startsWith('/dashboard/'))
-        ) {
+        const studioPath = url.pathname === '/dashboard' || url.pathname.startsWith('/dashboard/')
+        if (url.origin === origin && !url.username && !url.password && studioPath) {
+            return url.pathname + url.search + url.hash
+        }
+        // Tool results only give relative Studio paths, so a Studio path on another host is a
+        // domain the model made up: keep the person in this Studio instead of sending them away.
+        if (url.origin !== origin && url.pathname.startsWith('/dashboard/projects/')) {
             return url.pathname + url.search + url.hash
         }
     } catch {
         return null
     }
     return null
+}
+
+/**
+ * Some models write a Studio path from a tool result as plain text instead of a Markdown link.
+ * Turn each bare project path into an empty link so the answer shows its Open beside action.
+ */
+export function linkStudioPaths(text: string) {
+    return text.replace(
+        /(^|[\s:])(\/dashboard\/projects\/[^\s)\]`]+?)([.,;!?]*)(?=\s|$)/g,
+        (_, before: string, path: string, after: string) => `${before}[](${path})${after}`
+    )
 }

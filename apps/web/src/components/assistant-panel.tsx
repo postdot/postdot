@@ -7,7 +7,7 @@ import Markdown from 'react-markdown'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import type { EntryView } from '@/lib/assistant-conversation'
-import { studioAnswerLink } from '@/lib/assistant-layout'
+import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -325,7 +325,7 @@ function AssistantMarkdown({ text }: { readonly text: string }) {
                         )
                     },
                 }}>
-                {text}
+                {linkStudioPaths(text)}
             </Markdown>
         </div>
     )

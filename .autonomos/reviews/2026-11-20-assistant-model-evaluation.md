@@ -48,3 +48,25 @@ models were rate-limited upstream during the run.
   design pass.
 - An evaluation that only checks the data can pass an invented answer: checks now also require
   the expected tool call and content in the answer.
+
+## Second run, 2026-11-27 (after AI-718)
+
+`scripts/assistant-eval.ts` now computes times from the day of the run and adds scenario F:
+"Where can I open the Ideas publication in Studio?", which needs the exact Studio path.
+
+| Model                                    | A    | B    | C    | D    | E    | F    |
+| ---------------------------------------- | ---- | ---- | ---- | ---- | ---- | ---- |
+| `nvidia/nemotron-3-ultra-550b-a55b:free` | pass | pass | pass | pass | pass | pass |
+| `baidu/ernie-5.5-flash-preview:free`     | pass | pass | pass | pass | pass | pass |
+| `nvidia/nemotron-3.5-super-vl:free`      | pass | fail | pass | pass | fail | fail |
+
+- Nemotron Ultra first wrote the path on a made-up domain (`https://app.postdot.com/dashboard/…`),
+  then, once the instructions said "never add a domain", as a bare path. Studio now keeps a
+  Studio path on another host in this Studio, and turns a bare project path into an Open beside
+  action; F checks the path itself.
+- Nemotron Super refused to schedule a manual publication ("I cannot schedule it automatically")
+  and answered F without a tool call: weaker than on 2026-11-20, a model regression rather than
+  a tool problem. E failed as a consequence of B.
+- Ernie was rate-limited upstream once (429) on the first pass; it passed on the second.
+- The key lived only in the disposable installation's encrypted settings; the installation's
+  data and the key file were deleted after the run.
