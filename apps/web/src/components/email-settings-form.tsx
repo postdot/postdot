@@ -6,7 +6,13 @@ import { LetterIcon } from '@solar-icons/react/linear/letter'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
-import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsRow,
+    SettingsSection,
+} from '@/components/settings-layout'
 import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, type EmailSettings, type EmailSettingsInput, type EmailTestReason } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
@@ -17,16 +23,14 @@ export function EmailSettingsForm() {
         queryKey: ['installation-email-settings'],
         queryFn: api.getEmailSettings,
     })
-    if (query.isPending)
-        return <p className="mt-8 text-sm text-muted-foreground">{m.common_loading()}</p>
+    if (query.isPending) return <SettingsLoadingState label={m.common_loading()} />
     if (query.isError)
         return (
-            <div className="mt-8">
-                <p role="alert">{m.smtp_save_failed()}</p>
-                <Button variant="outline" onClick={() => void query.refetch()}>
-                    {m.common_retry()}
-                </Button>
-            </div>
+            <SettingsErrorState
+                message={m.smtp_save_failed()}
+                onRetry={() => void query.refetch()}
+                retryLabel={m.common_retry()}
+            />
         )
     return (
         <EmailSettingsFields

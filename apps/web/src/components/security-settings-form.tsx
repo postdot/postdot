@@ -1,10 +1,15 @@
-import { Button } from '@postdot/ui/components/button'
 import { Switch } from '@postdot/ui/components/switch'
 import { ShieldKeyholeIcon } from '@solar-icons/react/linear/shield-keyhole'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsRow,
+    SettingsSection,
+} from '@/components/settings-layout'
 import { api, type SecuritySettings } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -16,16 +21,15 @@ export function SecuritySettingsForm() {
     })
 
     if (query.isPending) {
-        return <p className="mt-8 text-sm text-muted-foreground">{m.common_loading()}</p>
+        return <SettingsLoadingState label={m.common_loading()} />
     }
     if (query.isError) {
         return (
-            <div className="mt-8">
-                <p role="alert">{m.security_policy_save_failed()}</p>
-                <Button onClick={() => void query.refetch()} variant="outline">
-                    {m.common_retry()}
-                </Button>
-            </div>
+            <SettingsErrorState
+                message={m.security_policy_save_failed()}
+                onRetry={() => void query.refetch()}
+                retryLabel={m.common_retry()}
+            />
         )
     }
 
@@ -84,17 +88,17 @@ function SecuritySettingsFields({
                     icon={<ShieldKeyholeIcon />}
                     title={m.security_policy_require_two_factor()}
                 />
-                {error ? (
-                    <p className="mt-3 text-sm text-state-failed" role="alert">
-                        {error}
-                    </p>
-                ) : null}
-                {notice ? (
-                    <p className="mt-3 text-sm text-state-success" role="status">
-                        {notice}
-                    </p>
-                ) : null}
             </SettingsCard>
+            {error ? (
+                <p className="text-sm text-state-failed" role="alert">
+                    {error}
+                </p>
+            ) : null}
+            {notice ? (
+                <p className="text-sm text-state-success" role="status">
+                    {notice}
+                </p>
+            ) : null}
         </SettingsSection>
     )
 }

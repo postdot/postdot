@@ -1,5 +1,8 @@
+import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
+import { Button } from '@postdot/ui/components/button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
+import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
 import type { ReactNode } from 'react'
 
@@ -163,5 +166,56 @@ export function SettingsLinkRow({
                 />
             )}
         </a>
+    )
+}
+
+/** Shared loading line for settings pages and sections; relies on parent stack spacing. */
+export function SettingsLoadingState({
+    inCard = false,
+    label,
+}: {
+    readonly inCard?: boolean
+    readonly label: string
+}) {
+    return (
+        <p className={cn('text-sm text-muted-foreground', inCard && 'px-4 py-3')} role="status">
+            {label}
+        </p>
+    )
+}
+
+/** Shared destructive alert for settings load or action errors, with optional retry. */
+export function SettingsErrorState({
+    message,
+    onRetry,
+    retryDisabled = false,
+    retryLabel,
+    title,
+}: {
+    readonly message: string
+    readonly onRetry?: () => void
+    readonly retryDisabled?: boolean
+    readonly retryLabel?: string
+    readonly title?: string
+}) {
+    return (
+        <Alert variant="destructive">
+            {title ? <AlertTitle>{title}</AlertTitle> : null}
+            <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span>{message}</span>
+                {onRetry && retryLabel ? (
+                    <Button
+                        className="shrink-0"
+                        disabled={retryDisabled}
+                        onClick={onRetry}
+                        size="sm"
+                        type="button"
+                        variant="ghost">
+                        <RefreshIcon aria-hidden="true" />
+                        {retryLabel}
+                    </Button>
+                ) : null}
+            </AlertDescription>
+        </Alert>
     )
 }
