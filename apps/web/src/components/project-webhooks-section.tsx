@@ -24,7 +24,14 @@ import { PlugCircleIcon } from '@solar-icons/react/linear/plug-circle'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import { EmptyState } from '@/components/empty-state'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsRow,
+    SettingsSection,
+} from '@/components/settings-layout'
 import { StatusText } from '@/components/status-text'
 import { api, formatApiError, webhookEventTypes, type WebhookEventType } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
@@ -173,20 +180,18 @@ export function ProjectWebhooksSection({
                     {m.webhooks_add()}
                 </Button>
             }>
-            {error ? (
-                <p role="alert" className="text-sm text-state-failed">
-                    {error}
-                </p>
-            ) : null}
-            <SettingsCard>
-                {webhooks.isPending ? (
-                    <p role="status" className="px-4 py-3 text-sm text-muted-foreground">
-                        {m.common_loading()}
-                    </p>
-                ) : list.length === 0 ? (
-                    <p className="px-4 py-3 text-sm text-muted-foreground">{m.webhooks_empty()}</p>
-                ) : (
-                    list.map(webhook => (
+            {error ? <SettingsErrorState message={error} /> : null}
+            {webhooks.isPending ? (
+                <SettingsLoadingState label={m.common_loading()} />
+            ) : list.length === 0 ? (
+                <EmptyState
+                    icon={<PlugCircleIcon aria-hidden="true" />}
+                    layout="compact"
+                    title={m.webhooks_empty()}
+                />
+            ) : (
+                <SettingsCard>
+                    {list.map(webhook => (
                         <SettingsRow
                             key={webhook.id}
                             icon={<PlugCircleIcon />}
@@ -273,9 +278,9 @@ export function ProjectWebhooksSection({
                                 </div>
                             }
                         />
-                    ))
-                )}
-            </SettingsCard>
+                    ))}
+                </SettingsCard>
+            )}
 
             <CreateWebhookDialog
                 open={creating}
@@ -495,11 +500,13 @@ function DeliveriesDialog({
                     <DialogDescription>{m.webhooks_deliveries_description()}</DialogDescription>
                 </DialogHeader>
                 {deliveries.isPending ? (
-                    <p role="status" className="text-sm text-muted-foreground">
-                        {m.common_loading()}
-                    </p>
+                    <SettingsLoadingState label={m.common_loading()} />
                 ) : items.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{m.webhooks_deliveries_empty()}</p>
+                    <EmptyState
+                        icon={<PlugCircleIcon aria-hidden="true" />}
+                        layout="compact"
+                        title={m.webhooks_deliveries_empty()}
+                    />
                 ) : (
                     <ul className="max-h-96 divide-y divide-border overflow-y-auto text-sm">
                         {items.map(delivery => (
