@@ -51,6 +51,25 @@ function FixedChangesBar({ children, message }: ChangesBarProps) {
         }
     }, [])
 
+    // Float over the page column, not the sidebar, so the message lines up with the content.
+    const [column, setColumn] = useState<{ left: number; width: number } | null>(null)
+    useLayoutEffect(() => {
+        const element = document.querySelector<HTMLElement>('[data-dashboard-scroll]')
+        if (!element) return
+        const measure = () => {
+            const rect = element.getBoundingClientRect()
+            setColumn({ left: rect.left, width: rect.width })
+        }
+        const observer = new ResizeObserver(measure)
+        observer.observe(element)
+        window.addEventListener('resize', measure)
+        measure()
+        return () => {
+            observer.disconnect()
+            window.removeEventListener('resize', measure)
+        }
+    }, [])
+
     return (
         <>
             {height > 0 ? <div aria-hidden="true" style={{ height }} /> : null}
@@ -59,9 +78,10 @@ function FixedChangesBar({ children, message }: ChangesBarProps) {
                     ref={bar}
                     data-unsaved-changes-bar
                     data-unsaved-changes-visible={height > 0 ? true : undefined}
-                    className="fixed inset-x-0 bottom-0 z-30 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg sm:px-6">
-                    <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-                        <p role="status" className="text-sm">
+                    style={column ? { left: column.left, width: column.width } : undefined}
+                    className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
+                    <div className="pointer-events-auto mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-popover py-2.5 ps-4 pe-2.5 text-popover-foreground shadow-lg">
+                        <p role="status" className="text-sm font-medium">
                             {message}
                         </p>
                         <div className="ms-auto flex flex-wrap items-center gap-2">{children}</div>
