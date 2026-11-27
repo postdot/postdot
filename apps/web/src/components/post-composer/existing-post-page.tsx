@@ -1,11 +1,5 @@
 import { Button, buttonVariants } from '@postdot/ui/components/button'
-import {
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from '@postdot/ui/components/dialog'
+import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
@@ -40,7 +34,7 @@ import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { shortExcerpt } from '@/lib/publication-identity'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { getTargetEditorFields } from '@/lib/target-editor'
-import { getTargetMediaSelections, type MediaSelection } from '@/lib/target-media'
+import { type MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 
 import { ChannelContinuation } from './channel-options'
@@ -50,7 +44,6 @@ import { ExistingPostTags } from './existing-post-tags'
 import { PostChannelPreview } from './post-channel-preview'
 import { PostComposer } from './post-composer'
 import { useExistingPostComposition, type ExistingPostData } from './use-existing-post-composition'
-import { useMediaReferences } from './use-media-references'
 import { usePostEditorAccess } from './use-post-editor-access'
 
 const PostChannelPanel = lazy(() =>
@@ -481,7 +474,7 @@ function ExistingPostEditor({
                     mediaDisabled={blocked}
                     mediaReadOnly={readOnly}
                     onMediaPreparationChange={setMediaPending}
-                    onError={() => false}
+                    onError={session.reportError}
                     pickerTags={[]}
                     tags={
                         <ExistingPostTags

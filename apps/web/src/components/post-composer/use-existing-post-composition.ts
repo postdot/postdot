@@ -5,7 +5,6 @@ import type { PublicationEditorSaveState } from '@/components/publication-editor
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { parseDateTimeLocal, toDateTimeLocal, dateTimeLocalErrorMessage } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
-import { useLanguage } from '@/lib/i18n'
 import type { ProjectAccessStatus } from '@/lib/project-access-verification'
 import { isActiveChannelProfilePromotionError } from '@/lib/publication-promotion'
 import * as m from '@/paraglide/messages.js'
@@ -191,9 +190,11 @@ export function useExistingPostComposition({
         ) {
             paused.current = true
             setSessionEnded(true)
+            return true
         }
         if (error instanceof ApiError && (error.status === 403 || error.status === 404))
             onAccessRefused()
+        return false
     }
     function persistRecovery(state: PostCompositionState) {
         if (!userId || paused.current) return
@@ -931,6 +932,7 @@ export function useExistingPostComposition({
         hasDrafts: data.editors.some(editor => editor.publication.state === 'draft'),
         draftSaving: draftIds.size > 0 || (dirty && pendingIds.size === 0) || saving,
         sessionEnded,
+        reportError,
         conflictAt: conflictData ? changedRevisionTime(data, conflictData) : null,
         resolveConflict,
         changeSchedule,
