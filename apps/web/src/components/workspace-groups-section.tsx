@@ -701,6 +701,9 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                                                     onChange={event =>
                                                         setEditingTeamName(event.target.value)
                                                     }
+                                                    onKeyDown={event => {
+                                                        if (event.key === 'Escape') cancelRename()
+                                                    }}
                                                 />
                                                 <Button
                                                     disabled={

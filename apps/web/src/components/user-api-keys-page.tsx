@@ -290,9 +290,7 @@ export function UserApiKeysPage() {
                     />
                 ) : (
                     <SettingsCard>
-                        <ul
-                            aria-label={m.api_keys_title()}
-                            className="divide-y divide-border">
+                        <ul aria-label={m.api_keys_title()} className="divide-y divide-border">
                             {keys.map(key => (
                                 <li key={key.id}>
                                     <SettingsRow

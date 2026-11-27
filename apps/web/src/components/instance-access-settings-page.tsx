@@ -363,135 +363,131 @@ export function InstanceAccessSettingsPage({
                                         <ul
                                             className="divide-y divide-border"
                                             aria-label={m.access_members_title()}>
-                                                {members.map(member => {
-                                                    const isCurrent =
-                                                        member.userId === access.membership?.userId
-                                                    const isPending =
-                                                        pendingAction === `member:${member.userId}`
+                                            {members.map(member => {
+                                                const isCurrent =
+                                                    member.userId === access.membership?.userId
+                                                const isPending =
+                                                    pendingAction === `member:${member.userId}`
 
-                                                    return (
-                                                        <li
-                                                            key={member.userId}
-                                                            aria-busy={isPending}>
-                                                            <SettingsRow
-                                                                icon={
-                                                                    <UserAvatar
-                                                                        name={member.name}
-                                                                        seed={member.userId}
-                                                                        imageUrl={
-                                                                            isCurrent
-                                                                                ? global.session
-                                                                                      .user.image
-                                                                                : null
-                                                                        }
-                                                                        size="sm"
-                                                                    />
-                                                                }
-                                                                title={member.name}
-                                                                description={member.email}
-                                                                control={
-                                                                    <div className="flex items-center gap-3">
+                                                return (
+                                                    <li key={member.userId} aria-busy={isPending}>
+                                                        <SettingsRow
+                                                            icon={
+                                                                <UserAvatar
+                                                                    name={member.name}
+                                                                    seed={member.userId}
+                                                                    imageUrl={
+                                                                        isCurrent
+                                                                            ? global.session.user
+                                                                                  .image
+                                                                            : null
+                                                                    }
+                                                                    size="sm"
+                                                                />
+                                                            }
+                                                            title={member.name}
+                                                            description={member.email}
+                                                            control={
+                                                                <div className="flex items-center gap-3">
+                                                                    <span
+                                                                        role="group"
+                                                                        aria-label={m.access_member_role_label(
+                                                                            {
+                                                                                email: member.email,
+                                                                            }
+                                                                        )}
+                                                                        className="text-sm text-muted-foreground">
+                                                                        {instanceRoleLabel(
+                                                                            member.role
+                                                                        )}
+                                                                    </span>
+                                                                    {isCurrent ? (
                                                                         <span
+                                                                            className="sr-only"
                                                                             role="group"
-                                                                            aria-label={m.access_member_role_label(
+                                                                            aria-label={m.access_member_state_label(
                                                                                 {
                                                                                     email: member.email,
                                                                                 }
-                                                                            )}
-                                                                            className="text-sm text-muted-foreground">
-                                                                            {instanceRoleLabel(
-                                                                                member.role
-                                                                            )}
+                                                                            )}>
+                                                                            {member.state ===
+                                                                            'enabled'
+                                                                                ? m.access_state_enabled()
+                                                                                : m.access_state_disabled()}
                                                                         </span>
-                                                                        {isCurrent ? (
-                                                                            <span
-                                                                                className="sr-only"
-                                                                                role="group"
-                                                                                aria-label={m.access_member_state_label(
-                                                                                    {
-                                                                                        email: member.email,
-                                                                                    }
-                                                                                )}>
-                                                                                {member.state ===
-                                                                                'enabled'
-                                                                                    ? m.access_state_enabled()
-                                                                                    : m.access_state_disabled()}
-                                                                            </span>
-                                                                        ) : (
-                                                                            <DropdownMenu>
-                                                                                <DropdownMenuTrigger
-                                                                                    render={
-                                                                                        <IconButton
-                                                                                            variant="ghost"
-                                                                                            size="icon-sm"
-                                                                                            disabled={
-                                                                                                pendingAction !==
-                                                                                                null
+                                                                    ) : (
+                                                                        <DropdownMenu>
+                                                                            <DropdownMenuTrigger
+                                                                                render={
+                                                                                    <IconButton
+                                                                                        variant="ghost"
+                                                                                        size="icon-sm"
+                                                                                        disabled={
+                                                                                            pendingAction !==
+                                                                                            null
+                                                                                        }
+                                                                                        label={m.access_member_role_label(
+                                                                                            {
+                                                                                                email: member.email,
                                                                                             }
-                                                                                            label={m.access_member_role_label(
-                                                                                                {
-                                                                                                    email: member.email,
-                                                                                                }
-                                                                                            )}
-                                                                                        />
-                                                                                    }>
-                                                                                    <MenuDotsIcon />
-                                                                                </DropdownMenuTrigger>
-                                                                                <DropdownMenuContent align="end">
-                                                                                    {(
-                                                                                        [
-                                                                                            'admin',
-                                                                                            'member',
-                                                                                        ] as const
-                                                                                    ).map(role => (
-                                                                                        <DropdownMenuItem
-                                                                                            key={
-                                                                                                role
-                                                                                            }
-                                                                                            disabled={
-                                                                                                member.role ===
-                                                                                                role
-                                                                                            }
-                                                                                            onClick={() =>
-                                                                                                void handleUpdateMember(
-                                                                                                    member.userId,
-                                                                                                    {
-                                                                                                        role,
-                                                                                                    }
-                                                                                                )
-                                                                                            }>
-                                                                                            {instanceRoleLabel(
-                                                                                                role
-                                                                                            )}
-                                                                                        </DropdownMenuItem>
-                                                                                    ))}
+                                                                                        )}
+                                                                                    />
+                                                                                }>
+                                                                                <MenuDotsIcon />
+                                                                            </DropdownMenuTrigger>
+                                                                            <DropdownMenuContent align="end">
+                                                                                {(
+                                                                                    [
+                                                                                        'admin',
+                                                                                        'member',
+                                                                                    ] as const
+                                                                                ).map(role => (
                                                                                     <DropdownMenuItem
+                                                                                        key={role}
+                                                                                        disabled={
+                                                                                            member.role ===
+                                                                                            role
+                                                                                        }
                                                                                         onClick={() =>
                                                                                             void handleUpdateMember(
                                                                                                 member.userId,
                                                                                                 {
-                                                                                                    state:
-                                                                                                        member.state ===
-                                                                                                        'enabled'
-                                                                                                            ? 'disabled'
-                                                                                                            : 'enabled',
+                                                                                                    role,
                                                                                                 }
                                                                                             )
                                                                                         }>
-                                                                                        {member.state ===
-                                                                                        'enabled'
-                                                                                            ? m.access_state_disabled()
-                                                                                            : m.access_state_enabled()}
+                                                                                        {instanceRoleLabel(
+                                                                                            role
+                                                                                        )}
                                                                                     </DropdownMenuItem>
-                                                                                </DropdownMenuContent>
-                                                                            </DropdownMenu>
-                                                                        )}
-                                                                    </div>
-                                                                }
-                                                            />
-                                                        </li>
-                                                    )
-                                                })}
+                                                                                ))}
+                                                                                <DropdownMenuItem
+                                                                                    onClick={() =>
+                                                                                        void handleUpdateMember(
+                                                                                            member.userId,
+                                                                                            {
+                                                                                                state:
+                                                                                                    member.state ===
+                                                                                                    'enabled'
+                                                                                                        ? 'disabled'
+                                                                                                        : 'enabled',
+                                                                                            }
+                                                                                        )
+                                                                                    }>
+                                                                                    {member.state ===
+                                                                                    'enabled'
+                                                                                        ? m.access_state_disabled()
+                                                                                        : m.access_state_enabled()}
+                                                                                </DropdownMenuItem>
+                                                                            </DropdownMenuContent>
+                                                                        </DropdownMenu>
+                                                                    )}
+                                                                </div>
+                                                            }
+                                                        />
+                                                    </li>
+                                                )
+                                            })}
                                         </ul>
                                     </SettingsCard>
                                 )}
@@ -534,9 +530,7 @@ export function InstanceAccessSettingsPage({
                                                     placeholder={m.access_invite_email_placeholder()}
                                                 />
                                             </Field>
-                                            <Button
-                                                type="submit"
-                                                disabled={pendingAction !== null}>
+                                            <Button type="submit" disabled={pendingAction !== null}>
                                                 <AddIcon aria-hidden="true" />
                                                 {m.access_invite_button()}
                                             </Button>
@@ -549,9 +543,7 @@ export function InstanceAccessSettingsPage({
                                     id="installation-invitations"
                                     title={m.access_pending_title()}>
                                     {invitations === null ? (
-                                        <SettingsLoadingState
-                                            label={m.access_instance_loading()}
-                                        />
+                                        <SettingsLoadingState label={m.access_instance_loading()} />
                                     ) : (
                                         <SettingsCard>
                                             <ul
@@ -561,8 +553,8 @@ export function InstanceAccessSettingsPage({
                                                     <li key={invitation.id}>
                                                         <SettingsRow
                                                             title={
-                                                                createdInvitation?.invitation
-                                                                    .id === invitation.id
+                                                                createdInvitation?.invitation.id ===
+                                                                invitation.id
                                                                     ? m.access_invitation_created_for(
                                                                           {
                                                                               email: invitation.targetEmail,
