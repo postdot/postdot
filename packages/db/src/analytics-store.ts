@@ -38,6 +38,7 @@ const executionActions = {
 const publicationEventActions = {
     created: 'publication.created',
     targetPromoted: 'publication.target_promoted',
+    due: 'publication.due',
     ready: 'publication.ready',
     published: 'publication.published',
     reconciled: 'publication.reconciled',
@@ -874,6 +875,12 @@ async function buildHistoricalMetrics(
                 break
             case publicationEventActions.targetPromoted:
                 recordTargetPromotion(accumulator, row, metadata, dimension, included, timeZone)
+                break
+            case publicationEventActions.due:
+                // Emitted by the scheduler sweep when a manual publication becomes due
+                // for webhook/notification dispatch. It is not a publication lifecycle
+                // transition or execution outcome, so keep coverage clean without
+                // inflating lifecycle metrics.
                 break
             case publicationEventActions.ready:
                 recordPublicationReady(accumulator, row, metadata, dimension, included, timeZone)
