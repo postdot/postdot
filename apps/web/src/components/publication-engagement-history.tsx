@@ -7,8 +7,9 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { useQuery } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
+import { EngagementHistoryChart } from '@/components/engagement-history-chart'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api, type ProviderAnalyticsItem } from '@/lib/api'
 import { engagementHistoryModel, measuredSnapshot } from '@/lib/engagement-history'
@@ -37,17 +38,22 @@ export function PublicationEngagementHistory({
     publicationId,
     provider,
     timeZone,
+    initialMetric,
+    from,
+    to,
 }: {
     readonly projectId: string
     readonly publicationId: string
     readonly provider: string
     readonly timeZone: string
+    readonly initialMetric?: string
+    readonly from?: number
+    readonly to?: number
 }) {
     const { locale } = useLanguage()
-    const id = useId()
     const capability = providerRegistry.get(provider)?.analytics
     const metrics = capability?.metrics ?? []
-    const [selectedMetric, setSelectedMetric] = useState(metrics[0]?.key ?? '')
+    const [selectedMetric, setSelectedMetric] = useState(initialMetric ?? metrics[0]?.key ?? '')
     const metric = metrics.find(item => item.key === selectedMetric) ?? metrics[0]
     const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
     const cursor = cursors.at(-1)
@@ -58,8 +64,14 @@ export function PublicationEngagementHistory({
             publicationId,
             metric?.key,
             cursor ?? 'latest',
+            from,
+            to,
         ],
-        queryFn: () => capability!.listHistory(api, projectId, publicationId, metric!.key, cursor),
+        queryFn: () =>
+            capability!.listHistory(api, projectId, publicationId, metric!.key, cursor, {
+                from,
+                to,
+            }),
         enabled: !!capability && !!metric,
         staleTime: 30_000,
         retry: 1,
@@ -73,14 +85,6 @@ export function PublicationEngagementHistory({
     )
     const model = engagementHistoryModel(observations)
     const date = (at: number) => formatDateTime(at, timeZone, locale)
-    const first = model.ascending[0]
-    const last = model.ascending.at(-1)
-    const maximum = Math.max(1, ...model.measured.map(item => item.value!))
-    const x = (item: ProviderAnalyticsItem) =>
-        first && last && last.fetchedAt !== first.fetchedAt
-            ? 12 + ((item.fetchedAt - first.fetchedAt) / (last.fetchedAt - first.fetchedAt)) * 576
-            : 300
-    const y = (item: ProviderAnalyticsItem) => 148 - (item.value! / maximum) * 136
     if (!metric || !capability) return null
     return (
         <section
@@ -141,74 +145,12 @@ export function PublicationEngagementHistory({
                             {m.engagement_history_changed()}
                         </p>
                     ) : model.measured.length ? (
-                        <figure
-                            aria-labelledby={`${id}-chart-label`}
-                            data-history-chart
-                            className="min-w-0">
-                            <figcaption
-                                id={`${id}-chart-label`}
-                                className="mb-3 text-xs text-muted-foreground">
-                                {m.engagement_chart_scope({
-                                    metric: metric.label(),
-                                    count: observations.length,
-                                })}
-                            </figcaption>
-                            <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2">
-                                <div
-                                    aria-hidden="true"
-                                    className="flex flex-col justify-between py-2 text-right text-xs tabular-nums text-muted-foreground">
-                                    <span>{formatNumber(maximum, locale)}</span>
-                                    <span>0</span>
-                                </div>
-                                <svg
-                                    viewBox="0 0 600 160"
-                                    preserveAspectRatio="none"
-                                    role="img"
-                                    aria-labelledby={`${id}-chart-label`}
-                                    className="h-44 w-full overflow-visible text-primary">
-                                    <line
-                                        x1="12"
-                                        x2="588"
-                                        y1="148"
-                                        y2="148"
-                                        className="stroke-border"
-                                    />
-                                    {model.segments.map((segment, index) => (
-                                        <polyline
-                                            key={index}
-                                            data-history-segment
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                            vectorEffect="non-scaling-stroke"
-                                            points={segment
-                                                .map(item => `${x(item)},${y(item)}`)
-                                                .join(' ')}
-                                        />
-                                    ))}
-                                    {model.measured.map(item => (
-                                        <circle
-                                            key={item.id}
-                                            data-history-point
-                                            cx={x(item)}
-                                            cy={y(item)}
-                                            r="3"
-                                            fill="currentColor">
-                                            <title>
-                                                {date(item.fetchedAt)}:{' '}
-                                                {formatNumber(item.value!, locale)}
-                                            </title>
-                                        </circle>
-                                    ))}
-                                </svg>
-                            </div>
-                            <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                                <span>{first ? date(first.fetchedAt) : ''}</span>
-                                <span>
-                                    {last && last.id !== first?.id ? date(last.fetchedAt) : ''}
-                                </span>
-                            </div>
-                        </figure>
+                        <EngagementHistoryChart
+                            observations={observations}
+                            metricLabel={metric.label()}
+                            timeZone={timeZone}
+                            locale={locale}
+                        />
                     ) : null}
                     {observations.length === 1 ? (
                         <p className="text-xs text-muted-foreground">

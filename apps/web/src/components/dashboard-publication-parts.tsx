@@ -39,7 +39,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { StatusText, type StatusTone } from '@/components/status-text'
-import { api, type PublicationSummary } from '@/lib/api'
+import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { useOptionalProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -635,6 +635,7 @@ function SelectionCheckbox({
 
 export function PublicationRow({
     action,
+    channelIdentity,
     due = false,
     publication,
     sharedColumns = false,
@@ -646,6 +647,7 @@ export function PublicationRow({
     readonly sharedColumns?: boolean
     readonly selectionEnabled?: boolean
     readonly action?: ReactNode
+    readonly channelIdentity?: Pick<Channel, 'id' | 'name' | 'profileId'>
     readonly due?: boolean
     readonly publication: PublicationSummary
     readonly showIdentity?: boolean
@@ -654,13 +656,13 @@ export function PublicationRow({
 }) {
     const { locale } = useLanguage()
     // ADR-103 §3: every listed publication shows its channel's mark.
-    const channel = useOptionalProjectDashboard()?.channels.find(
-        item => item.id === publication.channelId
-    ) ?? {
-        id: publication.channelId,
-        name: publication.channelName,
-        profileId: '',
-    }
+    const dashboard = useOptionalProjectDashboard()
+    const channel = channelIdentity ??
+        dashboard?.channels.find(item => item.id === publication.channelId) ?? {
+            id: publication.channelId,
+            name: publication.channelName,
+            profileId: '',
+        }
     const identityLabel = publicationIdentityLabel(publication)
     const createdAt = normalizePublicationTimestamp(publication.createdAt)
     const lastEditedAt =

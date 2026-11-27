@@ -82,7 +82,8 @@ export interface ProviderDefinition {
             projectId: string,
             publicationId: string,
             metricName: string,
-            cursor?: string
+            cursor?: string,
+            range?: { readonly from?: number; readonly to?: number }
         ) => Promise<ProviderAnalyticsPage>
         readonly metrics: readonly { readonly key: string; readonly label: () => string }[]
         readonly legacyProfileIdentity?: boolean

@@ -1481,6 +1481,7 @@ export const api = {
             ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
             ...(options.limit === undefined ? {} : { limit: options.limit }),
             ...(options.sort === undefined ? {} : { sort: options.sort }),
+            ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),

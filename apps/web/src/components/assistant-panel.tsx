@@ -1,4 +1,4 @@
-import { displayAssistantReferences } from '@postdot/core'
+import { assistantDisplayToolNames, displayAssistantReferences } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Select,
@@ -7,11 +7,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
+import { useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import Markdown from 'react-markdown'
 
+import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
 import { AssistantMentionComposer } from '@/components/assistant-mention-composer'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { api } from '@/lib/api'
+import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import type { EntryView } from '@/lib/assistant-conversation'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useLanguage } from '@/lib/i18n'
@@ -92,6 +96,11 @@ export function AssistantConversation({
         }
     }
     const [sending, setSending] = useState(false)
+    const [acceptedChoice, setAcceptedChoice] = useState<{
+        conversationId: string
+        entryId: string
+        option: string
+    }>()
     const sendingRef = useRef(false)
     const transcript = useRef<HTMLDivElement>(null)
 
@@ -103,9 +112,9 @@ export function AssistantConversation({
                 : element.scrollHeight
     }, [visible, readingPosition, state])
 
-    async function send(event?: FormEvent) {
+    async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
         event?.preventDefault()
-        const text = draft.trim()
+        const text = choice?.option ?? draft.trim()
         if (text.length === 0 || state.running || disabledModel || sendingRef.current) return
         setSendError(undefined)
         sendingRef.current = true
@@ -114,11 +123,13 @@ export function AssistantConversation({
             const id = conversationId ?? (await workspace.createConversation())
             const response = await post(scoped('/api/assistant/messages', id), {
                 text,
+                ...(choice ? { choiceEntryId: choice.entryId } : {}),
                 ...(projectId === null ? {} : { projectId }),
             })
             if (response.ok) {
                 readingPosition.current = Infinity
-                workspace.clearDraft(id, draft)
+                if (choice) setAcceptedChoice({ conversationId: id, ...choice })
+                else workspace.clearDraft(id, draft)
                 void workspace.refreshHistory()
             } else {
                 setSendError(
@@ -133,6 +144,15 @@ export function AssistantConversation({
             setSending(false)
         }
     }
+
+    const latestReplyOrChoice = state.entries.findLast(
+        entry => entry.role === 'user' || entry.block?.kind === 'choices'
+    )
+    const choices = new Map(
+        state.entries.flatMap(entry =>
+            entry.choiceEntryId ? [[entry.choiceEntryId, entry.text] as const] : []
+        )
+    )
 
     return (
         <section
@@ -161,7 +181,26 @@ export function AssistantConversation({
                     ) : null}
                     <ol className="flex flex-col gap-3">
                         {state.entries.map(entry => (
-                            <EntryRow entry={entry} key={entry.id} />
+                            <EntryRow
+                                entry={entry}
+                                key={entry.id}
+                                choice={
+                                    choices.get(entry.id) ??
+                                    (acceptedChoice?.conversationId === conversationId &&
+                                    acceptedChoice?.entryId === entry.id
+                                        ? acceptedChoice.option
+                                        : undefined)
+                                }
+                                choiceDisabled={
+                                    state.running ||
+                                    sending ||
+                                    disabledModel ||
+                                    latestReplyOrChoice?.id !== entry.id
+                                }
+                                onChoose={option =>
+                                    void send(undefined, { entryId: entry.id, option })
+                                }
+                            />
                         ))}
                         {state.partial === '' ? null : (
                             <li>
@@ -182,7 +221,7 @@ export function AssistantConversation({
                         return (
                             <section
                                 aria-label={m.assistant_approval_title()}
-                                className="mt-4 rounded-lg border border-border bg-surface-raised p-3"
+                                className="mt-4 rounded-md border border-border bg-surface-raised p-3"
                                 key={approval.callId}>
                                 <h3 className="text-sm font-medium">
                                     {m.assistant_approval_title()}
@@ -203,7 +242,7 @@ export function AssistantConversation({
                                         {m.assistant_over_limit()}
                                     </p>
                                 ) : null}
-                                <div className="mt-3 flex gap-2">
+                                <div className="mt-3 flex flex-wrap gap-2">
                                     <Button
                                         onClick={() =>
                                             void post(scoped('/api/assistant/approvals'), {
@@ -225,6 +264,7 @@ export function AssistantConversation({
                                         variant="outline">
                                         {m.assistant_decline()}
                                     </Button>
+                                    <ApprovalOpenAction args={approval.arguments} />
                                 </div>
                             </section>
                         )
@@ -336,7 +376,54 @@ export function AssistantConversation({
     )
 }
 
-function EntryRow({ entry }: { readonly entry: EntryView }) {
+function ApprovalOpenAction({ args }: { readonly args: Readonly<Record<string, unknown>> }) {
+    const project = typeof args.project === 'string' ? args.project.trim() : ''
+    const query = useQuery({
+        queryKey: ['assistant-approval-projects'],
+        queryFn: () => api.listProjects(),
+        enabled: project !== '',
+    })
+    const projects = query.data?.projects ?? []
+    const matches = projects.filter(item => item.name.toLowerCase() === project.toLowerCase())
+    const projectId =
+        projects.find(item => item.id === project)?.id ??
+        (matches.length === 1 ? matches[0]?.id : undefined)
+    const ids = Array.isArray(args.publications) ? args.publications : [args.publication]
+    const id = ids[0]
+    if (!projectId || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) return null
+    const href =
+        ids.length === 1
+            ? assistantProjectPath(projectId, `publications/${encodeURIComponent(id)}`)
+            : assistantProjectPath(projectId, 'queue', { view: 'channels' })
+    return (
+        <div className="ml-auto">
+            <AssistantOpenButton href={href} />
+        </div>
+    )
+}
+
+function EntryRow({
+    entry,
+    choice,
+    choiceDisabled,
+    onChoose,
+}: {
+    readonly entry: EntryView
+    readonly choice?: string
+    readonly choiceDisabled: boolean
+    readonly onChoose: (option: string) => void
+}) {
+    if (entry.block)
+        return (
+            <li className="min-w-0">
+                <AssistantBlockView
+                    block={entry.block}
+                    choice={choice}
+                    disabled={choiceDisabled}
+                    onChoose={onChoose}
+                />
+            </li>
+        )
     if (entry.role === 'user')
         return (
             <li className="ml-8 self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">
@@ -351,13 +438,15 @@ function EntryRow({ entry }: { readonly entry: EntryView }) {
         ) : null
     return (
         <>
-            {(entry.toolCalls ?? []).map(call => (
-                <li className="text-xs text-muted-foreground" key={call.id}>
-                    {readTools.has(call.name)
-                        ? m.assistant_used({ action: actionLabel(call.name) })
-                        : m.assistant_did({ action: actionLabel(call.name) })}
-                </li>
-            ))}
+            {(entry.toolCalls ?? [])
+                .filter(call => !assistantDisplayToolNames.some(name => name === call.name))
+                .map(call => (
+                    <li className="text-xs text-muted-foreground" key={call.id}>
+                        {readTools.has(call.name)
+                            ? m.assistant_used({ action: actionLabel(call.name) })
+                            : m.assistant_did({ action: actionLabel(call.name) })}
+                    </li>
+                ))}
             {entry.text === '' ? null : (
                 <li>
                     <AssistantMarkdown text={displayAssistantReferences(entry.text)} />

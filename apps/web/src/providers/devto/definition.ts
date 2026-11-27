@@ -28,7 +28,7 @@ export const devtoProvider = {
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
     analytics: {
-        listHistory: async (reader, projectId, publicationId, metricName, cursor) => {
+        listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listDevtoProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')
             return read(projectId, {
@@ -37,6 +37,7 @@ export const devtoProvider = {
                 postdotEntityId: publicationId,
                 metricName,
                 cursor,
+                ...range,
                 limit: 100,
             })
         },

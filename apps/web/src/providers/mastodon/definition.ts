@@ -72,7 +72,7 @@ export const mastodonProvider = {
         share: paths.mastodon_share,
     },
     analytics: {
-        listHistory: async (reader, projectId, publicationId, metricName, cursor) => {
+        listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listMastodonProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')
             return read(projectId, {
@@ -81,6 +81,7 @@ export const mastodonProvider = {
                 postdotEntityId: publicationId,
                 metricName,
                 cursor,
+                ...range,
                 limit: 100,
             })
         },

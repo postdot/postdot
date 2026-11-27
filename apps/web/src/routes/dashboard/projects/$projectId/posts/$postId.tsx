@@ -12,16 +12,22 @@ import { projectQueryKeys } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 
 export const Route = createFileRoute('/dashboard/projects/$projectId/posts/$postId')({
-    validateSearch: (search: Record<string, unknown>): { editor?: 'tiptap' | 'legacy' } =>
-        import.meta.env.DEV && (search.editor === 'legacy' || search.editor === 'tiptap')
+    validateSearch: (
+        search: Record<string, unknown>
+    ): { editor?: 'tiptap' | 'legacy'; publicationId?: string } => ({
+        ...(import.meta.env.DEV && (search.editor === 'legacy' || search.editor === 'tiptap')
             ? { editor: search.editor }
-            : {},
+            : {}),
+        ...(typeof search.publicationId === 'string'
+            ? { publicationId: search.publicationId }
+            : {}),
+    }),
     component: PostRoute,
 })
 
 function PostRoute() {
     useLanguage()
-    const { editor } = Route.useSearch()
+    const { editor, publicationId } = Route.useSearch()
     const { projectId, postId } = Route.useParams()
     const query = useQuery({
         queryKey: [...projectQueryKeys.publicationEditors(projectId), 'post', postId],
@@ -33,6 +39,7 @@ function PostRoute() {
             <ExistingPostPage
                 key={postId}
                 initialData={query.data}
+                activePublicationId={publicationId}
                 queryError={query.error}
                 configuredEditor={!(import.meta.env.DEV && editor === 'legacy')}
             />

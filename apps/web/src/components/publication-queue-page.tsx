@@ -39,11 +39,13 @@ import {
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationQueuePage({
+    channelId,
     initialFilter = 'all',
     initialSort,
     initialTagIds = [],
     initialView = 'posts',
 }: {
+    readonly channelId?: string
     readonly initialView?: 'queue' | 'posts'
     readonly initialFilter?: QueueFilter
     readonly initialSort?: PublicationQueueSort
@@ -88,28 +90,35 @@ export function PublicationQueuePage({
         setFilter(initialFilter)
         setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
         setSelectedPublicationIds(new Set())
-    }, [initialFilter, initialSort])
+    }, [channelId, initialFilter, initialSort])
     const initialTagIdsKey = initialTagIds.join('\u0000')
     useEffect(() => {
         setTagIds(initialTagIdsKey === '' ? [] : initialTagIdsKey.split('\u0000'))
         setSelectedPublicationIds(new Set())
     }, [initialTagIdsKey])
     const duePublicationIds = useMemo(() => new Set(due.map(publication => publication.id)), [due])
-    const hasActiveFilters = tagIds.length > 0 || filter === 'manual'
+    const channel = channels.find(item => item.id === channelId)
+    const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual'
     const queueHasWork = publicationSummary.total > 0 || hasActiveFilters || filter !== 'all'
     const serverState =
         filter === 'draft' || filter === 'scheduled' || filter === 'published' ? filter : undefined
-    const useServerQueue = serverState !== undefined || tagIds.length > 0 || sort !== 'queue'
+    const useServerQueue =
+        serverState !== undefined ||
+        tagIds.length > 0 ||
+        sort !== 'queue' ||
+        channelId !== undefined
     const queueQuery = useInfiniteQuery({
         queryKey: [
             ...projectQueryKeys.publicationQueues(project.id),
             serverState ?? 'all',
+            channelId,
             sort,
             tagIds.join('\u0000'),
         ],
         queryFn: ({ pageParam }) =>
             api.listPublications(project.id, {
                 cursor: pageParam,
+                channelId,
                 limit: 100,
                 sort,
                 state: serverState,
@@ -431,6 +440,21 @@ export function PublicationQueuePage({
                                 ))}
                             </div>
                             <div className="ml-auto flex items-center gap-1">
+                                {channelId ? (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            void navigate({
+                                                search: current => ({
+                                                    ...current,
+                                                    channelId: undefined,
+                                                }),
+                                            })
+                                        }>
+                                        {channel?.name ?? m.nav_channels()} · {m.common_clear()}
+                                    </Button>
+                                ) : null}
                                 <FilterMenu groups={queueFilterGroups} />
                                 <SortMenu
                                     onChange={value => {

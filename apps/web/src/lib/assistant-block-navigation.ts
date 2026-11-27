@@ -1,0 +1,49 @@
+import type { AssistantBlock } from '@postdot/core'
+
+export function assistantProjectPath(
+    projectId: string,
+    page: string,
+    filters: Record<string, string | undefined> = {}
+) {
+    const search = new URLSearchParams()
+    for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined) search.set(key, value)
+    }
+    const query = search.toString()
+    return `/dashboard/projects/${encodeURIComponent(projectId)}/${page}${query ? `?${query}` : ''}`
+}
+
+export function assistantBlockHref(block: AssistantBlock): string | undefined {
+    switch (block.kind) {
+        case 'post-preview':
+            return assistantProjectPath(
+                block.projectId,
+                `posts/${encodeURIComponent(block.postId)}`,
+                {
+                    publicationId: block.publicationId,
+                }
+            )
+        case 'publication-list':
+            return assistantProjectPath(block.projectId, 'queue', {
+                view: 'channels',
+                filter: block.state,
+                channelId: block.channelId,
+            })
+        case 'calendar-extract':
+            return assistantProjectPath(block.projectId, 'overview', {
+                date: block.date,
+                view: block.view,
+                states: 'scheduled',
+            })
+        case 'performance-chart':
+            return assistantProjectPath(block.projectId, 'performance', {
+                publicationId: block.publicationId,
+                provider: block.provider,
+                metric: block.metric,
+                from: block.from?.toString(),
+                to: block.to?.toString(),
+            })
+        case 'choices':
+            return undefined
+    }
+}
