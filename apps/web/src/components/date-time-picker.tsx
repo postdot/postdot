@@ -14,6 +14,7 @@ import {
     parseClockTime,
     usesTwelveHourClock,
 } from '@/lib/date-time'
+import { formatDateTime } from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
@@ -290,14 +291,8 @@ function parseTimeInput(value: string) {
 
 function formatDisplayValue(value: string, parts: CivilDateTime | null, locale: string) {
     if (parts === null) return value
-    const date = new Date(
-        Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
-    )
-    return new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'UTC',
-    }).format(date)
+    const timestamp = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
+    return formatDateTime(timestamp, 'UTC', locale === 'fr' ? 'fr-FR' : locale)
 }
 
 /** Keeps `time` unless it is already past on the chosen day, then takes the next full hour. */

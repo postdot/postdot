@@ -12,6 +12,7 @@ import {
 } from '@/lib/channel-json-body-builder'
 import { compareQuery } from '@/lib/channel-query-builder'
 import { compareMappedRequests, type MappedRequestChange } from '@/lib/channel-request-builder'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -150,7 +151,7 @@ function display(
     if (value === undefined) return m.builder_no_extra_limit()
     if (typeof value === 'boolean') return value ? m.editor_target_yes() : m.editor_target_no()
     if (typeof value === 'number')
-        return new Intl.NumberFormat(locale).format(rule === 'maxBytes' ? value / 1_000_000 : value)
+        return formatNumber(rule === 'maxBytes' ? value / 1_000_000 : value, locale)
     return (
         value
             .map(item =>

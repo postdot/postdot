@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { formatSchedule } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
+import { formatNumber } from '@/lib/format'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import * as m from '@/paraglide/messages.js'
 
@@ -133,7 +134,7 @@ function StatusFigure({
             {label}
             <strong
                 className={`font-heading text-sm font-semibold tabular-nums ${tone ?? 'text-foreground'}`}>
-                {new Intl.NumberFormat(locale).format(count)}
+                {formatNumber(count, locale)}
             </strong>
         </Link>
     )

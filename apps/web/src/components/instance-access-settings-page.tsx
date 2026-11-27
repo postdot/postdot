@@ -38,6 +38,8 @@ import {
     type AccessSummary,
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { getBrowserTimeZone } from '@/lib/date-time'
+import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -653,7 +655,7 @@ function instanceRoleLabel(role: 'admin' | 'member') {
 
 function formatInvitationExpiry(timestamp: number, locale: string) {
     return m.access_invitation_expires({
-        date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(timestamp),
+        date: formatDate(timestamp, getBrowserTimeZone(), locale),
     })
 }
 

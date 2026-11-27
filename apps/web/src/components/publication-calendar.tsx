@@ -49,7 +49,7 @@ import type {
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts } from '@/lib/date-time'
-import { formatTime } from '@/lib/format'
+import { formatDateTime, formatTime } from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -228,11 +228,7 @@ export function PublicationCalendar({
                     },
                     timeout: 10_000,
                     title: m.calendar_moved({
-                        time: new Intl.DateTimeFormat(locale, {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                            timeZone,
-                        }).format(Math.min(...Object.values(next))),
+                        time: formatDateTime(Math.min(...Object.values(next)), timeZone, locale),
                     }),
                     type: 'success',
                 })

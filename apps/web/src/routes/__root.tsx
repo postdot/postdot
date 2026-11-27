@@ -16,14 +16,14 @@ function RootError({ reset }: ErrorComponentProps) {
 
 function RootLayout() {
     return (
-        <LanguageProvider>
-            <ThemeProvider>
+        <ThemeProvider>
+            <LanguageProvider>
                 <SolarProvider size={24} strokeWidth={2}>
                     <div className="min-h-screen bg-background text-foreground">
                         <Outlet />
                     </div>
                 </SolarProvider>
-            </ThemeProvider>
-        </LanguageProvider>
+            </LanguageProvider>
+        </ThemeProvider>
     )
 }

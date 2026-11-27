@@ -48,6 +48,7 @@ import { canEditPublication } from '@/lib/publication-lifecycle'
 import { canRecordManualPublication } from '@/lib/publication-lifecycle'
 import { groupQueuePublicationsByPost } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { providerRegistry } from '@/providers/registry'
 
 import { EmptyState, type EmptyStateIllustration, type EmptyStateLayout } from './empty-state'
@@ -879,7 +880,11 @@ export function channelProfileLabel(profileId: string) {
     return m.channel_profile()
 }
 
-export function formatSchedule(timestamp: number | null, timeZone = 'UTC', locale = 'en') {
+export function formatSchedule(
+    timestamp: number | null,
+    timeZone = 'UTC',
+    locale: string = getLocale()
+) {
     return formatProjectDateTime(timestamp, timeZone, locale, m.publication_unscheduled())
 }
 

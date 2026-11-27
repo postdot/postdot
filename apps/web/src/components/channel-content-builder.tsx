@@ -22,6 +22,7 @@ import {
     type BuilderEdit,
     type BuilderReason,
 } from '@/lib/channel-content-builder'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { parseLocalizedNumber } from '@/lib/localized-number'
 import { getTargetEditorFields } from '@/lib/target-editor'
@@ -350,17 +351,13 @@ export function ChannelContentBuilder({
                             {field.maxWeightedLength !== undefined ? (
                                 <p className="text-xs text-muted-foreground">
                                     {m.builder_weighted({
-                                        count: new Intl.NumberFormat(locale).format(
-                                            field.maxWeightedLength
-                                        ),
+                                        count: formatNumber(field.maxWeightedLength, locale),
                                     })}
                                 </p>
                             ) : field.maxGraphemes !== undefined ? (
                                 <p className="text-xs text-muted-foreground">
                                     {m.builder_graphemes({
-                                        count: new Intl.NumberFormat(locale).format(
-                                            field.maxGraphemes
-                                        ),
+                                        count: formatNumber(field.maxGraphemes, locale),
                                     })}
                                 </p>
                             ) : null}
@@ -455,9 +452,7 @@ function BuilderNumber({
     readonly decimal?: boolean
 }) {
     const format = (input: number | null) =>
-        input === null
-            ? ''
-            : new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(input)
+        input === null ? '' : formatNumber(input, locale, { maximumFractionDigits: 6 })
     const [text, setText] = useState(format(value))
     const [invalid, setInvalid] = useState(false)
     const editing = useRef(false)
