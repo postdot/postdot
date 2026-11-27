@@ -9,8 +9,6 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[AI-718]** Assistant workspace step 1: Studio and Assistant modes, split view with Open beside, Studio pane and rail, phone layout, Markdown answers (SPEC-019) `Priority: 🔵` `Complexity: L`
-
 ## Current direction
 
 Shared-channel implementation follows [ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md)
