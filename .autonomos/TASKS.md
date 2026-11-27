@@ -11,6 +11,8 @@
 
 - [/] **[UX-712]** Post editing model: time and mode apply at once with undo, drafts autosave, a fixed bar for scheduled text, silent crash restore (ISSUE-221) `Priority: 🟠` `Complexity: L`
 
+- [/] **[UX-714]** Popovers padded by default; every icon-only button names its action in a tooltip, guarded by a test (ISSUE-222) `Priority: 🔵` `Complexity: M`
+
 - [ ] **[AI-709]** Assistant step 1: provider and limits in Studio, API, MCP and CLI, stored per-person credential, lazy chunk, docs (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L`
 - [ ] **[AI-710]** Assistant step 2: about 15 tools made for the assistant, evaluated with capable models (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L`
 

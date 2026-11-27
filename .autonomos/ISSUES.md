@@ -273,7 +273,7 @@
 - Impact: Unfinished look; icons whose meaning must be guessed.
 - Desired outcome: Default padding in the popover component and a review of its uses; tooltips on every icon-only button, with a lint or test guard so new ones cannot ship without one; the rules written in DESIGN.md.
 - Source: owner report, 2026-11-20.
-- Tasks: none
+- Tasks: UX-714
 
 ## [ISSUE-225] A page can show two languages at once after the French catalog loads
 
