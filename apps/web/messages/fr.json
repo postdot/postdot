@@ -1389,7 +1389,7 @@
     "access_workspace_group_default": "Groupe par défaut",
     "access_workspace_group_new_name": "Nom du groupe",
     "access_workspace_group_new_name_placeholder": "ex. Équipe éditoriale",
-    "access_workspace_group_create": "Créer le groupe",
+    "access_workspace_group_create": "Créer un groupe",
     "access_workspace_group_rename_label": "Renommer {name}",
     "access_workspace_group_add_member": "Ajouter un membre au groupe",
     "access_workspace_group_member_placeholder": "Sélectionner un membre de l’espace de travail",
