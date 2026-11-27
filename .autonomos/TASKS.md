@@ -9,8 +9,6 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [x] **[QA-717]** Fix the two long-standing e2e failures: delivery-analytics:75 and web-122-populated-states:10 `Priority: 🔵` `Complexity: S` — Analytics ignored a new audit action (product); web-122 fixture had an impossible state (test); guard test for every publication action, ISSUE-227 filed. [Evidence](worklogs/2026-11-27-QA-717.md)
-
 - [ ] **[AI-718]** Assistant workspace step 1: Studio and Assistant modes, split view with Open beside, Studio pane and rail, phone layout, Markdown answers (SPEC-019) `Priority: 🔵` `Complexity: L`
 
 - [ ] **[AI-709]** Assistant step 1: provider and limits in Studio, API, MCP and CLI, stored per-person credential, lazy chunk, docs (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L`
