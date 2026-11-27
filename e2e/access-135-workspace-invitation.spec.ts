@@ -64,7 +64,9 @@ test('a workspace invitation joins the selected group and unlocks its project ac
     await expect(page.getByText('No custom groups yet', { exact: true })).toHaveCount(0)
     const renameEditors = editorsGroup.getByRole('button', { name: 'Rename Editors', exact: true })
     await renameEditors.hover()
-    await expect(page.getByRole('tooltip')).toHaveText('Rename Editors')
+    await expect(page.locator('[data-slot="tooltip-content"][data-open]')).toHaveText(
+        'Rename Editors'
+    )
 
     const memberEmail = `e2e-135-member-${suffix}@postdot.local`
     const invitationResponsePromise = page.waitForResponse(response => {
