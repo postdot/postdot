@@ -262,7 +262,7 @@
 - Impact: The most common edit (move a publication) feels broken; trust in saving is lost.
 - Desired outcome: A design pass on editing existing posts (save model, autosave or explicit save, recovery and conflict copy), then the change. Sweep: every form whose save button can leave the viewport (settings cards, channel profile editor, provider applications, webhooks, sign-in settings) and every place that keeps a browser copy of server data.
 - Source: owner report, 2026-11-20.
-- Tasks: none
+- Tasks: UX-712
 
 ## [ISSUE-222] Popovers without padding and icon buttons without a tooltip
 
