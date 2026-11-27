@@ -38,11 +38,10 @@ test('a workspace invitation joins the selected group and unlocks its project ac
     await page.getByRole('tab', { name: 'Groups', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Groups', exact: true })).toHaveCount(0)
     await expect(page.getByText('No custom groups yet', { exact: true })).toBeVisible()
-    const editorsGroup = page
-        .locator('article')
-        .filter({ hasText: /^Editors/ })
-        .first()
-    await expect(editorsGroup.getByText(owner.projectName, { exact: true })).toBeVisible()
+    const editorsGroup = page.getByRole('article', { name: 'Editors', exact: true })
+    await expect(
+        editorsGroup.getByText(`${owner.projectName} (Editor)`, { exact: true })
+    ).toBeVisible()
 
     await expect(page.getByLabel('Group name', { exact: true })).toHaveCount(0)
     await page
@@ -204,10 +203,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
         await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible()
         const memberName = `E2E-135 member ${suffix}`
         await page.getByRole('tab', { name: 'Groups', exact: true }).click()
-        const refreshedEditorsGroup = page
-            .locator('article')
-            .filter({ hasText: /^Editors/ })
-            .first()
+        const refreshedEditorsGroup = page.getByRole('article', { name: 'Editors', exact: true })
         await expect(refreshedEditorsGroup.getByText(memberName, { exact: true })).toBeVisible()
         await page.screenshot({
             path: testInfo.outputPath('workspace-populated-members.png'),
