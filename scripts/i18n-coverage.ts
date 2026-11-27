@@ -31,6 +31,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             // French uses the same words: "Assistant", "publication(s)".
             'assistant_action_list_publications',
             'assistant_publications_count',
+            'assistant_reference_publication', // Publication is also the French noun.
             'assistant_settings_title',
             'assistant_current_conversation',
             'assistant_title',

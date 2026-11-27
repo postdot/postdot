@@ -62,7 +62,8 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 },
                 detail: {
                     operationId: 'getAssistantSettings',
-                    summary: 'Read the assistant settings: model provider and limits',
+                    summary:
+                        'Read the assistant settings: provider, enabled models, default model and limits',
                     description:
                         'The provider API key is never returned; `hasApiKey` tells whether one is stored.',
                     tags: ['Configuration'],
@@ -88,9 +89,10 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 },
                 detail: {
                     operationId: 'saveAssistantSettings',
-                    summary: 'Save the assistant settings: model provider and limits',
+                    summary:
+                        'Save the assistant settings: provider, enabled models, default model and limits',
                     description:
-                        'Omit `apiKey` to keep the stored key; send `null` to remove it. Takes effect at once: conversations continue with the new model.',
+                        'Omit `apiKey` to keep the stored key; send `null` to remove it. Choose the default with `model`. Conversations using a removed model require confirmation before switching.',
                     tags: ['Configuration'],
                 },
             },

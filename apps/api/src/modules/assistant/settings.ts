@@ -43,12 +43,22 @@ export const assistantProviderKindSchema = Type.Union([
     Type.Literal('google'),
     Type.Literal('openrouter'),
 ])
+export const assistantModelSchema = Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 200 }),
+    note: Type.Optional(Type.String({ maxLength: 120 })),
+})
+export type AssistantModel = Static<typeof assistantModelSchema>
+const modelList = Type.Array(assistantModelSchema, {
+    maxItems: 50,
+    description:
+        'Enabled models on this provider connection. Each model has an ID and an optional short note.',
+})
 const sharedFields = {
     enabled: Type.Boolean(),
     provider: assistantProviderKindSchema,
     /** Required for an OpenAI-compatible server (Ollama, LM Studio, vLLM, a gateway). */
     baseUrl: Type.String({ maxLength: 2048 }),
-    model: Type.String({ maxLength: 200 }),
+    model: Type.String({ maxLength: 200, description: 'ID of the default enabled model.' }),
     /**
      * The context budget in tokens. Long conversations are summarized to stay under it. `null`
      * uses the model's own window when Postdot knows it.
@@ -59,6 +69,7 @@ const sharedFields = {
 
 export const assistantSettingsInputSchema = Type.Object({
     ...sharedFields,
+    models: Type.Optional(modelList),
     /** Omitted keeps the stored key, `null` removes it. */
     apiKey: Type.Optional(
         Type.Union([Type.String({ minLength: 1, maxLength: 4096 }), Type.Null()])
@@ -66,6 +77,7 @@ export const assistantSettingsInputSchema = Type.Object({
 })
 export const assistantSettingsSchema = Type.Object({
     ...sharedFields,
+    models: modelList,
     hasApiKey: Type.Boolean(),
     source: Type.Union([
         Type.Literal('database'),
@@ -78,6 +90,7 @@ export type AssistantSettingsView = Static<typeof assistantSettingsSchema>
 
 const storedSchema = Type.Object({
     ...sharedFields,
+    models: Type.Optional(modelList),
     apiKey: Type.Optional(Type.String({ minLength: 1 })),
 })
 type StoredAssistantSettings = Static<typeof storedSchema>
@@ -87,6 +100,7 @@ export interface AssistantProviderConfig {
     readonly provider: AssistantProviderKind
     readonly baseUrl?: string
     readonly model: string
+    readonly models?: readonly AssistantModel[]
     readonly apiKey?: string
     readonly contextWindow: number | null
     readonly limits: AssistantLimits
@@ -116,7 +130,21 @@ export function providerNeedsBaseUrl(provider: AssistantProviderKind): boolean {
 }
 
 function validate(settings: StoredAssistantSettings): void {
+    const models = enabledModels(settings)
+    if (
+        models.some(model => !model.id.trim()) ||
+        new Set(models.map(model => model.id)).size !== models.length
+    )
+        throw new AssistantSettingsError(
+            'missing_fields',
+            'Model names must be nonempty and unique'
+        )
     if (!settings.enabled) return
+    if (!models.some(model => model.id === settings.model))
+        throw new AssistantSettingsError(
+            'missing_fields',
+            'Choose a default from the enabled models'
+        )
     if (settings.model.trim() === '')
         throw new AssistantSettingsError('missing_fields', 'Choose the model the assistant uses')
     if (providerNeedsBaseUrl(settings.provider)) {
@@ -137,6 +165,17 @@ function validate(settings: StoredAssistantSettings): void {
     } else if (settings.apiKey === undefined) {
         throw new AssistantSettingsError('missing_api_key', 'This provider needs an API key')
     }
+}
+
+export function enabledModels(settings: { model: string; models?: readonly AssistantModel[] }) {
+    return settings.models ?? (settings.model ? [{ id: settings.model }] : [])
+}
+
+export function selectAssistantModel(
+    settings: AssistantProviderConfig,
+    preferred?: string
+): string {
+    return enabledModels(settings).find(model => model.id === preferred)?.id ?? settings.model
 }
 
 export async function createAssistantSettingsService(options: {
@@ -176,6 +215,7 @@ export async function createAssistantSettingsService(options: {
             provider: settings?.provider ?? 'openai-compatible',
             baseUrl: settings?.baseUrl ?? '',
             model: settings?.model ?? '',
+            models: settings ? [...enabledModels(settings)] : [],
             contextWindow: settings?.contextWindow ?? null,
             limits: settings?.limits ?? defaultAssistantLimits,
             hasApiKey: settings?.apiKey !== undefined,
@@ -196,6 +236,19 @@ export async function createAssistantSettingsService(options: {
             limits: input.limits,
             ...(apiKey === undefined ? {} : { apiKey }),
         }
+        const previous = configured()
+        const models =
+            input.models ??
+            (previous?.provider === input.provider &&
+            previous.baseUrl === next.baseUrl &&
+            enabledModels(previous).some(model => model.id === next.model)
+                ? previous.models
+                : undefined)
+        if (models !== undefined)
+            next.models = models.map(model => ({
+                id: model.id.trim(),
+                ...(model.note?.trim() ? { note: model.note.trim() } : {}),
+            }))
         validate(next)
         return next
     }
@@ -204,6 +257,7 @@ export async function createAssistantSettingsService(options: {
         provider: settings.provider,
         ...(settings.baseUrl === '' ? {} : { baseUrl: settings.baseUrl }),
         model: settings.model,
+        models: enabledModels(settings),
         ...(settings.apiKey === undefined ? {} : { apiKey: settings.apiKey }),
         contextWindow: settings.contextWindow,
         limits: settings.limits,

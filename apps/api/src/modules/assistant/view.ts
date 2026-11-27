@@ -38,6 +38,21 @@ type Json = Record<string, unknown>
 const isRecord = (value: unknown): value is Json =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
 
+export function latestAssistantMessageTime(entries: readonly unknown[]): number {
+    let timestamp = 0
+    for (const entry of entries) {
+        if (!isRecord(entry) || !Array.isArray(entry.model)) continue
+        const message = entry.model[0]
+        if (
+            isRecord(message) &&
+            (message.role === 'user' || message.role === 'assistant') &&
+            typeof message.timestamp === 'number'
+        )
+            timestamp = Math.max(timestamp, message.timestamp)
+    }
+    return timestamp
+}
+
 /** The context line prepended to a person's message; never shown back to them. */
 export const contextPrefix = /^\[Studio context: [^\]]*\]\n/
 

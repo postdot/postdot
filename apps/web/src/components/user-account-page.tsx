@@ -21,6 +21,7 @@ import { UserCircleIcon } from '@solar-icons/react/linear/user-circle'
 import { useRouter } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { UserAvatar } from '@/components/identity-visuals'
 import { PasskeysSettingsRows } from '@/components/passkeys-settings'
 import {
@@ -40,6 +41,8 @@ export function UserAccountPage() {
     useLanguage()
     const { session } = useDashboardGlobal()
     const router = useRouter()
+    const assistant = useAssistantWorkspace()
+    const [clearOpen, setClearOpen] = useState(false)
     const [name, setName] = useState(session.user.name)
     // The session can refresh after the save; compare with what was saved last.
     const [savedName, setSavedName] = useState(session.user.name)
@@ -198,6 +201,57 @@ export function UserAccountPage() {
                     <PasskeysSettingsRows />
                 </SettingsCard>
             </SettingsSection>
+            {assistant.hasHistory ? (
+                <SettingsSection id="account-assistant" title={m.assistant_title()}>
+                    <SettingsCard>
+                        <SettingsRow
+                            title={m.assistant_clear_all()}
+                            control={
+                                <Dialog open={clearOpen} onOpenChange={setClearOpen}>
+                                    <DialogTrigger
+                                        render={
+                                            <Button variant="outline">{m.common_delete()}</Button>
+                                        }
+                                    />
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>{m.assistant_clear_all()}</DialogTitle>
+                                            <DialogDescription>
+                                                {m.assistant_clear_all_description()}
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        {error ? (
+                                            <p role="alert" className="text-sm text-destructive">
+                                                {error}
+                                            </p>
+                                        ) : null}
+                                        <DialogFooter>
+                                            <DialogClose
+                                                render={
+                                                    <Button variant="outline">
+                                                        {m.common_cancel()}
+                                                    </Button>
+                                                }
+                                            />
+                                            <Button
+                                                variant="destructive"
+                                                disabled={pending}
+                                                onClick={() =>
+                                                    void update(async () => {
+                                                        await assistant.clearHistory()
+                                                        setClearOpen(false)
+                                                    }, m.assistant_history_cleared())
+                                                }>
+                                                {m.common_delete()}
+                                            </Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            }
+                        />
+                    </SettingsCard>
+                </SettingsSection>
+            ) : null}
         </SettingsPage>
     )
 }

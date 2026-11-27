@@ -1,0 +1,175 @@
+import { expect, it } from 'bun:test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import type { PostdotAuth } from '@postdot/auth'
+import { createAssistantConversationStore } from '@postdot/db'
+import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+
+import { createAssistantRoutes } from './routes'
+import { createAssistantRuntime } from './runtime'
+import { defaultAssistantLimits, type AssistantProviderConfig } from './settings'
+
+it('serves scoped conversations and requires a confirmed model change', async () => {
+    const { database } = await openTestDatabase()
+    const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-'))
+    let settings: AssistantProviderConfig | undefined = {
+        provider: 'openai-compatible',
+        model: 'fast',
+        models: [{ id: 'fast', note: 'Low latency' }, { id: 'long' }],
+        contextWindow: null,
+        limits: defaultAssistantLimits,
+    }
+    const runtime = createAssistantRuntime({
+        settings: { current: () => settings },
+        conversations: createAssistantConversationStore(database),
+        directory,
+        origin: 'http://localhost',
+        dispatch: async () => new Response(null, { status: 404 }),
+        credentials: {
+            ensure: async () => 'fixture-key',
+            stored: async () => 'fixture-key',
+            invalidate: async () => {},
+            remove: async () => {},
+            inactiveSince: async () => [],
+        },
+    })
+    try {
+        const insert = database.sql.statement(
+            'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?1, ?2, 1, 100, 100)'
+        )
+        await insert.run('ada', 'ada@postdot.test')
+        await insert.run('bo', 'bo@postdot.test')
+        const auth = {
+            api: {
+                getSession: async ({ headers }: { headers: Headers }) => {
+                    const id = headers.get('x-test-user')
+                    return id ? { user: { id } } : null
+                },
+            },
+        } as unknown as PostdotAuth
+        const app = createAssistantRoutes({ auth, runtime })
+        const call = (method: string, path = '', body?: object, user = 'ada') =>
+            app.handle(
+                new Request(`http://localhost/api/assistant${path}`, {
+                    method,
+                    headers: { 'content-type': 'application/json', 'x-test-user': user },
+                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                })
+            )
+        expect(await (await call('GET')).json()).toMatchObject({
+            enabled: true,
+            model: 'fast',
+            models: settings.models,
+        })
+        const { id } = (await (await call('POST', '/conversations')).json()) as { id: string }
+        const path = `/conversations/${id}`
+        expect(
+            (await call('PATCH', path, { model: 'long', title: 'Launch plan', pinned: true }))
+                .status
+        ).toBe(200)
+        expect((await call('PATCH', path, { title: 'Private' }, 'bo')).status).toBe(404)
+        expect(await (await call('GET', '/conversations?q=launch')).json()).toMatchObject({
+            conversations: [{ id, title: 'Launch plan', pinned: 1, model: 'long' }],
+        })
+        expect(await (await call('POST', '/conversations')).json()).toMatchObject({ model: 'long' })
+        settings = { ...settings, models: [{ id: 'fast' }] }
+        expect(
+            (await call('POST', `/messages?conversationId=${id}`, { text: 'Hello' })).status
+        ).toBe(409)
+        expect((await call('PATCH', path, { model: 'fast' })).status).toBe(200)
+        expect((await call('DELETE', path)).status).toBe(200)
+        const started = Promise.withResolvers<void>()
+        const release = Promise.withResolvers<void>()
+        const provider = Bun.serve({
+            port: 0,
+            hostname: '127.0.0.1',
+            async fetch(request) {
+                const body = await request.text()
+                const isTitle = body.includes('Name this conversation')
+                if (!isTitle) {
+                    started.resolve()
+                    await release.promise
+                }
+                const text = isTitle ? 'Provider-generated title' : 'Here is your answer.'
+                const chunk = (delta: object, reason: string | null) =>
+                    `data: ${JSON.stringify({
+                        id: 'answer-fixture',
+                        object: 'chat.completion.chunk',
+                        model: 'fast',
+                        created: 1,
+                        choices: [{ index: 0, delta, finish_reason: reason }],
+                    })}\n\n`
+                return new Response(
+                    chunk({ role: 'assistant', content: text }, null) +
+                        chunk({}, 'stop') +
+                        'data: [DONE]\n\n',
+                    { headers: { 'content-type': 'text/event-stream' } }
+                )
+            },
+        })
+        try {
+            settings = { ...settings, baseUrl: `${provider.url}v1` }
+            const created = (await (await call('POST', '/conversations')).json()) as { id: string }
+            const query = `?conversationId=${created.id}`
+            const streams = await Promise.all([
+                call('GET', `/stream${query}`),
+                call('GET', `/stream${query}`),
+            ])
+            const readers = streams.map(response => response.body!.getReader())
+            try {
+                expect(
+                    (await call('POST', `/messages${query}`, { text: 'Find the answer.' })).status
+                ).toBe(200)
+                await started.promise
+                const busy = await call('POST', `/messages${query}`, { text: 'Send twice.' })
+                expect(busy.status).toBe(429)
+                expect(await busy.json()).toMatchObject({ error: { code: 'assistant_busy' } })
+                release.resolve()
+                await Promise.all(
+                    readers.map(async reader => {
+                        let received = ''
+                        const decoder = new TextDecoder()
+                        while (!received.includes('"text":"Here is your answer."')) {
+                            const next = await reader.read()
+                            if (next.done)
+                                throw new Error('Conversation stream ended before the answer')
+                            received += decoder.decode(next.value, { stream: true })
+                        }
+                        expect(received).toContain('"text":"Find the answer."')
+                        expect(received).not.toContain('Send twice.')
+                    })
+                )
+                for (let attempt = 0; attempt < 20; attempt++) {
+                    if ((await runtime.get('ada', created.id)).title === 'Provider-generated title')
+                        break
+                    await Bun.sleep(10)
+                }
+                expect((await runtime.get('ada', created.id)).title).toBe(
+                    'Provider-generated title'
+                )
+            } finally {
+                await Promise.all(readers.map(reader => reader.cancel()))
+            }
+        } finally {
+            release.resolve()
+            provider.stop(true)
+        }
+        settings = undefined
+        expect((await call('GET', '/conversations')).status).toBe(404)
+        expect(await (await call('GET')).json()).toMatchObject({
+            enabled: false,
+            hasConversation: true,
+        })
+        expect((await call('DELETE', '/history')).status).toBe(200)
+        expect(await (await call('GET')).json()).toMatchObject({
+            enabled: false,
+            hasConversation: false,
+        })
+    } finally {
+        await runtime.close()
+        await rm(directory, { recursive: true, force: true })
+        await closeTestDatabase(database)
+    }
+})

@@ -112,3 +112,17 @@ describe('assistant settings', () => {
         expect(store.peek()).toBe(before)
     })
 })
+
+test('keeps enabled models, notes and the default together', async () => {
+    const store = memoryStore()
+    const service = await createAssistantSettingsService({ store })
+    const models = [{ id: ollama.model }, { id: 'small', note: 'Fast' }]
+    await service.save({ ...ollama, models })
+    await expect(service.save({ ...ollama, model: 'missing', models })).rejects.toThrow(
+        AssistantSettingsError
+    )
+    await service.save({ ...ollama, model: 'small' })
+    expect(service.view()).toMatchObject({ model: 'small', models })
+    const reloaded = await createAssistantSettingsService({ store })
+    expect(reloaded.current()?.models).toEqual(models)
+})

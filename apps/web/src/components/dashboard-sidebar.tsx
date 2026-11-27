@@ -32,6 +32,7 @@ import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { AssistantHistory } from '@/components/assistant-history'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
     AssistantModeSwitch,
@@ -108,8 +109,7 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
-    const { assistant, phonePage, state: conversation } = useAssistantWorkspace()
-    const conversationTitle = conversation.entries.find(entry => entry.role === 'user')?.text.trim()
+    const { assistant, phonePage } = useAssistantWorkspace()
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
     // personal, workspace and installation settings use the settings list (ADR-103 §4).
@@ -157,16 +157,7 @@ export function DashboardSidebar({
                 <AssistantModeSwitch />
                 <CollapsedAssistantModeSwitch />
             </div>
-            {assistant && !phonePage ? (
-                <SidebarGroup className="px-3 group-data-[collapsible=icon]:hidden">
-                    <SidebarGroupLabel>{m.assistant_current_conversation()}</SidebarGroupLabel>
-                    <p
-                        aria-current="page"
-                        className="truncate rounded-md bg-sidebar-accent px-2 py-1.5 text-sm text-sidebar-accent-foreground">
-                        {conversationTitle || m.assistant_no_messages()}
-                    </p>
-                </SidebarGroup>
-            ) : null}
+            {assistant && !phonePage ? <AssistantHistory /> : null}
 
             {!isSettingsShell && (!assistant || phonePage) ? (
                 <div className="mx-3 mb-2 group-data-[collapsible=icon]:hidden">

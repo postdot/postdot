@@ -7,7 +7,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
 
-async function prepare(page: Page, enabled = true) {
+async function prepare(page: Page, enabled: boolean | null = true) {
     const signup = await page.request.post('/api/auth/sign-up/email', {
         data: {
             name: 'Avery Morgan',
@@ -71,15 +71,17 @@ async function prepare(page: Page, enabled = true) {
             },
         ],
     }
-    await page.route('**/api/assistant', route =>
-        route.fulfill({ json: { enabled, hasConversation: enabled } })
-    )
-    await page.route('**/api/assistant/stream', route =>
-        route.fulfill({
-            contentType: 'text/event-stream',
-            body: `event: frame\ndata: ${JSON.stringify(frame)}\n\n`,
-        })
-    )
+    if (enabled !== null) {
+        await page.route('**/api/assistant', route =>
+            route.fulfill({ json: { enabled, hasConversation: enabled } })
+        )
+        await page.route('**/api/assistant/stream', route =>
+            route.fulfill({
+                contentType: 'text/event-stream',
+                body: `event: frame\ndata: ${JSON.stringify(frame)}\n\n`,
+            })
+        )
+    }
     await page.goto(`${base}/overview`)
     await expect(page.getByRole('heading', { name: en.nav_overview, exact: true })).toBeVisible()
     return base
@@ -93,10 +95,138 @@ async function capture(page: Page, surface: string) {
         await page.evaluate(async () => document.fonts.ready.then(() => undefined))
         await page.screenshot({
             path: join(screenshots, `${page.viewportSize()!.width}-${theme}-${surface}.png`),
+            animations: 'disabled',
         })
     }
     await page.emulateMedia({ colorScheme: 'light' })
 }
+
+test('manages history and models and inserts references from the keyboard', async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    const settingsPath = '/api/settings/assistant'
+    const initial = await page.request.get(settingsPath)
+    expect(initial.ok()).toBe(true)
+    const settings = {
+        enabled: true,
+        provider: 'openai-compatible',
+        baseUrl: 'http://127.0.0.1:1/v1',
+        model: 'editorial',
+        models: [
+            { id: 'editorial', note: 'Long posts' },
+            { id: 'quick', note: 'Fast' },
+        ],
+        contextWindow: null,
+        limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
+    }
+    expect((await page.request.put(settingsPath, { data: settings })).ok()).toBe(true)
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+
+    const create = page
+        .getByRole('button', { name: en.assistant_new_conversation, exact: true })
+        .first()
+    const actions = (title: string) =>
+        page.getByRole('button', { name: en.assistant_history_actions.replace('{title}', title) })
+    const search = page.getByRole('searchbox', { name: en.assistant_search_titles })
+    async function rename(previous: string, next: string) {
+        await actions(previous).first().click()
+        await page.getByRole('menuitem', { name: en.assistant_rename }).click()
+        const dialog = page.getByRole('dialog', { name: en.assistant_rename })
+        await dialog.getByRole('textbox', { name: en.assistant_conversation_title }).fill(next)
+        await dialog.getByRole('button', { name: en.common_save }).click()
+        await expect(dialog).toBeHidden()
+    }
+    await create.click()
+    await rename(en.assistant_untitled_conversation, 'December editorial planning')
+    const picker = page.getByRole('combobox', { name: en.assistant_pick_model })
+    await picker.click()
+    await expect(page.getByRole('option', { name: /quick/ })).toContainText('Fast')
+    await capture(page, 'model-picker')
+    await page.getByRole('option', { name: /quick/ }).click()
+    await expect(picker).toHaveText('quick')
+    await create.click()
+    await expect(picker).toHaveText('quick')
+    await rename(en.assistant_untitled_conversation, 'Channel review')
+    await actions('December editorial planning').click()
+    await page.getByRole('menuitem', { name: en.assistant_pin }).click()
+    await expect(page.getByText(en.assistant_history_pinned, { exact: true })).toBeVisible()
+    await capture(page, 'sidebar-history')
+    await search.fill('December')
+    await expect(page.getByRole('button', { name: 'Channel review', exact: true })).toBeHidden()
+    await expect(
+        page.getByRole('button', { name: 'December editorial planning', exact: true })
+    ).toBeVisible()
+    await search.clear()
+
+    async function mention() {
+        const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+        await draft.fill('@December')
+        const combo = page.getByRole('combobox', { name: en.assistant_placeholder })
+        const list = page.getByRole('listbox', { name: en.assistant_references })
+        await expect(list.getByRole('option').first()).toBeVisible()
+        await capture(page, 'mention-list')
+        await combo.press('ArrowDown')
+        await combo.press('Enter')
+        await expect(draft).toHaveValue('@December field notes and community events ')
+        await draft.fill('@December')
+        await combo.press('Escape')
+        await expect(list).toBeHidden()
+        await draft.clear()
+    }
+    await mention()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: en.nav_show_menu }).click()
+    await capture(page, 'sidebar-history')
+    await page.getByRole('button', { name: 'December editorial planning', exact: true }).click()
+    await picker.click()
+    await capture(page, 'model-picker')
+    await page.keyboard.press('Escape')
+    await mention()
+
+    expect(
+        (
+            await page.request.put(settingsPath, {
+                data: { ...settings, models: settings.models.slice(0, 1) },
+            })
+        ).ok()
+    ).toBe(true)
+    await page.reload()
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(page.getByText('quick is no longer available.')).toBeVisible()
+    await page.getByRole('button', { name: 'Continue with editorial' }).click()
+    await expect(picker).toHaveText('editorial')
+    await page.getByRole('button', { name: en.nav_show_menu }).click()
+    await actions('Channel review').click()
+    await page.getByRole('menuitem', { name: en.common_delete }).click()
+    const dialog = page.getByRole('dialog', { name: en.assistant_delete_conversation })
+    await dialog.getByRole('button', { name: en.common_delete }).click()
+    await expect(actions('Channel review')).toBeHidden()
+
+    await page.goto('/dashboard/settings?projectId=none')
+    const modelSection = page.getByRole('group', { name: en.assistant_enabled_models })
+    await expect(
+        modelSection.getByRole('combobox', { name: en.assistant_settings_model, exact: true })
+    ).toHaveValue('editorial')
+    await modelSection.getByRole('button', { name: en.assistant_add_model }).click()
+    await modelSection
+        .getByRole('combobox', { name: en.assistant_settings_model, exact: true })
+        .last()
+        .fill('quick')
+    await modelSection.getByRole('textbox', { name: en.assistant_model_note }).last().fill('Fast')
+    const modelSettings = page.locator('#assistant-settings-title')
+    await modelSettings.scrollIntoViewIfNeeded()
+    await modelSection.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    await capture(page, 'model-settings')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await modelSection.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    await capture(page, 'model-settings')
+    await page.getByRole('button', { name: en.common_save, exact: true }).last().click()
+    await expect
+        .poll(async () => (await (await page.request.get(settingsPath)).json()).models)
+        .toEqual(settings.models)
+})
 
 test('keeps both modes, edits the live split page and collapses to the keyboard-accessible rail', async ({
     page,

@@ -2,7 +2,13 @@ import type { PostdotAuth } from '@postdot/auth'
 import { Elysia } from 'elysia'
 
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
-import { AssistantBusyError, AssistantOffError, type AssistantRuntime } from './runtime'
+import {
+    AssistantBusyError,
+    AssistantModelError,
+    AssistantNotFoundError,
+    AssistantOffError,
+    type AssistantRuntime,
+} from './runtime'
 
 /**
  * Conversation routes behind the Studio panel. Session sign-in only: API keys already have
@@ -54,13 +60,26 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         } catch (error) {
             if (error instanceof AssistantOffError) return off()
             if (error instanceof AssistantBusyError)
-                return problem(
-                    429,
-                    'assistant_busy',
-                    'The assistant is answering other people. Try again in a moment.'
-                )
+                return problem(429, 'assistant_busy', error.message)
+            if (error instanceof AssistantModelError)
+                return problem(409, 'assistant_model_unavailable', error.message)
+            if (error instanceof AssistantNotFoundError)
+                return problem(404, 'assistant_conversation_missing', 'Conversation not found')
             throw error
         }
+    }
+
+    async function conversationId(
+        request: Request,
+        userId: string,
+        service: AssistantRuntime,
+        create = false
+    ) {
+        const id = new URL(request.url).searchParams.get('conversationId')
+        const record = id === null ? (await service.list(userId))[0] : await service.get(userId, id)
+        if (record) return record.id
+        if (create && id === null) return (await service.create(userId)).id
+        throw new AssistantNotFoundError()
     }
 
     return new Elysia({ name: 'postdot-assistant' })
@@ -68,9 +87,48 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
             const userId = await userOf(auth, request)
             if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
             const status = runtime?.status()
-            if (!runtime || !status?.enabled) return { enabled: false }
-            return { ...status, hasConversation: await runtime.hasConversation(userId) }
+            if (!runtime) return { enabled: false }
+            return { ...status, hasConversation: await runtime.hasHistory(userId) }
         })
+        .get('/api/assistant/conversations', hidden, ({ request }) =>
+            guarded(request, async (userId, service) => ({
+                conversations: await service.list(
+                    userId,
+                    (new URL(request.url).searchParams.get('q') ?? '').slice(0, 200)
+                ),
+            }))
+        )
+        .post('/api/assistant/conversations', hidden, ({ request }) =>
+            guarded(request, (userId, service) => service.create(userId))
+        )
+        .patch('/api/assistant/conversations/:id', hidden, ({ request, params }) =>
+            guarded(request, async (userId, service) => {
+                const body = await readJson(request)
+                const title = typeof body?.title === 'string' ? body.title.trim() : undefined
+                if (
+                    body === null ||
+                    (body.title !== undefined && (!title || title.length > 120)) ||
+                    (body.model !== undefined && typeof body.model !== 'string') ||
+                    (body.pinned !== undefined && typeof body.pinned !== 'boolean')
+                )
+                    return problem(
+                        400,
+                        'invalid_conversation',
+                        'Enter a title of up to 120 characters and choose an available model.'
+                    )
+                return service.update(userId, params.id, {
+                    ...(title === undefined ? {} : { title }),
+                    ...(typeof body.model === 'string' ? { model: body.model } : {}),
+                    ...(typeof body.pinned === 'boolean' ? { pinned: body.pinned } : {}),
+                })
+            })
+        )
+        .delete('/api/assistant/conversations/:id', hidden, ({ request, params }) =>
+            guarded(request, async (userId, service) => {
+                await service.remove(userId, params.id)
+                return { ok: true }
+            })
+        )
         .post('/api/assistant/messages', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
                 const body = await readJson(request)
@@ -86,7 +144,12 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                     /^[A-Za-z0-9_-]{1,100}$/.test(body.projectId)
                         ? body.projectId
                         : undefined
-                return runtime.send(userId, text, projectId)
+                return runtime.send(
+                    userId,
+                    await conversationId(request, userId, runtime, true),
+                    text,
+                    projectId
+                )
             })
         )
         .post('/api/assistant/approvals', hidden, ({ request }) =>
@@ -94,14 +157,19 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                 const body = await readJson(request)
                 if (typeof body?.callId !== 'string' || typeof body.allow !== 'boolean')
                     return problem(400, 'invalid_decision', 'Expected callId and allow')
-                return (await runtime.decide(userId, body.callId, body.allow))
+                return (await runtime.decide(
+                    userId,
+                    await conversationId(request, userId, runtime),
+                    body.callId,
+                    body.allow
+                ))
                     ? { ok: true }
                     : problem(409, 'approval_gone', 'This action no longer waits for approval')
             })
         )
         .post('/api/assistant/stop', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
-                await runtime.stop(userId)
+                await runtime.stop(userId, await conversationId(request, userId, runtime))
                 return { ok: true }
             })
         )
@@ -116,6 +184,7 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         .get('/api/assistant/stream', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
                 if (!runtime.status().enabled) return off()
+                const id = await conversationId(request, userId, runtime)
                 // A model can think longer than the server's idle timeout between two frames.
                 keepResponseAliveBeyondIdleTimeout(request)
                 const encoder = new TextEncoder()
@@ -137,11 +206,22 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                         })
                         // Bun aborts request.signal once a streamed response is returned:
                         // the stream ends through cancel() instead.
-                        await runtime.watch(
-                            userId,
-                            frame => write(`event: frame\ndata: ${JSON.stringify(frame)}\n\n`),
-                            abort.signal
-                        )
+                        const close = () => {
+                            if (abort.signal.aborted) return
+                            abort.abort()
+                            controller.close()
+                        }
+                        try {
+                            await runtime.watch(
+                                userId,
+                                id,
+                                frame => write(`event: frame\ndata: ${JSON.stringify(frame)}\n\n`),
+                                abort.signal,
+                                close
+                            )
+                        } catch {
+                            if (!abort.signal.aborted) close()
+                        }
                     },
                     cancel() {
                         abort.abort()

@@ -545,3 +545,9 @@ export { isPostgresTransactionConflict } from './sql/postgres-adapter'
 export * from './publication-thread-store'
 
 export { PostCompositionConflictError } from './manual-store/post-composition-conflict'
+
+export {
+    createAssistantConversationStore,
+    type AssistantConversationRow,
+    type AssistantConversationStore,
+} from './assistant-conversation-store'

@@ -8,7 +8,7 @@ import {
 } from '@postdot/bluesky'
 import { ChannelProfileCompiler } from '@postdot/core'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
-import { createResourceLifecycleStore } from '@postdot/db'
+import { createAssistantConversationStore, createResourceLifecycleStore } from '@postdot/db'
 import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
     createManualStore,
@@ -669,6 +669,7 @@ export function createApp({
     let assistantRuntime: AssistantRuntime | undefined
     if (assistant !== undefined && assistant.conversations) {
         assistantRuntime = createAssistantRuntime({
+            conversations: createAssistantConversationStore(database),
             settings: assistant.settings,
             credentials: createAssistantCredentials({
                 auth,
