@@ -284,7 +284,7 @@
 - Impact: The page looks broken next to the rest of Studio.
 - Desired outcome: Rebuild the Groups tab on the shared settings anatomy, translate default group names at display, and sweep all settings pages for the same drift (duplicate headings, actions inside empty boxes, inconsistent spacing).
 - Source: owner report, 2026-11-20.
-- Tasks: none
+- Tasks: UX-713
 
 ## [ISSUE-225] A page can show two languages at once after the French catalog loads
 
