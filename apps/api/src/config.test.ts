@@ -80,6 +80,8 @@ describe('Postdot configuration', () => {
                 trustedProxies: [],
             },
             mcp: { enabled: true },
+            // Next to the SQLite database; `:memory:` has no directory of its own.
+            assistant: { directory: 'assistant' },
             web: {
                 enabled: true,
                 origin: 'http://localhost:5173',

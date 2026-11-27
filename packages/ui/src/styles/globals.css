@@ -245,6 +245,11 @@
     html {
         @apply font-sans;
     }
+    /* Browsers give a fieldset min-width: min-content, so one long label widens the whole
+       form past a phone screen. A fieldset sizes like any other block. */
+    fieldset {
+        min-width: 0;
+    }
     body {
         @apply antialiased;
         font-size: 0.9375rem;

@@ -227,7 +227,10 @@ try {
     }
 
     const fixturePath = join(temporaryDirectory, 'publication-job.js')
-    const apiArtifactBytes = Bun.file('apps/api/dist/index.js').size
+    // The entry plus the chunks it loads on demand.
+    let apiArtifactBytes = 0
+    for await (const file of new Bun.Glob('*.js').scan('apps/api/dist'))
+        apiArtifactBytes += Bun.file(join('apps/api/dist', file)).size
     const web = await measureWebInitialJavaScript()
     const runtimeSamples: RuntimeSample[] = []
     const publicationJobSamples: PublicationJobSample[] = []

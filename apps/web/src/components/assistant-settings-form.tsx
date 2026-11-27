@@ -1,0 +1,456 @@
+import { Button } from '@postdot/ui/components/button'
+import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
+import { Input } from '@postdot/ui/components/input'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
+import { Switch } from '@postdot/ui/components/switch'
+import { StarsIcon } from '@solar-icons/react/linear/stars'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useId, useState, type FormEvent } from 'react'
+
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import { api, ApiError } from '@/lib/api'
+import { useLanguage } from '@/lib/i18n'
+import * as m from '@/paraglide/messages.js'
+
+type AssistantSettings = Awaited<ReturnType<typeof api.getAssistantSettings>>
+type Provider = AssistantSettings['provider']
+type Limits = AssistantSettings['limits']
+
+const queryKey = ['installation-assistant'] as const
+
+const providerLabels: Record<Provider, () => string> = {
+    'openai-compatible': m.assistant_settings_provider_compatible,
+    openai: () => 'OpenAI',
+    anthropic: () => 'Anthropic',
+    google: () => 'Google Gemini',
+    openrouter: () => 'OpenRouter',
+}
+const providers = Object.keys(providerLabels) as Provider[]
+
+export function AssistantSettingsForm() {
+    const client = useQueryClient()
+    const { refreshStatus } = useAssistantWorkspace()
+    const query = useQuery({ queryKey, queryFn: api.getAssistantSettings })
+    if (query.isPending)
+        return <p className="mt-8 text-sm text-muted-foreground">{m.common_loading()}</p>
+    if (query.isError)
+        return (
+            <div className="mt-8">
+                <p role="alert">{m.assistant_settings_load_failed()}</p>
+                <Button variant="outline" onClick={() => void query.refetch()}>
+                    {m.common_retry()}
+                </Button>
+            </div>
+        )
+    return (
+        <AssistantFields
+            initial={query.data}
+            onSaved={value => {
+                client.setQueryData(queryKey, value)
+                void refreshStatus()
+            }}
+        />
+    )
+}
+
+function AssistantFields({
+    initial,
+    onSaved,
+}: {
+    readonly initial: AssistantSettings
+    readonly onSaved: (value: AssistantSettings) => void
+}) {
+    const { locale } = useLanguage()
+    const modelListId = useId()
+    const [form, setForm] = useState(() => ({
+        enabled: initial.enabled,
+        provider: initial.provider,
+        baseUrl: initial.baseUrl,
+        model: initial.model,
+        contextWindow: initial.contextWindow,
+        limits: initial.limits,
+        apiKey: undefined as string | null | undefined,
+    }))
+    const [saved, setSaved] = useState(initial)
+    const [dirty, setDirty] = useState(false)
+    const [pending, setPending] = useState<'save' | 'test' | null>(null)
+    const [notice, setNotice] = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(null)
+    const catalog = useQuery({
+        queryKey: ['assistant-models', form.provider],
+        queryFn: () => api.listAssistantModels(form.provider),
+        enabled: form.enabled && form.provider !== 'openai-compatible',
+        staleTime: 60 * 60_000,
+    })
+    const known = catalog.data?.models.find(model => model.id === form.model)
+    const number = new Intl.NumberFormat(locale)
+
+    function update(patch: Partial<typeof form>) {
+        setForm(previous => ({ ...previous, ...patch }))
+        setDirty(true)
+        setNotice(null)
+        setError(null)
+    }
+    function updateLimit(key: keyof Limits, value: string) {
+        const parsed = Number.parseInt(value, 10)
+        if (Number.isNaN(parsed)) return
+        update({ limits: { ...form.limits, [key]: parsed } })
+    }
+    const input = () => {
+        const { apiKey, ...rest } = form
+        return { ...rest, ...(apiKey === undefined ? {} : { apiKey }) }
+    }
+
+    async function save(event: FormEvent) {
+        event.preventDefault()
+        setPending('save')
+        setError(null)
+        setNotice(null)
+        try {
+            const value = await api.saveAssistantSettings(input())
+            setSaved(value)
+            onSaved(value)
+            setForm(previous => ({ ...previous, apiKey: undefined }))
+            setDirty(false)
+            setNotice(
+                value.enabled ? m.assistant_settings_saved_on() : m.assistant_settings_saved_off()
+            )
+        } catch (caught) {
+            setError(failure(caught))
+        } finally {
+            setPending(null)
+        }
+    }
+
+    async function test() {
+        setPending('test')
+        setError(null)
+        setNotice(null)
+        try {
+            const result = await api.testAssistantSettings(input())
+            if (result.ok)
+                setNotice(
+                    m.assistant_settings_test_ok({
+                        seconds: (result.latencyMs / 1000).toFixed(1),
+                    })
+                )
+            else setError(m.assistant_settings_test_failed({ detail: result.message }))
+        } catch (caught) {
+            setError(failure(caught))
+        } finally {
+            setPending(null)
+        }
+    }
+
+    return (
+        <SettingsSection
+            description={
+                saved.source === 'deployment'
+                    ? `${m.assistant_settings_description()} ${m.assistant_settings_deployment()}`
+                    : m.assistant_settings_description()
+            }
+            id="assistant-settings-title"
+            title={m.assistant_settings_title()}>
+            <form className="space-y-4" onSubmit={event => void save(event)}>
+                <SettingsCard>
+                    <fieldset disabled={pending !== null}>
+                        <SettingsRow
+                            control={
+                                <Switch
+                                    id="assistant-enabled"
+                                    checked={form.enabled}
+                                    onCheckedChange={enabled => update({ enabled })}
+                                />
+                            }
+                            description={m.assistant_settings_enabled_description()}
+                            htmlFor="assistant-enabled"
+                            icon={<StarsIcon />}
+                            title={m.assistant_settings_enabled()}
+                        />
+                        {form.enabled ? (
+                            <div className="space-y-5 border-t border-border p-4">
+                                <Field>
+                                    <FieldLabel htmlFor="assistant-provider">
+                                        {m.assistant_settings_provider()}
+                                    </FieldLabel>
+                                    <Select
+                                        items={Object.fromEntries(
+                                            providers.map(id => [id, providerLabels[id]()])
+                                        )}
+                                        value={form.provider}
+                                        onValueChange={value => {
+                                            if (value !== null)
+                                                update({ provider: value as Provider, model: '' })
+                                        }}>
+                                        <SelectTrigger id="assistant-provider">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            {providers.map(id => (
+                                                <SelectItem key={id} value={id}>
+                                                    {providerLabels[id]()}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                {form.provider === 'openai-compatible' ? (
+                                    <Field>
+                                        <FieldLabel htmlFor="assistant-base-url">
+                                            {m.assistant_settings_base_url()}
+                                        </FieldLabel>
+                                        <Input
+                                            id="assistant-base-url"
+                                            type="url"
+                                            required
+                                            value={form.baseUrl}
+                                            onChange={event =>
+                                                update({ baseUrl: event.target.value })
+                                            }
+                                            autoComplete="off"
+                                            placeholder="http://ollama:11434/v1"
+                                        />
+                                        <FieldDescription>
+                                            {m.assistant_settings_base_url_hint()}
+                                        </FieldDescription>
+                                    </Field>
+                                ) : null}
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field>
+                                        <FieldLabel htmlFor="assistant-model">
+                                            {m.assistant_settings_model()}
+                                        </FieldLabel>
+                                        <Input
+                                            id="assistant-model"
+                                            required
+                                            list={modelListId}
+                                            value={form.model}
+                                            onChange={event =>
+                                                update({ model: event.target.value })
+                                            }
+                                            autoComplete="off"
+                                            placeholder={
+                                                form.provider === 'openai-compatible'
+                                                    ? 'qwen3:8b'
+                                                    : undefined
+                                            }
+                                        />
+                                        <datalist id={modelListId}>
+                                            {(catalog.data?.models ?? []).map(model => (
+                                                <option key={model.id} value={model.id}>
+                                                    {model.name}
+                                                </option>
+                                            ))}
+                                        </datalist>
+                                        <FieldDescription>
+                                            {form.provider === 'openai-compatible'
+                                                ? m.assistant_settings_model_hint_server()
+                                                : m.assistant_settings_model_hint_catalog()}
+                                        </FieldDescription>
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel htmlFor="assistant-api-key">
+                                            {m.assistant_settings_api_key()}
+                                        </FieldLabel>
+                                        <Input
+                                            id="assistant-api-key"
+                                            type="password"
+                                            required={
+                                                form.provider !== 'openai-compatible' &&
+                                                !(saved.hasApiKey && form.apiKey !== null)
+                                            }
+                                            value={form.apiKey ?? ''}
+                                            onChange={event =>
+                                                update({ apiKey: event.target.value || undefined })
+                                            }
+                                            autoComplete="new-password"
+                                            placeholder={
+                                                saved.hasApiKey && form.apiKey !== null
+                                                    ? m.assistant_settings_api_key_saved()
+                                                    : undefined
+                                            }
+                                        />
+                                        <FieldDescription>
+                                            {form.provider === 'openai-compatible'
+                                                ? m.assistant_settings_api_key_hint_server()
+                                                : m.assistant_settings_api_key_hint()}
+                                        </FieldDescription>
+                                    </Field>
+                                </div>
+                                {saved.hasApiKey && form.apiKey !== null ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => update({ apiKey: null })}>
+                                        {m.assistant_settings_api_key_remove()}
+                                    </Button>
+                                ) : null}
+                                <Field>
+                                    <FieldLabel htmlFor="assistant-context">
+                                        {m.assistant_settings_context()}
+                                    </FieldLabel>
+                                    <Input
+                                        id="assistant-context"
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={4000}
+                                        step={1000}
+                                        value={form.contextWindow ?? ''}
+                                        onChange={event => {
+                                            const parsed = Number.parseInt(event.target.value, 10)
+                                            update({
+                                                contextWindow: Number.isNaN(parsed) ? null : parsed,
+                                            })
+                                        }}
+                                        placeholder={
+                                            known === undefined
+                                                ? undefined
+                                                : number.format(known.contextWindow)
+                                        }
+                                    />
+                                    <FieldDescription>
+                                        {known === undefined
+                                            ? m.assistant_settings_context_hint()
+                                            : m.assistant_settings_context_hint_known({
+                                                  tokens: number.format(known.contextWindow),
+                                              })}
+                                    </FieldDescription>
+                                </Field>
+                            </div>
+                        ) : null}
+                    </fieldset>
+                </SettingsCard>
+
+                {form.enabled ? (
+                    <SettingsCard>
+                        <fieldset className="space-y-4 p-4" disabled={pending !== null}>
+                            <legend className="sr-only">{m.assistant_settings_limits()}</legend>
+                            <p className="text-sm font-medium">{m.assistant_settings_limits()}</p>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <LimitField
+                                    id="assistant-max-running"
+                                    label={m.assistant_settings_max_running()}
+                                    hint={m.assistant_settings_max_running_hint()}
+                                    max={50}
+                                    value={form.limits.maxRunning}
+                                    onChange={value => updateLimit('maxRunning', value)}
+                                />
+                                <LimitField
+                                    id="assistant-max-turns"
+                                    label={m.assistant_settings_max_turns()}
+                                    hint={m.assistant_settings_max_turns_hint()}
+                                    max={50}
+                                    value={form.limits.maxTurns}
+                                    onChange={value => updateLimit('maxTurns', value)}
+                                />
+                                <LimitField
+                                    id="assistant-timeout"
+                                    label={m.assistant_settings_timeout()}
+                                    hint={m.assistant_settings_timeout_hint()}
+                                    min={10}
+                                    max={900}
+                                    value={form.limits.answerTimeoutSeconds}
+                                    onChange={value => updateLimit('answerTimeoutSeconds', value)}
+                                />
+                                <LimitField
+                                    id="assistant-retention"
+                                    label={m.assistant_settings_retention()}
+                                    hint={m.assistant_settings_retention_hint()}
+                                    max={3650}
+                                    value={form.limits.retentionDays}
+                                    onChange={value => updateLimit('retentionDays', value)}
+                                />
+                            </div>
+                        </fieldset>
+                    </SettingsCard>
+                ) : null}
+
+                {error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {error}
+                    </p>
+                )}
+                {notice && (
+                    <p role="status" className="text-sm">
+                        {notice}
+                    </p>
+                )}
+                {form.enabled || dirty ? (
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="submit" disabled={pending !== null || !dirty}>
+                            {pending === 'save' ? m.editor_saving() : m.common_save()}
+                        </Button>
+                        {form.enabled ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={pending !== null || form.model.trim() === ''}
+                                onClick={() => void test()}>
+                                {pending === 'test'
+                                    ? m.assistant_settings_testing()
+                                    : m.assistant_settings_test()}
+                            </Button>
+                        ) : null}
+                    </div>
+                ) : null}
+            </form>
+        </SettingsSection>
+    )
+}
+
+function LimitField({
+    id,
+    label,
+    hint,
+    min = 1,
+    max,
+    value,
+    onChange,
+}: {
+    readonly id: string
+    readonly label: string
+    readonly hint: string
+    readonly min?: number
+    readonly max: number
+    readonly value: number
+    readonly onChange: (value: string) => void
+}) {
+    return (
+        <Field>
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <Input
+                id={id}
+                type="number"
+                inputMode="numeric"
+                required
+                min={min}
+                max={max}
+                value={value}
+                onChange={event => onChange(event.target.value)}
+            />
+            <FieldDescription>{hint}</FieldDescription>
+        </Field>
+    )
+}
+
+function failure(caught: unknown): string {
+    if (caught instanceof ApiError) {
+        switch (caught.code) {
+            case 'assistant_missing_fields':
+                return m.assistant_settings_error_model()
+            case 'assistant_invalid_base_url':
+                return m.assistant_settings_error_base_url()
+            case 'assistant_missing_api_key':
+                return m.assistant_settings_error_api_key()
+        }
+    }
+    return m.assistant_settings_save_failed()
+}

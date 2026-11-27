@@ -708,6 +708,9 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[OPS-706]** Optional OpenTelemetry export with standard OTEL_* variables (SPEC-016) `Priority: ⚪` `Complexity: M` `Completed: 2026-11-20`
 - [x] **[DOCS-707]** Diagnostics and observability guide (SPEC-016) `Priority: 🔵` `Complexity: S` `Completed: 2026-11-20`
 
+- [x] **[AI-709]** Assistant step 1: provider and limits in Studio, API, MCP and CLI, stored per-person credential, lazy chunk, docs (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[AI-710]** Assistant step 2: about 15 tools made for the assistant, evaluated with capable models (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+
 ## Closed 2026-11-21
 
 - [x] **[UX-711]** Studio scrolls the browser window, not an inner pane (ISSUE-224) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-21`
@@ -720,3 +723,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[UX-715]** Align remaining settings pages on the shared anatomy and keep their save actions visible (ISSUE-226) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Shared loading/error states and empty states, API keys and access on the settings anatomy, one save bar per settings page. [Evidence](../../worklogs/2026-11-27-UX-715.md)
 - [x] **[UX-716]** One language per page: gate render on the catalog, dates and numbers in the interface locale (ISSUE-225) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` — First render waits for the chosen catalog; dates and numbers use the interface locale; e2e guard for fr and de. [Evidence](../../worklogs/2026-11-27-UX-716.md)
 - [x] **[QA-717]** Fix the two long-standing e2e failures: delivery-analytics:75 and web-122-populated-states:10 `Priority: 🔵` `Complexity: S` `Completed: 2026-11-27` — Analytics ignored a new audit action (product); web-122 fixture had an impossible state (test); guard test for every publication action, ISSUE-227 filed. [Evidence](../../worklogs/2026-11-27-QA-717.md)
+- [x] **[AI-718]** Assistant workspace step 1: Studio and Assistant modes, split view with Open beside, Studio pane and rail, phone layout, Markdown answers (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-27`
