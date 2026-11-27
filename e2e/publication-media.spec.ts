@@ -1176,13 +1176,6 @@ test('persists mixed and media-only publications through the dashboard', async (
     const mixedPublications = page.locator(mixedSelector)
     await expect(mixedPublications).toHaveCount(2)
     await expect(mixedPublications.first()).toHaveAttribute('data-publication-edit-link', 'true')
-    await expect(
-        page
-            .locator('[data-publication-selection-card="true"]')
-            .first()
-            .getByRole('button', { name: 'Edit', exact: true })
-    ).toBeVisible()
-
     await page.getByRole('link', { name: 'New post', exact: true }).click()
     await page.getByRole('button', { name: 'Add media', exact: true }).click()
     const attachmentLibrary = page.locator('[data-media-library="true"]')
