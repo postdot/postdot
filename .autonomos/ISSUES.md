@@ -284,3 +284,13 @@
 - Impact: a single large request can use a lot of memory on a small installation, with or without the Zod advisory.
 - Desired outcome: a global JSON body limit sized for the largest legitimate request (media uploads keep their own limits), a 413 problem response, tests, and the limit documented for reverse proxies.
 - Source: alpha.10 release preparation.
+
+## [ISSUE-230] Accessible names leave out the visible text of some controls
+
+- Type: problem
+- Status: open
+- Evidence: alpha.10 release preparation, 2026-11-28: axe-core 4.14 reports `label-content-name-mismatch` (the "label in name" success criterion 2.5.3) across the suite. Controls whose `aria-label` does not contain their visible text: the header search button (shows the Ctrl K hint), the account menu trigger (shows the person's name, named "Open account menu"), the publication "When and how" summary, the "Add channel" button in the composer, editor toolbar buttons such as Heading, month calendar day cells, the media accessibility popover trigger, and the manual kit copy buttons. axe stays pinned to 4.13.0 for alpha.10.
+- Rule: a control with visible text has an accessible name that starts with, or at least contains, that text; icon-only controls keep their label.
+- Impact: speech-control users say what they see and the control does not respond.
+- Desired outcome: fix each control (drop the `aria-label` when the visible text is the name, or include it), add a guard where possible, upgrade `@axe-core/playwright` to 4.14 or later and keep the suite green.
+- Source: dependency upgrade for alpha.10.

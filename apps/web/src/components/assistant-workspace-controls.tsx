@@ -86,7 +86,9 @@ export function AssistantRail() {
         .filter(Boolean)
         .join('. ')
     return (
-        <aside className="w-10 shrink-0 border-l bg-surface-raised">
+        <aside
+            aria-label={m.assistant_title()}
+            className="w-10 shrink-0 border-l bg-surface-raised">
             <div className="sticky top-14 flex flex-col items-center gap-2 py-2">
                 <IconButton
                     label={label}

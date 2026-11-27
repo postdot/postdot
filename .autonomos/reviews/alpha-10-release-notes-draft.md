@@ -106,7 +106,7 @@
   3.35.1, Better Auth and its plugins to 1.7.28, Nodemailer to 10.6.1, and the
   Earendil assistant packages to 1.7.0. Updated Fumadocs, Uppy, Vite, and other
   workspace dependencies. Entities 9 and JSON Schema Typed 9 kept
-  the interfaces this release uses. Marked stays on 17, the version Tiptap's Markdown support uses. Elysia stays on its working experimental
+  the interfaces this release uses. `@axe-core/playwright` stays on 4.13.0 until the label-in-name fixes land (ISSUE-230). Marked stays on 17, the version Tiptap's Markdown support uses. Elysia stays on its working experimental
   version because the release candidate removes the request hook used by the API.
 - Updated the n8n development toolchain to Node CLI 0.58.8 and Workflow 2.49.6.
   The npm workspace's overrides resolve audit findings in `glob`, `qs`,

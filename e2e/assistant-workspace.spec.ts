@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
@@ -244,6 +245,14 @@ async function capture(page: Page, surface: string, locator?: Locator) {
     await page.emulateMedia({ colorScheme: 'light' })
 }
 
+// The installation is shared by the whole suite: a model left enabled here shows the assistant on
+// every later page and changes what their accessibility checks see.
+let restoreSettings: (() => Promise<unknown>) | undefined
+test.afterEach(async () => {
+    await restoreSettings?.()
+    restoreSettings = undefined
+})
+
 test('manages history and models and inserts references from the keyboard', async ({ page }) => {
     test.setTimeout(90_000)
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -264,6 +273,8 @@ test('manages history and models and inserts references from the keyboard', asyn
         limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
     }
     expect((await page.request.put(settingsPath, { data: settings })).ok()).toBe(true)
+    restoreSettings = () =>
+        page.request.put(settingsPath, { data: { ...settings, enabled: false } })
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
 
@@ -402,6 +413,8 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await expect(draft).toBeHidden()
     const rail = page.getByRole('button', { name: /Open the assistant.*Approvals waiting: 1/ })
     await capture(page, 'studio-rail')
+    // The rail is a second complementary landmark beside the sidebar: it needs its own name.
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await rail.focus()
     await rail.press('Enter')
     await expect(draft).toHaveValue('Could we move the newsletter to Friday?\nA')
