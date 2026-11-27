@@ -28,6 +28,7 @@ DEVto
 distroless
 Drizzle
 dynamicconfig
+earendil
 Elysia
 emojibase
 Español
@@ -66,9 +67,12 @@ Mixpost
 modelcontextprotocol
 nama
 namor
+nemotron
 networkidle
 Northline
 Ntfy
+ollama
+openrouter
 oxfmt
 oxlint
 Paraglide
@@ -97,6 +101,7 @@ privkey
 PWTEST
 pyyaml
 quicktime
+qwen
 reblog
 reblogs
 rebuildable

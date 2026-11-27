@@ -33,6 +33,8 @@ import { registerAccessRoutes } from '../access/routes'
 import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
+import type { AssistantSettingsService } from '../assistant/settings'
+import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
@@ -108,6 +110,7 @@ export interface ProjectModuleOptions {
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
+    readonly assistantSettings?: AssistantSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -190,26 +193,30 @@ export function createProjectModule(options: ProjectModuleOptions) {
             )
         },
     })
-    const securitySettingsRoutes = registerDiagnosticsRoutes(
-        registerOidcSettingsRoutes(
-            registerSecuritySettingsRoutes(
-                registerEmailSettingsRoutes(
-                    registerRecoveryRoutes(authenticated, options.access, options.recovery),
+    const securitySettingsRoutes = registerAssistantSettingsRoutes(
+        registerDiagnosticsRoutes(
+            registerOidcSettingsRoutes(
+                registerSecuritySettingsRoutes(
+                    registerEmailSettingsRoutes(
+                        registerRecoveryRoutes(authenticated, options.access, options.recovery),
+                        options.access,
+                        options.emailSettings
+                    ),
                     options.access,
-                    options.emailSettings
+                    options.securitySettings
                 ),
                 options.access,
-                options.securitySettings
+                options.oidcSettings
             ),
             options.access,
-            options.oidcSettings
+            {
+                checks: options.diagnosticsChecks,
+                installationProblems: options.installationProblems,
+                report: options.diagnosticsReport,
+            }
         ),
         options.access,
-        {
-            checks: options.diagnosticsChecks,
-            installationProblems: options.installationProblems,
-            report: options.diagnosticsReport,
-        }
+        options.assistantSettings
     )
     const accessRoutes = registerAccessRoutes(
         securitySettingsRoutes,

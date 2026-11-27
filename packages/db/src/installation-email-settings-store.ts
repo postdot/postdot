@@ -29,12 +29,26 @@ export function createInstallationOidcSettingsStore(
     })
 }
 
+/** Assistant settings: model provider, its key and the limits, encrypted as one record. */
+export function createInstallationAssistantSettingsStore(
+    database: DatabaseHandle,
+    cipher: SecretCipher
+) {
+    return createEncryptedSettingsStore(database, cipher, {
+        table: 'installation_assistant_settings',
+        purpose: 'assistant-configuration',
+    })
+}
+
 /** One encrypted JSON record per installation, read and replaced as a whole. */
 function createEncryptedSettingsStore(
     database: DatabaseHandle,
     cipher: SecretCipher,
     options: {
-        readonly table: 'installation_email_settings' | 'installation_oidc_settings'
+        readonly table:
+            | 'installation_email_settings'
+            | 'installation_oidc_settings'
+            | 'installation_assistant_settings'
         readonly purpose: string
     }
 ) {

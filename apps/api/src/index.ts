@@ -8,6 +8,8 @@ import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
+    createAssistantPeopleStore,
+    createInstallationAssistantSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
     createSecretCipher,
@@ -43,6 +45,8 @@ import {
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
+import type { AssistantRuntime } from './modules/assistant/runtime'
+import { createAssistantSettingsService } from './modules/assistant/settings'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
@@ -305,6 +309,28 @@ async function startServerWithRuntimeLock(
     let emailRuntime: ReturnType<typeof createNotificationEmailRuntime> | undefined
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
+    let assistantRuntime: AssistantRuntime | undefined
+    const assistantSettings = await createAssistantSettingsService({
+        store: createInstallationAssistantSettingsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-assistant',
+                keyId: config.security.publisherEncryptionKeyId,
+                key: decodeHexKey(config.security.publisherEncryptionKey),
+            })
+        ),
+        ...(config.assistant.initial === undefined ? {} : { initial: config.assistant.initial }),
+        // Every instance rereads the settings; open conversations switch to the new model.
+        onChange: () => coordination.publish({ kind: 'assistant-settings' }),
+    })
+    const assistantPeople = createAssistantPeopleStore(
+        database,
+        createSecretCipher({
+            domain: 'postdot.assistant-people',
+            keyId: config.security.publisherEncryptionKeyId,
+            key: decodeHexKey(config.security.publisherEncryptionKey),
+        })
+    )
     const emailSettings = await createEmailSettingsService({
         store: createInstallationEmailSettingsStore(
             database,
@@ -618,6 +644,7 @@ async function startServerWithRuntimeLock(
         await worker.stop()
         await emailRuntime?.stop()
         await webhookRuntime?.stop()
+        await assistantRuntime?.close()
     }
     const baseApp = createApp({
         trustedProxies: config.network.trustedProxies,
@@ -636,6 +663,18 @@ async function startServerWithRuntimeLock(
         identityImageResolver,
         accountOrigins: [config.web.origin, config.auth.baseURL],
         mcp: { enabled: config.mcp.enabled },
+        assistant: {
+            settings: assistantSettings,
+            people: assistantPeople,
+            directory: config.assistant.directory,
+            origin: config.auth.baseURL,
+            // Each conversation is a file written by one process at a time.
+            conversations: coordination.mode === 'single',
+            onRuntime: runtime => {
+                assistantRuntime = runtime
+            },
+            onError: error => console.error('[postdot-assistant] background work failed', error),
+        },
         mediaUrlImporter,
         mediaPublicDelivery,
         logging: config.logging,
@@ -734,6 +773,14 @@ async function startServerWithRuntimeLock(
                             })
                         })
                     break
+                case 'assistant-settings':
+                    void assistantSettings
+                        .reload()
+                        .then(() => assistantRuntime?.reconfigure())
+                        .catch(error =>
+                            console.error('[postdot-assistant] settings reload failed', error)
+                        )
+                    break
                 case 'sign-in-settings':
                     void oidcSettings
                         .reload()
@@ -758,6 +805,7 @@ async function startServerWithRuntimeLock(
             realtime.wakeAll()
             const work: Promise<unknown>[] = [
                 oidcSettings.reload().then(rebuildAuth),
+                assistantSettings.reload(),
                 emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
                         return emailRuntime?.replan()
