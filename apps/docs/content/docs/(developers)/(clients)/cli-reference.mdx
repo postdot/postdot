@@ -492,6 +492,10 @@ with its global `--token` API-key flag.
 `settings single-sign-on get` prints the redirect URL to register in the provider. Saving
 checks the provider's OpenID configuration and takes effect without a restart; see
 [Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
+Set the enabled models on the provider connection with
+`--models '[{"id":"editorial"},{"id":"quick","note":"Fast"}]'` and choose the default with
+`--model editorial`. Use `settings assistant get` to see the saved list and default.
+
 `settings assistant models --provider openrouter` lists the models Postdot knows with their
 context window; see [Assistant](/docs/assistant/#set-it-up).
 The offline `account reset-two-factor` command is part of the server image, not of this

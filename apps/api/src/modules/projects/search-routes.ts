@@ -11,6 +11,7 @@ const searchResult = Type.Object({
         Type.Literal('channel'),
         Type.Literal('project'),
         Type.Literal('media'),
+        Type.Literal('publication'),
     ]),
     id: Type.String(),
     projectId: Type.String(),
@@ -34,6 +35,7 @@ export function registerSearchRoutes<const Routes extends Record<string, unknown
             auth: true,
             query: Type.Object({
                 q: Type.String({ minLength: 2, maxLength: 200 }),
+                references: Type.Optional(Type.Boolean()),
                 projectId: Type.Optional(Type.String({ minLength: 1 })),
             }),
             response: {
@@ -69,7 +71,7 @@ export function registerSearchRoutes<const Routes extends Record<string, unknown
                         (query.projectId === undefined || project.id === query.projectId)
                 )
             ).map(project => project.id)
-            return { results: await manualStore.search(projectIds, query.q) }
+            return { results: await manualStore.search(projectIds, query.q, query.references) }
         }
     )
 }

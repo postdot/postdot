@@ -1,3 +1,5 @@
+import { parseAssistantReferences } from '@postdot/core'
+
 import { formatLocalTime, parseLocalTime } from './local-time'
 
 /**
@@ -238,6 +240,44 @@ function textOf(content: unknown, depth = 0): string[] {
 }
 
 export const assistantTools: readonly AssistantToolSpec[] = [
+    {
+        name: 'read_reference',
+        description:
+            'Resolve a Postdot reference token from a user message by its exact project and object ids.',
+        parameters: {
+            type: 'object',
+            properties: { token: { type: 'string' } },
+            required: ['token'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const [reference] = parseAssistantReferences(String(input.token))
+            if (!reference)
+                throw new AssistantToolError('Pass the complete reference token from the message.')
+            const project = await resolveProject(api, reference.projectId)
+            const base = `/api/projects/${encode(project.id)}`
+            const id = encode(reference.id)
+            switch (reference.kind) {
+                case 'project':
+                    if (reference.id !== project.id)
+                        throw new AssistantToolError('Project reference is invalid.')
+                    return JSON.stringify(project)
+                case 'channel': {
+                    const channel = (await listChannels(api, project)).find(
+                        item => item.id === reference.id
+                    )
+                    if (!channel)
+                        throw new AssistantToolError('Channel is unavailable in this project.')
+                    return JSON.stringify(channel)
+                }
+                case 'post':
+                    return JSON.stringify(await ok(api, 'GET', `${base}/posts/${id}`))
+                case 'publication':
+                    return JSON.stringify(await ok(api, 'GET', `${base}/publications/${id}/editor`))
+            }
+        },
+    },
     {
         name: 'list_projects',
         description: 'List the projects the person can open, with their time zones.',

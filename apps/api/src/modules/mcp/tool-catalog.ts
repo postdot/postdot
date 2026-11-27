@@ -105,7 +105,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'saveAssistantSettings',
         confirm: true,
         guidance:
-            'Updates the Studio assistant: model provider, model, API key, context budget and limits (conversations at once, tool rounds, answer time, retention days). Omit apiKey to keep the stored key. Takes effect at once.',
+            'Updates the Studio assistant: model provider, enabled models with optional notes, default model, API key, context budget and limits (conversations at once, tool rounds, answer time, retention days). Omit apiKey to keep the stored key. Takes effect at once.',
     },
     {
         operationId: 'testAssistantSettings',

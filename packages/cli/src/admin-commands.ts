@@ -1119,6 +1119,7 @@ export function registerAdminCommands(program: Command) {
         provider?: AssistantProvider
         baseUrl?: string
         model?: string
+        models?: string
         contextWindow?: number
         defaultContextWindow?: boolean
         apiKeyFile?: string
@@ -1135,7 +1136,11 @@ export function registerAdminCommands(program: Command) {
         target
             .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
             .option('--base-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
-            .option('--model <name>', 'Model name, for example gpt-5-mini or qwen3:8b')
+            .option('--model <name>', 'Default model name, for example gpt-5-mini or qwen3:8b')
+            .option(
+                '--models <json>',
+                'Replace the enabled models with a JSON array of objects with id and optional note'
+            )
             .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
             .option('--default-context-window', 'Use the model’s own window (or 32,000)')
             .option('--api-key-file <path>', 'Read the provider API key from a file')
@@ -1167,11 +1172,22 @@ export function registerAdminCommands(program: Command) {
         )
         if (key.value !== undefined && options.removeApiKey)
             throw new CliError('Pass an API key or --remove-api-key, not both.', 'invalid_input', 2)
+        let models: { id: string; note?: string }[] | undefined
+        if (options.models !== undefined) {
+            try {
+                models = JSON.parse(options.models)
+            } catch {
+                throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
+            }
+            if (!Array.isArray(models))
+                throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
+        }
         return {
             enabled: options.disable ? false : options.enable ? true : current.enabled,
             provider: options.provider ?? current.provider,
             baseUrl: options.baseUrl ?? current.baseUrl,
             model: options.model ?? current.model,
+            ...(models === undefined ? {} : { models }),
             contextWindow: options.defaultContextWindow
                 ? null
                 : (options.contextWindow ?? current.contextWindow),
@@ -1200,7 +1216,10 @@ export function registerAdminCommands(program: Command) {
                     `Enabled: ${body.enabled ? 'yes' : 'no'} (${body.source})`,
                     `Provider: ${body.provider}`,
                     ...(body.baseUrl ? [`Server: ${body.baseUrl}`] : []),
-                    `Model: ${body.model || '-'}`,
+                    `Default model: ${body.model || '-'}`,
+                    ...body.models.map(
+                        model => `  ${model.id}${model.note ? ` (${model.note})` : ''}`
+                    ),
                     `API key: ${body.hasApiKey ? 'stored' : 'none'}`,
                     `Context budget: ${body.contextWindow ?? 'model default'}`,
                     `Conversations at once: ${body.limits.maxRunning}`,

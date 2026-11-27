@@ -67,13 +67,14 @@ function AssistantFields({
     readonly initial: AssistantSettings
     readonly onSaved: (value: AssistantSettings) => void
 }) {
-    const { locale } = useLanguage()
+    useLanguage()
     const modelListId = useId()
     const [form, setForm] = useState(() => ({
         enabled: initial.enabled,
         provider: initial.provider,
         baseUrl: initial.baseUrl,
         model: initial.model,
+        models: initial.models.length ? initial.models : [{ id: '', note: '' }],
         contextWindow: initial.contextWindow,
         limits: initial.limits,
         apiKey: undefined as string | null | undefined,
@@ -89,8 +90,6 @@ function AssistantFields({
         enabled: form.enabled && form.provider !== 'openai-compatible',
         staleTime: 60 * 60_000,
     })
-    const known = catalog.data?.models.find(model => model.id === form.model)
-    const number = new Intl.NumberFormat(locale)
 
     function update(patch: Partial<typeof form>) {
         setForm(previous => ({ ...previous, ...patch }))
@@ -105,7 +104,11 @@ function AssistantFields({
     }
     const input = () => {
         const { apiKey, ...rest } = form
-        return { ...rest, ...(apiKey === undefined ? {} : { apiKey }) }
+        return {
+            ...rest,
+            models: rest.models.filter(model => model.id.trim()),
+            ...(apiKey === undefined ? {} : { apiKey }),
+        }
     }
 
     async function save(event: FormEvent) {
@@ -117,7 +120,12 @@ function AssistantFields({
             const value = await api.saveAssistantSettings(input())
             setSaved(value)
             onSaved(value)
-            setForm(previous => ({ ...previous, apiKey: undefined }))
+            setForm(previous => ({
+                ...previous,
+                model: value.model,
+                models: value.models,
+                apiKey: undefined,
+            }))
             setDirty(false)
             setNotice(
                 value.enabled ? m.assistant_settings_saved_on() : m.assistant_settings_saved_off()
@@ -187,7 +195,11 @@ function AssistantFields({
                                         value={form.provider}
                                         onValueChange={value => {
                                             if (value !== null)
-                                                update({ provider: value as Provider, model: '' })
+                                                update({
+                                                    provider: value as Provider,
+                                                    model: '',
+                                                    models: [{ id: '', note: '' }],
+                                                })
                                         }}>
                                         <SelectTrigger id="assistant-provider">
                                             <SelectValue />
@@ -222,39 +234,133 @@ function AssistantFields({
                                         </FieldDescription>
                                     </Field>
                                 ) : null}
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <Field>
-                                        <FieldLabel htmlFor="assistant-model">
-                                            {m.assistant_settings_model()}
-                                        </FieldLabel>
-                                        <Input
-                                            id="assistant-model"
-                                            required
-                                            list={modelListId}
-                                            value={form.model}
-                                            onChange={event =>
-                                                update({ model: event.target.value })
-                                            }
-                                            autoComplete="off"
-                                            placeholder={
-                                                form.provider === 'openai-compatible'
-                                                    ? 'qwen3:8b'
-                                                    : undefined
-                                            }
-                                        />
-                                        <datalist id={modelListId}>
-                                            {(catalog.data?.models ?? []).map(model => (
-                                                <option key={model.id} value={model.id}>
-                                                    {model.name}
-                                                </option>
+                                <fieldset className="grid gap-2">
+                                    <legend className="mb-2 text-sm font-medium">
+                                        {m.assistant_enabled_models()}
+                                    </legend>
+                                    <datalist id={modelListId}>
+                                        {(catalog.data?.models ?? []).map(model => (
+                                            <option key={model.id} value={model.id}>
+                                                {model.name}
+                                            </option>
+                                        ))}
+                                    </datalist>
+                                    {form.models.map((model, index) => (
+                                        <div
+                                            key={index}
+                                            className="grid gap-2 rounded-md border p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                                            <Field>
+                                                <FieldLabel
+                                                    htmlFor={`${modelListId}-model-${index}`}>
+                                                    {m.assistant_settings_model()}
+                                                </FieldLabel>
+                                                <Input
+                                                    id={`${modelListId}-model-${index}`}
+                                                    list={modelListId}
+                                                    maxLength={200}
+                                                    value={model.id}
+                                                    onChange={event => {
+                                                        const id = event.target.value
+                                                        update({
+                                                            models: form.models.map(
+                                                                (item, position) =>
+                                                                    position === index
+                                                                        ? { ...item, id }
+                                                                        : item
+                                                            ),
+                                                            model:
+                                                                form.model === model.id
+                                                                    ? id
+                                                                    : form.model,
+                                                        })
+                                                    }}
+                                                />
+                                            </Field>
+                                            <Field>
+                                                <FieldLabel
+                                                    htmlFor={`${modelListId}-note-${index}`}>
+                                                    {m.assistant_model_note()}
+                                                </FieldLabel>
+                                                <Input
+                                                    id={`${modelListId}-note-${index}`}
+                                                    maxLength={120}
+                                                    value={model.note ?? ''}
+                                                    onChange={event =>
+                                                        update({
+                                                            models: form.models.map(
+                                                                (item, position) =>
+                                                                    position === index
+                                                                        ? {
+                                                                              ...item,
+                                                                              note: event.target
+                                                                                  .value,
+                                                                          }
+                                                                        : item
+                                                            ),
+                                                        })
+                                                    }
+                                                />
+                                            </Field>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                className="justify-self-end self-end"
+                                                onClick={() => {
+                                                    const remaining = form.models.filter(
+                                                        (_, position) => position !== index
+                                                    )
+                                                    update({
+                                                        models: remaining,
+                                                        model:
+                                                            form.model === model.id
+                                                                ? (remaining[0]?.id ?? '')
+                                                                : form.model,
+                                                    })
+                                                }}>
+                                                {m.common_delete()}
+                                            </Button>
+                                        </div>
+                                    ))}
+                                    <Button
+                                        type="button"
+                                        className="justify-self-start"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={form.models.length >= 50}
+                                        onClick={() =>
+                                            update({
+                                                models: [...form.models, { id: '', note: '' }],
+                                            })
+                                        }>
+                                        {m.assistant_add_model()}
+                                    </Button>
+                                </fieldset>
+                                <Field>
+                                    <FieldLabel htmlFor="assistant-default-model">
+                                        {m.assistant_default_model()}
+                                    </FieldLabel>
+                                    <Select
+                                        value={form.model || null}
+                                        onValueChange={model => update({ model: model ?? '' })}>
+                                        <SelectTrigger id="assistant-default-model">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {[
+                                                ...new Set(
+                                                    form.models
+                                                        .map(model => model.id)
+                                                        .filter(id => id.trim())
+                                                ),
+                                            ].map(id => (
+                                                <SelectItem key={id} value={id}>
+                                                    {id}
+                                                </SelectItem>
                                             ))}
-                                        </datalist>
-                                        <FieldDescription>
-                                            {form.provider === 'openai-compatible'
-                                                ? m.assistant_settings_model_hint_server()
-                                                : m.assistant_settings_model_hint_catalog()}
-                                        </FieldDescription>
-                                    </Field>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <div>
                                     <Field>
                                         <FieldLabel htmlFor="assistant-api-key">
                                             {m.assistant_settings_api_key()}
@@ -293,37 +399,6 @@ function AssistantFields({
                                         {m.assistant_settings_api_key_remove()}
                                     </Button>
                                 ) : null}
-                                <Field>
-                                    <FieldLabel htmlFor="assistant-context">
-                                        {m.assistant_settings_context()}
-                                    </FieldLabel>
-                                    <Input
-                                        id="assistant-context"
-                                        type="number"
-                                        inputMode="numeric"
-                                        min={4000}
-                                        step={1000}
-                                        value={form.contextWindow ?? ''}
-                                        onChange={event => {
-                                            const parsed = Number.parseInt(event.target.value, 10)
-                                            update({
-                                                contextWindow: Number.isNaN(parsed) ? null : parsed,
-                                            })
-                                        }}
-                                        placeholder={
-                                            known === undefined
-                                                ? undefined
-                                                : number.format(known.contextWindow)
-                                        }
-                                    />
-                                    <FieldDescription>
-                                        {known === undefined
-                                            ? m.assistant_settings_context_hint()
-                                            : m.assistant_settings_context_hint_known({
-                                                  tokens: number.format(known.contextWindow),
-                                              })}
-                                    </FieldDescription>
-                                </Field>
                             </div>
                         ) : null}
                     </fieldset>

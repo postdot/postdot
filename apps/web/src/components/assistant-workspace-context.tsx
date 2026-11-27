@@ -1,8 +1,13 @@
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { applyFrame, emptyState, type Frame } from '@/lib/assistant-conversation'
+import {
+    assistantRequest,
+    type AssistantHistoryRow,
+    type AssistantModel,
+} from '@/lib/assistant-history'
 import {
     readPanePreferences,
     savePanePreferences,
@@ -11,14 +16,22 @@ import {
 
 function useWorkspace(userId: string) {
     const router = useRouter()
+    const client = useQueryClient()
+    const historyKey = ['assistant-history', userId] as const
     const status = useQuery({
         queryKey: ['assistant-status', userId],
         queryFn: async ({ signal }) => {
             const response = await fetch('/api/assistant', { signal })
             if (!response.ok) return { enabled: false, hasConversation: false }
-            return (await response.json()) as { enabled: boolean; hasConversation?: boolean }
+            return (await response.json()) as {
+                enabled: boolean
+                hasConversation?: boolean
+                model?: string
+                models?: AssistantModel[]
+            }
         },
-        staleTime: 5 * 60_000,
+        staleTime: 5_000,
+        refetchInterval: query => (query.state.data?.enabled ? 5_000 : false),
     })
     const enabled = status.data?.enabled === true
     const [mode, setMode] = useState<'studio' | 'assistant'>('studio')
@@ -36,9 +49,80 @@ function useWorkspace(userId: string) {
     const besidePage = useRef({ href: '', scroll: 0 })
     const restoreScroll = useRef<number | null>(null)
     const readingPosition = useRef(Infinity)
-    const [draft, setDraft] = useState('')
-    const [state, setState] = useState(emptyState)
-    const [generation, setGeneration] = useState(0)
+    const [drafts, setDrafts] = useState<Record<string, string>>({})
+    const [selected, setSelected] = useState<string>()
+    const [historySearch, setHistorySearch] = useState('')
+    const history = useQuery({
+        queryKey: historyKey,
+        enabled,
+        queryFn: () => assistantRequest<{ conversations: AssistantHistoryRow[] }>('/conversations'),
+        refetchInterval: 3_000,
+    })
+    const results = useQuery({
+        queryKey: ['assistant-history-search', userId, historySearch],
+        enabled: enabled && historySearch !== '',
+        queryFn: () =>
+            assistantRequest<{ conversations: AssistantHistoryRow[] }>(
+                `/conversations?q=${encodeURIComponent(historySearch)}`
+            ),
+        refetchInterval: 3_000,
+    })
+    const conversations = history.data?.conversations ?? []
+    const active =
+        selected === undefined
+            ? conversations[0]
+            : conversations.find(record => record.id === selected)
+    const conversationId = active?.id ?? (history.isFetching ? selected : undefined)
+    useEffect(() => {
+        if (selected === undefined && active) setSelected(active.id)
+        if (selected !== undefined && !history.isFetching && history.data && !active)
+            setSelected(history.data.conversations[0]?.id)
+    }, [active, history.data, history.isFetching, selected])
+    const draftKey = conversationId ?? ''
+    const draft = drafts[draftKey] ?? ''
+    function setDraft(value: string) {
+        setDrafts(current => ({ ...current, [draftKey]: value }))
+    }
+    async function refreshHistory() {
+        await history.refetch()
+        if (historySearch) await results.refetch()
+    }
+    function selectConversation(id: string) {
+        readingPosition.current = Infinity
+        setSelected(id)
+    }
+    async function createConversation() {
+        const created = await assistantRequest<AssistantHistoryRow>('/conversations', {
+            method: 'POST',
+        })
+        client.setQueryData<{ conversations: AssistantHistoryRow[] }>(historyKey, current => ({
+            conversations: [created, ...(current?.conversations ?? [])],
+        }))
+        if (!draftKey)
+            setDrafts(current => ({ ...current, [created.id]: current[''] ?? '', '': '' }))
+        setHistorySearch('')
+        selectConversation(created.id)
+        await refreshHistory()
+        return created.id
+    }
+    async function updateConversation(
+        id: string,
+        values: { model?: string; title?: string; pinned?: boolean }
+    ) {
+        await assistantRequest(`/conversations/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(values),
+        })
+        await refreshHistory()
+    }
+    async function deleteConversation(id: string) {
+        await assistantRequest(`/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' })
+        if (selected === id) setSelected(undefined)
+        await refreshHistory()
+    }
+    const [stream, setStream] = useState({ id: conversationId, state: emptyState })
+    const state = stream.id === conversationId ? stream.state : emptyState
     const [visited, setVisited] = useState(false)
     const assistant = enabled && mode === 'assistant'
     const split = assistant && beside && !mobile
@@ -46,16 +130,25 @@ function useWorkspace(userId: string) {
     const showConversation = enabled && (assistant ? !phonePage : paneOpen && !mobile)
     const boundedPage = split || (enabled && !assistant && paneOpen && !mobile)
 
-    const watchConversation = enabled && (visited || status.data?.hasConversation === true)
+    const legacyStream = !status.data?.models && status.data?.hasConversation === true
+    const watchConversation = enabled && (conversationId !== undefined || legacyStream)
     useEffect(() => {
         if (!watchConversation) return
-        const source = new EventSource('/api/assistant/stream')
+        const suffix = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : ''
+        const source = new EventSource(`/api/assistant/stream${suffix}`)
+        source.onopen = () => setStream({ id: conversationId, state: emptyState })
         source.addEventListener('frame', event => {
             const frame = JSON.parse((event as MessageEvent<string>).data) as Frame
-            setState(current => applyFrame(current, frame))
+            setStream(current => ({
+                id: conversationId,
+                state: applyFrame(
+                    current.id === conversationId ? current.state : emptyState,
+                    frame
+                ),
+            }))
         })
         return () => source.close()
-    }, [watchConversation, generation])
+    }, [watchConversation, conversationId])
 
     function currentHref() {
         return router.state.location.href
@@ -140,6 +233,9 @@ function useWorkspace(userId: string) {
         state,
         draft,
         setDraft,
+        clearDraft(id: string, sent: string) {
+            setDrafts(current => (current[id] === sent ? { ...current, [id]: '' } : current))
+        },
         showAssistant,
         showStudio,
         openBeside,
@@ -150,9 +246,28 @@ function useWorkspace(userId: string) {
             savePanePreferences(userId, next)
         },
         refreshStatus: status.refetch,
-        restartStream() {
-            setState(emptyState)
-            setGeneration(value => value + 1)
+        history: historySearch ? (results.data?.conversations ?? []) : conversations,
+        historyError: history.isError || (historySearch !== '' && results.isError),
+        historySearch,
+        setHistorySearch,
+        active,
+        models: status.data?.models ?? [],
+        defaultModel: status.data?.model,
+        hasHistory: conversations.length > 0 || status.data?.hasConversation === true,
+        conversationId,
+        selectConversation,
+        createConversation,
+        updateConversation,
+        deleteConversation,
+        refreshHistory,
+        async clearHistory() {
+            await assistantRequest('/history', { method: 'DELETE' })
+            setSelected(undefined)
+            setDrafts({})
+            setHistorySearch('')
+            client.setQueryData(historyKey, { conversations: [] })
+            await status.refetch()
+            if (enabled) await history.refetch()
         },
     }
 }

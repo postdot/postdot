@@ -181,3 +181,41 @@ export async function testConnection(
         }
     }
 }
+
+export async function nameConversation(
+    config: AssistantProviderConfig,
+    question: string,
+    answer: string
+): Promise<string> {
+    const { conversationTitle } = await import('./conversation-title')
+    const fallback = conversationTitle(question)
+    try {
+        const access = await createModelAccess(config)
+        const result = await access.models.completeSimple(
+            access.model,
+            {
+                systemPrompt:
+                    'Name this conversation in the language of the question. Return only a short title.',
+                messages: [
+                    {
+                        role: 'user',
+                        content: JSON.stringify({
+                            question: question.slice(0, 2000),
+                            answer: answer.slice(0, 3000),
+                        }),
+                        timestamp: Date.now(),
+                    },
+                ],
+            },
+            { signal: AbortSignal.timeout(10_000), maxTokens: 80 }
+        )
+        if (result.stopReason === 'error' || result.stopReason === 'aborted') return fallback
+        return (
+            conversationTitle(
+                result.content.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('')
+            ) || fallback
+        )
+    } catch {
+        return fallback
+    }
+}

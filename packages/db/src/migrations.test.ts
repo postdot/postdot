@@ -51,6 +51,8 @@ describe('database migrations', () => {
                     'passkey',
                     'installation_oidc_settings',
                     'installation_problems',
+                    'assistant_conversations',
+                    'assistant_model_preferences',
                 ])
             )
             expect(

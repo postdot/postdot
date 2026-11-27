@@ -34,8 +34,24 @@ to resize the page. Home takes it to its smallest width and End takes it to its 
 Use **Swap sides** to move the page or **Close Studio page** to return to the conversation.
 On a phone, **Open** goes to the page and **Back to conversation** takes you back.
 
-**Stop** ends the current answer. **Clear the conversation** deletes it, and the assistant
-starts fresh with your next message.
+**Stop** ends the current answer. Each conversation runs one answer at a time and shows the
+same transcript in every tab.
+
+## Find a conversation
+
+Choose **New conversation** in the Assistant sidebar. On a phone, open the menu to see the
+sidebar. The model names the conversation after the first exchange. Search titles in the
+sidebar, or use a conversation's menu to rename, pin or delete it. A dot marks a conversation
+with an approval waiting. To delete all conversations, open **Preferences**, **Account**,
+then choose **Delete all conversations**.
+
+Choose a model beside the composer. A new conversation uses the last model you chose, or the
+installation default. If a model becomes unavailable, choose **Continue with [model]** to
+confirm the switch to the default.
+
+Type **@** and search for a project, post, publication or channel. Use the arrow keys and
+Enter to insert a reference, or Escape to close the list. The assistant resolves the referenced
+item through your Postdot access.
 
 ## What it can do
 
@@ -87,12 +103,12 @@ You need the installation administrator role.
       Ollama runs in the same Compose project.
     - **OpenAI**, **Anthropic**, **Google Gemini** or **OpenRouter** with an API key from that
       provider.
-4. Enter the **Model**. For a hosted provider, pick one from the suggestions or type a newer
-   model's name. OpenRouter lists free models, whose names end in `:free`.
+4. In **Available models**, enter each model's ID and optionally add a short note. Then choose
+   the **Default model**. For a hosted provider, use the suggestions or type a newer model ID.
+   OpenRouter lists free models, whose IDs end in `:free`.
 5. Choose **Test the connection**. Postdot sends one short request and says how long the
    model took to answer, or what the provider replied.
-6. **Save**. The assistant appears in Studio for everyone signed in, and open conversations
-   continue with the new model.
+6. **Save**. The assistant appears in Studio for everyone signed in.
 
 The API key is stored encrypted and never shown again; leave the field empty to keep it.
 
@@ -105,24 +121,22 @@ The API key is stored encrypted and never shown again; leave the field empty to 
 
 ## Limits
 
-| Setting                   | Default                              | Effect                                                                                                           |
-| ------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| **Context budget**        | The model's window, or 32,000 tokens | Long conversations are summarized to stay under it. The full history stays stored                                |
-| **Conversations at once** | 4                                    | Further messages are refused with "try again in a moment". A conversation waiting for an approval does not count |
-| **Steps per answer**      | 12                                   | How many Postdot actions one answer may take before it stops                                                     |
-| **Answer time limit**     | 120 seconds                          | A slower model response is stopped and retried, twice at most                                                    |
-| **Keep conversations**    | 90 days                              | A conversation unused this long is deleted, with its Studio assistant key                                        |
+| Setting                   | Default     | Effect                                                                                                           |
+| ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Conversations at once** | 4           | Further messages are refused with "try again in a moment". A conversation waiting for an approval does not count |
+| **Steps per answer**      | 12          | How many Postdot actions one answer may take before it stops                                                     |
+| **Answer time limit**     | 120 seconds | A slower model response is stopped and retried, twice at most                                                    |
+| **Keep conversations**    | 90 days     | Postdot deletes each conversation this many days after its last message                                          |
 
 Each running conversation uses a few megabytes of memory in Postdot; the model's own work
 happens at the provider or on your model server.
 
 ## Where conversations are stored
 
-Each person's conversation is a file in the `assistant` folder next to the SQLite database,
+Each conversation has a durable file in the person’s storage under the `assistant` folder,
 `/data/assistant` in the standard Compose installation. `POSTDOT_ASSISTANT_DIRECTORY` moves
 it. The [backup command](/docs/installation/#backup-and-restoration) does not include these
-files: restoring a backup keeps the settings and the keys, and starts every conversation
-fresh.
+files. Back up the assistant folder separately if you plan to restore conversation transcripts.
 
 The assistant needs Postdot to run as a single server. With several servers sharing a
 PostgreSQL database, the settings stay available and Studio does not offer conversations.
@@ -136,11 +150,13 @@ The settings are available through the API (`GET` and `PUT /api/settings/assista
 
 ```sh
 postdot settings assistant set --enable --provider openrouter \
-    --model google/gemma-4-31b-it:free --api-key-file ./openrouter-key
+    --model google/gemma-4-31b-it:free \
+    --models '[{"id":"google/gemma-4-31b-it:free","note":"General drafting"}]' \
+    --api-key-file ./openrouter-key
 postdot settings assistant test
 ```
 
-The deployment can provide the first provider with environment variables:
+The deployment can provide the initial provider and model with environment variables:
 `POSTDOT_ASSISTANT_PROVIDER`, `POSTDOT_ASSISTANT_BASE_URL`, `POSTDOT_ASSISTANT_MODEL`,
 `POSTDOT_ASSISTANT_API_KEY` and `POSTDOT_ASSISTANT_CONTEXT_WINDOW`. With only a base URL,
 the provider is an OpenAI-compatible server. Studio then says the settings come from the

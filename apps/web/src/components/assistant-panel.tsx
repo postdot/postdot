@@ -1,10 +1,16 @@
+import { displayAssistantReferences } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
-import { IconButton } from '@postdot/ui/components/icon-button'
-import { Textarea } from '@postdot/ui/components/textarea'
-import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
-import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import Markdown from 'react-markdown'
 
+import { AssistantMentionComposer } from '@/components/assistant-mention-composer'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import type { EntryView } from '@/lib/assistant-conversation'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
@@ -12,6 +18,7 @@ import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
 const actionLabels: Record<string, () => string> = {
+    read_reference: m.assistant_references,
     list_projects: m.assistant_action_list_projects,
     list_channels: m.assistant_action_list_channels,
     list_publications: m.assistant_action_list_publications,
@@ -57,8 +64,33 @@ export function AssistantConversation({
 }) {
     useLanguage()
     const workspace = useAssistantWorkspace()
-    const { state, draft, setDraft, restartStream, readingPosition } = workspace
-    const [sendFailed, setSendFailed] = useState(false)
+    const {
+        state,
+        draft,
+        setDraft,
+        readingPosition,
+        conversationId,
+        models,
+        defaultModel,
+        active,
+    } = workspace
+    const [sendError, setSendError] = useState<string>()
+    const [changingModel, setChangingModel] = useState(false)
+    const disabledModel = !!active && !models.some(model => model.id === active.model)
+    const scoped = (path: string, id = conversationId) =>
+        id ? `${path}?conversationId=${encodeURIComponent(id)}` : path
+    async function pickModel(model: string) {
+        setSendError(undefined)
+        setChangingModel(true)
+        try {
+            const id = conversationId ?? (await workspace.createConversation())
+            await workspace.updateConversation(id, { model })
+        } catch {
+            setSendError(m.assistant_history_error())
+        } finally {
+            setChangingModel(false)
+        }
+    }
     const [sending, setSending] = useState(false)
     const sendingRef = useRef(false)
     const transcript = useRef<HTMLDivElement>(null)
@@ -74,37 +106,32 @@ export function AssistantConversation({
     async function send(event?: FormEvent) {
         event?.preventDefault()
         const text = draft.trim()
-        if (text.length === 0 || state.running || sendingRef.current) return
-        setSendFailed(false)
+        if (text.length === 0 || state.running || disabledModel || sendingRef.current) return
+        setSendError(undefined)
         sendingRef.current = true
         setSending(true)
         try {
-            const response = await post('/api/assistant/messages', {
+            const id = conversationId ?? (await workspace.createConversation())
+            const response = await post(scoped('/api/assistant/messages', id), {
                 text,
                 ...(projectId === null ? {} : { projectId }),
             })
             if (response.ok) {
                 readingPosition.current = Infinity
-                setDraft(current => (current === draft ? '' : current))
-            } else setSendFailed(true)
+                workspace.clearDraft(id, draft)
+                void workspace.refreshHistory()
+            } else {
+                setSendError(
+                    response.status === 429 ? m.assistant_busy() : m.assistant_send_failed()
+                )
+                if (response.status === 409) await workspace.refreshStatus()
+            }
         } catch {
-            setSendFailed(true)
+            setSendError(m.assistant_send_failed())
         } finally {
             sendingRef.current = false
             setSending(false)
         }
-    }
-
-    function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault()
-            void send()
-        }
-    }
-
-    async function clear() {
-        const response = await post('/api/assistant/history', undefined, 'DELETE')
-        if (response.ok) restartStream()
     }
 
     return (
@@ -112,17 +139,10 @@ export function AssistantConversation({
             aria-label={m.assistant_title()}
             className="flex h-full min-h-0 min-w-0 flex-col bg-surface-raised">
             <header className="flex items-center justify-between gap-2 border-b px-4 py-2">
-                <h1 className="text-sm font-semibold">{m.assistant_title()}</h1>
-                <div className="flex items-center gap-1">
-                    {controls}
-                    <IconButton
-                        label={m.assistant_clear()}
-                        onClick={() => void clear()}
-                        size="icon-sm"
-                        variant="ghost">
-                        <TrashBinMinimalisticIcon aria-hidden="true" className="size-4" />
-                    </IconButton>
-                </div>
+                <h1 className="min-w-0 truncate text-sm font-semibold">
+                    {active?.title || m.assistant_title()}
+                </h1>
+                <div className="flex items-center gap-1">{controls}</div>
             </header>
             <div
                 ref={transcript}
@@ -186,7 +206,7 @@ export function AssistantConversation({
                                 <div className="mt-3 flex gap-2">
                                     <Button
                                         onClick={() =>
-                                            void post('/api/assistant/approvals', {
+                                            void post(scoped('/api/assistant/approvals'), {
                                                 callId: approval.callId,
                                                 allow: true,
                                             })
@@ -196,7 +216,7 @@ export function AssistantConversation({
                                     </Button>
                                     <Button
                                         onClick={() =>
-                                            void post('/api/assistant/approvals', {
+                                            void post(scoped('/api/assistant/approvals'), {
                                                 callId: approval.callId,
                                                 allow: false,
                                             })
@@ -220,25 +240,76 @@ export function AssistantConversation({
                 <form
                     className="mx-auto max-w-[46rem] p-3 sm:px-6"
                     onSubmit={event => void send(event)}>
-                    <Textarea
-                        aria-label={m.assistant_placeholder()}
-                        className="max-h-40 min-h-16 resize-none"
-                        onChange={event => setDraft(event.target.value)}
-                        onKeyDown={onKeyDown}
-                        placeholder={m.assistant_placeholder()}
+                    {disabledModel ? (
+                        <div className="mb-2 flex flex-wrap items-center gap-2">
+                            <p className="text-sm">
+                                {m.assistant_model_disabled({ model: active.model })}
+                            </p>
+                            {defaultModel ? (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={changingModel}
+                                    onClick={() => void pickModel(defaultModel)}>
+                                    {m.assistant_use_default({ model: defaultModel })}
+                                </Button>
+                            ) : null}
+                        </div>
+                    ) : null}
+                    <AssistantMentionComposer
                         value={draft}
+                        onChange={setDraft}
+                        onSend={() => void send()}
                     />
-                    {sendFailed ? (
-                        <p className="mt-2 text-sm text-destructive">{m.assistant_send_failed()}</p>
+                    {sendError ? (
+                        <p role="alert" className="mt-2 text-sm text-destructive">
+                            {sendError}
+                        </p>
                     ) : null}
                     <div className="mt-2 flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
-                            {state.running ? m.assistant_working() : null}
-                        </span>
+                        <div className="flex min-w-0 items-center gap-2">
+                            {models.length > 0 && !disabledModel ? (
+                                <Select
+                                    value={active?.model ?? defaultModel ?? null}
+                                    disabled={state.running || changingModel || sending}
+                                    onValueChange={model => {
+                                        if (model) void pickModel(model)
+                                    }}>
+                                    <SelectTrigger
+                                        size="sm"
+                                        aria-label={m.assistant_pick_model()}
+                                        className="w-auto max-w-44">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        side="top"
+                                        align="start"
+                                        alignItemWithTrigger={false}>
+                                        {models.map(model => (
+                                            <SelectItem
+                                                key={model.id}
+                                                value={model.id}
+                                                label={model.id}>
+                                                <span>{model.id}</span>
+                                                {model.note ? (
+                                                    <span className="ml-2 text-xs text-muted-foreground">
+                                                        {model.note}
+                                                    </span>
+                                                ) : null}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            ) : null}
+                            <span className="text-xs text-muted-foreground">
+                                {state.running ? m.assistant_working() : null}
+                            </span>
+                        </div>
                         <div className="flex gap-2">
                             {state.running ? (
                                 <Button
-                                    onClick={() => void post('/api/assistant/stop')}
+                                    onClick={() => void post(scoped('/api/assistant/stop'))}
                                     size="sm"
                                     type="button"
                                     variant="outline">
@@ -246,7 +317,12 @@ export function AssistantConversation({
                                 </Button>
                             ) : (
                                 <Button
-                                    disabled={sending || draft.trim().length === 0}
+                                    disabled={
+                                        sending ||
+                                        disabledModel ||
+                                        changingModel ||
+                                        draft.trim().length === 0
+                                    }
                                     size="sm"
                                     type="submit">
                                     {m.assistant_send()}
@@ -264,7 +340,7 @@ function EntryRow({ entry }: { readonly entry: EntryView }) {
     if (entry.role === 'user')
         return (
             <li className="ml-8 self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">
-                {entry.text}
+                {displayAssistantReferences(entry.text)}
             </li>
         )
     if (entry.role === 'tool')
@@ -284,7 +360,7 @@ function EntryRow({ entry }: { readonly entry: EntryView }) {
             ))}
             {entry.text === '' ? null : (
                 <li>
-                    <AssistantMarkdown text={entry.text} />
+                    <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
                 </li>
             )}
         </>
