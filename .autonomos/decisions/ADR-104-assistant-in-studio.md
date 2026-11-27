@@ -26,7 +26,9 @@ showed it fits one process with maintained packages, at a measured cost.
 4. Providers are set by an administrator for the installation; a person may add their own key or
    ChatGPT sign-in later. Server environment keys never serve a person's request.
 5. One conversation per person, clearable, kept until deleted or past the administrator's
-   retention, 90 days by default.
+   retention, 90 days by default. Amended 2026-11-27 by
+   [SPEC-019](../specs/SPEC-019-assistant-workspace.md): several conversations per person, each
+   with its own model from a list the administrator enables.
 6. Providers and conversations come from `@earendil-works/pi-ai` and `@earendil-works/pi-durable`,
    pinned and wrapped in one module. Steps 1 (assistant with an administrator's provider) and 2
    (tools made for the assistant) ship together.
