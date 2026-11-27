@@ -2139,3 +2139,17 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Desired outcome: Default padding in the popover component and a review of its uses; tooltips on every icon-only button, with a lint or test guard so new ones cannot ship without one; the rules written in DESIGN.md.
 - Source: owner report, 2026-11-20.
 - Tasks: UX-714
+
+## Closed 2026-11-27
+
+## [ISSUE-226] Settings pages still drift from the shared anatomy
+
+- Type: problem
+- Status: resolved
+- Evidence: UX-713 sweep, 2026-11-27: `instance-access-settings-page.tsx` (non-admin membership card), `user-api-keys-page.tsx` (own column, key reveal card and rows), `diagnostics-page.tsx` and `project-webhooks-section.tsx` (empty results as plain text in cards), and `recovery-settings.tsx`, `security-settings-form.tsx`, `single-sign-on-settings-form.tsx`, `email-settings-form.tsx` (own loading and error spacing), all in `apps/web/src/components/`.
+- Evidence (UX-712 sweep): save actions can still leave the screen in `project-time-zone-section.tsx`, `identity-image-section.tsx`, inline rows of `workspace-groups-section.tsx` and invitations in `instance-access-settings-page.tsx`; they should use `unsaved-changes-bar.tsx`.
+- Rule: every settings page uses the same anatomy (ISSUE-223).
+- Impact: Small visual inconsistencies between settings pages.
+- Desired outcome: Move these onto the shared settings cards, rows and empty states.
+- Source: UX-713 sweep.
+- Tasks: UX-715
