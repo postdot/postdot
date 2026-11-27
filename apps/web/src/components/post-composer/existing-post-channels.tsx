@@ -197,6 +197,7 @@ export function ExistingPostChannels({
                                             <DateTimePicker
                                                 id={`deliver-at-${target.id}`}
                                                 commitTimeOnBlur
+                                                clearLabel={m.common_clear()}
                                                 value={target.scheduledAt}
                                                 onChange={scheduledAt =>
                                                     void session.changeSchedule(

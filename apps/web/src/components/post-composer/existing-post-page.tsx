@@ -199,7 +199,12 @@ function ExistingPostEditor({
     })
     const select = (id: string) => {
         composition.selectContentScope(id)
-        if (activePublicationId && id !== 'shared')
+        if (
+            activePublicationId &&
+            id !== 'shared' &&
+            !session.dirty &&
+            session.pendingIds.size === 0
+        )
             void navigate({
                 to: '/dashboard/projects/$projectId/publications/$publicationId',
                 params: { projectId: project.id, publicationId: id },

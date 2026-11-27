@@ -423,7 +423,9 @@ export function createPublicationPromotionStore(
                 )
             const deliveryMode = input.deliveryMode ?? publicationRow.deliveryMode
             const selected =
-                settingsOnly && publicationRow.targetRevisionId
+                settingsOnly &&
+                publicationRow.targetRevisionId &&
+                (publicationRow.state !== 'draft' || input.scheduledAt == null)
                     ? await loadSelectedContentStatement.get(
                           input.projectId,
                           input.publicationId,

@@ -569,7 +569,11 @@ export function useExistingPostComposition({
                 savedAt: Date.now(),
                 profileVersionIds: {},
                 state: {
-                    ...before.composition,
+                    ...(stableJson(
+                        compositionSource(before.composition, before.data.post.sourceContent)
+                    ) === stableJson(before.data.post.sourceContent)
+                        ? server
+                        : before.composition),
                     publicationTargets: before.composition.publicationTargets.filter(
                         target =>
                             changed.has(target.id) &&
@@ -956,7 +960,7 @@ export function useExistingPostComposition({
     function changeSchedule(publicationId: string, value: string) {
         try {
             const scheduledAt = scheduleTime(value, timeZone)
-            if (scheduledAt !== null) void changeSettings(publicationId, { scheduledAt })
+            void changeSettings(publicationId, { scheduledAt })
         } catch (error) {
             toast.add({ title: formatApiError(error), type: 'error' })
         }
