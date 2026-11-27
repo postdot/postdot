@@ -9,6 +9,8 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [ ] **[AI-719]** Assistant workspace step 2: several conversations with history and title search, administrator model list with a per-conversation picker in Studio, API, MCP, CLI and docs, `@` mentions (SPEC-019) `Priority: 🔵` `Complexity: XL`
+
 ## Current direction
 
 Shared-channel implementation follows [ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md)
