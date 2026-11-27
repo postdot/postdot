@@ -253,28 +253,6 @@
 - Source: AUTH-702 delivery, 2026-11-19.
 - Tasks: none
 
-## [ISSUE-221] Changing an existing post is confusing: hidden save, local copies, reconciliation dialogs
-
-- Type: problem
-- Status: open
-- Evidence: Owner, 2026-11-20, changing the time of a scheduled publication on the post page (`post-composer/existing-post-page.tsx`, `use-existing-post-composition.ts`): (1) the new time is kept as an unsaved change, with nothing saying so at the place of the change; (2) the save action sits at the bottom of a scrolling pane, out of view, and the pane gives no sign that it scrolls (see ISSUE-224); (3) saving then raises "local copy" versus "saved version" recovery and comparison dialogs (`editor_recovery_choice_*`, `editor_server_newer_local`, `editor_post_conflict_*`) that the owner found hard to understand, for a single-person edit. The owner questions keeping a local copy next to the server copy at all.
-- Rules: (a) when there are unsaved changes, the save action is always visible (sticky bar) and the page says what is unsaved; (b) simple, low-risk edits such as a time or a delivery mode apply immediately, or in one obvious step; (c) local recovery is a silent safety net after a crash, not a choice offered during normal editing; conflict dialogs appear only for real concurrent edits by someone else, in plain words.
-- Impact: The most common edit (move a publication) feels broken; trust in saving is lost.
-- Desired outcome: A design pass on editing existing posts (save model, autosave or explicit save, recovery and conflict copy), then the change. Sweep: every form whose save button can leave the viewport (settings cards, channel profile editor, provider applications, webhooks, sign-in settings) and every place that keeps a browser copy of server data.
-- Source: owner report, 2026-11-20.
-- Tasks: UX-712
-
-## [ISSUE-222] Popovers without padding and icon buttons without a tooltip
-
-- Type: problem
-- Status: open
-- Evidence: Owner, 2026-11-20: the publication time popover on the post page has no inner padding (content touches the border) and its calendar icon button has no tooltip (`post-composer/existing-post-channels.tsx:111-125`). Cause: the UI kit's `PopoverContent` (`packages/ui/src/components/popover.tsx`) has no default padding, so each use must add it; one other use lacks it (`providers/telegram/connection-dialog.tsx:175`). A scan finds about 50 of 68 icon-only buttons (`size="icon*"`) with no tooltip, most in `workspace-groups-section.tsx`, `two-factor-setup.tsx`, `thread-control.tsx`, `project-members-section.tsx`, `configured-publication-editor.tsx` and `media-attachment-picker.tsx` (heuristic count, to confirm).
-- Rules: shared components carry the right defaults (padding in `PopoverContent`, opt-out when needed); every icon-only button has a tooltip naming its action, in addition to its accessible name.
-- Impact: Unfinished look; icons whose meaning must be guessed.
-- Desired outcome: Default padding in the popover component and a review of its uses; tooltips on every icon-only button, with a lint or test guard so new ones cannot ship without one; the rules written in DESIGN.md.
-- Source: owner report, 2026-11-20.
-- Tasks: UX-714
-
 ## [ISSUE-225] A page can show two languages at once after the French catalog loads
 
 - Type: problem
@@ -291,6 +269,7 @@
 - Type: problem
 - Status: open
 - Evidence: UX-713 sweep, 2026-11-27: `instance-access-settings-page.tsx` (non-admin membership card), `user-api-keys-page.tsx` (own column, key reveal card and rows), `diagnostics-page.tsx` and `project-webhooks-section.tsx` (empty results as plain text in cards), and `recovery-settings.tsx`, `security-settings-form.tsx`, `single-sign-on-settings-form.tsx`, `email-settings-form.tsx` (own loading and error spacing), all in `apps/web/src/components/`.
+- Evidence (UX-712 sweep): save actions can still leave the screen in `project-time-zone-section.tsx`, `identity-image-section.tsx`, inline rows of `workspace-groups-section.tsx` and invitations in `instance-access-settings-page.tsx`; they should use `unsaved-changes-bar.tsx`.
 - Rule: every settings page uses the same anatomy (ISSUE-223).
 - Impact: Small visual inconsistencies between settings pages.
 - Desired outcome: Move these onto the shared settings cards, rows and empty states.
