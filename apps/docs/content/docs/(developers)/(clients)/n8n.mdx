@@ -104,7 +104,10 @@ and recorded outcome come from Postdot; it does not trigger a new delivery.
 
 ## Postdot Trigger
 
-Add **Postdot Trigger** to start an n8n workflow when project or publication events happen in Postdot. When you activate the workflow, the node creates a project webhook subscription in Postdot and stores the subscription ID and signing secret in n8n's workflow static data. When you deactivate the workflow, the node deletes that subscription.
+This node requires Postdot alpha.10 or later and an npm package release that
+includes **Postdot Trigger**. Version `0.1.0-alpha.4` contains the action node.
+
+Add **Postdot Trigger** to start an n8n workflow when project or publication events happen in Postdot. When you activate the workflow, the node creates a project webhook subscription in Postdot and stores the subscription ID and signing secret in n8n's workflow static data. When you deactivate the workflow, the node deletes that subscription. If activation finds the same subscription already registered but paused, it resumes it.
 
 Every incoming delivery is checked against the `x-postdot-signature` and `x-postdot-timestamp` headers with HMAC SHA-256 over `timestamp + "." + rawBody` before the workflow runs. Requests with a missing, mismatched or older-than-5-minutes signature are rejected with `401`. Verified deliveries emit the [webhook event JSON](/docs/webhooks/#what-a-request-contains) as one item (`id`, `type`, `createdAt`, `projectId`, `data` and `links`). Because webhook payloads contain identifiers and links rather than draft text or media, follow the trigger with **Postdot** (**Publication / Get**) when your workflow needs the publication's content.
 

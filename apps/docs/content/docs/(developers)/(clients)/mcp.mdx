@@ -125,4 +125,6 @@ responses beyond 100,000 characters, are bounded.
 With an administrator's `instance:admin` key, call `get_assistant_settings` to read the
 current settings. Use `save_assistant_settings` with `models` (an array of objects with
 `id` and optional `note`) and `model` (the default ID). `list_assistant_models` lists the
-provider catalog you can pick from. See [Assistant setup](/docs/assistant/#set-it-up).
+provider catalog for the selected provider. Call `test_assistant_settings` to check the
+connection without saving. Pass `confirm: true` when saving. Conversations are available
+in Studio. See [Assistant setup](/docs/assistant/#set-it-up).

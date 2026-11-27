@@ -4,6 +4,7 @@ description: Investigate Postdot deployment, access, media and publication failu
 metadata:
   version: "0.1.1"
   application-version: "0.1.0-alpha.9"
+  source-compatibility: "0.1.0-alpha.10"
 ---
 
 # Troubleshoot Postdot

@@ -344,3 +344,11 @@ kubectl cp "postdot/$POD_NAME:/data/backups/manual-backup.bundle" ./manual-backu
 ```
 
 Store backup bundles securely outside the Kubernetes cluster.
+
+## Enable Assistant on a single server
+
+Starting in alpha.10, you can enable [Assistant](/docs/assistant/#set-it-up) in
+Studio or supply its initial model through [environment variables](/docs/assistant/#configure-it-from-scripts).
+Run one Postdot replica to offer conversations. Keep `/data/assistant` on the
+persistent data volume, or mount persistent storage at `POSTDOT_ASSISTANT_DIRECTORY`
+if you override that location.

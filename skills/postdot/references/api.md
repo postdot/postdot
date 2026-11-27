@@ -41,3 +41,19 @@ https://postdot.app/docs/cli-reference/.
 Read [identity images](identity-images.md) for website, upload, image URL,
 favicon and removal operations on projects, workspaces and channels (shipped in
 `0.1.0-alpha.8` and included in `0.1.0-alpha.9`).
+
+## Alpha.10 administration and events
+
+- Project owners with `webhook:manage` can create, test, pause and resume project
+  subscriptions, rotate signing secrets and inspect or replay deliveries. See
+  the [webhook guide](https://postdot.app/docs/webhooks/) for event names.
+- Use an installation administrator’s key with `instance:admin` and no project
+  restriction for sign-in, Diagnostics and assistant model settings. The Assistant
+  API exposes `GET` and `PUT /api/settings/assistant`,
+  `POST /api/settings/assistant/test` and `GET /api/settings/assistant/models`.
+- MCP offers `get_assistant_settings`, `save_assistant_settings`,
+  `test_assistant_settings` and `list_assistant_models`. In a CLI release with
+  assistant support, use `postdot settings assistant get|set|test|models`; set
+  the allowed model IDs with `--models` and the default with `--model`.
+  Pass provider credentials through a private file or stdin. Conversations run
+  in Studio.

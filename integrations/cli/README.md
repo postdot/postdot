@@ -261,6 +261,24 @@ Fish loads this completion file in later sessions. `postdot completion bash --js
 returns one JSON object with `shell` and `script` for tools that need to save the
 script themselves.
 
+## Configure Studio's assistant
+
+Use a key owned by an installation administrator with `instance:admin` and no
+project restriction. With an alpha.10 server and a CLI release that includes
+`postdot settings assistant --help`, you can read settings, list provider models,
+set the available models and test the saved configuration.
+
+```sh
+postdot settings assistant get
+postdot settings assistant models --provider openai
+postdot settings assistant set --enable --provider openai \
+  --model gpt-4.1-mini --models '[{"id":"gpt-4.1-mini","note":"Drafting"}]' \
+  --api-key-file ./model-provider-key
+postdot settings assistant test
+```
+
+See the [Assistant guide](https://postdot.app/docs/assistant/) for setup and supported providers.
+
 ## Help and license
 
 This package is in alpha. See the [CLI reference](https://postdot.app/docs/cli-reference/)

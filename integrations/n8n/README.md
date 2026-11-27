@@ -72,6 +72,9 @@ You can also [download the example workflow](https://raw.githubusercontent.com/p
 
 ## Postdot Trigger
 
+This node requires Postdot alpha.10 or later and an npm package release that
+includes **Postdot Trigger**. Version `0.1.0-alpha.4` contains the action node.
+
 Use **Postdot Trigger** to start a workflow when events happen in a Postdot project. Activating the workflow registers a webhook subscription on the selected project and stores its signing secret in n8n; deactivating the workflow deletes the subscription. Each incoming request is verified against `x-postdot-signature` and `x-postdot-timestamp` (HMAC SHA-256 within a 5-minute window) and outputs the event JSON as one item.
 
 ### Trigger requirements

@@ -5,7 +5,7 @@ description: Ask Postdot in your own words to find, draft, reschedule or cancel 
 
 {/* cspell:ignore Ollama openrouter qwen */}
 
-Available from `0.1.0-alpha.10`. Off until an administrator chooses a model.
+Available from `0.1.0-alpha.10`. Off until an administrator configures it in System or the deployment supplies a model.
 
 The assistant is a conversation in Studio. Ask it what is scheduled this week, to draft a post
 from a few notes, or to cancel a publication, in the language you write in. It reads and acts
@@ -42,7 +42,7 @@ same transcript in every tab.
 Choose **New conversation** in the Assistant sidebar. On a phone, open the menu to see the
 sidebar. The model names the conversation after the first exchange. Search titles in the
 sidebar, or use a conversation's menu to rename, pin or delete it. A dot marks a conversation
-with an approval waiting. To delete all conversations, open **Preferences**, **Account**,
+with an approval waiting. To delete all conversations, open **Settings**, **Account**,
 then choose **Delete all conversations**.
 
 Choose a model beside the composer. A new conversation uses the last model you chose, or the
@@ -100,7 +100,7 @@ yours. The key can read projects and manage and deliver publications, nothing el
 access settings, no other API keys, no installation settings.
 
 If you delete that key, the assistant stops acting for you until your next message, which
-creates a new one. Clearing the conversation deletes the key too.
+creates a new one. Deleting all conversations from Account also deletes the key.
 
 Your messages, the assistant's answers and the results of the actions it took are sent to the
 configured model provider. Choose a provider whose data terms suit your content, or a model on
@@ -123,7 +123,8 @@ You need the installation administrator role.
    OpenRouter lists free models, whose IDs end in `:free`.
 5. Choose **Test the connection**. Postdot sends one short request and says how long the
    model took to answer, or what the provider replied.
-6. **Save**. The assistant appears in Studio for everyone signed in.
+6. Choose **Save** in the Assistant section. If Postdot runs on one server, Assistant
+   appears in Studio for everyone signed in.
 
 The API key is stored encrypted and never shown again; leave the field empty to keep it.
 
@@ -170,6 +171,9 @@ postdot settings assistant set --enable --provider openrouter \
     --api-key-file ./openrouter-key
 postdot settings assistant test
 ```
+
+With an installation administrator’s API key, grant `instance:admin` and keep the key
+unrestricted by project to use these commands, HTTP endpoints or MCP tools.
 
 The deployment can provide the initial provider and model with environment variables:
 `POSTDOT_ASSISTANT_PROVIDER`, `POSTDOT_ASSISTANT_BASE_URL`, `POSTDOT_ASSISTANT_MODEL`,

@@ -1,11 +1,5 @@
 # @postdot/n8n-nodes-postdot
 
-## Unreleased
-
-### Minor Changes
-
-- Add the **Postdot Trigger** webhook node to subscribe to project and publication events (`post.created`, `post.updated`, `publication.scheduled`, `publication.cancelled`, `publication.review_requested`, `publication.review_decided`, `publication.due`, `publication.published`, `publication.failed`, `publication.needs_review`) with automatic subscription lifecycle management and `x-postdot-signature` HMAC SHA-256 verification.
-
 ## 0.1.0-alpha.4
 
 ### Patch Changes

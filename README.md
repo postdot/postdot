@@ -24,9 +24,9 @@ browser, connect your agent, or build publishing into your own workflows.
 - **Integrations:** [CLI](integrations/cli/), [API](https://postdot.app/docs/reference/),
   [MCP](https://postdot.app/docs/mcp/), [webhooks](https://postdot.app/docs/webhooks/),
   [agent skills](skills/) and [n8n](integrations/n8n/).
-- **Assistant:** an optional conversation in Studio that finds, drafts, reschedules and
-  cancels posts with your approval, using the model you choose, hosted or on your own
-  server ([guide](https://postdot.app/docs/assistant/)).
+- **Assistant (alpha.10):** find posts, ask for drafts and review schedules in private
+  conversations alongside Studio. Choose from the models your administrator enables.
+  Changes to delivery wait for your approval ([guide](https://postdot.app/docs/assistant/)).
 - **Sign-in:** two-factor authentication, passkeys and single sign-on with your own
   identity provider, [configured in Studio](https://postdot.app/docs/sign-in-and-security/).
 - **Languages:** English, French, Spanish and German in Studio.
@@ -36,7 +36,7 @@ browser, connect your agent, or build publishing into your own workflows.
 Use SQLite or PostgreSQL with the same Docker image. Keep media locally or in
 S3-compatible storage, and [move between them](https://postdot.app/docs/transfer/)
 as your setup changes. The dashboard, API, scheduler and publication worker run
-in one service; [coordinated instances](https://postdot.app/docs/postgresql/) are
+in one service; [coordinated Postdot servers](https://postdot.app/docs/postgresql/) are
 available with PostgreSQL and S3.
 
 Start with the [Docker Compose guide](https://postdot.app/docs/installation/)
