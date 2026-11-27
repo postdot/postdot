@@ -24,12 +24,12 @@
     "dependencies": {
         "@postdot/core": "workspace:*",
         "@postdot/media": "workspace:*",
-        "mp4box": "2.4.1"
+        "mp4box": "2.6.0"
     },
     "devDependencies": {
-        "@tala-tools/tsconfig": "0.1.0",
+        "@tala-tools/tsconfig": "0.1.2",
         "@types/bun": "1.4.4",
-        "@types/node": "26.6.3",
+        "@types/node": "26.6.11",
         "typescript": "7.0.2"
     },
     "engines": {

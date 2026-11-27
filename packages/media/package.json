@@ -20,7 +20,7 @@
         "clean": "rimraf dist .turbo"
     },
     "devDependencies": {
-        "@tala-tools/tsconfig": "0.1.0",
+        "@tala-tools/tsconfig": "0.1.2",
         "@types/bun": "1.4.4",
         "typescript": "7.0.2"
     },

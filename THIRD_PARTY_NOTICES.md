@@ -28,10 +28,9 @@ code and definition licenses must be considered separately.
 
 Full available notice texts are retained in [distribution notices](licenses/README.md)
 and copied into the runtime image. The conservative production dependency closure
-contains 357 installed package versions; 345 ship notice files. Nine additional
-versions have full texts recovered from version-linked upstream sources. Three
-remaining evidence gaps are listed there for release review. This inventory does not establish bundle
-reachability or clear the remaining public-release requirements.
+contains 674 installed package versions. 646 ship notice files.
+The distribution notes list packages whose installed archives lack notice files.
+Use the inventory with the release bundle verification.
 
 The portrait source was recovered from the UX-247 worklog:
 <https://images.unsplash.com/photo-1568602471122-7832951cc4c5>.
@@ -49,103 +48,117 @@ alongside the full license text, and copied into the runtime image.
 
 ## Direct production dependencies
 
-The Eden entry was updated on 2026-10-23 to the Elysia v2-compatible client;
-its retained upstream MIT notice is unchanged.
+Snapshot from the alpha.10 installation on 2026-11-27. This table covers
+external workspace production dependencies; the collected notices also cover
+installed transitive and optional dependencies.
 
-Snapshot: 2026-10-11, installed package metadata for non-workspace dependencies
-listed in `dependencies` across the apps and packages. Development tools are not
-included. This is a conservative source inventory, not the list of code actually
-included in a production bundle. Package metadata alone does not replace full
-license texts or a transitive dependency review.
-
-| Package                                 | Installed version | Declared license          |
-| --------------------------------------- | ----------------- | ------------------------- |
-| `@atproto/api`                          | 0.22.0            | MIT                       |
-| `@atproto/jwk-jose`                     | 0.2.4             | MIT                       |
-| `@atproto/jwk-webcrypto`                | 0.3.4             | MIT                       |
-| `@atproto/oauth-client`                 | 0.8.8             | MIT                       |
-| `@atproto/oauth-types`                  | 0.7.7             | MIT                       |
-| `@base-ui/react`                        | 1.8.0             | MIT                       |
-| `@better-auth/api-key`                  | 1.7.7             | MIT                       |
-| `@date-fns/tz`                          | 1.5.0             | MIT                       |
-| `@dicebear/core`                        | 10.7.0            | MIT                       |
-| `@dicebear/styles`                      | 10.6.0            | SEE LICENSE IN LICENSE.md |
-| `@elysia/static`                        | 2.0.0-beta.2      | MIT                       |
-| `@elysia/eden`                          | 2.0.0-beta.2      | MIT                       |
-| `@elysiajs/openapi`                     | 2.0.0-exp.0       | MIT                       |
-| `@fontsource-variable/recursive`        | 5.3.0             | OFL-1.1                   |
-| `@iconify-icons/flag`                   | 2.0.0             | MIT                       |
-| `@iconify-icons/logos`                  | 2.0.2             | CC0-1.0                   |
-| `@iconify/react`                        | 6.0.2             | MIT                       |
-| `@opentelemetry/api`                    | 1.10.0            | Apache-2.0                |
-| `@opentelemetry/context-async-hooks`    | 3.1.1             | Apache-2.0                |
-| `@opentelemetry/core`                   | 3.1.1             | Apache-2.0                |
-| `@opentelemetry/exporter-logs-otlp-http` | 0.301.2          | Apache-2.0                |
-| `@opentelemetry/exporter-logs-otlp-proto` | 0.301.2         | Apache-2.0                |
-| `@opentelemetry/exporter-trace-otlp-http` | 0.301.2         | Apache-2.0                |
-| `@opentelemetry/exporter-trace-otlp-proto` | 0.301.2        | Apache-2.0                |
-| `@opentelemetry/resources`              | 3.1.1             | Apache-2.0                |
-| `@opentelemetry/sdk-logs`               | 3.1.1             | Apache-2.0                |
-| `@opentelemetry/sdk-trace`              | 3.1.1             | Apache-2.0                |
-| `@prometheus-io/client`                 | 0.16.1            | Apache-2.0                |
-| `@react-email/body`                     | 0.3.0             | MIT                       |
-| `@react-email/button`                   | 0.2.1             | MIT                       |
-| `@react-email/container`                | 0.0.16            | MIT                       |
-| `@react-email/font`                     | 0.0.10            | MIT                       |
-| `@react-email/head`                     | 0.0.13            | MIT                       |
-| `@react-email/heading`                  | 0.0.16            | MIT                       |
-| `@react-email/html`                     | 0.0.12            | MIT                       |
-| `@react-email/link`                     | 0.0.13            | MIT                       |
-| `@react-email/preview`                  | 0.0.14            | MIT                       |
-| `@react-email/render`                   | 2.1.0             | MIT                       |
-| `@react-email/section`                  | 0.0.17            | MIT                       |
-| `@react-email/text`                     | 0.1.6             | MIT                       |
-| `@sinclair/typebox`                     | 0.34.52           | MIT                       |
-| `@solar-icons/react`                    | 2.3.2             | MIT                       |
-| `@tanstack/hotkeys`                     | 0.10.1            | MIT                       |
-| `@tanstack/react-hotkeys`               | 0.12.1            | MIT                       |
-| `@tanstack/react-query`                 | 5.104.0           | MIT                       |
-| `@tanstack/react-router`                | 1.170.41          | MIT                       |
-| `@tiptap/core`                          | 3.31.4            | MIT                       |
-| `@tiptap/extension-image`               | 3.31.4            | MIT                       |
-| `@tiptap/markdown`                      | 3.31.4            | MIT                       |
-| `@tiptap/pm`                            | 3.31.4            | MIT                       |
-| `@tiptap/react`                         | 3.31.4            | MIT                       |
-| `@tiptap/starter-kit`                   | 3.31.4            | MIT                       |
-| `@uppy/core`                            | 6.2.0             | MIT                       |
-| `@uppy/golden-retriever`                | 6.0.0             | MIT                       |
-| `@uppy/react`                           | 6.0.0             | MIT                       |
-| `@wrksz/themes`                         | 2.0.2             | MIT                       |
-| `@zriz/core`                            | 0.2.1             | MIT                       |
-| `@zriz/react`                           | 0.2.1             | MIT                       |
-| `better-auth`                           | 1.7.7             | MIT                       |
-| `class-variance-authority`              | 0.7.1             | Apache-2.0                |
-| `clsx`                                  | 2.1.1             | MIT                       |
-| `cmdk`                                  | 1.1.1             | MIT                       |
-| `date-fns`                              | 4.4.0             | MIT                       |
-| `elysia`                                | 2.0.0-exp.64      | MIT                       |
-| `exact-mirror`                          | 1.2.6             | MIT                       |
-| `frimousse`                             | 0.4.0             | MIT                       |
-| `marked`                                | 17.0.6            | MIT                       |
-| `mdast-util-gfm-strikethrough`          | 2.0.1             | MIT                       |
-| `micromark-extension-gfm-strikethrough` | 2.1.0             | MIT                       |
-| `motion`                                | 13.4.6            | MIT                       |
-| `mp4box`                                | 2.4.1             | BSD-3-Clause              |
-| `nodemailer`                            | 10.0.13           | MIT-0                     |
-| `oauth4webapi`                          | 3.8.8             | MIT                       |
-| `openapi-types`                         | 12.1.3            | MIT                       |
-| `pino`                                  | 10.3.1            | MIT                       |
-| `react`                                 | 19.3.0            | MIT                       |
-| `react-day-picker`                      | 10.0.2            | MIT                       |
-| `react-dom`                             | 19.3.0            | MIT                       |
-| `react-full-screen`                     | 1.1.1             | MIT                       |
-| `react-markdown`                        | 10.1.0            | MIT                       |
-| `react-zoom-pan-pinch`                  | 4.2.0             | MIT                       |
-| `remark-inline-spoiler`                 | 2.1.0             | MIT                       |
-| `tailwind-merge`                        | 3.7.0             | MIT                       |
-| `tw-animate-css`                        | 1.4.0             | MIT                       |
-| `twitter-text`                          | 3.1.0             | Apache-2.0 (LICENSE file) |
-| `typebox`                               | 1.3.34            | MIT                       |
+| Package                                    | Installed version | Declared license          |
+| ------------------------------------------ | ----------------- | ------------------------- |
+| `@atproto/api`                             | 0.22.0            | MIT                       |
+| `@atproto/common-web`                      | 0.5.20            | MIT                       |
+| `@atproto/jwk-jose`                        | 0.2.4             | MIT                       |
+| `@atproto/jwk-webcrypto`                   | 0.3.4             | MIT                       |
+| `@atproto/oauth-client`                    | 0.8.8             | MIT                       |
+| `@atproto/oauth-types`                     | 0.7.7             | MIT                       |
+| `@base-ui/react`                           | 1.9.0             | MIT                       |
+| `@better-auth/api-key`                     | 1.7.28            | MIT                       |
+| `@better-auth/passkey`                     | 1.7.28            | MIT                       |
+| `@date-fns/tz`                             | 1.5.0             | MIT                       |
+| `@dicebear/core`                           | 10.7.0            | MIT                       |
+| `@dicebear/styles`                         | 10.6.0            | SEE LICENSE IN LICENSE.md |
+| `@earendil-works/chord`                    | 1.7.0             | MIT                       |
+| `@earendil-works/pi-ai`                    | 1.7.0             | MIT                       |
+| `@earendil-works/pi-durable`               | 1.7.0             | MIT                       |
+| `@earendil-works/pi-schema`                | 1.7.0             | MIT                       |
+| `@elysia/eden`                             | 2.0.0-beta.2      | MIT                       |
+| `@elysia/static`                           | 2.0.0-beta.2      | MIT                       |
+| `@elysiajs/openapi`                        | 2.0.0-exp.0       | MIT                       |
+| `@fontsource-variable/recursive`           | 5.3.0             | OFL-1.1                   |
+| `@iconify-icons/flag`                      | 2.0.4             | MIT                       |
+| `@iconify-icons/logos`                     | 2.0.8             | CC0-1.0                   |
+| `@iconify/react`                           | 6.0.4             | MIT                       |
+| `@opentelemetry/api`                       | 1.10.0            | Apache-2.0                |
+| `@opentelemetry/context-async-hooks`       | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/core`                      | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/exporter-logs-otlp-http`   | 0.301.2           | Apache-2.0                |
+| `@opentelemetry/exporter-logs-otlp-proto`  | 0.301.2           | Apache-2.0                |
+| `@opentelemetry/exporter-trace-otlp-http`  | 0.301.2           | Apache-2.0                |
+| `@opentelemetry/exporter-trace-otlp-proto` | 0.301.2           | Apache-2.0                |
+| `@opentelemetry/resources`                 | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/sdk-logs`                  | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/sdk-trace`                 | 3.1.1             | Apache-2.0                |
+| `@prometheus-io/client`                    | 0.16.1            | Apache-2.0                |
+| `@react-email/body`                        | 0.3.0             | MIT                       |
+| `@react-email/button`                      | 0.2.1             | MIT                       |
+| `@react-email/container`                   | 0.0.16            | MIT                       |
+| `@react-email/font`                        | 0.0.10            | MIT                       |
+| `@react-email/head`                        | 0.0.13            | MIT                       |
+| `@react-email/heading`                     | 0.0.16            | MIT                       |
+| `@react-email/html`                        | 0.0.12            | MIT                       |
+| `@react-email/link`                        | 0.0.13            | MIT                       |
+| `@react-email/preview`                     | 0.0.14            | MIT                       |
+| `@react-email/render`                      | 2.3.1             | MIT                       |
+| `@react-email/section`                     | 0.0.17            | MIT                       |
+| `@react-email/text`                        | 0.1.6             | MIT                       |
+| `@simplewebauthn/browser`                  | 13.3.0            | MIT                       |
+| `@sinclair/typebox`                        | 0.34.52           | MIT                       |
+| `@solar-icons/react`                       | 2.7.0             | MIT                       |
+| `@tanstack/hotkeys`                        | 0.10.1            | MIT                       |
+| `@tanstack/react-hotkeys`                  | 0.12.1            | MIT                       |
+| `@tanstack/react-query`                    | 5.108.4           | MIT                       |
+| `@tanstack/react-router`                   | 1.170.46          | MIT                       |
+| `@tanstack/react-start`                    | 1.169.7           | MIT                       |
+| `@tanstack/start-static-server-functions`  | 1.167.44          | MIT                       |
+| `@tiptap/core`                             | 3.35.1            | MIT                       |
+| `@tiptap/extension-image`                  | 3.35.1            | MIT                       |
+| `@tiptap/markdown`                         | 3.35.1            | MIT                       |
+| `@tiptap/pm`                               | 3.35.1            | MIT                       |
+| `@tiptap/react`                            | 3.35.1            | MIT                       |
+| `@tiptap/starter-kit`                      | 3.35.1            | MIT                       |
+| `@uppy/core`                               | 6.3.2             | MIT                       |
+| `@uppy/golden-retriever`                   | 6.0.1             | MIT                       |
+| `@uppy/react`                              | 6.1.1             | MIT                       |
+| `@wrksz/themes`                            | 1.1.0             | MIT                       |
+| `@wrksz/themes`                            | 2.1.2             | MIT                       |
+| `@zriz/core`                               | 0.2.1             | MIT                       |
+| `@zriz/react`                              | 0.2.1             | MIT                       |
+| `better-auth`                              | 1.7.28            | MIT                       |
+| `class-variance-authority`                 | 0.7.1             | Apache-2.0                |
+| `clsx`                                     | 2.1.1             | MIT                       |
+| `cmdk`                                     | 1.1.1             | MIT                       |
+| `date-fns`                                 | 4.4.0             | MIT                       |
+| `elysia`                                   | 2.0.0-exp.64      | MIT                       |
+| `entities`                                 | 9.0.0             | BSD-2-Clause              |
+| `exact-mirror`                             | 1.2.8             | MIT                       |
+| `frimousse`                                | 0.4.0             | MIT                       |
+| `fumadocs-core`                            | 16.19.7           | MIT                       |
+| `fumadocs-mdx`                             | 15.6.4            | MIT                       |
+| `fumadocs-openapi`                         | 12.6.7            | MIT                       |
+| `fumadocs-ui`                              | 16.19.7           | MIT                       |
+| `json-schema-typed`                        | 9.0.0             | BSD-3-Clause              |
+| `lenis`                                    | 1.3.29            | MIT                       |
+| `marked`                                   | 18.3.0            | MIT                       |
+| `mdast-util-gfm-strikethrough`             | 2.0.1             | MIT                       |
+| `micromark-extension-gfm-strikethrough`    | 2.1.0             | MIT                       |
+| `motion`                                   | 13.4.6            | MIT                       |
+| `mp4box`                                   | 2.6.0             | BSD-3-Clause              |
+| `nodemailer`                               | 10.6.1            | MIT-0                     |
+| `oauth4webapi`                             | 3.8.9             | MIT                       |
+| `openapi-types`                            | 12.1.3            | MIT                       |
+| `pino`                                     | 10.4.0            | MIT                       |
+| `react-day-picker`                         | 10.0.2            | MIT                       |
+| `react-dom`                                | 19.3.1            | MIT                       |
+| `react-full-screen`                        | 1.1.1             | MIT                       |
+| `react-markdown`                           | 10.1.0            | MIT                       |
+| `react-zoom-pan-pinch`                     | 4.4.0             | MIT                       |
+| `react`                                    | 19.3.1            | MIT                       |
+| `remark-inline-spoiler`                    | 2.1.0             | MIT                       |
+| `shiki`                                    | 4.6.0             | MIT                       |
+| `tailwind-merge`                           | 3.7.1             | MIT                       |
+| `tw-animate-css`                           | 1.4.0             | MIT                       |
+| `twitter-text`                             | 3.1.0             | Unspecified               |
+| `typebox`                                  | 1.4.7             | MIT                       |
+| `uqr`                                      | 0.1.3             | MIT                       |
 
 ## Before any public source or image release
 

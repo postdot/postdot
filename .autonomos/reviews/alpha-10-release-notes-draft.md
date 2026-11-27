@@ -1,3 +1,5 @@
+<!-- cspell:ignore fflate shuding joshwooding xmqj mrhx -->
+
 # 0.1.0-alpha.10 release notes (draft)
 
 ## Studio
@@ -92,3 +94,32 @@
 - Errors use the server's reason and code when available. Unexpected server failures point to
   Diagnostics, and connection advice appears when Studio cannot reach Postdot.
 - Channel lists omit the full profile configuration from each row.
+
+## Documentation
+
+- New guides: Webhooks, Sign-in and security, Diagnostics, Traces and logs (OpenTelemetry). Reverse proxy, deployment configuration,
+  CLI reference, authentication reference, README, FAQ and comparisons updated.
+
+## Dependencies
+
+- Updated React to 19.3.1, Base UI to 1.9.0, TanStack Router to 1.170.46, Tiptap to
+  3.35.1, Better Auth and its plugins to 1.7.28, Nodemailer to 10.6.1, and the
+  Earendil assistant packages to 1.7.0. Updated Fumadocs, Uppy, Vite, and other
+  workspace dependencies. Entities 9 and JSON Schema Typed 9 kept
+  the interfaces this release uses. Marked stays on 17, the version Tiptap's Markdown support uses. Elysia stays on its working experimental
+  version because the release candidate removes the request hook used by the API.
+- Updated the n8n development toolchain to Node CLI 0.58.8 and Workflow 2.49.6.
+  The npm workspace's overrides resolve audit findings in `glob`, `qs`,
+  `stream-json`, and `uuid`. Regenerated the installed production notices.
+- GitHub returned zero open Dependabot alerts. Bun lockfile updates resolved
+  findings for the MCP SDK, Next.js, Nodemailer, and other transitive packages.
+
+### Alpha audit exceptions
+
+| Package     | Severity and advisories                                                                                                   | Dependency path and reason                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fflate`    | Moderate (GHSA-px8p-9vwx-vf98)                                                                                            | Docs build → `satori` → `fflate@0.7.3` (also via `@shuding/opentype.js`). The current Satori release pins this version. Docs build inputs are local repository assets.                                                                                                                                                                                                                                                                                                                                          |
+| `glob`      | Moderate (GHSA-3g3m-2fjr-6pw4)                                                                                            | Storybook → `@joshwooding/vite-plugin-react-docgen-typescript` → Glob 13. The parent still requires major 13. This path is for local component development.                                                                                                                                                                                                                                                                                                                                                     |
+| `minimatch` | Moderate (GHSA-g3hv-75wg-m249)                                                                                            | Storybook → `@joshwooding/vite-plugin-react-docgen-typescript` → Glob 13 → Minimatch 10. The fixed version requires a new major outside Glob's supported range. This path is for local component development.                                                                                                                                                                                                                                                                                                   |
+| `js-yaml`   | Moderate (GHSA-mh29-5h37-fv8m, GHSA-h67p-54hq-rp68), high (GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh) | `@autonomos/cli` → `@autonomos/core` → `js-yaml@4.1.0`. Autonomos pins this version and parses local project records.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `zod`       | High (GHSA-mrhx-c7xc-m3w5)                                                                                                | Production paths: the Bluesky client (`@atproto/*`), Better Auth and its plugins, the MCP SDK and the OpenAI client used by the assistant still use Zod 3 or a Zod 4 below 4.6.6; also `@autonomos/core` and the n8n development workspace. The fix needs Zod 4.6.6, which these callers do not allow yet. Accepted for the alpha. The API has no global request body limit yet (ISSUE-229), so this matters more than for most advisories. Must be resolved or re-assessed before the first release candidate. |
