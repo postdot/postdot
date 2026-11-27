@@ -183,6 +183,7 @@ export interface SavePostSourceInput {
 }
 
 export interface SavePostCompositionInput {
+    readonly includeSiblingEditors?: boolean
     readonly projectId: string
     readonly postId: string
     readonly subjectId: string
@@ -228,6 +229,8 @@ export interface RebasePublicationDraftInput {
 }
 
 export interface PromotePublicationDraftInput {
+    readonly deliveryMode?: DeliveryMode
+    readonly expectedPublicationUpdatedAt?: number
     readonly cadenceConfirmation?: string
     readonly projectId: string
     readonly publicationId: string
@@ -243,6 +246,7 @@ export interface PromotePublicationDraftInput {
 }
 
 export interface ReschedulePublicationsInput {
+    readonly expectedPublicationUpdatedAt?: number
     readonly scheduledTimes?: Readonly<Record<string, Timestamp>>
     readonly cadenceConfirmation?: string
     readonly projectId: string

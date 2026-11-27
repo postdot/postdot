@@ -1541,11 +1541,7 @@
     "editor_local_recovery": "Local recovery only",
     "editor_conflict": "Conflict",
     "editor_save_failed": "Save failed",
-    "editor_recovery_choice_title": "Local copy",
-    "editor_recovery_choice_description": "Restore your local copy or keep the saved version before editing.",
     "editor_recovery_available": "A local recovery copy is available.",
-    "editor_restore_recovery": "Restore local copy",
-    "editor_discard_recovery": "Discard local copy",
     "publication_new_source_required": "Add content or at least one media attachment.",
     "publication_new_channel_required": "Select a channel for each publication.",
     "publication_new_invalid_destination": "Choose a valid publication date and channel for each publication.",
@@ -1555,7 +1551,6 @@
     "editor_schedule_invalid": "Choose a valid schedule or leave it empty for an unscheduled draft.",
     "editor_shared_source_rebased": "This channel version now uses the post’s new text. Check it before saving.",
     "editor_promoted": "The draft is now the active channel version.",
-    "editor_server_newer_local": "The server has newer work. Your local copy is preserved. Reload it or restore your changes manually.",
     "editor_background_update": "The publication changed in the background. The latest server state is shown.",
     "editor_recovered_promotion": "Your recovered copy is shown. Save changes to use it.",
     "calendar_title": "Calendar",
@@ -3060,5 +3055,21 @@
     "api_refused_with_detail": "Postdot did not accept this: {detail} ({code})",
     "api_refused": "Postdot did not accept this ({code}).",
     "diagnostics_source_request": "Request",
-    "api_unavailable_with_detail": "Postdot cannot do this right now: {detail} ({code}). Try again later."
+    "api_unavailable_with_detail": "Postdot cannot do this right now: {detail} ({code}). Try again later.",
+    "editor_restored_unsaved": "Restored your unsaved changes",
+    "editor_scheduled_for": "Scheduled for {date}",
+    "editor_foreign_change": "Someone changed this post at {time}.",
+    "editor_keep_changes": "Keep your changes",
+    "editor_see_their_version": "See their version",
+    "editor_pending_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} channel changed, not applied yet",
+                "countPlural=other": "{count} channels changed, not applied yet"
+            }
+        }
+    ],
+    "common_unsaved_changes": "You have unsaved changes"
 }

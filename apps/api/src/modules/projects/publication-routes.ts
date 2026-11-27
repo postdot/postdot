@@ -591,6 +591,8 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 },
             },
             async ({ authMethod, body, params, status, user }) => {
+                if (body.expectedUserId !== undefined && body.expectedUserId !== user.id)
+                    return status(409, accountChanged())
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -605,6 +607,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
 
                 const publications = await manualStore.reschedulePublications({
                     scheduledTimes: body.scheduledTimes,
+                    expectedPublicationUpdatedAt: body.expectedPublicationUpdatedAt,
                     projectId: params.projectId,
                     publicationIds: body.publicationIds,
                     scheduledAt: body.scheduledAt,
@@ -1286,6 +1289,8 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 },
             },
             async ({ authMethod, body, params, status, user }) => {
+                if (body.expectedUserId !== undefined && body.expectedUserId !== user.id)
+                    return status(409, accountChanged())
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -1302,6 +1307,8 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     publicationId: params.publicationId,
                     subjectId: user.id,
                     expectedRevision: body.expectedRevision,
+                    expectedPublicationUpdatedAt: body.expectedPublicationUpdatedAt,
+                    deliveryMode: body.deliveryMode,
                     scheduledAt: body.scheduledAt,
                     cadenceConfirmation: body.cadenceConfirmation,
                 })

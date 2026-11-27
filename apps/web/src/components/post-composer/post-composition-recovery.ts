@@ -1,15 +1,11 @@
-import type { Post, PublicationEditorState } from '@/lib/api'
-import { channelVersionFollowsSource } from '@/lib/channel-version-follow'
-import { getTargetPreviewBody } from '@/lib/publication-preview'
-import { recoveryProfileMatches } from '@/lib/publication-recovery-profile'
+import type { PublicationEditorState } from '@/lib/api'
 
-import { compositionFromPost } from './existing-post-composition'
 import { initialPostComposition, type PostCompositionState } from './use-post-composition'
 
 export interface PostRecovery {
     readonly key: string
     readonly state: PostCompositionState
-    readonly publicationId?: string
+    readonly savedAt: number
     readonly profileVersionIds: Readonly<Record<string, string>>
 }
 
@@ -27,6 +23,7 @@ export function serializePostRecovery(
     return JSON.stringify({
         version: 1,
         timeZone,
+        savedAt: Date.now(),
         profileVersionIds: Object.fromEntries(
             editors.map(editor => [editor.publication.id, editor.draft.profileVersionId])
         ),
@@ -34,12 +31,10 @@ export function serializePostRecovery(
     })
 }
 
-/** Read both shipped legacy spellings. Never remove a copy merely because it is old. */
+/** Read only the author-scoped crash copy. */
 export function readPostRecoveries(
     storage: RecoveryStorage,
     key: string,
-    post: Post,
-    editors: readonly PublicationEditorState[],
     timeZone: string
 ): PostRecovery[] {
     const results: PostRecovery[] = []
@@ -54,6 +49,7 @@ export function readPostRecoveries(
     ) {
         results.push({
             key,
+            savedAt: typeof current.savedAt === 'number' ? current.savedAt : 0,
             state: initialPostComposition({
                 ...current.state,
                 customizedTargetIds: new Set(
@@ -71,69 +67,6 @@ export function readPostRecoveries(
             ),
         })
     }
-    for (const editor of editors) {
-        for (const prefix of [
-            'postdot:publication-editor:v3:',
-            'postdot:publication-editor-recovery:v3:',
-        ]) {
-            const legacyKey = `${prefix}${encodeURIComponent(editor.publication.projectId)}:${encodeURIComponent(editor.publication.id)}`
-            const legacy = readJson(storage, legacyKey)
-            if (
-                !record(legacy) ||
-                legacy.version !== 3 ||
-                legacy.timeZone !== timeZone ||
-                !Number.isSafeInteger(legacy.baseRevision) ||
-                typeof legacy.targetText !== 'string' ||
-                typeof legacy.scheduleValue !== 'string' ||
-                !validSource(legacy.sourceContent)
-            )
-                continue
-            let document: unknown
-            try {
-                document = JSON.parse(legacy.targetText)
-            } catch {
-                continue
-            }
-            if (!record(document)) continue
-            const source = legacy.sourceContent
-            const initial = compositionFromPost(post, editors, timeZone)
-            results.push({
-                key: legacyKey,
-                publicationId: editor.publication.id,
-                profileVersionIds: {
-                    [editor.publication.id]:
-                        typeof legacy.profileVersionId === 'string'
-                            ? legacy.profileVersionId
-                            : recoveryProfileMatches({}, editor)
-                              ? editor.draft.profileVersionId
-                              : '',
-                },
-                state: {
-                    ...initial,
-                    postTitle: source.headline ?? '',
-                    postContent: source.body?.text ?? '',
-                    sourceMedia: [...source.media],
-                    sourceFormat: source.body?.format ?? 'plain_text',
-                    sourceLanguage: source.language ?? '',
-                    publicationTargets: initial.publicationTargets.map(target =>
-                        target.id === editor.publication.id
-                            ? {
-                                  ...target,
-                                  contentDocument: document,
-                                  content: getTargetPreviewBody(editor.profile.profile, document),
-                                  customized: !channelVersionFollowsSource(
-                                      editor.profile.profile,
-                                      source,
-                                      document
-                                  ),
-                                  scheduledAt: legacy.scheduleValue as string,
-                              }
-                            : target
-                    ),
-                },
-            })
-        }
-    }
     return results
 }
 
@@ -147,7 +80,7 @@ export function recoveryMatchesProfiles(
     )
 }
 
-/** Preserve newly locked tabs and other publications when choosing one legacy copy. */
+/** Restore text without replacing current delivery settings or locked content. */
 export function restorePostRecovery(
     current: PostCompositionState,
     recovery: PostRecovery
@@ -159,15 +92,17 @@ export function restorePostRecovery(
         sourceMedia: recovery.state.sourceMedia,
         sourceFormat: recovery.state.sourceFormat,
         sourceLanguage: recovery.state.sourceLanguage,
-        publicationTargets: current.publicationTargets.map(target =>
-            target.locked || (recovery.publicationId && recovery.publicationId !== target.id)
+        publicationTargets: current.publicationTargets.map(target => {
+            const local = recovery.state.publicationTargets.find(item => item.id === target.id)
+            return target.locked || !local
                 ? target
                 : {
                       ...target,
-                      ...recovery.state.publicationTargets.find(local => local.id === target.id),
-                      locked: target.locked,
+                      content: local.content,
+                      contentDocument: local.contentDocument,
+                      customized: local.customized,
                   }
-        ),
+        }),
         activeContentScopeId: current.activeContentScopeId,
         activePublicationTabId: current.activePublicationTabId,
     }
@@ -182,19 +117,6 @@ function readJson(storage: RecoveryStorage, key: string): unknown {
 }
 function record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-function validSource(value: unknown): value is Post['sourceContent'] {
-    return (
-        record(value) &&
-        Array.isArray(value.media) &&
-        value.media.every(item => record(item) && typeof item.assetId === 'string') &&
-        (value.body === undefined ||
-            (record(value.body) &&
-                typeof value.body.text === 'string' &&
-                ['markdown', 'plain_text'].includes(String(value.body.format)))) &&
-        (value.headline === undefined || typeof value.headline === 'string') &&
-        (value.language === undefined || typeof value.language === 'string')
-    )
 }
 function validState(
     value: Record<string, unknown>

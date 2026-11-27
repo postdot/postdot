@@ -1541,11 +1541,7 @@
     "editor_local_recovery": "Nur lokale Wiederherstellung",
     "editor_conflict": "Konflikt",
     "editor_save_failed": "Speichern fehlgeschlagen",
-    "editor_recovery_choice_title": "Lokale Kopie",
-    "editor_recovery_choice_description": "Stellen Sie Ihre lokale Kopie wieder her oder behalten Sie die gespeicherte Version vor der Bearbeitung bei.",
     "editor_recovery_available": "Eine lokale Wiederherstellungskopie ist verfügbar.",
-    "editor_restore_recovery": "Lokale Kopie wiederherstellen",
-    "editor_discard_recovery": "Lokale Kopie verwerfen",
     "publication_new_source_required": "Fügen Sie Inhalt oder mindestens einen Medienanhang hinzu.",
     "publication_new_channel_required": "Wählen Sie für jede Veröffentlichung einen Kanal aus.",
     "publication_new_invalid_destination": "Wählen Sie ein gültiges Veröffentlichungsdatum und einen Kanal für jede Veröffentlichung.",
@@ -1555,7 +1551,6 @@
     "editor_schedule_invalid": "Wählen Sie einen gültigen Zeitplan oder lassen Sie ihn für einen ungeplanten Entwurf leer.",
     "editor_shared_source_rebased": "Diese Kanalversion nutzt jetzt den neuen Text des Beitrags. Prüfen Sie sie vor dem Speichern.",
     "editor_promoted": "Der Entwurf ist jetzt die aktive Kanalversion.",
-    "editor_server_newer_local": "Der Server enthält neuere Änderungen. Ihre lokale Kopie bleibt erhalten. Laden Sie sie neu oder stellen Sie Ihre Änderungen manuell wieder her.",
     "editor_background_update": "Die Veröffentlichung wurde im Hintergrund geändert. Der neueste Serverstatus wird angezeigt.",
     "editor_recovered_promotion": "Ihre wiederhergestellte Kopie wird angezeigt. Speichern Sie, um sie zu verwenden.",
     "calendar_title": "Kalender",
@@ -3060,5 +3055,21 @@
     "api_refused_with_detail": "Postdot hat diese Aktion nicht angenommen: {detail} ({code})",
     "api_refused": "Postdot hat diese Aktion nicht angenommen ({code}).",
     "diagnostics_source_request": "Anfrage",
-    "api_unavailable_with_detail": "Postdot kann das gerade nicht ausführen: {detail} ({code}). Versuchen Sie es später erneut."
+    "api_unavailable_with_detail": "Postdot kann das gerade nicht ausführen: {detail} ({code}). Versuchen Sie es später erneut.",
+    "editor_restored_unsaved": "Ihre ungespeicherten Änderungen wurden wiederhergestellt",
+    "editor_scheduled_for": "Geplant für {date}",
+    "editor_foreign_change": "Jemand hat diesen Beitrag um {time} geändert.",
+    "editor_keep_changes": "Ihre Änderungen behalten",
+    "editor_see_their_version": "Andere Version ansehen",
+    "editor_pending_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Kanal geändert, noch nicht übernommen",
+                "countPlural=other": "{count} Kanäle geändert, noch nicht übernommen"
+            }
+        }
+    ],
+    "common_unsaved_changes": "Sie haben ungespeicherte Änderungen"
 }

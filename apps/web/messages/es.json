@@ -1541,11 +1541,7 @@
     "editor_local_recovery": "Solo recuperación local",
     "editor_conflict": "Conflicto",
     "editor_save_failed": "Error al guardar",
-    "editor_recovery_choice_title": "Copia local",
-    "editor_recovery_choice_description": "Restaura tu copia local o conserva la versión guardada antes de editar.",
     "editor_recovery_available": "Hay una copia local de recuperación disponible.",
-    "editor_restore_recovery": "Restaurar copia local",
-    "editor_discard_recovery": "Descartar copia local",
     "publication_new_source_required": "Añade contenido o al menos un archivo adjunto de medios.",
     "publication_new_channel_required": "Selecciona un canal para cada publicación.",
     "publication_new_invalid_destination": "Elige una fecha de publicación y un canal válidos para cada publicación.",
@@ -1555,7 +1551,6 @@
     "editor_schedule_invalid": "Elige una programación válida o déjala vacía para un borrador no programado.",
     "editor_shared_source_rebased": "Esta versión del canal usa ahora el nuevo texto de la publicación. Revísala antes de guardar.",
     "editor_promoted": "El borrador es ahora la versión activa del canal.",
-    "editor_server_newer_local": "El servidor tiene trabajo más reciente. Tu copia local se conserva. Recárgala o restaura tus cambios manualmente.",
     "editor_background_update": "La publicación cambió en segundo plano. Se muestra el estado más reciente del servidor.",
     "editor_recovered_promotion": "Se muestra tu copia recuperada. Guarda los cambios para usarla.",
     "calendar_title": "Calendario",
@@ -3060,5 +3055,21 @@
     "api_refused_with_detail": "Postdot no aceptó esta acción: {detail} ({code})",
     "api_refused": "Postdot no aceptó esta acción ({code}).",
     "diagnostics_source_request": "Solicitud",
-    "api_unavailable_with_detail": "Postdot no puede hacerlo ahora: {detail} ({code}). Inténtalo más tarde."
+    "api_unavailable_with_detail": "Postdot no puede hacerlo ahora: {detail} ({code}). Inténtalo más tarde.",
+    "editor_restored_unsaved": "Se restauraron tus cambios sin guardar",
+    "editor_scheduled_for": "Programado para el {date}",
+    "editor_foreign_change": "Alguien modificó esta publicación a las {time}.",
+    "editor_keep_changes": "Conservar tus cambios",
+    "editor_see_their_version": "Ver su versión",
+    "editor_pending_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} canal modificado, pendiente de aplicar",
+                "countPlural=other": "{count} canales modificados, pendientes de aplicar"
+            }
+        }
+    ],
+    "common_unsaved_changes": "Tienes cambios sin guardar"
 }

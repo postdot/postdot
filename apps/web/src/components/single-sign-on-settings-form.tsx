@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -106,7 +107,10 @@ function SingleSignOnFields({
             }
             id="sso-title"
             title={m.sso_title()}>
-            <form className="space-y-4" onSubmit={event => void save(event)}>
+            <form
+                id="single-sign-on-settings-form"
+                className="space-y-4"
+                onSubmit={event => void save(event)}>
                 <SettingsCard>
                     <fieldset disabled={pending}>
                         <SettingsRow
@@ -259,12 +263,14 @@ function SingleSignOnFields({
                         {notice}
                     </p>
                 )}
-                {form.enabled || dirty ? (
-                    <Button type="submit" disabled={pending || !dirty}>
+            </form>
+            {dirty ? (
+                <UnsavedChangesBar message={m.common_unsaved_changes()}>
+                    <Button type="submit" form="single-sign-on-settings-form" disabled={pending}>
                         {pending ? m.sso_checking() : m.common_save()}
                     </Button>
-                ) : null}
-            </form>
+                </UnsavedChangesBar>
+            ) : null}
         </SettingsSection>
     )
 }

@@ -29,6 +29,7 @@ export interface DateTimePickerProps {
     readonly ariaInvalid?: boolean
     readonly autoFocus?: boolean
     readonly clearLabel?: string
+    readonly commitTimeOnBlur?: boolean
     readonly dateLabel: string
     readonly disabled?: boolean
     readonly displayLocale?: string
@@ -46,6 +47,7 @@ export function DateTimePicker({
     ariaInvalid = false,
     autoFocus = false,
     clearLabel,
+    commitTimeOnBlur = false,
     dateLabel,
     disabled = false,
     displayLocale,
@@ -121,7 +123,7 @@ export function DateTimePicker({
                 ? parseClockTime(nextInput)
                 : null
             : parseTimeInput(nextInput)
-        if (parsed !== null) updateTime(parsed, true)
+        if (parsed !== null && !commitTimeOnBlur) updateTime(parsed, true)
     }
 
     function commitTimeInput() {
@@ -201,6 +203,12 @@ export function DateTimePicker({
                         value={timeInput}
                         onChange={event => handleTimeInputChange(event.target.value)}
                         onBlur={commitTimeInput}
+                        onKeyDown={event => {
+                            if (commitTimeOnBlur && event.key === 'Enter') {
+                                event.preventDefault()
+                                event.currentTarget.blur()
+                            }
+                        }}
                         disabled={disabled}
                         aria-label={timeLabel}
                         className={cn(
