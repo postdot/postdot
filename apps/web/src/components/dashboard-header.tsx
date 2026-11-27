@@ -18,7 +18,8 @@ import { TranslationIcon } from '@solar-icons/react/linear/translation'
 import { Link } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
-import { AssistantPanel } from '@/components/assistant-panel'
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { AssistantModeSwitch } from '@/components/assistant-workspace-controls'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
 import { UserAvatar } from '@/components/identity-visuals'
@@ -76,6 +77,8 @@ export function DashboardHeader({
     workspaceName,
     workspaces,
 }: DashboardHeaderProps) {
+    const workspace = useAssistantWorkspace()
+    const conversationOnly = workspace.assistant && !workspace.split && !workspace.phonePage
     const { locale, setLocale } = useLanguage()
     const { theme: chosenTheme, setTheme } = useTheme()
     const { open, openMobile, isMobile } = useSidebar()
@@ -87,30 +90,38 @@ export function DashboardHeader({
             className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 bg-surface-canvas/95 px-4 pl-2 backdrop-blur-sm sm:px-6 sm:pl-2 lg:px-8 lg:pl-2">
             <div className="flex min-w-0 items-center gap-2">
                 <SidebarTrigger label={menuLabel} size="icon" />
-                <DashboardProjectContext
-                    canCreateWorkspace={canCreateWorkspace}
-                    categories={categories}
-                    onCreateProject={onCreateProject}
-                    onCreateWorkspace={onCreateWorkspace}
-                    onProjectChange={onProjectChange}
-                    onProjectNameChange={onProjectNameChange}
-                    onProjectTimeZoneChange={onProjectTimeZoneChange}
-                    onWorkspaceChange={onWorkspaceChange}
-                    onWorkspaceNameChange={onWorkspaceNameChange}
-                    pending={pending}
-                    projectName={projectName}
-                    projectTimeZone={projectTimeZone}
-                    projects={projects}
-                    selectedProjectId={projectId}
-                    selectedWorkspaceId={workspaceId}
-                    workspaceName={workspaceName}
-                    workspaces={workspaces}
-                />
+                {conversationOnly && (
+                    <div className="md:hidden">
+                        <AssistantModeSwitch />
+                    </div>
+                )}
+                <div className={conversationOnly ? 'hidden' : 'contents'}>
+                    <DashboardProjectContext
+                        canCreateWorkspace={canCreateWorkspace}
+                        categories={categories}
+                        onCreateProject={onCreateProject}
+                        onCreateWorkspace={onCreateWorkspace}
+                        onProjectChange={onProjectChange}
+                        onProjectNameChange={onProjectNameChange}
+                        onProjectTimeZoneChange={onProjectTimeZoneChange}
+                        onWorkspaceChange={onWorkspaceChange}
+                        onWorkspaceNameChange={onWorkspaceNameChange}
+                        pending={pending}
+                        projectName={projectName}
+                        projectTimeZone={projectTimeZone}
+                        projects={projects}
+                        selectedProjectId={projectId}
+                        selectedWorkspaceId={workspaceId}
+                        workspaceName={workspaceName}
+                        workspaces={workspaces}
+                    />
+                </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-                <DashboardSearch projectId={projectId} workspaceId={workspaceId} />
-                <AssistantPanel projectId={isUserPreferences ? null : projectId} />
+                {!conversationOnly && (
+                    <DashboardSearch projectId={projectId} workspaceId={workspaceId} />
+                )}
                 <NotificationInbox
                     projectId={isUserPreferences ? null : projectId}
                     projects={projects}

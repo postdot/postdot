@@ -135,6 +135,7 @@ function ChangesActions({
 
 function FixedChangesBar({ children, message }: ChangesBarProps) {
     const bar = useRef<HTMLDivElement>(null)
+    const [host, setHost] = useState<HTMLElement | null>(null)
     const [height, setHeight] = useState(0)
     useLayoutEffect(() => {
         const element = bar.current
@@ -156,23 +157,28 @@ function FixedChangesBar({ children, message }: ChangesBarProps) {
             observer.disconnect()
             document.documentElement.style.removeProperty('--studio-action-bar-height')
         }
-    }, [])
+    }, [host])
 
     // Float over the page column, not the sidebar, so the message lines up with the content.
     const [column, setColumn] = useState<{ left: number; width: number } | null>(null)
     useLayoutEffect(() => {
         const element = document.querySelector<HTMLElement>('[data-dashboard-scroll]')
         if (!element) return
+        setHost(element)
         const measure = () => {
             const rect = element.getBoundingClientRect()
             setColumn({ left: rect.left, width: rect.width })
         }
         const observer = new ResizeObserver(measure)
         observer.observe(element)
+        const frame = element.closest('[data-dashboard-frame]')
+        const layout = new MutationObserver(measure)
+        if (frame) layout.observe(frame, { attributes: true, attributeFilter: ['data-pane-side'] })
         window.addEventListener('resize', measure)
         measure()
         return () => {
             observer.disconnect()
+            layout.disconnect()
             window.removeEventListener('resize', measure)
         }
     }, [])
@@ -194,7 +200,7 @@ function FixedChangesBar({ children, message }: ChangesBarProps) {
                         <div className="ms-auto flex flex-wrap items-center gap-2">{children}</div>
                     </div>
                 </div>,
-                document.body
+                host ?? document.body
             )}
         </>
     )

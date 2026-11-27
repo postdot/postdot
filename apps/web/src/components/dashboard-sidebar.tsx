@@ -32,6 +32,11 @@ import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import {
+    AssistantModeSwitch,
+    CollapsedAssistantModeSwitch,
+} from '@/components/assistant-workspace-controls'
 import { DashboardProjectCategory } from '@/components/dashboard-project-context'
 import type {
     Channel,
@@ -103,6 +108,7 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
+    const { assistant, phonePage } = useAssistantWorkspace()
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
     // personal, workspace and installation settings use the settings list (ADR-103 §4).
@@ -145,23 +151,28 @@ export function DashboardSidebar({
                         </Link>
                     )}
                 </div>
-
-                {!isSettingsShell ? (
-                    <div className="group-data-[collapsible=icon]:hidden">
-                        <DashboardProjectCategory
-                            onProjectCategoryChange={onProjectCategoryChange}
-                            pending={pending}
-                            categories={categories}
-                            selectedProject={
-                                projects.find(project => project.id === selectedProjectId) ?? null
-                            }
-                        />
-                    </div>
-                ) : null}
             </SidebarHeader>
+            <div className="hidden md:contents">
+                <AssistantModeSwitch />
+                <CollapsedAssistantModeSwitch />
+            </div>
 
+            {!isSettingsShell && (!assistant || phonePage) ? (
+                <div className="mx-3 mb-2 group-data-[collapsible=icon]:hidden">
+                    <DashboardProjectCategory
+                        onProjectCategoryChange={onProjectCategoryChange}
+                        pending={pending}
+                        categories={categories}
+                        selectedProject={
+                            projects.find(project => project.id === selectedProjectId) ?? null
+                        }
+                    />
+                </div>
+            ) : null}
             {!isSettingsShell && selectedProjectId !== null && canEditProject ? (
-                <div className="px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
+                <div
+                    hidden={assistant && !phonePage}
+                    className="px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <SidebarMenuButton
@@ -187,7 +198,7 @@ export function DashboardSidebar({
                 </div>
             ) : null}
 
-            <SidebarContent>
+            <SidebarContent className={assistant && !phonePage ? 'hidden' : undefined}>
                 {isSettingsShell ? (
                     <>
                         <SidebarGroup className="px-3 pb-2 group-data-[collapsible=icon]:px-2">
@@ -489,7 +500,9 @@ export function DashboardSidebar({
             </SidebarContent>
 
             {isSettingsShell ? null : (
-                <SidebarFooter className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
+                <SidebarFooter
+                    hidden={assistant && !phonePage}
+                    className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
                     <SidebarMenu>
                         <WorkspaceMenuItem
                             destination="preferences"

@@ -151,6 +151,10 @@ const stateWords: Record<string, string> = {
     cancelled: 'cancelled',
 }
 
+function studioProjectPath(projectId: string) {
+    return `/dashboard/projects/${encode(projectId)}`
+}
+
 interface PublicationLine {
     readonly id: string
     readonly state: string
@@ -181,7 +185,7 @@ function publicationLines(body: Json, project: Project): PublicationLine[] {
             return {
                 id: String(publication.id),
                 state,
-                line: `- ${String(publication.id)} | ${title} | ${String(publication.channelName ?? '')}${manual} | ${stateWords[state] ?? state}${failure} | ${time}`,
+                line: `- ${String(publication.id)} | ${title} | ${String(publication.channelName ?? '')}${manual} | ${stateWords[state] ?? state}${failure} | ${time} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`,
             }
         })
 }
@@ -243,7 +247,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const projects = await listProjects(api)
             if (projects.length === 0) return 'No projects.'
             return projects
-                .map(project => `- ${project.name} (id ${project.id}, ${project.timeZone})`)
+                .map(
+                    project =>
+                        `- ${project.name} (id ${project.id}, ${project.timeZone}) | ${studioProjectPath(project.id)}/overview`
+                )
                 .join('\n')
         },
     },
@@ -314,7 +321,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             )
             if (lines.length === 0) return `No ${state === 'all' ? '' : `${state} `}publications.`
             return [
-                `Times in ${project.timeZone}. id | post | channel | state | time`,
+                `Times in ${project.timeZone}. id | post | channel | state | time | Studio path`,
                 ...lines.map(line => line.line),
             ].join('\n')
         },
@@ -391,6 +398,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     ? formatLocalTime(publication.scheduledAt, project.timeZone)
                     : 'not scheduled'
             return [
+                `Studio path: ${studioProjectPath(project.id)}/publications/${encode(String(input.publication))}`,
                 `Post: ${String(post.title ?? 'untitled')}`,
                 `Channel: ${String(channel.name ?? '')}; state: ${stateWords[String(publication.state)] ?? String(publication.state)}; time: ${time}`,
                 `Post text:\n${textOf(post.sourceContent).join('\n').slice(0, 4_000)}`,
@@ -478,7 +486,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 .filter(isRecord)
                 .map(publication => {
                     const channel = chosen.find(item => item.id === publication.channelId)
-                    return `- ${String(publication.id)} on ${channel?.name ?? ''}`
+                    return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
                 })
             return `Draft created. Publications:\n${publications.join('\n')}`
         },

@@ -13,6 +13,7 @@ import { StarsIcon } from '@solar-icons/react/linear/stars'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
 import { api, ApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
@@ -35,6 +36,7 @@ const providers = Object.keys(providerLabels) as Provider[]
 
 export function AssistantSettingsForm() {
     const client = useQueryClient()
+    const { refreshStatus } = useAssistantWorkspace()
     const query = useQuery({ queryKey, queryFn: api.getAssistantSettings })
     if (query.isPending)
         return <p className="mt-8 text-sm text-muted-foreground">{m.common_loading()}</p>
@@ -52,7 +54,7 @@ export function AssistantSettingsForm() {
             initial={query.data}
             onSaved={value => {
                 client.setQueryData(queryKey, value)
-                void client.invalidateQueries({ queryKey: ['assistant-status'] })
+                void refreshStatus()
             }}
         />
     )

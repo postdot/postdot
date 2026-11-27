@@ -189,6 +189,8 @@ describe('assistant tools', () => {
         expect(calls.at(-1)?.body).toMatchObject({
             publications: [{ channelId: 'c2', deliveryMode: 'automatic' }],
         })
-        expect(text).toBe('Draft created. Publications:\n- n1 on Mastodon')
+        expect(text).toBe(
+            'Draft created. Publications:\n- n1 on Mastodon | /dashboard/projects/p1/publications/n1'
+        )
     })
 })

@@ -65,9 +65,11 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
 
     return new Elysia({ name: 'postdot-assistant' })
         .get('/api/assistant', hidden, async ({ request }) => {
-            if ((await userOf(auth, request)) === null)
-                return problem(401, 'unauthorized', 'Sign in to use the assistant')
-            return runtime?.status() ?? { enabled: false }
+            const userId = await userOf(auth, request)
+            if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
+            const status = runtime?.status()
+            if (!runtime || !status?.enabled) return { enabled: false }
+            return { ...status, hasConversation: await runtime.hasConversation(userId) }
         })
         .post('/api/assistant/messages', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {

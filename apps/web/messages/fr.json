@@ -3056,13 +3056,8 @@
     "assistant_decline": "Refuser",
     "assistant_publications_count": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": [
-                "countPlural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publication",
                 "countPlural=other": "{count} publications"
@@ -3124,5 +3119,13 @@
     "assistant_action_mark_published": "Marquer comme publiée",
     "assistant_action_retry_failed": "Relancer une publication en échec",
     "assistant_action_delete_draft": "Supprimer un brouillon",
-    "assistant_over_limit": "Dépasse une limite de canal que vous avez acceptée."
+    "assistant_over_limit": "Dépasse une limite de canal que vous avez acceptée.",
+    "assistant_open_page": "Ouvrir",
+    "assistant_open_beside": "Ouvrir à côté",
+    "assistant_close_page": "Fermer la page Studio",
+    "assistant_swap_sides": "Inverser les côtés",
+    "assistant_resize_page": "Redimensionner la page Studio",
+    "assistant_collapse": "Réduire l’assistant",
+    "assistant_back_to_conversation": "Retour à la conversation",
+    "assistant_pending_approvals": "Approbations en attente : {count}"
 }

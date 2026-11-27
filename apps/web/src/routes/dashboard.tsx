@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import { AppToaster } from '@/components/app-toaster'
+import { AssistantWorkspaceProvider } from '@/components/assistant-workspace-context'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { DashboardShell } from '@/components/dashboard-shell'
 import { EmptyState } from '@/components/empty-state'
@@ -370,20 +371,22 @@ function DashboardSession() {
 
     return (
         <DashboardGlobalProvider value={value}>
-            <AppToaster />
-            {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
-                <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
-            ) : isPreferences ? (
-                <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
-            ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
-                projects.length === 0 ? (
-                    <EmptyProjectShell global={value} />
+            <AssistantWorkspaceProvider userId={initialData.session.user.id}>
+                <AppToaster />
+                {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
+                    <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
+                ) : isPreferences ? (
+                    <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
+                ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
+                    projects.length === 0 ? (
+                        <EmptyProjectShell global={value} />
+                    ) : (
+                        <ProjectSelectionShell />
+                    )
                 ) : (
-                    <ProjectSelectionShell />
-                )
-            ) : (
-                <Outlet />
-            )}
+                    <Outlet />
+                )}
+            </AssistantWorkspaceProvider>
         </DashboardGlobalProvider>
     )
 }

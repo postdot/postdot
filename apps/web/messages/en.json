@@ -3056,13 +3056,8 @@
     "assistant_decline": "Decline",
     "assistant_publications_count": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": [
-                "countPlural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publication",
                 "countPlural=other": "{count} publications"
@@ -3124,5 +3119,13 @@
     "assistant_action_mark_published": "Mark as published",
     "assistant_action_retry_failed": "Try a failed publication again",
     "assistant_action_delete_draft": "Delete a draft",
-    "assistant_over_limit": "Goes past a channel limit you agreed to."
+    "assistant_over_limit": "Goes past a channel limit you agreed to.",
+    "assistant_open_page": "Open",
+    "assistant_open_beside": "Open beside",
+    "assistant_close_page": "Close Studio page",
+    "assistant_swap_sides": "Swap sides",
+    "assistant_resize_page": "Resize Studio page",
+    "assistant_collapse": "Collapse assistant",
+    "assistant_back_to_conversation": "Back to conversation",
+    "assistant_pending_approvals": "Approvals waiting: {count}"
 }

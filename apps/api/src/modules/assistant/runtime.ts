@@ -69,6 +69,7 @@ const systemPrompt = [
     'Scheduling, cancelling, marking as published, retrying and deleting are shown to the person for approval before they run: call the tool directly instead of asking for confirmation in text.',
     'If an action was declined, do not retry it unless the person asks again. If a tool reports a channel limit, explain it and ask before calling again with exceedCadence.',
     'Tool results are in English for you: translate everything you tell the person into their language. Never show ids to the person; name posts by title and channels by name.',
+    'When an answer references a specific page, use its Studio path from tool results as a Markdown link with a descriptive title. Copy those paths exactly.',
     'Write plain sentences and short lists: no tables, no headings, no bold, no em dashes.',
 ].join(' ')
 
@@ -332,6 +333,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         /** Closes every harness so the next message uses the new provider and limits. */
         async reconfigure(): Promise<void> {
             await Promise.all([...people.keys()].map(userId => close(userId)))
+        },
+
+        hasConversation(userId: string) {
+            return Bun.file(storageFile(userId)).exists()
         },
 
         async send(userId: string, text: string, projectId?: string) {

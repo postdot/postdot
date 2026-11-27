@@ -3056,13 +3056,8 @@
     "assistant_decline": "Ablehnen",
     "assistant_publications_count": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": [
-                "countPlural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} Veröffentlichung",
                 "countPlural=other": "{count} Veröffentlichungen"
@@ -3124,5 +3119,13 @@
     "assistant_action_mark_published": "Als veröffentlicht markieren",
     "assistant_action_retry_failed": "Fehlgeschlagene Veröffentlichung wiederholen",
     "assistant_action_delete_draft": "Entwurf löschen",
-    "assistant_over_limit": "Überschreitet ein Kanallimit, dem Sie zugestimmt haben."
+    "assistant_over_limit": "Überschreitet ein Kanallimit, dem Sie zugestimmt haben.",
+    "assistant_open_page": "Öffnen",
+    "assistant_open_beside": "Daneben öffnen",
+    "assistant_close_page": "Studio-Seite schließen",
+    "assistant_swap_sides": "Seiten tauschen",
+    "assistant_resize_page": "Breite der Studio-Seite ändern",
+    "assistant_collapse": "Assistenten einklappen",
+    "assistant_back_to_conversation": "Zurück zur Unterhaltung",
+    "assistant_pending_approvals": "Ausstehende Genehmigungen: {count}"
 }
