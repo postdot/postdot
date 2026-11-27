@@ -1,4 +1,4 @@
-import { parseAssistantReferences } from '@postdot/core'
+import { parseAssistantReferences, readAssistantBlock, type AssistantBlock } from '@postdot/core'
 
 import { formatLocalTime, parseLocalTime } from './local-time'
 
@@ -19,13 +19,13 @@ export interface AssistantApi {
     readonly now: () => number
 }
 
-export interface AssistantToolSpec {
+export interface AssistantToolSpec<TResult = string> {
     readonly name: string
     readonly description: string
     readonly parameters: Record<string, unknown>
     /** Changes what gets published: the person approves each call first. */
     readonly approval: boolean
-    run(input: Record<string, unknown>, api: AssistantApi): Promise<string>
+    run(input: Record<string, unknown>, api: AssistantApi): Promise<TResult>
 }
 
 /** A refusal the model can act on, shown to it as an error result. */
@@ -719,3 +719,329 @@ export const assistantKeyCapabilities = [
     'publication:manage',
     'publication:dispatch',
 ] as const
+
+interface DisplayResult {
+    readonly text: string
+    readonly block: AssistantBlock
+}
+
+function display(text: string, value: AssistantBlock): DisplayResult {
+    const block = readAssistantBlock(value)
+    if (!block) throw new AssistantToolError('Postdot could not prepare this display.')
+    return { text, block }
+}
+
+function requiredText(value: unknown, field: string): string {
+    if (typeof value !== 'string' || !value.trim())
+        throw new AssistantToolError(`Provide ${field}.`)
+    return value.trim()
+}
+
+function publicationId(input: Json): string {
+    const id = requiredText(input.publication, 'a publication id')
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(id))
+        throw new AssistantToolError('Use a publication id from list_publications.')
+    return id
+}
+
+async function displayEditor(api: AssistantApi, project: Project, id: string) {
+    const { editor } = await ok(
+        api,
+        'GET',
+        `/api/projects/${encode(project.id)}/publications/${encode(id)}/editor`
+    )
+    if (
+        !isRecord(editor) ||
+        !isRecord(editor.publication) ||
+        typeof editor.publication.postId !== 'string'
+    )
+        throw new AssistantToolError('The channel version is unavailable.')
+    return { editor, postId: editor.publication.postId }
+}
+
+function civilDate(value: unknown): Date {
+    const date = new Date(`${requiredText(value, 'a date')}T00:00:00Z`)
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value)
+        throw new AssistantToolError('Write the date as YYYY-MM-DD.')
+    return date
+}
+
+const dateKey = (date: Date) => date.toISOString().slice(0, 10)
+
+function boundary(date: Date, project: Project) {
+    const timestamp = parseLocalTime(`${dateKey(date)} 00:00`, project.timeZone)
+    if (timestamp === null || timestamp < 0)
+        throw new AssistantToolError('That date is outside the supported range.')
+    return timestamp
+}
+
+const dateParameter = { type: 'string', description: 'A date in the project zone, as YYYY-MM-DD.' }
+const publicationParameter = {
+    type: 'string',
+    description: 'A publication id from list_publications or read_reference.',
+}
+
+function records(value: unknown): Json[] {
+    return Array.isArray(value) ? value.filter(isRecord) : []
+}
+
+function recordIds(items: readonly Json[]): string[] {
+    return items.map(item => requiredText(item.id, 'a record id'))
+}
+
+export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] = [
+    {
+        name: 'show_post_preview',
+        description: 'Show a preview of one channel version of a post in Studio.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter, publication: publicationParameter },
+            required: ['project', 'publication'],
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const id = publicationId(input)
+            const { postId } = await displayEditor(api, project, id)
+            return display('Studio shows the channel version preview.', {
+                kind: 'post-preview',
+                projectId: project.id,
+                publicationId: id,
+                postId,
+            })
+        },
+    },
+    {
+        name: 'show_publications',
+        description:
+            'Show up to ten publications as a Queue list with channel, state and local time.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                channel: { type: 'string', description: 'Optional channel name or id.' },
+                state: { type: 'string', enum: ['draft', 'scheduled', 'published'] },
+            },
+            required: ['project'],
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const state = input.state
+            if (
+                state !== undefined &&
+                state !== 'draft' &&
+                state !== 'scheduled' &&
+                state !== 'published'
+            )
+                throw new AssistantToolError('Use draft, scheduled or published as the state.')
+            const query = new URLSearchParams({
+                limit: '10',
+                sort:
+                    state === 'draft'
+                        ? 'updated_desc'
+                        : state === 'published'
+                          ? 'scheduled_desc'
+                          : 'queue',
+            })
+            let channelId: string | undefined
+            if (input.channel !== undefined) {
+                const wanted = requiredText(input.channel, 'a channel')
+                const channels = await listChannels(api, project)
+                const exact = channels.find(channel => channel.id === wanted)
+                const byName = channels.filter(
+                    channel => channel.name.toLowerCase() === wanted.toLowerCase()
+                )
+                channelId = exact?.id ?? (byName.length === 1 ? byName[0]?.id : undefined)
+                if (!channelId) throw new AssistantToolError('Use a channel id from list_channels.')
+                query.set('channelId', channelId)
+            }
+            if (state !== undefined) query.set('state', state)
+            const page = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/publications?${query}`
+            )
+            const publicationIds = recordIds(records(page.publications))
+            const more = typeof page.nextCursor === 'string'
+            return display(
+                `Studio shows ${publicationIds.length} publications${more ? '; more are in Queue' : ''}.`,
+                {
+                    kind: 'publication-list',
+                    projectId: project.id,
+                    timeZone: project.timeZone,
+                    publicationIds,
+                    channelId,
+                    state,
+                    more,
+                }
+            )
+        },
+    },
+    {
+        name: 'show_calendar',
+        description:
+            'Show a week (Monday to Sunday) or month of scheduled publications in the project calendar.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                date: dateParameter,
+                view: { type: 'string', enum: ['week', 'month'] },
+            },
+            required: ['project', 'date', 'view'],
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const start = civilDate(input.date)
+            const view = input.view
+            if (view === 'week')
+                start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7))
+            else if (view === 'month') start.setUTCDate(1)
+            else throw new AssistantToolError('Use week or month for the calendar view.')
+            const end = new Date(start)
+            if (view === 'week') end.setUTCDate(end.getUTCDate() + 7)
+            else end.setUTCMonth(end.getUTCMonth() + 1)
+            const from = boundary(start, project)
+            const to = boundary(end, project)
+            const query = new URLSearchParams({
+                limit: '100',
+                sort: 'scheduled_asc',
+                state: 'scheduled',
+                from: String(from),
+                to: String(to),
+            })
+            const page = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/publications?${query}`
+            )
+            const publicationIds = recordIds(records(page.publications))
+            const more = typeof page.nextCursor === 'string'
+            return display(
+                `Studio shows ${publicationIds.length} scheduled publications for the ${view} of ${dateKey(start)}.`,
+                {
+                    kind: 'calendar-extract',
+                    projectId: project.id,
+                    timeZone: project.timeZone,
+                    publicationIds,
+                    date: dateKey(start),
+                    view,
+                    from,
+                    to,
+                    more,
+                }
+            )
+        },
+    },
+    {
+        name: 'show_performance',
+        description:
+            'Chart one saved engagement metric for a channel version. Uses saved history only.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: publicationParameter,
+                provider: { type: 'string', enum: ['bluesky', 'mastodon', 'devto'] },
+                metric: {
+                    type: 'string',
+                    description:
+                        'Exact provider metric key, such as Bluesky likeCount, Mastodon favourites_count or DEV page_views.',
+                },
+                from: dateParameter,
+                until: {
+                    ...dateParameter,
+                    description: 'Exclusive end date in the project zone, as YYYY-MM-DD.',
+                },
+            },
+            required: ['project', 'publication', 'provider', 'metric'],
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const id = publicationId(input)
+            const provider = input.provider
+            if (provider !== 'bluesky' && provider !== 'mastodon' && provider !== 'devto')
+                throw new AssistantToolError(
+                    'Saved engagement is available for Bluesky, Mastodon and DEV.'
+                )
+            const metric = requiredText(input.metric, 'an engagement metric')
+            if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(metric))
+                throw new AssistantToolError('Use an exact provider metric key.')
+            const from =
+                input.from === undefined ? undefined : boundary(civilDate(input.from), project)
+            const to =
+                input.until === undefined ? undefined : boundary(civilDate(input.until), project)
+            if (from !== undefined && to !== undefined && to <= from)
+                throw new AssistantToolError('The end date must follow the start date.')
+            await displayEditor(api, project, id)
+            const query = new URLSearchParams({
+                subjectType: 'content',
+                postdotEntityType: 'publication',
+                postdotEntityId: id,
+                metricName: metric,
+                limit: '100',
+            })
+            if (from !== undefined) query.set('from', String(from))
+            if (to !== undefined) query.set('to', String(to))
+            const path = `/api/projects/${encode(project.id)}/analytics/provider/${provider}?${query}`
+            const page = await ok(api, 'GET', path)
+            const items = records(page.observations).filter(
+                item =>
+                    item.provider === provider &&
+                    item.metricName === metric &&
+                    item.postdotEntityId === id &&
+                    typeof item.fetchedAt === 'number' &&
+                    (from === undefined || item.fetchedAt >= from) &&
+                    (to === undefined || item.fetchedAt < to)
+            )
+            return display(
+                `Studio shows the saved ${metric} history with ${items.filter(item => item.availability === 'measured').length} measured observations.`,
+                {
+                    kind: 'performance-chart',
+                    projectId: project.id,
+                    timeZone: project.timeZone,
+                    publicationId: id,
+                    provider,
+                    metric,
+                    observationIds: recordIds(items),
+                    from,
+                    to,
+                }
+            )
+        },
+    },
+    {
+        name: 'show_choices',
+        description:
+            'Ask a question with two to five short reply options in the person’s language.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                question: { type: 'string', maxLength: 200 },
+                options: {
+                    type: 'array',
+                    minItems: 2,
+                    maxItems: 5,
+                    items: { type: 'string', maxLength: 100 },
+                },
+            },
+            required: ['question', 'options'],
+        },
+        async run(input) {
+            const question = requiredText(input.question, 'a question')
+            const options = stringList(input.options, 'Options').map(option => option.trim())
+            return display(
+                'Studio shows the question and reply options. Wait for the person to choose.',
+                {
+                    kind: 'choices',
+                    question,
+                    options,
+                }
+            )
+        },
+    },
+]

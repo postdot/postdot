@@ -88,6 +88,14 @@ it('serves scoped conversations and requires a confirmed model change', async ()
             async fetch(request) {
                 const body = await request.text()
                 const isTitle = body.includes('Name this conversation')
+                const messages = (
+                    JSON.parse(body) as { messages: { role: string; content: string }[] }
+                ).messages
+                const latest = messages.at(-1)
+                const showChoices =
+                    !isTitle &&
+                    latest?.role === 'user' &&
+                    latest.content.includes('Find the answer.')
                 if (!isTitle) {
                     started.resolve()
                     await release.promise
@@ -102,8 +110,28 @@ it('serves scoped conversations and requires a confirmed model change', async ()
                         choices: [{ index: 0, delta, finish_reason: reason }],
                     })}\n\n`
                 return new Response(
-                    chunk({ role: 'assistant', content: text }, null) +
-                        chunk({}, 'stop') +
+                    (showChoices
+                        ? chunk(
+                              {
+                                  role: 'assistant',
+                                  tool_calls: [
+                                      {
+                                          index: 0,
+                                          id: 'call-choices',
+                                          type: 'function',
+                                          function: {
+                                              name: 'show_choices',
+                                              arguments: JSON.stringify({
+                                                  question: 'Which channel?',
+                                                  options: ['Newsletter', 'Blog'],
+                                              }),
+                                          },
+                                      },
+                                  ],
+                              },
+                              null
+                          ) + chunk({}, 'tool_calls')
+                        : chunk({ role: 'assistant', content: text }, null) + chunk({}, 'stop')) +
                         'data: [DONE]\n\n',
                     { headers: { 'content-type': 'text/event-stream' } }
                 )
@@ -127,11 +155,14 @@ it('serves scoped conversations and requires a confirmed model change', async ()
                 expect(busy.status).toBe(429)
                 expect(await busy.json()).toMatchObject({ error: { code: 'assistant_busy' } })
                 release.resolve()
-                await Promise.all(
+                const choices = await Promise.all(
                     readers.map(async reader => {
                         let received = ''
                         const decoder = new TextDecoder()
-                        while (!received.includes('"text":"Here is your answer."')) {
+                        while (
+                            !received.includes('"text":"Here is your answer."') ||
+                            !received.includes('"running":false')
+                        ) {
                             const next = await reader.read()
                             if (next.done)
                                 throw new Error('Conversation stream ended before the answer')
@@ -139,8 +170,44 @@ it('serves scoped conversations and requires a confirmed model change', async ()
                         }
                         expect(received).toContain('"text":"Find the answer."')
                         expect(received).not.toContain('Send twice.')
+                        const entries = received
+                            .split('\n')
+                            .filter(line => line.startsWith('data: '))
+                            .flatMap(line => JSON.parse(line.slice(6)).entries ?? [])
+                        return entries.find(entry => entry.block?.kind === 'choices')
                     })
                 )
+                expect(choices[0].block).toEqual({
+                    kind: 'choices',
+                    question: 'Which channel?',
+                    options: ['Newsletter', 'Blog'],
+                })
+                expect(choices[1]).toEqual(choices[0])
+                const choiceEntryId = choices[0].id
+                expect(
+                    (await call('POST', `/messages${query}`, { text: 'Unknown', choiceEntryId }))
+                        .status
+                ).toBe(409)
+                const submissions = await Promise.all(
+                    ['Newsletter', 'Blog'].map(text =>
+                        call('POST', `/messages${query}`, { text, choiceEntryId })
+                    )
+                )
+                expect(submissions.map(response => response.status).sort()).toEqual([200, 409])
+                const replay = (await call('GET', `/stream${query}`)).body!.getReader()
+                try {
+                    let body = ''
+                    const decoder = new TextDecoder()
+                    while (!body.includes(`"choiceEntryId":"${choiceEntryId}"`)) {
+                        const chunk = await replay.read()
+                        if (chunk.done) throw new Error('The selected reply was not replayed')
+                        body += decoder.decode(chunk.value, { stream: true })
+                    }
+                    expect(body).toContain('"kind":"choices"')
+                    expect(body).toContain(`"choiceEntryId":"${choiceEntryId}"`)
+                } finally {
+                    await replay.cancel()
+                }
                 for (let attempt = 0; attempt < 20; attempt++) {
                     if ((await runtime.get('ada', created.id)).title === 'Provider-generated title')
                         break

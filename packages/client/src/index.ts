@@ -284,6 +284,8 @@ export type WebApiRequests = {
     getProjectAnalytics: Readonly<RequestQuery<ProjectRoute['analytics']['get']>>
     listBlueskyProviderAnalytics: Pick<
         RequestQuery<ProjectRoute['analytics']['provider']['bluesky']['get']>,
+        | 'from'
+        | 'to'
         | 'limit'
         | 'providerSubjectId'
         | 'postdotEntityId'
@@ -297,6 +299,8 @@ export type WebApiRequests = {
     >
     listDevtoProviderAnalytics: Pick<
         RequestQuery<ProjectRoute['analytics']['provider']['devto']['get']>,
+        | 'from'
+        | 'to'
         | 'limit'
         | 'providerSubjectId'
         | 'postdotEntityId'
@@ -316,7 +320,7 @@ export type WebApiRequests = {
     listPublications: Omit<
         Pick<
             RequestQuery<ProjectRoute['publications']['get']>,
-            'tagIds' | 'cursor' | 'limit' | 'sort' | 'state' | 'from' | 'to'
+            'tagIds' | 'channelId' | 'cursor' | 'limit' | 'sort' | 'state' | 'from' | 'to'
         >,
         'tagIds'
     > & {

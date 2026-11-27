@@ -1,3 +1,5 @@
+import { readAssistantBlock, type AssistantBlock } from '@postdot/core'
+
 /**
  * Turns pi-durable's conversation view into the small frames Studio renders. The view is
  * committed state; a frame carries only what changed since the previous one: new entries,
@@ -17,6 +19,8 @@ export interface AssistantEntryView {
     readonly toolCalls?: readonly AssistantToolCallView[]
     readonly toolCallId?: string
     readonly isError?: boolean
+    readonly block?: AssistantBlock
+    readonly choiceEntryId?: string
 }
 
 export interface AssistantApprovalView {
@@ -72,12 +76,16 @@ export function renderEntry(entry: {
 }): AssistantEntryView | null {
     const message = entry.model?.[0]
     if (!isRecord(message)) return null
-    if (message.role === 'user')
+    if (message.role === 'user') {
+        const text = textOf(message.content).replace(contextPrefix, '')
+        const choice = /^\[Studio choice: (\d+)\]\n/.exec(text)
         return {
             id: entry.id,
             role: 'user',
-            text: textOf(message.content).replace(contextPrefix, ''),
+            text: choice ? text.slice(choice[0].length) : text,
+            ...(choice?.[1] ? { choiceEntryId: choice[1] } : {}),
         }
+    }
     if (message.role === 'assistant') {
         const content = Array.isArray(message.content) ? message.content : []
         const toolCalls = content
@@ -100,14 +108,19 @@ export function renderEntry(entry: {
                 : {}),
         }
     }
-    if (message.role === 'toolResult')
+    if (message.role === 'toolResult') {
+        const block = isRecord(message.details)
+            ? readAssistantBlock(message.details.block)
+            : undefined
         return {
+            ...(block ? { block } : {}),
             id: entry.id,
             role: 'tool',
             text: textOf(message.content).slice(0, 400),
             toolCallId: String(message.toolCallId),
             isError: message.isError === true,
         }
+    }
     return null
 }
 

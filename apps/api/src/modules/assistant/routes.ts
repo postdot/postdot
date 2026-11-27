@@ -4,6 +4,7 @@ import { Elysia } from 'elysia'
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
 import {
     AssistantBusyError,
+    AssistantChoiceError,
     AssistantModelError,
     AssistantNotFoundError,
     AssistantOffError,
@@ -61,6 +62,8 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
             if (error instanceof AssistantOffError) return off()
             if (error instanceof AssistantBusyError)
                 return problem(429, 'assistant_busy', error.message)
+            if (error instanceof AssistantChoiceError)
+                return problem(409, 'assistant_choice_unavailable', error.message)
             if (error instanceof AssistantModelError)
                 return problem(409, 'assistant_model_unavailable', error.message)
             if (error instanceof AssistantNotFoundError)
@@ -144,11 +147,22 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                     /^[A-Za-z0-9_-]{1,100}$/.test(body.projectId)
                         ? body.projectId
                         : undefined
+                const choiceEntryId = body?.choiceEntryId
+                if (
+                    choiceEntryId !== undefined &&
+                    (typeof choiceEntryId !== 'string' || !/^\d{1,20}$/.test(choiceEntryId))
+                )
+                    return problem(
+                        400,
+                        'invalid_choice',
+                        'Expected a choice from this conversation'
+                    )
                 return runtime.send(
                     userId,
                     await conversationId(request, userId, runtime, true),
                     text,
-                    projectId
+                    projectId,
+                    choiceEntryId
                 )
             })
         )

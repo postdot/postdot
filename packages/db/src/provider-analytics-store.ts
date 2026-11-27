@@ -41,6 +41,8 @@ export interface RecordProviderAnalyticsObservationsResult {
 }
 
 export interface ListProviderAnalyticsObservationsInput {
+    readonly from?: number
+    readonly to?: number
     readonly metricName?: string | null
     readonly postdotEntityType?: ProviderAnalyticsPostdotEntityType | null
     readonly cursor?: string | null
@@ -251,6 +253,8 @@ export function createProviderAnalyticsStore(
             entityType: string | null,
             beforeAt: number | null,
             beforeId: string | null,
+            from: number | null,
+            to: number | null,
         ]
     >(
         String.raw`
@@ -283,6 +287,8 @@ export function createProviderAnalyticsStore(
           and (cast(?7 as text) is null or metric_name = ?7)
           and (cast(?8 as text) is null or postdot_entity_type = ?8)
           and (cast(?9 as bigint) is null or fetched_at < ?9 or (fetched_at = ?9 and id < ?10))
+          and (cast(?11 as bigint) is null or fetched_at >= ?11)
+          and (cast(?12 as bigint) is null or fetched_at < ?12)
         order by fetched_at desc, id desc
         limit ?6
     `
@@ -491,7 +497,9 @@ export function createProviderAnalyticsStore(
                     metricName,
                     entityType,
                     cursor?.[0] ?? null,
-                    cursor?.[1] ?? null
+                    cursor?.[1] ?? null,
+                    input.from === undefined ? null : requireTimestamp(input.from, 'from'),
+                    input.to === undefined ? null : requireTimestamp(input.to, 'to')
                 )
 
                 return {

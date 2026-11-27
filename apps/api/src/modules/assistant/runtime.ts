@@ -6,7 +6,12 @@ import type { Harness } from '@earendil-works/pi-durable'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import type { AssistantConversationRow, AssistantConversationStore } from '@postdot/db'
 
-import { AssistantToolError, assistantTools, type AssistantApi } from './assistant-tools'
+import {
+    AssistantToolError,
+    assistantDisplayTools,
+    assistantTools,
+    type AssistantApi,
+} from './assistant-tools'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
 import { formatLocalTime } from './local-time'
@@ -43,6 +48,7 @@ export interface AssistantRuntimeOptions {
 export class AssistantBusyError extends Error {}
 export class AssistantNotFoundError extends Error {}
 export class AssistantModelError extends Error {}
+export class AssistantChoiceError extends Error {}
 export class AssistantOffError extends Error {}
 
 const dayMs = 24 * 60 * 60 * 1000
@@ -77,6 +83,7 @@ const systemPrompt = [
     'You are the assistant inside Postdot, a tool that plans and publishes posts to social networks.',
     'Answer in the language the person writes in. Be brief and concrete.',
     'A post is written once; it has one publication per channel, each with its own state and time.',
+    'Use show_post_preview, show_publications, show_calendar or show_performance when a visual helps. Do not repeat the same data as a text list. Use show_choices for a question with two to five clear reply options, and wait for the reply.',
     'Resolve complete @ reference tokens in user messages through read_reference and use their exact ids.',
     'Use the tools to read before you act. Never invent ids: take them from list_publications or list_channels.',
     'Each message starts with a Studio context line: the current project, its time zone and the current local time. Use that project unless the person names another, and write times as YYYY-MM-DD HH:MM in the project time zone.',
@@ -144,7 +151,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const access = await createModelAccess(settings)
         const byName = new Map(assistantTools.map(tool => [tool.name, tool]))
 
-        const postdotTools = assistantTools.map(tool =>
+        const postdotTools = [...assistantTools, ...assistantDisplayTools].map(tool =>
             lib.durable.defineTool({
                 name: tool.name,
                 description: tool.description,
@@ -184,8 +191,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         },
                     }
                     try {
-                        const text = await tool.run(args, api)
-                        return { output: [{ type: 'text' as const, text: text.slice(0, 20_000) }] }
+                        const result = await tool.run(args, api)
+                        if (typeof result === 'string')
+                            return {
+                                output: [{ type: 'text' as const, text: result.slice(0, 20_000) }],
+                            }
+                        return {
+                            output: [{ type: 'text' as const, text: result.text }],
+                            details: { block: result.block },
+                        }
                     } catch (error) {
                         if (revoked) {
                             await options.credentials.invalidate(userId)
@@ -515,7 +529,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return serialize(() => remove(userId, id))
         },
 
-        async send(userId: string, id: string, text: string, projectId?: string) {
+        async send(
+            userId: string,
+            id: string,
+            text: string,
+            projectId?: string,
+            choiceEntryId?: string
+        ) {
             return serialize(async () => {
                 const settings = config()
                 const record = await row(userId, id)
@@ -529,8 +549,39 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     throw new AssistantBusyError(
                         'The assistant is answering other people. Try again in a moment.'
                     )
-                const content = `${await contextLine(userId, projectId)}\n${text}`
                 const lib = await loadedPi()
+                const context = lib.chord.BACKGROUND_CONTEXT
+                let reply = text
+                let choicePrefix = ''
+                if (choiceEntryId !== undefined) {
+                    const page = await assistant.conversation.entries(
+                        { order: 'descending' },
+                        100,
+                        undefined,
+                        context
+                    )
+                    const entries = page.items.flatMap(entry => {
+                        const rendered = renderEntry({ ...entry, id: String(entry.id) })
+                        return rendered ? [rendered] : []
+                    })
+                    const activeChoice = entries.find(
+                        entry => entry.role === 'user' || entry.block?.kind === 'choices'
+                    )
+                    const block = activeChoice?.block
+                    if (
+                        activeChoice?.id !== choiceEntryId ||
+                        block?.kind !== 'choices' ||
+                        !block.options.includes(text)
+                    )
+                        throw new AssistantChoiceError(
+                            'These reply options are no longer available.'
+                        )
+                    choicePrefix = `[Studio choice: ${choiceEntryId}]\n`
+                } else if (text.startsWith('[Studio choice:')) {
+                    // Only a validated choice submission can carry this marker.
+                    reply = `\n${text}`
+                }
+                const content = `${await contextLine(userId, projectId)}\n${choicePrefix}${reply}`
                 try {
                     const submission = await assistant.conversation.submit(
                         { type: 'input', content, whenBusy: 'reject' },

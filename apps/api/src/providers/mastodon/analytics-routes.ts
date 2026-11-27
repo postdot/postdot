@@ -73,6 +73,8 @@ export function registerMastodonAnalyticsRoutes<const Routes extends Record<stri
                     metricName: query.metricName,
                     postdotEntityType: query.postdotEntityType,
                     cursor: query.cursor,
+                    from: query.from,
+                    to: query.to,
                 })
                 return result === null
                     ? status(404, { error: { code: 'not_found', message: 'Project not found' } })
