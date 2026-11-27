@@ -253,3 +253,15 @@
 - Desired outcome: Decide on "identity provider only" with the owner; run each recipe once against a real provider (container) and adjust the docs.
 - Source: AUTH-702 delivery, 2026-11-19.
 - Tasks: none
+
+## [ISSUE-227] Undoing a manual publication is not reflected in delivery analytics
+
+- Type: problem
+- Status: open
+- Evidence: QA-717 sweep, 2026-11-27: `publication.publish_undone` is written to the audit history but `packages/db/src/analytics-store.ts` does not read it, so an undone manual publication still counts as published and the report shows the incomplete-history notice for that period. Listed as a known gap in `packages/db/src/analytics-actions.test.ts`.
+- Rule: every publication audit action is either read for metrics or declared as changing none (guard test).
+- Impact: Published counts can be one too high after an undo; the notice tells the person history is incomplete.
+- Desired outcome: Reverse the published outcome on undo in the historical accumulator, with a store test, then remove the known gap.
+- Source: QA-717 sweep.
+- Tasks: none
+

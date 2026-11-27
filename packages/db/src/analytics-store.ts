@@ -38,7 +38,6 @@ const executionActions = {
 const publicationEventActions = {
     created: 'publication.created',
     targetPromoted: 'publication.target_promoted',
-    due: 'publication.due',
     ready: 'publication.ready',
     published: 'publication.published',
     reconciled: 'publication.reconciled',
@@ -46,7 +45,21 @@ const publicationEventActions = {
     cancelled: 'publication.cancelled',
 } as const
 
-const historicalActions = new Set<string>([
+// Publication audit actions that change no delivery metric: history stays complete without them.
+export const nonMetricPublicationActions = new Set<string>([
+    'publication.due',
+    'publication.approval_requested',
+    'publication.approval_approved',
+    'publication.approval_rejected',
+    'publication.approval_superseded',
+    'publication.deleted',
+    'publication.delivery_mode_changed',
+    'publication.draft.rebased',
+    'publication.profile_adopted',
+    'publication.rescheduled',
+])
+
+export const historicalActions = new Set<string>([
     ...Object.values(publicationEventActions),
     ...Object.values(executionActions),
 ])
@@ -857,6 +870,7 @@ async function buildHistoricalMetrics(
             accumulator.coverage.skippedFactCount += 1
             continue
         }
+        if (nonMetricPublicationActions.has(row.action)) continue
         if (!historicalActions.has(row.action)) {
             accumulator.coverage.unsupportedFacts += 1
             accumulator.coverage.skippedFactCount += 1
@@ -875,12 +889,6 @@ async function buildHistoricalMetrics(
                 break
             case publicationEventActions.targetPromoted:
                 recordTargetPromotion(accumulator, row, metadata, dimension, included, timeZone)
-                break
-            case publicationEventActions.due:
-                // Emitted by the scheduler sweep when a manual publication becomes due
-                // for webhook/notification dispatch. It is not a publication lifecycle
-                // transition or execution outcome, so keep coverage clean without
-                // inflating lifecycle metrics.
                 break
             case publicationEventActions.ready:
                 recordPublicationReady(accumulator, row, metadata, dimension, included, timeZone)
