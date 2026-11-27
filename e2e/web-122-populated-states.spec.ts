@@ -18,18 +18,28 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     const publications = Array.from({ length: 8 }, (_, index) =>
         publicationFixture({
             channelName: index % 2 === 0 ? 'Editorial channel' : 'Community channel',
-            deliveryMode: index % 2 === 0 ? 'automatic' : 'manual',
+            deliveryMode:
+                index === 0
+                    ? 'manual'
+                    : index === 3
+                      ? 'automatic'
+                      : index % 2 === 0
+                        ? 'automatic'
+                        : 'manual',
             id: `e2e-122-publication-${index + 1}-${suffix}`,
             postTitle: `E2E-122 publication ${index + 1} ${suffix}`,
             projectId,
-            scheduledAt: index < 4 ? scheduledAt + index * 3_600_000 : null,
-            state: index === 0 ? 'ready' : index < 4 ? 'scheduled' : 'draft',
+            scheduledAt:
+                index === 0
+                    ? currentMonthAt(8)
+                    : index < 4
+                      ? scheduledAt + index * 3_600_000
+                      : null,
+            state: index < 4 ? 'scheduled' : 'draft',
         })
     )
     const duePublication = {
-        ...publications[0],
-        deliveryMode: 'manual' as const,
-        state: 'ready' as const,
+        ...publications[0]!,
         targetContent: { body: 'A publication waiting for a human confirmation.' },
     }
     await createTestChannel(page, projectId, `E2E-122 overview channel ${suffix}`)
@@ -52,7 +62,7 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
                 body: JSON.stringify({
                     publications,
                     nextCursor: null,
-                    summary: { total: 8, manual: 4, automatic: 4, scheduled: 3 },
+                    summary: { total: 8, manual: 4, automatic: 4, scheduled: 4 },
                 }),
             })
         }
@@ -81,7 +91,7 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     // Overview surfaces actionable work and the next publication without zero-value totals.
     await expect(overviewSummary).toContainText('To publish by hand')
     await expect(overviewSummary).toContainText('Next')
-    await expect(overviewSummary).not.toContainText('3 scheduled')
+    await expect(overviewSummary).not.toContainText('4 scheduled')
     const overviewCalendar = page.locator('[data-calendar="reui"]')
     await expect(overviewCalendar).toBeVisible()
     // JRN-04: desktop creation lives in the sidebar; the header supplies the mobile action.
@@ -155,7 +165,7 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'All (8)', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Needs attention (1)', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Scheduled (3)', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Scheduled (4)', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Drafts (4)', exact: true })).toBeVisible()
     // Filters live in one Filter menu (DESIGN.md "Filters"); nothing is filtered yet.
     const filterMenu = page.locator('[data-filter-menu="true"]')
@@ -178,9 +188,9 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Scheduled (3)', exact: true }).click()
-    await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(3)
-    await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toHaveCount(0)
+    await page.getByRole('tab', { name: 'Scheduled (4)', exact: true }).click()
+    await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(4)
+    await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toBeVisible()
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 2' })).toBeVisible()
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 4' })).toBeVisible()
 
