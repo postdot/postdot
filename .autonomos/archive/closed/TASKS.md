@@ -711,3 +711,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## Closed 2026-11-21
 
 - [x] **[UX-711]** Studio scrolls the browser window, not an inner pane (ISSUE-224) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-21`
+
+## Closed 2026-11-27
+
+- [x] **[UX-713]** Rebuild the Groups tab on the settings anatomy, translate default group names, sweep settings pages for the same drift (ISSUE-223) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Groups tab on the settings anatomy, default names translated, four settings pages aligned; remaining drift in ISSUE-226. [Evidence](../../worklogs/2026-11-27-UX-713.md)

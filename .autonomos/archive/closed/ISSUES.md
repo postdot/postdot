@@ -2102,3 +2102,16 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Desired outcome: Decide between window scrolling and a visible scroll affordance for the main pane, apply it to every layout, and check long pages (post page, settings, channel pages) at desktop and phone widths.
 - Source: owner report, 2026-11-20.
 - Tasks: none
+
+## Closed 2026-11-27
+
+## [ISSUE-223] The Groups tab of People looks unfinished and unlike other settings pages
+
+- Type: problem
+- Status: resolved
+- Evidence: Owner, 2026-11-20, screenshot of Settings › People › Groups (`components/workspace-groups-section.tsx`): a "Groups" heading repeated under the "Groups" tab, a "Create group" button inside an otherwise empty bordered box, group blocks with uneven spacing, an empty divider row, default groups showing raw English names ("Administrators", "Editors", "Reviewers", "Viewers") in a French interface, and edit icons without tooltips (ISSUE-222). It does not follow the settings anatomy used by the Members tab and other settings pages.
+- Rule: every settings page uses the same anatomy (page header with its primary action, cards, rows, empty states); names Postdot creates are translated.
+- Impact: The page looks broken next to the rest of Studio.
+- Desired outcome: Rebuild the Groups tab on the shared settings anatomy, translate default group names at display, and sweep all settings pages for the same drift (duplicate headings, actions inside empty boxes, inconsistent spacing).
+- Source: owner report, 2026-11-20.
+- Tasks: UX-713

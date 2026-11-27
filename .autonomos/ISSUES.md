@@ -275,17 +275,6 @@
 - Source: owner report, 2026-11-20.
 - Tasks: none
 
-## [ISSUE-223] The Groups tab of People looks unfinished and unlike other settings pages
-
-- Type: problem
-- Status: open
-- Evidence: Owner, 2026-11-20, screenshot of Settings › People › Groups (`components/workspace-groups-section.tsx`): a "Groups" heading repeated under the "Groups" tab, a "Create group" button inside an otherwise empty bordered box, group blocks with uneven spacing, an empty divider row, default groups showing raw English names ("Administrators", "Editors", "Reviewers", "Viewers") in a French interface, and edit icons without tooltips (ISSUE-222). It does not follow the settings anatomy used by the Members tab and other settings pages.
-- Rule: every settings page uses the same anatomy (page header with its primary action, cards, rows, empty states); names Postdot creates are translated.
-- Impact: The page looks broken next to the rest of Studio.
-- Desired outcome: Rebuild the Groups tab on the shared settings anatomy, translate default group names at display, and sweep all settings pages for the same drift (duplicate headings, actions inside empty boxes, inconsistent spacing).
-- Source: owner report, 2026-11-20.
-- Tasks: UX-713
-
 ## [ISSUE-225] A page can show two languages at once after the French catalog loads
 
 - Type: problem
@@ -295,4 +284,15 @@
 - Impact: Mixed-language pages look broken and undermine the four-language promise.
 - Desired outcome: Reproduce with a fresh session in each locale; gate the first render on the catalog or re-render the tree on load; use the interface locale for every date and number; sweep components that format dates with the browser default; add an e2e check that a French page has no English labels.
 - Source: agent observation, 2026-11-20.
+- Tasks: none
+
+## [ISSUE-226] Settings pages still drift from the shared anatomy
+
+- Type: problem
+- Status: open
+- Evidence: UX-713 sweep, 2026-11-27: `instance-access-settings-page.tsx` (non-admin membership card), `user-api-keys-page.tsx` (own column, key reveal card and rows), `diagnostics-page.tsx` and `project-webhooks-section.tsx` (empty results as plain text in cards), and `recovery-settings.tsx`, `security-settings-form.tsx`, `single-sign-on-settings-form.tsx`, `email-settings-form.tsx` (own loading and error spacing), all in `apps/web/src/components/`.
+- Rule: every settings page uses the same anatomy (ISSUE-223).
+- Impact: Small visual inconsistencies between settings pages.
+- Desired outcome: Move these onto the shared settings cards, rows and empty states.
+- Source: UX-713 sweep.
 - Tasks: none
