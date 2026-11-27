@@ -265,3 +265,12 @@
 - Source: QA-717 sweep.
 - Tasks: none
 
+## [ISSUE-228] The production bundle resolution probe fails locally
+
+- Type: problem
+- Status: open
+- Evidence: 2026-11-27, `bun test scripts`: `scripts/production-bundle-dependency.test.ts` reports that the bundle working directory "can still resolve fs/promises, ws". It fails the same way on `f94b7fdd3`, before the assistant merge, with Bun 1.4.4.
+- Rule: a local test that fails on a clean checkout hides real regressions in the same suite.
+- Impact: the scripts suite is never green locally, so a new failure there is easy to miss.
+- Desired outcome: find whether Bun now resolves `fs/promises` as a builtin and `ws` from its global cache, adjust the probe to test only what the image lacks, and check it in CI.
+- Source: AI-718 and AI-719 integration.

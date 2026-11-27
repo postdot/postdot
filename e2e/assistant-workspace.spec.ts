@@ -183,6 +183,8 @@ test('manages history and models and inserts references from the keyboard', asyn
     await picker.click()
     await capture(page, 'model-picker')
     await page.keyboard.press('Escape')
+    // The menu closes with an animation; typing before that lands while it still holds focus.
+    await expect(picker).toHaveAttribute('aria-expanded', 'false')
     await mention()
 
     expect(
