@@ -726,3 +726,5 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[AI-718]** Assistant workspace step 1: Studio and Assistant modes, split view with Open beside, Studio pane and rail, phone layout, Markdown answers (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-27`
 - [x] **[AI-719]** Assistant workspace step 2: several conversations with history and title search, administrator model list with a per-conversation picker in Studio, API, MCP, CLI and docs, `@` mentions (SPEC-019) `Priority: 🔵` `Complexity: XL` `Completed: 2026-11-27`
 - [x] **[AI-720]** Assistant workspace step 3: display tools and rich blocks (post preview, publication list, calendar extract, performance chart, choices), safe Markdown, evaluated with free models (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-27`
+
+- [x] **[RELEASE-721]** Audit alpha.10 release notes and public product surfaces `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` [Worklog](../../worklogs/2026-11-27-RELEASE-721.md)
