@@ -479,7 +479,7 @@ and live roles:
 | `diagnostics checks \| problems \| report [--output <file>]`                                               | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                             |
 | `settings security get \| set`                                                                             | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                  |
 | `settings single-sign-on get \| set`                                                                       | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                  |
-| `settings assistant get \| set \| test \| models`                                                          | Configure the Studio assistant: `--provider`, `--base-url`, `--model`, `--api-key-file` / `--api-key-stdin`, `--context-window`, `--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`, `--enable` / `--disable`; `test` checks the provider without saving (`instance:admin`) |
+| `settings assistant get \| set \| test \| models`                                                          | Configure the Studio assistant: `--provider`, `--base-url`, `--model`, `--models`, `--api-key-file` / `--api-key-stdin`, `--context-window`, `--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`, `--enable` / `--disable`; `test` checks the provider without saving (`instance:admin`) |
 
 For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file`,
 `--bootstrap-token-stdin`, `POSTDOT_BOOTSTRAP_TOKEN`, or
@@ -492,12 +492,18 @@ with its global `--token` API-key flag.
 `settings single-sign-on get` prints the redirect URL to register in the provider. Saving
 checks the provider's OpenID configuration and takes effect without a restart; see
 [Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
+
+The webhooks, diagnostics and sign-in and assistant settings commands above require
+an alpha.10 server and a CLI release that includes the commands.
+
 Set the enabled models on the provider connection with
 `--models '[{"id":"editorial"},{"id":"quick","note":"Fast"}]'` and choose the default with
 `--model editorial`. Use `settings assistant get` to see the saved list and default.
 
 `settings assistant models --provider openrouter` lists the models Postdot knows with their
-context window; see [Assistant](/docs/assistant/#set-it-up).
+context window. Pass provider keys with `--api-key-file` or `--api-key-stdin`.
+See [Assistant](/docs/assistant/#set-it-up).
+
 The offline `account reset-two-factor` command is part of the server image, not of this
 CLI; see [Operations](/docs/operations/#reset-two-factor-authentication-for-an-account).
 

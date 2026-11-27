@@ -66,8 +66,9 @@ after signing in, before reaching Studio. People who already use two-factor auth
 see no change. Passkeys do not replace the authenticator app for this requirement, because
 the password still works next to them.
 
-The same setting is available through the API (`GET` and `PUT /api/settings/security`) and
-the MCP tools `get_security_settings` and `save_security_settings`, for scripted setup.
+The same setting is available through the API (`GET` and `PUT /api/settings/security`),
+the MCP tools `get_security_settings` and `save_security_settings`, and
+`postdot settings security` in the CLI.
 
 ## Single sign-on with your identity provider
 
@@ -84,7 +85,9 @@ working next to it. One provider can be configured per installation.
    authorization code flow) with that redirect URL and the scopes `openid`, `email` and
    `profile`.
 3. Back in Postdot, enter the provider's **Issuer URL**, the **Client ID**, the **Client
-   secret** and the **Button label**, then **Save**.
+   secret** and the **Button label**, then choose **Save** in the bottom bar.
+   On System, changed email and single sign-on fields share one **Save** and one
+   **Discard changes**.
 
 Postdot checks that it can read the provider's OpenID configuration before saving, and the
 button appears on the sign-in page at once, without a restart. The client secret is stored

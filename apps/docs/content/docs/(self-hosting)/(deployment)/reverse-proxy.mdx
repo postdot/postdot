@@ -312,3 +312,9 @@ Upload an image or sample file larger than 1 MB through Postdot Studio. If your 
 proxy limits body sizes, you will observe HTTP `413 Request Entity Too Large` in the
 browser network console. Adjust `client_max_body_size` (Nginx) or `max_size` (Caddy)
 if needed.
+
+## Stream Assistant answers
+
+Assistant in alpha.10 streams answers over `/api/assistant/stream`. Use the
+same proxy settings you use for other server-sent events and keep response
+buffering disabled for that route.

@@ -63,3 +63,11 @@ When a person lost both their authenticator app and backup codes, the operator
 runs the offline `account reset-two-factor --email <address>` command in the
 stopped container, as for password recovery. It keeps a pre-change backup and
 writes an audit entry. Steps: https://postdot.app/docs/operations/#reset-two-factor-authentication-for-an-account
+
+## Alpha.10 upgrade
+
+The new image applies migrations 0005 through 0013 at startup. Preserve your
+pre-upgrade backup and deployment secrets. If you enable [Assistant](https://postdot.app/docs/assistant/),
+run a single Postdot server. Treat its transcript directory as a separate backup
+source. Stop the server before copying it. The default Compose directory is
+`/data/assistant`; `POSTDOT_ASSISTANT_DIRECTORY` can override it.

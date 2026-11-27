@@ -41,10 +41,10 @@ Leave `publication:dispatch` out to prevent scheduling and delivery actions.
 | `media:manage`               | Import, upload and manage media, including deletion requests and restoration                                                                      |
 | `media:permanently_delete`   | Request permanent deletion of eligible trashed media                                                                                              |
 | `analytics:refresh`          | Request a refresh of supported provider analytics                                                                                                 |
-| `webhook:manage`             | Create, update, pause, resume, rotate secrets, delete, and inspect project webhook subscriptions                                                  |
+| `webhook:manage`             | Manage project webhooks, send tests, inspect deliveries and redeliver events                                                  |
 | `workspace:manage`           | Create, configure, and archive/restore/delete workspaces, teams, and workspace access (All projects)                                              |
 | `api_key:manage`             | Create, inspect, update, and revoke your own API keys (bounded by caller scope)                                                                   |
-| `instance:admin`             | Administer instance members, invitations, SMTP, sign-in security, single sign-on, diagnostics, restore recovery, and provider apps (All projects) |
+| `instance:admin`             | Manage installation members, invitations, email, sign-in security, single sign-on, diagnostics, assistant models, recovery and provider apps (All projects) |
 
 These limits allow requests; the server still checks project roles, resource state
 and operation-specific requirements. For example, media deletion remains subject

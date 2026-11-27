@@ -13,7 +13,8 @@
   own row on phones. Icon-only buttons show action labels and popovers have more room.
 - The Groups tab uses the same layout as other settings and translates the default group
   names. Changed project time zone and identity fields share a bottom bar with one Save and
-  one Discard changes action. Email and single sign-on settings share a bar in System.
+  one Discard changes action. Email and single sign-on settings share a bar in System,
+  and account profile changes keep their Save action visible.
 - Pages open in the selected interface language. Dates and numbers use the same locale.
 
 ## Assistant
@@ -65,7 +66,8 @@
   the API, MCP or `postdot diagnostics`.
 - The Postdot Trigger node for n8n creates a project webhook when a workflow is activated,
   verifies incoming signatures and removes the webhook when the workflow is deactivated.
-  The trigger ships on the n8n package's own npm release schedule.
+  Reactivating a workflow resumes its existing subscription if it is paused. The trigger
+  ships on the n8n package's own npm release schedule.
 
 ## Self-hosting
 
