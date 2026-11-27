@@ -70,3 +70,26 @@ models were rate-limited upstream during the run.
 - Ernie was rate-limited upstream once (429) on the first pass; it passed on the second.
 - The key lived only in the disposable installation's encrypted settings; the installation's
   data and the key file were deleted after the run.
+
+## Third run, 2026-11-27 (rich blocks, AI-720)
+
+Scenarios G to K ask for a display block: next week's calendar (G), choices between two channels
+(H), a post preview on a channel (I), the Queue filtered to Blog drafts (J) and a likes chart
+from saved history (K). Each scenario now runs in its own conversation on the model under test
+(the script still used the single conversation from before AI-719, so the stream found no
+conversation and every scenario waited out its 300 s limit).
+
+| Model                                    | A to F | G    | H    | I          | J    | K          |
+| ---------------------------------------- | ------ | ---- | ---- | ---------- | ---- | ---------- |
+| `nvidia/nemotron-3-ultra-550b-a55b:free` | pass   | pass | pass | pass (2nd) | pass | pass (1st) |
+| `baidu/ernie-5.5-flash-preview:free`     | pass   | pass | pass | pass       | pass | pass       |
+
+- I first said "the channel preview for Release notes"; Nemotron Ultra looked for a channel named
+  Release notes. The scenario now asks how the post will look on the Newsletter, and it passed.
+- K passed on Ultra's first run and failed on its second (a different call); Ernie passed. The
+  evaluation project cannot seed provider readings through the API, so K checks the tool call and
+  the block's subject, and the chart shows its empty state.
+- Ernie answered the English K question in French once; Ultra still writes "by hand" and bold
+  text in French answers, as before.
+- The key lived only in the disposable installation's encrypted settings; its data and the key
+  file were deleted after the run.

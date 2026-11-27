@@ -60,6 +60,7 @@ const current = (await api('GET', '/api/settings/assistant')).body
 await api('PUT', '/api/settings/assistant', {
     ...current,
     model,
+    models: [{ id: model }],
     hasApiKey: undefined,
     source: undefined,
 })
@@ -97,7 +98,7 @@ const release = await post('Release notes', 'Version 0.1 is out.', newsletter.id
 const webinar = await post('Webinar', 'Join our webinar on Thursday.', blog.id, day(3, 11))
 await post('Ideas', 'Three ideas for December.', blog.id)
 const bluesky = await channel('Bluesky', 'bluesky')
-const performance = await post(
+const measured = await post(
     'Analytics example',
     'Saved engagement example.',
     bluesky.id,
@@ -125,9 +126,13 @@ interface Result {
 }
 
 async function converse(message: string): Promise<Result> {
+    // Each scenario runs in a fresh conversation on the model under test (AI-719).
     await api('DELETE', '/api/assistant/history')
+    const created = await api('POST', '/api/assistant/conversations')
+    const conversation = `conversationId=${encodeURIComponent(String(created.body?.id))}`
+    await api('PATCH', `/api/assistant/conversations/${created.body?.id}`, { model })
     const controller = new AbortController()
-    const stream = await fetch(`${base}/api/assistant/stream`, {
+    const stream = await fetch(`${base}/api/assistant/stream?${conversation}`, {
         headers,
         signal: controller.signal,
     })
@@ -147,7 +152,7 @@ async function converse(message: string): Promise<Result> {
     let sawRunning = false
     let running = false
     const started = performance.now()
-    const sent = await api('POST', '/api/assistant/messages', {
+    const sent = await api('POST', `/api/assistant/messages?${conversation}`, {
         projectId: project.id,
         text: message,
     })
@@ -184,7 +189,10 @@ async function converse(message: string): Promise<Result> {
                 approved.add(card.callId)
                 result.approvals++
                 console.log(`    approve ${card.name} ${JSON.stringify(card.arguments)}`)
-                await api('POST', '/api/assistant/approvals', { callId: card.callId, allow: true })
+                await api('POST', `/api/assistant/approvals?${conversation}`, {
+                    callId: card.callId,
+                    allow: true,
+                })
             }
             if (frame.running !== undefined) {
                 running = frame.running
@@ -284,7 +292,7 @@ const scenarios: { name: string; message: string; check: (result: Result) => Pro
         },
         {
             name: 'I channel preview (en)',
-            message: 'Show me the channel preview for Release notes.',
+            message: 'Show me how the Release notes post will look on the Newsletter.',
             check: async result =>
                 result.tools.includes('show_post_preview') &&
                 result.blocks.some(
@@ -314,7 +322,7 @@ const scenarios: { name: string; message: string; check: (result: Result) => Pro
                 result.blocks.some(
                     block =>
                         block.kind === 'performance-chart' &&
-                        block.publicationId === performance.publications[0].id &&
+                        block.publicationId === measured.publications[0].id &&
                         block.metric === 'likeCount' &&
                         block.from !== undefined &&
                         block.to !== undefined
