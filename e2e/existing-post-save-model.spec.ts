@@ -90,17 +90,6 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await toast.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect.poll(async () => (await editor(0)).publication.scheduledAt).toBe(at)
 
-    await page
-        .getByRole('button', { name: 'Product announcements: When and how', exact: true })
-        .click()
-    await page.getByRole('combobox', { name: 'Channel delivery', exact: true }).click()
-    await page.getByRole('option', { name: 'Publish automatically', exact: true }).click()
-    await expect.poll(async () => (await editor(0)).publication.deliveryMode).toBe('automatic')
-    await expect.poll(async () => (await editor(0)).selectedTarget.deliveryMode).toBe('automatic')
-    await page.keyboard.press('Escape')
-    await toast.getByRole('button', { name: 'Undo', exact: true }).click()
-    await expect.poll(async () => (await editor(0)).publication.deliveryMode).toBe('manual')
-    await expect.poll(async () => (await editor(0)).selectedTarget.deliveryMode).toBe('manual')
     const draft = page.getByRole('button', { name: names[2], exact: true })
     await draft.click()
     const draftText = 'Field teams get an early preview on Friday.'
@@ -119,6 +108,25 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await expect(page.locator('[data-channel-pending]')).toHaveCount(2)
     expect((await editor(0)).draft.content.body).toBe(text)
     expect((await editor(0)).selectedTarget.content.body).toBe(text)
+
+    await expect(toast).toHaveCount(0)
+    await page
+        .getByRole('button', { name: 'Product announcements: When and how', exact: true })
+        .click()
+    await page.getByRole('combobox', { name: 'Channel delivery', exact: true }).click()
+    await page.getByRole('option', { name: 'Publish automatically', exact: true }).click()
+    await expect.poll(async () => (await editor(0)).publication.deliveryMode).toBe('automatic')
+    await expect.poll(async () => (await editor(0)).selectedTarget.deliveryMode).toBe('automatic')
+    await page.keyboard.press('Escape')
+    await expect(toast).toBeVisible()
+    const box = await toast.boundingBox()
+    const action = await bar.getByRole('button', { name: 'Apply', exact: true }).boundingBox()
+    expect(box!.y + box!.height).toBeLessThan(action!.y)
+    expect((await editor(0)).selectedTarget.content.body).toBe(text)
+    await toast.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect.poll(async () => (await editor(0)).publication.deliveryMode).toBe('manual')
+    await expect.poll(async () => (await editor(0)).selectedTarget.deliveryMode).toBe('manual')
+    await expect(toast).toHaveCount(0)
 
     for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 820 })

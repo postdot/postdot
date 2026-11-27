@@ -431,7 +431,8 @@ for (const outcome of ['rejected', 'lost_response'] as const) {
         await openSchedule(page, 'First channel')
         await expect(page.locator(`#deliver-at-${pair.first}`)).toBeDisabled()
         await page.keyboard.press('Escape')
-        const editorUrl = `**/api/projects/${pair.id}/publications/${pair.first}/editor`
+        const editorUrl = (url: URL) =>
+            url.pathname === `/api/projects/${pair.id}/publications/${pair.first}/editor`
         await page.route(editorUrl, route => route.abort('failed'))
         await check.click()
         await expect(check).toBeEnabled()

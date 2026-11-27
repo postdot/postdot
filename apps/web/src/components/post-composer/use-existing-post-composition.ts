@@ -1,7 +1,7 @@
 import { toast } from '@postdot/ui/components/toast'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { PublicationEditorSaveState } from '@/components/publication-editor-sidebar'
+import type { PublicationEditorSaveState } from '@/components/publication-editor-status'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { parseDateTimeLocal, toDateTimeLocal, dateTimeLocalErrorMessage } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -168,6 +168,15 @@ export function useExistingPostComposition({
     }
     const settingsBusy = useRef(false)
     const [changingSettings, setChangingSettings] = useState(false)
+    const unacknowledgedSave = useRef<{
+        readonly sourceRevision: number
+        readonly sourceContent: unknown
+        readonly targets: readonly {
+            publicationId: string
+            expectedRevision: number
+            targetContent: unknown
+        }[]
+    } | null>(null)
     const request = useRef<Promise<boolean> | null>(null)
     const dirty =
         compositionFingerprint(composition, data) !== serverFingerprint(data, readOnly, timeZone)
@@ -309,10 +318,22 @@ export function useExistingPostComposition({
             const sourceChanged =
                 saveSource &&
                 stableJson(sourceContent) !== stableJson(before.data.post.sourceContent)
+            if (sourceChanged) {
+                // Keep unaffected channel drafts aligned with an intentionally saved shared source.
+                for (const target of before.composition.publicationTargets)
+                    if (!target.locked) ids.add(target.id)
+            }
             if (!sourceChanged && ids.size === 0) return true
             const epoch = before.accessEpoch
             setSaving(true)
             setSaveState('saving')
+            const targets = before.data.editors
+                .filter(editor => ids.has(editor.publication.id))
+                .map(editor => ({
+                    publicationId: editor.publication.id,
+                    expectedRevision: editor.draft.revision,
+                    targetContent: compositionChannelContent(before.composition, editor),
+                }))
             const operation = (async () => {
                 try {
                     const response = await api.savePostComposition(projectId, before.data.post.id, {
@@ -320,18 +341,10 @@ export function useExistingPostComposition({
                         includeSiblingEditors: sourceChanged,
                         expectedSourceRevision: before.data.post.sourceRevision,
                         ...(sourceChanged ? { sourceContent } : {}),
-                        publications: before.data.editors
-                            .filter(editor => ids.has(editor.publication.id))
-                            .map(editor => ({
-                                publicationId: editor.publication.id,
-                                expectedRevision: editor.draft.revision,
-                                targetContent: compositionChannelContent(
-                                    before.composition,
-                                    editor
-                                ),
-                            })),
+                        publications: targets,
                     })
                     if (!validEpoch(epoch)) return false
+                    unacknowledgedSave.current = null
                     const next = {
                         ...before.data,
                         post: response.post,
@@ -369,7 +382,16 @@ export function useExistingPostComposition({
                     reportError(error)
                     retryable.current =
                         !(error instanceof ApiError) || error.status >= 500 || error.status === 429
-                    if (retryable.current) setRetryTick(tick => tick + 1)
+                    if (retryable.current) {
+                        unacknowledgedSave.current ??= {
+                            sourceRevision: before.data.post.sourceRevision + Number(sourceChanged),
+                            sourceContent: sourceChanged
+                                ? sourceContent
+                                : before.data.post.sourceContent,
+                            targets,
+                        }
+                        setRetryTick(tick => tick + 1)
+                    }
                     if (error instanceof ApiError && error.code === 'write_conflict') {
                         await checkConflict(before.data, epoch)
                         return false
@@ -413,6 +435,9 @@ export function useExistingPostComposition({
         saving,
         changingSettings,
         applying,
+        sessionEnded,
+        draftIds.size,
+        pendingIds.size,
         flush,
         composition.sourceFormat,
         composition.sourceLanguage,
@@ -518,7 +543,8 @@ export function useExistingPostComposition({
         if (JSON.stringify(base) === incomingStamp) return
         if (paused.current) return
         if (dirtyRef.current) {
-            if (revisionMoved(base, initialData)) showConflict(initialData)
+            if (revisionMoved(base, initialData) && !acknowledgeLostSave(base, initialData))
+                showConflict(initialData)
             else {
                 current.current = { ...current.current, data: initialData }
                 setData(initialData)
@@ -530,7 +556,53 @@ export function useExistingPostComposition({
         }
     }, [incomingStamp, saving, changingSettings, applying, applyResults, accessStatus, initialData])
 
+    function acknowledgeLostSave(base: ExistingPostData, next: ExistingPostData) {
+        const attempt = unacknowledgedSave.current
+        if (
+            !attempt ||
+            next.post.sourceRevision !== attempt.sourceRevision ||
+            stableJson(next.post.sourceContent) !== stableJson(attempt.sourceContent) ||
+            !attempt.targets.every(target => {
+                const editor = next.editors.find(
+                    item => item.publication.id === target.publicationId
+                )
+                return (
+                    editor &&
+                    editor.draft.revision === target.expectedRevision + 1 &&
+                    stableJson(editor.draft.content) === stableJson(target.targetContent)
+                )
+            }) ||
+            next.editors.some(editor => {
+                const known = base.editors.find(
+                    item => item.publication.id === editor.publication.id
+                )
+                if (!known) return false
+                const included = attempt.targets.some(
+                    target => target.publicationId === editor.publication.id
+                )
+                return (
+                    editor.selectedTarget?.sequence !== known.selectedTarget?.sequence ||
+                    (!included &&
+                        editor.draft.revision !== known.draft.revision &&
+                        (editor.draft.revision !== known.draft.revision + 1 ||
+                            editor.draft.sourceRevision !== attempt.sourceRevision ||
+                            stableJson(editor.draft.content) !== stableJson(known.draft.content)))
+                )
+            })
+        )
+            return false
+        unacknowledgedSave.current = null
+        current.current = { ...current.current, data: next }
+        setData(next)
+        acknowledgedEpoch.current = current.current.accessEpoch
+        setSaveState('saved')
+        setMessage(null)
+        setPassive(false)
+        return true
+    }
+
     function showConflict(next: ExistingPostData) {
+        unacknowledgedSave.current = null
         setConflictData(next)
         setSaveState('conflict')
     }
@@ -540,7 +612,7 @@ export function useExistingPostComposition({
             const fresh = await loadExistingPost(projectId, base.post.id, undefined, userId)
             if (!validEpoch(epoch)) return
             if (revisionMoved(base, fresh)) {
-                showConflict(fresh)
+                if (!acknowledgeLostSave(base, fresh)) showConflict(fresh)
                 return
             }
         } catch (error) {
@@ -621,7 +693,7 @@ export function useExistingPostComposition({
                     acknowledgedEpoch.current = accessEpoch
                     setSaveState('saved')
                 } else if (revisionMoved(before, fresh)) {
-                    showConflict(fresh)
+                    if (!acknowledgeLostSave(before, fresh)) showConflict(fresh)
                 } else {
                     // A write refused during the suspension left an error; the server did not
                     // move, so the local work resumes and autosave writes it.
@@ -644,7 +716,8 @@ export function useExistingPostComposition({
             const fresh = await loadExistingPost(projectId, before.post.id, undefined, userId)
             if (!validEpoch(epoch)) return
             if (dirtyRef.current) {
-                if (revisionMoved(before, fresh)) showConflict(fresh)
+                if (revisionMoved(before, fresh) && !acknowledgeLostSave(before, fresh))
+                    showConflict(fresh)
             } else {
                 adopt(fresh)
             }
@@ -918,20 +991,22 @@ export function useExistingPostComposition({
                 const at = next.publication.scheduledAt
                 const notice = toast.add({
                     title:
-                        at === null
-                            ? next.publication.deliveryMode === 'automatic'
-                                ? m.publication_new_automatic_publication()
-                                : m.publication_new_manual_publication()
-                            : m.editor_scheduled_for({
-                                  date: new Intl.DateTimeFormat(locale, {
-                                      weekday: 'short',
-                                      day: 'numeric',
-                                      month: 'short',
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                      timeZone,
-                                  }).format(at),
-                              }),
+                        patch.scheduledAt === null
+                            ? m.publication_unscheduled()
+                            : at === null
+                              ? next.publication.deliveryMode === 'automatic'
+                                  ? m.publication_new_automatic_publication()
+                                  : m.publication_new_manual_publication()
+                              : m.editor_scheduled_for({
+                                    date: new Intl.DateTimeFormat(locale, {
+                                        weekday: 'short',
+                                        day: 'numeric',
+                                        month: 'short',
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                        timeZone,
+                                    }).format(at),
+                                }),
                     type: 'success',
                     timeout: 10_000,
                     actionProps: {

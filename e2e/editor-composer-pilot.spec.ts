@@ -499,17 +499,10 @@ test('corrects destination attachments without changing shared media or another 
     await page.keyboard.press('Enter')
     await expect(library).toBeVisible()
     await page.getByRole('button', { name: 'Done', exact: true }).click()
-    const applied = page.waitForResponse(
-        response =>
-            response.url().endsWith(`/publications/${publication.id}/draft/promote`) &&
-            response.request().method() === 'POST'
-    )
-    await saveButton(page).click()
-    const appliedResponse = await applied
-    expect(appliedResponse.ok()).toBe(true)
-    const { editor: appliedEditor } = await appliedResponse.json()
-    expect(appliedEditor.post.sourceContent.media).toEqual(created.post.sourceContent.media)
-    expect(appliedEditor.draft.content.media).toHaveLength(1)
+    await expect(saveButton(page)).toHaveCount(0)
+    const { editor: savedEditor } = await (await page.request.get(editorUrl)).json()
+    expect(savedEditor.post.sourceContent.media).toEqual(created.post.sourceContent.media)
+    expect(savedEditor.draft.content.media).toHaveLength(1)
     expect((await (await page.request.get(siblingUrl)).json()).editor.draft.content).toEqual(before)
 })
 

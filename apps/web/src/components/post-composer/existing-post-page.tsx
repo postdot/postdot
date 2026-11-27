@@ -58,9 +58,12 @@ export function ExistingPostPage(props: {
     readonly configuredEditor?: boolean
 }) {
     const { project } = useProjectDashboard()
+    const userId = useDashboardUserId()
     const lifecycle = useProjectLifecycle(project.id)
     if (!lifecycle.data) return null
-    return <ExistingPostEditor {...props} archived={lifecycle.data.state !== 'active'} />
+    return (
+        <ExistingPostEditor key={userId} {...props} archived={lifecycle.data.state !== 'active'} />
+    )
 }
 
 function ExistingPostEditor({
@@ -215,6 +218,7 @@ function ExistingPostEditor({
     if (access.status === 'denied')
         return <main className="px-4 py-8 sm:px-6 lg:px-8">{access.notice}</main>
     const pendingCount = session.pendingIds.size
+    const draftStatus = session.draftSaving ? m.editor_saving() : m.editor_saved()
     return (
         <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
             {access.notice}
@@ -281,7 +285,6 @@ function ExistingPostEditor({
                         message={session.message}
                         passive={session.passive}
                         saveState={session.saveState}
-                        onReviewConflict={() => void session.reload()}
                     />
                 )}
                 {!readOnly ? (
@@ -345,13 +348,15 @@ function ExistingPostEditor({
                     </div>
                 ) : null}
                 {session.hasDrafts &&
-                !readOnly &&
-                !session.sessionEnded &&
+                !blocked &&
                 (activeEditor ? activeEditor.publication.state === 'draft' : pendingCount === 0) &&
                 session.saveState !== 'conflict' &&
                 session.saveState !== 'error' ? (
-                    <p role="status" className="mx-auto max-w-6xl text-xs text-muted-foreground">
-                        {session.draftSaving ? m.editor_saving() : m.editor_saved()}
+                    <p
+                        role="status"
+                        aria-label={draftStatus}
+                        className="mx-auto max-w-6xl text-xs text-muted-foreground">
+                        {draftStatus}
                     </p>
                 ) : null}
                 <PostComposer
@@ -579,7 +584,6 @@ function ExistingPostEditor({
                         message={session.message}
                         passive={session.passive}
                         saveState={session.saveState}
-                        onReviewConflict={() => void session.reload()}
                     />
                 ) : null}
                 {!activeEditor ? (
