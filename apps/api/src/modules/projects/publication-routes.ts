@@ -957,6 +957,9 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
             '/api/projects/:projectId/publications/:publicationId/editor',
             {
                 auth: true,
+                query: Type.Object({
+                    expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
+                }),
                 params: publicationParams,
                 response: {
                     200: Type.Object({ editor: publicationEditorStateSchema }),
@@ -964,6 +967,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
+                    409: errorResponse,
                 },
                 detail: {
                     operationId: 'getPublicationEditor',
@@ -971,7 +975,9 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     tags: ['Publications'],
                 },
             },
-            async ({ params, status, user }) => {
+            async ({ params, query, status, user }) => {
+                if (query.expectedUserId !== undefined && query.expectedUserId !== user.id)
+                    return status(409, accountChanged())
                 const editor = await manualStore.getPublicationEditorState(
                     params.projectId,
                     params.publicationId,

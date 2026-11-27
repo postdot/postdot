@@ -13,11 +13,18 @@ export function UnsavedChangesBar({
     useLayoutEffect(() => {
         const element = bar.current
         if (!element) return
-        const measure = () => setHeight(element.getBoundingClientRect().height)
+        const measure = () => {
+            const next = element.getBoundingClientRect().height
+            setHeight(next)
+            document.documentElement.style.setProperty('--studio-action-bar-height', `${next}px`)
+        }
         const observer = new ResizeObserver(measure)
         observer.observe(element)
         measure()
-        return () => observer.disconnect()
+        return () => {
+            observer.disconnect()
+            document.documentElement.style.removeProperty('--studio-action-bar-height')
+        }
     }, [])
 
     return (
@@ -26,6 +33,7 @@ export function UnsavedChangesBar({
             {createPortal(
                 <div
                     ref={bar}
+                    data-unsaved-changes-bar
                     className="fixed inset-x-0 bottom-0 z-30 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg sm:px-6">
                     <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
                         <p role="status" className="text-sm">

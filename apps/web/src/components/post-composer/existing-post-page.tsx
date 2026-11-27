@@ -183,7 +183,8 @@ function ExistingPostEditor({
     }, [queryError, access.onAccessRefused])
     // Without confirmed access there is nothing to save here and the local work stays in its
     // recovery copy, so leaving is never blocked (the denial page has no dialog to answer).
-    const leaveGuarded = access.status === 'confirmed' && session.pendingIds.size > 0
+    const leaveGuarded =
+        access.status === 'confirmed' && !session.sessionEnded && session.pendingIds.size > 0
     // The blocker may keep its first callback; read the current guard through a ref.
     const leaveGuardedRef = useRef(leaveGuarded)
     leaveGuardedRef.current = leaveGuarded
@@ -292,9 +293,27 @@ function ExistingPostEditor({
                 ) : null}
                 {session.sessionEnded ? (
                     <div role="alert" className="my-3 flex flex-wrap items-center gap-3 text-sm">
-                        <p>{session.message ?? m.composer_account_changed_notice()}</p>
-                        <Button variant="secondary" onClick={() => window.location.reload()}>
-                            {m.composer_account_changed_reload()}
+                        <p>
+                            {session.sessionEnded === 'session'
+                                ? m.composer_session_ended_notice()
+                                : m.composer_account_changed_notice()}
+                        </p>
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                if (session.sessionEnded === 'session')
+                                    void navigate({
+                                        to: '/login',
+                                        search: {
+                                            continue:
+                                                window.location.pathname + window.location.search,
+                                        },
+                                    })
+                                else window.location.reload()
+                            }}>
+                            {session.sessionEnded === 'session'
+                                ? m.composer_session_ended_sign_in()
+                                : m.composer_account_changed_reload()}
                         </Button>
                     </div>
                 ) : null}
@@ -323,7 +342,7 @@ function ExistingPostEditor({
                 {session.hasDrafts &&
                 !readOnly &&
                 !session.sessionEnded &&
-                (!activeEditor || activeEditor.publication.state === 'draft') &&
+                (activeEditor ? activeEditor.publication.state === 'draft' : pendingCount === 0) &&
                 session.saveState !== 'conflict' &&
                 session.saveState !== 'error' ? (
                     <p role="status" className="mx-auto max-w-6xl text-xs text-muted-foreground">
@@ -624,7 +643,7 @@ function ExistingPostEditor({
                             session.applying ||
                             session.saveState === 'conflict'
                         }
-                        onClick={session.discard}>
+                        onClick={() => void session.discard()}>
                         {m.editor_discard_changes()}
                     </Button>
                     <Button

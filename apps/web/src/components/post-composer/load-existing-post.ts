@@ -14,7 +14,8 @@ export interface ExistingPostData {
 export async function loadExistingPost(
     projectId: string,
     postId: string,
-    initialEditor?: PublicationEditorState
+    initialEditor?: PublicationEditorState,
+    expectedUserId?: string
 ): Promise<ExistingPostData> {
     const [{ post }, publications] = await Promise.all([
         api.getPost(projectId, postId),
@@ -24,7 +25,7 @@ export async function loadExistingPost(
         publications.map(async publication =>
             publication.id === initialEditor?.publication.id
                 ? initialEditor
-                : (await api.getPublicationEditor(projectId, publication.id)).editor
+                : (await api.getPublicationEditor(projectId, publication.id, expectedUserId)).editor
         )
     )
     return { post, publications, editors }

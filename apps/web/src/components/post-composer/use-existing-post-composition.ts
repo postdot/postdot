@@ -6,6 +6,7 @@ import { api, ApiError, formatApiError, type PublicationEditorState } from '@/li
 import { parseDateTimeLocal, toDateTimeLocal, dateTimeLocalErrorMessage } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import type { ProjectAccessStatus } from '@/lib/project-access-verification'
+import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { isActiveChannelProfilePromotionError } from '@/lib/publication-promotion'
 import * as m from '@/paraglide/messages.js'
 
@@ -145,7 +146,7 @@ export function useExistingPostComposition({
             : undefined
     )
     const restoredRecovery = useRef(false)
-    const [sessionEnded, setSessionEnded] = useState(false)
+    const [sessionEnded, setSessionEnded] = useState<'session' | 'account' | null>(null)
     const paused = useRef(false)
     const [conflictData, setConflictData] = useState<ExistingPostData | null>(null)
     const acknowledgedEpoch = useRef<number | null>(null)
@@ -189,7 +190,7 @@ export function useExistingPostComposition({
             (error.status === 401 || error.code === 'account_changed')
         ) {
             paused.current = true
-            setSessionEnded(true)
+            setSessionEnded(error.status === 401 ? 'session' : 'account')
             return true
         }
         if (error instanceof ApiError && (error.status === 403 || error.status === 404))
@@ -237,7 +238,7 @@ export function useExistingPostComposition({
         const restored = restorePostRecovery(before, recovery)
         persistRecovery(restored)
         composition.restoreComposition(restored)
-        toast.add({
+        const notice = toast.add({
             title: m.editor_restored_unsaved(),
             type: 'info',
             timeout: 10_000,
@@ -256,6 +257,7 @@ export function useExistingPostComposition({
                         compositionFingerprint(restored, latest.data)
                     )
                         return
+                    toast.close(notice)
                     clearRecovery()
                     composition.restoreComposition({
                         ...before,
@@ -268,14 +270,17 @@ export function useExistingPostComposition({
     }, [recovery, accessStatus, readOnly, accessEpoch])
 
     const flush = useCallback(
-        async (includePending = false): Promise<boolean> => {
+        async (includePending = false, replacement?: PostCompositionState): Promise<boolean> => {
             if (request.current) {
                 if (!(await request.current)) return false
                 if (!includePending && !dirtyRef.current) return true
             }
-            const before = current.current
+            const before = replacement
+                ? { ...current.current, composition: replacement }
+                : current.current
             if (
                 settingsBusy.current ||
+                !validEpoch(before.accessEpoch) ||
                 before.readOnly ||
                 before.accessStatus !== 'confirmed' ||
                 before.saveState === 'conflict' ||
@@ -532,7 +537,7 @@ export function useExistingPostComposition({
 
     async function checkConflict(base: ExistingPostData, epoch: number) {
         try {
-            const fresh = await loadExistingPost(projectId, base.post.id)
+            const fresh = await loadExistingPost(projectId, base.post.id, undefined, userId)
             if (!validEpoch(epoch)) return
             if (revisionMoved(base, fresh)) {
                 showConflict(fresh)
@@ -592,9 +597,18 @@ export function useExistingPostComposition({
         )
             return
         reconciledEpoch.current = accessEpoch
+        if (uncertain.current.size > 0) {
+            onAccessReconciled(true)
+            return
+        }
         void (async () => {
             try {
-                const fresh = await loadExistingPost(projectId, initialData.post.id)
+                const fresh = await loadExistingPost(
+                    projectId,
+                    initialData.post.id,
+                    undefined,
+                    userId
+                )
                 if (!validEpoch(accessEpoch)) return
                 const before = current.current.data
                 if (!dirtyRef.current) {
@@ -623,7 +637,7 @@ export function useExistingPostComposition({
         const before = current.current.data
         setSaving(true)
         try {
-            const fresh = await loadExistingPost(projectId, before.post.id)
+            const fresh = await loadExistingPost(projectId, before.post.id, undefined, userId)
             if (!validEpoch(epoch)) return
             if (dirtyRef.current) {
                 if (revisionMoved(before, fresh)) showConflict(fresh)
@@ -738,7 +752,7 @@ export function useExistingPostComposition({
         const epoch = current.current.accessEpoch
         if (current.current.accessStatus !== 'confirmed' || paused.current) return
         try {
-            const { editor } = await api.getPublicationEditor(projectId, publicationId)
+            const { editor } = await api.getPublicationEditor(projectId, publicationId, userId)
             if (!validEpoch(epoch)) return
             acknowledgeEditor(editor)
             uncertain.current.delete(publicationId)
@@ -754,40 +768,62 @@ export function useExistingPostComposition({
             }
         }
     }
-    function discard() {
+    async function discard() {
+        const { composition: before, data: base, accessEpoch: epoch } = current.current
         if (
+            !validEpoch(epoch) ||
             current.current.accessStatus !== 'confirmed' ||
             current.current.readOnly ||
             request.current ||
             applyingRef.current ||
-            paused.current
+            settingsBusy.current ||
+            paused.current ||
+            uncertain.current.size > 0
         )
             return
-        const before = current.current.composition
-        const epoch = current.current.accessEpoch
-        composition.restoreComposition(
-            discardCompositionChanges(before, current.current.data.editors, timeZone)
+
+        const scheduled = base.editors.filter(editor => editor.publication.state !== 'draft')
+        const draftContent = new Map(
+            base.editors
+                .filter(editor => editor.publication.state === 'draft')
+                .map(editor => [editor.publication.id, compositionChannelContent(before, editor)])
         )
-        acknowledgedEpoch.current = epoch
-        // An application whose result is unknown stays to be checked; discarding text does
-        // not settle it.
-        setApplyResults(previous =>
-            Object.fromEntries(
-                Object.entries(previous).filter(([, result]) => result?.state === 'unconfirmed')
+        const reset = discardCompositionChanges(before, scheduled, timeZone)
+        const next = {
+            ...reset,
+            publicationTargets: reset.publicationTargets.map(target => {
+                const content = draftContent.get(target.id)
+                if (!content || target.locked) return target
+                const editor = base.editors.find(item => item.publication.id === target.id)!
+                if (stableJson(content) === stableJson(compositionChannelContent(reset, editor)))
+                    return target
+                return {
+                    ...target,
+                    content: getTargetPreviewBody(editor.profile.profile, content),
+                    contentDocument: content,
+                    customized: true,
+                }
+            }),
+        }
+        // A failed Apply may already have saved working text. Reset that text durably.
+        if (
+            scheduled.some(
+                editor =>
+                    editor.selectedTarget !== null &&
+                    channelHasPendingChanges(editor) &&
+                    !before.publicationTargets.find(target => target.id === editor.publication.id)
+                        ?.locked
             )
-        )
+        ) {
+            if (!(await flush(true, next)) || !validEpoch(epoch)) return
+        }
+        composition.restoreComposition(next)
+        acknowledgedEpoch.current = epoch
+        setApplyResults({})
         setSaveState('saved')
         toast.add({
             title: m.editor_changes_discarded(),
             type: 'info',
-            timeout: 10_000,
-            actionProps: {
-                children: m.editor_restore_changes(),
-                onClick: () => {
-                    if (validEpoch(epoch) && current.current.accessStatus === 'confirmed')
-                        composition.restoreComposition(before)
-                },
-            },
         })
     }
     async function changeSettings(
@@ -804,6 +840,7 @@ export function useExistingPostComposition({
             applyingRef.current ||
             paused.current ||
             current.current.accessStatus !== 'confirmed' ||
+            !validEpoch(current.current.accessEpoch) ||
             current.current.readOnly ||
             uncertain.current.has(publicationId) ||
             !userId
@@ -875,7 +912,7 @@ export function useExistingPostComposition({
             )
             if (undoFrom === undefined) {
                 const at = next.publication.scheduledAt
-                toast.add({
+                const notice = toast.add({
                     title:
                         at === null
                             ? next.publication.deliveryMode === 'automatic'
@@ -897,6 +934,7 @@ export function useExistingPostComposition({
                         children: m.common_undo(),
                         onClick: () => {
                             if (!validEpoch(epoch)) return
+                            toast.close(notice)
                             const undo = patch.deliveryMode
                                 ? { deliveryMode: previous.deliveryMode }
                                 : { scheduledAt: previous.scheduledAt }

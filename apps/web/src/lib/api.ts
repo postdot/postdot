@@ -1525,9 +1525,12 @@ export const api = {
         )
     },
 
-    async getPublicationEditor(projectId: string, publicationId: string) {
+    async getPublicationEditor(projectId: string, publicationId: string, expectedUserId?: string) {
         return unwrap(
-            await client.api.projects({ projectId }).publications({ publicationId }).editor.get()
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                .editor.get({ query: { expectedUserId } })
         )
     },
 

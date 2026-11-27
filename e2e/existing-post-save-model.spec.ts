@@ -99,6 +99,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({ 
         await page.setViewportSize({ width, height: 820 })
         for (const theme of ['light', 'dark'] as const) {
             await switchTheme(page, theme)
+            await page.evaluate(() => window.scrollTo(0, 0))
             await expect(bar.getByRole('button', { name: 'Apply', exact: true })).toBeInViewport()
             await page.screenshot({ path: info.outputPath(`existing-post-${width}-${theme}.png`) })
         }

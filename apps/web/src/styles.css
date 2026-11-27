@@ -148,3 +148,7 @@ input[type='radio']:not(.sr-only) {
     height: 1rem;
     accent-color: var(--color-primary);
 }
+
+[data-slot='toast-viewport'] {
+    bottom: calc(1rem + var(--studio-action-bar-height, env(safe-area-inset-bottom)));
+}
