@@ -1,79 +1,92 @@
 # 0.1.0-alpha.10 release notes (draft)
 
-Kept up to date as work lands on `milestone/alpha-10`. At release, move the final text into
-`apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx`.
-
-## Sign-in and security (SPEC-015)
-
-- Two-factor authentication with an authenticator app: QR code or setup key, 10 backup codes
-  shown once, "trust this device for 30 days". Personal settings, Security card.
-- Administrators can require two-factor for everyone (System, "Sign-in security"; API
-  `/api/settings/security`, MCP, `postdot settings security`). It applies to accounts with a
-  Postdot password; accounts from the identity provider rely on it. API keys are unaffected.
-- Offline recovery: `account reset-two-factor --email …` in the stopped container, with a
-  pre-change backup and an audit entry.
-- Passkeys: add, rename and remove in Personal settings; "Sign in with a passkey". Bound to
-  the Studio domain (`POSTDOT_WEB_ORIGIN`), which must be served over HTTPS.
-- Single sign-on with one OpenID Connect provider, configured at runtime in Studio (System),
-  the API (`/api/settings/single-sign-on`), MCP and `postdot settings single-sign-on`.
-  `POSTDOT_OIDC_*` variables seed it. Accounts link by provider-verified email; people
-  without an account need an invitation unless automatic accounts are turned on.
-- Upgrade note: migrations 0006 to 0011 add the two-factor, security settings, passkey,
-  single sign-on and installation problem tables, and the paused webhook notification kind. No action needed.
-
-## Webhooks (SPEC-014)
-
-- Project webhooks: signed events (HMAC SHA-256, same headers as custom HTTP channels),
-  delivered in order, retried for 3 days, then paused with a notification to project owners.
-  Studio (Project settings), API, MCP and `postdot webhooks`.
-- New `publication.due` event when a manual publication reaches its time, for tools that
-  post manual publications and record the URL.
-- New API key capability `webhook:manage`.
-- Paused webhooks have their own notification ("Paused webhooks" in notification settings),
-  name the webhook's host, link to its settings and are also sent by e-mail to project
-  owners whose e-mail alerts follow failures.
-- Manual tests and redeliveries no longer restart the automatic 3-day retry window; the
-  delivery log marks them "Manual".
-- n8n: a Postdot Trigger node creates the project webhook when the workflow is activated,
-  checks each event's signature and removes the webhook when the workflow stops
-  (`@postdot/n8n-nodes-postdot`, next npm release).
-
-## Diagnostics (SPEC-016)
-
-- Installation, Diagnostics (administrators): on-demand checks of the database, background
-  work, media storage, e-mail server, single sign-on provider, platform API hosts, clock and
-  disk space; the failures of the last 14 days with links; a text report to share, with no
-  secret, address, project name or content. Also `GET/POST /api/diagnostics/*`, MCP and
-  `postdot diagnostics`.
-- Error messages say what happened: "check your connection" only when Postdot cannot be
-  reached; otherwise the server's reason and code, and for unexpected server errors a
-  pointer to Diagnostics, where they are now recorded.
-- Optional OpenTelemetry export with the standard `OTEL_*` variables: a span per request
-  (named after the route), per publication, webhook and e-mail delivery, and per platform
-  call, plus the API's logs and recorded problems with their trace. No headers, query
-  strings, bodies or credentials are sent, and platforms never receive a `traceparent`.
-  Off by default, with no cost when off. Diagnostics shows whether export is on and where.
-
 ## Studio
 
-- Thread replies and channel options sit in the post card (GH #50).
-- Channels whose shipped rules have a newer version say so and offer the update (GH #48;
-  API and MCP `upgrade_channel_profile`).
-- A post created by the API or an agent reads "Not applied yet" with an "Apply" action
-  instead of "Changes pending" (ISSUE-217).
-- Closed channel option menus show the option label (Mastodon visibility and others); DEV
-  options are named in each language.
-- Analytics keep the period selector when a period has no data.
-- On phones, the media library search field has its own row.
-- Undo after inserting an emoji removes only the emoji.
-- A manual publication can be marked published before its scheduled time, for when you
-  posted it early (Studio, API, MCP and `postdot publications publish`).
+- Existing drafts save text changes automatically. Schedule and delivery-mode changes take
+  effect immediately and offer Undo. For scheduled publications, text changes wait for Apply
+  in the bottom bar, where you can also discard them. Studio recovers compatible unsaved
+  text after an interruption and gives a single notice when someone else saved a newer version.
+- A post created through the API that has never been applied offers Apply in Studio.
+- Write thread replies and edit channel options in the post card. Closed option menus show the
+  selected label, and DEV.to options and AI disclosure choices are translated.
+- The browser window scrolls while the header stays in place. The media search field has its
+  own row on phones. Icon-only buttons show action labels and popovers have more room.
+- The Groups tab uses the same layout as other settings and translates the default group
+  names. Changed project time zone and identity fields share a bottom bar with one Save and
+  one Discard changes action. Email and single sign-on settings share a bar in System.
+- Pages open in the selected interface language. Dates and numbers use the same locale.
+
+## Assistant
+
+- Enable Assistant in System and connect OpenAI, Anthropic, Google Gemini, OpenRouter or an
+  OpenAI-compatible model server. Set the available models, default and usage limits.
+- Switch between Studio and Assistant, or keep both visible on larger screens. Open a result
+  beside the conversation. On a phone, open the result and return with Back to conversation.
+- Keep several private conversations. Search by title, rename, pin or delete them, and pick a
+  model for each one. Type `@` to reference a project, post, publication or channel.
+- Ask the assistant to find work or create drafts. Scheduling, moving, cancelling, retrying,
+  deleting drafts and recording manual delivery wait for your approval, even after a restart.
+  The assistant acts with your Postdot access and uses project time zones.
+- Answers stream in Markdown and can include channel previews, publication lists, calendar
+  extracts, charts from saved engagement data and selectable replies.
+
+## Publishing
+
+- Update a channel to newer shipped rules from Studio. Review the proposed changes before
+  applying them. The API and MCP can prepare the same upgrade.
+- Mark a scheduled manual publication as published before its scheduled time if you posted it
+  early. This works in Studio, the API, MCP and the CLI.
+- Subscribe to signed project webhooks for post and publication events. The
+  `publication.due` event fires when a scheduled manual publication reaches its time.
+- Postdot retries automatic webhook delivery in order for up to three days, then pauses the
+  subscription and alerts project owners. The alert names the destination host and links to
+  settings. Owners with email alerts for failures also get an email. Tests and manual
+  redeliveries have their own log entries and keep the automatic retry window intact.
+
+## Administration
+
+- Add an authenticator app under personal Security settings. Save the ten backup codes and
+  choose whether to trust a device for 30 days. Administrators can require two-factor
+  authentication for password sign-in. API keys keep their existing access.
+- Add, rename or remove passkeys in personal settings and use a passkey to sign in. Passkeys
+  are tied to the Studio origin.
+- Configure single sign-on with an OpenID Connect provider in System. Postdot links accounts
+  by verified email. New people need an invitation unless you enable automatic account creation.
+- Open Diagnostics to check the database, background work, media storage, email, the sign-in
+  provider, platform hosts, clock and disk space. See problems from the last 14 days and
+  preview a report that leaves out secrets, addresses, project names and content.
+
+## API, MCP and CLI
+
+- Project owners can manage and test webhooks, inspect deliveries and redeliver with
+  `webhook:manage`. Use the API, MCP or `postdot webhooks`.
+- Configure sign-in security, single sign-on and assistant models through the API, MCP and
+  `postdot settings`. Run installation checks and retrieve problems or the report through
+  the API, MCP or `postdot diagnostics`.
+- The Postdot Trigger node for n8n creates a project webhook when a workflow is activated,
+  verifies incoming signatures and removes the webhook when the workflow is deactivated.
+  The trigger ships on the n8n package's own npm release schedule.
+
+## Self-hosting
+
+- Opt into OpenTelemetry to export API logs and traces for HTTP requests, deliveries and
+  platform calls. Diagnostics shows the configured exporter. Postdot excludes request headers,
+  query strings, bodies and credentials and keeps trace propagation within Postdot.
+- Deployment variables can seed single sign-on and assistant settings. Conversations require a
+  single Postdot server. Back up the assistant directory separately if you need the transcripts.
+- Back up your database and media and preserve your secrets before upgrading from alpha.9.
+  Migrations 0005 through 0013 apply automatically on startup for webhooks, sign-in and security,
+  Diagnostics, paused-webhook alerts and assistant settings and conversations.
+- Administrators can use the offline `account reset-two-factor --email` command for recovery.
+  Stop Postdot before running it. The command makes a backup and records the reset.
+- New guides cover Assistant, webhooks, sign-in and security, Diagnostics and OpenTelemetry.
 
 ## Fixes
 
-- Channel lists no longer carry each channel's full profile configuration.
-
-## Documentation
-
-- New guides: Webhooks, Sign-in and security, Diagnostics, Traces and logs (OpenTelemetry). Reverse proxy, deployment configuration,
-  CLI reference, authentication reference, README, FAQ and comparisons updated.
+- Analytics keeps the date selector visible during empty periods. Manual due events and other
+  non-metric actions no longer trigger a false incomplete-history warning or hide comparisons.
+- Undo after inserting an emoji removes that emoji. Channel action menus close when their
+  dialogs close. LinkedIn's preview footer has better contrast in dark mode.
+- Errors use the server's reason and code when available. Unexpected server failures point to
+  Diagnostics, and connection advice appears when Studio cannot reach Postdot.
+- Channel lists omit the full profile configuration from each row.
