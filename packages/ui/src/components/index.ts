@@ -1,5 +1,6 @@
 export { Badge, badgeVariants } from './badge'
 export { Button, buttonVariants } from './button'
+export { IconButton } from './icon-button'
 export { Calendar, CalendarDayButton } from './calendar'
 export {
     Combobox,

@@ -14,8 +14,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { toast } from '@postdot/ui/components/toast'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { AddCircleIcon } from '@solar-icons/react/linear/add-circle'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -209,50 +209,30 @@ export function ChannelSharingDialog({
                                                     ) : null}
                                                 </span>
                                                 {canChange ? (
-                                                    <Tooltip>
-                                                        <TooltipTrigger
-                                                            render={
-                                                                <Button
-                                                                    type="button"
-                                                                    size="icon-sm"
-                                                                    variant="ghost"
-                                                                    disabled={pending}
-                                                                    aria-label={m.channel_share_withdraw(
-                                                                        {
-                                                                            project: usage.name,
-                                                                        }
-                                                                    )}
-                                                                    onClick={() =>
-                                                                        void run(
-                                                                            () =>
-                                                                                withdraw(
-                                                                                    usage.projectId
-                                                                                ),
-                                                                            m.channel_share_withdrawn(
-                                                                                {
-                                                                                    project:
-                                                                                        usage.name,
-                                                                                    channel:
-                                                                                        channel.name,
-                                                                                }
-                                                                            ),
-                                                                            () =>
-                                                                                setLastProject({
-                                                                                    id: usage.projectId,
-                                                                                    name: usage.name,
-                                                                                })
-                                                                        )
-                                                                    }>
-                                                                    <CloseIcon aria-hidden="true" />
-                                                                </Button>
-                                                            }
-                                                        />
-                                                        <TooltipContent>
-                                                            {m.channel_share_withdraw({
-                                                                project: usage.name,
-                                                            })}
-                                                        </TooltipContent>
-                                                    </Tooltip>
+                                                    <IconButton
+                                                        type="button"
+                                                        size="icon-sm"
+                                                        variant="ghost"
+                                                        disabled={pending}
+                                                        label={m.channel_share_withdraw({
+                                                            project: usage.name,
+                                                        })}
+                                                        onClick={() =>
+                                                            void run(
+                                                                () => withdraw(usage.projectId),
+                                                                m.channel_share_withdrawn({
+                                                                    project: usage.name,
+                                                                    channel: channel.name,
+                                                                }),
+                                                                () =>
+                                                                    setLastProject({
+                                                                        id: usage.projectId,
+                                                                        name: usage.name,
+                                                                    })
+                                                            )
+                                                        }>
+                                                        <CloseIcon aria-hidden="true" />
+                                                    </IconButton>
                                                 ) : null}
                                             </li>
                                         )

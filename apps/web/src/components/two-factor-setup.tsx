@@ -10,6 +10,7 @@ import {
     DialogTrigger,
 } from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -405,8 +406,8 @@ function EnableTwoFactorDialog({ onEnabled }: { readonly onEnabled: () => void }
                 {!pending ? (
                     <DialogClose
                         render={
-                            <Button
-                                aria-label={m.common_close()}
+                            <IconButton
+                                label={m.common_close()}
                                 className="absolute top-2 right-2"
                                 size="icon-sm"
                                 type="button"
@@ -474,8 +475,8 @@ function RegenerateBackupCodesDialog() {
                 {!pending ? (
                     <DialogClose
                         render={
-                            <Button
-                                aria-label={m.common_close()}
+                            <IconButton
+                                label={m.common_close()}
                                 className="absolute top-2 right-2"
                                 size="icon-sm"
                                 type="button"
@@ -582,8 +583,8 @@ function DisableTwoFactorDialog({
                 {!pending ? (
                     <DialogClose
                         render={
-                            <Button
-                                aria-label={m.common_close()}
+                            <IconButton
+                                label={m.common_close()}
                                 className="absolute top-2 right-2"
                                 size="icon-sm"
                                 type="button"
@@ -668,8 +669,8 @@ function SecretPasswordField({
                     type={visible ? 'text' : 'password'}
                     value={value}
                 />
-                <Button
-                    aria-label={visible ? m.auth_hide_password() : m.auth_show_password()}
+                <IconButton
+                    label={visible ? m.auth_hide_password() : m.auth_show_password()}
                     aria-pressed={visible}
                     className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     disabled={disabled}
@@ -682,7 +683,7 @@ function SecretPasswordField({
                     ) : (
                         <EyeIcon aria-hidden="true" />
                     )}
-                </Button>
+                </IconButton>
             </div>
         </Field>
     )

@@ -61,7 +61,9 @@ test('crops a photo to a square, straightens it and saves it as new media', asyn
     await page.goto(`/dashboard/projects/${project.id}/media`)
     await page.locator('[data-media-asset-actions="true"]').first().click()
     await page.getByRole('menuitem', { name: 'Edit image' }).click()
-    const editor = page.getByRole('dialog').filter({ hasText: 'landscape.jpg' })
+    const editor = page
+        .locator('[role="dialog"]:not([data-slot="toast"])')
+        .filter({ hasText: 'landscape.jpg' })
     await expect(editor.getByRole('radio', { name: 'Original', exact: true })).toHaveAttribute(
         'aria-checked',
         'true'

@@ -16,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -25,7 +26,6 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
@@ -501,10 +501,10 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                                                             <DropdownMenu>
                                                                 <DropdownMenuTrigger
                                                                     render={
-                                                                        <Button
+                                                                        <IconButton
                                                                             size="icon"
                                                                             variant="ghost"
-                                                                            aria-label={m.people_actions(
+                                                                            label={m.people_actions(
                                                                                 {
                                                                                     name: member.name,
                                                                                 }
@@ -591,14 +591,12 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger
                                                                 render={
-                                                                    <Button
+                                                                    <IconButton
                                                                         variant="ghost"
                                                                         size="icon-sm"
-                                                                        aria-label={m.people_actions(
-                                                                            {
-                                                                                name: invitation.email,
-                                                                            }
-                                                                        )}
+                                                                        label={m.people_actions({
+                                                                            name: invitation.email,
+                                                                        })}
                                                                         disabled={
                                                                             pendingAction !== null
                                                                         }
@@ -1004,21 +1002,9 @@ function GroupIconButton({
     readonly label: string
 }) {
     return (
-        <Tooltip>
-            <TooltipTrigger
-                render={
-                    <Button
-                        aria-label={label}
-                        size="icon-sm"
-                        type="button"
-                        variant="ghost"
-                        {...props}
-                    />
-                }>
-                {children}
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
+        <IconButton label={label} size="icon-sm" type="button" variant="ghost" {...props}>
+            {children}
+        </IconButton>
     )
 }
 

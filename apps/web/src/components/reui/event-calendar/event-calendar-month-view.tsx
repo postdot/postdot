@@ -5,9 +5,9 @@
 
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { ScrollArea } from '@postdot/ui/components/scroll-area'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { addDays, format, getWeek } from 'date-fns'
@@ -869,31 +869,23 @@ function EventCalendarMonthCell({
                     })}
                 </span>
                 {viewConfig.showDayAddButton && !isInteracting && (
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={
-                                <button
-                                    type="button"
-                                    data-slot="event-calendar-day-add"
-                                    aria-label={settings.i18n.labels.addEvent}
-                                    // a different icon/markup is a renderMonthCell job
-                                    className={cn(
-                                        'bg-primary text-primary-foreground flex size-5 cursor-pointer items-center justify-center rounded-sm opacity-0 transition-opacity group-hover/ec-cell:opacity-100 focus-visible:opacity-100',
-                                        viewConfig.classNames?.dayAddButton
-                                    )}
-                                    onClick={e => {
-                                        e.stopPropagation()
-                                        settings.onSlotClick?.(
-                                            { date: day, allDay: true, view: 'month' },
-                                            e
-                                        )
-                                    }}>
-                                    <AddIcon className="size-3.5" aria-hidden="true" />
-                                </button>
-                            }
-                        />
-                        <TooltipContent>{settings.i18n.labels.addEvent}</TooltipContent>
-                    </Tooltip>
+                    <IconButton
+                        variant="ghost"
+                        size="icon-xs"
+                        type="button"
+                        data-slot="event-calendar-day-add"
+                        label={settings.i18n.labels.addEvent}
+                        // a different icon/markup is a renderMonthCell job
+                        className={cn(
+                            'bg-primary text-primary-foreground flex size-5 cursor-pointer items-center justify-center rounded-sm opacity-0 transition-opacity group-hover/ec-cell:opacity-100 focus-visible:opacity-100',
+                            viewConfig.classNames?.dayAddButton
+                        )}
+                        onClick={e => {
+                            e.stopPropagation()
+                            settings.onSlotClick?.({ date: day, allDay: true, view: 'month' }, e)
+                        }}>
+                        <AddIcon className="size-3.5" aria-hidden="true" />
+                    </IconButton>
                 )}
             </div>
             <div
@@ -1175,10 +1167,9 @@ function EventCalendarMoreIndicator({
                           )
                         : undefined
                 }
-                // PopoverContent is unlayered (flex-col gap-4 p-4); override with !.
                 // text-xs re-establishes the calendar's base type here because this
                 // content is portaled out of the root subtree and cannot inherit it.
-                className={cn('w-64 gap-1! p-2! text-xs', viewConfig.classNames?.morePopover)}
+                className={cn('w-64 p-2 text-xs', viewConfig.classNames?.morePopover)}
                 onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                 {viewConfig.renderMoreContent ? (
                     viewConfig.renderMoreContent({

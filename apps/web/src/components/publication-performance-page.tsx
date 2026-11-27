@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import {
@@ -414,8 +415,8 @@ export function PublicationPerformancePage({
                         </Button>
                     ) : null}
                     {canRefresh && provider !== null ? (
-                        <Button
-                            aria-label={`${m.performance_refresh()}: ${publication.channelName}`}
+                        <IconButton
+                            label={`${m.performance_refresh()}: ${publication.channelName}`}
                             disabled={refreshMutation.isPending}
                             onClick={() =>
                                 refreshMutation.mutate({
@@ -436,7 +437,7 @@ export function PublicationPerformancePage({
                                     ? m.performance_refreshing()
                                     : m.performance_refresh()}
                             </span>
-                        </Button>
+                        </IconButton>
                     ) : null}
                 </div>
                 {provider !== null && historyPublicationId === publication.id ? (

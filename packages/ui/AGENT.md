@@ -18,11 +18,11 @@ application-specific page composition.
   absolute popup scrolls the page on focus.
 - Use `@solar-icons/react` version 2 with the `linear` icon set for shared icon
   examples and defaults.
-- Keep Tailwind class candidates statically discoverable.
+- Use `IconButton` with an action label for icon-only buttons.
+- Keep Tailwind classes discoverable.
 - Prefer direct public subpath imports such as
   `@postdot/ui/components/button`.
-- Keep product brand source assets under `src/assets/brand` and use the shared
-  inline brand components when a mark must inherit `currentColor`.
+- Keep brand assets in `src/assets/brand`; use inline brand components for `currentColor`.
 
 ## CSS and ownership
 

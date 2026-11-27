@@ -1,4 +1,3 @@
-import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -7,6 +6,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
@@ -19,7 +19,6 @@ import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { VideoFrameIcon } from '@solar-icons/react/linear/video-frame'
 import { useState } from 'react'
 
-import { ActionTooltip } from '@/components/action-tooltip'
 import { api, type MediaReference } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -329,25 +328,23 @@ function MediaAssetActions({
     return (
         <div className="shrink-0">
             <DropdownMenu modal={false}>
-                <ActionTooltip
-                    label={m.media_asset_actions({ filename: asset.asset.originalFilename })}>
-                    <DropdownMenuTrigger
-                        render={
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                disabled={interactionDisabled}
-                                data-media-asset-actions="true"
-                                aria-label={m.media_asset_actions({
-                                    filename: asset.asset.originalFilename,
-                                })}
-                                className="text-muted-foreground hover:bg-surface-raised hover:text-foreground">
-                                <MenuDotsVerticalIcon aria-hidden="true" />
-                            </Button>
-                        }
-                    />
-                </ActionTooltip>
+                <DropdownMenuTrigger
+                    render={
+                        <IconButton
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled={interactionDisabled}
+                            data-media-asset-actions="true"
+                            label={m.media_asset_actions({
+                                filename: asset.asset.originalFilename,
+                            })}
+                            className="text-muted-foreground hover:bg-surface-raised hover:text-foreground">
+                            <MenuDotsVerticalIcon aria-hidden="true" />
+                        </IconButton>
+                    }
+                />
+
                 <DropdownMenuContent align="end" className="min-w-44">
                     {onRestore !== undefined ? (
                         <DropdownMenuItem

@@ -1,5 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { LinkIcon } from '@solar-icons/react/linear/link'
@@ -314,13 +315,13 @@ function PublisherCallbackFeedback({
             </AlertDescription>
             {onDismiss ? (
                 <div className="absolute top-2 right-2">
-                    <Button
-                        aria-label={m.common_close()}
+                    <IconButton
+                        label={m.common_close()}
                         onClick={() => void onDismiss()}
                         size="icon-xs"
                         variant="ghost">
                         <CloseIcon aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 </div>
             ) : null}
         </Alert>

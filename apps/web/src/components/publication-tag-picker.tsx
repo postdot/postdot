@@ -11,6 +11,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { TagIcon } from '@solar-icons/react/linear/tag'
@@ -175,14 +176,16 @@ export function PublicationTagPicker({
                                       data-selected-tag={tag.id}
                                       className="max-w-full gap-1 pr-1 font-normal">
                                       <span className="truncate">{tagLabel}</span>
-                                      <button
+                                      <IconButton
+                                          variant="ghost"
+                                          size="icon-xs"
                                           type="button"
-                                          aria-label={m.taxonomy_remove_tag({ tag: tag.name })}
+                                          label={m.taxonomy_remove_tag({ tag: tag.name })}
                                           disabled={disabled}
                                           onClick={() => handleTagChange(tag.id, false)}
                                           className="inline-flex size-4 shrink-0 items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
                                           <CloseIcon aria-hidden="true" className="size-3" />
-                                      </button>
+                                      </IconButton>
                                   </Badge>
                               )
                           })

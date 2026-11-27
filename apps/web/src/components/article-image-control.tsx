@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
@@ -8,8 +9,6 @@ import { useId, useRef, useState } from 'react'
 
 import { articleImageUrl } from '@/lib/article-image-url'
 import * as m from '@/paraglide/messages.js'
-
-import { ActionTooltip } from './action-tooltip'
 
 export function ArticleImageControl({
     editor,
@@ -53,28 +52,27 @@ export function ArticleImageControl({
     }
     return (
         <Popover open={open} onOpenChange={setOpen}>
-            <ActionTooltip label={m.editor_image_external()}>
-                <PopoverTrigger
-                    onPointerDown={prepare}
-                    onKeyDown={event => {
-                        if (event.key === 'Enter' || event.key === ' ') prepare()
-                    }}
-                    render={
-                        <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            disabled={disabled}
-                            aria-label={m.editor_image_external()}
-                        />
-                    }>
-                    <GalleryIcon aria-hidden="true" />
-                </PopoverTrigger>
-            </ActionTooltip>
+            <PopoverTrigger
+                onPointerDown={prepare}
+                onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') prepare()
+                }}
+                render={
+                    <IconButton
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        disabled={disabled}
+                        label={m.editor_image_external()}
+                    />
+                }>
+                <GalleryIcon aria-hidden="true" />
+            </PopoverTrigger>
+
             <PopoverContent
                 aria-label={m.editor_image_external()}
                 align="start"
-                className="w-80 max-w-[calc(100vw-2rem)] p-3"
+                className="w-80 max-w-[calc(100vw-2rem)]"
                 finalFocus={() => {
                     editor.view.focus()
                     return false

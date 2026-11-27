@@ -161,7 +161,7 @@ export function DateTimePicker({
             />
             <PopoverContent
                 align="start"
-                className="w-fit max-w-[calc(100vw-1rem)] bg-popover p-3"
+                className="w-fit max-w-[calc(100vw-1rem)] bg-popover"
                 role="dialog"
                 aria-label={dateLabel}>
                 <p

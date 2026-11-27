@@ -18,7 +18,6 @@ import { TranslationIcon } from '@solar-icons/react/linear/translation'
 import { Link } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
-import { ActionTooltip } from '@/components/action-tooltip'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
 import { UserAvatar } from '@/components/identity-visuals'
@@ -86,9 +85,7 @@ export function DashboardHeader({
             data-dashboard-header="true"
             className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 bg-surface-canvas/95 px-4 pl-2 backdrop-blur-sm sm:px-6 sm:pl-2 lg:px-8 lg:pl-2">
             <div className="flex min-w-0 items-center gap-2">
-                <ActionTooltip label={menuLabel}>
-                    <SidebarTrigger aria-label={menuLabel} size="icon" />
-                </ActionTooltip>
+                <SidebarTrigger label={menuLabel} size="icon" />
                 <DashboardProjectContext
                     canCreateWorkspace={canCreateWorkspace}
                     categories={categories}

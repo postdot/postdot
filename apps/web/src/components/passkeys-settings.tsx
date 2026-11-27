@@ -14,6 +14,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
 import { FaceScanSquareIcon } from '@solar-icons/react/linear/face-scan-square'
@@ -89,8 +90,8 @@ export function PasskeysSettingsRows() {
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 render={
-                                    <Button
-                                        aria-label={m.passkeys_actions({ name: label })}
+                                    <IconButton
+                                        label={m.passkeys_actions({ name: label })}
                                         size="icon-sm"
                                         variant="ghost"
                                     />

@@ -1,4 +1,3 @@
-import { Button } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -6,7 +5,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { ChecklistMinimalisticIcon } from '@solar-icons/react/linear/checklist-minimalistic'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
@@ -136,25 +135,19 @@ export function ChannelActionsMenu({
 
     return (
         <DropdownMenu>
-            <Tooltip>
-                <TooltipTrigger
-                    render={
-                        <DropdownMenuTrigger
-                            render={
-                                <Button
-                                    aria-label={m.channel_manage({ channel: channel.name })}
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="shrink-0"
-                                    disabled={disabled}>
-                                    <MenuDotsVerticalIcon aria-hidden="true" />
-                                </Button>
-                            }
-                        />
-                    }
-                />
-                <TooltipContent>{m.channel_manage({ channel: channel.name })}</TooltipContent>
-            </Tooltip>
+            <DropdownMenuTrigger
+                render={
+                    <IconButton
+                        label={m.channel_manage({ channel: channel.name })}
+                        variant="ghost"
+                        size="icon-sm"
+                        className="shrink-0"
+                        disabled={disabled}>
+                        <MenuDotsVerticalIcon aria-hidden="true" />
+                    </IconButton>
+                }
+            />
+
             <DropdownMenuContent align="end">
                 {canManage && onEditProfile && onLifecycleAction ? (
                     <>
