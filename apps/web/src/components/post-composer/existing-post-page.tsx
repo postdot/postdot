@@ -158,7 +158,7 @@ function ExistingPostEditor({
               }
             : composition.onSourceMediaChange,
     }
-    const blocked = readOnly || session.sessionEnded || access.status !== 'confirmed'
+    const blocked = readOnly || session.sessionEnded !== null || access.status !== 'confirmed'
     const staleCount = countStaleChannelVersions(
         data.publications,
         channels,
@@ -493,7 +493,7 @@ function ExistingPostEditor({
                     activeChannels={channels}
                     connections={connections}
                     pending={session.applying}
-                    disabled={access.status !== 'confirmed' || session.sessionEnded}
+                    disabled={access.status !== 'confirmed' || session.sessionEnded !== null}
                     readOnly={readOnly}
                     mediaDisabled={blocked}
                     mediaReadOnly={readOnly}

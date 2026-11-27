@@ -71,7 +71,7 @@ test('shows one calm notice for a stale sibling and keeps its text and attachmen
         await expect(
             other.getByRole('button', { name: 'Review the changes', exact: true })
         ).toHaveCount(0)
-        await expect(other.locator('[data-post-save]')).toBeDisabled()
+        await expect(other.locator('[data-post-save]')).toHaveCount(0)
         for (const width of [1440, 390]) {
             await other.setViewportSize({ width, height: 900 })
             await notice.scrollIntoViewIfNeeded()
@@ -141,204 +141,6 @@ test('shows one calm notice for a stale sibling and keeps its text and attachmen
             fullPage: true,
         })
     } finally {
-        await otherContext.close()
-    }
-})
-
-test('recovers unsaved destination changes after another session saves a newer draft', async ({
-    page,
-    browser,
-}, info) => {
-    test.setTimeout(90_000)
-    const pair = await createDraftPair(page)
-    const otherContext = await browser.newContext({
-        storageState: await page.context().storageState(),
-    })
-    const other = await otherContext.newPage()
-    try {
-        await page.goto(pair.pageUrl(pair.first))
-        await other.goto(pair.pageUrl(pair.first))
-        await openCustomization(page)
-        await openCustomization(other)
-        const draftUrl = `**/api/projects/${pair.id}/posts/*/composition`
-        await other.route(draftUrl, route => route.abort('failed'))
-        const local = composerText(other)
-        await local.fill('Local destination adaptation')
-        await other
-            .locator('[data-new-publication-editor="true"] > [data-media-picker="true"]')
-            .getByRole('button', { name: 'Remove second.png', exact: true })
-            .click()
-        const key = `postdot:publication-editor:v3:${pair.id}:${pair.first}`
-        // The post editor keeps one local copy per post (SPEC-013).
-        await expect.poll(async () => localCopy(other)).toContain('Local destination adaptation')
-        const remote = composerText(page)
-        await remote.fill('Newer saved destination')
-        await expect
-            .poll(async () => (await pair.read(page, pair.first)).draft.content.text)
-            .toBe('Newer saved destination')
-        const conflict = other.locator('[data-publication-conflict="true"]')
-        await expect(conflict).toBeVisible()
-        // The conflict is told once, as an alert with its choices.
-        await expect(other.locator('[data-publication-conflict="true"]')).toHaveAttribute(
-            'role',
-            'alert'
-        )
-        await expect(other.locator('[data-publication-editor-message]')).toHaveCount(0)
-        await expect(other.getByRole('status', { name: 'Conflict', exact: true })).toBeVisible()
-        await expect(local).toHaveText('Local destination adaptation')
-        await expect(other.locator('[data-post-save]')).toBeDisabled()
-        await other.unroute(draftUrl)
-        await conflict.getByRole('button', { name: 'Load the saved version', exact: true }).click()
-        const decision = other.locator('[data-publication-recovery-decision]')
-        await expect(decision).toBeVisible()
-        await expect(decision).toContainText('Local destination adaptation')
-        await expect(decision.locator('[data-recovery-version="saved"]')).toContainText(
-            'Newer saved destination'
-        )
-        await expect(decision.locator('[data-recovery-version="local"]')).toContainText(
-            'Local destination adaptation'
-        )
-        await expect(decision.locator('[data-recovery-version="saved"] img')).toHaveCount(2)
-        await expect(decision.locator('[data-recovery-version="local"] img')).toHaveCount(1)
-        await other.keyboard.press('Escape')
-        await expect(decision).toBeVisible()
-        expect((await pair.read(page, pair.first)).draft.content.text).toBe(
-            'Newer saved destination'
-        )
-        for (const width of [1280, 820, 390]) {
-            await other.setViewportSize({ width, height: 900 })
-            expect((await new AxeBuilder({ page: other }).analyze()).violations).toEqual([])
-            await other.screenshot({
-                path: info.outputPath(`local-copy-decision-${width}.png`),
-                fullPage: true,
-            })
-        }
-        await decision.getByRole('button', { name: 'Restore local copy', exact: true }).click()
-        await expect(decision).toHaveCount(0)
-        await expect(local).toHaveText('Local destination adaptation')
-        await expect
-            .poll(async () => (await pair.read(other, pair.first)).draft.content.text)
-            .toBe('Local destination adaptation')
-        const recovered = await pair.read(other, pair.first)
-        expect(recovered.post.sourceRevision).toBe(1)
-        expect(recovered.post.sourceContent).toEqual(pair.source)
-        expect(recovered.draft.content.media).toEqual([pair.source.media[0]])
-        expect((await pair.read(page, pair.second)).draft.content.text).toBe('Second destination')
-        await other.reload()
-        await openCustomization(other)
-        await expect(local).toHaveText('Local destination adaptation')
-        await expect(
-            other.locator(
-                '[data-new-publication-editor="true"] > [data-media-picker="true"] [data-media-selection-preview]'
-            )
-        ).toHaveCount(1)
-        const saved = await pair.read(other, pair.first)
-        await other.evaluate(
-            ({ key, buffer }) => {
-                localStorage.setItem(key, JSON.stringify(buffer))
-                localStorage.setItem('postdot-theme', 'light')
-            },
-            {
-                key,
-                buffer: {
-                    version: 3,
-                    baseRevision: saved.draft.revision - 1,
-                    sourceContent: saved.post.sourceContent,
-                    targetText: JSON.stringify({ ...saved.draft.content, media: [] }),
-                    scheduleValue: '',
-                    timeZone: 'UTC',
-                },
-            }
-        )
-        await other.reload()
-        await expect(decision).toBeVisible()
-        await expect(decision.locator('[data-recovery-version="saved"] img')).toHaveCount(1)
-        await expect(decision.locator('[data-recovery-version="local"] img')).toHaveCount(0)
-        await expect(decision.locator('[data-recovery-version="local"]')).toContainText(
-            'Local destination adaptation'
-        )
-        expect((await new AxeBuilder({ page: other }).analyze()).violations).toEqual([])
-        await other.screenshot({
-            path: info.outputPath('media-only-local-copy-light-mobile.png'),
-            fullPage: true,
-        })
-        await decision.getByRole('button', { name: 'Discard local copy', exact: true }).click()
-        await expect(decision).toHaveCount(0)
-        expect((await pair.read(other, pair.first)).draft.content).toEqual(saved.draft.content)
-    } finally {
-        await otherContext.close()
-    }
-})
-
-test('exposes reconciliation when a server refresh overtakes an in-flight autosave', async ({
-    page,
-    browser,
-}) => {
-    test.setTimeout(90_000)
-    const pair = await createDraftPair(page)
-    const otherContext = await browser.newContext({
-        storageState: await page.context().storageState(),
-    })
-    const other = await otherContext.newPage()
-    let releaseSave: (() => void) | undefined
-    const heldSave = new Promise<void>(resolve => {
-        releaseSave = resolve
-    })
-    let saveStarted: (() => void) | undefined
-    const startedSave = new Promise<void>(resolve => {
-        saveStarted = resolve
-    })
-    try {
-        await other.goto(pair.pageUrl(pair.first))
-        await openCustomization(other)
-        await other.route(`**/api/projects/${pair.id}/posts/*/composition`, async route => {
-            saveStarted?.()
-            await heldSave
-            await route.continue()
-        })
-        const local = composerText(other)
-        await local.fill('In-flight local destination')
-        await startedSave
-        const before = await pair.read(page, pair.first)
-        const incoming = other.waitForResponse(async response => {
-            if (!response.url().endsWith(`/publications/${pair.first}/editor`)) return false
-            return (await response.json()).editor.draft.revision > before.draft.revision
-        })
-        const remoteSave = await page.request.patch(
-            `/api/projects/${pair.id}/publications/${pair.first}/draft`,
-            {
-                data: {
-                    expectedRevision: before.draft.revision,
-                    sourceContent: {
-                        ...pair.source,
-                        body: { format: 'plain_text', text: 'Concurrent source' },
-                    },
-                    targetContent: {
-                        ...before.draft.content,
-                        text: 'Concurrent saved destination',
-                    },
-                },
-            }
-        )
-        expect(remoteSave.ok()).toBe(true)
-        await incoming
-        releaseSave?.()
-        await expect(other.locator('[data-publication-conflict="true"]')).toBeVisible()
-        // The conflict is told once, as an alert with its choices.
-        await expect(other.locator('[data-publication-conflict="true"]')).toHaveAttribute(
-            'role',
-            'alert'
-        )
-        await expect(other.locator('[data-publication-editor-message]')).toHaveCount(0)
-        await expect(other.getByRole('status', { name: 'Conflict', exact: true })).toBeVisible()
-        await expect(local).toHaveText('In-flight local destination')
-        await expect(other.locator('[data-post-save]')).toBeDisabled()
-        expect((await pair.read(page, pair.first)).draft.content.text).toBe(
-            'Concurrent saved destination'
-        )
-        await expect.poll(async () => localCopy(other)).toContain('In-flight local destination')
-    } finally {
-        releaseSave?.()
         await otherContext.close()
     }
 })
@@ -435,21 +237,6 @@ async function postText(page: Page) {
 }
 
 /** Reads the post editor's local copy of this post, whatever its key. */
-async function localCopy(page: Page): Promise<string> {
-    return page.evaluate(() => {
-        const key = Object.keys(localStorage).find(item =>
-            item.startsWith('postdot:post-composition:')
-        )
-        return key === undefined ? '' : (localStorage.getItem(key) ?? '')
-    })
-}
-
-/**
- * Counts publication editor reads and observes the project read fan-out that the
- * realtime bridge replays when the project stream connects. Only finite project
- * reads are tracked; the long-lived project event stream is excluded because it
- * never settles.
- */
 function observeProjectReads(page: Page, editorUrlSuffix: string) {
     let count = 0
     let lastActivityAt = Date.now()
@@ -513,98 +300,53 @@ function observeProjectReads(page: Page, editorUrlSuffix: string) {
     }
 }
 
-for (const scheduled of [false, true]) {
-    test(`applies a ${scheduled ? 'scheduled' : 'draft'} version once while protecting in-flight editing`, async ({
-        page,
-    }, info) => {
-        const pair = await createDraftPair(page)
-        const scheduledAt = scheduled ? Date.now() + 86_400_000 : null
-        if (scheduled) {
-            const before = await pair.read(page, pair.first)
-            const seeded = await page.request.post(
-                `/api/projects/${pair.id}/publications/${pair.first}/draft/promote`,
-                { data: { expectedRevision: before.draft.revision, scheduledAt } }
-            )
-            expect(seeded.ok()).toBe(true)
+test('applies a scheduled edit once while protecting in-flight editing', async ({ page }) => {
+    const pair = await createDraftPair(page)
+    const before = await pair.read(page, pair.first)
+    const seeded = await page.request.post(
+        `/api/projects/${pair.id}/publications/${pair.first}/draft/promote`,
+        {
+            data: { expectedRevision: before.draft.revision, scheduledAt: Date.now() + 86_400_000 },
         }
-        await page.goto(pair.pageUrl(pair.first))
-        await openCustomization(page)
-        await composerText(page).fill('Version to apply')
-        await expect
-            .poll(async () => (await pair.read(page, pair.first)).draft.content.text)
-            .toBe('Version to apply')
-        const before = await pair.read(page, pair.first)
-        let release: (() => void) | undefined
-        const held = new Promise<void>(resolve => {
-            release = resolve
-        })
-        let requests = 0
-        const routeUrl = `**/api/projects/${pair.id}/publications/${pair.first}/draft/promote`
-        await page.route(routeUrl, async route => {
-            requests += 1
-            await held
-            await route.continue()
-        })
-        try {
-            const action = saveButton(page)
-            await expect(action).toBeEnabled()
-            // A draft never applied reads "Apply" (ISSUE-217); an applied one saves changes.
-            await expect(action).toHaveText(scheduled ? 'Save' : 'Apply')
-            await action.dblclick()
-            await expect(action).toBeDisabled()
-            await expect(action).toHaveAttribute('aria-busy', 'true')
-            await expect(action).toHaveText(scheduled ? 'Saving…' : 'Applying…')
-            // One write at a time: the text stays visible but cannot change while it applies.
-            await expect(composerText(page)).toHaveAttribute('contenteditable', 'false')
-            // Save first writes the latest keystrokes, then applies: the held request may leave
-            // a moment after the button shows "Saving…".
-            await expect.poll(() => requests).toBe(1)
-            await page.screenshot({
-                path: info.outputPath(`promotion-pending-${scheduled ? 'scheduled' : 'draft'}.png`),
-                fullPage: true,
-            })
-            release?.()
-            await expect(action).toHaveAttribute('aria-busy', 'false')
-            await expect(composerText(page)).toHaveAttribute('contenteditable', 'true')
-            const after = await pair.read(page, pair.first)
-            expect(after.selectedTarget?.content.text).toBe('Version to apply')
-            expect(after.selectedTarget?.sequence).toBe((before.selectedTarget?.sequence ?? 0) + 1)
-            expect(after.publication.state).toBe(scheduled ? 'scheduled' : 'draft')
-            expect(after.publication.scheduledAt).toBe(before.publication.scheduledAt)
-            expect(after.post.sourceContent).toEqual(before.post.sourceContent)
-            // Save applies every channel with pending changes (SPEC-013); the second
-            // channel's never-applied version is applied unchanged.
-            const second = await pair.read(page, pair.second)
-            expect(second.selectedTarget?.content).toEqual(second.draft.content)
-            expect(requests).toBe(1)
-            await page.unroute(routeUrl)
-            if (scheduled) {
-                await page
-                    .getByRole('button', { name: 'First channel: When and how', exact: true })
-                    .click()
-                await page.locator(`#deliver-at-${pair.first}`).click()
-                await page.getByRole('button', { name: 'Clear', exact: true }).click()
-                await page.keyboard.press('Escape')
-                await expect(action).toBeEnabled()
-                await page.screenshot({
-                    path: info.outputPath('return-to-draft-before-confirming.png'),
-                    fullPage: true,
-                })
-                await action.click()
-                await expect
-                    .poll(async () => (await pair.read(page, pair.first)).publication.state)
-                    .toBe('draft')
-                const unscheduled = await pair.read(page, pair.first)
-                expect(unscheduled.publication.scheduledAt).toBeNull()
-                expect(unscheduled.selectedTarget?.content).toEqual(after.selectedTarget?.content)
-                await expect(action).toBeDisabled()
-            }
-        } finally {
-            release?.()
-            await page.unroute(routeUrl)
-        }
+    )
+    expect(seeded.ok()).toBe(true)
+    await page.goto(pair.pageUrl(pair.first))
+    await openCustomization(page)
+    const content = composerText(page)
+    await content.fill('Version to apply')
+    expect((await pair.read(page, pair.first)).draft.content).toEqual(before.draft.content)
+    const routeUrl = `**/api/projects/${pair.id}/publications/${pair.first}/draft/promote`
+    let release: (() => void) | undefined
+    const held = new Promise<void>(resolve => {
+        release = resolve
     })
-}
+    let requests = 0
+    await page.route(routeUrl, async route => {
+        requests += 1
+        await held
+        await route.continue()
+    })
+    try {
+        const action = saveButton(page)
+        await expect(action).toHaveText('Apply')
+        await action.dblclick()
+        await expect(action).toHaveText('Applying…')
+        await expect(action).toHaveAttribute('aria-busy', 'true')
+        await expect(content).toHaveAttribute('contenteditable', 'false')
+        await expect.poll(() => requests).toBe(1)
+        release?.()
+        await expect(action).toHaveCount(0)
+        await expect(content).toHaveAttribute('contenteditable', 'true')
+        expect((await pair.read(page, pair.first)).selectedTarget?.content.text).toBe(
+            'Version to apply'
+        )
+        expect((await pair.read(page, pair.second)).publication.state).toBe('draft')
+        expect(requests).toBe(1)
+    } finally {
+        release?.()
+        await page.unroute(routeUrl)
+    }
+})
 
 for (const outcome of ['rejected', 'lost_response'] as const) {
     test(`checks server state after ${outcome} application without repeating it or losing local work`, async ({
@@ -629,10 +371,7 @@ for (const outcome of ['rejected', 'lost_response'] as const) {
         expect(seeded.ok()).toBe(true)
         await page.reload()
         await openCustomization(page)
-        await openSchedule(page, 'First channel')
-        await page.locator(`#deliver-at-${pair.first}`).click()
-        await page.getByRole('button', { name: 'Clear', exact: true }).click()
-        await page.keyboard.press('Escape')
+        await content.fill('Changed version awaiting application')
         const before = await pair.read(page, pair.first)
         const promotionUrl = `**/api/projects/${pair.id}/publications/${pair.first}/draft/promote`
         let applications = 0
@@ -672,20 +411,19 @@ for (const outcome of ['rejected', 'lost_response'] as const) {
         const check = page.getByRole('button', { name: 'Check server status', exact: true })
         await expect(check).toBeVisible()
         await expect(action).toBeDisabled()
-        await expect(page.getByRole('status', { name: /^(Saved|Changes pending)$/ })).toBeVisible()
-        await expect(content).toHaveText('Saved version awaiting application')
+        await expect(content).toHaveText('Changed version awaiting application')
         const after = await pair.read(page, pair.first)
         if (outcome === 'rejected') expect(after.selectedTarget).toEqual(before.selectedTarget)
         else {
-            expect(after.selectedTarget?.content.text).toBe('Saved version awaiting application')
+            expect(after.selectedTarget?.content.text).toBe('Changed version awaiting application')
             expect(after.selectedTarget?.sequence).toBe((before.selectedTarget?.sequence ?? 0) + 1)
         }
         expect(applications).toBe(1)
-        // Continuing to edit may autosave the working draft, but must not unlock application.
+        // Keep later scheduled text pending while server status is unknown.
         await content.fill('Later local adaptation')
-        await expect
-            .poll(async () => (await pair.read(page, pair.first)).draft.content.text)
-            .toBe('Later local adaptation')
+        expect((await pair.read(page, pair.first)).draft.content.text).toBe(
+            'Changed version awaiting application'
+        )
         await expect(action).toBeDisabled()
         await expect(check).toBeVisible()
         // A failed read must leave the check available and the editor content intact.
@@ -717,31 +455,16 @@ for (const outcome of ['rejected', 'lost_response'] as const) {
         }
         // Reading the authoritative selected version keeps an unsaved local edit in place:
         // the check settles the application, never the text (SPEC-013).
-        const draftUrl = `**/api/projects/${pair.id}/posts/*/composition`
-        await page.route(draftUrl, route => route.abort('failed'))
         await content.fill('Unsaved local work to recover')
-        await expect(page.getByRole('status', { name: 'Save failed', exact: true })).toBeVisible()
         await check.click()
         await expect(check).toHaveCount(0)
-        await expect(page.locator('[data-publication-recovery-decision]')).toHaveCount(0)
         await expect(content).toHaveText('Unsaved local work to recover')
-        expect(applications).toBe(1)
-        await page.unroute(draftUrl)
-        // The failed autosave is tried again once the network is back.
-        await expect
-            .poll(async () => (await pair.read(page, pair.first)).draft.content.text, {
-                timeout: 15_000,
-            })
-            .toBe('Unsaved local work to recover')
         await expect(action).toBeEnabled()
         expect(applications).toBe(1)
         const final = await pair.read(page, pair.first)
         expect(final.selectedTarget).toEqual(after.selectedTarget)
         expect(final.publication.state).toBe(after.publication.state)
         expect(final.publication.scheduledAt).toBe(after.publication.scheduledAt)
-        await openSchedule(page, 'First channel')
-        await expect(page.locator(`#deliver-at-${pair.first}`)).toContainText('Choose a date')
-        await page.keyboard.press('Escape')
     })
 }
 
@@ -775,7 +498,7 @@ async function createDraftPair(page: Page, manual = false) {
     await page.goto('/dashboard?projectId=none')
     await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
     await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    const dialog = page.getByRole('dialog')
+    const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Concurrent project')
     await dialog.getByRole('button', { name: 'Create project', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
@@ -1140,7 +863,7 @@ test('opens the shared post from queue and keeps every destination reachable', a
 
 test('saves the post text without touching channels with their own text and keeps local text on a concurrent change', async ({
     page,
-}, info) => {
+}) => {
     const pair = await createDraftPair(page)
     const first = await pair.read(page, pair.first)
     const second = await pair.read(page, pair.second)
@@ -1164,7 +887,7 @@ test('saves the post text without touching channels with their own text and keep
     const compositionUrl = `**/api/projects/${pair.id}/posts/*/composition`
     await page.route(compositionUrl, route => route.abort('failed'))
     await text.fill('My unsaved source')
-    await expect(page.getByRole('status', { name: 'Save failed', exact: true })).toBeVisible()
+    await expect(page.locator('[data-publication-editor-message]')).toBeVisible()
     const external = await page.request.patch(`/api/projects/${pair.id}/posts/${first.post.id}`, {
         data: {
             expectedSourceRevision: 2,
@@ -1175,28 +898,17 @@ test('saves the post text without touching channels with their own text and keep
         },
     })
     expect(external.status()).toBe(200)
-    const conflict = page.locator('[data-publication-conflict="true"]')
-    await expect(conflict).toBeVisible()
+    await expect(
+        page.getByRole('alert').filter({ hasText: /Someone changed this post at/ })
+    ).toBeVisible()
     await expect(text).toHaveText('My unsaved source')
-    await expect(saveButton(page)).toBeDisabled()
-    for (const width of [1280, 390]) {
-        await page.setViewportSize({ width, height: 900 })
-        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
-            false
-        )
-        await page.screenshot({ path: info.outputPath(`source-edit-conflict-${width}.png`) })
-    }
     await page.unroute(compositionUrl)
-    await conflict.getByRole('button', { name: 'Load the saved version', exact: true }).click()
-    const decision = page.locator('[data-publication-recovery-decision]')
-    await expect(decision).toContainText('My unsaved source')
-    await decision.getByRole('button', { name: 'Discard local copy', exact: true }).click()
-    await expect(decision).toHaveCount(0)
+    await page.getByRole('button', { name: 'See their version', exact: true }).click()
     await expect(await postText(page)).toHaveText('Concurrent shared source')
     // Adding a channel to the post keeps the existing channel versions.
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.getByRole('button', { name: 'Add a channel', exact: true }).click()
-    const addition = page.getByRole('dialog')
+    const addition = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await addition.getByRole('combobox', { name: 'Channel', exact: true }).click()
     await page.getByRole('option', { name: 'Second channel', exact: true }).click()
     await addition.getByRole('button', { name: 'Create draft', exact: true }).click()

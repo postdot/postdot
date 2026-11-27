@@ -1092,7 +1092,7 @@ async function createProject(page: Page) {
     await page.goto('/dashboard?projectId=none')
     await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
     await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    const dialog = page.getByRole('dialog')
+    const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Editor pilot project')
     await dialog.getByRole('button', { name: 'Create project', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
@@ -1309,7 +1309,7 @@ test('upgrades LinkedIn explicitly and composes multiple images without changing
     await page.goto(`/dashboard/projects/${projectId}/channels`)
     await page.getByRole('button', { name: 'Manage LinkedIn images', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Content rules', exact: true }).click()
-    const dialog = page.getByRole('dialog')
+    const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await dialog.getByRole('button', { name: 'Use the latest LinkedIn rules', exact: true }).click()
     // The loaded template is a local edit in the structured controls: the media
     // limit already shows the latest template value.
@@ -1536,7 +1536,7 @@ test('adds a destination draft to the existing post with explicit repeated-chann
     const created = await createdResponse.json()
     await page.goto(`/dashboard/projects/${projectId}/publications/${created.publications[0].id}`)
     await page.getByRole('button', { name: 'Add a channel', exact: true }).click()
-    const dialog = page.getByRole('dialog')
+    const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await dialog.getByRole('combobox', { name: 'Channel', exact: true }).click()
     await page.getByRole('option', { name: 'Reuse manual', exact: true }).click()
     await expect(dialog).toContainText('This post already has a publication for this channel.')

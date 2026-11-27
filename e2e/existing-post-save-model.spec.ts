@@ -94,7 +94,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
         .getByRole('button', { name: 'Product announcements: When and how', exact: true })
         .click()
     await page.getByRole('combobox', { name: 'Channel delivery', exact: true }).click()
-    await page.getByRole('option', { name: 'Automatic publication', exact: true }).click()
+    await page.getByRole('option', { name: 'Publish automatically', exact: true }).click()
     await expect.poll(async () => (await editor(0)).publication.deliveryMode).toBe('automatic')
     await expect.poll(async () => (await editor(0)).selectedTarget.deliveryMode).toBe('automatic')
     await page.keyboard.press('Escape')
