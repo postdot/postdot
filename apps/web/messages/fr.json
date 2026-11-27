@@ -2533,6 +2533,7 @@
     "engagement_history_empty": "Aucun relevé enregistré pour cette mesure.",
     "engagement_history_changed": "Le post ou sa mesure a changé sur cette période, la tendance peut donc présenter un saut.",
     "engagement_chart_scope": "{metric} · {count} relevés enregistrés sur cette page",
+    "engagement_chart_readings": "{metric} · {count} relevés enregistrés",
     "engagement_single_snapshot": "Un relevé est enregistré. Il faut un autre relevé comparable pour afficher une évolution.",
     "engagement_snapshot_table": "Relevés d’engagement enregistrés",
     "engagement_saved_at": "Enregistré le",

@@ -281,6 +281,7 @@ function PerformanceBlock({
             <EngagementHistoryChart
                 observations={observations}
                 metricLabel={label}
+                scope="block"
                 locale={locale}
                 timeZone={block.timeZone}
             />

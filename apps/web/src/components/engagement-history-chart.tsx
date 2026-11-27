@@ -10,7 +10,10 @@ export function EngagementHistoryChart({
     metricLabel,
     timeZone,
     locale,
+    scope = 'page',
 }: {
+    /** `block` drops "on this page" where the chart stands alone, as in an assistant answer. */
+    readonly scope?: 'page' | 'block'
     readonly observations: readonly ProviderAnalyticsItem[]
     readonly metricLabel: string
     readonly timeZone: string
@@ -34,7 +37,7 @@ export function EngagementHistoryChart({
     return (
         <figure aria-labelledby={`${id}-chart-label`} data-history-chart className="min-w-0">
             <figcaption id={`${id}-chart-label`} className="mb-3 text-xs text-muted-foreground">
-                {m.engagement_chart_scope({
+                {(scope === 'block' ? m.engagement_chart_readings : m.engagement_chart_scope)({
                     metric: metricLabel,
                     count: observations.length,
                 })}

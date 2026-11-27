@@ -2533,6 +2533,7 @@
     "engagement_history_empty": "Noch keine gespeicherten Messwerte für diese Kennzahl.",
     "engagement_history_changed": "Beitrag oder Messung haben sich in diesem Zeitraum geändert, weshalb der Verlauf springen kann.",
     "engagement_chart_scope": "{metric} · {count} gespeicherte Messwerte auf dieser Seite",
+    "engagement_chart_readings": "{metric} · {count} gespeicherte Messwerte",
     "engagement_single_snapshot": "Ein Messwert ist gespeichert. Ein weiterer vergleichbarer Messwert wird benötigt, um eine Änderung zu zeigen.",
     "engagement_snapshot_table": "Gespeicherte Interaktionsmesswerte",
     "engagement_saved_at": "Gespeichert am",

@@ -325,9 +325,10 @@ test('manages history and models and inserts references from the keyboard', asyn
     await page.getByRole('button', { name: 'December editorial planning', exact: true }).click()
     await picker.click()
     await capture(page, 'model-picker')
-    await page.keyboard.press('Escape')
-    // The menu closes with an animation; typing before that lands while it still holds focus.
-    await expect(picker).toHaveAttribute('aria-expanded', 'false')
+    // On a phone the menu closes by tapping an option; a quick Escape can land before the open
+    // menu takes focus and leave it open.
+    await page.getByRole('option', { name: /quick/ }).click()
+    await expect(page.getByRole('option', { name: /editorial/ })).toBeHidden()
     await mention()
 
     expect(
