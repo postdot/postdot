@@ -25,6 +25,12 @@ export function AssistantModeSwitch() {
                 {m.release_studio()}
             </Button>
             <Button
+                aria-label={m.assistant_title()}
+                aria-description={
+                    approvals > 0 && workspace.mobile
+                        ? m.assistant_pending_approvals({ count: approvals })
+                        : undefined
+                }
                 aria-pressed={assistantSelected}
                 className="flex-1"
                 variant={assistantSelected ? 'secondary' : 'ghost'}
@@ -32,9 +38,7 @@ export function AssistantModeSwitch() {
                 onClick={workspace.showAssistant}>
                 {m.assistant_title()}
                 {approvals > 0 && workspace.mobile && (
-                    <span
-                        className="rounded-full bg-muted px-1.5 tabular-nums"
-                        aria-label={m.assistant_pending_approvals({ count: approvals })}>
+                    <span className="rounded-full bg-muted px-1.5 tabular-nums" aria-hidden="true">
                         {approvals}
                     </span>
                 )}
