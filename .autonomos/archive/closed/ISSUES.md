@@ -2153,3 +2153,16 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Desired outcome: Move these onto the shared settings cards, rows and empty states.
 - Source: UX-713 sweep.
 - Tasks: UX-715
+
+## Closed 2026-11-27
+
+## [ISSUE-225] A page can show two languages at once after the French catalog loads
+
+- Type: problem
+- Status: resolved
+- Evidence: 2026-11-20, rendering Studio with `?lang=fr` and a French browser for UX-711: Settings › System showed English headings and rows with the French footnote of "About this installation" (`release_unknown`), and the post page showed English labels next to French dates ("22 nov., 18:00"). `LanguageProvider` loads non-English catalogs asynchronously and bumps `catalogVersion`; parts of the tree rendered before the load are not re-rendered, while components that render later (query results) use the new catalog. Dates format with the browser locale, labels with the loaded catalog.
+- Rule: a page renders in one language: nothing is shown until the chosen catalog is loaded (or every consumer re-renders when it arrives), and dates follow the interface language, not the browser.
+- Impact: Mixed-language pages look broken and undermine the four-language promise.
+- Desired outcome: Reproduce with a fresh session in each locale; gate the first render on the catalog or re-render the tree on load; use the interface locale for every date and number; sweep components that format dates with the browser default; add an e2e check that a French page has no English labels.
+- Source: agent observation, 2026-11-20.
+- Tasks: UX-716
