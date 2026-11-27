@@ -82,7 +82,7 @@ test('sets project scheduling timezone on creation and updates it in project acc
     // Save appears only once the zone changed, in the fixed unsaved-changes bar.
     const saveButton = page
         .locator('[data-unsaved-changes-bar]')
-        .getByRole('button', { name: en.project_timezone_save, exact: true })
+        .getByRole('button', { name: en.common_save, exact: true })
     await expect(saveButton).toHaveCount(0)
 
     await settingsTimeZoneTrigger.click()

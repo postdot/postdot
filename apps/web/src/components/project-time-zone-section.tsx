@@ -1,4 +1,3 @@
-import { Button } from '@postdot/ui/components/button'
 import { toast } from '@postdot/ui/components/toast'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { useRouter } from '@tanstack/react-router'
@@ -11,7 +10,7 @@ import {
     SettingsSection,
 } from '@/components/settings-layout'
 import { TimeZoneCombobox } from '@/components/time-zone-combobox'
-import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -86,14 +85,15 @@ export function ProjectTimeZoneSection() {
             </SettingsCard>
             {error ? <SettingsErrorState message={error} /> : null}
             {canEditRole && isDirty ? (
-                <UnsavedChangesBar message={m.common_unsaved_changes()}>
-                    <Button
-                        disabled={!canEdit || pending}
-                        form="project-timezone-form"
-                        type="submit">
-                        {m.project_timezone_save()}
-                    </Button>
-                </UnsavedChangesBar>
+                <UnsavedChangesBar
+                    message={m.common_unsaved_changes()}
+                    pending={!canEdit || pending}
+                    onSave={() => submitForm('project-timezone-form')}
+                    onDiscard={() => {
+                        setTimeZone(project.timeZone)
+                        setError(null)
+                    }}
+                />
             ) : null}
         </SettingsSection>
     )

@@ -33,7 +33,7 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     const imageSection = page.getByRole('region', { name: en.identity_image, exact: true })
     const saveImage = page
         .locator('[data-unsaved-changes-bar]')
-        .getByRole('button', { name: en.identity_save, exact: true })
+        .getByRole('button', { name: en.common_save, exact: true })
     await imageSection
         .locator('input[type="file"]')
         .setInputFiles({ name: 'project.png', mimeType: 'image/png', buffer: Buffer.from(png) })
@@ -226,7 +226,7 @@ test('favicon saves reuse a website image and failures show only icon guidance',
     const changeImage = section.getByRole('button', { name: en.identity_change_image, exact: true })
     const save = page
         .locator('[data-unsaved-changes-bar]')
-        .getByRole('button', { name: en.identity_save, exact: true })
+        .getByRole('button', { name: en.common_save, exact: true })
     await changeImage.click()
     await expect(
         page.getByRole('menuitem', { name: en.identity_use_icon, exact: true })

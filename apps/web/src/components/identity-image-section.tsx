@@ -365,14 +365,17 @@ export function IdentityImageSection({
                 </Dialog>
             </SettingsCard>
             {!embedded && dirty ? (
-                <UnsavedChangesBar message={m.common_unsaved_changes()}>
-                    <Button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void save().catch(() => {})}>
-                        {m.identity_save()}
-                    </Button>
-                </UnsavedChangesBar>
+                <UnsavedChangesBar
+                    message={m.common_unsaved_changes()}
+                    pending={busy}
+                    onSave={() => void save().catch(() => {})}
+                    onDiscard={() => {
+                        setWebsite(saved.websiteUrl ?? '')
+                        setChange(null)
+                        setError(null)
+                        setWarning(null)
+                    }}
+                />
             ) : null}
         </SettingsSection>
     )

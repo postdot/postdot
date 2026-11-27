@@ -13,7 +13,7 @@ import {
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
-import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, type EmailSettings, type EmailSettingsInput, type EmailTestReason } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -260,11 +260,23 @@ function EmailSettingsFields({
                 ) : null}
             </form>
             {dirty ? (
-                <UnsavedChangesBar message={m.common_unsaved_changes()}>
-                    <Button type="submit" form="email-settings-form" disabled={pending !== null}>
-                        {pending === 'save' ? m.common_loading() : m.smtp_save_settings()}
-                    </Button>
-                </UnsavedChangesBar>
+                <UnsavedChangesBar
+                    message={m.common_unsaved_changes()}
+                    pending={pending !== null}
+                    onSave={() => submitForm('email-settings-form')}
+                    onDiscard={() => {
+                        setForm({
+                            enabled: saved.enabled,
+                            host: saved.host,
+                            port: saved.port,
+                            secure: saved.secure,
+                            from: saved.from,
+                            username: saved.username,
+                        })
+                        setDirty(false)
+                        setError(null)
+                    }}
+                />
             ) : null}
         </SettingsSection>
     )

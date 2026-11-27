@@ -15,7 +15,7 @@ import {
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
-import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -269,11 +269,23 @@ function SingleSignOnFields({
                 )}
             </form>
             {dirty ? (
-                <UnsavedChangesBar message={m.common_unsaved_changes()}>
-                    <Button type="submit" form="single-sign-on-settings-form" disabled={pending}>
-                        {pending ? m.sso_checking() : m.sso_save_settings()}
-                    </Button>
-                </UnsavedChangesBar>
+                <UnsavedChangesBar
+                    message={m.common_unsaved_changes()}
+                    pending={pending}
+                    onSave={() => submitForm('single-sign-on-settings-form')}
+                    onDiscard={() => {
+                        setForm({
+                            enabled: saved.enabled,
+                            issuerUrl: saved.issuerUrl,
+                            clientId: saved.clientId,
+                            buttonLabel: saved.buttonLabel,
+                            allowAutoCreate: saved.allowAutoCreate,
+                            clientSecret: undefined,
+                        })
+                        setDirty(false)
+                        setError(null)
+                    }}
+                />
             ) : null}
         </SettingsSection>
     )
