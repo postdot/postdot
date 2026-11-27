@@ -267,7 +267,7 @@ function SingleSignOnFields({
             {dirty ? (
                 <UnsavedChangesBar message={m.common_unsaved_changes()}>
                     <Button type="submit" form="single-sign-on-settings-form" disabled={pending}>
-                        {pending ? m.sso_checking() : m.common_save()}
+                        {pending ? m.sso_checking() : m.sso_save_settings()}
                     </Button>
                 </UnsavedChangesBar>
             ) : null}

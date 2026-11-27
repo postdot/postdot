@@ -4,6 +4,7 @@ import { ReleaseSettings } from '@/components/release-settings'
 import { SecuritySettingsForm } from '@/components/security-settings-form'
 import { SettingsPage } from '@/components/settings-layout'
 import { SingleSignOnSettingsForm } from '@/components/single-sign-on-settings-form'
+import { UnsavedChangesGroup } from '@/components/unsaved-changes-bar'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -14,16 +15,18 @@ export function ConfigurationSettingsPage() {
 
     return (
         <SettingsPage title={m.nav_instance()}>
-            {isInstanceAdmin && (
-                <>
-                    <RecoverySettings />
-                    <SecuritySettingsForm />
-                    <SingleSignOnSettingsForm />
-                    <EmailSettingsForm />
-                </>
-            )}
-            {/* T2: build identity is reference information, so it closes the page. */}
-            <ReleaseSettings />
+            <UnsavedChangesGroup message={m.common_unsaved_changes()}>
+                {isInstanceAdmin && (
+                    <>
+                        <RecoverySettings />
+                        <SecuritySettingsForm />
+                        <SingleSignOnSettingsForm />
+                        <EmailSettingsForm />
+                    </>
+                )}
+                {/* T2: build identity is reference information, so it closes the page. */}
+                <ReleaseSettings />
+            </UnsavedChangesGroup>
         </SettingsPage>
     )
 }

@@ -258,7 +258,7 @@ function EmailSettingsFields({
             {dirty ? (
                 <UnsavedChangesBar message={m.common_unsaved_changes()}>
                     <Button type="submit" form="email-settings-form" disabled={pending !== null}>
-                        {pending === 'save' ? m.common_loading() : m.common_save()}
+                        {pending === 'save' ? m.common_loading() : m.smtp_save_settings()}
                     </Button>
                 </UnsavedChangesBar>
             ) : null}

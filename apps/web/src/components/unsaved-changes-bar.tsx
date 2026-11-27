@@ -1,13 +1,32 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-export function UnsavedChangesBar({
-    children,
-    message,
-}: {
+type ChangesBarProps = {
     readonly children: ReactNode
     readonly message: string
-}) {
+}
+
+const ChangesBarActions = createContext<HTMLDivElement | null | undefined>(undefined)
+
+export function UnsavedChangesBar({ children, message }: ChangesBarProps) {
+    const actions = useContext(ChangesBarActions)
+    if (actions !== undefined) return actions ? createPortal(children, actions) : null
+    return <FixedChangesBar message={message}>{children}</FixedChangesBar>
+}
+
+export function UnsavedChangesGroup({ children, message }: ChangesBarProps) {
+    const [actions, setActions] = useState<HTMLDivElement | null>(null)
+    return (
+        <ChangesBarActions.Provider value={actions}>
+            {children}
+            <FixedChangesBar message={message}>
+                <div ref={setActions} data-unsaved-changes-actions className="contents" />
+            </FixedChangesBar>
+        </ChangesBarActions.Provider>
+    )
+}
+
+function FixedChangesBar({ children, message }: ChangesBarProps) {
     const bar = useRef<HTMLDivElement>(null)
     const [height, setHeight] = useState(0)
     useLayoutEffect(() => {
@@ -16,7 +35,12 @@ export function UnsavedChangesBar({
         const measure = () => {
             const next = element.getBoundingClientRect().height
             setHeight(next)
-            document.documentElement.style.setProperty('--studio-action-bar-height', `${next}px`)
+            if (next > 0)
+                document.documentElement.style.setProperty(
+                    '--studio-action-bar-height',
+                    `${next}px`
+                )
+            else document.documentElement.style.removeProperty('--studio-action-bar-height')
         }
         const observer = new ResizeObserver(measure)
         observer.observe(element)
@@ -29,11 +53,12 @@ export function UnsavedChangesBar({
 
     return (
         <>
-            <div aria-hidden="true" style={{ height }} />
+            {height > 0 ? <div aria-hidden="true" style={{ height }} /> : null}
             {createPortal(
                 <div
                     ref={bar}
                     data-unsaved-changes-bar
+                    data-unsaved-changes-visible={height > 0 ? true : undefined}
                     className="fixed inset-x-0 bottom-0 z-30 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg sm:px-6">
                     <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
                         <p role="status" className="text-sm">
