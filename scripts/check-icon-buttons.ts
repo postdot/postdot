@@ -2,21 +2,6 @@ import { parseSync, Visitor } from 'oxc-parser'
 
 const allowlist = [
     {
-        file: 'apps/web/src/components/post-composer/existing-post-channels.tsx',
-        signature: 'm.publication_new_schedule_settings()',
-        reason: 'UX-712 owns the post page concurrently and will migrate the schedule trigger.',
-    },
-    {
-        file: 'apps/web/src/components/post-composer/manual-publication-kit.tsx',
-        signature: 'aria-label={label}',
-        reason: 'UX-712 owns the post page concurrently. The copy button already has a tooltip.',
-    },
-    {
-        file: 'apps/web/src/components/post-composer/post-composer.tsx',
-        signature: 'm.publication_new_reset_channel_content(',
-        reason: 'UX-712 owns the post page concurrently. The reset button already has a tooltip.',
-    },
-    {
         file: 'packages/ui/src/components/calendar.tsx',
         signature: 'data-day={',
         reason: 'Date cells use square sizing for their visible day numbers.',

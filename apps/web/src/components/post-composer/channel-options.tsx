@@ -97,7 +97,7 @@ export function ChannelOptions({
                                 </>
                             )}
                         </PopoverTrigger>
-                        <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] p-3">
+                        <PopoverContent className="w-80 max-w-[calc(100vw-2rem)]">
                             <TargetFieldControl
                                 compact
                                 field={field}

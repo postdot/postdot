@@ -1,5 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import {
     Select,
@@ -146,17 +147,17 @@ export function ExistingPostChannels({
                             <Popover>
                                 <PopoverTrigger
                                     render={
-                                        <Button
+                                        <IconButton
                                             size="icon-sm"
                                             variant="ghost"
-                                            aria-label={`${editor.channel.name}: ${m.publication_new_schedule_settings()}`}
+                                            label={`${editor.channel.name}: ${m.publication_new_schedule_settings()}`}
                                         />
                                     }>
                                     <CalendarMinimalisticIcon aria-hidden="true" />
                                 </PopoverTrigger>
                                 <PopoverContent
                                     align="start"
-                                    className="w-80 max-w-[calc(100vw-2rem)] p-3">
+                                    className="w-80 max-w-[calc(100vw-2rem)]">
                                     <div className="space-y-4">
                                         <p className="text-sm font-medium">{editor.channel.name}</p>
                                         <Field>

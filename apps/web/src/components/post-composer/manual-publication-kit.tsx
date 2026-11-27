@@ -1,5 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
@@ -270,21 +270,14 @@ function KitIconButton({
     readonly onClick: () => void
 }) {
     return (
-        <Tooltip>
-            <TooltipTrigger
-                render={
-                    <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={label}
-                        data-manual-kit-action={action}
-                        onClick={onClick}
-                    />
-                }>
-                {done ? <CheckIcon aria-hidden="true" /> : children}
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
+        <IconButton
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            label={label}
+            data-manual-kit-action={action}
+            onClick={onClick}>
+            {done ? <CheckIcon aria-hidden="true" /> : children}
+        </IconButton>
     )
 }
