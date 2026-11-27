@@ -206,35 +206,32 @@ export function ProviderApplicationSettingsPage() {
                     </div>
                 ) : null}
 
-                <div className="mt-2 grid gap-5">
-                    <SettingsSection id="platforms" title={m.provider_apps_provider()}>
-                        {applications === null && !error ? (
-                            <p className="mt-4 text-sm text-muted-foreground" role="status">
-                                {m.provider_apps_loading()}
-                            </p>
-                        ) : applications === null ? null : applications.length === 0 ? (
-                            <EmptyState
-                                className="mt-4"
-                                description={m.provider_apps_empty_description()}
-                                icon={<SettingsIcon aria-hidden="true" />}
-                                title={m.provider_apps_empty()}
-                            />
-                        ) : (
-                            <SettingsCard>
-                                {applications.map(application => (
-                                    <ProviderApplicationRow
-                                        key={application.id}
-                                        application={application}
-                                        disabled={pending}
-                                        onEdit={beginEdit}
-                                        onMakeDefault={makeDefault}
-                                        onToggleState={toggleState}
-                                    />
-                                ))}
-                            </SettingsCard>
-                        )}
-                    </SettingsSection>
-                </div>
+                <SettingsSection id="platforms" title={m.provider_apps_provider()}>
+                    {applications === null && !error ? (
+                        <p className="text-sm text-muted-foreground" role="status">
+                            {m.provider_apps_loading()}
+                        </p>
+                    ) : applications === null ? null : applications.length === 0 ? (
+                        <EmptyState
+                            description={m.provider_apps_empty_description()}
+                            icon={<SettingsIcon aria-hidden="true" />}
+                            title={m.provider_apps_empty()}
+                        />
+                    ) : (
+                        <SettingsCard>
+                            {applications.map(application => (
+                                <ProviderApplicationRow
+                                    key={application.id}
+                                    application={application}
+                                    disabled={pending}
+                                    onEdit={beginEdit}
+                                    onMakeDefault={makeDefault}
+                                    onToggleState={toggleState}
+                                />
+                            ))}
+                        </SettingsCard>
+                    )}
+                </SettingsSection>
             </SettingsPage>
             <DialogContent
                 className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-surface-raised sm:max-w-xl"

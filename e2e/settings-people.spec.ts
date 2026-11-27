@@ -53,7 +53,7 @@ for (const [locale, copy] of [
         await page
             .getByRole('button', { name: copy.access_project_invite_button, exact: true })
             .click()
-        const dialog = page.getByRole('dialog')
+        const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
         await settled(dialog)
         const email = dialog.getByLabel(copy.access_project_invite_email, { exact: true })
         const role = dialog.getByLabel(copy.access_project_invite_role, { exact: true })
@@ -121,7 +121,7 @@ for (const [locale, copy] of [
             .locator('[data-page-header]')
             .getByRole('button', { name: copy.access_project_invite_button, exact: true })
             .click()
-        const wsDialog = page.getByRole('dialog')
+        const wsDialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
         await settled(wsDialog)
         const wsEmail = wsDialog.getByLabel(copy.access_workspace_invite_email, { exact: true })
         const wsGroup = wsDialog.getByLabel(copy.access_workspace_invite_group, { exact: true })

@@ -471,18 +471,16 @@ export function ResourceArchives() {
                     title={m.lifecycle_empty()}
                 />
             ) : (
-                <SettingsSection id="archived-resources" title={m.lifecycle_archives()}>
-                    <SettingsCard>
-                        {resources.data.map(resource => (
-                            <ResourceLifecycleSection
-                                key={`${resource.kind}:${resource.id}`}
-                                kind={resource.kind}
-                                id={resource.id}
-                                inArchives
-                            />
-                        ))}
-                    </SettingsCard>
-                </SettingsSection>
+                <SettingsCard>
+                    {resources.data.map(resource => (
+                        <ResourceLifecycleSection
+                            key={`${resource.kind}:${resource.id}`}
+                            kind={resource.kind}
+                            id={resource.id}
+                            inArchives
+                        />
+                    ))}
+                </SettingsCard>
             )}
         </SettingsPage>
     )
