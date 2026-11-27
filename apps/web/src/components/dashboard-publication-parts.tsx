@@ -15,6 +15,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
 import {
@@ -498,8 +499,8 @@ export function PublicationRowMenu({
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger
                     render={
-                        <Button
-                            aria-label={isDraft ? m.queue_draft_actions() : m.queue_bulk_actions()}
+                        <IconButton
+                            label={isDraft ? m.queue_draft_actions() : m.queue_bulk_actions()}
                             data-publication-draft-actions={isDraft ? 'true' : undefined}
                             data-publication-row-actions="true"
                             disabled={pending}
@@ -507,7 +508,7 @@ export function PublicationRowMenu({
                             type="button"
                             variant="ghost">
                             <MenuDotsVerticalIcon aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                     }
                 />
                 <DropdownMenuContent align="end" className="min-w-40">

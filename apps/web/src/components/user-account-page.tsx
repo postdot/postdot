@@ -10,6 +10,7 @@ import {
     DialogTrigger,
 } from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { CameraIcon } from '@solar-icons/react/linear/camera'
 import { CloseIcon } from '@solar-icons/react/linear/close'
@@ -255,11 +256,11 @@ function PasswordChangeDialog() {
                     {!pending ? (
                         <DialogClose
                             render={
-                                <Button
+                                <IconButton
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
-                                    aria-label={m.common_close()}
+                                    label={m.common_close()}
                                     className="absolute top-2 right-2"
                                 />
                             }>
@@ -362,14 +363,14 @@ function AccountPasswordField({
                     maxLength={maxLength}
                     className="pr-10"
                 />
-                <Button
+                <IconButton
                     type="button"
                     variant="ghost"
                     size="icon"
                     disabled={disabled}
                     aria-controls={id}
                     aria-pressed={visible}
-                    aria-label={`${visible ? m.auth_hide_password() : m.auth_show_password()}: ${label}`}
+                    label={`${visible ? m.auth_hide_password() : m.auth_show_password()}: ${label}`}
                     className="absolute top-1 right-1 z-10 text-muted-foreground"
                     onClick={() => setVisible(current => !current)}>
                     {visible ? (
@@ -377,7 +378,7 @@ function AccountPasswordField({
                     ) : (
                         <EyeIcon aria-hidden="true" />
                     )}
-                </Button>
+                </IconButton>
             </div>
         </Field>
     )

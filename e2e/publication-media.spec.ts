@@ -239,7 +239,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
 
     await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
     await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    const desktopProjectForm = page.getByRole('dialog')
+    const desktopProjectForm = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill(projectName)
     await desktopProjectForm.getByRole('button', { name: 'Create project', exact: true }).click()
     await expect(page.getByRole('combobox', { name: 'Select project' }).first()).toContainText(
@@ -247,7 +247,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     )
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
     await page.getByRole('button', { name: 'Open notifications', exact: true }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.locator('[role="dialog"]:not([data-slot="toast"])')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible()
     await expect(page.getByText('No notifications', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Open notification preferences', exact: true }).click()
@@ -286,7 +286,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
 
     const tokenName = `E2E-68 token ${suffix}`
     await page.getByRole('button', { name: 'Create an API key', exact: true }).click()
-    const createTokenDialog = page.getByRole('dialog')
+    const createTokenDialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await expect(createTokenDialog).toBeVisible()
     await createTokenDialog.getByLabel('Name (optional)', { exact: true }).fill(tokenName)
     await createTokenDialog.getByRole('button', { name: 'Create an API key', exact: true }).click()
@@ -306,7 +306,10 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     await keyItem.getByRole('button', { name: `Manage ${tokenName}`, exact: true }).click()
     await page.getByRole('menuitem', { name: 'Revoke', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Revoke this API key?' })).toBeVisible()
-    await page.getByRole('dialog').getByRole('button', { name: 'Revoke', exact: true }).click()
+    await page
+        .locator('[role="dialog"]:not([data-slot="toast"])')
+        .getByRole('button', { name: 'Revoke', exact: true })
+        .click()
     await expect(page.getByText(tokenName, { exact: true })).toHaveCount(0)
 
     await page.route('**/api/settings/provider-applications', route =>
@@ -479,12 +482,18 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
 
     const selectedMediaPreview = newPublicationEditor.locator('[data-media-preview="true"]').first()
     await selectedMediaPreview.click()
-    const mediaViewer = page.getByRole('dialog').filter({ hasText: mediaFilename }).last()
+    const mediaViewer = page
+        .locator('[role="dialog"]:not([data-slot="toast"])')
+        .filter({ hasText: mediaFilename })
+        .last()
     await expect(mediaViewer).toBeVisible()
     await expect(mediaViewer.getByRole('button', { name: 'Edit image', exact: true })).toBeVisible()
     await mediaViewer.getByRole('button', { name: 'Edit image', exact: true }).click()
 
-    const mediaEditor = page.getByRole('dialog').filter({ hasText: mediaFilename }).last()
+    const mediaEditor = page
+        .locator('[role="dialog"]:not([data-slot="toast"])')
+        .filter({ hasText: mediaFilename })
+        .last()
     await expect(mediaEditor).toBeVisible()
     // The crop keeps the photo's own shape until a ratio is chosen.
     await expect(mediaEditor.getByRole('radio', { name: 'Original', exact: true })).toHaveAttribute(

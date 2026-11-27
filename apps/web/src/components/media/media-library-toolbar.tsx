@@ -1,13 +1,7 @@
-import { Button } from '@postdot/ui/components/button'
 import { ButtonGroup } from '@postdot/ui/components/button-group'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
-import { Kbd } from '@postdot/ui/components/kbd'
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@postdot/ui/components/tooltip'
+import { TooltipProvider } from '@postdot/ui/components/tooltip'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { ListIcon } from '@solar-icons/react/linear/list'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
@@ -233,75 +227,50 @@ function MediaLibraryViewControls({
                 aria-label={m.media_view_modes()}
                 data-media-view-controls="true"
                 className="shrink-0">
-                <Tooltip>
-                    <TooltipTrigger
-                        render={
-                            <Button
-                                type="button"
-                                size="icon-sm"
-                                variant="ghost"
-                                className={mediaLibraryViewButtonClass(value === 'grid')}
-                                aria-label={m.media_view_grid()}
-                                aria-keyshortcuts={MEDIA_VIEW_SHORTCUTS.grid}
-                                aria-pressed={value === 'grid'}
-                                data-media-view-mode="grid"
-                                disabled={disabled}
-                                onClick={() => onChange('grid')}>
-                                <GalleryIcon aria-hidden="true" />
-                            </Button>
-                        }
-                    />
-                    <TooltipContent>
-                        <span>{m.media_view_grid()}</span>
-                        <Kbd aria-hidden="true">{MEDIA_VIEW_SHORTCUTS.grid}</Kbd>
-                    </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                    <TooltipTrigger
-                        render={
-                            <Button
-                                type="button"
-                                size="icon-sm"
-                                variant="ghost"
-                                className={mediaLibraryViewButtonClass(value === 'compact')}
-                                aria-label={m.media_view_compact()}
-                                aria-keyshortcuts={MEDIA_VIEW_SHORTCUTS.compact}
-                                aria-pressed={value === 'compact'}
-                                data-media-view-mode="compact"
-                                disabled={disabled}
-                                onClick={() => onChange('compact')}>
-                                <Widget2Icon aria-hidden="true" />
-                            </Button>
-                        }
-                    />
-                    <TooltipContent>
-                        <span>{m.media_view_compact()}</span>
-                        <Kbd aria-hidden="true">{MEDIA_VIEW_SHORTCUTS.compact}</Kbd>
-                    </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                    <TooltipTrigger
-                        render={
-                            <Button
-                                type="button"
-                                size="icon-sm"
-                                variant="ghost"
-                                className={mediaLibraryViewButtonClass(value === 'list')}
-                                aria-label={m.media_view_list()}
-                                aria-keyshortcuts={MEDIA_VIEW_SHORTCUTS.list}
-                                aria-pressed={value === 'list'}
-                                data-media-view-mode="list"
-                                disabled={disabled}
-                                onClick={() => onChange('list')}>
-                                <ListIcon aria-hidden="true" />
-                            </Button>
-                        }
-                    />
-                    <TooltipContent>
-                        <span>{m.media_view_list()}</span>
-                        <Kbd aria-hidden="true">{MEDIA_VIEW_SHORTCUTS.list}</Kbd>
-                    </TooltipContent>
-                </Tooltip>
+                <IconButton
+                    shortcut={MEDIA_VIEW_SHORTCUTS.grid}
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    className={mediaLibraryViewButtonClass(value === 'grid')}
+                    label={m.media_view_grid()}
+                    aria-keyshortcuts={MEDIA_VIEW_SHORTCUTS.grid}
+                    aria-pressed={value === 'grid'}
+                    data-media-view-mode="grid"
+                    disabled={disabled}
+                    onClick={() => onChange('grid')}>
+                    <GalleryIcon aria-hidden="true" />
+                </IconButton>
+
+                <IconButton
+                    shortcut={MEDIA_VIEW_SHORTCUTS.compact}
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    className={mediaLibraryViewButtonClass(value === 'compact')}
+                    label={m.media_view_compact()}
+                    aria-keyshortcuts={MEDIA_VIEW_SHORTCUTS.compact}
+                    aria-pressed={value === 'compact'}
+                    data-media-view-mode="compact"
+                    disabled={disabled}
+                    onClick={() => onChange('compact')}>
+                    <Widget2Icon aria-hidden="true" />
+                </IconButton>
+
+                <IconButton
+                    shortcut={MEDIA_VIEW_SHORTCUTS.list}
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    className={mediaLibraryViewButtonClass(value === 'list')}
+                    label={m.media_view_list()}
+                    aria-keyshortcuts={MEDIA_VIEW_SHORTCUTS.list}
+                    aria-pressed={value === 'list'}
+                    data-media-view-mode="list"
+                    disabled={disabled}
+                    onClick={() => onChange('list')}>
+                    <ListIcon aria-hidden="true" />
+                </IconButton>
             </ButtonGroup>
         </TooltipProvider>
     )

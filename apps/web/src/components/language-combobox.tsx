@@ -1,4 +1,3 @@
-import { Button } from '@postdot/ui/components/button'
 import {
     Combobox,
     ComboboxEmpty,
@@ -12,6 +11,7 @@ import {
     ComboboxTrigger,
     ComboboxValue,
 } from '@postdot/ui/components/combobox'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { useMemo, useState } from 'react'
@@ -118,14 +118,14 @@ export function LanguageCombobox({
                 </ComboboxPortal>
             </Combobox>
             {value !== '' && !disabled ? (
-                <Button
-                    aria-label={m.language_picker_clear()}
+                <IconButton
+                    label={m.language_picker_clear()}
                     onClick={() => onValueChange('')}
                     size="icon-sm"
                     type="button"
                     variant="ghost">
                     <CloseCircleIcon aria-hidden="true" />
-                </Button>
+                </IconButton>
             ) : null}
         </div>
     )

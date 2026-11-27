@@ -30,6 +30,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -338,16 +339,16 @@ export function UserApiKeysPage() {
                                         <DropdownMenu>
                                             <DropdownMenuTrigger
                                                 render={
-                                                    <Button
+                                                    <IconButton
                                                         type="button"
                                                         size="icon-sm"
                                                         variant="ghost"
                                                         disabled={pending}
-                                                        aria-label={m.api_keys_manage({
+                                                        label={m.api_keys_manage({
                                                             name: key.name,
                                                         })}>
                                                         <MenuDotsVerticalIcon aria-hidden="true" />
-                                                    </Button>
+                                                    </IconButton>
                                                 }
                                             />
                                             <DropdownMenuContent align="end">

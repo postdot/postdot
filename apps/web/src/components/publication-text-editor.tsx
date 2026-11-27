@@ -1,4 +1,4 @@
-import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { cn } from '@postdot/ui/lib/utils'
@@ -7,7 +7,6 @@ import { lazy, Suspense, useRef, useState, type ComponentProps } from 'react'
 
 import * as m from '@/paraglide/messages.js'
 
-import { ActionTooltip } from './action-tooltip'
 import { PublicationEmojiPickerSkeleton } from './publication-emoji-picker-skeleton'
 
 const loadEmojiPicker = () => import('./publication-emoji-picker')
@@ -62,27 +61,27 @@ export function PublicationTextEditor({
                             }
                         setOpen(next)
                     }}>
-                    <ActionTooltip label={m.publication_emoji_insert()}>
-                        <PopoverTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="ghost"
-                                    disabled={disabled}
-                                    aria-label={m.publication_emoji_insert()}
-                                    onPointerEnter={() => {
-                                        void loadEmojiPicker()
-                                    }}
-                                    onFocus={() => {
-                                        void loadEmojiPicker()
-                                    }}
-                                />
-                            }>
-                            <SmileCircleIcon aria-hidden="true" />
-                        </PopoverTrigger>
-                    </ActionTooltip>
+                    <PopoverTrigger
+                        render={
+                            <IconButton
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                disabled={disabled}
+                                label={m.publication_emoji_insert()}
+                                onPointerEnter={() => {
+                                    void loadEmojiPicker()
+                                }}
+                                onFocus={() => {
+                                    void loadEmojiPicker()
+                                }}
+                            />
+                        }>
+                        <SmileCircleIcon aria-hidden="true" />
+                    </PopoverTrigger>
+
                     <PopoverContent
+                        padded={false}
                         align="end"
                         side="top"
                         finalFocus={textarea}

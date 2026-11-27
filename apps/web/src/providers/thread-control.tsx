@@ -1,5 +1,6 @@
 import { MAX_THREAD_MESSAGES } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { parseXPostText } from '@postdot/x/text'
 import { AddIcon } from '@solar-icons/react/linear/add'
@@ -8,7 +9,6 @@ import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 
-import { ActionTooltip } from '@/components/action-tooltip'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderFieldProps } from './contract'
@@ -158,43 +158,37 @@ function ThreadControl({
                                     ) : null}
                                 </div>
                                 <div className="flex shrink-0 items-center opacity-60 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100 motion-reduce:transition-none">
-                                    <ActionTooltip
+                                    <IconButton
+                                        shortcut="Alt ↑"
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        disabled={disabled || index === 0}
                                         label={m.thread_move_up({ number })}
-                                        shortcut="Alt ↑">
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon-xs"
-                                            disabled={disabled || index === 0}
-                                            aria-label={m.thread_move_up({ number })}
-                                            onClick={() => move(index, -1)}>
-                                            <AltArrowUpIcon aria-hidden="true" />
-                                        </Button>
-                                    </ActionTooltip>
-                                    <ActionTooltip
+                                        onClick={() => move(index, -1)}>
+                                        <AltArrowUpIcon aria-hidden="true" />
+                                    </IconButton>
+
+                                    <IconButton
+                                        shortcut="Alt ↓"
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        disabled={disabled || index === messages.length - 1}
                                         label={m.thread_move_down({ number })}
-                                        shortcut="Alt ↓">
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon-xs"
-                                            disabled={disabled || index === messages.length - 1}
-                                            aria-label={m.thread_move_down({ number })}
-                                            onClick={() => move(index, 1)}>
-                                            <AltArrowDownIcon aria-hidden="true" />
-                                        </Button>
-                                    </ActionTooltip>
-                                    <ActionTooltip label={m.thread_remove({ number })}>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon-xs"
-                                            disabled={disabled}
-                                            aria-label={m.thread_remove({ number })}
-                                            onClick={() => remove(index)}>
-                                            <CloseIcon aria-hidden="true" />
-                                        </Button>
-                                    </ActionTooltip>
+                                        onClick={() => move(index, 1)}>
+                                        <AltArrowDownIcon aria-hidden="true" />
+                                    </IconButton>
+
+                                    <IconButton
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        disabled={disabled}
+                                        label={m.thread_remove({ number })}
+                                        onClick={() => remove(index)}>
+                                        <CloseIcon aria-hidden="true" />
+                                    </IconButton>
                                 </div>
                             </div>
                         </div>

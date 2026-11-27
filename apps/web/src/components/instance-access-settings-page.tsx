@@ -8,6 +8,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -448,14 +449,14 @@ export function InstanceAccessSettingsPage({
                                                                             <DropdownMenu>
                                                                                 <DropdownMenuTrigger
                                                                                     render={
-                                                                                        <Button
+                                                                                        <IconButton
                                                                                             variant="ghost"
                                                                                             size="icon-sm"
                                                                                             disabled={
                                                                                                 pendingAction !==
                                                                                                 null
                                                                                             }
-                                                                                            aria-label={m.access_member_role_label(
+                                                                                            label={m.access_member_role_label(
                                                                                                 {
                                                                                                     email: member.email,
                                                                                                 }
@@ -609,10 +610,10 @@ export function InstanceAccessSettingsPage({
                                                                     <DropdownMenu>
                                                                         <DropdownMenuTrigger
                                                                             render={
-                                                                                <Button
+                                                                                <IconButton
                                                                                     variant="ghost"
                                                                                     size="icon-sm"
-                                                                                    aria-label={m.people_actions(
+                                                                                    label={m.people_actions(
                                                                                         {
                                                                                             name: invitation.targetEmail,
                                                                                         }

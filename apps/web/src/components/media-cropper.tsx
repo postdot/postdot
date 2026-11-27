@@ -4,6 +4,7 @@
  * the words and the icons. Adapted from the zriz shadcn blocks (MIT).
  */
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { CameraRotateIcon } from '@solar-icons/react/linear/camera-rotate'
 import { RefreshCircleIcon } from '@solar-icons/react/linear/refresh-circle'
@@ -131,8 +132,15 @@ export function CropperAngle({ className, ...props }: ComponentProps<'span'>) {
 export function CropperRotate(props: RotateProps) {
     return (
         <CropperPrimitive.Rotate
-            aria-label={m.media_editor_rotate_left()}
-            render={<Button className={iconButton} type="button" size="icon" variant="ghost" />}
+            render={
+                <IconButton
+                    label={m.media_editor_rotate_left()}
+                    className={iconButton}
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                />
+            }
             {...props}>
             <CameraRotateIcon aria-hidden="true" />
         </CropperPrimitive.Rotate>
@@ -142,8 +150,15 @@ export function CropperRotate(props: RotateProps) {
 export function CropperFlip(props: FlipProps) {
     return (
         <CropperPrimitive.Flip
-            aria-label={m.media_editor_flip()}
-            render={<Button className={iconButton} type="button" size="icon" variant="ghost" />}
+            render={
+                <IconButton
+                    label={m.media_editor_flip()}
+                    className={iconButton}
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                />
+            }
             {...props}>
             {/* Two mirrored halves: the usual flip mark, drawn to match Solar's line weight. */}
             <svg

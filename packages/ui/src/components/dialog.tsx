@@ -6,6 +6,9 @@ import * as React from 'react'
 
 import { cn } from '../lib/utils'
 import { Button } from './button'
+import { IconButton } from './icon-button'
+
+const DialogCloseLabel = React.createContext('Close')
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
     return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -44,6 +47,8 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
     showCloseButton?: boolean
 }) {
+    const closeLabel = React.useContext(DialogCloseLabel)
+
     return (
         <DialogPortal>
             <DialogOverlay />
@@ -59,14 +64,14 @@ function DialogContent({
                     <DialogPrimitive.Close
                         data-slot="dialog-close"
                         render={
-                            <Button
+                            <IconButton
+                                label={closeLabel}
                                 variant="ghost"
                                 className="absolute top-2 right-2"
                                 size="icon-sm"
                             />
                         }>
                         <CloseIcon aria-hidden="true" />
-                        <span className="sr-only">Close</span>
                     </DialogPrimitive.Close>
                 )}
             </DialogPrimitive.Popup>
@@ -136,6 +141,7 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
 export {
     Dialog,
     DialogClose,
+    DialogCloseLabel,
     DialogContent,
     DialogDescription,
     DialogFooter,

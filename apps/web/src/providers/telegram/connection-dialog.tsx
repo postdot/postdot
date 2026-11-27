@@ -8,6 +8,7 @@ import {
     DialogTitle,
 } from '@postdot/ui/components/dialog'
 import { Field, FieldError, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
@@ -162,13 +163,13 @@ export function TelegramConnectionDialog({
                                     <Popover>
                                         <PopoverTrigger
                                             render={
-                                                <Button
+                                                <IconButton
+                                                    label={m.provider_telegram_token_help_label()}
                                                     type="button"
                                                     variant="ghost"
                                                     size="icon-sm"
                                                 />
-                                            }
-                                            aria-label={m.provider_telegram_token_help_label()}>
+                                            }>
                                             <InfoCircleIcon aria-hidden="true" />
                                         </PopoverTrigger>
                                         <PopoverContent

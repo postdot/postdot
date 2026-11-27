@@ -8,6 +8,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Skeleton } from '@postdot/ui/components/skeleton'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
@@ -18,7 +19,6 @@ import { TagIcon } from '@solar-icons/react/linear/tag'
 import { useState } from 'react'
 
 import { AccessPageHeader } from '@/components/access-page-header'
-import { ActionTooltip } from '@/components/action-tooltip'
 import { EmptyState } from '@/components/empty-state'
 import { PageColumn } from '@/components/page-column'
 import { ProjectTagDialog } from '@/components/project-tag-create-dialog'
@@ -302,20 +302,19 @@ function ProjectTagRow({
             </div>
             {canManage ? (
                 <DropdownMenu>
-                    <ActionTooltip label={manageLabel}>
-                        <DropdownMenuTrigger
-                            render={
-                                <Button
-                                    aria-label={manageLabel}
-                                    className="shrink-0"
-                                    disabled={disabled}
-                                    size="icon-sm"
-                                    variant="ghost">
-                                    <MenuDotsVerticalIcon aria-hidden="true" />
-                                </Button>
-                            }
-                        />
-                    </ActionTooltip>
+                    <DropdownMenuTrigger
+                        render={
+                            <IconButton
+                                label={manageLabel}
+                                className="shrink-0"
+                                disabled={disabled}
+                                size="icon-sm"
+                                variant="ghost">
+                                <MenuDotsVerticalIcon aria-hidden="true" />
+                            </IconButton>
+                        }
+                    />
+
                     <DropdownMenuContent align="end" className="min-w-40">
                         <DropdownMenuItem disabled={disabled} onClick={onRename}>
                             <Pen2Icon aria-hidden="true" />

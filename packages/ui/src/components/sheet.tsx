@@ -3,8 +3,7 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
-import { Button } from './button'
-import { Tooltip, TooltipTrigger, TooltipContent } from './tooltip'
+import { IconButton } from './icon-button'
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
     return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -63,26 +62,18 @@ function SheetContent({
                 {...props}>
                 {children}
                 {showCloseButton && (
-                    <Tooltip>
-                        <SheetPrimitive.Close
-                            data-slot="sheet-close"
-                            render={
-                                <TooltipTrigger
-                                    render={
-                                        <Button
-                                            aria-label={closeLabel}
-                                            variant="ghost"
-                                            className="absolute top-3 right-3"
-                                            size="icon-sm"
-                                        />
-                                    }
-                                />
-                            }>
-                            <CloseIcon aria-hidden="true" />
-                            <span className="sr-only">{closeLabel}</span>
-                        </SheetPrimitive.Close>
-                        <TooltipContent>{closeLabel}</TooltipContent>
-                    </Tooltip>
+                    <SheetPrimitive.Close
+                        data-slot="sheet-close"
+                        render={
+                            <IconButton
+                                label={closeLabel}
+                                variant="ghost"
+                                className="absolute top-3 right-3"
+                                size="icon-sm"
+                            />
+                        }>
+                        <CloseIcon aria-hidden="true" />
+                    </SheetPrimitive.Close>
                 )}
             </SheetPrimitive.Popup>
         </SheetPortal>

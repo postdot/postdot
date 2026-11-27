@@ -10,6 +10,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { FilterIcon } from '@solar-icons/react/linear/filter'
 import { SortVerticalIcon } from '@solar-icons/react/linear/sort-vertical'
@@ -165,8 +166,10 @@ export function ActiveFilters({ groups }: { readonly groups: readonly FilterGrou
                     key={`${group.id}:${value}`}>
                     <span className="shrink-0 text-muted-foreground">{group.label}</span>
                     <span className="truncate font-medium">{label}</span>
-                    <button
-                        aria-label={m.filter_remove({ name: `${group.label} ${label}` })}
+                    <IconButton
+                        variant="ghost"
+                        size="icon-xs"
+                        label={m.filter_remove({ name: `${group.label} ${label}` })}
                         className="flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() =>
                             group.onChange(
@@ -179,7 +182,7 @@ export function ActiveFilters({ groups }: { readonly groups: readonly FilterGrou
                         }
                         type="button">
                         <CloseIcon aria-hidden="true" className="size-3.5" />
-                    </button>
+                    </IconButton>
                 </span>
             ))}
             {conditions.length > 1 ? (

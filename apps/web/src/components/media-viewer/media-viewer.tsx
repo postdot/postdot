@@ -8,14 +8,9 @@ import {
     DialogTitle,
 } from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
-import { Kbd } from '@postdot/ui/components/kbd'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Textarea } from '@postdot/ui/components/textarea'
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@postdot/ui/components/tooltip'
+import { TooltipProvider } from '@postdot/ui/components/tooltip'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CloseIcon } from '@solar-icons/react/linear/close'
@@ -262,65 +257,41 @@ export function MediaViewer({
                                             }
                                         />
                                     ) : null}
-                                    <Tooltip>
-                                        <TooltipTrigger
-                                            render={
-                                                <Button
-                                                    type="button"
-                                                    variant="secondary"
-                                                    size="icon-sm"
-                                                    aria-label={
-                                                        fullScreenHandle.active
-                                                            ? m.media_viewer_exit_fullscreen()
-                                                            : m.media_viewer_fullscreen()
-                                                    }
-                                                    aria-keyshortcuts={
-                                                        MEDIA_VIEWER_SHORTCUTS.fullscreen
-                                                    }
-                                                    data-media-viewer-fullscreen="true"
-                                                    className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-field"
-                                                    onClick={handleFullscreenToggle}>
-                                                    {fullScreenHandle.active ? (
-                                                        <QuitFullScreenIcon aria-hidden="true" />
-                                                    ) : (
-                                                        <FullScreenIcon aria-hidden="true" />
-                                                    )}
-                                                </Button>
-                                            }
-                                        />
-                                        <TooltipContent>
-                                            <span>
-                                                {fullScreenHandle.active
-                                                    ? m.media_viewer_exit_fullscreen()
-                                                    : m.media_viewer_fullscreen()}
-                                            </span>
-                                            <Kbd aria-hidden="true">
-                                                {MEDIA_VIEWER_SHORTCUTS.fullscreen}
-                                            </Kbd>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </ButtonGroup>
-                                <Tooltip>
-                                    <TooltipTrigger
-                                        render={
-                                            <Button
-                                                type="button"
-                                                variant="secondary"
-                                                size="icon-sm"
-                                                aria-label={m.common_close()}
-                                                aria-keyshortcuts="Escape"
-                                                data-media-viewer-close="true"
-                                                className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
-                                                onClick={() => handleOpenChange(false)}>
-                                                <CloseIcon aria-hidden="true" />
-                                            </Button>
+
+                                    <IconButton
+                                        shortcut={MEDIA_VIEWER_SHORTCUTS.fullscreen}
+                                        type="button"
+                                        variant="secondary"
+                                        size="icon-sm"
+                                        label={
+                                            fullScreenHandle.active
+                                                ? m.media_viewer_exit_fullscreen()
+                                                : m.media_viewer_fullscreen()
                                         }
-                                    />
-                                    <TooltipContent>
-                                        <span>{m.common_close()}</span>
-                                        <Kbd aria-hidden="true">Esc</Kbd>
-                                    </TooltipContent>
-                                </Tooltip>
+                                        aria-keyshortcuts={MEDIA_VIEWER_SHORTCUTS.fullscreen}
+                                        data-media-viewer-fullscreen="true"
+                                        className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-field"
+                                        onClick={handleFullscreenToggle}>
+                                        {fullScreenHandle.active ? (
+                                            <QuitFullScreenIcon aria-hidden="true" />
+                                        ) : (
+                                            <FullScreenIcon aria-hidden="true" />
+                                        )}
+                                    </IconButton>
+                                </ButtonGroup>
+
+                                <IconButton
+                                    shortcut="Esc"
+                                    type="button"
+                                    variant="secondary"
+                                    size="icon-sm"
+                                    label={m.common_close()}
+                                    aria-keyshortcuts="Escape"
+                                    data-media-viewer-close="true"
+                                    className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
+                                    onClick={() => handleOpenChange(false)}>
+                                    <CloseIcon aria-hidden="true" />
+                                </IconButton>
                             </div>
                         </DialogHeader>
 
@@ -378,64 +349,42 @@ export function MediaViewer({
                                 {hasNavigation ? (
                                     <>
                                         <div className="pointer-events-none absolute inset-y-0 left-3 z-20 flex items-center opacity-0 transition-opacity duration-150 group-hover/media-stage:opacity-100 group-focus-within/media-stage:opacity-100 [@media(hover:none)]:opacity-100">
-                                            <Tooltip>
-                                                <TooltipTrigger
-                                                    render={
-                                                        <Button
-                                                            type="button"
-                                                            variant="secondary"
-                                                            size="icon-lg"
-                                                            aria-label={m.media_viewer_previous()}
-                                                            aria-keyshortcuts={
-                                                                MEDIA_VIEWER_SHORTCUTS.previous
-                                                            }
-                                                            data-media-viewer-previous="true"
-                                                            className="pointer-events-auto bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
-                                                            onClick={() => move(-1)}>
-                                                            <AltArrowLeftIcon aria-hidden="true" />
-                                                        </Button>
-                                                    }
-                                                />
-                                                <TooltipContent>
-                                                    <span>{m.media_viewer_previous()}</span>
-                                                    <Kbd aria-hidden="true" className="p-0">
-                                                        <AltArrowLeftIcon
-                                                            aria-hidden="true"
-                                                            className="size-3"
-                                                        />
-                                                    </Kbd>
-                                                </TooltipContent>
-                                            </Tooltip>
+                                            <IconButton
+                                                shortcut={
+                                                    <AltArrowLeftIcon
+                                                        aria-hidden="true"
+                                                        className="size-3"
+                                                    />
+                                                }
+                                                type="button"
+                                                variant="secondary"
+                                                size="icon-lg"
+                                                label={m.media_viewer_previous()}
+                                                aria-keyshortcuts={MEDIA_VIEWER_SHORTCUTS.previous}
+                                                data-media-viewer-previous="true"
+                                                className="pointer-events-auto bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
+                                                onClick={() => move(-1)}>
+                                                <AltArrowLeftIcon aria-hidden="true" />
+                                            </IconButton>
                                         </div>
                                         <div className="pointer-events-none absolute inset-y-0 right-3 z-20 flex items-center opacity-0 transition-opacity duration-150 group-hover/media-stage:opacity-100 group-focus-within/media-stage:opacity-100 [@media(hover:none)]:opacity-100">
-                                            <Tooltip>
-                                                <TooltipTrigger
-                                                    render={
-                                                        <Button
-                                                            type="button"
-                                                            variant="secondary"
-                                                            size="icon-lg"
-                                                            aria-label={m.media_viewer_next()}
-                                                            aria-keyshortcuts={
-                                                                MEDIA_VIEWER_SHORTCUTS.next
-                                                            }
-                                                            data-media-viewer-next="true"
-                                                            className="pointer-events-auto bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
-                                                            onClick={() => move(1)}>
-                                                            <AltArrowRightIcon aria-hidden="true" />
-                                                        </Button>
-                                                    }
-                                                />
-                                                <TooltipContent>
-                                                    <span>{m.media_viewer_next()}</span>
-                                                    <Kbd aria-hidden="true" className="p-0">
-                                                        <AltArrowRightIcon
-                                                            aria-hidden="true"
-                                                            className="size-3"
-                                                        />
-                                                    </Kbd>
-                                                </TooltipContent>
-                                            </Tooltip>
+                                            <IconButton
+                                                shortcut={
+                                                    <AltArrowRightIcon
+                                                        aria-hidden="true"
+                                                        className="size-3"
+                                                    />
+                                                }
+                                                type="button"
+                                                variant="secondary"
+                                                size="icon-lg"
+                                                label={m.media_viewer_next()}
+                                                aria-keyshortcuts={MEDIA_VIEWER_SHORTCUTS.next}
+                                                data-media-viewer-next="true"
+                                                className="pointer-events-auto bg-surface-overlay text-foreground shadow-field hover:bg-surface-raised"
+                                                onClick={() => move(1)}>
+                                                <AltArrowRightIcon aria-hidden="true" />
+                                            </IconButton>
                                         </div>
                                     </>
                                 ) : null}

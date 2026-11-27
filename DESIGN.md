@@ -656,5 +656,5 @@ depends on scrolling to be seen.
 
 ## Popovers and icon buttons (2026-11-20, ISSUE-222)
 
-Popovers have inner padding by default; a use that must touch the edges opts out. Every
-icon-only button names its action in a tooltip as well as in its accessible name.
+Popovers have inner padding by default. Use `padded={false}` when the content meets the edges.
+Use `IconButton` with a localized action label for its accessible name and tooltip.

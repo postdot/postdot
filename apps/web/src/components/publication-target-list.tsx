@@ -1,5 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
 import { Field as UiField, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import {
     Select,
     SelectContent,
@@ -289,7 +290,7 @@ export function PublicationChannelTabs({
                                         {channelLabel(channel)}
                                     </span>
                                 </Button>
-                                <Button
+                                <IconButton
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
@@ -298,7 +299,7 @@ export function PublicationChannelTabs({
                                         // On touch and narrow screens only the active chip offers removal.
                                         !active && 'max-sm:hidden [@media(pointer:coarse)]:hidden'
                                     )}
-                                    aria-label={m.publication_new_remove_channel({
+                                    label={m.publication_new_remove_channel({
                                         channel: channelLabel(channel),
                                     })}
                                     disabled={
@@ -306,7 +307,7 @@ export function PublicationChannelTabs({
                                     }
                                     onClick={() => removeChannel(target)}>
                                     <CloseIcon aria-hidden="true" className="size-3.5" />
-                                </Button>
+                                </IconButton>
                             </motion.div>
                         )
                     })}

@@ -1,4 +1,3 @@
-import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
     DialogClose,
@@ -7,13 +6,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { ActionTooltip } from '@/components/action-tooltip'
 import { publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
@@ -105,20 +104,19 @@ export function MediaInformationDialog({
                         {asset.asset.originalFilename}
                     </DialogDescription>
                 </DialogHeader>
-                <ActionTooltip label={m.common_close()}>
-                    <DialogClose
-                        render={
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={m.common_close()}
-                                className="absolute top-2 right-2"
-                            />
-                        }>
-                        <CloseIcon aria-hidden="true" />
-                    </DialogClose>
-                </ActionTooltip>
+
+                <DialogClose
+                    render={
+                        <IconButton
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            label={m.common_close()}
+                            className="absolute top-2 right-2"
+                        />
+                    }>
+                    <CloseIcon aria-hidden="true" />
+                </DialogClose>
 
                 <div
                     data-media-info-body="true"

@@ -16,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
@@ -211,11 +212,11 @@ export function ProjectWebhooksSection({
                                     <DropdownMenu>
                                         <DropdownMenuTrigger
                                             render={
-                                                <Button
+                                                <IconButton
                                                     size="icon-sm"
                                                     variant="ghost"
                                                     disabled={busy}
-                                                    aria-label={m.webhooks_actions({
+                                                    label={m.webhooks_actions({
                                                         endpoint: endpointLabel(webhook.url),
                                                     })}
                                                 />

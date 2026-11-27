@@ -1,5 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
@@ -152,8 +153,8 @@ export function AuthForm({
                             value={password}
                             onChange={event => setPassword(event.target.value)}
                         />
-                        <Button
-                            aria-label={
+                        <IconButton
+                            label={
                                 passwordVisible ? m.auth_hide_password() : m.auth_show_password()
                             }
                             className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -166,7 +167,7 @@ export function AuthForm({
                             ) : (
                                 <EyeIcon aria-hidden="true" />
                             )}
-                        </Button>
+                        </IconButton>
                     </div>
                 </Field>
 
@@ -186,8 +187,8 @@ export function AuthForm({
                                 value={bootstrapToken}
                                 onChange={event => setBootstrapToken(event.target.value)}
                             />
-                            <Button
-                                aria-label={
+                            <IconButton
+                                label={
                                     bootstrapTokenVisible
                                         ? m.auth_hide_bootstrap_token()
                                         : m.auth_show_bootstrap_token()
@@ -202,7 +203,7 @@ export function AuthForm({
                                 ) : (
                                     <EyeIcon aria-hidden="true" />
                                 )}
-                            </Button>
+                            </IconButton>
                         </div>
                         <FieldDescription>{m.auth_bootstrap_token_hint()}</FieldDescription>
                     </Field>

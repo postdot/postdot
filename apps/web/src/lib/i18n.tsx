@@ -1,7 +1,9 @@
+import { DialogCloseLabel } from '@postdot/ui/components/dialog'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createContext, useContext } from 'react'
 
 import { isLocaleLoaded, loadLocale } from '@/lib/i18n-store.js'
+import { common_close } from '@/paraglide/messages.js'
 import { getLocale, getTextDirection, setLocale, type Locale } from '@/paraglide/runtime.js'
 
 interface LanguageContextValue {
@@ -39,7 +41,11 @@ export function LanguageProvider({ children }: { readonly children: ReactNode })
         [catalogVersion, changeLocale, locale]
     )
 
-    return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
+    return (
+        <LanguageContext.Provider value={value}>
+            <DialogCloseLabel value={common_close({}, { locale })}>{children}</DialogCloseLabel>
+        </LanguageContext.Provider>
+    )
 }
 
 export function useLanguage(): LanguageContextValue {
