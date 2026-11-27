@@ -137,7 +137,7 @@ export function SettingsRow({
     return (
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
             <RowText {...content} htmlFor={htmlFor} />
-            {control ? <div className="shrink-0">{control}</div> : null}
+            {control ? <div className="min-w-0 max-w-full shrink-0">{control}</div> : null}
         </div>
     )
 }
