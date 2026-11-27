@@ -41,13 +41,13 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
         `${api}/channels/${channels[0]}/publisher/custom-http/connect`,
         {
             data: {
-                endpointUrl: 'https://example.com/postdot',
+                endpointUrl: `http://127.0.0.1:${process.env.POSTDOT_E2E_RECEIVER_PORT}`,
                 authentication: { kind: 'none' },
                 secret: 'postdot-e2e-secret-0123456789abcdef',
             },
         }
     )
-    expect(connection.ok()).toBe(true)
+    expect(connection.ok(), await connection.text()).toBe(true)
     const text =
         'The autumn release opens on Monday. Join the launch briefing for a walkthrough of the new tools.'
     const at = Date.UTC(2028, 10, 22, 10)

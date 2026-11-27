@@ -29,6 +29,7 @@ import {
     SettingsRow,
 } from '@/components/settings-layout'
 import { TwoFactorSettingsRow } from '@/components/two-factor-setup'
+import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -70,6 +71,7 @@ export function UserAccountPage() {
             <SettingsSection id="account-profile" title={m.account_profile()}>
                 <SettingsCard>
                     <form
+                        id="account-profile-form"
                         aria-busy={pending}
                         onSubmit={(event: FormEvent) => {
                             event.preventDefault()
@@ -137,37 +139,21 @@ export function UserAccountPage() {
                             tabIndex={-1}
                             type="file"
                         />
-                        {session.user.image || name.trim() !== session.user.name ? (
-                            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                                {session.user.image ? (
-                                    <Button
-                                        disabled={pending}
-                                        onClick={() =>
-                                            void update(
-                                                () => api.removeAvatar(),
-                                                m.account_photo_removed()
-                                            )
-                                        }
-                                        size="sm"
-                                        type="button"
-                                        variant="ghost">
-                                        {m.account_remove_photo()}
-                                    </Button>
-                                ) : (
-                                    <span />
-                                )}
-                                {name.trim() !== session.user.name ? (
-                                    <Button
-                                        disabled={
-                                            pending ||
-                                            name.trim() === '' ||
-                                            name.trim() === session.user.name
-                                        }
-                                        size="sm"
-                                        type="submit">
-                                        {m.account_save()}
-                                    </Button>
-                                ) : null}
+                        {session.user.image ? (
+                            <div className="mt-5">
+                                <Button
+                                    disabled={pending}
+                                    onClick={() =>
+                                        void update(
+                                            () => api.removeAvatar(),
+                                            m.account_photo_removed()
+                                        )
+                                    }
+                                    size="sm"
+                                    type="button"
+                                    variant="ghost">
+                                    {m.account_remove_photo()}
+                                </Button>
                             </div>
                         ) : null}
                         {error ? (
@@ -182,6 +168,16 @@ export function UserAccountPage() {
                         ) : null}
                     </form>
                 </SettingsCard>
+                {name.trim() !== session.user.name ? (
+                    <UnsavedChangesBar message={m.common_unsaved_changes()}>
+                        <Button
+                            type="submit"
+                            form="account-profile-form"
+                            disabled={pending || name.trim() === ''}>
+                            {m.account_save()}
+                        </Button>
+                    </UnsavedChangesBar>
+                ) : null}
             </SettingsSection>
             <SettingsSection id="account-security" title={m.account_security()}>
                 <SettingsCard>

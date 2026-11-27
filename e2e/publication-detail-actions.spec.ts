@@ -213,7 +213,6 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
         path: testInfo.outputPath('stale-version-mobile.png'),
         fullPage: true,
     })
-
 })
 
 test('shows the active-profile refusal when promotion rejects a superseded draft', async ({
@@ -294,10 +293,7 @@ test('shows the active-profile refusal when promotion rejects a superseded draft
     await action.click()
 
     await expect(
-        page.getByText(
-            /This channel’s content rules changed after this draft was saved/ 
-            { exact: true }
-        )
+        page.getByText(/This channel’s content rules changed after this draft was saved/)
     ).toBeVisible()
     await expect(
         page.getByRole('button', { name: 'Check server status', exact: true })
@@ -318,7 +314,6 @@ test('shows the active-profile refusal when promotion rejects a superseded draft
     expect(finalEditor.editor.publication.state).toBe('scheduled')
     expect(finalEditor.editor.draft.content.body).toBe(replacementBody)
     expect(finalEditor.editor.selectedTarget).toMatchObject({ content: { body: initialBody } })
-
 })
 
 test('adapts a draft explicitly without changing its source or selecting a publication target', async ({
