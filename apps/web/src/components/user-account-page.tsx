@@ -30,7 +30,7 @@ import {
     SettingsRow,
 } from '@/components/settings-layout'
 import { TwoFactorSettingsRow } from '@/components/two-factor-setup'
-import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -41,6 +41,8 @@ export function UserAccountPage() {
     const { session } = useDashboardGlobal()
     const router = useRouter()
     const [name, setName] = useState(session.user.name)
+    // The session can refresh after the save; compare with what was saved last.
+    const [savedName, setSavedName] = useState(session.user.name)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
@@ -76,7 +78,11 @@ export function UserAccountPage() {
                         aria-busy={pending}
                         onSubmit={(event: FormEvent) => {
                             event.preventDefault()
-                            void update(() => api.updateProfile(name), m.account_saved())
+                            const next = name.trim()
+                            void update(async () => {
+                                await api.updateProfile(name)
+                                setSavedName(next)
+                            }, m.account_saved())
                         }}>
                         <SettingsRow
                             description={<span className="break-all">{session.user.email}</span>}
@@ -169,15 +175,16 @@ export function UserAccountPage() {
                         ) : null}
                     </form>
                 </SettingsCard>
-                {name.trim() !== session.user.name ? (
-                    <UnsavedChangesBar message={m.common_unsaved_changes()}>
-                        <Button
-                            type="submit"
-                            form="account-profile-form"
-                            disabled={pending || name.trim() === ''}>
-                            {m.account_save()}
-                        </Button>
-                    </UnsavedChangesBar>
+                {name.trim() !== savedName ? (
+                    <UnsavedChangesBar
+                        message={m.common_unsaved_changes()}
+                        pending={pending || name.trim() === ''}
+                        onSave={() => submitForm('account-profile-form')}
+                        onDiscard={() => {
+                            setName(savedName)
+                            setError(null)
+                        }}
+                    />
                 ) : null}
             </SettingsSection>
             <SettingsSection id="account-security" title={m.account_security()}>

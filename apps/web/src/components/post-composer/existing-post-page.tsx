@@ -186,8 +186,9 @@ function ExistingPostEditor({
     }, [queryError, access.onAccessRefused])
     // Without confirmed access there is nothing to save here and the local work stays in its
     // recovery copy, so leaving is never blocked (the denial page has no dialog to answer).
-    const leaveGuarded =
-        access.status === 'confirmed' && !session.sessionEnded && session.pendingIds.size > 0
+    // Guard only edits the server does not hold yet: a version saved but not applied
+    // (pendingIds) survives leaving and shows again in the bar on return.
+    const leaveGuarded = access.status === 'confirmed' && !session.sessionEnded && session.dirty
     // The blocker may keep its first callback; read the current guard through a ref.
     const leaveGuardedRef = useRef(leaveGuarded)
     leaveGuardedRef.current = leaveGuarded

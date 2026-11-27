@@ -6,7 +6,6 @@ import * as React from 'react'
 
 import { cn } from '../lib/utils'
 import { Button } from './button'
-import { IconButton } from './icon-button'
 
 const DialogCloseLabel = React.createContext('Close')
 
@@ -64,8 +63,10 @@ function DialogContent({
                     <DialogPrimitive.Close
                         data-slot="dialog-close"
                         render={
-                            <IconButton
-                                label={closeLabel}
+                            // No tooltip: this button takes focus when the panel opens, so a tooltip
+                            // would show on every open and swallow the first Escape.
+                            <Button
+                                aria-label={closeLabel}
                                 variant="ghost"
                                 className="absolute top-2 right-2"
                                 size="icon-sm"

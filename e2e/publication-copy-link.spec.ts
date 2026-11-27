@@ -135,8 +135,11 @@ test('readers can copy manually when clipboard permission is denied, in French',
         await expect(input).toHaveJSProperty('readOnly', true)
         await expect(input).toBeFocused()
         await reader.screenshot({ path: testInfo.outputPath('manual-copy-fr.png') })
-        // cspell:disable-next-line
-        await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+        // The footer button; the corner one has the same name but no visible text.
+        await dialog
+            .getByRole('button', { name: 'Fermer', exact: true }) // cspell:disable-line
+            .filter({ hasText: 'Fermer' }) // cspell:disable-line
+            .click()
         await expect(dialog).toHaveCount(0)
     } finally {
         await fixture.close()

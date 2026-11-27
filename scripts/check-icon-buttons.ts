@@ -2,6 +2,16 @@ import { parseSync, Visitor } from 'oxc-parser'
 
 const allowlist = [
     {
+        file: 'packages/ui/src/components/dialog.tsx',
+        signature: 'aria-label={closeLabel}',
+        reason: 'The close button takes focus on open; a tooltip would show on every open and swallow the first Escape.',
+    },
+    {
+        file: 'packages/ui/src/components/sheet.tsx',
+        signature: 'aria-label={closeLabel}',
+        reason: 'The close button takes focus on open; a tooltip would show on every open and swallow the first Escape.',
+    },
+    {
         file: 'packages/ui/src/components/calendar.tsx',
         signature: 'data-day={',
         reason: 'Date cells use square sizing for their visible day numbers.',

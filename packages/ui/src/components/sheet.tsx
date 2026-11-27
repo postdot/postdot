@@ -3,7 +3,7 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
-import { IconButton } from './icon-button'
+import { Button } from './button'
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
     return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -65,8 +65,10 @@ function SheetContent({
                     <SheetPrimitive.Close
                         data-slot="sheet-close"
                         render={
-                            <IconButton
-                                label={closeLabel}
+                            // No tooltip: this button takes focus when the panel opens, so a tooltip
+                            // would show on every open and swallow the first Escape.
+                            <Button
+                                aria-label={closeLabel}
                                 variant="ghost"
                                 className="absolute top-3 right-3"
                                 size="icon-sm"
