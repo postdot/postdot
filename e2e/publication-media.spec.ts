@@ -1179,7 +1179,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     await expect(
         page
             .locator('[data-publication-selection-card="true"]')
-            .first()
+            .filter({ has: page.getByRole('link', { name: new RegExp(secondChannelName) }) })
             .getByRole('button', { name: 'Edit', exact: true })
     ).toBeVisible()
 
