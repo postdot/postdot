@@ -7,7 +7,7 @@
         ".": "./src/index.ts"
     },
     "scripts": {
-        "build": "bun build ./src/index.ts --outdir ./dist --target bun --minify",
+        "build": "rm -rf dist && bun build ./src/index.ts --outdir ./dist --target bun --minify --splitting",
         "dev": "bun ../../scripts/dev-api.ts",
         "lint": "oxlint --type-aware --deny-warnings .",
         "lint:fix": "oxlint --fix .",
@@ -19,6 +19,10 @@
     },
     "dependencies": {
         "@atproto/api": "0.22.0",
+        "@earendil-works/chord": "1.6.0",
+        "@earendil-works/pi-ai": "1.6.0",
+        "@earendil-works/pi-durable": "1.6.0",
+        "@earendil-works/pi-schema": "1.6.0",
         "@elysia/static": "2.0.0-beta.2",
         "@elysiajs/openapi": "2.0.0-exp.0",
         "@opentelemetry/api": "1.10.0",

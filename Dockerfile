@@ -50,8 +50,9 @@ COPY . .
 ARG POSTDOT_VERSION=
 ARG POSTDOT_REVISION=
 RUN POSTDOT_VERSION="$POSTDOT_VERSION" POSTDOT_REVISION="$POSTDOT_REVISION" bunx --no-install turbo run build --filter=@postdot/api --filter=@postdot/web
-RUN mkdir -p /out/migrations /out/public
-RUN cp apps/api/dist/index.js /out/postdot.js
+RUN mkdir -p /out/bundle /out/migrations /out/public
+# The entry and the chunks it loads on demand (the assistant's libraries) stay side by side.
+RUN cp -R apps/api/dist/. /out/bundle/ && mv /out/bundle/index.js /out/bundle/postdot.js
 RUN cp -R packages/db/migrations/. /out/migrations/
 RUN cp -R apps/web/dist/. /out/public/
 
@@ -67,7 +68,7 @@ COPY --from=poster /src/ffmpeg-9.0.2/config.h ./licenses/FFmpeg-config.h
 COPY --from=poster /src/ffmpeg-9.0.2/ffbuild/config.mak ./licenses/FFmpeg-config.mak
 COPY --from=build --chown=bun:bun /app/LICENSE ./LICENSE
 COPY --from=build --chown=bun:bun /app/THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTICES.md
-COPY --from=build --chown=bun:bun /out/postdot.js ./postdot.js
+COPY --from=build --chown=bun:bun /out/bundle/ ./
 COPY --from=build --chown=bun:bun /out/migrations ./migrations
 COPY --from=build --chown=bun:bun /out/public ./public
 COPY --from=build --chown=bun:bun /app/licenses/ ./licenses/

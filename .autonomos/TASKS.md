@@ -11,9 +11,6 @@
 
 - [ ] **[AI-718]** Assistant workspace step 1: Studio and Assistant modes, split view with Open beside, Studio pane and rail, phone layout, Markdown answers (SPEC-019) `Priority: 🔵` `Complexity: L`
 
-- [ ] **[AI-709]** Assistant step 1: provider and limits in Studio, API, MCP and CLI, stored per-person credential, lazy chunk, docs (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L`
-- [ ] **[AI-710]** Assistant step 2: about 15 tools made for the assistant, evaluated with capable models (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L`
-
 ## Current direction
 
 Shared-channel implementation follows [ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md)

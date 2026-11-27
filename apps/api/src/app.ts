@@ -9,7 +9,7 @@ import {
 import { ChannelProfileCompiler } from '@postdot/core'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import { createResourceLifecycleStore } from '@postdot/db'
-import type { NotificationEmailStore } from '@postdot/db'
+import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
@@ -65,6 +65,11 @@ import {
     type PostdotBootstrapController,
 } from './modules/access/public-routes'
 import { createAccountRoutes } from './modules/account/routes'
+import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
+import { createAssistantCredentials } from './modules/assistant/credentials'
+import { createAssistantRoutes } from './modules/assistant/routes'
+import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
+import type { AssistantSettingsService } from './modules/assistant/settings'
 import {
     createDiagnosticsChecksService,
     type DiagnosticsChecksService,
@@ -120,6 +125,18 @@ export interface PostdotAppOptions {
     readonly accountOrigins?: readonly string[]
     /** The agent endpoint (ADR-096); enabled unless a deployment turns it off. */
     readonly mcp?: { readonly enabled: boolean }
+    /** The Studio assistant (ADR-104): settings always; conversations on a single server only. */
+    readonly assistant?: {
+        readonly settings: AssistantSettingsService
+        readonly people: AssistantPeopleStore
+        readonly directory: string
+        /** The API's public origin, for in-process tool requests. */
+        readonly origin: string
+        /** False when several servers share the database: conversations are then unavailable. */
+        readonly conversations: boolean
+        readonly onRuntime?: (runtime: AssistantRuntime) => void
+        readonly onError?: (error: unknown) => void
+    }
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly mediaPublicDelivery?: MediaPublicDelivery
@@ -157,6 +174,7 @@ export interface PostdotAppOptions {
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
+    readonly assistantSettings?: AssistantSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -214,6 +232,7 @@ function createDomainApp({
     emailAlerts,
     emailSettings,
     oidcSettings,
+    assistantSettings,
     recovery,
     analytics,
     providerAnalytics,
@@ -478,6 +497,7 @@ function createDomainApp({
                 emailAlerts,
                 emailSettings,
                 oidcSettings,
+                ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 recovery,
                 manualStore,
                 publisher,
@@ -544,6 +564,7 @@ export function createApp({
     identityImageResolver,
     accountOrigins,
     mcp,
+    assistant,
     mediaUrlImporter,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
@@ -621,6 +642,7 @@ export function createApp({
         emailAlerts,
         emailSettings,
         oidcSettings,
+        ...(assistant === undefined ? {} : { assistantSettings: assistant.settings }),
         recovery,
         analytics,
         providerAnalytics,
@@ -644,12 +666,30 @@ export function createApp({
         telegramFetcher,
         devtoFetcher,
     }).use(createAuthRoutes(auth))
-    return app.use(
-        createMcpRoutes({
-            auth,
-            enabled: mcp?.enabled ?? true,
+    let assistantRuntime: AssistantRuntime | undefined
+    if (assistant !== undefined && assistant.conversations) {
+        assistantRuntime = createAssistantRuntime({
+            settings: assistant.settings,
+            credentials: createAssistantCredentials({
+                auth,
+                people: assistant.people,
+                capabilities: async () => assistantKeyCapabilities,
+            }),
+            directory: assistant.directory,
+            origin: assistant.origin,
             dispatch: request => app.handle(request),
-            allowedOrigins: accountOrigins ?? [],
+            ...(assistant.onError === undefined ? {} : { onError: assistant.onError }),
         })
-    )
+        assistant.onRuntime?.(assistantRuntime)
+    }
+    return app
+        .use(
+            createMcpRoutes({
+                auth,
+                enabled: mcp?.enabled ?? true,
+                dispatch: request => app.handle(request),
+                allowedOrigins: accountOrigins ?? [],
+            })
+        )
+        .use(createAssistantRoutes({ auth, runtime: assistantRuntime }))
 }

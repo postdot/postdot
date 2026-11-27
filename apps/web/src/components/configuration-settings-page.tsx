@@ -1,3 +1,4 @@
+import { AssistantSettingsForm } from '@/components/assistant-settings-form'
 import { EmailSettingsForm } from '@/components/email-settings-form'
 import { RecoverySettings } from '@/components/recovery-settings'
 import { ReleaseSettings } from '@/components/release-settings'
@@ -22,6 +23,7 @@ export function ConfigurationSettingsPage() {
                         <SecuritySettingsForm />
                         <SingleSignOnSettingsForm />
                         <EmailSettingsForm />
+                        <AssistantSettingsForm />
                     </>
                 )}
                 {/* T2: build identity is reference information, so it closes the page. */}
