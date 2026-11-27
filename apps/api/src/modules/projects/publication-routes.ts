@@ -478,6 +478,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     user.id,
                     {
                         cursor: query.cursor,
+                        channelId: query.channelId,
                         filter: parsePublicationTagFilter(query.tagIds),
                         from: query.from,
                         limit: query.limit,

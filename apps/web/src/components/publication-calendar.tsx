@@ -87,6 +87,7 @@ function entryPublications(data: PublicationCalendarEventData | undefined) {
 }
 
 export function PublicationCalendar({
+    extractDays,
     filterControl,
     filterSummary,
     channels = [],
@@ -104,6 +105,7 @@ export function PublicationCalendar({
     selectedPublicationIds,
     timeZone,
 }: {
+    readonly extractDays?: number
     readonly filterControl?: React.ReactNode
     /** Conditions in force, shown on their own line under the toolbar. */
     readonly filterSummary?: React.ReactNode
@@ -157,7 +159,14 @@ export function PublicationCalendar({
     const calendarApiRef = useRef<EventCalendarApi<PublicationCalendarEventData> | null>(null)
     const todayKey = toDateKey(new Date(), timeZone)
     const viewPreference = initialView ?? 'auto'
-    const view = viewPreference === 'auto' ? (isNarrow ? 'agenda' : 'month') : viewPreference
+    const view =
+        extractDays !== undefined
+            ? 'agenda'
+            : viewPreference === 'auto'
+              ? isNarrow
+                  ? 'agenda'
+                  : 'month'
+              : viewPreference
     // Month and agenda only say the day, so a post's channels share one entry for the day;
     // week and day place entries on a time axis, where only the same minute can share one.
     const groupByDay = view === 'month' || view === 'agenda'
@@ -452,6 +461,7 @@ export function PublicationCalendar({
         <div className="min-w-0" data-calendar="reui" ref={calendarShellRef} tabIndex={-1}>
             <EventCalendar<PublicationCalendarEventData>
                 date={calendarDate}
+                agendaDayCount={extractDays}
                 defaultView="month"
                 defaultViewSettings={{
                     nowIndicator: false,
@@ -519,18 +529,20 @@ export function PublicationCalendar({
                     monthView: '!border !border-border overflow-hidden rounded-lg bg-border',
                     moreIndicator: 'px-1.5 text-foreground',
                 }}>
-                <EventCalendarToolbar
-                    hotkeyTarget={calendarShellRef}
-                    onSelectionModeChange={enabled => {
-                        setSelectionMode(enabled)
-                        if (!enabled) onSelectedPublicationIdsChange([])
-                    }}
-                    filterControl={filterControl}
-                    selectionAvailable={!readOnly}
-                    selectionMode={selectionMode}
-                    selectLabel={m.calendar_select()}
-                    shortcutsEnabled={previewPublicationId === null}
-                />
+                {extractDays === undefined ? (
+                    <EventCalendarToolbar
+                        hotkeyTarget={calendarShellRef}
+                        onSelectionModeChange={enabled => {
+                            setSelectionMode(enabled)
+                            if (!enabled) onSelectedPublicationIdsChange([])
+                        }}
+                        filterControl={filterControl}
+                        selectionAvailable={!readOnly}
+                        selectionMode={selectionMode}
+                        selectLabel={m.calendar_select()}
+                        shortcutsEnabled={previewPublicationId === null}
+                    />
+                ) : null}
                 <div className="mb-3 empty:hidden">{filterSummary}</div>
                 <CalendarBody
                     actions={entryActions}

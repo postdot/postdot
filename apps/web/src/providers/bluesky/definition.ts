@@ -54,7 +54,7 @@ export const blueskyProvider = {
         share: paths.bluesky_share,
     },
     analytics: {
-        listHistory: async (reader, projectId, publicationId, metricName, cursor) => {
+        listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listBlueskyProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')
             return read(projectId, {
@@ -63,6 +63,7 @@ export const blueskyProvider = {
                 postdotEntityId: publicationId,
                 metricName,
                 cursor,
+                ...range,
                 limit: 100,
             })
         },

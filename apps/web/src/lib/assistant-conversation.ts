@@ -1,3 +1,5 @@
+import type { AssistantBlock } from '@postdot/core'
+
 interface ToolCallView {
     readonly id: string
     readonly name: string
@@ -11,6 +13,8 @@ export interface EntryView {
     readonly toolCalls?: readonly ToolCallView[]
     readonly toolCallId?: string
     readonly isError?: boolean
+    readonly block?: AssistantBlock
+    readonly choiceEntryId?: string
 }
 
 interface ApprovalView {

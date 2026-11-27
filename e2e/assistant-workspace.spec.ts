@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
 
-async function prepare(page: Page, enabled: boolean | null = true) {
+async function prepare(page: Page, enabled: boolean | null = true, rich = false) {
     const signup = await page.request.post('/api/auth/sign-up/email', {
         data: {
             name: 'Avery Morgan',
@@ -47,6 +47,118 @@ async function prepare(page: Page, enabled: boolean | null = true) {
     })
     expect(post.status()).toBe(201)
     const base = `/dashboard/projects/${project.id}`
+    const createdPost = await post.json()
+    const { id: postId } = createdPost.post
+    const publicationId: string = createdPost.publications[0].id
+    const scheduledDay = new Date(`${scheduled.toISOString().slice(0, 10)}T00:00:00Z`)
+    scheduledDay.setUTCDate(scheduledDay.getUTCDate() - ((scheduledDay.getUTCDay() + 6) % 7))
+    const calendarDate = scheduledDay.toISOString().slice(0, 10)
+    const from = scheduledDay.getTime()
+    const to = from + 7 * 86_400_000
+    const scope = { projectId: project.id, timeZone: 'UTC' }
+    const richEntries = [
+        { id: '3', block: { ...scope, kind: 'post-preview', postId, publicationId } },
+        {
+            id: '4',
+            block: {
+                ...scope,
+                kind: 'publication-list',
+                publicationIds: [publicationId],
+                channelId: channelIds[0],
+                state: 'scheduled',
+                more: true,
+            },
+        },
+        {
+            id: '5',
+            block: {
+                ...scope,
+                kind: 'calendar-extract',
+                publicationIds: createdPost.publications.map((item: { id: string }) => item.id),
+                date: calendarDate,
+                view: 'week',
+                from,
+                to,
+                more: false,
+            },
+        },
+        {
+            id: '6',
+            block: {
+                ...scope,
+                kind: 'performance-chart',
+                publicationId,
+                provider: 'bluesky',
+                metric: 'likeCount',
+                observationIds: ['snapshot-1', 'snapshot-2'],
+                from: from - 86_400_000,
+                to,
+            },
+        },
+        {
+            id: '7',
+            block: {
+                kind: 'choices',
+                question: 'Which channel should we use?',
+                options: ['Community newsletter', 'Editorial updates'],
+            },
+        },
+    ].map(entry => ({ ...entry, role: 'tool', text: '' }))
+    let choice: string | undefined
+    if (rich) {
+        await page.route(`**/api/projects/${project.id}/analytics/provider/bluesky?*`, route =>
+            route.fulfill({
+                json: {
+                    observations: [16, 26].map((value, index) => ({
+                        id: `snapshot-${index + 1}`,
+                        projectId: project.id,
+                        provider: 'bluesky',
+                        postdotEntityId: publicationId,
+                        postdotEntityType: 'publication',
+                        subjectType: 'content',
+                        providerSubjectId: 'saved-post',
+                        providerContentRevisionId: null,
+                        metricName: 'likeCount',
+                        unit: 'count',
+                        aggregation: 'cumulative_snapshot',
+                        fetchedAt: from + index * 3_600_000,
+                        observedAt: null,
+                        reportingPeriodStart: null,
+                        reportingPeriodEnd: null,
+                        freshness: 'fresh',
+                        availability: 'measured',
+                        value,
+                    })),
+                    limit: 100,
+                    hasMore: false,
+                    nextCursor: null,
+                },
+            })
+        )
+        await page.route('**/api/assistant/conversations', route =>
+            route.fulfill({
+                json: {
+                    conversations: [
+                        {
+                            id: 'fixture',
+                            title: 'Editorial planning',
+                            model: 'fixture',
+                            pinned: 0,
+                            pendingApproval: 1,
+                            createdAt: from,
+                            updatedAt: from,
+                        },
+                    ],
+                },
+            })
+        )
+        await page.route('**/api/assistant/messages?conversationId=fixture', async route => {
+            const body = route.request().postDataJSON()
+            expect(body).toMatchObject({ choiceEntryId: '7', text: 'Editorial updates' })
+            choice = body.text
+            await route.fulfill({ json: { submissionId: '8' } })
+        })
+    }
     const frame = {
         entries: [
             {
@@ -65,7 +177,10 @@ async function prepare(page: Page, enabled: boolean | null = true) {
                 callId: 'pending-schedule',
                 name: 'schedule_publications',
                 arguments: {
-                    publications: ['newsletter', 'announcement', 'editorial'],
+                    ...(rich ? { project: project.id } : {}),
+                    publications: rich
+                        ? [publicationId]
+                        : ['newsletter', 'announcement', 'editorial'],
                     time: '2026-12-02 10:00',
                 },
             },
@@ -73,13 +188,41 @@ async function prepare(page: Page, enabled: boolean | null = true) {
     }
     if (enabled !== null) {
         await page.route('**/api/assistant', route =>
-            route.fulfill({ json: { enabled, hasConversation: enabled } })
-        )
-        await page.route('**/api/assistant/stream', route =>
             route.fulfill({
-                contentType: 'text/event-stream',
-                body: `event: frame\ndata: ${JSON.stringify(frame)}\n\n`,
+                json: {
+                    enabled,
+                    hasConversation: enabled,
+                    ...(rich ? { models: [{ id: 'fixture' }], model: 'fixture' } : {}),
+                },
             })
+        )
+        await page.route(
+            rich ? '**/api/assistant/stream?conversationId=fixture' : '**/api/assistant/stream',
+            route =>
+                route.fulfill({
+                    contentType: 'text/event-stream',
+                    body: `event: frame\ndata: ${JSON.stringify(
+                        rich
+                            ? {
+                                  ...frame,
+                                  entries: [
+                                      ...frame.entries,
+                                      ...richEntries,
+                                      ...(choice
+                                          ? [
+                                                {
+                                                    id: '8',
+                                                    role: 'user',
+                                                    text: choice,
+                                                    choiceEntryId: '7',
+                                                },
+                                            ]
+                                          : []),
+                                  ],
+                              }
+                            : frame
+                    )}\n\n`,
+                })
         )
     }
     await page.goto(`${base}/overview`)
@@ -87,13 +230,13 @@ async function prepare(page: Page, enabled: boolean | null = true) {
     return base
 }
 
-async function capture(page: Page, surface: string) {
+async function capture(page: Page, surface: string, locator?: Locator) {
     if (!screenshots) return
     for (const theme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: theme })
         await expect(page.locator('html')).toHaveClass(new RegExp(theme))
         await page.evaluate(async () => document.fonts.ready.then(() => undefined))
-        await page.screenshot({
+        await (locator ?? page).screenshot({
             path: join(screenshots, `${page.viewportSize()!.width}-${theme}-${surface}.png`),
             animations: 'disabled',
         })
@@ -182,9 +325,10 @@ test('manages history and models and inserts references from the keyboard', asyn
     await page.getByRole('button', { name: 'December editorial planning', exact: true }).click()
     await picker.click()
     await capture(page, 'model-picker')
-    await page.keyboard.press('Escape')
-    // The menu closes with an animation; typing before that lands while it still holds focus.
-    await expect(picker).toHaveAttribute('aria-expanded', 'false')
+    // On a phone the menu closes by tapping an option; a quick Escape can land before the open
+    // menu takes focus and leave it open.
+    await page.getByRole('option', { name: /quick/ }).click()
+    await expect(page.getByRole('option', { name: /editorial/ })).toBeHidden()
     await mention()
 
     expect(
@@ -348,3 +492,87 @@ test('hides the assistant when no model is configured', async ({ page }) => {
     await expect(page.getByRole('button', { name: en.assistant_title, exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: en.assistant_open, exact: true })).toHaveCount(0)
 })
+
+for (const width of [1440, 390]) {
+    test(`renders rich blocks and opens the matching Studio pages at ${width}px`, async ({
+        page,
+    }) => {
+        test.setTimeout(90_000)
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+        const base = await prepare(page, true, true)
+        const assistant = page.getByRole('button', { name: en.assistant_title, exact: true })
+        await assistant.click()
+        const preview = page.locator('[data-assistant-block="post-preview"]')
+        const list = page.locator('[data-assistant-block="publication-list"]')
+        const calendar = page.locator('[data-assistant-block="calendar-extract"]')
+        const chart = page.locator('[data-assistant-block="performance-chart"]')
+        const choices = page.getByRole('group', { name: 'Which channel should we use?' })
+        await expect(preview).toContainText('A look at the month ahead.')
+        await expect(list.getByRole('link')).toHaveCount(1)
+        await expect(list).toContainText('Community newsletter')
+        await expect(calendar.getByRole('button', { name: /December field notes/ })).toBeVisible()
+        await expect(chart.getByRole('img')).toHaveAccessibleDescription(/16.*26/)
+        await expect(choices.getByRole('button')).toHaveCount(2)
+        for (const [name, block] of [
+            ['post-preview', preview],
+            ['publication-list', list],
+            ['calendar-extract', calendar],
+            ['performance-chart', chart],
+            ['choices', page.locator('[data-assistant-block=choices]')],
+            ['approval', page.getByRole('region', { name: en.assistant_approval_title })],
+        ] as const) {
+            const box = await block.boundingBox()
+            expect(box!.width).toBeLessThanOrEqual(Math.min(736, width))
+            await capture(page, name, block)
+        }
+        const open = width === 390 ? en.assistant_open_page : en.assistant_open_beside
+        const close = width === 390 ? en.assistant_back_to_conversation : en.assistant_close_page
+        for (const [block, label, path] of [
+            [preview, open, /\/posts\/[^?]+\?publicationId=/],
+            [
+                list,
+                en.assistant_show_all_queue,
+                /\/queue\?view=channels&filter=scheduled&channelId=/,
+            ],
+            [calendar, open, /\/overview\?date=.*&view=week&states=scheduled/],
+            [
+                chart,
+                open,
+                /\/performance\?publicationId=.*&provider=bluesky&metric=likeCount&from=.*&to=/,
+            ],
+        ] as const) {
+            await block.getByRole('button', { name: label, exact: true }).click()
+            await expect(page).toHaveURL(path)
+            expect(new URL(page.url()).pathname.startsWith(base)).toBe(true)
+            if (block === chart) {
+                await expect(
+                    page.locator('[data-engagement-history] [data-history-point]')
+                ).toHaveCount(2)
+            }
+            await page.getByRole('button', { name: close, exact: true }).click()
+        }
+        const option = choices.getByRole('button', { name: 'Editorial updates' })
+        await option.focus()
+        await option.press('Enter')
+        await expect(option).toHaveAttribute('aria-pressed', 'true')
+        await expect(option).toBeDisabled()
+        await page.reload()
+        if (!(await choices.isVisible())) await assistant.click()
+        await expect(option).toHaveAttribute('aria-pressed', 'true')
+        await expect(option).toBeDisabled()
+        await expect(
+            page
+                .getByRole('region', { name: en.assistant_approval_title })
+                .getByRole('button', { name: open, exact: true })
+        ).toBeVisible()
+        await page.route('**/api/projects/*/publications/*/editor', route =>
+            route.fulfill({
+                status: 404,
+                json: { error: { code: 'not_found', message: 'Not found' } },
+            })
+        )
+        await page.reload()
+        if (!(await choices.isVisible())) await assistant.click()
+        await expect(preview).toHaveText(en.assistant_display_unavailable)
+    })
+}

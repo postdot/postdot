@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 
-import { AssistantToolError, assistantTools, type AssistantApi } from './assistant-tools'
+import { readAssistantBlock } from '@postdot/core'
+
+import {
+    AssistantToolError,
+    assistantDisplayTools,
+    assistantTools,
+    type AssistantApi,
+} from './assistant-tools'
 
 const now = Date.UTC(2026, 10, 20, 12, 0)
 const project = { id: 'p1', name: 'Launch', timeZone: 'Europe/Paris' }
@@ -192,5 +199,125 @@ describe('assistant tools', () => {
         expect(text).toBe(
             'Draft created. Publications:\n- n1 on Mastodon | /dashboard/projects/p1/publications/n1'
         )
+    })
+})
+
+describe('assistant display tools', () => {
+    const editor = () => ({ status: 200, body: { editor: { publication: { postId: 'post1' } } } })
+    const performancePath = 'GET /api/projects/p1/analytics/provider/bluesky'
+    const editorPath = 'GET /api/projects/p1/publications/pub1/editor'
+    const listPath = 'GET /api/projects/p1/publications'
+    const displayTool = (name: string) => assistantDisplayTools.find(item => item.name === name)!
+    const periodStart = Date.UTC(2026, 9, 24, 22)
+    const observations = [
+        {
+            id: 'new',
+            provider: 'bluesky',
+            metricName: 'likeCount',
+            postdotEntityId: 'pub1',
+            fetchedAt: periodStart,
+            availability: 'measured',
+        },
+        {
+            id: 'old',
+            provider: 'bluesky',
+            metricName: 'likeCount',
+            postdotEntityId: 'pub1',
+            fetchedAt: periodStart - 1,
+            availability: 'measured',
+        },
+    ]
+    const routes = {
+        'GET /api/projects': projects,
+        [editorPath]: editor,
+        [listPath]: () => ({
+            status: 200,
+            body: { publications: [{ id: 'pub1' }], nextCursor: 'next' },
+        }),
+        'GET /api/projects/p1/channels': () => ({
+            status: 200,
+            body: { channels: [{ id: 'c1', name: 'Newsletter' }] },
+        }),
+        [performancePath]: () => ({ status: 200, body: { observations } }),
+    }
+    const cases = [
+        [
+            'show_post_preview',
+            { publication: 'pub1' },
+            editorPath,
+            { kind: 'post-preview', postId: 'post1', publicationId: 'pub1' },
+        ],
+        [
+            'show_publications',
+            { channel: 'Newsletter', state: 'scheduled' },
+            listPath,
+            {
+                kind: 'publication-list',
+                channelId: 'c1',
+                state: 'scheduled',
+                publicationIds: ['pub1'],
+                more: true,
+            },
+        ],
+        [
+            'show_calendar',
+            { date: '2026-10-25', view: 'week' },
+            listPath,
+            {
+                kind: 'calendar-extract',
+                date: '2026-10-19',
+                from: Date.UTC(2026, 9, 18, 22),
+                to: Date.UTC(2026, 9, 25, 23),
+                publicationIds: ['pub1'],
+            },
+        ],
+        [
+            'show_performance',
+            { publication: 'pub1', provider: 'bluesky', metric: 'likeCount', from: '2026-10-25' },
+            performancePath,
+            { kind: 'performance-chart', from: periodStart, observationIds: ['new'] },
+        ],
+    ] as const
+
+    for (const [name, input, path, block] of cases) {
+        test(`${name} validates the authorized selection`, async () => {
+            const { api, calls } = fakeApi(routes)
+            const result = await displayTool(name).run({ project: 'Launch', ...input }, api)
+            expect(readAssistantBlock(result.block)).toMatchObject({ projectId: 'p1', ...block })
+            expect(
+                readAssistantBlock({ ...result.block, projectId: '../different' })
+            ).toBeUndefined()
+            expect(result.text).toStartWith('Studio shows')
+            expect(calls.every(call => call.method === 'GET')).toBe(true)
+        })
+        test(`${name} propagates access errors from the public API`, async () => {
+            const { api } = fakeApi({
+                ...routes,
+                [path]: () => ({ status: 403, body: { error: { message: 'No access' } } }),
+            })
+            await expect(
+                displayTool(name).run({ project: 'Launch', ...input }, api)
+            ).rejects.toThrow('No access')
+        })
+    }
+
+    test('choices validate plain labels and need no project or API call', async () => {
+        const { api, calls } = fakeApi({})
+        const choices = displayTool('show_choices')
+        expect(
+            await choices.run({ question: 'Which channel?', options: ['Newsletter', 'Blog'] }, api)
+        ).toMatchObject({
+            block: { kind: 'choices', question: 'Which channel?', options: ['Newsletter', 'Blog'] },
+        })
+        await expect(
+            choices.run(
+                { question: 'Which channel?', options: ['Newsletter', ' Newsletter '] },
+                api
+            )
+        ).rejects.toThrow()
+        await expect(
+            choices.run({ question: 'Which channel?', options: ['Newsletter'] }, api)
+        ).rejects.toThrow()
+        expect(calls).toEqual([])
     })
 })

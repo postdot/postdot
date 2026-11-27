@@ -12,6 +12,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/queue')({
     validateSearch: (search: Record<string, unknown>) => ({
         // ADR-103 §3: a post is listed once with its channels unless the reader asks per channel.
         ...(search.view === 'channels' ? { view: 'channels' as const } : {}),
+        ...(typeof search.channelId === 'string' ? { channelId: search.channelId } : {}),
         filter: parseQueueFilter(search.filter),
         sort: parseQueueSort(search.sort),
         tagIds: parseTagIds(search.tagIds),
@@ -20,10 +21,11 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/queue')({
 })
 
 function QueueRoute() {
-    const { filter, sort, tagIds, view } = Route.useSearch()
+    const { channelId, filter, sort, tagIds, view } = Route.useSearch()
     return (
         <PublicationQueuePage
             initialView={view === 'channels' ? 'queue' : 'posts'}
+            channelId={channelId}
             initialFilter={filter}
             initialSort={sort}
             initialTagIds={tagIds}
