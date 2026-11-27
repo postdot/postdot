@@ -9,6 +9,8 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [ ] **[AI-720]** Assistant workspace step 3: display tools and rich blocks (post preview, publication list, calendar extract, performance chart, choices), safe Markdown, evaluated with free models (SPEC-019) `Priority: 🔵` `Complexity: L`
+
 ## Current direction
 
 Shared-channel implementation follows [ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md)
