@@ -279,7 +279,7 @@
 
 - Type: problem
 - Status: open
-- Evidence: alpha.10 dependency audit, 2026-11-27: Zod below 4.6.6 can exhaust memory while validating oversized constrained collections (GHSA-mrhx-c7xc-m3w5), and Better Auth, the MCP SDK and the Bluesky client still validate with it. Apart from one account route that returns 413, `apps/api/src` sets no request body limit, so Bun's default (128 MB) applies to every route.
+- Evidence: alpha.10 dependency audit, 2026-11-27: Zod below 4.6.6 can exhaust memory while validating oversized constrained collections (GHSA advisory listed in the alpha.10 release notes draft), and Better Auth, the MCP SDK and the Bluesky client still validate with it. Apart from one account route that returns 413, `apps/api/src` sets no request body limit, so Bun's default (128 MB) applies to every route.
 - Rule: every public route bounds what it reads before parsing or validating it.
 - Impact: a single large request can use a lot of memory on a small installation, with or without the Zod advisory.
 - Desired outcome: a global JSON body limit sized for the largest legitimate request (media uploads keep their own limits), a 413 problem response, tests, and the limit documented for reverse proxies.
