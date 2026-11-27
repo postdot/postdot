@@ -262,7 +262,7 @@
 - Impact: Mixed-language pages look broken and undermine the four-language promise.
 - Desired outcome: Reproduce with a fresh session in each locale; gate the first render on the catalog or re-render the tree on load; use the interface locale for every date and number; sweep components that format dates with the browser default; add an e2e check that a French page has no English labels.
 - Source: agent observation, 2026-11-20.
-- Tasks: none
+- Tasks: UX-716
 
 ## [ISSUE-226] Settings pages still drift from the shared anatomy
 
@@ -274,4 +274,4 @@
 - Impact: Small visual inconsistencies between settings pages.
 - Desired outcome: Move these onto the shared settings cards, rows and empty states.
 - Source: UX-713 sweep.
-- Tasks: none
+- Tasks: UX-715
