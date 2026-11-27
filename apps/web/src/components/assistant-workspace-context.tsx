@@ -33,7 +33,7 @@ function useWorkspace(userId: string) {
     const [beside, setBeside] = useState(false)
     const [preferences, setPreferences] = useState(() => readPanePreferences(userId))
     const studio = useRef({ href: '', scroll: 0 })
-    const besideHref = useRef('')
+    const besidePage = useRef({ href: '', scroll: 0 })
     const restoreScroll = useRef<number | null>(null)
     const readingPosition = useRef(Infinity)
     const [draft, setDraft] = useState('')
@@ -62,57 +62,59 @@ function useWorkspace(userId: string) {
     }
 
     async function navigate(href: string) {
-        if (href !== currentHref()) await router.navigate({ href, resetScroll: false })
+        const previous = currentHref()
+        if (href === previous) return true
+        await router.navigate({ href, resetScroll: false })
+        return currentHref() !== previous
     }
 
-    function rememberPage() {
+    function pagePosition() {
         const column = document.querySelector('[data-dashboard-scroll]')
-        studio.current = {
+        return {
             href: currentHref(),
             scroll: boundedPage ? (column?.scrollTop ?? 0) : window.scrollY,
         }
     }
 
-    function showAssistant() {
+    async function showAssistant() {
         if (phonePage) {
-            closeBeside()
+            await closeBeside()
             return
         }
         if (assistant) return
-        rememberPage()
+        const previous = pagePosition()
+        if (besidePage.current.href && !mobile) {
+            if (!(await navigate(besidePage.current.href))) return
+            restoreScroll.current = besidePage.current.scroll
+            setBeside(true)
+        }
+        studio.current = previous
         setVisited(true)
         setMode('assistant')
-        if (besideHref.current && !mobile) {
-            setBeside(true)
-            void navigate(besideHref.current)
-        }
     }
 
     async function showStudio() {
-        if (!assistant) return
-        if (beside) besideHref.current = currentHref()
-        await navigate(studio.current.href)
+        if (!assistant || phonePage) return
+        if (beside) besidePage.current = pagePosition()
+        if (!(await navigate(studio.current.href))) return
         restoreScroll.current = studio.current.scroll
         setBeside(false)
         setMode('studio')
     }
 
-    function openBeside(href: string) {
-        if (!assistant) rememberPage()
-        if (!assistant && !mobile) {
-            // Studio already has the conversation beside the live page.
-            void navigate(href)
-            return
+    async function openBeside(href: string) {
+        if (!(await navigate(href))) return
+        if (assistant) {
+            besidePage.current = { href: currentHref(), scroll: 0 }
+            restoreScroll.current = 0
+            setBeside(true)
         }
-        besideHref.current = href
-        setBeside(true)
-        void navigate(href)
     }
 
-    function closeBeside() {
-        besideHref.current = ''
+    async function closeBeside() {
+        if (!(await navigate(studio.current.href))) return
+        besidePage.current = { href: '', scroll: 0 }
         setBeside(false)
-        void navigate(studio.current.href)
     }
 
     function togglePane() {

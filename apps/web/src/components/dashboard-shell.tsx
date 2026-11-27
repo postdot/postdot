@@ -87,7 +87,7 @@ export function DashboardShell({
             window.scrollTo(0, position)
         }
         if (showPage) workspace.restoreScroll.current = null
-    }, [showPage, workspace.boundedPage, workspace.restoreScroll])
+    }, [pathname, showPage, workspace.boundedPage, workspace.restoreScroll])
 
     const isPublicationRoute =
         pathname.includes('/publications/') && !pathname.endsWith('/publications/new')
@@ -162,7 +162,7 @@ export function DashboardShell({
                         workspaceName={global.workspaceName}
                         workspaces={global.workspaces}
                     />
-                    {workspace.enabled && !workspace.showConversation && (
+                    {workspace.enabled && (
                         <div className="px-3 pb-2 md:hidden">
                             <AssistantModeSwitch />
                         </div>
@@ -181,7 +181,7 @@ export function DashboardShell({
                         className={
                             'relative flex flex-1 overflow-clip bg-surface-background md:mr-2 md:mb-2 md:rounded-lg ' +
                             (workspace.showConversation
-                                ? 'h-[calc(100dvh-3.5rem)] min-h-0 flex-none md:h-[calc(100dvh-4rem)]'
+                                ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none md:h-[calc(100dvh-4rem)]'
                                 : 'min-h-[calc(100svh-3.5rem)] md:min-h-[calc(100svh-4rem)]')
                         }>
                         <div
