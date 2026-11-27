@@ -119,3 +119,10 @@ The endpoint is on by default. Set `POSTDOT_MCP_ENABLED=false` to turn it off. I
 holds no session or state, so any number of instances can serve it behind a proxy.
 Browser origins other than your Postdot address are refused. Requests, and
 responses beyond 100,000 characters, are bounded.
+
+## Configure Studio's assistant models
+
+With an administrator's `instance:admin` key, call `get_assistant_settings` to read the
+current settings. Use `save_assistant_settings` with `models` (an array of objects with
+`id` and optional `note`) and `model` (the default ID). `list_assistant_models` lists the
+provider catalog you can pick from. See [Assistant setup](/docs/assistant/#set-it-up).
