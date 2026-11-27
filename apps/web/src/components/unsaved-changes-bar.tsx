@@ -1,28 +1,135 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '@postdot/ui/components/button'
+import {
+    createContext,
+    useContext,
+    useId,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 
+import * as m from '@/paraglide/messages.js'
+
 type ChangesBarProps = {
-    readonly children: ReactNode
+    readonly children?: ReactNode
     readonly message: string
 }
 
-const ChangesBarActions = createContext<HTMLDivElement | null | undefined>(undefined)
+type SectionChanges = {
+    readonly onSave: () => void
+    readonly onDiscard?: () => void
+    readonly pending?: boolean
+}
 
-export function UnsavedChangesBar({ children, message }: ChangesBarProps) {
-    const actions = useContext(ChangesBarActions)
-    if (actions !== undefined) return actions ? createPortal(children, actions) : null
-    return <FixedChangesBar message={message}>{children}</FixedChangesBar>
+type ChangesGroup = {
+    readonly register: (id: string, changes: { current: SectionChanges }) => () => void
+    readonly refresh: () => void
+}
+
+/** Submits a form by id, running its validation, for a bar that sits outside the form. */
+export function submitForm(id: string) {
+    const form = document.getElementById(id)
+    if (form instanceof HTMLFormElement) form.requestSubmit()
+}
+
+const ChangesGroupContext = createContext<ChangesGroup | undefined>(undefined)
+
+/**
+ * Keeps a section's save action on screen while it has unsaved changes. Inside an
+ * UnsavedChangesGroup, a section that passes onSave joins the page's single bar instead, so a
+ * page never shows one save button per card.
+ */
+export function UnsavedChangesBar({
+    children,
+    message,
+    onSave,
+    onDiscard,
+    pending,
+}: ChangesBarProps & Partial<SectionChanges>) {
+    const group = useContext(ChangesGroupContext)
+    const id = useId()
+    const latest = useRef<SectionChanges>({ onSave: () => {}, onDiscard, pending })
+    if (onSave) latest.current = { onSave, onDiscard, pending }
+    const joined = group !== undefined && onSave !== undefined
+    useLayoutEffect(() => {
+        if (!joined || !group) return
+        return group.register(id, latest)
+    }, [group, id, joined])
+    useLayoutEffect(() => {
+        if (joined) group?.refresh()
+    }, [group, joined, pending, onDiscard === undefined])
+    if (joined) return null
+    return (
+        <FixedChangesBar message={message}>
+            {onSave ? <ChangesActions entries={[latest]} /> : children}
+        </FixedChangesBar>
+    )
 }
 
 export function UnsavedChangesGroup({ children, message }: ChangesBarProps) {
-    const [actions, setActions] = useState<HTMLDivElement | null>(null)
+    const sections = useRef(new Map<string, { current: SectionChanges }>())
+    const [, setVersion] = useState(0)
+    const group = useMemo<ChangesGroup>(
+        () => ({
+            register(id, changes) {
+                sections.current.set(id, changes)
+                setVersion(version => version + 1)
+                return () => {
+                    sections.current.delete(id)
+                    setVersion(version => version + 1)
+                }
+            },
+            refresh: () => setVersion(version => version + 1),
+        }),
+        []
+    )
+    const entries = [...sections.current.values()]
     return (
-        <ChangesBarActions.Provider value={actions}>
+        <ChangesGroupContext.Provider value={group}>
             {children}
-            <FixedChangesBar message={message}>
-                <div ref={setActions} data-unsaved-changes-actions className="contents" />
-            </FixedChangesBar>
-        </ChangesBarActions.Provider>
+            {entries.length > 0 ? (
+                <FixedChangesBar message={message}>
+                    <ChangesActions entries={entries} />
+                </FixedChangesBar>
+            ) : null}
+        </ChangesGroupContext.Provider>
+    )
+}
+
+/** One save and one discard for every section with unsaved changes. */
+function ChangesActions({
+    entries,
+}: {
+    readonly entries: readonly { readonly current: SectionChanges }[]
+}) {
+    // Read each section's latest handlers at click time: sections re-render without the bar.
+    const pending = entries.some(entry => entry.current.pending)
+    const discardable = entries.every(entry => entry.current.onDiscard)
+    return (
+        <>
+            {discardable ? (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() => {
+                        for (const entry of entries) entry.current.onDiscard?.()
+                    }}>
+                    {m.editor_discard_changes()}
+                </Button>
+            ) : null}
+            <Button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                    for (const entry of entries) entry.current.onSave()
+                }}>
+                {m.common_save()}
+            </Button>
+        </>
     )
 }
 

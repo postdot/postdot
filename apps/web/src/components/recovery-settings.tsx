@@ -4,10 +4,12 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import {
-    SettingsSection,
     SettingsCard,
-    SettingsRow,
+    SettingsErrorState,
     SettingsLinkRow,
+    SettingsLoadingState,
+    SettingsRow,
+    SettingsSection,
 } from '@/components/settings-layout'
 import { api } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
@@ -47,15 +49,14 @@ export function RecoverySettings() {
             setPending(false)
         }
     }
-    if (state.isPending) return <p className="mt-8 text-sm">{m.common_loading()}</p>
+    if (state.isPending) return <SettingsLoadingState label={m.common_loading()} />
     if (state.isError)
         return (
-            <div className="mt-8">
-                <p role="alert">{m.recovery_load_failed()}</p>
-                <Button variant="outline" onClick={() => void state.refetch()}>
-                    {m.common_retry()}
-                </Button>
-            </div>
+            <SettingsErrorState
+                message={m.recovery_load_failed()}
+                onRetry={() => void state.refetch()}
+                retryLabel={m.common_retry()}
+            />
         )
     if (!state.data.held) return null
     return (
@@ -81,11 +82,6 @@ export function RecoverySettings() {
                         </label>
                     }
                 />
-                {error && (
-                    <p role="alert" className="mt-3 text-sm text-destructive">
-                        {m.recovery_resume_failed()}
-                    </p>
-                )}
                 <SettingsRow
                     title={m.recovery_resume()}
                     control={
@@ -95,6 +91,11 @@ export function RecoverySettings() {
                     }
                 />
             </SettingsCard>
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {m.recovery_resume_failed()}
+                </p>
+            )}
         </SettingsSection>
     )
 }

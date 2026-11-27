@@ -31,14 +31,16 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     const { project } = await projectResponse.json()
     await page.goto(`/dashboard/projects/${project.id}/settings`)
     const imageSection = page.getByRole('region', { name: en.identity_image, exact: true })
+    const saveImage = page
+        .locator('[data-unsaved-changes-bar]')
+        .getByRole('button', { name: en.common_save, exact: true })
     await imageSection
         .locator('input[type="file"]')
         .setInputFiles({ name: 'project.png', mimeType: 'image/png', buffer: Buffer.from(png) })
-    await imageSection.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(saveImage).toBeInViewport()
+    await saveImage.click()
     // Save shows only while something is unsaved.
-    await expect(
-        imageSection.getByRole('button', { name: en.common_save, exact: true })
-    ).toHaveCount(0)
+    await expect(saveImage).toHaveCount(0)
     const persisted = (await (await page.request.get('/api/projects')).json()).projects.find(
         (item: { id: string }) => item.id === project.id
     )
@@ -65,9 +67,7 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     await expect(
         imageSection.getByRole('button', { name: en.identity_undo_change, exact: true })
     ).toHaveCount(0)
-    await expect(
-        imageSection.getByRole('button', { name: en.common_save, exact: true })
-    ).toHaveCount(0)
+    await expect(saveImage).toHaveCount(0)
     await page.goto('/dashboard?projectId=none')
     await expect(
         page.locator(`a[href="/dashboard/projects/${project.id}/overview"] img`).first()
@@ -158,11 +158,10 @@ test('uploads a project image and uses a channel website favicon throughout Stud
         )
         .toBeGreaterThan(0)
     await imageUrlDialog.getByRole('button', { name: en.identity_choose, exact: true }).click()
-    await workspaceSection.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(saveImage).toBeInViewport()
+    await saveImage.click()
     // Save shows only while something is unsaved.
-    await expect(
-        workspaceSection.getByRole('button', { name: en.common_save, exact: true })
-    ).toHaveCount(0)
+    await expect(saveImage).toHaveCount(0)
     await expect(page.locator('[data-context-kind="workspace"] img')).toHaveAttribute(
         'src',
         updated.imageUrl
@@ -181,10 +180,8 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     await expect(
         workspaceSection.getByText(en.identity_remove_selected, { exact: true })
     ).toBeVisible()
-    await workspaceSection.getByRole('button', { name: en.common_save, exact: true }).click()
-    await expect(
-        workspaceSection.getByRole('button', { name: en.common_save, exact: true })
-    ).toHaveCount(0)
+    await saveImage.click()
+    await expect(saveImage).toHaveCount(0)
     await expect(workspaceSection.locator('[data-resource-avatar] img')).toHaveCount(0)
     await expect(workspaceSection.locator('[data-resource-avatar]')).toHaveText('MW')
     await expect(page.locator('[data-context-kind="workspace"] img')).toHaveCount(0)
@@ -227,7 +224,9 @@ test('favicon saves reuse a website image and failures show only icon guidance',
     await page.goto(`/dashboard/projects/${project.id}/settings`)
     const section = page.getByRole('region', { name: en.identity_image, exact: true })
     const changeImage = section.getByRole('button', { name: en.identity_change_image, exact: true })
-    const save = section.getByRole('button', { name: en.common_save, exact: true })
+    const save = page
+        .locator('[data-unsaved-changes-bar]')
+        .getByRole('button', { name: en.common_save, exact: true })
     await changeImage.click()
     await expect(
         page.getByRole('menuitem', { name: en.identity_use_icon, exact: true })

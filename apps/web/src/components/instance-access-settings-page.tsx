@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
+import { Alert, AlertDescription } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@postdot/ui/components/dialog'
 import {
@@ -15,17 +15,18 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
-import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import {
-    SettingsPage,
-    SettingsSection,
     SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsPage,
     SettingsRow,
+    SettingsSection,
 } from '@/components/settings-layout'
 import {
     api,
@@ -243,36 +244,23 @@ export function InstanceAccessSettingsPage({
                 ) : undefined
             }>
             {error && !inviteOpen ? (
-                <Alert className="mt-6" variant="destructive">
-                    <AlertTitle>{m.access_action_failed()}</AlertTitle>
-                    <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <span>{error}</span>
-                        <Button
-                            className="shrink-0"
-                            disabled={loading}
-                            onClick={() => setReloadVersion(current => current + 1)}
-                            size="sm"
-                            type="button"
-                            variant="ghost">
-                            <RefreshIcon aria-hidden="true" />
-                            {m.common_retry()}
-                        </Button>
-                    </AlertDescription>
-                </Alert>
+                <SettingsErrorState
+                    message={error}
+                    onRetry={() => setReloadVersion(current => current + 1)}
+                    retryDisabled={loading}
+                    retryLabel={m.common_retry()}
+                    title={m.access_action_failed()}
+                />
             ) : null}
             {notice ? (
-                <div
-                    className="mt-6 flex items-center gap-2 text-sm text-state-success"
-                    role="status">
+                <div className="flex items-center gap-2 text-sm text-state-success" role="status">
                     <CheckIcon aria-hidden="true" className="size-4" />
                     <span>{notice}</span>
                 </div>
             ) : null}
 
             {loading ? (
-                <p className="text-sm text-muted-foreground" role="status">
-                    {m.access_instance_loading()}
-                </p>
+                <SettingsLoadingState label={m.access_instance_loading()} />
             ) : error !== null ? null : (
                 <>
                     {invitationToken ? (
@@ -313,375 +301,346 @@ export function InstanceAccessSettingsPage({
                         </SettingsSection>
                     ) : null}
 
-                    <div className="grid gap-6">
-                        {!access?.isAdmin ? (
-                            <SettingsSection
-                                id="installation-membership"
-                                title={m.access_membership_title()}>
+                    {!access?.isAdmin ? (
+                        <SettingsSection
+                            description={
+                                access
+                                    ? access.instance.state === 'claimed'
+                                        ? m.access_instance_claimed()
+                                        : m.access_instance_claimable()
+                                    : undefined
+                            }
+                            id="installation-membership"
+                            title={m.access_membership_title()}>
+                            {access === null ? (
+                                <SettingsLoadingState label={m.access_instance_loading()} />
+                            ) : access.membership === null ? (
+                                <EmptyState
+                                    description={m.access_no_membership_description()}
+                                    icon={<KeyMinimalisticIcon aria-hidden="true" />}
+                                    layout="compact"
+                                    title={m.access_no_membership()}
+                                />
+                            ) : (
                                 <SettingsCard>
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div>
-                                            <p className="mt-1 text-sm text-muted-foreground">
-                                                {global.session.user.email}
-                                            </p>
-                                        </div>
-                                        {access ? (
-                                            <span className="text-sm text-muted-foreground">
-                                                {access.instance.state === 'claimed'
-                                                    ? m.access_instance_claimed()
-                                                    : m.access_instance_claimable()}
-                                            </span>
-                                        ) : null}
-                                    </div>
-
-                                    {access === null ? (
-                                        <p
-                                            className="mt-6 text-sm text-muted-foreground"
-                                            role="status">
-                                            {m.access_instance_loading()}
-                                        </p>
-                                    ) : access.membership === null ? (
-                                        <EmptyState
-                                            className="mt-6"
-                                            description={m.access_no_membership_description()}
-                                            icon={<KeyMinimalisticIcon aria-hidden="true" />}
-                                            layout="compact"
-                                            title={m.access_no_membership()}
-                                        />
-                                    ) : (
-                                        <div className="mt-6 flex items-center justify-between gap-3 bg-muted/60 p-3 shadow-field">
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-medium">
-                                                    {access.membership.name}
-                                                </p>
-                                                <p className="truncate text-xs text-muted-foreground">
-                                                    {access.membership.email}
-                                                </p>
-                                            </div>
+                                    <SettingsRow
+                                        media={
+                                            <UserAvatar
+                                                imageUrl={global.session.user.image}
+                                                name={access.membership.name}
+                                                seed={access.membership.userId}
+                                                size="sm"
+                                            />
+                                        }
+                                        title={access.membership.name}
+                                        description={access.membership.email}
+                                        control={
                                             <span className="text-sm text-muted-foreground">
                                                 {instanceRoleLabel(access.membership.role)}
                                             </span>
-                                        </div>
-                                    )}
+                                        }
+                                    />
                                 </SettingsCard>
-                            </SettingsSection>
-                        ) : null}
+                            )}
+                        </SettingsSection>
+                    ) : null}
 
-                        {access?.isAdmin ? (
-                            <>
-                                <SettingsSection
-                                    id="installation-members"
-                                    title={m.access_members_title()}>
+                    {access?.isAdmin ? (
+                        <>
+                            <SettingsSection
+                                id="installation-members"
+                                title={m.access_members_title()}>
+                                {members === null ? (
+                                    <SettingsLoadingState label={m.access_instance_loading()} />
+                                ) : members.length === 0 ? (
+                                    <EmptyState
+                                        icon={<UsersGroupTwoRoundedIcon aria-hidden="true" />}
+                                        layout="compact"
+                                        title={m.access_members_empty()}
+                                    />
+                                ) : (
                                     <SettingsCard>
-                                        {members === null ? (
-                                            <p
-                                                className="px-4 py-3 text-sm text-muted-foreground"
-                                                role="status">
-                                                {m.access_instance_loading()}
-                                            </p>
-                                        ) : members.length === 0 ? (
-                                            <EmptyState
-                                                icon={
-                                                    <UsersGroupTwoRoundedIcon aria-hidden="true" />
-                                                }
-                                                layout="compact"
-                                                title={m.access_members_empty()}
-                                            />
-                                        ) : (
-                                            <ul
-                                                className="divide-y divide-border"
-                                                aria-label={m.access_members_title()}>
-                                                {members.map(member => {
-                                                    const isCurrent =
-                                                        member.userId === access.membership?.userId
-                                                    const isPending =
-                                                        pendingAction === `member:${member.userId}`
+                                        <ul
+                                            className="divide-y divide-border"
+                                            aria-label={m.access_members_title()}>
+                                            {members.map(member => {
+                                                const isCurrent =
+                                                    member.userId === access.membership?.userId
+                                                const isPending =
+                                                    pendingAction === `member:${member.userId}`
 
-                                                    return (
-                                                        <li
-                                                            key={member.userId}
-                                                            aria-busy={isPending}>
-                                                            <SettingsRow
-                                                                icon={
-                                                                    <UserAvatar
-                                                                        name={member.name}
-                                                                        seed={member.userId}
-                                                                        imageUrl={
-                                                                            isCurrent
-                                                                                ? global.session
-                                                                                      .user.image
-                                                                                : null
-                                                                        }
-                                                                        size="sm"
-                                                                    />
-                                                                }
-                                                                title={member.name}
-                                                                description={member.email}
-                                                                control={
-                                                                    <div className="flex items-center gap-3">
+                                                return (
+                                                    <li key={member.userId} aria-busy={isPending}>
+                                                        <SettingsRow
+                                                            icon={
+                                                                <UserAvatar
+                                                                    name={member.name}
+                                                                    seed={member.userId}
+                                                                    imageUrl={
+                                                                        isCurrent
+                                                                            ? global.session.user
+                                                                                  .image
+                                                                            : null
+                                                                    }
+                                                                    size="sm"
+                                                                />
+                                                            }
+                                                            title={member.name}
+                                                            description={member.email}
+                                                            control={
+                                                                <div className="flex items-center gap-3">
+                                                                    <span
+                                                                        role="group"
+                                                                        aria-label={m.access_member_role_label(
+                                                                            {
+                                                                                email: member.email,
+                                                                            }
+                                                                        )}
+                                                                        className="text-sm text-muted-foreground">
+                                                                        {instanceRoleLabel(
+                                                                            member.role
+                                                                        )}
+                                                                    </span>
+                                                                    {isCurrent ? (
                                                                         <span
+                                                                            className="sr-only"
                                                                             role="group"
-                                                                            aria-label={m.access_member_role_label(
+                                                                            aria-label={m.access_member_state_label(
                                                                                 {
                                                                                     email: member.email,
                                                                                 }
-                                                                            )}
-                                                                            className="text-sm text-muted-foreground">
-                                                                            {instanceRoleLabel(
-                                                                                member.role
-                                                                            )}
+                                                                            )}>
+                                                                            {member.state ===
+                                                                            'enabled'
+                                                                                ? m.access_state_enabled()
+                                                                                : m.access_state_disabled()}
                                                                         </span>
-                                                                        {isCurrent ? (
-                                                                            <span
-                                                                                className="sr-only"
-                                                                                role="group"
-                                                                                aria-label={m.access_member_state_label(
-                                                                                    {
-                                                                                        email: member.email,
-                                                                                    }
-                                                                                )}>
-                                                                                {member.state ===
-                                                                                'enabled'
-                                                                                    ? m.access_state_enabled()
-                                                                                    : m.access_state_disabled()}
-                                                                            </span>
-                                                                        ) : (
-                                                                            <DropdownMenu>
-                                                                                <DropdownMenuTrigger
-                                                                                    render={
-                                                                                        <IconButton
-                                                                                            variant="ghost"
-                                                                                            size="icon-sm"
-                                                                                            disabled={
-                                                                                                pendingAction !==
-                                                                                                null
+                                                                    ) : (
+                                                                        <DropdownMenu>
+                                                                            <DropdownMenuTrigger
+                                                                                render={
+                                                                                    <IconButton
+                                                                                        variant="ghost"
+                                                                                        size="icon-sm"
+                                                                                        disabled={
+                                                                                            pendingAction !==
+                                                                                            null
+                                                                                        }
+                                                                                        label={m.access_member_role_label(
+                                                                                            {
+                                                                                                email: member.email,
                                                                                             }
-                                                                                            label={m.access_member_role_label(
-                                                                                                {
-                                                                                                    email: member.email,
-                                                                                                }
-                                                                                            )}
-                                                                                        />
-                                                                                    }>
-                                                                                    <MenuDotsIcon />
-                                                                                </DropdownMenuTrigger>
-                                                                                <DropdownMenuContent align="end">
-                                                                                    {(
-                                                                                        [
-                                                                                            'admin',
-                                                                                            'member',
-                                                                                        ] as const
-                                                                                    ).map(role => (
-                                                                                        <DropdownMenuItem
-                                                                                            key={
-                                                                                                role
-                                                                                            }
-                                                                                            disabled={
-                                                                                                member.role ===
-                                                                                                role
-                                                                                            }
-                                                                                            onClick={() =>
-                                                                                                void handleUpdateMember(
-                                                                                                    member.userId,
-                                                                                                    {
-                                                                                                        role,
-                                                                                                    }
-                                                                                                )
-                                                                                            }>
-                                                                                            {instanceRoleLabel(
-                                                                                                role
-                                                                                            )}
-                                                                                        </DropdownMenuItem>
-                                                                                    ))}
+                                                                                        )}
+                                                                                    />
+                                                                                }>
+                                                                                <MenuDotsIcon />
+                                                                            </DropdownMenuTrigger>
+                                                                            <DropdownMenuContent align="end">
+                                                                                {(
+                                                                                    [
+                                                                                        'admin',
+                                                                                        'member',
+                                                                                    ] as const
+                                                                                ).map(role => (
                                                                                     <DropdownMenuItem
+                                                                                        key={role}
+                                                                                        disabled={
+                                                                                            member.role ===
+                                                                                            role
+                                                                                        }
                                                                                         onClick={() =>
                                                                                             void handleUpdateMember(
                                                                                                 member.userId,
                                                                                                 {
-                                                                                                    state:
-                                                                                                        member.state ===
-                                                                                                        'enabled'
-                                                                                                            ? 'disabled'
-                                                                                                            : 'enabled',
+                                                                                                    role,
                                                                                                 }
                                                                                             )
                                                                                         }>
-                                                                                        {member.state ===
-                                                                                        'enabled'
-                                                                                            ? m.access_state_disabled()
-                                                                                            : m.access_state_enabled()}
+                                                                                        {instanceRoleLabel(
+                                                                                            role
+                                                                                        )}
                                                                                     </DropdownMenuItem>
-                                                                                </DropdownMenuContent>
-                                                                            </DropdownMenu>
-                                                                        )}
-                                                                    </div>
-                                                                }
-                                                            />
-                                                        </li>
-                                                    )
-                                                })}
-                                            </ul>
-                                        )}
-                                        <Dialog
-                                            open={inviteOpen}
-                                            onOpenChange={open => {
-                                                if (pendingAction === null) setInviteOpen(open)
-                                            }}>
-                                            <DialogContent
-                                                className="bg-surface-raised"
-                                                showCloseButton={pendingAction === null}>
-                                                <DialogHeader>
-                                                    <DialogTitle>
-                                                        {m.access_invite_to_scope({
-                                                            name: 'Postdot',
-                                                        })}
-                                                    </DialogTitle>
-                                                </DialogHeader>
-                                                {error ? (
-                                                    <Alert variant="destructive">
-                                                        <AlertDescription>{error}</AlertDescription>
-                                                    </Alert>
-                                                ) : null}
-                                                <form
-                                                    className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"
-                                                    aria-label={m.access_invite_to_scope({
-                                                        name: 'Postdot',
-                                                    })}
-                                                    onSubmit={handleCreateInvitation}>
-                                                    <Field className="min-w-0 flex-1 gap-1.5">
-                                                        <FieldLabel htmlFor="instance-access-email">
-                                                            {m.access_invite_email()}
-                                                        </FieldLabel>
-                                                        <Input
-                                                            id="instance-access-email"
-                                                            type="email"
-                                                            required
-                                                            value={email}
-                                                            onChange={event =>
-                                                                setEmail(event.target.value)
+                                                                                ))}
+                                                                                <DropdownMenuItem
+                                                                                    onClick={() =>
+                                                                                        void handleUpdateMember(
+                                                                                            member.userId,
+                                                                                            {
+                                                                                                state:
+                                                                                                    member.state ===
+                                                                                                    'enabled'
+                                                                                                        ? 'disabled'
+                                                                                                        : 'enabled',
+                                                                                            }
+                                                                                        )
+                                                                                    }>
+                                                                                    {member.state ===
+                                                                                    'enabled'
+                                                                                        ? m.access_state_disabled()
+                                                                                        : m.access_state_enabled()}
+                                                                                </DropdownMenuItem>
+                                                                            </DropdownMenuContent>
+                                                                        </DropdownMenu>
+                                                                    )}
+                                                                </div>
                                                             }
-                                                            placeholder={m.access_invite_email_placeholder()}
                                                         />
-                                                    </Field>
-                                                    <Button
-                                                        type="submit"
-                                                        disabled={pendingAction !== null}>
-                                                        <AddIcon aria-hidden="true" />
-                                                        {m.access_invite_button()}
-                                                    </Button>
-                                                </form>
-                                            </DialogContent>
-                                        </Dialog>
+                                                    </li>
+                                                )
+                                            })}
+                                        </ul>
                                     </SettingsCard>
-                                </SettingsSection>
-                                {invitations === null || pendingInvitations.length > 0 ? (
-                                    <SettingsSection
-                                        id="installation-invitations"
-                                        title={m.access_pending_title()}>
+                                )}
+                                <Dialog
+                                    open={inviteOpen}
+                                    onOpenChange={open => {
+                                        if (pendingAction === null) setInviteOpen(open)
+                                    }}>
+                                    <DialogContent
+                                        className="bg-surface-raised"
+                                        showCloseButton={pendingAction === null}>
+                                        <DialogHeader>
+                                            <DialogTitle>
+                                                {m.access_invite_to_scope({
+                                                    name: 'Postdot',
+                                                })}
+                                            </DialogTitle>
+                                        </DialogHeader>
+                                        {error ? (
+                                            <Alert variant="destructive">
+                                                <AlertDescription>{error}</AlertDescription>
+                                            </Alert>
+                                        ) : null}
+                                        <form
+                                            className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"
+                                            aria-label={m.access_invite_to_scope({
+                                                name: 'Postdot',
+                                            })}
+                                            onSubmit={handleCreateInvitation}>
+                                            <Field className="min-w-0 flex-1 gap-1.5">
+                                                <FieldLabel htmlFor="instance-access-email">
+                                                    {m.access_invite_email()}
+                                                </FieldLabel>
+                                                <Input
+                                                    id="instance-access-email"
+                                                    type="email"
+                                                    required
+                                                    value={email}
+                                                    onChange={event => setEmail(event.target.value)}
+                                                    placeholder={m.access_invite_email_placeholder()}
+                                                />
+                                            </Field>
+                                            <Button type="submit" disabled={pendingAction !== null}>
+                                                <AddIcon aria-hidden="true" />
+                                                {m.access_invite_button()}
+                                            </Button>
+                                        </form>
+                                    </DialogContent>
+                                </Dialog>
+                            </SettingsSection>
+                            {invitations === null || pendingInvitations.length > 0 ? (
+                                <SettingsSection
+                                    id="installation-invitations"
+                                    title={m.access_pending_title()}>
+                                    {invitations === null ? (
+                                        <SettingsLoadingState label={m.access_instance_loading()} />
+                                    ) : (
                                         <SettingsCard>
-                                            {invitations === null ? (
-                                                <p
-                                                    className="px-4 py-3 text-sm text-muted-foreground"
-                                                    role="status">
-                                                    {m.access_instance_loading()}
-                                                </p>
-                                            ) : (
-                                                <ul
-                                                    className="divide-y divide-border"
-                                                    aria-label={m.access_pending_title()}>
-                                                    {pendingInvitations.map(invitation => (
-                                                        <li key={invitation.id}>
-                                                            <SettingsRow
-                                                                title={
-                                                                    createdInvitation?.invitation
-                                                                        .id === invitation.id
-                                                                        ? m.access_invitation_created_for(
-                                                                              {
-                                                                                  email: invitation.targetEmail,
-                                                                              }
-                                                                          )
-                                                                        : invitation.targetEmail
-                                                                }
-                                                                description={formatInvitationExpiry(
-                                                                    invitation.expiresAt,
-                                                                    locale
-                                                                )}
-                                                                control={
-                                                                    <DropdownMenu>
-                                                                        <DropdownMenuTrigger
-                                                                            render={
-                                                                                <IconButton
-                                                                                    variant="ghost"
-                                                                                    size="icon-sm"
-                                                                                    label={m.people_actions(
-                                                                                        {
-                                                                                            name: invitation.targetEmail,
-                                                                                        }
-                                                                                    )}
-                                                                                    disabled={
-                                                                                        pendingAction !==
-                                                                                        null
+                                            <ul
+                                                className="divide-y divide-border"
+                                                aria-label={m.access_pending_title()}>
+                                                {pendingInvitations.map(invitation => (
+                                                    <li key={invitation.id}>
+                                                        <SettingsRow
+                                                            title={
+                                                                createdInvitation?.invitation.id ===
+                                                                invitation.id
+                                                                    ? m.access_invitation_created_for(
+                                                                          {
+                                                                              email: invitation.targetEmail,
+                                                                          }
+                                                                      )
+                                                                    : invitation.targetEmail
+                                                            }
+                                                            description={formatInvitationExpiry(
+                                                                invitation.expiresAt,
+                                                                locale
+                                                            )}
+                                                            control={
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger
+                                                                        render={
+                                                                            <IconButton
+                                                                                variant="ghost"
+                                                                                size="icon-sm"
+                                                                                label={m.people_actions(
+                                                                                    {
+                                                                                        name: invitation.targetEmail,
                                                                                     }
-                                                                                />
-                                                                            }>
-                                                                            <MenuDotsIcon aria-hidden="true" />
-                                                                        </DropdownMenuTrigger>
-                                                                        <DropdownMenuContent align="end">
-                                                                            <DropdownMenuItem
+                                                                                )}
                                                                                 disabled={
                                                                                     pendingAction !==
                                                                                     null
                                                                                 }
-                                                                                onClick={() =>
-                                                                                    void handleRevokeInvitation(
-                                                                                        invitation.id
-                                                                                    )
-                                                                                }>
-                                                                                {m.access_revoke_invitation()}
-                                                                            </DropdownMenuItem>
-                                                                        </DropdownMenuContent>
-                                                                    </DropdownMenu>
-                                                                }
-                                                            />
-                                                            {createdInvitation?.invitation.id ===
-                                                            invitation.id ? (
-                                                                <div className="min-w-0 space-y-2 sm:col-span-2">
-                                                                    <p className="text-xs text-muted-foreground">
-                                                                        {m.access_invitation_copy_once()}
-                                                                    </p>
-                                                                    <code className="block overflow-x-auto rounded-md bg-surface-field px-3 py-2 text-xs leading-5 text-foreground shadow-field">
-                                                                        {createdInvitation.link}
-                                                                    </code>
-                                                                    {copyError ? (
-                                                                        <p
-                                                                            className="text-xs text-state-failed"
-                                                                            role="alert">
-                                                                            {m.access_copy_link_unavailable()}
-                                                                        </p>
-                                                                    ) : null}
-                                                                    <Button
-                                                                        type="button"
-                                                                        size="sm"
-                                                                        onClick={() =>
-                                                                            void handleCopyInvitation()
+                                                                            />
                                                                         }>
-                                                                        <CopyIcon aria-hidden="true" />
-                                                                        {copied
-                                                                            ? m.access_copied()
-                                                                            : m.access_copy_link()}
-                                                                    </Button>
-                                                                </div>
-                                                            ) : null}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
+                                                                        <MenuDotsIcon aria-hidden="true" />
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent align="end">
+                                                                        <DropdownMenuItem
+                                                                            disabled={
+                                                                                pendingAction !==
+                                                                                null
+                                                                            }
+                                                                            onClick={() =>
+                                                                                void handleRevokeInvitation(
+                                                                                    invitation.id
+                                                                                )
+                                                                            }>
+                                                                            {m.access_revoke_invitation()}
+                                                                        </DropdownMenuItem>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                            }
+                                                        />
+                                                        {createdInvitation?.invitation.id ===
+                                                        invitation.id ? (
+                                                            <div className="min-w-0 space-y-2 border-t border-border px-4 py-3">
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    {m.access_invitation_copy_once()}
+                                                                </p>
+                                                                <code className="block overflow-x-auto rounded-md bg-surface-field px-3 py-2 text-xs leading-5 text-foreground shadow-field">
+                                                                    {createdInvitation.link}
+                                                                </code>
+                                                                {copyError ? (
+                                                                    <p
+                                                                        className="text-xs text-state-failed"
+                                                                        role="alert">
+                                                                        {m.access_copy_link_unavailable()}
+                                                                    </p>
+                                                                ) : null}
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    onClick={() =>
+                                                                        void handleCopyInvitation()
+                                                                    }>
+                                                                    <CopyIcon aria-hidden="true" />
+                                                                    {copied
+                                                                        ? m.access_copied()
+                                                                        : m.access_copy_link()}
+                                                                </Button>
+                                                            </div>
+                                                        ) : null}
+                                                    </li>
+                                                ))}
+                                            </ul>
                                         </SettingsCard>
-                                    </SettingsSection>
-                                ) : null}
-                            </>
-                        ) : null}
-                    </div>
+                                    )}
+                                </SettingsSection>
+                            ) : null}
+                        </>
+                    ) : null}
                 </>
             )}
         </SettingsPage>

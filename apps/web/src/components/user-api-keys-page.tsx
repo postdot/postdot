@@ -42,13 +42,20 @@ import {
 import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
+import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
-import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
-import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { EmptyState } from '@/components/empty-state'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsPage,
+    SettingsRow,
+    SettingsSection,
+} from '@/components/settings-layout'
 import {
     ApiKeyActionAccessFieldset,
     capabilityLabel,
@@ -209,171 +216,152 @@ export function UserApiKeysPage() {
     }
 
     return (
-        <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-            <div className="mx-auto w-full max-w-6xl">
-                <DashboardPageHeader
-                    column="reading"
-                    action={
-                        <Button
-                            type="button"
-                            onClick={() => {
-                                setError(null)
-                                setCreateOpen(true)
-                            }}>
-                            <AddIcon aria-hidden="true" />
-                            {m.api_keys_create()}
-                        </Button>
-                    }
-                    title={m.api_keys_title()}
-                />
+        <>
+            <SettingsPage
+                action={
+                    <Button
+                        size="sm"
+                        type="button"
+                        onClick={() => {
+                            setError(null)
+                            setCreateOpen(true)
+                        }}>
+                        <AddIcon aria-hidden="true" />
+                        {m.api_keys_create()}
+                    </Button>
+                }
+                title={m.api_keys_title()}>
+                {error && !createOpen && keyToEditActions === null && keyToRevoke === null ? (
+                    <SettingsErrorState
+                        message={error}
+                        onRetry={
+                            keys === null
+                                ? () => setReloadVersion(current => current + 1)
+                                : undefined
+                        }
+                        retryLabel={m.common_retry()}
+                        title={m.access_action_failed()}
+                    />
+                ) : null}
 
-                <div className="mx-auto w-full max-w-xl">
-                    {error && !createOpen && keyToEditActions === null && keyToRevoke === null ? (
-                        <Alert className="mb-6" variant="destructive">
-                            <AlertTitle>{m.access_action_failed()}</AlertTitle>
-                            <AlertDescription className="flex flex-wrap items-center gap-2">
-                                <span>{error}</span>
-                                {keys === null ? (
+                {createdKey ? (
+                    <SettingsSection
+                        description={m.api_keys_show_once()}
+                        id="api-key-created"
+                        title={m.api_keys_created_for({ name: createdKey.name })}>
+                        <SettingsCard>
+                            <div className="space-y-3 p-4">
+                                <code className="block overflow-x-auto rounded-md bg-surface-field px-3 py-2 text-xs leading-5 text-foreground shadow-field">
+                                    {createdKey.token}
+                                </code>
+                                {copyError ? (
+                                    <p className="text-sm text-state-failed" role="alert">
+                                        {copyError}
+                                    </p>
+                                ) : null}
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() => void handleCopy()}>
+                                        <CopyIcon aria-hidden="true" />
+                                        {m.api_keys_copy()}
+                                    </Button>
                                     <Button
                                         type="button"
                                         size="sm"
                                         variant="ghost"
-                                        onClick={() => setReloadVersion(current => current + 1)}>
-                                        <RefreshIcon aria-hidden="true" />
-                                        {m.common_retry()}
+                                        onClick={() => setCreatedKey(null)}>
+                                        {m.api_keys_done()}
                                     </Button>
-                                ) : null}
-                            </AlertDescription>
-                        </Alert>
-                    ) : null}
-
-                    {createdKey ? (
-                        <section className="mb-6 rounded-md bg-surface-raised p-4 shadow-surface">
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                <div>
-                                    <h2 className="font-heading text-base font-medium">
-                                        {m.api_keys_created_for({ name: createdKey.name })}
-                                    </h2>
-                                    <p className="mt-1 text-sm text-muted-foreground">
-                                        {m.api_keys_show_once()}
-                                    </p>
                                 </div>
                             </div>
-                            <code className="mt-4 block overflow-x-auto bg-background px-3 py-3 text-xs leading-5 shadow-field">
-                                {createdKey.token}
-                            </code>
-                            {copyError ? (
-                                <p className="mt-2 text-sm text-state-failed" role="alert">
-                                    {copyError}
-                                </p>
-                            ) : null}
-                            <div className="mt-4 flex flex-wrap gap-2">
-                                <Button type="button" size="sm" onClick={() => void handleCopy()}>
-                                    <CopyIcon aria-hidden="true" />
-                                    {m.api_keys_copy()}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => setCreatedKey(null)}>
-                                    {m.api_keys_done()}
-                                </Button>
-                            </div>
-                        </section>
-                    ) : null}
+                        </SettingsCard>
+                    </SettingsSection>
+                ) : null}
 
-                    {keys === null && !error ? (
-                        <p className="text-sm text-muted-foreground" role="status">
-                            {m.api_keys_loading()}
-                        </p>
-                    ) : keys === null ? null : keys.length === 0 ? (
-                        <EmptyState
-                            description={m.api_keys_empty_description()}
-                            illustration="access"
-                            title={m.api_keys_empty()}
-                        />
-                    ) : (
-                        <section aria-label={m.api_keys_title()} className="min-w-0">
-                            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised">
-                                {keys.map(key => (
-                                    <li
-                                        key={key.id}
-                                        className="flex min-w-0 items-center gap-3 px-4 py-3">
-                                        <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm font-medium">
-                                                {key.name}
-                                            </p>
-                                            <p className="mt-0.5 text-xs text-muted-foreground">
-                                                {[
-                                                    key.projectAccess === 'all'
-                                                        ? m.api_keys_scope_all()
-                                                        : m.api_keys_scope_selected({
-                                                              count: key.projectAccess.length,
-                                                              projects: key.projectAccess
-                                                                  .map(
-                                                                      id =>
-                                                                          projectNames.get(id) ?? id
-                                                                  )
-                                                                  .join(', '),
-                                                          }),
-                                                    key.actionAccess === 'all'
-                                                        ? m.api_keys_action_access_all_summary()
-                                                        : m.api_keys_action_access_summary({
-                                                              actions: key.actionAccess
-                                                                  .map(capabilityLabel)
-                                                                  .join(', '),
-                                                          }),
-                                                    key.expiresAt === null
-                                                        ? m.common_never_expires()
-                                                        : m.common_expires_on({
-                                                              date: formatDateTime(
-                                                                  key.expiresAt,
-                                                                  'UTC',
-                                                                  locale
-                                                              ),
-                                                          }),
-                                                ].join(' · ')}
-                                            </p>
-                                        </div>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger
-                                                render={
-                                                    <IconButton
-                                                        type="button"
-                                                        size="icon-sm"
-                                                        variant="ghost"
-                                                        disabled={pending}
-                                                        label={m.api_keys_manage({
-                                                            name: key.name,
-                                                        })}>
-                                                        <MenuDotsVerticalIcon aria-hidden="true" />
-                                                    </IconButton>
-                                                }
-                                            />
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem
-                                                    onClick={() => beginEditActions(key)}>
-                                                    {m.api_keys_edit_actions()}
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    variant="destructive"
-                                                    onClick={() => {
-                                                        setError(null)
-                                                        setKeyToRevoke(key)
-                                                    }}>
-                                                    <TrashBinMinimalisticIcon aria-hidden="true" />
-                                                    {m.api_keys_revoke()}
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
-                </div>
-            </div>
+                {keys === null && !error ? (
+                    <SettingsLoadingState label={m.api_keys_loading()} />
+                ) : keys === null ? null : keys.length === 0 ? (
+                    <EmptyState
+                        description={m.api_keys_empty_description()}
+                        illustration="access"
+                        title={m.api_keys_empty()}
+                    />
+                ) : (
+                    <SettingsCard>
+                        <ul aria-label={m.api_keys_title()} className="divide-y divide-border">
+                            {keys.map(key => (
+                                <li key={key.id}>
+                                    <SettingsRow
+                                        icon={<KeyMinimalisticIcon />}
+                                        title={<span className="block truncate">{key.name}</span>}
+                                        description={[
+                                            key.projectAccess === 'all'
+                                                ? m.api_keys_scope_all()
+                                                : m.api_keys_scope_selected({
+                                                      count: key.projectAccess.length,
+                                                      projects: key.projectAccess
+                                                          .map(id => projectNames.get(id) ?? id)
+                                                          .join(', '),
+                                                  }),
+                                            key.actionAccess === 'all'
+                                                ? m.api_keys_action_access_all_summary()
+                                                : m.api_keys_action_access_summary({
+                                                      actions: key.actionAccess
+                                                          .map(capabilityLabel)
+                                                          .join(', '),
+                                                  }),
+                                            key.expiresAt === null
+                                                ? m.common_never_expires()
+                                                : m.common_expires_on({
+                                                      date: formatDateTime(
+                                                          key.expiresAt,
+                                                          'UTC',
+                                                          locale
+                                                      ),
+                                                  }),
+                                        ].join(' · ')}
+                                        control={
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger
+                                                    render={
+                                                        <IconButton
+                                                            type="button"
+                                                            size="icon-sm"
+                                                            variant="ghost"
+                                                            disabled={pending}
+                                                            label={m.api_keys_manage({
+                                                                name: key.name,
+                                                            })}>
+                                                            <MenuDotsVerticalIcon aria-hidden="true" />
+                                                        </IconButton>
+                                                    }
+                                                />
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        onClick={() => beginEditActions(key)}>
+                                                        {m.api_keys_edit_actions()}
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        variant="destructive"
+                                                        onClick={() => {
+                                                            setError(null)
+                                                            setKeyToRevoke(key)
+                                                        }}>
+                                                        <TrashBinMinimalisticIcon aria-hidden="true" />
+                                                        {m.api_keys_revoke()}
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        }
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </SettingsCard>
+                )}
+            </SettingsPage>
 
             <Dialog
                 open={createOpen}
@@ -642,7 +630,7 @@ export function UserApiKeysPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </main>
+        </>
     )
 }
 

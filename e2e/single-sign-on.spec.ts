@@ -39,11 +39,11 @@ test('configures single sign-on in Studio and signs in through the provider', as
         const actions = page.locator('[data-unsaved-changes-bar]')
         await expect(actions).toHaveCount(1)
         await expect(
-            actions.getByRole('button', { name: en.smtp_save_settings, exact: true })
+            actions.getByRole('button', { name: en.common_save, exact: true })
         ).toBeInViewport()
-        await actions.getByRole('button', { name: en.sso_save_settings, exact: true }).click()
+        await actions.getByRole('button', { name: en.common_save, exact: true }).click()
         await expect(
-            actions.getByRole('button', { name: en.smtp_save_settings, exact: true })
+            actions.getByRole('button', { name: en.common_save, exact: true })
         ).toBeVisible()
         await expect(section.getByRole('status')).toHaveText(en.sso_saved_enabled)
 

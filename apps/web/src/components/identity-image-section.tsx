@@ -22,6 +22,7 @@ import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } fro
 
 import { ChannelAvatar, ResourceAvatar } from '@/components/identity-visuals'
 import { SettingsSection, SettingsCard, SettingsRow } from '@/components/settings-layout'
+import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { ApiError, formatApiError } from '@/lib/api'
 import {
     changeIdentityImage,
@@ -291,26 +292,15 @@ export function IdentityImageSection({
                     htmlFor={`${id}-website`}
                     icon={<GlobalIcon />}
                     control={
-                        <div className="flex items-center gap-2">
-                            <Input
-                                id={`${id}-website`}
-                                type="url"
-                                className="w-64"
-                                placeholder="https://"
-                                value={website}
-                                disabled={busy}
-                                onChange={event => setWebsite(event.target.value)}
-                            />
-                            {!embedded && dirty ? (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    disabled={busy}
-                                    onClick={() => void save().catch(() => {})}>
-                                    {m.common_save()}
-                                </Button>
-                            ) : null}
-                        </div>
+                        <Input
+                            id={`${id}-website`}
+                            type="url"
+                            className="w-full sm:w-64"
+                            placeholder="https://"
+                            value={website}
+                            disabled={busy}
+                            onChange={event => setWebsite(event.target.value)}
+                        />
                     }
                 />
                 {error ? (
@@ -374,6 +364,19 @@ export function IdentityImageSection({
                     </DialogContent>
                 </Dialog>
             </SettingsCard>
+            {!embedded && dirty ? (
+                <UnsavedChangesBar
+                    message={m.common_unsaved_changes()}
+                    pending={busy}
+                    onSave={() => void save().catch(() => {})}
+                    onDiscard={() => {
+                        setWebsite(saved.websiteUrl ?? '')
+                        setChange(null)
+                        setError(null)
+                        setWarning(null)
+                    }}
+                />
+            ) : null}
         </SettingsSection>
     )
 }

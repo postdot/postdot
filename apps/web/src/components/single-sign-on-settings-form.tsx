@@ -8,8 +8,14 @@ import { UserPlusIcon } from '@solar-icons/react/linear/user-plus'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
-import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
-import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsRow,
+    SettingsSection,
+} from '@/components/settings-layout'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -20,16 +26,14 @@ const queryKey = ['installation-single-sign-on'] as const
 export function SingleSignOnSettingsForm() {
     const client = useQueryClient()
     const query = useQuery({ queryKey, queryFn: api.getSingleSignOnSettings })
-    if (query.isPending)
-        return <p className="mt-8 text-sm text-muted-foreground">{m.common_loading()}</p>
+    if (query.isPending) return <SettingsLoadingState label={m.common_loading()} />
     if (query.isError)
         return (
-            <div className="mt-8">
-                <p role="alert">{m.sso_load_failed()}</p>
-                <Button variant="outline" onClick={() => void query.refetch()}>
-                    {m.common_retry()}
-                </Button>
-            </div>
+            <SettingsErrorState
+                message={m.sso_load_failed()}
+                onRetry={() => void query.refetch()}
+                retryLabel={m.common_retry()}
+            />
         )
     return (
         <SingleSignOnFields
@@ -265,11 +269,23 @@ function SingleSignOnFields({
                 )}
             </form>
             {dirty ? (
-                <UnsavedChangesBar message={m.common_unsaved_changes()}>
-                    <Button type="submit" form="single-sign-on-settings-form" disabled={pending}>
-                        {pending ? m.sso_checking() : m.sso_save_settings()}
-                    </Button>
-                </UnsavedChangesBar>
+                <UnsavedChangesBar
+                    message={m.common_unsaved_changes()}
+                    pending={pending}
+                    onSave={() => submitForm('single-sign-on-settings-form')}
+                    onDiscard={() => {
+                        setForm({
+                            enabled: saved.enabled,
+                            issuerUrl: saved.issuerUrl,
+                            clientId: saved.clientId,
+                            buttonLabel: saved.buttonLabel,
+                            allowAutoCreate: saved.allowAutoCreate,
+                            clientSecret: undefined,
+                        })
+                        setDirty(false)
+                        setError(null)
+                    }}
+                />
             ) : null}
         </SettingsSection>
     )

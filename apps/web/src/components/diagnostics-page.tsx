@@ -17,7 +17,14 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
-import { SettingsCard, SettingsPage, SettingsSection } from '@/components/settings-layout'
+import { EmptyState } from '@/components/empty-state'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsPage,
+    SettingsSection,
+} from '@/components/settings-layout'
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, formatApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
@@ -149,11 +156,7 @@ function ChecksSection() {
                           : m.diagnostics_checks_run()}
                 </Button>
             }>
-            {run.isError ? (
-                <p role="alert" className="text-sm text-destructive">
-                    {formatApiError(run.error)}
-                </p>
-            ) : null}
+            {run.isError ? <SettingsErrorState message={formatApiError(run.error)} /> : null}
             {result ? (
                 <>
                     <p role="status" className="text-sm">
@@ -205,11 +208,11 @@ function ChecksSection() {
                     </SettingsCard>
                 </>
             ) : run.isPending ? null : (
-                <SettingsCard>
-                    <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                        {m.diagnostics_checks_empty()}
-                    </p>
-                </SettingsCard>
+                <EmptyState
+                    icon={<CheckCircleIcon aria-hidden="true" />}
+                    layout="compact"
+                    title={m.diagnostics_checks_empty()}
+                />
             )}
         </SettingsSection>
     )
@@ -275,18 +278,22 @@ function ProblemsSection() {
             id="diagnostics-problems"
             title={m.diagnostics_problems_title()}
             description={m.diagnostics_problems_description()}>
-            <SettingsCard>
-                {problems.isPending ? (
-                    <p className="px-4 py-6 text-sm text-muted-foreground">{m.common_loading()}</p>
-                ) : problems.isError ? (
-                    <p role="alert" className="px-4 py-6 text-sm text-destructive">
-                        {formatApiError(problems.error)}
-                    </p>
-                ) : items.length === 0 ? (
-                    <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                        {m.diagnostics_problems_empty()}
-                    </p>
-                ) : (
+            {problems.isPending ? (
+                <SettingsLoadingState label={m.common_loading()} />
+            ) : problems.isError ? (
+                <SettingsErrorState
+                    message={formatApiError(problems.error)}
+                    onRetry={() => void problems.refetch()}
+                    retryLabel={m.common_retry()}
+                />
+            ) : items.length === 0 ? (
+                <EmptyState
+                    icon={<CheckCircleIcon aria-hidden="true" />}
+                    layout="compact"
+                    title={m.diagnostics_problems_empty()}
+                />
+            ) : (
+                <SettingsCard>
                     <ul
                         aria-label={m.diagnostics_problems_title()}
                         className="divide-y divide-border">
@@ -310,8 +317,8 @@ function ProblemsSection() {
                             </li>
                         ))}
                     </ul>
-                )}
-            </SettingsCard>
+                </SettingsCard>
+            )}
         </SettingsSection>
     )
 }
