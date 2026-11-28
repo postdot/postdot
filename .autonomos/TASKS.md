@@ -5,84 +5,66 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[SITE-626]** Publish and verify public documentation updates `Priority: 🟠` `Complexity: S`
+- [/] **[RELEASE-726]** Readiness review for 0.1.0-alpha.11 `Priority: 🟠` `Complexity: M` — Scope, release notes, stale surfaces and Autonomos upkeep done; tests and screenshots run separately. [Worklog](worklogs/2026-11-28-RELEASE-726.md)
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction
 
-Shared-channel implementation follows [ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md)
-and [SPEC-009](specs/SPEC-009-shared-channel-workflows.md) under SHARE-592/GitHub #12.
-Source now includes workspace-owned channels/profiles/connections/credentials,
-explicit project attachments and management transfer, live session/key scope
-checks, contextual Studio/API/CLI, shared-calendar occupancy, optional cadence,
-destination confirmation and revalidated pending-publication moves. Authored public
-guides and CLI/authentication reference explain these source workflows and their
-access, concurrency and lifecycle boundaries. The published `0.1.0-alpha.3` image includes this milestone
-(release run 40586044797).
+The current published image is `0.1.0-alpha.10` (`5a6288a7d`, `RELEASE-722`), with native
+AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.9`. `milestone/alpha-11` is in
+readiness review (`RELEASE-726`), adding the 16 MiB API request body limit (`ISSUE-229`),
+accessible name alignment (`ISSUE-230`), CLI and MCP parity (`CLI-723`), scripted product
+screenshots (`DOC-724`), delivery analytics undo reversal (`ISSUE-227`), PostgreSQL retry
+hardening (`ISSUE-231`), and assistant workspace step 4 (media references and optional
+dictation, `AI-725`). Distribution notices remain packaged; release policy follows ADR-093 and
+`RELEASING.md`.
 
-Local grouped acceptance now covers migration/rollback, sharing/detach/deletion,
-cadence concurrency/restart/retry, shared credential renewal, moves and Studio
-journeys. A synthetic native AMD64 alpha.2 upgrade/restoration and full container
-recovery passed after correcting retirement of original/derived media graphs.
-The final unit/scripts gate passed 1,741 tests; 159 distinct default/SMTP browser
-journeys passed across the full run and focused reprises (see the worklog for the
-two initial failures and their causes).
+Delivered feature specs now on `main` or `milestone/alpha-11`: workspace-owned shared channels
+([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
+[SPEC-009](specs/SPEC-009-shared-channel-workflows.md)), unified post composer
+([SPEC-013](specs/SPEC-013-one-post-composer.md)), signed project webhooks
+([SPEC-014](specs/SPEC-014-project-events-and-webhooks.md)), two-factor/passkeys/OIDC sign-in
+([SPEC-015](specs/SPEC-015-sign-in-options-for-self-hosting.md); follow-ups in `ISSUE-219`),
+Diagnostics and OpenTelemetry ([SPEC-016](specs/SPEC-016-diagnosing-a-running-installation.md)),
+and the Studio assistant workspace ([ADR-104](decisions/ADR-104-assistant-in-studio.md),
+[SPEC-018](specs/SPEC-018-assistant-in-studio.md) steps 1-2,
+[SPEC-019](specs/SPEC-019-assistant-workspace.md) steps 1-4).
 
-Released as `0.1.0-alpha.3` (source `cf7d7e9`, native AMD64/ARM64 acceptance with
-alpha.2 as the previous image). An operator-copied backup and real-provider
-acceptance remain unclaimed. Owner visual review remains separate from automated
-acceptance.
+Production realtime uses TanStack Query with authenticated SSE invalidation and the durable
+server journal ([ADR-047](decisions/ADR-047-evaluate-reactive-client-data-layer.md),
+[ADR-050](decisions/ADR-050-post-commit-project-realtime-signal.md)). Foundation maintenance
+follows [ADR-092](decisions/ADR-092-propose-foundation-release-baseline.md). The anonymous
+login entry meets the 180 KiB JavaScript budget under WEB-587; build CI guards it.
 
-Production realtime uses TanStack Query with authenticated SSE invalidation and
-the durable server journal; see [ADR-047](decisions/ADR-047-evaluate-reactive-client-data-layer.md)
-and [ADR-050](decisions/ADR-050-post-commit-project-realtime-signal.md).
-The comparison experiment is retired; future DB adoption requires a concrete need.
-Foundation maintenance follows [ADR-092](decisions/ADR-092-propose-foundation-release-baseline.md).
-The current published image is `0.1.0-alpha.8`, with native AMD64/ARM64 upgrade
-and restoration acceptance from `0.1.0-alpha.7` under RELEASE-685. Distribution
-notices remain packaged; release policy follows ADR-093.
-The anonymous login entry meets the 180 KiB JavaScript target under WEB-587; build CI guards it.
-
-Calendar/Queue delivery follows the current route, timezone and reading contracts
-in [ADR-057](decisions/ADR-057-propose-route-information-architecture.md),
+Calendar, Queue, route, responsive and visual contracts follow
+[ADR-057](decisions/ADR-057-propose-route-information-architecture.md),
 [ADR-032](decisions/ADR-032-use-project-timezone-for-civil-scheduling.md),
-[ADR-070](decisions/ADR-070-calendar-reading-history-policy.md) and
-[ADR-073](decisions/ADR-073-in-cell-calendar-actions-and-sticky-time-gutter.md).
-Route, navigation, responsive and visual-foundation contracts follow SPEC-010
-and DESIGN.md (UX-389 through UX-403, UX-415); ISSUE-063, ISSUE-064, ISSUE-065
-and ISSUE-145 are resolved.
+[ADR-070](decisions/ADR-070-calendar-reading-history-policy.md),
+[ADR-073](decisions/ADR-073-in-cell-calendar-actions-and-sticky-time-gutter.md),
+[ADR-103](decisions/ADR-103-studio-experience-principles.md), `SPEC-010` and `DESIGN.md`.
 
-Access/recovery follows [ADR-061](decisions/ADR-061-human-account-and-instance-access-policy.md),
+Access and recovery follow [ADR-061](decisions/ADR-061-human-account-and-instance-access-policy.md),
 [ADR-063](decisions/ADR-063-adopt-better-auth-access-plugins.md),
 [ADR-064](decisions/ADR-064-clean-development-access-baseline.md) and
-[ADR-066](decisions/ADR-066-smtp-auth-email-delivery.md); user-owned API keys
-inherit live access with explicit action ceilings. See the
-[API-key guide](../apps/docs/content/docs/reference/authentication.mdx) and current scoped API guidance.
-The accepted deployment-key limitation remains in ADR-012.
-The [channel builder reference](<../apps/docs/content/docs/(guides)/(studio)/channels.mdx>) describes
-bounded lossless content/mapped-request editing and explicit profile activation;
-Manual template loading/activation remains explicit; automatic upstream discovery is not implemented.
+[ADR-066](decisions/ADR-066-smtp-auth-email-delivery.md); user-owned API keys inherit live
+access with explicit action ceilings (see
+[authentication reference](../apps/docs/content/docs/reference/authentication.mdx) and ADR-012).
+Channel editing follows the
+[channel profiles guide](<../apps/docs/content/docs/(guides)/(studio)/channels.mdx>).
 
-Runtime and recovery follow the [operational boundary](<../apps/docs/content/docs/(self-hosting)/(operations)/operations.mdx>)
-and [deployment guide](<../apps/docs/content/docs/(developers)/(architecture)/architecture.mdx>): restore
-requires quiescence and an explicit recovery acknowledgement; backup scheduling,
-retention and off-machine protection remain administrator-owned. SQLite durability
-is governed by [ADR-089](decisions/ADR-089-explicit-sqlite-wal-policy.md); project-effect
-admission and renewable ownership by [ADR-090](decisions/ADR-090-bounded-project-effects-and-renewal.md).
-ISSUE-127 retains the unaccepted kernel-lock alternative. Metrics stay opt-in and bearer-protected; transactional
-SMTP and durable personal outcome alerts have separate delivery contracts.
+Runtime and recovery follow [operations](<../apps/docs/content/docs/(self-hosting)/(operations)/operations.mdx>),
+[architecture](<../apps/docs/content/docs/(developers)/(architecture)/architecture.mdx>),
+[ADR-089](decisions/ADR-089-explicit-sqlite-wal-policy.md) and
+[ADR-090](decisions/ADR-090-bounded-project-effects-and-renewal.md): restore requires
+quiescence and explicit recovery acknowledgement, and `ISSUE-127` retains the unaccepted
+kernel-lock alternative. Project/workspace retirement follows
+[ADR-094](decisions/ADR-094-project-and-workspace-lifecycle.md).
 
-Current evidence exceptions: the 0.8 migration (META-622) moved every checked task
-to `archive/closed/TASKS.md`, including two with unresolved evidence. WORK-07 has
-child execution proofs but ADR-009 still states an umbrella closure condition;
-DESIGN-97 is checked while its own worklog lacks validation evidence. Reconcile
-both before relying on them as complete. Recurring provider validation remains
-under ISSUE-021; historical successes authorize no new effects.
-
-Project/workspace retirement follows [ADR-094](decisions/ADR-094-project-and-workspace-lifecycle.md).
-Restore does not requeue cancelled work; permanent deletion retains a minimal
-receipt while durable media cleanup retries independently.
+Current evidence exceptions: WORK-07 has child execution proofs while ADR-009 retains an
+umbrella closure condition; DESIGN-97 is closed while its worklog lacks validation evidence.
+Reconcile both before relying on them as complete. Recurring provider validation remains under
+`ISSUE-021`; historical successes authorize no new effects.
 
 ## Deferred backlog
 

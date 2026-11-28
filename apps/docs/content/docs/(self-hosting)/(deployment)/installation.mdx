@@ -7,7 +7,7 @@ Postdot runs its API, dashboard, publication worker and scheduler in one Bun
 container. SQLite and local media share one persistent volume. The current release is
 `0.1.0-alpha.10`. This guide uses release-matched Compose/configuration files and the public
 `ghcr.io/postdot/postdot:0.1.0-alpha.10` image, accepted on Linux AMD64 and ARM64.
-Upgrade from `0.1.0-alpha.8` and restoration of its pre-update backup have been
+Upgrade from `0.1.0-alpha.9` and restoration of its pre-update backup have been
 validated on both platforms; see the [release record](/docs/releases/). For cluster
 orchestration environments, see the [Kubernetes guide](/docs/kubernetes/) or the
 [Docker Swarm guide](/docs/docker-swarm/).
@@ -21,12 +21,12 @@ Before starting, have these available:
 - OpenSSL to generate the deployment secrets.
 
 Create a new installation directory and download both files from the image's
-[source revision](https://github.com/postdot/postdot/tree/b077b1d15fea47f4999fe590c18a51428885b0da):
+[source revision](https://github.com/postdot/postdot/tree/5a6288a7d9cba58347ecce41cddcae34277497e7):
 
 ```sh
 mkdir postdot
 cd postdot
-POSTDOT_SOURCE=b077b1d15fea47f4999fe590c18a51428885b0da
+POSTDOT_SOURCE=5a6288a7d9cba58347ecce41cddcae34277497e7
 curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
 curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
 ```
@@ -76,7 +76,7 @@ To build from source instead, obtain the full repository in a separate directory
 ```sh
 git clone https://github.com/postdot/postdot.git postdot-source
 cd postdot-source
-git checkout b077b1d15fea47f4999fe590c18a51428885b0da
+git checkout 5a6288a7d9cba58347ecce41cddcae34277497e7
 ```
 
 Repeat the configuration step there, leave `POSTDOT_IMAGE` unset, run
@@ -142,8 +142,8 @@ no longer need it. For an existing account, use the interactive
 For a public deployment, keep the container bound to loopback and place an HTTPS
 reverse proxy on the host in front of it. Set `BETTER_AUTH_URL` and
 `POSTDOT_WEB_ORIGIN` to the same public HTTPS origin before starting. For ready-to-use
-configurations with Caddy, Nginx, or Traefik—including Let's Encrypt TLS termination,
-Server-Sent Events (SSE) streaming, and upload request limits—see the
+configurations with Caddy, Nginx, or Traefik (including Let's Encrypt TLS termination,
+Server-Sent Events (SSE) streaming, and upload request limits), see the
 [reverse proxy deployment guide](/docs/reverse-proxy/). Complete initial account setup
 before exposing the installation. Provider OAuth and media delivery have additional
 reachability requirements: see [provider requirements](/docs/provider-configuration/).

@@ -164,10 +164,10 @@ short.
 
 ## API, MCP and CLI
 
-The routes live under `/api/projects/{projectId}/webhooks` (list, create, update, pause,
+The routes live under `/api/projects/{projectId}/webhooks` (list, show, create, update, pause,
 resume, rotate secret, delete, deliveries, test, redeliver); see the API reference. MCP
-offers `list_webhooks`, `create_webhook`, `pause_webhook`, `resume_webhook`,
-`delete_webhook`, `list_webhook_deliveries`, `test_webhook` and `redeliver_webhook_event`;
-changes ask for confirmation. The CLI has the same operations under `postdot webhooks`
-(`list`, `create`, `pause`, `resume`, `rotate-secret`, `delete`, `deliveries`, `test`,
-`redeliver`).
+offers `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `pause_webhook`,
+`resume_webhook`, `rotate_webhook_secret`, `delete_webhook`, `list_webhook_deliveries`,
+`test_webhook` and `redeliver_webhook_event`; changes ask for confirmation. The CLI has the
+same operations under `postdot webhooks` (`list`, `show`, `create`, `update`, `pause`,
+`resume`, `rotate-secret`, `delete`, `deliveries`, `test`, `redeliver`).

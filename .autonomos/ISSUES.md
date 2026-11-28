@@ -161,16 +161,6 @@
 - Source: UX-683, 2026-11-18.
 - Tasks: none
 
-## [ISSUE-210] External tools cannot react to what happens in Postdot
-
-- Type: proposal
-- Status: open
-- Evidence: Postdot emits no general lifecycle events to the outside. What exists: the custom HTTP channel in `postdot_webhook` mode sends one event, `publication.delivery` (`packages/custom-http/src/contract.ts`), because it is a destination, not a subscription; the project event stream (`apps/api/src/modules/projects/realtime-routes.ts`) is server-sent events reserved to human sessions (API keys get 403); notifications cover published, failed and ambiguous outcomes, in Studio and by e-mail; the n8n node has actions only, no trigger. Postiz users ask for lifecycle webhooks (gitroomhq/postiz-app#1191, 7 votes).
-- Impact: An automation or an AI workflow cannot start when a draft is created, a publication is approved, fails, or a manual publication becomes due. Manual channels are where this matters most: an external script or agent could publish on a platform Postdot cannot reach, then report the URL back.
-- Desired outcome: A person subscribes an endpoint (or an n8n trigger, or a future built-in agent) to chosen events of a project, with signed deliveries, retries and a delivery log; an external tool can claim a due manual publication and confirm it with the published URL. First decide whether a custom HTTP channel already covers "publish this manual post elsewhere" and document it if so.
-- Source: owner request, 2026-11-18.
-- Tasks: API-695, API-696, UX-697, DOCS-698, INT-699 (SPEC-014 accepted, 2026-11-19)
-
 ## [ISSUE-211] A built-in AI agent in Studio
 
 - Type: proposal
@@ -185,20 +175,11 @@
 - Decision (owner, 2026-11-20): recommendations taken, [ADR-104](decisions/ADR-104-assistant-in-studio.md); steps 1 and 2 ship together as AI-709 and AI-710.
 - Owner direction (2026-11-20, on the panel proposal): the assistant is a way of working in its own right, not a drawer meant to be closed. Reference: Cursor 2, Claude and ChatGPT desktop, Twenty's AI view. A persistent, resizable workspace beside the classic Studio (never over it), conversation history in the sidebar, a rich composer (attachments, dictation, model choice), Studio pages opened beside the conversation, and rich displays in answers (post previews, charts; format to study). Later: documentation tools and non-sensitive installation context. Proposal: [Studio editing and assistant](https://claude.ai/artifact/THqQftHjBXsQ3eqkhjcZtF).
 - Decision (owner, 2026-11-27): recommendations 3a to 3c taken (several conversations, models enabled by the administrator and chosen per conversation, typed rich blocks drawn by Studio); [SPEC-019](specs/SPEC-019-assistant-workspace.md) defines the workspace in four steps.
+- Progress (2026-11-28): SPEC-018 steps 1-2 (AI-709, AI-710) and SPEC-019 steps 1-3 (AI-718, AI-719, AI-720) shipped in 0.1.0-alpha.10; SPEC-019 step 4 (AI-725, media references and dictation) completed on milestone/alpha-11. Remaining scope: SPEC-018 step 3 (Sign in with ChatGPT), step 4 (event-driven runs) and image generation.
 - Spec: [SPEC-018](specs/SPEC-018-assistant-in-studio.md) proposes three steps (bring your own key, Sign in with ChatGPT, event-driven runs) after checking subscription routes on 2026-11-20.
 - Owner position (2026-11-18): Postdot targets one person running their own instance with their own subscription, not a hosted service; most of that audience pays for AI subscriptions and few use metered APIs, which cost far more for the same volume. Subscription CLIs remain desirable; the obstacles are technical (installing, updating and authenticating CLIs on a server) and the providers' terms, not multi-user abuse. Priority: last, after the smaller items.
 - Source: owner request, 2026-11-18.
 - Tasks: none
-
-## [ISSUE-212] Stronger sign-in options suited to self-hosting
-
-- Type: proposal
-- Status: open
-- Evidence: Sign-in is e-mail and password through Better Auth (`packages/auth/src/plugins.ts`: admin, organization, apiKey). Public signup already closes after bootstrap and access is by invitation. Self-hosters of competing tools ask for 2FA, passkeys and OIDC (gitroomhq/postiz-app#807; brightbeanxyz/brightbean-studio#22, #23).
-- Impact: An instance exposed on the internet relies on passwords alone.
-- Desired outcome: Options that need no third-party application first: TOTP two-factor with backup codes, passkeys (WebAuthn, bound to the instance's domain). Then optional OIDC single sign-on against the operator's own identity provider (Authentik, Keycloak, Pocket ID, Authelia), configured by the operator. Social OAuth logins are out of scope.
-- Source: owner discussion, 2026-11-18.
-- Tasks: AUTH-700, AUTH-701, AUTH-702, DOCS-703 (SPEC-015 accepted, 2026-11-19)
 
 ## [ISSUE-213] Which new platforms bring value to a self-hosted user
 
@@ -220,30 +201,6 @@
 - Desired outcome: Decide from real use. Until a case shows that duplication or channel sharing is not enough, keep media project-scoped. If it comes back, compare "copy to another project" (no shared ownership) before any shared library.
 - Tasks: none
 
-## [ISSUE-216] Diagnosing a problem on a production instance is hard
-
-- Type: proposal
-- Status: open
-- Evidence: The SMTP test (GH #49) returns one generic message for every failure and drops the cause. The API logs with pino (`LOG_LEVEL`) and exposes metrics (`docs/(self-hosting)/(operations)/metrics.mdx`), but Studio offers no way for a person to see why an operation failed, nor to produce a report to share with whoever helps them. Earlier decisions rejected third-party telemetry for a self-hosted product (ADR-042, ADR-051) and set redaction rules for operational logs (ADR-018, ADR-060); OpenTelemetry export was never decided.
-- Impact: The owner, running alpha.8 in production on Kubernetes, could not tell whether the SMTP failure was configuration, TLS or a blocked port. Other users will hit the same wall without anyone to ask.
-- Desired outcome: (1) failures shown in Studio say which step failed with a safe, specific reason; (2) an administrator can download a redacted diagnostic report (version, configuration summary without secrets, recent sanitized errors, connectivity checks such as SMTP and provider reachability) to attach to an issue; (3) an optional, operator-enabled OpenTelemetry export (traces, metrics, logs) for those who run a collector, off by default, never phoning home. Discuss scope with the owner before tasks.
-- Source: owner discussion, 2026-11-19.
-- Proposal: [SPEC-016](specs/SPEC-016-diagnosing-a-running-installation.md), accepted 2026-11-19.
-- Tasks: OPS-704, UX-705, OPS-706, DOCS-707
-
-## [ISSUE-217] A post created through the API opens with "Changes pending"
-
-- Type: problem
-- Status: open
-- Evidence: A post created with `POST /api/projects/{projectId}/posts` (as the CLI, MCP and n8n do) and opened in Studio without any edit shows "Changes pending" and an enabled Save, for X and manual channels alike, with no write request sent. `channelHasPendingChanges` in `apps/web/src/components/post-composer/existing-post-composition.ts` counts a channel as pending when `editor.selectedTarget` is null, and a post created this way has a draft but no selected version yet.
-- Impact: Every post an agent or script prepares asks the person to save something they did not change, and the indicator stops meaning "you have unsaved work".
-- Desired outcome: Opening an untouched post shows it as saved. Decide whether creation should select the initial draft (server) or an unselected first draft should not count as pending (Studio), consistently with scheduling, which needs a selected version.
-- Analysis (2026-11-19): Studio creates posts through the same endpoint, so every new unscheduled draft opens this way. A selected version is the one that will publish; Save applies (promotes) every channel whose draft differs from it or that has none, and browser tests cover that ("applies a draft version once"). Two fixes were ruled out: treating an unselected draft as not pending (Save would no longer apply new drafts, breaking that contract), and selecting the version at creation (promotion needs `publication:dispatch` for API keys while creation needs `publication:manage`, and unscheduled creation does not pin media representations, which may still be processing). The remaining question is wording: for a channel never applied, the state means "waiting for someone with dispatch rights to accept it", not "you have unsaved edits".
-- Desired outcome (revised, owner approved 2026-11-19): an untouched, never-applied channel reads "Not applied yet" and the action reads "Apply", without a discard action; "Changes pending" keeps meaning edits made since the last applied version.
-- Status note: implemented on `milestone/alpha-10` (2026-11-19).
-- Source: found while capturing the composer for GH #50, 2026-11-19.
-- Tasks: none
-
 ## [ISSUE-219] Sign-in follow-ups after SPEC-015
 
 - Type: proposal
@@ -253,57 +210,3 @@
 - Desired outcome: Decide on "identity provider only" with the owner; run each recipe once against a real provider (container) and adjust the docs.
 - Source: AUTH-702 delivery, 2026-11-19.
 - Tasks: none
-
-## [ISSUE-227] Undoing a manual publication is not reflected in delivery analytics
-
-- Type: problem
-- Status: resolved 2026-11-28: the analytics store reverses the publish an undo takes back in the same range (count, bucket, destination, lifecycle, latency); `analytics-store.test.ts` covers it and the guard test lists no known gap.
-- Evidence: QA-717 sweep, 2026-11-27: `publication.publish_undone` is written to the audit history but `packages/db/src/analytics-store.ts` does not read it, so an undone manual publication still counts as published and the report shows the incomplete-history notice for that period. Listed as a known gap in `packages/db/src/analytics-actions.test.ts`.
-- Rule: every publication audit action is either read for metrics or declared as changing none (guard test).
-- Impact: Published counts can be one too high after an undo; the notice tells the person history is incomplete.
-- Desired outcome: Reverse the published outcome on undo in the historical accumulator, with a store test, then remove the known gap.
-- Source: QA-717 sweep.
-- Tasks: none
-
-## [ISSUE-228] The production bundle resolution probe fails locally
-
-- Type: problem
-- Status: resolved 2026-11-28: the bundle now requires `fs/promises` and `ws` (OpenAI's client); both resolve without packages (a Node builtin subpath and a module Bun provides), so `scripts/bundle-requires.ts` classifies them as builtins. It failed in CI as well, not only locally.
-- Evidence: 2026-11-27, `bun test scripts`: `scripts/production-bundle-dependency.test.ts` reports that the bundle working directory "can still resolve fs/promises, ws". It fails the same way on `f94b7fdd3`, before the assistant merge, with Bun 1.4.4.
-- Rule: a local test that fails on a clean checkout hides real regressions in the same suite.
-- Impact: the scripts suite is never green locally, so a new failure there is easy to miss.
-- Desired outcome: find whether Bun now resolves `fs/promises` as a builtin and `ws` from its global cache, adjust the probe to test only what the image lacks, and check it in CI.
-- Source: AI-718 and AI-719 integration.
-
-## [ISSUE-229] The API has no global request body limit
-
-- Type: problem
-- Status: resolved
-- Evidence: alpha.10 dependency audit, 2026-11-27: Zod below 4.6.6 can exhaust memory while validating oversized constrained collections (GHSA advisory listed in the alpha.10 release notes draft), and Better Auth, the MCP SDK and the Bluesky client still validate with it. Apart from one account route that returns 413, `apps/api/src` sets no request body limit, so Bun's default (128 MB) applies to every route.
-- Rule: every public route bounds what it reads before parsing or validating it.
-- Impact: a single large request can use a lot of memory on a small installation, with or without the Zod advisory.
-- Desired outcome: a global JSON body limit sized for the largest legitimate request (media uploads keep their own limits), a 413 problem response, tests, and the limit documented for reverse proxies.
-- Source: alpha.10 release preparation.
-- Resolution: A 16 MiB pre-parse guard returns HTTP 413 and preserves the existing upload and MCP bounds. [Evidence](worklogs/2026-11-28-ISSUE-229.md).
-
-## [ISSUE-230] Accessible names leave out the visible text of some controls
-
-- Type: problem
-- Status: resolved
-- Evidence: alpha.10 release preparation, 2026-11-28: axe-core 4.14 reports `label-content-name-mismatch` (the "label in name" success criterion 2.5.3) across the suite. Controls whose `aria-label` does not contain their visible text: the header search button (shows the Ctrl K hint), the account menu trigger (shows the person's name, named "Open account menu"), the publication "When and how" summary, the "Add channel" button in the composer, editor toolbar buttons such as Heading, month calendar day cells, the media accessibility popover trigger, and the manual kit copy buttons. axe stays pinned to 4.13.0 for alpha.10.
-- Rule: a control with visible text has an accessible name that starts with, or at least contains, that text; icon-only controls keep their label.
-- Impact: speech-control users say what they see and the control does not respond.
-- Desired outcome: fix each control (drop the `aria-label` when the visible text is the name, or include it), add a guard where possible, upgrade `@axe-core/playwright` to 4.14 or later and keep the suite green.
-- Source: dependency upgrade for alpha.10.
-- Resolution (2026-11-28): axe 4.14.1 passed all 175 selected browser tests across the initial shards and targeted reruns. [Worklog](worklogs/2026-11-28-ISSUE-230.md).
-
-## [ISSUE-231] A PostgreSQL serialization failure escaped the transaction retry
-
-- Type: problem
-- Status: resolved
-- Evidence: main CI after PR #59, 2026-11-28, job "Unit tests on PostgreSQL": `apps/api/src/modules/workflow/worker-concurrency.test.ts` "a publication backlog in concurrent projects cannot starve replies or first comments" failed with `could not serialize access due to read/write dependencies among transactions` (40001, "Canceled on identification as a pivot, during write", raised from `OnConflict_CheckForSerializationFailure`). `packages/db/src/sql/postgres-adapter.ts` retries 40001 and 40P01 up to 8 times inside transactions; the same run passed on PR CI, locally and on rerun.
-- Rule: every write that can lose a serialization race runs inside the retrying transaction path, or its caller retries.
-- Impact: on PostgreSQL, a busy installation can fail a worker step instead of retrying it.
-- Desired outcome: find the statement that ran outside the retry (or exhausted it), cover it, and add a stress test that repeats the scenario on PostgreSQL.
-- Source: alpha.10 release.
-- Resolution (2026-11-28): Equal-jitter retry backoff, exclusive in-process retry escalation after two conflicts, savepoint conflict preservation, and reduced worker contention capped all 2,275 instrumented transactions at 3 attempts with 0 failures across 30 PostgreSQL 18 reruns. [Worklog](worklogs/2026-11-28-ISSUE-231.md).

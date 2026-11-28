@@ -285,6 +285,16 @@ postdot settings assistant set --enable --provider openai \
 postdot settings assistant test
 ```
 
+For an OpenAI-compatible model server, pass `--server-url` (`--base-url` always selects the
+Postdot server). On an alpha.11 server, configure dictation with
+`postdot settings assistant transcription get`, `set` and `test`:
+
+```sh
+postdot settings assistant transcription set --enable --provider openai-compatible \
+  --server-url http://speaches:8000/v1 --model Systran/faster-whisper-small --max-seconds 120
+postdot settings assistant transcription test
+```
+
 See the [Assistant guide](https://postdot.app/docs/assistant/) for setup and supported providers.
 
 ## Help and license

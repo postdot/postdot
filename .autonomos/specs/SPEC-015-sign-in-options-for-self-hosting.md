@@ -1,6 +1,6 @@
 # SPEC-015 Sign-in options for self-hosting
 
-Status: accepted (owner, 2026-11-19). Owner: Auth. Source: ISSUE-212.
+Status: accepted (owner, 2026-11-19); steps 1 to 3 shipped in 0.1.0-alpha.10 (AUTH-700, AUTH-701, AUTH-702, DOCS-703); optional identity-provider-only mode and live provider trials remain open in ISSUE-219. Owner: Auth. Source: ISSUE-212.
 Tasks: AUTH-700 (two-factor), AUTH-701 (passkeys), AUTH-702 (OIDC), DOCS-703.
 
 ## Problem

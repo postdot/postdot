@@ -2,7 +2,7 @@
 
 # SPEC-018 An assistant in Studio
 
-Status: accepted, 2026-11-20 (owner took the four recommendations; [ADR-104](../decisions/ADR-104-assistant-in-studio.md)). Owner: Product. Source: ISSUE-211, ISSUE-210.
+Status: accepted, 2026-11-20; steps 1 and 2 shipped in 0.1.0-alpha.10 (AI-709, AI-710); step 3 (Sign in with ChatGPT), step 4 (event-driven runs) and image generation remain open ([ADR-104](../decisions/ADR-104-assistant-in-studio.md), [SPEC-019](SPEC-019-assistant-workspace.md)). Owner: Product. Source: ISSUE-211, ISSUE-210.
 
 ## Problem
 
@@ -95,5 +95,5 @@ through an OpenAI- or Anthropic-compatible API.
 
 ## Not in scope
 
-A hosted Postdot service, model fine-tuning, voice, autonomous publishing without approval, a
+A hosted Postdot service, model fine-tuning, live voice conversations (composer dictation added in SPEC-019 / AI-725), autonomous publishing without approval, a
 shell or file tools, agent marketplaces.
