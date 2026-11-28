@@ -1,5 +1,18 @@
 # @postdot/cli
 
+## 0.1.0-alpha.7
+
+### Minor Changes
+
+- 4f7227d: Configure assistant dictation with `postdot settings assistant transcription get`, `set` and
+  `test` on a Postdot alpha.11 server. The OpenAI-compatible server address of the assistant and
+  of dictation is now `--server-url`: `--base-url` always names the Postdot server.
+- aa13468: Inspect and update webhooks, upgrade channel rules, and manage channel sharing,
+  project access, publication approvals, tags, and first comments from the CLI.
+  Check installation health, look up provider analytics history, and download,
+  restore, or delete project media. Connect DEV Community, Discord, Telegram, and
+  custom HTTP publishers using credentials from a file or stdin.
+
 ## 0.1.0-alpha.6
 
 ### Minor Changes
