@@ -684,12 +684,21 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
             mimeType: 'image/png',
             buffer: seeded.attachment,
         })
-        // The preview and the thumbnail show the real upload, not a placeholder.
+        // The preview and the thumbnail show the real upload, never blurrier than their box.
         await page.waitForFunction(
-            () =>
-                Array.from(document.querySelectorAll('img')).filter(
-                    image => image.complete && image.naturalWidth >= 600
-                ).length >= 2,
+            () => {
+                const uploads = Array.from(document.querySelectorAll('img')).filter(image =>
+                    image.currentSrc.includes('/media/')
+                )
+                return (
+                    uploads.length >= 2 &&
+                    uploads.every(
+                        image =>
+                            image.complete &&
+                            image.naturalWidth >= image.clientWidth * window.devicePixelRatio
+                    )
+                )
+            },
             undefined,
             { timeout: 20_000 }
         )
