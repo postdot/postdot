@@ -1,0 +1,374 @@
+import { Option, type Command } from 'commander'
+
+import { nonnegativeInteger } from './input'
+import { commandAt, runOperation, requireConfirmation } from './operation-commands'
+
+export function registerWorkspaceOperations(program: Command) {
+    {
+        const command = commandAt(
+            program,
+            'workspaces members update',
+            'Update a workspace member role.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--member <value>', 'Member id')
+        command.addOption(
+            new Option('--role <value>', 'Role').choices(['admin', 'member']).makeOptionMandatory()
+        )
+        runOperation<{ workspace: string; member: string; role: 'admin' | 'member' }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .members({ memberId: options.member })
+                    .patch({ role: options.role })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces members remove',
+            'Remove a member from a workspace.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--member <value>', 'Member id')
+        runOperation<{ workspace: string; member: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .members({ memberId: options.member })
+                    .delete()
+        )
+    }
+    {
+        const command = commandAt(program, 'workspaces teams create', 'Create a workspace group.')
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--name <value>', 'Name')
+        runOperation<{ workspace: string; name: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .teams.post({ name: options.name })
+        )
+    }
+    {
+        const command = commandAt(program, 'workspaces teams rename', 'Rename a workspace group.')
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--team <value>', 'Team id')
+        command.requiredOption('--name <value>', 'Name')
+        runOperation<{ workspace: string; team: string; name: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .teams({ teamId: options.team })
+                    .patch({ name: options.name })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces teams members',
+            'List members of a workspace group.'
+        )
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--team <value>', 'Team id')
+        runOperation<{ workspace: string; team: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .teams({ teamId: options.team })
+                    .members.get()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces teams add-member',
+            'Add a member to a workspace group.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--team <value>', 'Team id')
+        command.requiredOption('--user-id <value>', 'User id')
+        runOperation<{ workspace: string; team: string; userId: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .teams({ teamId: options.team })
+                    .members.post({ userId: options.userId })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces teams remove-member',
+            'Remove a member from a workspace group.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--team <value>', 'Team id')
+        command.requiredOption('--user <value>', 'User id')
+        runOperation<{ workspace: string; team: string; user: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .teams({ teamId: options.team })
+                    .members({ userId: options.user })
+                    .delete()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces invitations list',
+            'List pending workspace invitations.'
+        )
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        runOperation<{ workspace: string }>(command, 'instance', ({ client, options }) =>
+            client.api.workspaces({ workspaceId: options.workspace }).invitations.get()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces invitations create',
+            'Invite a member to a workspace group.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--email <value>', 'Email')
+        command.addOption(new Option('--role <value>', 'Role').choices(['admin', 'member']))
+        command.option('--team-id <value>', 'Team id')
+        command.option('--resend', 'Resend')
+        runOperation<{
+            workspace: string
+            email: string
+            role?: 'admin' | 'member'
+            teamId?: string
+            resend?: boolean
+        }>(command, 'instance', ({ client, options }) =>
+            client.api.workspaces({ workspaceId: options.workspace }).invitations.post({
+                email: options.email,
+                role: options.role,
+                teamId: options.teamId,
+                resend: options.resend,
+            })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces invitations cancel',
+            'Cancel a workspace invitation.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--invitation <value>', 'Invitation id')
+        runOperation<{ workspace: string; invitation: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .invitations({ invitationId: options.invitation })
+                    .delete()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces channels list',
+            'List authorized workspace channels and visible project usage.'
+        )
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.option('--include-archived', 'Include archived')
+        runOperation<{ workspace: string; includeArchived?: boolean }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .channels.get({ query: { includeArchived: options.includeArchived } })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces channels attach',
+            'Attach a workspace channel to an authorized project.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--project-id <value>', 'Project id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        runOperation<{
+            workspace: string
+            channel: string
+            projectId: string
+            expectedRevision: number
+        }>(command, 'instance', ({ client, options }) =>
+            client.api
+                .workspaces({ workspaceId: options.workspace })
+                .channels({ channelId: options.channel })
+                .attachments.post({
+                    projectId: options.projectId,
+                    expectedRevision: options.expectedRevision,
+                })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces channels withdraw',
+            'Withdraw a project from a workspace channel.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        command.addOption(
+            new Option(
+                '--last-attachment <action>',
+                'Action for the final project attachment'
+            ).choices(['archive'])
+        )
+        command.requiredOption('--project-id <value>', 'Project id')
+        runOperation<{
+            workspace: string
+            channel: string
+            expectedRevision: number
+            lastAttachment?: 'archive'
+            projectId: string
+        }>(command, 'instance', ({ client, options }) =>
+            client.api
+                .workspaces({ workspaceId: options.workspace })
+                .channels({ channelId: options.channel })
+                .withdraw.post({
+                    expectedRevision: options.expectedRevision,
+                    lastAttachment: options.lastAttachment,
+                    projectId: options.projectId,
+                })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces channels transfer',
+            'Explicitly transfer or recover channel management.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--project-id <value>', 'Project id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        runOperation<{
+            workspace: string
+            channel: string
+            projectId: string
+            expectedRevision: number
+        }>(command, 'instance', ({ client, options }) =>
+            client.api
+                .workspaces({ workspaceId: options.workspace })
+                .channels({ channelId: options.channel })
+                .management.post({
+                    projectId: options.projectId,
+                    expectedRevision: options.expectedRevision,
+                })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces channels cadence',
+            'Read workspace channel cadence.'
+        )
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--channel <value>', 'Channel id')
+        runOperation<{ workspace: string; channel: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .channels({ channelId: options.channel })
+                    .cadence.get()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces channels set-cadence',
+            'Configure workspace channel cadence.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        command.option('--time-zone <value>', 'Time zone')
+        command.requiredOption('--daily-max <value>', 'Daily max (use none to clear)', value =>
+            value === 'none' ? null : nonnegativeInteger(value)
+        )
+        command.requiredOption('--weekly-max <value>', 'Weekly max (use none to clear)', value =>
+            value === 'none' ? null : nonnegativeInteger(value)
+        )
+        command.requiredOption(
+            '--minimum-interval-ms <value>',
+            'Minimum interval ms (use none to clear)',
+            value => (value === 'none' ? null : nonnegativeInteger(value))
+        )
+        runOperation<{
+            workspace: string
+            channel: string
+            expectedRevision: number
+            timeZone?: string
+            dailyMax: number | null
+            weeklyMax: number | null
+            minimumIntervalMs: number | null
+        }>(command, 'instance', ({ client, options }) =>
+            client.api
+                .workspaces({ workspaceId: options.workspace })
+                .channels({ channelId: options.channel })
+                .cadence.put({
+                    expectedRevision: options.expectedRevision,
+                    timeZone: options.timeZone,
+                    dailyMax: options.dailyMax,
+                    weeklyMax: options.weeklyMax,
+                    minimumIntervalMs: options.minimumIntervalMs,
+                })
+        )
+    }
+}

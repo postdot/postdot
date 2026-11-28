@@ -75,6 +75,22 @@ export function registerPublicationCommands(program: Command) {
 
     scoped('list', 'List one publication page with its continuation cursor.')
         .option('--cursor <cursor>', 'Next-page cursor')
+        .option('--limit <n>', 'Page size', positiveInteger, 100)
+        .option('--channel <id>', 'Channel identifier')
+        .option('--tags <ids>', 'Comma-separated tag identifiers', commaSeparatedIds)
+        .option('--from <epoch-ms>', 'Start of the schedule range', nonnegativeInteger)
+        .option('--to <epoch-ms>', 'End of the schedule range', nonnegativeInteger)
+        .addOption(
+            new Option('--sort <order>', 'Publication sort order').choices([
+                'queue',
+                'updated_desc',
+                'updated_asc',
+                'created_desc',
+                'created_asc',
+                'scheduled_desc',
+                'scheduled_asc',
+            ])
+        )
         .addOption(
             new Option('--state <state>', 'Only drafts, scheduled or published work').choices([
                 'draft',
@@ -84,30 +100,56 @@ export function registerPublicationCommands(program: Command) {
         )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
-                Options & { cursor?: string; state?: 'draft' | 'scheduled' | 'published' }
+                Options & {
+                    cursor?: string
+                    state?: 'draft' | 'scheduled' | 'published'
+                    limit: number
+                    channel?: string
+                    tags?: string[]
+                    from?: number
+                    to?: number
+                    sort?:
+                        | 'queue'
+                        | 'updated_desc'
+                        | 'updated_asc'
+                        | 'created_desc'
+                        | 'created_asc'
+                        | 'scheduled_desc'
+                        | 'scheduled_asc'
+                }
             >()
             const { client, projectId } = projectConnection(options)
             const body = await result(
                 client.api.projects({ projectId }).publications.get({
-                    query: { limit: 100, cursor: options.cursor, state: options.state },
+                    query: {
+                        limit: options.limit,
+                        cursor: options.cursor,
+                        state: options.state,
+                        channelId: options.channel,
+                        tagIds: options.tags,
+                        from: options.from,
+                        to: options.to,
+                        sort: options.sort,
+                    },
                 })
             )
             output(body, JSON.stringify(body, null, 2), options)
         })
-    single(
-        'show',
-        'Inspect the publication, draft revision and source/destination context.'
-    ).action(async (_options, command: Command) => {
-        const options = command.optsWithGlobals<PublicationOptions>()
-        const { client, projectId } = projectConnection(options)
-        const body = await result(
-            client.api
-                .projects({ projectId })
-                .publications({ publicationId: options.publication })
-                .editor.get()
-        )
-        output(body, JSON.stringify(body, null, 2), options)
-    })
+    single('show', 'Inspect the publication, draft revision and source/destination context.')
+        .option('--expected-user <id>', 'Require the current key owner identifier')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                PublicationOptions & { expectedUser?: string }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .editor.get({ query: { expectedUserId: options.expectedUser } })
+            )
+            output(body, JSON.stringify(body, null, 2), options)
+        })
     single('save', 'Save a destination draft using its expected revision.')
         .requiredOption(
             '--input <file|->',
@@ -127,13 +169,19 @@ export function registerPublicationCommands(program: Command) {
             const body = await result(route.patch(input))
             output(body, `Draft saved at revision ${body.editor.draft.revision}.`, options)
         })
-    single('promote', 'Promote the expected draft revision and schedule it.')
+    single('promote', 'Promote the expected draft revision and choose its delivery timing.')
         .requiredOption('--expected-revision <n>', 'Expected draft revision', positiveInteger)
-        .requiredOption(
-            '--at <epoch-ms>',
-            'Scheduled Unix time in milliseconds',
+        .option('--at <epoch-ms>', 'Scheduled Unix time in milliseconds', nonnegativeInteger)
+        .addOption(new Option('--unscheduled', 'Promote without setting a time').conflicts('at'))
+        .addOption(
+            new Option('--delivery-mode <mode>', 'Delivery mode').choices(['manual', 'automatic'])
+        )
+        .option(
+            '--expected-publication-updated-at <epoch-ms>',
+            'Current publication update timestamp',
             nonnegativeInteger
         )
+        .option('--expected-user <id>', 'Require the current key owner identifier')
         .option(
             '--cadence-confirmation <value>',
             'Explicit confirmation returned by a cadence conflict'
@@ -142,10 +190,16 @@ export function registerPublicationCommands(program: Command) {
             const options = command.optsWithGlobals<
                 PublicationOptions & {
                     expectedRevision: number
-                    at: number
+                    at?: number
+                    unscheduled?: boolean
+                    deliveryMode?: 'manual' | 'automatic'
+                    expectedPublicationUpdatedAt?: number
+                    expectedUser?: string
                     cadenceConfirmation?: string
                 }
             >()
+            if (options.at === undefined && !options.unscheduled)
+                throw new CliError('Supply --at or --unscheduled.', 'invalid_input', 2)
             const { client, projectId } = projectConnection(options)
             const body = await result(
                 client.api
@@ -153,11 +207,20 @@ export function registerPublicationCommands(program: Command) {
                     .publications({ publicationId: options.publication })
                     .draft.promote.post({
                         expectedRevision: options.expectedRevision,
-                        scheduledAt: options.at,
+                        scheduledAt: options.unscheduled ? null : options.at,
+                        deliveryMode: options.deliveryMode,
+                        expectedPublicationUpdatedAt: options.expectedPublicationUpdatedAt,
+                        expectedUserId: options.expectedUser,
                         cadenceConfirmation: options.cadenceConfirmation,
                     })
             )
-            output(body, 'Draft promoted and scheduled.', options)
+            output(
+                body,
+                options.unscheduled
+                    ? 'Draft promoted without a scheduled time.'
+                    : 'Draft promoted and scheduled.',
+                options
+            )
         })
     for (const action of ['schedule', 'cancel'] as const) {
         const command = scoped(
@@ -178,12 +241,29 @@ export function registerPublicationCommands(program: Command) {
                     nonnegativeInteger
                 )
                 .option(
+                    '--times-file <path>',
+                    'JSON map of publication identifiers to individual times'
+                )
+                .option(
+                    '--expected-publication-updated-at <epoch-ms>',
+                    'Current publication update timestamp',
+                    nonnegativeInteger
+                )
+                .option('--expected-user <id>', 'Require the current key owner identifier')
+                .option(
                     '--cadence-confirmation <value>',
                     'Explicit confirmation returned by a cadence conflict'
                 )
         command.action(async (_options, current: Command) => {
             const options = current.optsWithGlobals<
-                Options & { publications: string[]; at: number; cadenceConfirmation?: string }
+                Options & {
+                    publications: string[]
+                    at: number
+                    cadenceConfirmation?: string
+                    expectedUser?: string
+                    expectedPublicationUpdatedAt?: number
+                    timesFile?: string
+                }
             >()
             const { client, projectId } = projectConnection(options)
             const route = client.api.projects({ projectId }).publications
@@ -193,6 +273,12 @@ export function registerPublicationCommands(program: Command) {
                           route.schedule.patch({
                               publicationIds: options.publications,
                               scheduledAt: options.at,
+                              expectedUserId: options.expectedUser,
+                              expectedPublicationUpdatedAt: options.expectedPublicationUpdatedAt,
+                              scheduledTimes:
+                                  options.timesFile === undefined
+                                      ? undefined
+                                      : await readJsonObject(options.timesFile),
                               cadenceConfirmation: options.cadenceConfirmation,
                           })
                       )
@@ -238,14 +324,20 @@ export function registerPublicationCommands(program: Command) {
         'Mark a manual publication as published; this does not send content to a provider.'
     )
         .option('--external-url <url>', 'URL of the published content')
+        .option('--external-id <id>', 'Identifier of the published content')
         .action(async (_options, command: Command) => {
-            const options = command.optsWithGlobals<PublicationOptions & { externalUrl?: string }>()
+            const options = command.optsWithGlobals<
+                PublicationOptions & { externalUrl?: string; externalId?: string }
+            >()
             const { client, projectId } = projectConnection(options)
             const body = await result(
                 client.api
                     .projects({ projectId })
                     .publications({ publicationId: options.publication })
-                    .publish.post({ externalUrl: options.externalUrl })
+                    .publish.post({
+                        externalUrl: options.externalUrl,
+                        externalId: options.externalId,
+                    })
             )
             output(body, 'Manual publication marked as published.', options)
         })

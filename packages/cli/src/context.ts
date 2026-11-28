@@ -28,17 +28,18 @@ export function clientFor(
     return createPostdotClient(origin, {
         ...(token === undefined ? {} : { token }),
         parseDate: false,
-        fetcher: (input, init) =>
-            fetch(input, {
-                ...init,
-                signal: init?.signal
-                    ? AbortSignal.any([init.signal, AbortSignal.timeout(timeoutMs)])
-                    : AbortSignal.timeout(timeoutMs),
-                // Avoid forwarding stored credentials through a server redirect.
-                redirect: 'error',
-            }),
+        fetcher: (input, init) => fetch(input, requestOptions(timeoutMs, init)),
     })
 }
+function requestOptions(timeoutMs: number, init?: RequestInit): RequestInit {
+    const deadline = AbortSignal.timeout(timeoutMs)
+    return {
+        ...init,
+        signal: init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline,
+        redirect: 'error',
+    }
+}
+
 export function publicClient(options: Options): PostdotClient {
     const settings = resolveConnection(options)
     return clientFor(settings.origin, undefined, options.timeoutMs)
@@ -56,7 +57,11 @@ export function connection(options: Options): PostdotClient {
     const settings = resolveConnection(options)
     return clientFor(settings.origin, requireToken(settings.token), options.timeoutMs)
 }
-export function projectConnection(options: Options): { client: PostdotClient; projectId: string } {
+export function projectConnection(options: Options): {
+    client: PostdotClient
+    projectId: string
+    fetchStream: (path: string, query?: URLSearchParams) => Promise<Response>
+} {
     const settings = resolveConnection(options)
     if (!settings.project)
         throw new CliError(
@@ -64,9 +69,26 @@ export function projectConnection(options: Options): { client: PostdotClient; pr
             'project_required',
             2
         )
+    const token = requireToken(settings.token)
     return {
-        client: clientFor(settings.origin, requireToken(settings.token), options.timeoutMs),
+        client: clientFor(settings.origin, token, options.timeoutMs),
         projectId: settings.project,
+        fetchStream: (path: string, query?: URLSearchParams) => {
+            const url = new URL(path, settings.origin)
+            if (url.origin !== settings.origin)
+                throw new CliError(
+                    'The download URL is outside the server origin.',
+                    'invalid_input',
+                    2
+                )
+            if (query !== undefined) url.search = query.toString()
+            return fetch(
+                url,
+                requestOptions(options.timeoutMs, {
+                    headers: { authorization: `Bearer ${token}` },
+                })
+            )
+        },
     }
 }
 
