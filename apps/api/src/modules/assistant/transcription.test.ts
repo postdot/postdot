@@ -121,10 +121,12 @@ const config: TranscriptionConfig = {
     maxSeconds: 10,
 }
 
-function fakeProvider(answer: (form: FormData, request: Request) => Response | Promise<Response>) {
-    const requests: { url: string; form: FormData; authorization: string | null }[] = []
-    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const request = new Request(input, init)
+type Form = Awaited<ReturnType<Request['formData']>>
+
+function fakeProvider(answer: (form: Form, request: Request) => Response | Promise<Response>) {
+    const requests: { url: string; form: Form; authorization: string | null }[] = []
+    const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
+        const request = new Request(String(input instanceof Request ? input.url : input), init)
         const form = await request.formData()
         requests.push({
             url: request.url,
@@ -200,7 +202,7 @@ describe('transcription route', () => {
     }
     const send = (
         routes: ReturnType<typeof app>,
-        body: BodyInit | null,
+        body: NonNullable<RequestInit['body']> | null,
         type = 'audio/webm;codecs=opus',
         user: string | null = 'ada'
     ) =>

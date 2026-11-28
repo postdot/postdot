@@ -219,11 +219,14 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                     return audio.reason === 'too_large'
                         ? problem(413, 'recording_too_large', 'The recording is too long')
                         : problem(400, 'empty_recording', 'The recording is empty')
-                const text = await transcribe(config, audio.bytes, type, {
-                    ...(options.transcriptionFetch === undefined
+                const text = await transcribe(
+                    config,
+                    audio.bytes,
+                    type,
+                    options.transcriptionFetch === undefined
                         ? {}
-                        : { fetch: options.transcriptionFetch }),
-                })
+                        : { fetch: options.transcriptionFetch }
+                )
                 return { text }
             } catch (error) {
                 if (error instanceof TranscriptionError)

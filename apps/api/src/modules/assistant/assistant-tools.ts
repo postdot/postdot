@@ -272,7 +272,7 @@ async function resolveMedia(
         return reference.id
     })
     const items: MediaItem[] = []
-    for (const id of [...new Set(wanted)]) {
+    for (const id of new Set(wanted)) {
         const response = await api.call(
             'GET',
             `/api/projects/${encode(project.id)}/media/${encode(id)}`
