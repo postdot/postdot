@@ -403,9 +403,14 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
         email: 'avery.morgan@example.test',
         password: DEMO_PASSWORD,
     })
-    const { workspace } = await send<{ workspace: { id: string } }>(api, 'POST', '/api/workspaces', {
-        name: 'Field Notes',
-    })
+    const { workspace } = await send<{ workspace: { id: string } }>(
+        api,
+        'POST',
+        '/api/workspaces',
+        {
+            name: 'Field Notes',
+        }
+    )
     const { project } = await send<{ project: { id: string } }>(api, 'POST', '/api/projects', {
         name: 'Field Notes Editorial',
         timeZone: 'UTC',
@@ -477,7 +482,12 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
                     media:
                         imageId === undefined
                             ? []
-                            : [{ assetId: imageId, accessibilityText: `Cover card for ${post.title}` }],
+                            : [
+                                  {
+                                      assetId: imageId,
+                                      accessibilityText: `Cover card for ${post.title}`,
+                                  },
+                              ],
                 },
                 publications: post.channels.map((key, index) => ({
                     channelId: channelIds.get(key),
@@ -494,7 +504,9 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
                     api,
                     'POST',
                     `/api/projects/${projectId}/publications/${publication.id}/publish`,
-                    { externalUrl: `https://example.test/field-notes/${publication.id.slice(0, 8)}` }
+                    {
+                        externalUrl: `https://example.test/field-notes/${publication.id.slice(0, 8)}`,
+                    }
                 )
             }
             if (post.tags.length > 0) {
@@ -616,12 +628,7 @@ async function takeView(
     }
 }
 
-async function capture(
-    page: Page,
-    seeded: Seeded,
-    view: View,
-    theme: Theme
-): Promise<Shot[]> {
+async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Promise<Shot[]> {
     const { projectId } = seeded
     const shots: Shot[] = []
     const full = async (name: View) =>
@@ -631,7 +638,10 @@ async function capture(
         })
     if (view === 'calendar') {
         await openView(page, projectId, 'overview?view=month')
-        await page.locator('[data-calendar="reui"] [data-slot="event-calendar-event"]').first().waitFor()
+        await page
+            .locator('[data-calendar="reui"] [data-slot="event-calendar-event"]')
+            .first()
+            .waitFor()
         await settle(page)
         await full('calendar')
         const box = await page.locator('[data-calendar="reui"]').boundingBox()
@@ -669,14 +679,11 @@ async function capture(
         }
         await editor.click()
         await page.keyboard.type(composeText)
-        await page
-            .locator('input[type="file"]')
-            .first()
-            .setInputFiles({
-                name: 'field-notes-cover.png',
-                mimeType: 'image/png',
-                buffer: seeded.attachment,
-            })
+        await page.locator('input[type="file"]').first().setInputFiles({
+            name: 'field-notes-cover.png',
+            mimeType: 'image/png',
+            buffer: seeded.attachment,
+        })
         // The preview and the thumbnail show the real upload, not a placeholder.
         await page.waitForFunction(
             () =>
