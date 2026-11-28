@@ -1262,9 +1262,7 @@ export function registerAdminCommands(program: Command) {
     async function transcriptionInput(options: TranscriptionOptions) {
         if (options.enable && options.disable)
             throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
-        const current = await result(
-            connection(options).api.settings.assistant.transcription.get()
-        )
+        const current = await result(connection(options).api.settings.assistant.transcription.get())
         const key = await resolveOptionalSecret(
             'API key',
             undefined,

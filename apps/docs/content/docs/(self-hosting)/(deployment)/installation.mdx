@@ -170,6 +170,12 @@ or seed it with the commented `POSTDOT_ASSISTANT_*` settings in `compose.env.exa
 The service can use a hosted provider or a reachable OpenAI-compatible model server.
 Conversations require a single Postdot server.
 
+From alpha.11, [dictation](/docs/assistant/#set-up-dictation) is a separate, optional
+transcription model, off by default. Seed it with the commented
+`POSTDOT_ASSISTANT_TRANSCRIPTION_*` settings or set it in Studio. Postdot keeps no audio:
+each recording is held in memory for one request and discarded once its text returns.
+Migration 0014 adds the encrypted dictation settings.
+
 Compose stores transcripts in `/data/assistant` by default. If you set
 `POSTDOT_ASSISTANT_DIRECTORY`, keep it on a writable persistent volume. The Postdot
 backup command covers the application database and can include media. Copy the transcript directory
