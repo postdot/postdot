@@ -239,6 +239,80 @@ function textOf(content: unknown, depth = 0): string[] {
     return []
 }
 
+const mediaParameter = {
+    type: 'array',
+    items: { type: 'string' },
+    minItems: 1,
+    maxItems: 20,
+    description:
+        'Media from the library: complete @[name](media:project:id) tokens from the message, or media ids.',
+}
+
+interface MediaItem {
+    readonly id: string
+    readonly name: string
+    readonly accessibilityText: string | null
+}
+
+/** Media of one project by reference token or id, checked through the person's access. */
+async function resolveMedia(
+    api: AssistantApi,
+    project: Project,
+    values: unknown
+): Promise<MediaItem[]> {
+    const wanted = stringList(values, 'media').map(value => {
+        const [reference] = parseAssistantReferences(value)
+        if (reference === undefined) {
+            const id = value.trim()
+            if (id === '') throw new AssistantToolError('Media ids must be non-empty.')
+            return id
+        }
+        if (reference.kind !== 'media')
+            throw new AssistantToolError(`${reference.title} is not a media reference.`)
+        if (reference.projectId !== project.id)
+            throw new AssistantToolError(
+                `${reference.title} belongs to another project; attach media from ${project.name}.`
+            )
+        return reference.id
+    })
+    const items: MediaItem[] = []
+    for (const id of new Set(wanted)) {
+        const response = await api.call(
+            'GET',
+            `/api/projects/${encode(project.id)}/media/${encode(id)}`
+        )
+        const asset =
+            isRecord(response.body) && isRecord(response.body.asset) ? response.body.asset : null
+        if (response.status >= 400 || asset === null)
+            throw new AssistantToolError(`No media ${id} in ${project.name}.`)
+        if (asset.state !== 'ready')
+            throw new AssistantToolError(
+                `${String(asset.originalFilename)} is not ready to attach (${String(asset.state)}).`
+            )
+        items.push({
+            id,
+            name: String(asset.originalFilename),
+            accessibilityText:
+                typeof asset.defaultAccessibilityText === 'string'
+                    ? asset.defaultAccessibilityText
+                    : null,
+        })
+    }
+    return items
+}
+
+const mediaSelection = (item: MediaItem) => ({
+    assetId: item.id,
+    ...(item.accessibilityText ? { accessibilityText: item.accessibilityText } : {}),
+})
+
+function mediaLine(project: Project, item: MediaItem) {
+    const description = item.accessibilityText
+        ? `, described as "${item.accessibilityText.slice(0, 200)}"`
+        : ''
+    return `- ${item.name} (id ${item.id}${description}) | ${studioProjectPath(project.id)}/media?assetId=${encode(item.id)}`
+}
+
 export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'read_reference',
@@ -275,6 +349,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     return JSON.stringify(await ok(api, 'GET', `${base}/posts/${id}`))
                 case 'publication':
                     return JSON.stringify(await ok(api, 'GET', `${base}/publications/${id}/editor`))
+                case 'media': {
+                    const [item] = await resolveMedia(api, project, [reference.id])
+                    return `Media in ${project.name}; the file itself is not visible to you, only its name and description.\n${mediaLine(project, item!)}`
+                }
             }
         },
     },
@@ -491,6 +569,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     minItems: 1,
                     description: 'Channel names or ids from list_channels.',
                 },
+                media: {
+                    ...mediaParameter,
+                    description: `${mediaParameter.description} Attached in this order.`,
+                },
             },
             required: ['project', 'text', 'channels'],
             additionalProperties: false,
@@ -511,11 +593,13 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     )
                 return match
             })
+            const media =
+                input.media === undefined ? [] : await resolveMedia(api, project, input.media)
             const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/posts`, {
                 title: typeof input.title === 'string' && input.title.trim() ? input.title : null,
                 sourceContent: {
                     body: { text: String(input.text), format: 'plain_text' },
-                    media: [],
+                    media: media.map(mediaSelection),
                 },
                 publications: chosen.map(channel => ({
                     channelId: channel.id,
@@ -528,7 +612,52 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     const channel = chosen.find(item => item.id === publication.channelId)
                     return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
                 })
-            return `Draft created. Publications:\n${publications.join('\n')}`
+            const attached =
+                media.length === 0
+                    ? ''
+                    : `\nMedia attached: ${media.map(item => item.name).join(', ')}.`
+            return `Draft created. Publications:\n${publications.join('\n')}${attached}`
+        },
+    },
+    {
+        name: 'attach_media',
+        description:
+            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page; nothing is scheduled or published.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: {
+                    type: 'string',
+                    description:
+                        'The post id from read_reference, read_publication or create_draft.',
+                },
+                media: mediaParameter,
+            },
+            required: ['project', 'post', 'media'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const postId = requiredText(input.post, 'the post id')
+            const path = `/api/projects/${encode(project.id)}/posts/${encode(postId)}`
+            const current = await ok(api, 'GET', path)
+            const post = isRecord(current.post) ? current.post : null
+            const source = post && isRecord(post.sourceContent) ? post.sourceContent : null
+            if (post === null || source === null || typeof post.sourceRevision !== 'number')
+                throw new AssistantToolError(`No post ${postId} in ${project.name}.`)
+            const existing = (Array.isArray(source.media) ? source.media : []).filter(isRecord)
+            const known = new Set(existing.map(item => String(item.assetId)))
+            const added = (await resolveMedia(api, project, input.media)).filter(
+                item => !known.has(item.id)
+            )
+            if (added.length === 0) return 'These media are already attached to the post.'
+            await ok(api, 'PATCH', path, {
+                expectedSourceRevision: post.sourceRevision,
+                sourceContent: { ...source, media: [...existing, ...added.map(mediaSelection)] },
+            })
+            return `Attached ${added.map(item => item.name).join(', ')} to the shared content. Its channel versions are unchanged until the person applies the change on the post page. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
         },
     },
     {

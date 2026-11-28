@@ -19,7 +19,7 @@ export function commaSeparatedIds(value: string) {
     return ids
 }
 
-export async function readJsonObject<T>(path: string): Promise<T> {
+async function readJson(path: string): Promise<unknown> {
     let text: string
     try {
         if (path !== '-') {
@@ -50,6 +50,18 @@ export async function readJsonObject<T>(path: string): Promise<T> {
     } catch {
         throw new CliError('--input must contain valid JSON.', 'invalid_input', 2)
     }
+    return value
+}
+
+export async function readJsonArray<T>(path: string): Promise<T> {
+    const value = await readJson(path)
+    if (!Array.isArray(value))
+        throw new CliError('The input file must contain a JSON array.', 'invalid_input', 2)
+    return value as T
+}
+
+export async function readJsonObject<T>(path: string): Promise<T> {
+    const value = await readJson(path)
     if (typeof value !== 'object' || value === null || Array.isArray(value))
         throw new CliError('--input must contain a JSON object.', 'invalid_input', 2)
     // The only untrusted JSON assertion: request types come from the selected

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+    inheritServingRequest,
     keepResponseAliveBeyondIdleTimeout,
+    requestPeerAddress,
     registerServingHandle,
     type ServingHandle,
 } from './serving'
@@ -29,6 +31,26 @@ describe('SSE-318 serving handle', () => {
         // Zero disables the ceiling. The server default is never widened.
         expect(calls[0]?.seconds).toBe(0)
         registerServingHandle(undefined)
+    })
+
+    it('uses the original socket request after replacing a buffered body', () => {
+        const { calls, handle } = createHandleSpy()
+        const original = new Request('http://localhost/api/assistant/stream', {
+            method: 'POST',
+            body: '{}',
+        })
+        registerServingHandle({
+            ...handle,
+            requestIP: request => (request === original ? { address: '127.0.0.1' } : null),
+        })
+        try {
+            const replacement = inheritServingRequest(original, new Request(original))
+            expect(requestPeerAddress(replacement)).toBe('127.0.0.1')
+            keepResponseAliveBeyondIdleTimeout(replacement)
+            expect(calls).toEqual([{ request: original, seconds: 0 }])
+        } finally {
+            registerServingHandle(undefined)
+        }
     })
 
     it('is a no-op when no server publishes a handle', () => {

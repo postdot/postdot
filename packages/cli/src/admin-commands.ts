@@ -1,5 +1,3 @@
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync } from 'node:fs'
-
 import type { PostdotClient, UserApiKeyCapability } from '@postdot/client'
 import { InvalidArgumentError, Option, type Command } from 'commander'
 
@@ -15,6 +13,7 @@ import {
     type Options,
 } from './context'
 import { commaSeparatedIds, nonnegativeInteger, readJsonObject } from './input'
+import { resolveOptionalSecret } from './secret-input'
 
 const allCapabilities = [
     'project:read',
@@ -47,79 +46,6 @@ function parseCapabilities(value: string): UserApiKeyCapability[] {
         }
     }
     return items as UserApiKeyCapability[]
-}
-
-const maximumSecretBytes = 16_384
-
-async function readSecretStream(label: string): Promise<string> {
-    const chunks: Buffer[] = []
-    let size = 0
-    for await (const chunk of process.stdin) {
-        const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-        size += bytes.length
-        if (size > maximumSecretBytes)
-            throw new CliError(`The ${label} exceeds 16 KiB.`, 'invalid_input', 2)
-        chunks.push(bytes)
-    }
-    const text = Buffer.concat(chunks).toString('utf8').trim()
-    if (!text) throw new CliError(`The ${label} from stdin was empty.`, 'invalid_input', 2)
-    return text
-}
-
-function readSecretFile(path: string, label: string): string {
-    let descriptor: number | undefined
-    try {
-        const info = lstatSync(path)
-        if (!info.isFile() || info.isSymbolicLink() || info.size > maximumSecretBytes) {
-            throw new Error('Invalid file')
-        }
-        descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
-        const opened = fstatSync(descriptor)
-        if (!opened.isFile() || opened.size > maximumSecretBytes) throw new Error('Invalid file')
-        const value = readFileSync(descriptor, 'utf8').trim()
-        if (!value) throw new Error('Empty secret')
-        return value
-    } catch {
-        throw new CliError(
-            `Cannot read a non-empty ${label} file (maximum 16 KiB).`,
-            'invalid_input',
-            2
-        )
-    } finally {
-        if (descriptor !== undefined) closeSync(descriptor)
-    }
-}
-
-async function resolveOptionalSecret(
-    label: string,
-    directValue: string | undefined,
-    fromStdin: boolean | undefined,
-    filePath: string | undefined,
-    envValue: string | undefined,
-    envFilePath: string | undefined
-): Promise<{ value?: string; usedStdin: boolean }> {
-    const sources = [directValue !== undefined, Boolean(fromStdin), filePath !== undefined].filter(
-        Boolean
-    ).length
-    if (sources > 1) {
-        throw new CliError(
-            `Specify at most one direct, file, or stdin option for ${label}.`,
-            'invalid_input',
-            2
-        )
-    }
-    if (directValue !== undefined) {
-        const trimmed = directValue.trim()
-        if (!trimmed) throw new CliError(`The ${label} must not be empty.`, 'invalid_input', 2)
-        return { value: trimmed, usedStdin: false }
-    }
-    if (fromStdin) return { value: await readSecretStream(label), usedStdin: true }
-    if (filePath !== undefined) return { value: readSecretFile(filePath, label), usedStdin: false }
-    if (envValue !== undefined && envValue.trim().length > 0)
-        return { value: envValue.trim(), usedStdin: false }
-    if (envFilePath !== undefined && envFilePath.trim().length > 0)
-        return { value: readSecretFile(envFilePath.trim(), label), usedStdin: false }
-    return { value: undefined, usedStdin: false }
 }
 
 export function registerAdminCommands(program: Command) {
@@ -1117,7 +1043,7 @@ export function registerAdminCommands(program: Command) {
     }
     type AssistantOptions = Options & {
         provider?: AssistantProvider
-        baseUrl?: string
+        serverUrl?: string
         model?: string
         models?: string
         contextWindow?: number
@@ -1135,7 +1061,8 @@ export function registerAdminCommands(program: Command) {
     const withAssistantOptions = (target: Command) =>
         target
             .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
-            .option('--base-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+            // Not --base-url: that global option names the Postdot server.
+            .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
             .option('--model <name>', 'Default model name, for example gpt-5-mini or qwen3:8b')
             .option(
                 '--models <json>',
@@ -1185,7 +1112,7 @@ export function registerAdminCommands(program: Command) {
         return {
             enabled: options.disable ? false : options.enable ? true : current.enabled,
             provider: options.provider ?? current.provider,
-            baseUrl: options.baseUrl ?? current.baseUrl,
+            baseUrl: options.serverUrl ?? current.baseUrl,
             model: options.model ?? current.model,
             ...(models === undefined ? {} : { models }),
             contextWindow: options.defaultContextWindow
@@ -1287,6 +1214,141 @@ export function registerAdminCommands(program: Command) {
                 options
             )
         })
+
+    const transcription = assistant
+        .command('transcription')
+        .description(
+            'Inspect and configure dictation: the transcription model that turns recordings into text. Off by default.'
+        )
+    const transcriptionProviders = ['openai-compatible', 'openai'] as const
+    type TranscriptionProvider = (typeof transcriptionProviders)[number]
+    type TranscriptionOptions = Options & {
+        provider?: TranscriptionProvider
+        serverUrl?: string
+        model?: string
+        maxSeconds?: number
+        apiKeyFile?: string
+        apiKeyStdin?: boolean
+        removeApiKey?: boolean
+        enable?: boolean
+        disable?: boolean
+    }
+    const withTranscriptionOptions = (target: Command) =>
+        target
+            .option(
+                '--provider <name>',
+                `One of ${transcriptionProviders.join(', ')}`,
+                (value: string): TranscriptionProvider => {
+                    if (!(transcriptionProviders as readonly string[]).includes(value))
+                        throw new CliError(
+                            `Provider must be one of ${transcriptionProviders.join(', ')}.`,
+                            'invalid_input',
+                            2
+                        )
+                    return value as TranscriptionProvider
+                }
+            )
+            .option(
+                '--server-url <url>',
+                'Address of an OpenAI-compatible transcription server, ending in /v1'
+            )
+            .option('--model <name>', 'Transcription model, for example whisper-1')
+            .option('--max-seconds <seconds>', 'Longest recording, 10 to 600 seconds', parseCount)
+            .option('--api-key-file <path>', 'Read the provider API key from a file')
+            .option('--api-key-stdin', 'Read the provider API key from stdin')
+            .option('--remove-api-key', 'Remove the stored provider API key')
+            .option('--enable', 'Offer dictation in the assistant composer')
+            .option('--disable', 'Hide dictation')
+    async function transcriptionInput(options: TranscriptionOptions) {
+        if (options.enable && options.disable)
+            throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
+        const current = await result(connection(options).api.settings.assistant.transcription.get())
+        const key = await resolveOptionalSecret(
+            'API key',
+            undefined,
+            options.apiKeyStdin,
+            options.apiKeyFile,
+            undefined,
+            undefined
+        )
+        if (key.value !== undefined && options.removeApiKey)
+            throw new CliError('Pass an API key or --remove-api-key, not both.', 'invalid_input', 2)
+        return {
+            enabled: options.disable ? false : options.enable ? true : current.enabled,
+            provider: options.provider ?? current.provider,
+            baseUrl: options.serverUrl ?? current.baseUrl,
+            model: options.model ?? current.model,
+            maxSeconds: options.maxSeconds ?? current.maxSeconds,
+            ...(options.removeApiKey
+                ? { apiKey: null }
+                : key.value === undefined
+                  ? {}
+                  : { apiKey: key.value }),
+        }
+    }
+    transcription
+        .command('get')
+        .description('Show the dictation settings; the API key is never shown.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.settings.assistant.transcription.get()
+            )
+            output(
+                body,
+                [
+                    `Enabled: ${body.enabled ? 'yes' : 'no'} (${body.source})`,
+                    `Provider: ${body.provider}`,
+                    ...(body.baseUrl ? [`Server: ${body.baseUrl}`] : []),
+                    `Model: ${body.model || '-'}`,
+                    `API key: ${body.hasApiKey ? 'stored' : 'none'}`,
+                    `Longest recording: ${body.maxSeconds} s`,
+                ].join('\n'),
+                options
+            )
+        })
+    withTranscriptionOptions(
+        transcription
+            .command('set')
+            .description(
+                'Save dictation settings; omitted options keep their current value. Takes effect at once.'
+            )
+    ).action(async (_options, command: Command) => {
+        const options = command.optsWithGlobals<TranscriptionOptions>()
+        const body = await result(
+            connection(options).api.settings.assistant.transcription.put(
+                await transcriptionInput(options)
+            )
+        )
+        output(
+            body,
+            body.enabled
+                ? `Dictation settings saved: ${body.provider}, ${body.model}.`
+                : 'Dictation settings saved. Dictation is off.',
+            options
+        )
+    })
+    withTranscriptionOptions(
+        transcription
+            .command('test')
+            .description(
+                'Send one second of silence to the transcription model with these settings; saves nothing.'
+            )
+    ).action(async (_options, command: Command) => {
+        const options = command.optsWithGlobals<TranscriptionOptions>()
+        const body = await result(
+            connection(options).api.settings.assistant.transcription.test.post(
+                await transcriptionInput(options)
+            )
+        )
+        if (!body.ok)
+            throw new CliError(
+                `The transcription model did not answer: ${body.message}`,
+                'transcription_unreachable',
+                1
+            )
+        output(body, `The transcription model answered in ${body.latencyMs} ms.`, options)
+    })
 
     const recovery = settings
         .command('recovery')

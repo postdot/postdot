@@ -208,7 +208,7 @@ export function ResourceLifecycleSection({
                         ) : null
                     }
                     title={
-                        <span role="heading" aria-level={3}>
+                        <span role="heading" aria-level={2}>
                             {data.name}
                         </span>
                     }

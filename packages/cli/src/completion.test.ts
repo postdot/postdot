@@ -21,10 +21,13 @@ test('completes the real command tree and inherited options without invoking han
 
 test('respects values, equals assignments, cursor position and the option terminator', () => {
     expect(complete('--base-url', 'https://example.test', 'publications', 'sh')).toEqual(['show'])
-    expect(complete('--base-url=https://example.test', 'projects', 'l')).toEqual(['list'])
+    expect(complete('--base-url=https://example.test', 'projects', 'l')).toEqual([
+        'lifecycle',
+        'list',
+    ])
     expect(
         complete('--base-url', 'https', ':', '//example.test', ':', '3000', 'projects', 'l')
-    ).toEqual(['list'])
+    ).toEqual(['lifecycle', 'list'])
     expect(complete('--profile', 'publications', 'proj')).toEqual(['projects'])
     expect(complete('--profile', 'pub')).toEqual([])
     expect(complete('publications', 'reconcile', '--resolution', 'p')).toEqual(['published'])

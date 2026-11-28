@@ -112,6 +112,8 @@ export interface MediaAttachmentPickerProps {
     /** Receives every failure the picker reports, so the caller can treat an ended session. */
     readonly onError?: (error: unknown) => void
     readonly triggerContainer?: HTMLElement | null
+    /** False where the compose page's keyboard shortcut does not apply, such as the assistant. */
+    readonly attachmentShortcut?: boolean
     readonly renderHeader?: (actions: {
         readonly disabled: boolean
         readonly onImport: () => void
@@ -169,6 +171,7 @@ function MediaAttachmentPickerView({
     onError,
     renderHeader,
     triggerContainer,
+    attachmentShortcut = true,
     disabled = false,
     readOnly = false,
     emptyDescription,
@@ -1584,7 +1587,7 @@ function MediaAttachmentPickerView({
 
     const attachmentTrigger = (
         <IconButton
-            shortcut={`${getModifierKey()}⇧M`}
+            {...(attachmentShortcut ? { shortcut: `${getModifierKey()}⇧M` } : {})}
             type="button"
             variant="ghost"
             size="icon"

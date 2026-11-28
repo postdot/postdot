@@ -4,7 +4,7 @@ Status: accepted
 Scope: product-wide visual direction for the authenticated app and future
 public/documentation surfaces
 Owner: project owner
-Last accepted: 2026-11-14 (experience principles); 2026-10-13 (visual foundations)
+Last accepted: 2026-11-27 (assistant workspace, SPEC-019); 2026-11-20 (editing and page scrolling); 2026-11-14 (experience principles); 2026-10-13 (visual foundations)
 
 This contract records the direction accepted after the H-06, H-08, H-09, and
 H-10 disposable calibration studies. It is a product direction, not a promise
@@ -143,9 +143,9 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   shadcn/Base UI Sidebar primitive for project context, workspace navigation,
   channels, account actions, and a mobile drawer. Its default width, collapse
   behavior, and final information density remain subject to rendered review.
-  The main scroll region includes the app header; the header stays sticky at
-  the top of that region without a decorative bottom rule. A restrained
-  shared surface shadow establishes its layer over the canvas.
+  The browser window scrolls while the app header and sidebar stay in place, without
+  a decorative bottom rule under the header. A restrained shared surface shadow
+  establishes its layer over the canvas (see Page scrolling below).
 - Workspace routing: the authenticated shell is shared, with project-scoped
   routes for Overview, Compose, Queue, Channels, and Media. Overview owns the
   calendar as its primary time-planning surface; there is no separate Calendar
@@ -212,23 +212,16 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   selections and overrides. Recovery restores the exact editing scope. Quiet
   composition autosave remains distinct from creating a persistent draft, and
   final actions name the outcome and scheduled publication count. Successful draft
-  and scheduled creation open the shared post page, with every created destination
-  reachable through its own publication link. Refused creation stays in Compose
+  and scheduled creation open the shared post page, with each created destination
+  on its own channel tab (SPEC-013). Refused creation stays in Compose
   with the working content preserved.
   An interrupted composition is restored silently when the composer reopens,
   with a visible `Start over` action; a blocking question is reserved for a
   genuine conflict between two versions (ADR-103 §6). Recovery errors remain
   visible beside the editor.
-- Publication detail candidate (UX-250, pending owner review): editing and
-  inspection should have different first frames. An editable publication keeps
-  source controls beside the destination preview; a locked publication leads
-  with the rendered content and keeps source revision, target payload, provider
-  contract, and activity behind secondary disclosure. Show channel identity
-  once in the first frame and reserve full-width state surfaces for a real
-  lifecycle action or problem. A media-only draft starts with its images and
-  offers text as an explicit addition. This candidate is based on the reviewed
-  published manual item and media-only draft; due-manual, failed, and connected
-  platform examples still need an owner checkpoint.
+- Publication detail candidate (UX-250): superseded by ADR-103 (Studio never shows
+  storage terms such as target payload, provider contract or source revision) and
+  SPEC-013 (see "Post text and channel versions" and "Editing an existing post" below).
 - Progressive disclosure contract: hide complexity through ordering, grouping,
   contextual detail, and meaningful iconography rather than removing capability.
   Keep required state, accessibility names, recovery guidance, and destructive
@@ -535,9 +528,9 @@ image`), offered only when there is an image to replace.
   worklog; future production records belong in `.autonomos/worklogs/`.
 - Baseline: the pre-direction Tailwind dashboard and the H-09 linework
   comparison, using the same Postdot fixture and wide viewport.
-- Current candidate: this contract plus Cobalt, neutral surface-led roles,
-  Recursive Variable, Solar Icons Linear, the Postdot bird mark, and task-
-  dependent composition.
+- Current candidate: this contract plus neutral surface-led roles with blue link/selection
+  accents, Host Grotesk (Recursive Variable in transactional email templates), Solar Icons
+  Linear, the Postdot bird mark, and task-dependent composition.
 - Observable rubric: product category is clear; source/publication relation is
   visible; each surface has one primary task; shared identity survives layout
   changes; borders and depth have a reason; wide and narrow layouts remain
@@ -584,8 +577,9 @@ viewer; information is a secondary inspection surface. Closing consumes the
 inspection parameter so a later selection reopens it. Search errors and retry stay inside
 the palette. Search does not publish, modify content or replace Queue filters.
 
-The search trigger combines an icon and compact keyboard shortcut, with an
-accessible name and shared tooltip. The input has its own inset surface and a
+The search trigger pairs its button (icon, accessible name and shortcut metadata)
+with adjacent decorative shortcut text and a shared tooltip so the accessible name
+matches visible button text (ISSUE-230). The input has its own inset surface and a
 short placeholder. A compact footer shows result navigation shortcuts.
 The palette keeps its input anchored near the top of the viewport and reserves a
 stable, viewport-bounded result area across loading, populated and empty states.

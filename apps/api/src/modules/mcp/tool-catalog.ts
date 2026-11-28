@@ -114,6 +114,19 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: 'Sends one short request to the provider with these settings; saves nothing.',
     },
     { operationId: 'listAssistantModels' },
+    { operationId: 'getTranscriptionSettings' },
+    {
+        operationId: 'saveTranscriptionSettings',
+        confirm: true,
+        guidance:
+            'Updates dictation in the Studio assistant: transcription provider (OpenAI or an OpenAI-compatible server), model, API key and the longest recording in seconds. Off by default; omit apiKey to keep the stored key. Postdot keeps no audio.',
+    },
+    {
+        operationId: 'testTranscriptionSettings',
+        readOnly: true,
+        openWorld: true,
+        guidance: 'Sends one second of silence to the transcription model; saves nothing.',
+    },
     { operationId: 'getSingleSignOnSettings' },
     {
         operationId: 'saveSingleSignOnSettings',
@@ -168,6 +181,12 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'restoreProjectCategory', confirm: true },
 
     // Workspaces, teams, projects, access, and lifecycle
+    { operationId: 'listWorkspaceChannels' },
+    { operationId: 'attachWorkspaceChannel', confirm: true },
+    { operationId: 'withdrawWorkspaceChannel', confirm: true, destructive: true },
+    { operationId: 'transferWorkspaceChannelManagement', confirm: true },
+    { operationId: 'getWorkspaceChannelCadence' },
+    { operationId: 'configureWorkspaceChannelCadence', confirm: true },
     { operationId: 'listWorkspaces' },
     { operationId: 'getWorkspace' },
     { operationId: 'createWorkspace', confirm: true },
@@ -261,6 +280,9 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'resendProjectInvitation', openWorld: true, confirm: true },
 
     // Channels, non-OAuth connections, profiles and sharing
+    { operationId: 'saveChannelProfileDraft' },
+    { operationId: 'previewChannelProfileActivation', readOnly: true },
+    { operationId: 'activateChannelProfile', confirm: true },
     { operationId: 'listChannelProfilePresets' },
     { operationId: 'listProjectChannels' },
     { operationId: 'getChannelProfileState' },
@@ -413,6 +435,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'replacePublicationTags' },
 
     // Media (file bytes are not transferable over MCP; import from a URL instead)
+    { operationId: 'permanentlyDeleteProjectMedia', confirm: true, destructive: true },
     { operationId: 'getProjectMediaUploadPolicy' },
     { operationId: 'getProjectMediaImportSources' },
     { operationId: 'listProjectMedia' },
@@ -424,6 +447,9 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'restoreProjectMedia' },
 
     // Analytics
+    { operationId: 'getBlueskyProviderAnalytics' },
+    { operationId: 'getDevtoProviderAnalytics' },
+    { operationId: 'getMastodonProviderAnalytics' },
     { operationId: 'getProjectAnalytics' },
     { operationId: 'getLatestBlueskyProviderAnalytics' },
     { operationId: 'getLatestMastodonProviderAnalytics' },
@@ -433,6 +459,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'collectDevtoProviderAnalytics', openWorld: true, confirm: true },
 
     // Webhooks
+    { operationId: 'getWebhook' },
+    { operationId: 'updateWebhook', confirm: true, openWorld: true },
+    {
+        operationId: 'rotateWebhookSecret',
+        confirm: true,
+        guidance:
+            'Returns the new signing secret once. Store it securely and update receivers before the previous secret expires in 24 hours.',
+    },
     { operationId: 'listWebhooks' },
     {
         operationId: 'createWebhook',

@@ -35,9 +35,13 @@ A reverse proxy in front of Postdot must satisfy four operational requirements:
 3. **Response streaming (Server-Sent Events)**: Postdot uses SSE streams for real-time
    project events and progress notifications (`GET /api/projects/:projectId/events`).
    Proxy response buffering must be disabled so events reach the browser immediately.
-4. **Media upload request size**: Postdot accepts direct media uploads (images, videos,
-   and avatars). Default proxy request body limits (such as Nginx's 1 MB limit) will
-   fail uploads with `413 Request Entity Too Large`. Set the body limit to at least 100 MB.
+4. **Request body limits**. Postdot accepts up to 16 MiB (16,777,216 bytes) per
+   standard API request, including Better Auth and assistant requests. MCP,
+   dictation recordings (up to 12 MiB), and image uploads have their own limits. Set the proxy body limit to at least the
+   media upload limit, which defaults to 100 MB (100,000,000 bytes). If you change
+   `POSTDOT_MEDIA_MAX_OBJECT_BYTES`, match that value or allow more at the proxy.
+   A proxy limit such as Nginx's default 1 MB can reject uploads with HTTP 413
+   before they reach Postdot.
 
 ## Caddy
 

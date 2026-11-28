@@ -53,18 +53,90 @@ const serializationFailures = new Set(['40001', '40P01'])
 export interface PostgresSqlDatabaseOptions {
     /** Attempts for a transaction that loses a serialization race (default 8). */
     readonly maxTransactionAttempts?: number
+    /** Computes the retry backoff in milliseconds for a 1-based failed attempt. */
+    readonly retryDelayMs?: (attempt: number) => number
+}
+
+/**
+ * Equal-jitter exponential backoff starting at 2.5-5 ms and capped at 80-160 ms.
+ * Full jitter starting from 0 ms replays immediately into the same in-flight
+ * conflicting transaction and wastes early attempts.
+ */
+export function postgresTransactionRetryDelayMs(attempt: number, random = Math.random): number {
+    const ceiling = Math.min(160, 5 * 2 ** (attempt - 1))
+    return ceiling * (0.5 + 0.5 * random())
+}
+
+/**
+ * Coordinates top-level transactions within one process. Early attempts run
+ * concurrently (shared); a transaction that has already lost two serialization
+ * races takes an exclusive turn so shorter in-process siblings cannot starve it
+ * until its retry budget runs out.
+ */
+class TransactionGate {
+    #activeShared = 0
+    #activeExclusive = false
+    readonly #exclusiveWaiters: (() => void)[] = []
+    readonly #sharedWaiters: (() => void)[] = []
+
+    acquireShared(): Promise<void> {
+        if (!this.#activeExclusive && this.#exclusiveWaiters.length === 0) {
+            this.#activeShared++
+            return Promise.resolve()
+        }
+        return new Promise<void>(resolve => {
+            this.#sharedWaiters.push(resolve)
+        })
+    }
+
+    releaseShared(): void {
+        this.#activeShared--
+        this.#dispatch()
+    }
+
+    acquireExclusive(): Promise<void> {
+        if (!this.#activeExclusive && this.#activeShared === 0) {
+            this.#activeExclusive = true
+            return Promise.resolve()
+        }
+        return new Promise<void>(resolve => {
+            this.#exclusiveWaiters.push(resolve)
+        })
+    }
+
+    releaseExclusive(): void {
+        this.#activeExclusive = false
+        this.#dispatch()
+    }
+
+    #dispatch(): void {
+        if (this.#activeExclusive || this.#activeShared > 0) return
+        const nextExclusive = this.#exclusiveWaiters.shift()
+        if (nextExclusive !== undefined) {
+            this.#activeExclusive = true
+            nextExclusive()
+            return
+        }
+        while (this.#sharedWaiters.length > 0) {
+            this.#activeShared++
+            this.#sharedWaiters.shift()!()
+        }
+    }
 }
 
 export class PostgresSqlDatabase implements SqlDatabase {
     readonly dialect = 'postgres' as const
     readonly #client: SQL
     readonly #maxAttempts: number
+    readonly #retryDelayMs: (attempt: number) => number
     readonly #exclusive = new KeyedQueue()
+    readonly #gate = new TransactionGate()
     #savepointSequence = 0
 
     constructor(client: SQL, options: PostgresSqlDatabaseOptions = {}) {
         this.#client = client
         this.#maxAttempts = options.maxTransactionAttempts ?? 8
+        this.#retryDelayMs = options.retryDelayMs ?? postgresTransactionRetryDelayMs
     }
 
     statement<Row = unknown, Params extends SqlParams = SqlParams>(
@@ -149,20 +221,33 @@ export class PostgresSqlDatabase implements SqlDatabase {
         if (frame !== undefined) return this.#savepoint(frame, operation)
 
         for (let attempt = 1; ; attempt++) {
+            const exclusive = attempt >= 3
             const root: TransactionRoot = { owner: this, closed: false, afterCommit: [] }
             try {
-                const result = await this.#client.begin('isolation level serializable', tx =>
-                    transactionContext.run({ root, executor: tx, childActive: false }, operation)
-                )
-                root.closed = true
+                if (exclusive) await this.#gate.acquireExclusive()
+                else await this.#gate.acquireShared()
+                let result: T
+                try {
+                    result = (await this.#client.begin('isolation level serializable', tx =>
+                        transactionContext.run(
+                            { root, executor: tx, childActive: false },
+                            operation
+                        )
+                    )) as T
+                } finally {
+                    root.closed = true
+                    if (exclusive) this.#gate.releaseExclusive()
+                    else this.#gate.releaseShared()
+                }
                 for (const { callback } of root.afterCommit) callback()
-                return result as T
+                return result
             } catch (error) {
                 root.closed = true
                 if (attempt >= this.#maxAttempts || !isPostgresTransactionConflict(error))
                     throw error
-                // Small jittered backoff before replaying the whole transaction.
-                await Bun.sleep(Math.min(100, 2 ** attempt) * Math.random())
+                // Jittered exponential backoff before replaying the whole transaction.
+                const delay = this.#retryDelayMs(attempt)
+                if (delay > 0) await Bun.sleep(delay)
             }
         }
     }
@@ -202,8 +287,12 @@ export class PostgresSqlDatabase implements SqlDatabase {
                 await executor.unsafe(`release savepoint ${name}`)
                 return result
             } catch (error) {
-                await executor.unsafe(`rollback to savepoint ${name}`)
-                await executor.unsafe(`release savepoint ${name}`)
+                try {
+                    await executor.unsafe(`rollback to savepoint ${name}`)
+                    await executor.unsafe(`release savepoint ${name}`)
+                } catch (cleanupError) {
+                    if (!isPostgresTransactionConflict(error)) throw cleanupError
+                }
                 const kept = root.afterCommit.slice(callbacks).filter(entry => entry.durable)
                 root.afterCommit.length = callbacks
                 root.afterCommit.push(...kept)
@@ -216,8 +305,10 @@ export class PostgresSqlDatabase implements SqlDatabase {
 }
 
 export function isPostgresTransactionConflict(error: unknown): boolean {
-    const errno = (error as { readonly errno?: unknown } | null)?.errno
-    return typeof errno === 'string' && serializationFailures.has(errno)
+    if (error === null || typeof error !== 'object') return false
+    const record = error as { readonly errno?: unknown; readonly code?: unknown }
+    if (typeof record.errno === 'string' && serializationFailures.has(record.errno)) return true
+    return typeof record.code === 'string' && serializationFailures.has(record.code)
 }
 
 async function* yieldRows<Row>(rows: Promise<Row[]>): AsyncGenerator<Row> {

@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 
 import AxeBuilder from '@axe-core/playwright'
@@ -379,7 +382,19 @@ test('manages history and models and inserts references from the keyboard', asyn
     await page.setViewportSize({ width: 1440, height: 900 })
     await modelSection.evaluate(element => element.scrollIntoView({ block: 'center' }))
     await capture(page, 'model-settings')
-    await page.getByRole('button', { name: en.common_save, exact: true }).last().click()
+    const assistantSection = page.locator('section[aria-labelledby="assistant-settings-title"]')
+    await expect(
+        assistantSection.getByRole('button', { name: en.common_save, exact: true })
+    ).toHaveCount(0)
+    await expect(
+        assistantSection
+            .locator('[data-settings-card="true"]')
+            .first()
+            .getByRole('button', { name: en.assistant_settings_test, exact: true })
+    ).toBeVisible()
+    const saveBar = page.locator('[data-unsaved-changes-bar]')
+    await expect(saveBar).toHaveCount(1)
+    await saveBar.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect
         .poll(async () => (await (await page.request.get(settingsPath)).json()).models)
         .toEqual(settings.models)
@@ -587,5 +602,234 @@ for (const width of [1440, 390]) {
         await page.reload()
         if (!(await choices.isVisible())) await assistant.click()
         await expect(preview).toHaveText(en.assistant_display_unavailable)
+    })
+}
+
+async function uploadImage(page: Page, projectId: string, filename: string) {
+    const bytes = await readFile(
+        new URL('../apps/web/src/assets/sample-social-portrait.jpg', import.meta.url)
+    )
+    const response = await page.request.post(`/api/projects/${projectId}/media/uploads`, {
+        data: {
+            originalFilename: filename,
+            contentType: 'image/jpeg',
+            expectedSize: bytes.length,
+            defaultAccessibilityText: 'The venue before the doors open',
+        },
+    })
+    expect(response.status()).toBe(201)
+    const { upload } = await response.json()
+    expect(
+        (
+            await page.request.put(`/api/projects/${projectId}/media/uploads/${upload.intentId}`, {
+                data: bytes,
+            })
+        ).status()
+    ).toBe(200)
+    const finalized = await page.request.post(
+        `/api/projects/${projectId}/media/uploads/${upload.intentId}/finalize`
+    )
+    expect(finalized.status()).toBe(200)
+    return (await finalized.json()).media.asset.id as string
+}
+
+/** A transcription model on the loopback interface that answers like OpenAI's endpoint. */
+async function fakeTranscriptionServer() {
+    const received: { path: string; type: string; bytes: number }[] = []
+    let fail = false
+    const server = createServer((request, response) => {
+        let bytes = 0
+        request.on('data', (chunk: Buffer) => (bytes += chunk.length))
+        request.on('end', () => {
+            received.push({
+                path: request.url ?? '',
+                type: request.headers['content-type'] ?? '',
+                bytes,
+            })
+            response.setHeader('content-type', 'application/json')
+            if (fail) {
+                response.statusCode = 500
+                response.end(JSON.stringify({ error: { message: 'Model unavailable' } }))
+            } else response.end(JSON.stringify({ text: 'Move the newsletter to Friday.' }))
+        })
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    return {
+        url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+        received,
+        failNext(value: boolean) {
+            fail = value
+        },
+        close: () => new Promise<void>(resolve => server.close(() => resolve())),
+    }
+}
+
+/** Replaces the microphone: a recorder that returns a short WebM blob when stopped. */
+async function fakeMicrophone(page: Page) {
+    await page.addInitScript(() => {
+        class FakeRecorder extends EventTarget {
+            state: 'inactive' | 'recording' = 'inactive'
+            readonly mimeType = 'audio/webm'
+            static isTypeSupported(type: string) {
+                return type.startsWith('audio/webm')
+            }
+            start() {
+                this.state = 'recording'
+            }
+            stop() {
+                this.state = 'inactive'
+                const data = new Blob([new Uint8Array(4096)], { type: 'audio/webm' })
+                this.dispatchEvent(Object.assign(new Event('dataavailable'), { data }))
+                this.dispatchEvent(new Event('stop'))
+            }
+        }
+        Object.defineProperty(window, 'MediaRecorder', { value: FakeRecorder })
+        Object.defineProperty(navigator, 'mediaDevices', {
+            value: { getUserMedia: async () => new MediaStream() },
+        })
+    })
+}
+
+for (const width of [1440, 390]) {
+    test(`attaches library media and dictates into the composer at ${width}px`, async ({
+        page,
+    }) => {
+        test.setTimeout(90_000)
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+        await fakeMicrophone(page)
+        const base = await prepare(page, null)
+        const projectId = base.split('/').at(-1)!
+        const assetId = await uploadImage(page, projectId, 'venue-doors.jpg')
+        const transcriber = await fakeTranscriptionServer()
+        const assistantPath = '/api/settings/assistant'
+        const dictationPath = '/api/settings/assistant/transcription'
+        const settings = {
+            enabled: true,
+            provider: 'openai-compatible',
+            baseUrl: 'http://127.0.0.1:1/v1',
+            model: 'editorial',
+            models: [{ id: 'editorial' }],
+            contextWindow: null,
+            limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
+        }
+        const dictation = {
+            enabled: true,
+            provider: 'openai-compatible',
+            baseUrl: transcriber.url,
+            model: 'fake-whisper',
+            maxSeconds: 30,
+        }
+        expect((await page.request.put(assistantPath, { data: settings })).ok()).toBe(true)
+        restoreSettings = async () => {
+            await page.request.put(dictationPath, { data: { ...dictation, enabled: false } })
+            await page.request.put(assistantPath, { data: { ...settings, enabled: false } })
+            await transcriber.close()
+        }
+        await page.goto(`${base}/overview`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+        await expect(draft).toBeVisible()
+        const dictate = page.getByRole('button', { name: en.assistant_dictate, exact: true })
+        // Dictation stays hidden until an administrator enables a transcription model.
+        await expect(dictate).toHaveCount(0)
+
+        await page.getByRole('button', { name: en.media_upload, exact: true }).click()
+        const library = page.getByRole('dialog', { name: en.media_title })
+        await library
+            .getByRole('button', {
+                name: en.media_bulk_select_asset.replace('{filename}', 'venue-doors.jpg'),
+            })
+            .click()
+        await library.getByRole('button', { name: en.common_done, exact: true }).click()
+        await expect(library).toBeHidden()
+        const remove = page.getByRole('button', {
+            name: en.media_remove.replace('{filename}', 'venue-doors.jpg'),
+        })
+        await expect(remove).toBeVisible()
+
+        expect((await page.request.put(dictationPath, { data: dictation })).ok()).toBe(true)
+        await expect(dictate).toBeVisible({ timeout: 10_000 })
+        await draft.fill('Use this photo for the')
+        await capture(page, 'composer-attachments', page.locator('[data-assistant-composer]'))
+        expect(
+            (await new AxeBuilder({ page }).include('[data-assistant-composer]').analyze())
+                .violations
+        ).toEqual([])
+
+        await dictate.focus()
+        await dictate.press('Enter')
+        const stop = page.getByRole('button', { name: en.assistant_dictation_stop, exact: true })
+        await expect(stop).toBeFocused()
+        await expect(
+            page.getByRole('status').filter({ hasText: en.assistant_dictation_recording })
+        ).toBeVisible()
+        await capture(page, 'composer-recording', page.locator('[data-assistant-composer]'))
+        expect(
+            (await new AxeBuilder({ page }).include('[data-assistant-composer]').analyze())
+                .violations
+        ).toEqual([])
+        await stop.press('Enter')
+        await expect(draft).toHaveValue('Use this photo for the Move the newsletter to Friday.')
+        expect(transcriber.received).toHaveLength(1)
+        expect(transcriber.received[0]).toMatchObject({ path: '/v1/audio/transcriptions' })
+        expect(transcriber.received[0]!.type).toContain('multipart/form-data')
+
+        // A failed model and a cancelled recording leave the draft as it was.
+        transcriber.failNext(true)
+        await dictate.click()
+        await stop.click()
+        await expect(page.getByRole('alert')).toHaveText(en.assistant_dictation_failed)
+        transcriber.failNext(false)
+        await dictate.click()
+        await page.getByRole('button', { name: en.common_cancel, exact: true }).click()
+        await expect(dictate).toBeVisible()
+        expect(transcriber.received).toHaveLength(2)
+        await expect(draft).toHaveValue('Use this photo for the Move the newsletter to Friday.')
+
+        let sent: { text: string } | undefined
+        await page.route('**/api/assistant/messages?*', async route => {
+            sent = route.request().postDataJSON()
+            await route.fulfill({ json: { submissionId: '1' } })
+        })
+        await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+        await expect(remove).toBeHidden()
+        await expect(draft).toHaveValue('')
+        expect(sent?.text).toBe(
+            `Use this photo for the Move the newsletter to Friday.\n\n@[venue-doors.jpg](media:${projectId}:${assetId})`
+        )
+
+        if (width === 1440) {
+            await page.goto('/dashboard/settings?projectId=none')
+            const section = page.locator('section[aria-labelledby="transcription-settings-title"]')
+            await expect(
+                section.getByRole('textbox', { name: en.assistant_settings_model, exact: true })
+            ).toHaveValue('fake-whisper')
+            await expect(section).toContainText(en.transcription_settings_privacy)
+            await expect(
+                section.getByRole('button', { name: en.common_save, exact: true })
+            ).toHaveCount(0)
+            await expect(
+                section
+                    .locator('[data-settings-card="true"]')
+                    .getByRole('button', { name: en.assistant_settings_test, exact: true })
+            ).toBeVisible()
+            const maxSecondsInput = section.getByLabel(en.transcription_settings_max_seconds, {
+                exact: true,
+            })
+            await maxSecondsInput.fill('45')
+            const actions = page.locator('[data-unsaved-changes-bar]')
+            await expect(actions).toHaveCount(1)
+            await actions.getByRole('button', { name: en.common_save, exact: true }).click()
+            await expect(section.getByRole('status')).toHaveText(en.transcription_settings_saved_on)
+            await expect(actions).toHaveCount(0)
+            await expect
+                .poll(async () => (await (await page.request.get(dictationPath)).json()).maxSeconds)
+                .toBe(45)
+            await section.evaluate(element => {
+                element.scrollIntoView({ block: 'start' })
+                window.scrollBy(0, -96)
+            })
+            await capture(page, 'dictation-settings', section)
+        }
     })
 }

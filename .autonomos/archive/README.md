@@ -26,4 +26,8 @@ history. Use the original worklog basename when following an old literal path.
   Current public documentation is maintained in apps/docs.
 
 - `closed/` — closed tasks and issues, appended when work closes (artifact format 2). Search by ID.
+- [Releases 0.1.0-alpha.7 through 0.1.0-alpha.10](alpha-7-to-alpha-10/README.md): 81 settled
+  worklogs from 2026-11-08 through `RELEASE-722` (2026-11-28).
+- [Milestone 0.1.0-alpha.11](alpha-11/README.md): 7 closed feature and fix worklogs merged into
+  `milestone/alpha-11` on 2026-11-28.
 - `worklogs-format-1/` — 475 files written before artifact format 2, moved on 2026-11-08. Historical evidence only; not a model for new worklogs.

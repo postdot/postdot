@@ -140,7 +140,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     await page.getByRole('menuitem', { name: 'English', exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 
-    await page.getByRole('button', { name: 'Open account menu', exact: true }).click()
+    await page.getByRole('button', { name: /, account menu$/ }).click()
     await expect(page.getByText(`e2e-33-${suffix}@postdot.local`, { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
 
@@ -272,7 +272,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     }))
     expect(overviewLayout.scrollHeight).toBeGreaterThanOrEqual(overviewLayout.clientHeight)
 
-    await page.getByRole('button', { name: 'Open account menu', exact: true }).click()
+    await page.getByRole('button', { name: /, account menu$/ }).click()
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?.*)?$/)
     await page

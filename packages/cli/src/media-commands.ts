@@ -1,13 +1,76 @@
 import { openAsBlob } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { open, stat, unlink } from 'node:fs/promises'
 import { basename } from 'node:path'
+import { pipeline } from 'node:stream/promises'
 
-import type { Command } from 'commander'
+import { Option, type Command } from 'commander'
 
 import { CliError, output, projectConnection, result, type Options } from './context'
 
 export function registerMediaCommands(program: Command) {
     const media = program.command('media').description('Inspect and upload project media.')
+    media
+        .command('download')
+        .description('Download verified project media to a new file.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--asset <id>', 'Asset identifier')
+        .requiredOption('--output <path>', 'Path to a new file')
+        .addOption(
+            new Option('--variant <kind>', 'Download a derived image').choices([
+                'thumbnail',
+                'preview',
+            ])
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { asset: string; output: string; variant?: string }
+            >()
+            const { client, projectId, fetchStream } = projectConnection(options)
+            const route = client.api
+                .projects({ projectId: encodeURIComponent(projectId) })
+                .media({ assetId: encodeURIComponent(options.asset) }).content
+            const query =
+                options.variant === undefined
+                    ? undefined
+                    : new URLSearchParams({ variant: options.variant })
+            const response = await fetchStream(route['~path'], query).catch(() => {
+                throw new CliError(
+                    'Could not reach the server to download the asset.',
+                    'transport_error'
+                )
+            })
+            const stream = await result(
+                (async () => ({
+                    data: response.ok ? response.body : null,
+                    error: response.ok
+                        ? null
+                        : {
+                              value: await response.json().catch(() => undefined),
+                          },
+                    status: response.status,
+                    response,
+                }))()
+            )
+            const file = await open(options.output, 'wx', 0o600).catch(async () => {
+                await stream.cancel()
+                throw new CliError(
+                    '--output must be a writable path to a new file.',
+                    'invalid_input',
+                    2
+                )
+            })
+            try {
+                await pipeline(stream, file.createWriteStream())
+            } catch {
+                await file.close().catch(() => undefined)
+                await unlink(options.output).catch(() => undefined)
+                throw new CliError(
+                    'Could not complete the media download.',
+                    'media_download_failed'
+                )
+            }
+            output({ path: options.output }, `Downloaded media to ${options.output}.`, options)
+        })
     media
         .command('policy')
         .description('Inspect the server upload policy.')
@@ -103,6 +166,13 @@ export function registerMediaCommands(program: Command) {
             command
                 .description('List one media page with its continuation cursor.')
                 .option('--cursor <cursor>', 'Next-page cursor')
+                .option('--search <text>', 'Search media by name')
+                .addOption(
+                    new Option('--view <view>', 'Select library or trash').choices([
+                        'library',
+                        'trash',
+                    ])
+                )
         if (action === 'show')
             command
                 .description('Inspect one media asset.')
@@ -117,13 +187,29 @@ export function registerMediaCommands(program: Command) {
                 .requiredOption('--url <url>', 'Media source URL')
         command.action(async (_options, current: Command) => {
             const options = current.optsWithGlobals<
-                Options & { cursor?: string; asset: string; intent: string; url: string }
+                Options & {
+                    cursor?: string
+                    asset: string
+                    intent: string
+                    url: string
+                    search?: string
+                    view?: 'library' | 'trash'
+                }
             >()
             const { client, projectId } = projectConnection(options)
             const route = client.api.projects({ projectId }).media
             const body =
                 action === 'list'
-                    ? await result(route.get({ query: { limit: 100, cursor: options.cursor } }))
+                    ? await result(
+                          route.get({
+                              query: {
+                                  limit: 100,
+                                  cursor: options.cursor,
+                                  view: options.view,
+                                  search: options.search,
+                              },
+                          })
+                      )
                     : action === 'show'
                       ? await result(route({ assetId: options.asset }).get())
                       : action === 'finalize'

@@ -1,6 +1,7 @@
 import type { PostdotAuth } from '@postdot/auth'
 import { Elysia } from 'elysia'
 
+import { readBoundedRequestBytes } from '../../request-body'
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
 import {
     AssistantBusyError,
@@ -10,6 +11,13 @@ import {
     AssistantOffError,
     type AssistantRuntime,
 } from './runtime'
+import {
+    TranscriptionError,
+    transcribe,
+    transcriptionAudioType,
+    transcriptionMaxBytes,
+    type TranscriptionConfig,
+} from './transcription'
 
 /**
  * Conversation routes behind the Studio panel. Session sign-in only: API keys already have
@@ -21,6 +29,10 @@ export interface AssistantRoutesOptions {
     /** Absent when the installation runs several servers, where the assistant is unavailable. */
     readonly runtime: AssistantRuntime | undefined
     readonly heartbeatMs?: number
+    /** Dictation settings; the microphone appears only when they name a model. */
+    readonly transcription?: { current(): TranscriptionConfig | undefined }
+    /** Replaces the network call to the transcription model in tests. */
+    readonly transcriptionFetch?: typeof fetch
 }
 
 const hidden = { detail: { hide: true } }
@@ -48,6 +60,10 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
 export function createAssistantRoutes(options: AssistantRoutesOptions) {
     const { runtime, auth } = options
     const heartbeatMs = options.heartbeatMs ?? 15_000
+    /** One recording per person at a time: each holds its audio in memory until answered. */
+    const transcribing = new Set<string>()
+    const dictation = () =>
+        runtime?.status().enabled === true ? options.transcription?.current() : undefined
 
     async function guarded(
         request: Request,
@@ -91,7 +107,14 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
             if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
             const status = runtime?.status()
             if (!runtime) return { enabled: false }
-            return { ...status, hasConversation: await runtime.hasHistory(userId) }
+            const transcription = dictation()
+            return {
+                ...status,
+                hasConversation: await runtime.hasHistory(userId),
+                ...(transcription === undefined
+                    ? {}
+                    : { transcription: { maxSeconds: transcription.maxSeconds } }),
+            }
         })
         .get('/api/assistant/conversations', hidden, ({ request }) =>
             guarded(request, async (userId, service) => ({
@@ -166,6 +189,52 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                 )
             })
         )
+        .post('/api/assistant/transcriptions', hidden, async ({ request }) => {
+            // The audio stays in memory for this request only: it is never written anywhere.
+            const userId = await userOf(auth, request)
+            if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
+            const config = dictation()
+            if (config === undefined)
+                return problem(404, 'transcription_off', 'Dictation is not configured')
+            const type = transcriptionAudioType(request.headers.get('content-type'))
+            if (type === null)
+                return problem(
+                    415,
+                    'unsupported_audio',
+                    'Send a WebM, Ogg, MP4, MP3 or WAV recording'
+                )
+            if (transcribing.has(userId))
+                return problem(
+                    429,
+                    'transcription_busy',
+                    'A recording is already being transcribed'
+                )
+            transcribing.add(userId)
+            try {
+                const audio = await readBoundedRequestBytes(
+                    request,
+                    transcriptionMaxBytes(config.maxSeconds)
+                )
+                if (!audio.ok)
+                    return audio.reason === 'too_large'
+                        ? problem(413, 'recording_too_large', 'The recording is too long')
+                        : problem(400, 'empty_recording', 'The recording is empty')
+                const signal = AbortSignal.any([request.signal, AbortSignal.timeout(60_000)])
+                const text = await transcribe(config, audio.bytes, type, {
+                    signal,
+                    ...(options.transcriptionFetch === undefined
+                        ? {}
+                        : { fetch: options.transcriptionFetch }),
+                })
+                return { text }
+            } catch (error) {
+                if (error instanceof TranscriptionError)
+                    return problem(502, 'transcription_failed', error.message)
+                throw error
+            } finally {
+                transcribing.delete(userId)
+            }
+        })
         .post('/api/assistant/approvals', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
                 const body = await readJson(request)

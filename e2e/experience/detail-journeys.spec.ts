@@ -145,6 +145,7 @@ for (const [locale, copy, theme] of [
             )
             await page.screenshot({ path: info.outputPath(`${label}.png`), animations: 'disabled' })
         }
+        let postComposerWidth = 0
         for (const [label, path] of [
             ['post', `${base}/posts/${draft.post.id}`],
             ['draft', `${base}/publications/${draft.publications[0]!.id}`],
@@ -169,23 +170,31 @@ for (const [locale, copy, theme] of [
                     0
                 )
             }
+            const channelEditor = page.getByRole('textbox', {
+                name: copy.publication_new_channel_copy,
+                exact: true,
+            })
             if (label === 'post') {
                 await expect(page.getByRole('heading', { level: 1 })).toHaveText(
                     'Shared source for the editorial destinations'
                 )
-                await expect(page.locator('[data-page-column="management"]')).toBeVisible()
+                const composer = page.locator('[data-publication-composer]')
+                await expect(composer).toBeVisible()
+                postComposerWidth = await composer.evaluate(
+                    node => node.getBoundingClientRect().width
+                )
                 await expect(
                     page.getByRole('link', { name: copy.nav_back_to_queue, exact: true })
                 ).toHaveCount(1)
             } else if (label === 'published') {
-                await expect(page.locator('#source-body')).toHaveCount(0)
+                await expect(channelEditor).toHaveCount(0)
                 await expect(
                     page.locator(
                         '[data-publication-action="cancel"], [data-publication-action="record-published"], [data-publication-action="retry"]'
                     )
                 ).toHaveCount(0)
             } else {
-                await expect(page.locator('#source-body')).toBeVisible()
+                await expect(channelEditor).toBeVisible()
                 if (label === 'scheduled')
                     await expect(page.locator('[data-publication-action="cancel"]')).toBeVisible()
             }
@@ -205,10 +214,7 @@ for (const [locale, copy, theme] of [
                     const usedWidth = await page
                         .locator('[data-publication-composer]')
                         .evaluate(node => node.getBoundingClientRect().width)
-                    const available = await page
-                        .locator('[data-dashboard-scroll]')
-                        .evaluate(node => node.getBoundingClientRect().width)
-                    expect(usedWidth / available).toBeGreaterThan(0.9)
+                    expect(Math.abs(usedWidth - postComposerWidth)).toBeLessThanOrEqual(1)
                 }
                 if (width !== 820) {
                     const violations = (await new AxeBuilder({ page }).analyze()).violations

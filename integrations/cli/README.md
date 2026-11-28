@@ -176,6 +176,7 @@ postdot media policy --json
 postdot media upload --file image.png --content-type image/png --json
 postdot media list --json
 postdot media show --asset ASSET_ID --json
+postdot media download --asset ASSET_ID --output image.png
 postdot media import-url --url https://images.example.com/image.png --json
 ```
 
@@ -191,6 +192,8 @@ cursor with `--cursor` for the next page.
 ```sh
 postdot webhooks create --url https://hooks.example.com/postdot \
     --events publication.due,publication.published --json
+postdot webhooks show --webhook WEBHOOK_ID
+postdot webhooks update --webhook WEBHOOK_ID --events publication.published --confirm
 postdot webhooks test --webhook WEBHOOK_ID
 postdot webhooks deliveries --webhook WEBHOOK_ID
 ```
@@ -211,9 +214,14 @@ project scope and server rules also apply.
 Run `postdot --help` or `postdot publications promote --help` for command-specific
 options. `posts compose` saves post text and channel drafts together, and
 `projects`, `workspaces` and `channels` include website and identity image
-commands. Project/channel creation, sharing configuration, interactive provider
-OAuth connections, publication approvals and audit log inspection remain in
-Studio (or the HTTP API / MCP).
+commands. Use `projects create`, `channels create`, and `workspaces channels`
+to set up destinations and share channels. Use `channels upgrade-profile --confirm`
+to apply shipped channel rules and `publications approvals --help` to review
+approval actions. The `analytics` group reads Postdot and provider metrics.
+
+Use Studio for browser OAuth provider connections and audit log inspection.
+For DEV Community, Telegram, Discord and custom HTTP connections, run
+`postdot publishers --help` and supply credentials via files or stdin.
 
 ## Shell completion
 
@@ -275,6 +283,16 @@ postdot settings assistant set --enable --provider openai \
   --model gpt-4.1-mini --models '[{"id":"gpt-4.1-mini","note":"Drafting"}]' \
   --api-key-file ./model-provider-key
 postdot settings assistant test
+```
+
+For an OpenAI-compatible model server, pass `--server-url` (`--base-url` always selects the
+Postdot server). On an alpha.11 server, configure dictation with
+`postdot settings assistant transcription get`, `set` and `test`:
+
+```sh
+postdot settings assistant transcription set --enable --provider openai-compatible \
+  --server-url http://speaches:8000/v1 --model Systran/faster-whisper-small --max-seconds 120
+postdot settings assistant transcription test
 ```
 
 See the [Assistant guide](https://postdot.app/docs/assistant/) for setup and supported providers.

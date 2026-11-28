@@ -1986,7 +1986,7 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Impact: Manual channels are the fallback for every network without an API; each manual post costs several extra steps and invites mistakes (wrong channel variant, missing image, lost line breaks).
 - Desired outcome: From the publication view of a due manual post, the person copies the channel's title and text in one action each, and copies or downloads each media item (or all of them at once) in the variant prepared for that channel, then marks it published.
 - Source: owner feedback, 2026-11-18.
-- Resolution: UX-688 adds copy and download actions on the post page ([worklog](../../worklogs/2026-11-18-UX-688.md)).
+- Resolution: UX-688 adds copy and download actions on the post page ([worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-UX-688.md)).
 - Tasks: UX-688
 
 ## Closed 2026-11-18
@@ -1999,7 +1999,7 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Impact: Slow feedback; fixes pushed one at a time each cost a full round; the suite tests a mode nobody runs in production.
 - Desired outcome, to measure before deciding: (1) run the browser shards against the production build (`vite preview`), keeping the few development-only specs (editor lab) in a small separate job or local only; (2) balance shards by recorded duration, or use more shards, so the slowest is near the mean; (3) on pull requests, consider running the specs touched by the change first and the full suite on main. Record before/after round times.
 - Source: owner feedback on PR #40, 2026-11-18.
-- Resolution: CI-687 runs the browser shards on the production build in five weighted shards; a round dropped from about 17m30s to about 8m25s ([worklog](../../worklogs/2026-11-18-CI-687.md)).
+- Resolution: CI-687 runs the browser shards on the production build in five weighted shards; a round dropped from about 17m30s to about 8m25s ([worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-CI-687.md)).
 - Tasks: CI-687
 
 ## Closed 2026-11-18
@@ -2011,7 +2011,7 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Evidence: On 2026-11-18 GitHub reported 27 open alerts on `main` (5 high, 19 moderate, 3 low). All are in development scope: vite (18, fixed in 8.3.3), lodash, form-data, minimatch, qs, stream-json and uuid. None is in the shipped container runtime according to the alert scope.
 - Impact: The Vite alerts concern the development server, which developers and the CI browser shards run; the rest are build and test tooling. Unattended alerts also hide a future runtime alert in the noise.
 - Desired outcome: Development dependencies upgraded to the patched versions with checks green, alerts closed, and a routine so the list stays near zero.
-- Resolution: DEPS-686 upgraded Vite and the n8n tooling and overrode the remaining transitive packages (PR #45, [worklog](../../worklogs/2026-11-18-DEPS-686.md)).
+- Resolution: DEPS-686 upgraded Vite and the n8n tooling and overrode the remaining transitive packages (PR #45, [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-DEPS-686.md)).
 - Tasks: DEPS-686
 
 ## [ISSUE-207] The image editor works but looks and feels basic
@@ -2023,7 +2023,7 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Desired outcome: A crop editor that matches the Studio design system, works with touch and keyboard, stays light in the bundle, and keeps the current contract (saving creates a new media item). Candidate libraries and features are compared before choosing; free-angle straighten, flip and per-channel ratio presets are in scope, a full photo editor is not.
 - Owner direction (2026-11-18): the reference is zriz (https://zriz.dev, https://github.com/pqoqubbw/zriz). Weigh adopting, vendoring the parts we need, or reworking our own editor; do not add a dependency by default, and never one that brings `sharp` or a heavier server image. Checked: `@zriz/core` and `@zriz/react` have no runtime dependencies (React peer only), MIT, export runs in the browser (canvas in a worker); `toSharp` only builds an optional recipe and imports nothing. Postdot uses no `sharp` today.
 - Source: owner request, 2026-11-18. Library survey: [image editor survey](../../reviews/2026-11-18-image-editor-survey.md); best fits are `@zriz/react` (headless, Base UI blocks, straighten dial, very new), `@zag-js/image-cropper` (headless, maintained by the Zag and Ark UI team, preview status) or an improved `react-easy-crop` wrapper.
-- Resolution: UX-690 rebuilt the editor on the zriz engine with Postdot's own interface ([worklog](../../worklogs/2026-11-18-UX-690.md)).
+- Resolution: UX-690 rebuilt the editor on the zriz engine with Postdot's own interface ([worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-UX-690.md)).
 - Tasks: UX-690
 
 ## Closed 2026-11-20
@@ -2166,3 +2166,103 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Desired outcome: Reproduce with a fresh session in each locale; gate the first render on the catalog or re-render the tree on load; use the interface locale for every date and number; sweep components that format dates with the browser default; add an e2e check that a French page has no English labels.
 - Source: agent observation, 2026-11-20.
 - Tasks: UX-716
+
+## Closed 2026-11-28
+
+## [ISSUE-210] External tools cannot react to what happens in Postdot
+
+- Type: proposal
+- Status: resolved 2026-11-28: SPEC-014 shipped in 0.1.0-alpha.10 (API-695, API-696, UX-697, DOCS-698, INT-699) with CLI and MCP webhook parity completed in CLI-723.
+- Evidence: Postdot emits no general lifecycle events to the outside. What exists: the custom HTTP channel in `postdot_webhook` mode sends one event, `publication.delivery` (`packages/custom-http/src/contract.ts`), because it is a destination, not a subscription; the project event stream (`apps/api/src/modules/projects/realtime-routes.ts`) is server-sent events reserved to human sessions (API keys get 403); notifications cover published, failed and ambiguous outcomes, in Studio and by e-mail; the n8n node has actions only, no trigger. Postiz users ask for lifecycle webhooks (gitroomhq/postiz-app#1191, 7 votes).
+- Impact: An automation or an AI workflow cannot start when a draft is created, a publication is approved, fails, or a manual publication becomes due. Manual channels are where this matters most: an external script or agent could publish on a platform Postdot cannot reach, then report the URL back.
+- Desired outcome: A person subscribes an endpoint (or an n8n trigger, or a future built-in agent) to chosen events of a project, with signed deliveries, retries and a delivery log; an external tool can claim a due manual publication and confirm it with the published URL. First decide whether a custom HTTP channel already covers "publish this manual post elsewhere" and document it if so.
+- Source: owner request, 2026-11-18.
+- Tasks: API-695, API-696, UX-697, DOCS-698, INT-699 (SPEC-014 accepted, 2026-11-19)
+
+## [ISSUE-212] Stronger sign-in options suited to self-hosting
+
+- Type: proposal
+- Status: resolved 2026-11-28: SPEC-015 steps 1 to 3 shipped in 0.1.0-alpha.10 (AUTH-700, AUTH-701, AUTH-702, DOCS-703); follow-ups are tracked in ISSUE-219.
+- Evidence: Sign-in is e-mail and password through Better Auth (`packages/auth/src/plugins.ts`: admin, organization, apiKey). Public signup already closes after bootstrap and access is by invitation. Self-hosters of competing tools ask for 2FA, passkeys and OIDC (gitroomhq/postiz-app#807; brightbeanxyz/brightbean-studio#22, #23).
+- Impact: An instance exposed on the internet relies on passwords alone.
+- Desired outcome: Options that need no third-party application first: TOTP two-factor with backup codes, passkeys (WebAuthn, bound to the instance's domain). Then optional OIDC single sign-on against the operator's own identity provider (Authentik, Keycloak, Pocket ID, Authelia), configured by the operator. Social OAuth logins are out of scope.
+- Source: owner discussion, 2026-11-18.
+- Tasks: AUTH-700, AUTH-701, AUTH-702, DOCS-703 (SPEC-015 accepted, 2026-11-19)
+
+## [ISSUE-216] Diagnosing a problem on a production instance is hard
+
+- Type: proposal
+- Status: resolved 2026-11-28: SPEC-016 shipped in 0.1.0-alpha.10 (OPS-704, UX-705, OPS-706, DOCS-707).
+- Evidence: The SMTP test (GH #49) returns one generic message for every failure and drops the cause. The API logs with pino (`LOG_LEVEL`) and exposes metrics (`docs/(self-hosting)/(operations)/metrics.mdx`), but Studio offers no way for a person to see why an operation failed, nor to produce a report to share with whoever helps them. Earlier decisions rejected third-party telemetry for a self-hosted product (ADR-042, ADR-051) and set redaction rules for operational logs (ADR-018, ADR-060); OpenTelemetry export was never decided.
+- Impact: The owner, running alpha.8 in production on Kubernetes, could not tell whether the SMTP failure was configuration, TLS or a blocked port. Other users will hit the same wall without anyone to ask.
+- Desired outcome: (1) failures shown in Studio say which step failed with a safe, specific reason; (2) an administrator can download a redacted diagnostic report (version, configuration summary without secrets, recent sanitized errors, connectivity checks such as SMTP and provider reachability) to attach to an issue; (3) an optional, operator-enabled OpenTelemetry export (traces, metrics, logs) for those who run a collector, off by default, never phoning home. Discuss scope with the owner before tasks.
+- Source: owner discussion, 2026-11-19.
+- Proposal: [SPEC-016](../../specs/SPEC-016-diagnosing-a-running-installation.md), accepted 2026-11-19.
+- Tasks: OPS-704, UX-705, OPS-706, DOCS-707
+
+## [ISSUE-217] A post created through the API opens with "Changes pending"
+
+- Type: problem
+- Status: resolved 2026-11-28: implemented on milestone/alpha-10 (2026-11-19) and shipped in 0.1.0-alpha.10.
+- Evidence: A post created with `POST /api/projects/{projectId}/posts` (as the CLI, MCP and n8n do) and opened in Studio without any edit shows "Changes pending" and an enabled Save, for X and manual channels alike, with no write request sent. `channelHasPendingChanges` in `apps/web/src/components/post-composer/existing-post-composition.ts` counts a channel as pending when `editor.selectedTarget` is null, and a post created this way has a draft but no selected version yet.
+- Impact: Every post an agent or script prepares asks the person to save something they did not change, and the indicator stops meaning "you have unsaved work".
+- Desired outcome: Opening an untouched post shows it as saved. Decide whether creation should select the initial draft (server) or an unselected first draft should not count as pending (Studio), consistently with scheduling, which needs a selected version.
+- Analysis (2026-11-19): Studio creates posts through the same endpoint, so every new unscheduled draft opens this way. A selected version is the one that will publish; Save applies (promotes) every channel whose draft differs from it or that has none, and browser tests cover that ("applies a draft version once"). Two fixes were ruled out: treating an unselected draft as not pending (Save would no longer apply new drafts, breaking that contract), and selecting the version at creation (promotion needs `publication:dispatch` for API keys while creation needs `publication:manage`, and unscheduled creation does not pin media representations, which may still be processing). The remaining question is wording: for a channel never applied, the state means "waiting for someone with dispatch rights to accept it", not "you have unsaved edits".
+- Desired outcome (revised, owner approved 2026-11-19): an untouched, never-applied channel reads "Not applied yet" and the action reads "Apply", without a discard action; "Changes pending" keeps meaning edits made since the last applied version.
+- Status note: implemented on `milestone/alpha-10` (2026-11-19).
+- Source: found while capturing the composer for GH #50, 2026-11-19.
+- Tasks: none
+
+## [ISSUE-227] Undoing a manual publication is not reflected in delivery analytics
+
+- Type: problem
+- Status: resolved 2026-11-28: the analytics store reverses the publish an undo takes back in the same range (count, bucket, destination, lifecycle, latency); `analytics-store.test.ts` covers it and the guard test lists no known gap.
+- Evidence: QA-717 sweep, 2026-11-27: `publication.publish_undone` is written to the audit history but `packages/db/src/analytics-store.ts` does not read it, so an undone manual publication still counts as published and the report shows the incomplete-history notice for that period. Listed as a known gap in `packages/db/src/analytics-actions.test.ts`.
+- Rule: every publication audit action is either read for metrics or declared as changing none (guard test).
+- Impact: Published counts can be one too high after an undo; the notice tells the person history is incomplete.
+- Desired outcome: Reverse the published outcome on undo in the historical accumulator, with a store test, then remove the known gap.
+- Source: QA-717 sweep.
+- Tasks: none
+
+## [ISSUE-228] The production bundle resolution probe fails locally
+
+- Type: problem
+- Status: resolved 2026-11-28: the bundle now requires `fs/promises` and `ws` (OpenAI's client); both resolve without packages (a Node builtin subpath and a module Bun provides), so `scripts/bundle-requires.ts` classifies them as builtins. It failed in CI as well, not only locally.
+- Evidence: 2026-11-27, `bun test scripts`: `scripts/production-bundle-dependency.test.ts` reports that the bundle working directory "can still resolve fs/promises, ws". It fails the same way on `f94b7fdd3`, before the assistant merge, with Bun 1.4.4.
+- Rule: a local test that fails on a clean checkout hides real regressions in the same suite.
+- Impact: the scripts suite is never green locally, so a new failure there is easy to miss.
+- Desired outcome: find whether Bun now resolves `fs/promises` as a builtin and `ws` from its global cache, adjust the probe to test only what the image lacks, and check it in CI.
+- Source: AI-718 and AI-719 integration.
+
+## [ISSUE-229] The API has no global request body limit
+
+- Type: problem
+- Status: resolved
+- Evidence: alpha.10 dependency audit, 2026-11-27: Zod below 4.6.6 can exhaust memory while validating oversized constrained collections (GHSA advisory listed in the alpha.10 release notes draft), and Better Auth, the MCP SDK and the Bluesky client still validate with it. Apart from one account route that returns 413, `apps/api/src` sets no request body limit, so Bun's default (128 MB) applies to every route.
+- Rule: every public route bounds what it reads before parsing or validating it.
+- Impact: a single large request can use a lot of memory on a small installation, with or without the Zod advisory.
+- Desired outcome: a global JSON body limit sized for the largest legitimate request (media uploads keep their own limits), a 413 problem response, tests, and the limit documented for reverse proxies.
+- Source: alpha.10 release preparation.
+- Resolution: A 16 MiB pre-parse guard returns HTTP 413 and preserves the existing upload and MCP bounds. [Evidence](../alpha-11/worklogs/2026-11-28-ISSUE-229.md).
+
+## [ISSUE-230] Accessible names leave out the visible text of some controls
+
+- Type: problem
+- Status: resolved
+- Evidence: alpha.10 release preparation, 2026-11-28: axe-core 4.14 reports `label-content-name-mismatch` (the "label in name" success criterion 2.5.3) across the suite. Controls whose `aria-label` does not contain their visible text: the header search button (shows the Ctrl K hint), the account menu trigger (shows the person's name, named "Open account menu"), the publication "When and how" summary, the "Add channel" button in the composer, editor toolbar buttons such as Heading, month calendar day cells, the media accessibility popover trigger, and the manual kit copy buttons. axe stays pinned to 4.13.0 for alpha.10.
+- Rule: a control with visible text has an accessible name that starts with, or at least contains, that text; icon-only controls keep their label.
+- Impact: speech-control users say what they see and the control does not respond.
+- Desired outcome: fix each control (drop the `aria-label` when the visible text is the name, or include it), add a guard where possible, upgrade `@axe-core/playwright` to 4.14 or later and keep the suite green.
+- Source: dependency upgrade for alpha.10.
+- Resolution (2026-11-28): axe 4.14.1 passed all 175 selected browser tests across the initial shards and targeted reruns. [Worklog](../alpha-11/worklogs/2026-11-28-ISSUE-230.md).
+
+## [ISSUE-231] A PostgreSQL serialization failure escaped the transaction retry
+
+- Type: problem
+- Status: resolved
+- Evidence: main CI after PR #59, 2026-11-28, job "Unit tests on PostgreSQL": `apps/api/src/modules/workflow/worker-concurrency.test.ts` "a publication backlog in concurrent projects cannot starve replies or first comments" failed with `could not serialize access due to read/write dependencies among transactions` (40001, "Canceled on identification as a pivot, during write", raised from `OnConflict_CheckForSerializationFailure`). `packages/db/src/sql/postgres-adapter.ts` retries 40001 and 40P01 up to 8 times inside transactions; the same run passed on PR CI, locally and on rerun.
+- Rule: every write that can lose a serialization race runs inside the retrying transaction path, or its caller retries.
+- Impact: on PostgreSQL, a busy installation can fail a worker step instead of retrying it.
+- Desired outcome: find the statement that ran outside the retry (or exhausted it), cover it, and add a stress test that repeats the scenario on PostgreSQL.
+- Source: alpha.10 release.
+- Resolution (2026-11-28): Equal-jitter retry backoff, exclusive in-process retry escalation after two conflicts, savepoint conflict preservation, and reduced worker contention capped all 2,275 instrumented transactions at 3 attempts with 0 failures across 30 PostgreSQL 18 reruns. [Worklog](../alpha-11/worklogs/2026-11-28-ISSUE-231.md).

@@ -71,6 +71,97 @@ describe('assistant tools', () => {
         expect(calls[1]!.path).toContain('sort=scheduled_asc')
     })
 
+    test('resolves media references and attaches them to drafts', async () => {
+        const asset = (id: string, state = 'ready') => ({
+            status: 200,
+            body: {
+                asset: {
+                    id,
+                    originalFilename: `${id}.jpg`,
+                    defaultAccessibilityText: id === 'm1' ? 'A crowded venue' : null,
+                    state,
+                },
+                representations: [],
+            },
+        })
+        let saved: unknown
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/media/m1': () => asset('m1'),
+            'GET /api/projects/p1/media/m2': () => asset('m2'),
+            'GET /api/projects/p1/media/m3': () => asset('m3', 'inspecting'),
+            'GET /api/projects/p1/channels': () => ({
+                status: 200,
+                body: {
+                    channels: [
+                        { id: 'c1', name: 'Blog', state: 'active', execution: { kind: 'manual' } },
+                    ],
+                },
+            }),
+            'POST /api/projects/p1/posts': body => {
+                saved = body
+                return { status: 201, body: { publications: [{ id: 'pub1', channelId: 'c1' }] } }
+            },
+            'GET /api/projects/p1/posts/post1': () => ({
+                status: 200,
+                body: {
+                    post: {
+                        id: 'post1',
+                        sourceRevision: 3,
+                        sourceContent: { media: [{ assetId: 'm1' }] },
+                    },
+                },
+            }),
+            'PATCH /api/projects/p1/posts/post1': body => {
+                saved = body
+                return { status: 200, body: {} }
+            },
+        })
+        const token = '@[m1.jpg](media:p1:m1)'
+        const read = await tool('read_reference').run({ token }, api)
+        expect(read).toContain('m1.jpg (id m1, described as "A crowded venue")')
+        expect(read).toContain('/dashboard/projects/p1/media?assetId=m1')
+
+        const created = await tool('create_draft').run(
+            { project: 'p1', text: 'Venue', channels: ['Blog'], media: [token, 'm2'] },
+            api
+        )
+        expect(created).toContain('Media attached: m1.jpg, m2.jpg.')
+        expect(saved).toMatchObject({
+            sourceContent: {
+                media: [{ assetId: 'm1', accessibilityText: 'A crowded venue' }, { assetId: 'm2' }],
+            },
+        })
+
+        await tool('attach_media').run({ project: 'p1', post: 'post1', media: ['m1', 'm2'] }, api)
+        expect(saved).toEqual({
+            expectedSourceRevision: 3,
+            sourceContent: { media: [{ assetId: 'm1' }, { assetId: 'm2' }] },
+        })
+        expect(
+            await tool('attach_media').run({ project: 'p1', post: 'post1', media: ['m1'] }, api)
+        ).toBe('These media are already attached to the post.')
+        await expect(
+            tool('create_draft').run(
+                { project: 'p1', text: 'x', channels: ['Blog'], media: ['m3'] },
+                api
+            )
+        ).rejects.toThrow('m3.jpg is not ready to attach (inspecting).')
+        await expect(
+            tool('attach_media').run(
+                { project: 'p1', post: 'post1', media: ['@[other.jpg](media:p2:m9)'] },
+                api
+            )
+        ).rejects.toThrow('other.jpg belongs to another project')
+        await expect(
+            tool('attach_media').run({ project: 'p1', post: 'post1', media: ['m404'] }, api)
+        ).rejects.toThrow('No media m404 in Launch.')
+        await expect(
+            tool('attach_media').run({ project: 'p1', post: 'post1', media: ['   '] }, api)
+        ).rejects.toThrow('Media ids must be non-empty.')
+        expect(calls.filter(call => call.method === 'PATCH')).toHaveLength(1)
+    })
+
     test('names the projects when one is not found', async () => {
         const { api } = fakeApi({ 'GET /api/projects': projects })
         await expect(tool('list_channels').run({ project: 'Other' }, api)).rejects.toThrow(

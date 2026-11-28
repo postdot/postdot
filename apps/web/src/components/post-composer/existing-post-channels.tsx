@@ -109,7 +109,6 @@ export function ExistingPostChannels({
                                 className="min-w-0 max-w-56 shrink gap-2 rounded-full ps-1"
                                 data-channel-selected-button
                                 data-channel-id={target.channelId}
-                                aria-label={editor.channel.name}
                                 aria-description={
                                     session.pendingIds.has(target.id)
                                         ? m.editor_pending_channels({ count: 1 })

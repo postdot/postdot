@@ -24,6 +24,7 @@ function Calendar({
     classNames,
     components,
     formatters,
+    labels,
     locale,
     showOutsideDays = true,
     ...props
@@ -31,6 +32,10 @@ function Calendar({
     buttonVariant?: React.ComponentProps<typeof Button>['variant']
 }) {
     const defaultClassNames = getDefaultClassNames()
+    const dayLabel = new Intl.DateTimeFormat(locale?.code ?? 'en-US', {
+        dateStyle: 'full',
+        timeZone: props.timeZone,
+    })
 
     return (
         <DayPicker
@@ -45,6 +50,11 @@ function Calendar({
                 formatMonthDropdown: date =>
                     date.toLocaleString(locale?.code ?? 'en-US', { month: 'short' }),
                 ...formatters,
+            }}
+            labels={{
+                labelDayButton: date => dayLabel.format(date),
+                labelGridcell: date => dayLabel.format(date),
+                ...labels,
             }}
             classNames={{
                 root: cn('w-fit', defaultClassNames.root),
@@ -169,6 +179,7 @@ function CalendarDayButton({ className, day, modifiers, ...props }: DayButtonPro
             ref={ref}
             variant="ghost"
             size="icon"
+            aria-current={modifiers.today ? 'date' : undefined}
             data-day={day.date.toISOString().slice(0, 10)}
             data-selected-single={
                 modifiers.selected &&

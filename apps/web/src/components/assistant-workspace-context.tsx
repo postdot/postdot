@@ -1,3 +1,4 @@
+import type { AssistantReference } from '@postdot/core'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -28,6 +29,8 @@ function useWorkspace(userId: string) {
                 hasConversation?: boolean
                 model?: string
                 models?: AssistantModel[]
+                /** Present when the administrator enabled dictation. */
+                transcription?: { maxSeconds: number }
             }
         },
         staleTime: 5_000,
@@ -50,6 +53,9 @@ function useWorkspace(userId: string) {
     const restoreScroll = useRef<number | null>(null)
     const readingPosition = useRef(Infinity)
     const [drafts, setDrafts] = useState<Record<string, string>>({})
+    const [attachmentDrafts, setAttachmentDrafts] = useState<
+        Record<string, readonly AssistantReference[]>
+    >({})
     const [selected, setSelected] = useState<string>()
     const [historySearch, setHistorySearch] = useState('')
     const history = useQuery({
@@ -83,6 +89,10 @@ function useWorkspace(userId: string) {
     function setDraft(value: string) {
         setDrafts(current => ({ ...current, [draftKey]: value }))
     }
+    const attachments = attachmentDrafts[draftKey] ?? []
+    function setAttachments(value: readonly AssistantReference[]) {
+        setAttachmentDrafts(current => ({ ...current, [draftKey]: value }))
+    }
     async function refreshHistory() {
         await history.refetch()
         if (historySearch) await results.refetch()
@@ -98,8 +108,14 @@ function useWorkspace(userId: string) {
         client.setQueryData<{ conversations: AssistantHistoryRow[] }>(historyKey, current => ({
             conversations: [created, ...(current?.conversations ?? [])],
         }))
-        if (!draftKey)
+        if (!draftKey) {
             setDrafts(current => ({ ...current, [created.id]: current[''] ?? '', '': '' }))
+            setAttachmentDrafts(current => ({
+                ...current,
+                [created.id]: current[''] ?? [],
+                '': [],
+            }))
+        }
         setHistorySearch('')
         selectConversation(created.id)
         await refreshHistory()
@@ -233,9 +249,26 @@ function useWorkspace(userId: string) {
         state,
         draft,
         setDraft,
-        clearDraft(id: string, sent: string) {
+        attachments,
+        setAttachments,
+        clearDraft(id: string, sent: string, sentAttachments: readonly AssistantReference[] = []) {
             setDrafts(current => (current[id] === sent ? { ...current, [id]: '' } : current))
+            if (sentAttachments.length === 0) return
+            const sentKeys = new Set(
+                sentAttachments.map(item => `${item.kind}:${item.projectId}:${item.id}`)
+            )
+            setAttachmentDrafts(current => {
+                const existing = current[id]
+                if (!existing || existing.length === 0) return current
+                const remaining = existing.filter(
+                    item => !sentKeys.has(`${item.kind}:${item.projectId}:${item.id}`)
+                )
+                return remaining.length === existing.length
+                    ? current
+                    : { ...current, [id]: remaining }
+            })
         },
+        transcription: status.data?.transcription,
         showAssistant,
         showStudio,
         openBeside,
@@ -264,6 +297,7 @@ function useWorkspace(userId: string) {
             await assistantRequest('/history', { method: 'DELETE' })
             setSelected(undefined)
             setDrafts({})
+            setAttachmentDrafts({})
             setHistorySearch('')
             client.setQueryData(historyKey, { conversations: [] })
             await status.refetch()

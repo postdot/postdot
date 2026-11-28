@@ -1,6 +1,13 @@
 import type { Command } from 'commander'
 
-import { CliError, output, projectConnection, result, type Options } from './context'
+import {
+    CliError,
+    output,
+    positiveInteger,
+    projectConnection,
+    result,
+    type Options,
+} from './context'
 
 const projectOption = [
     '--project <id>',
@@ -69,7 +76,7 @@ export function registerWebhookCommands(program: Command) {
         })
 
     for (const action of ['pause', 'resume'] as const) {
-        webhooks
+        const command = webhooks
             .command(action)
             .description(
                 action === 'pause'
@@ -78,17 +85,24 @@ export function registerWebhookCommands(program: Command) {
             )
             .option(...projectOption)
             .requiredOption('--webhook <id>', 'Webhook identifier')
-            .action(async (_options, command: Command) => {
-                const options = command.optsWithGlobals<Options & { webhook: string }>()
-                const { client, projectId } = projectConnection(options)
-                const route = client.api.projects({ projectId }).webhooks({
-                    webhookId: options.webhook,
-                })
-                const body = await result(
-                    action === 'pause' ? route.pause.post() : route.resume.post()
-                )
-                output(body, `Webhook ${options.webhook}: ${body.webhook.state}.`, options)
+        if (action === 'pause') command.option('--reason <text>', 'Reason for pausing delivery')
+        command.action(async (_options, current: Command) => {
+            const options = current.optsWithGlobals<
+                Options & { webhook: string; reason?: string }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const route = client.api.projects({ projectId }).webhooks({
+                webhookId: options.webhook,
             })
+            const body = await result(
+                action === 'pause'
+                    ? route.pause.post(
+                          options.reason === undefined ? undefined : { reason: options.reason }
+                      )
+                    : route.resume.post()
+            )
+            output(body, `Webhook ${options.webhook}: ${body.webhook.state}.`, options)
+        })
     }
 
     webhooks
@@ -127,14 +141,15 @@ export function registerWebhookCommands(program: Command) {
         .description('Show the last delivery attempts.')
         .option(...projectOption)
         .requiredOption('--webhook <id>', 'Webhook identifier')
+        .option('--limit <n>', 'Number of delivery attempts', positiveInteger)
         .action(async (_options, command: Command) => {
-            const options = command.optsWithGlobals<Options & { webhook: string }>()
+            const options = command.optsWithGlobals<Options & { webhook: string; limit?: number }>()
             const { client, projectId } = projectConnection(options)
             const body = await result(
                 client.api
                     .projects({ projectId })
                     .webhooks({ webhookId: options.webhook })
-                    .deliveries.get()
+                    .deliveries.get({ query: { limit: options.limit } })
             )
             output(
                 body,

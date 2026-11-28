@@ -27,6 +27,8 @@
         "test:e2e": "playwright test && bun run test:e2e:password-reset",
         "test:e2e:password-reset": "bun run scripts/e2e-password-reset.ts",
         "test:e2e:affected": "bun run scripts/e2e-affected.ts",
+        "screenshots": "bun run scripts/product-screenshots.ts",
+        "test:e2e:parallel": "bun run scripts/e2e-parallel.ts",
         "test:container:recovery": "bun run scripts/production-container-recovery.ts",
         "test:coverage": "bun test --coverage --path-ignore-patterns='e2e/**'",
         "measure:footprint": "bun run build && bun run scripts/measure-footprint.ts",
@@ -46,7 +48,7 @@
     },
     "devDependencies": {
         "@autonomos/cli": "^0.8.5",
-        "@axe-core/playwright": "4.13.0",
+        "@axe-core/playwright": "4.14.1",
         "@cloudflare/workers-types": "5.20261019.1",
         "@commitlint/cli": "21.2.4",
         "@commitlint/config-conventional": "21.2.4",

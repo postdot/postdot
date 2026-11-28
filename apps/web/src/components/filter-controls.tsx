@@ -216,7 +216,6 @@ export interface SortOption {
  * period): a quiet button naming the choice in force, and a menu of the others.
  */
 export function ChoiceMenu({
-    ariaLabel,
     detail,
     heading,
     icon,
@@ -225,7 +224,6 @@ export function ChoiceMenu({
     value,
     ...rest
 }: {
-    readonly ariaLabel: string
     /** A short qualifier after the label, such as a time zone. */
     readonly detail?: ReactNode
     readonly heading: string
@@ -239,12 +237,10 @@ export function ChoiceMenu({
     const current = options.find(option => option.value === value) ?? options[0]
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger
-                aria-label={ariaLabel}
-                render={<Button size="sm" variant="ghost" />}
-                {...rest}>
+            <DropdownMenuTrigger render={<Button size="sm" variant="ghost" />} {...rest}>
                 {icon}
-                {current?.label}
+                <span className="sr-only">{heading}</span>
+                <span>{current?.label}</span>
                 {detail ? <span className="text-xs text-muted-foreground">{detail}</span> : null}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -278,10 +274,8 @@ export function SortMenu({
     readonly options: readonly SortOption[]
     readonly value: string
 }) {
-    const current = options.find(option => option.value === value) ?? options[0]
     return (
         <ChoiceMenu
-            ariaLabel={m.sort_menu_label({ order: current?.label ?? '' })}
             data-sort-menu="true"
             heading={m.sort_label()}
             icon={<SortVerticalIcon aria-hidden="true" />}

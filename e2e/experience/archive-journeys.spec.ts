@@ -33,7 +33,7 @@ for (const [locale, copy, theme] of [
         })
         expect(signup.status()).toBe(200)
         const projects: { id: string; name: string; workspaceId: string }[] = []
-        for (const name of ['Current editorial desk', 'Retained community desk']) {
+        for (const name of ['Current editorial desk', `Retained community desk ${locale}`]) {
             const response = await page.request.post('/api/projects', { data: { name } })
             expect(response.status()).toBe(201)
             projects.push((await response.json()).project)

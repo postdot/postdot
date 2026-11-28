@@ -17,7 +17,7 @@ test('creates and edits user-owned API keys with bounded project and action acce
 
     // The dashboard settles its project data right after creation; open the menu once it holds.
     await expect(async () => {
-        await page.getByRole('button', { name: 'Open account menu', exact: true }).click()
+        await page.getByRole('button', { name: /, account menu$/ }).click()
         await expect(page.getByRole('menuitem', { name: 'Settings', exact: true })).toBeVisible({
             timeout: 1_000,
         })

@@ -201,8 +201,8 @@ export default defineConfig({
             command: cloudflareStudio
                 ? 'bun ./scripts/e2e-cloudflare-studio.ts'
                 : productionWeb
-                  ? `bun run --cwd apps/web --bun vite preview --configLoader native --host 127.0.0.1 --port ${webPort} --strictPort`
-                  : `bun run --cwd apps/web dev -- --host 127.0.0.1 --port ${webPort}`,
+                  ? `bun run --cwd apps/web --bun vite preview --configLoader native --host 127.0.0.1 --port ${webPort} --strictPort --bypass-lock`
+                  : `bun run --cwd apps/web dev -- --host 127.0.0.1 --port ${webPort} --bypass-lock`,
             url: cloudflareStudio ? webOrigin.replace('http:', 'https:') : webOrigin,
             ignoreHTTPSErrors: cloudflareStudio,
             timeout: 120_000,

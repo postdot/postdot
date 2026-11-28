@@ -52,8 +52,9 @@ test('keeps failed and ambiguous publications legible across queue and overview'
                 return
             }
 
+            // Only the status is kept: reading the discarded body could race a navigation that
+            // disposes the response.
             const response = await route.fetch()
-            await response.body()
             await route.fulfill({
                 status: response.status(),
                 contentType: 'application/json',
@@ -91,7 +92,7 @@ test('keeps failed and ambiguous publications legible across queue and overview'
         ambiguousCard.getByRole('button', { name: 'Check status', exact: true })
     ).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Needs attention (2)', exact: true }).click()
+    await page.getByRole('tab', { name: 'Needs attention 2', exact: true }).click()
     await expect(page.getByRole('link').filter({ hasText: failedTitle })).toBeVisible()
     await expect(page.getByRole('link').filter({ hasText: ambiguousTitle })).toBeVisible()
 
@@ -376,7 +377,9 @@ test('reviews mixed operational work across responsive locale and theme combinat
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         await assertNoOverflow(page)
         const attention = page.getByRole('tab', {
-            name: `${copy.queue_attention} (3)`,
+            name: copy.queue_filter_aria
+                .replace('{label}', copy.queue_attention)
+                .replace('{count}', '3'),
             exact: true,
         })
         await attention.focus()
@@ -650,7 +653,8 @@ test('keeps draft content truthful in destination-specific preview compositions'
     await expect(spoilers.first().locator('span')).toBeHidden()
     await spoilers.nth(1).click()
     await expect(spoilers.nth(1)).toHaveAttribute('aria-expanded', 'true')
-    await expect(spoilers.nth(1).locator('span')).toBeVisible()
+    await expect(spoilers.nth(1).getByText('Second', { exact: true })).toBeVisible()
+    await expect(spoilers.nth(1)).toHaveAccessibleName(`Second ${en.publication_spoiler_hide}`)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await messagePreview.screenshot({
         path: testInfo.outputPath('preview-discord-spoilers-390.png'),

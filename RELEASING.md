@@ -28,8 +28,9 @@ an issue that names what was deferred and why.
    documented in the client references. Close the gaps in this release, or file an issue with
    the reason. Every API, CLI or MCP change has a changeset for `@postdot/cli` and, when it
    touches the node, `@postdot/n8n-nodes-postdot`.
-3. **Screenshots.** Retake the README image and `apps/docs/public/product/*` from a seeded
-   installation of the candidate whenever navigation, the composer, the calendar, the queue
+3. **Screenshots.** Retake the README image and `apps/docs/public/product/*` with
+   `bun run screenshots` (a seeded disposable installation of the candidate, see
+   `scripts/product-screenshots.ts`) whenever navigation, the composer, the calendar, the queue
    or settings changed visibly, at 1440 and 390 px in both themes. Compare every picture in
    the guides with the candidate; replace or remove the ones that show an older Studio.
 4. **Stale information.** Walk the surface table in section 2. Search the repository for the
@@ -41,8 +42,9 @@ an issue that names what was deferred and why.
    worklogs that are now history, bring `ISSUES.md`, `TASKS.md` and worklogs back within
    their size budgets, mark specs and decisions with their real status, and close or move
    tasks that the release made obsolete.
-6. **Checks CI will run.** Before opening the release pull request, run locally what the
-   integration branch never ran: the PostgreSQL suites (a disposable `postgres:18` container,
+6. **Checks CI will run.** Before opening the release pull request, run the whole browser
+   suite with `bun run test:e2e:parallel` (CI's production mode in four local shards, about ten
+   minutes), then what the integration branch never ran: the PostgreSQL suites (a disposable `postgres:18` container,
    `POSTDOT_TEST_ENGINE=postgres`, `POSTDOT_TEST_POSTGRES_URL`; packages/db, packages/auth,
    apps/api, packages/client and `scripts/postgres-*.test.ts`) and the production Studio
    budget (`bun run build` in apps/web, then `POSTDOT_E2E_PRODUCTION_WEB=true` on
@@ -81,8 +83,8 @@ first: a wrong statement there breaks an installation or misleads about access.
 | `.github/workflows/container-release.yml`, `container-candidate.yml`, `scripts/production-container-upgrade.py`                                                 | `previous_image` must be the release being upgraded from                                                            |
 | `scripts/qualify-public-cli.ts`, `.github/workflows/n8n.yml`                                                                                                    | Published CLI version and image digest they qualify against                                                         |
 
-Retake the product screenshots when the composer, calendar, queue or navigation changed
-visibly since they were taken.
+Retake the product screenshots with `bun run screenshots` when the composer, calendar, queue
+or navigation changed visibly since they were taken.
 
 ### npm packages
 

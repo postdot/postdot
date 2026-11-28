@@ -819,7 +819,7 @@ function PublicationMediaThumbnail({ publication }: { readonly publication: Publ
                     onError={event => {
                         event.currentTarget.style.display = 'none'
                     }}
-                    src={api.mediaContentUrl(publication.projectId, assetId)}
+                    src={api.mediaContentUrl(publication.projectId, assetId, 'thumbnail')}
                 />
             ) : null}
         </span>

@@ -11,6 +11,13 @@ import {
     assistantSettingsSchema,
     type AssistantSettingsService,
 } from './settings'
+import {
+    TranscriptionSettingsError,
+    testTranscription,
+    transcriptionSettingsInputSchema,
+    transcriptionSettingsSchema,
+    type TranscriptionSettingsService,
+} from './transcription'
 
 const denied = {
     error: { code: 'forbidden', message: 'An instance administrator role is required' },
@@ -38,6 +45,30 @@ const catalogModelsSchema = Type.Object({
     ),
 })
 
+const invalidTranscription = Type.Object({
+    error: Type.Object({
+        code: Type.Union([
+            Type.Literal('transcription_missing_model'),
+            Type.Literal('transcription_invalid_base_url'),
+            Type.Literal('transcription_missing_api_key'),
+        ]),
+        message: Type.String(),
+    }),
+})
+const transcriptionTestSchema = Type.Union([
+    Type.Object({ ok: Type.Literal(true), latencyMs: Type.Integer() }),
+    Type.Object({ ok: Type.Literal(false), message: Type.String() }),
+])
+const transcriptionUnavailable = {
+    error: { code: 'unavailable', message: 'Dictation configuration is unavailable' },
+}
+
+function invalidDictation(error: TranscriptionSettingsError) {
+    return {
+        error: { code: `transcription_${error.reason}` as const, message: error.message },
+    }
+}
+
 function invalid(error: AssistantSettingsError) {
     return {
         error: { code: `assistant_${error.reason}` as const, message: error.message },
@@ -47,7 +78,8 @@ function invalid(error: AssistantSettingsError) {
 export function registerAssistantSettingsRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     access: AccessStore,
-    service?: AssistantSettingsService
+    service?: AssistantSettingsService,
+    transcription?: TranscriptionSettingsService
 ) {
     return app
         .get(
@@ -161,6 +193,94 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
             async ({ user, query, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
                 return { models: [...(await listCatalogModels(query.provider))] }
+            }
+        )
+        .get(
+            '/api/settings/assistant/transcription',
+            {
+                auth: true,
+                response: {
+                    200: transcriptionSettingsSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'getTranscriptionSettings',
+                    summary:
+                        'Read the dictation settings: transcription provider, model and recording limit',
+                    description:
+                        'Dictation is off until an administrator enables a transcription model. The API key is never returned; `hasApiKey` tells whether one is stored.',
+                    tags: ['Configuration'],
+                },
+            },
+            async ({ user, status }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                if (!transcription) return status(503, transcriptionUnavailable)
+                return transcription.view()
+            }
+        )
+        .put(
+            '/api/settings/assistant/transcription',
+            {
+                auth: true,
+                body: transcriptionSettingsInputSchema,
+                response: {
+                    200: transcriptionSettingsSchema,
+                    400: invalidTranscription,
+                    401: errorResponse,
+                    403: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'saveTranscriptionSettings',
+                    summary:
+                        'Save the dictation settings: transcription provider, model and recording limit',
+                    description:
+                        'The provider must offer an OpenAI-compatible `/audio/transcriptions` endpoint. Omit `apiKey` to keep the stored key; send `null` to remove it. Postdot keeps no audio after a transcription.',
+                    tags: ['Configuration'],
+                },
+            },
+            async ({ user, body, status }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                if (!transcription) return status(503, transcriptionUnavailable)
+                try {
+                    return await transcription.save(body)
+                } catch (error) {
+                    if (!(error instanceof TranscriptionSettingsError)) throw error
+                    return status(400, invalidDictation(error))
+                }
+            }
+        )
+        .post(
+            '/api/settings/assistant/transcription/test',
+            {
+                auth: true,
+                body: transcriptionSettingsInputSchema,
+                response: {
+                    200: transcriptionTestSchema,
+                    400: invalidTranscription,
+                    401: errorResponse,
+                    403: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'testTranscriptionSettings',
+                    summary: 'Check that a transcription model answers, without saving',
+                    description:
+                        'Sends one second of silence with the given settings (the stored key when `apiKey` is omitted) and reports whether the model answered.',
+                    tags: ['Configuration'],
+                },
+            },
+            async ({ user, body, status }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                if (!transcription) return status(503, transcriptionUnavailable)
+                try {
+                    return await testTranscription(transcription.candidate(body))
+                } catch (error) {
+                    if (!(error instanceof TranscriptionSettingsError)) throw error
+                    return status(400, invalidDictation(error))
+                }
             }
         )
 }

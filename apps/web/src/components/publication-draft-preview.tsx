@@ -12,6 +12,7 @@ import { PublicationArticleBody } from '@/components/publication-article-body'
 import { PublicationDiscordBody } from '@/components/publication-discord-body'
 import type { Channel, ChannelListItem, MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import { getNativePlatform } from '@/lib/native-presentation'
 import { getDraftPreviewModel } from '@/lib/publication-preview'
 import type { MediaSelection } from '@/lib/target-media'
@@ -114,6 +115,7 @@ export function PublicationDraftPreview({
                         )}>
                         <MediaPreview
                             playable
+                            sizes={mediaPreviewSizes}
                             alt={
                                 mediaSelections?.find(
                                     selection => selection.assetId === asset.asset.id

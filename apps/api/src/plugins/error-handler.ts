@@ -7,6 +7,8 @@ import { MediaStoreError } from '@postdot/media'
 import { Elysia, NotFound, ValidationError } from 'elysia'
 import type { Logger } from 'pino'
 
+import { payloadTooLarge } from '../request-body'
+
 type ResponseHeaders = Record<string, string | number | string[]>
 
 /**
@@ -83,12 +85,15 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
         }
 
         if (error instanceof MediaStoreError) {
+            if (error.code === 'write_limit_exceeded') {
+                set.status = 413
+                return payloadTooLarge
+            }
             const clientInputError =
                 error.code === 'invalid_byte_limit' ||
                 error.code === 'invalid_content_type' ||
                 error.code === 'invalid_source' ||
-                error.code === 'size_mismatch' ||
-                error.code === 'write_limit_exceeded'
+                error.code === 'size_mismatch'
             set.status = clientInputError ? 400 : 500
             if (set.status >= 500) {
                 reportServerFailure?.(route, set.status)

@@ -18,6 +18,7 @@ import { MediaPreview, readyRepresentation } from '@/components/media-asset-card
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import * as m from '@/paraglide/messages.js'
 
 export function MediaInformationDialog({
@@ -126,7 +127,7 @@ export function MediaInformationDialog({
                             data-media-info-preview="true"
                             className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg bg-surface-inset sm:min-h-72">
                             <MediaPreview
-                                variant="preview"
+                                sizes={mediaPreviewSizes}
                                 projectId={asset.asset.projectId}
                                 asset={asset}
                                 representation={representation}

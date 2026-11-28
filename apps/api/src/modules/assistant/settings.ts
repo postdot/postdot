@@ -129,6 +129,33 @@ export function providerNeedsBaseUrl(provider: AssistantProviderKind): boolean {
     return provider === 'openai-compatible'
 }
 
+function isMetadataHost(hostname: string): boolean {
+    const host = hostname.replace(/^\[|\]$/g, '').toLowerCase()
+    return (
+        host === '169.254.169.254' ||
+        host === '169.254.170.2' ||
+        host === '100.100.100.200' ||
+        host === 'fd00:ec2::254' ||
+        host === 'fd00:ec2::253' ||
+        host === '::ffff:169.254.169.254' ||
+        host === '::ffff:a9fe:a9fe' ||
+        host === '::ffff:169.254.170.2' ||
+        host === '::ffff:a9fe:aa02' ||
+        host === '::ffff:100.100.100.200' ||
+        host === '::ffff:6464:64c8' ||
+        host === 'metadata.google.internal' ||
+        host === 'metadata.goog'
+    )
+}
+
+function sameOrigin(left: string, right: string): boolean {
+    try {
+        return new URL(left).origin === new URL(right).origin
+    } catch {
+        return false
+    }
+}
+
 function validate(settings: StoredAssistantSettings): void {
     const models = enabledModels(settings)
     if (
@@ -161,6 +188,21 @@ function validate(settings: StoredAssistantSettings): void {
             throw new AssistantSettingsError(
                 'invalid_base_url',
                 'The server address must use http or https'
+            )
+        if (parsed.username !== '' || parsed.password !== '')
+            throw new AssistantSettingsError(
+                'invalid_base_url',
+                'The server address must not contain credentials; use the API key field instead'
+            )
+        if (parsed.search !== '' || parsed.hash !== '')
+            throw new AssistantSettingsError(
+                'invalid_base_url',
+                'The server address must not contain a query string or fragment'
+            )
+        if (isMetadataHost(parsed.hostname))
+            throw new AssistantSettingsError(
+                'invalid_base_url',
+                'The server address cannot target an infrastructure metadata endpoint'
             )
     } else if (settings.apiKey === undefined) {
         throw new AssistantSettingsError('missing_api_key', 'This provider needs an API key')
@@ -225,18 +267,27 @@ export async function createAssistantSettingsService(options: {
 
     /** Merges an input with the stored key and checks it, without saving. */
     const resolve = (input: AssistantSettingsInput): StoredAssistantSettings => {
+        const baseUrl = providerNeedsBaseUrl(input.provider) ? input.baseUrl.trim() : ''
+        const previous = configured()
+        const sameDestination =
+            previous !== undefined &&
+            previous.provider === input.provider &&
+            (!providerNeedsBaseUrl(input.provider) || sameOrigin(previous.baseUrl, baseUrl))
         const apiKey =
-            input.apiKey === undefined ? configured()?.apiKey : (input.apiKey ?? undefined)
+            input.apiKey === undefined
+                ? sameDestination
+                    ? previous?.apiKey
+                    : undefined
+                : (input.apiKey ?? undefined)
         const next: StoredAssistantSettings = {
             enabled: input.enabled,
             provider: input.provider,
-            baseUrl: providerNeedsBaseUrl(input.provider) ? input.baseUrl.trim() : '',
+            baseUrl,
             model: input.model.trim(),
             contextWindow: input.contextWindow,
             limits: input.limits,
             ...(apiKey === undefined ? {} : { apiKey }),
         }
-        const previous = configured()
         const models =
             input.models ??
             (previous?.provider === input.provider &&

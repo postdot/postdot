@@ -85,6 +85,7 @@ const systemPrompt = [
     'A post is written once; it has one publication per channel, each with its own state and time.',
     'Use show_post_preview, show_publications, show_calendar or show_performance when a visual helps. Do not repeat the same data as a text list. Use show_choices for a question with two to five clear reply options, and wait for the reply.',
     'Resolve complete @ reference tokens in user messages through read_reference and use their exact ids.',
+    'A message may end with media attached from the library as @[name](media:...) tokens. You cannot see these files, only their names and descriptions. When the person asks, pass the tokens to create_draft or attach_media.',
     'Use the tools to read before you act. Never invent ids: take them from list_publications or list_channels.',
     'Each message starts with a Studio context line: the current project, its time zone and the current local time. Use that project unless the person names another, and write times as YYYY-MM-DD HH:MM in the project time zone.',
     'Scheduling, cancelling, marking as published, retrying and deleting are shown to the person for approval before they run: call the tool directly instead of asking for confirmation in text.',

@@ -113,7 +113,7 @@ test('recovers composition text, target formatting and media through the existin
     await page.getByRole('button', { name: 'Add Pilot article', exact: true }).click()
     await page.getByRole('button', { name: 'Pilot article', exact: true }).click()
     await target.press('Control+a')
-    await page.getByRole('button', { name: 'Heading', exact: true }).click()
+    await page.getByRole('button', { name: 'H2 Heading', exact: true }).click()
     await expect(target.locator('h2')).toHaveText('Shared 👋 draft')
     await page.getByRole('button', { name: 'Add Pilot X', exact: true }).click()
     await page.getByRole('button', { name: 'Pilot X', exact: true }).click()

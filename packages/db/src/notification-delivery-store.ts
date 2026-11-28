@@ -667,7 +667,14 @@ export function createNotificationDeliveryStore(
         },
 
         async recoverExpiredClaims(at: number): Promise<ExpiredClaimRecovery> {
-            return recoverExpiredTransaction.immediate(requireTimestamp(at, 'now'))
+            const timestamp = requireTimestamp(at, 'now')
+            if (
+                !sql.inTransaction() &&
+                (await expiredDeliveryStatement.all(timestamp, transportId)).length === 0
+            ) {
+                return { requeuedJobIds: [], ambiguousJobIds: [] }
+            }
+            return recoverExpiredTransaction.immediate(timestamp)
         },
 
         async claimNextDueJob(input: {

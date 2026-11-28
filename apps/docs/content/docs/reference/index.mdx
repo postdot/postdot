@@ -30,6 +30,28 @@ models, send a `models` array of objects with an `id` and optional `note` to
 `model` field must be the ID of an enabled model. The installation gives that model to
 people who have yet to choose one.
 
+From alpha.11, dictation uses separate routes under `/api/settings/assistant/transcription`
+(`GET`, `PUT`, and `POST /api/settings/assistant/transcription/test`).
+
+## Request body limits
+
+Standard API requests have a 16 MiB (16,777,216 bytes) body limit, including
+requests sent in chunks. Postdot returns HTTP 413 with this JSON error when
+a request exceeds the limit.
+
+```json
+{
+    "error": {
+        "code": "payload_too_large",
+        "message": "The request body exceeds the size limit."
+    }
+}
+```
+
+Streaming media uploads have a separate size limit. Get the current limit from
+[Get project media upload policy](/docs/reference/media/getProjectMediaUploadPolicy/).
+Identity images, avatars, dictation recordings (up to 12 MiB) and MCP also have separate limits.
+
 ## Use your instance
 
 Code examples use `https://postdot.example` as a placeholder. Replace it with your

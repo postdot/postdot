@@ -5,6 +5,7 @@ import { ReleaseSettings } from '@/components/release-settings'
 import { SecuritySettingsForm } from '@/components/security-settings-form'
 import { SettingsPage } from '@/components/settings-layout'
 import { SingleSignOnSettingsForm } from '@/components/single-sign-on-settings-form'
+import { TranscriptionSettingsForm } from '@/components/transcription-settings-form'
 import { UnsavedChangesGroup } from '@/components/unsaved-changes-bar'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -24,6 +25,7 @@ export function ConfigurationSettingsPage() {
                         <SingleSignOnSettingsForm />
                         <EmailSettingsForm />
                         <AssistantSettingsForm />
+                        <TranscriptionSettingsForm />
                     </>
                 )}
                 {/* T2: build identity is reference information, so it closes the page. */}

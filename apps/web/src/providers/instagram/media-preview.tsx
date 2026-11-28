@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import type { MediaReference } from '@/lib/api'
+import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 
@@ -33,6 +34,7 @@ export function InstagramMediaPreview({
                     asset={asset}
                     representation={readyRepresentation(asset)}
                     alt={description}
+                    sizes={mediaPreviewSizes}
                     className="flex h-auto max-h-[420px] w-full items-center justify-center object-contain"
                 />
             </div>

@@ -117,7 +117,7 @@ export function DashboardHeader({
                     <DropdownMenuTrigger
                         render={
                             <Button
-                                aria-label={m.nav_account_menu()}
+                                aria-label={m.nav_account_menu({ name: session.user.name })}
                                 data-slot="account-menu-trigger"
                                 variant="ghost"
                                 className="h-auto gap-2 px-1.5 py-1.5"

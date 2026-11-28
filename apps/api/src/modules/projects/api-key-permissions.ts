@@ -194,6 +194,19 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             if (segments.length === 4 && segments[3] === 'models' && normalizedMethod === 'GET')
                 return 'instance:admin'
+            if (
+                segments.length === 4 &&
+                segments[3] === 'transcription' &&
+                (normalizedMethod === 'GET' || normalizedMethod === 'PUT')
+            )
+                return 'instance:admin'
+            if (
+                segments.length === 5 &&
+                segments[3] === 'transcription' &&
+                segments[4] === 'test' &&
+                normalizedMethod === 'POST'
+            )
+                return 'instance:admin'
             return null
         }
         if (segments[2] === 'single-sign-on') {

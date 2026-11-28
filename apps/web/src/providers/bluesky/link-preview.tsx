@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
+import { mediaPreviewSizes } from '@/lib/media-image-sources'
 
 import type { ProviderDefinition } from '../contract'
 
@@ -43,6 +44,7 @@ export function BlueskyLinkMediaPreview({ media, mediaSelections, target, render
                         image.asset.defaultAccessibilityText ??
                         ''
                     }
+                    sizes={mediaPreviewSizes}
                     className="h-auto max-h-64 w-full object-contain"
                 />
             ) : null}

@@ -155,7 +155,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
         'aria-pressed',
         'true'
     )
-    await rail.getByRole('button', { name: en.channel_add, exact: true }).click()
+    await rail.getByRole('button', { name: en.channel_new_ellipsis, exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('radio', { name: en.channel_x_profile, exact: true }).click()
     await expect(dialog.getByRole('textbox', { name: en.channel_name, exact: true })).toHaveValue(
@@ -183,7 +183,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
         })
     ).toBeVisible()
     const createControl = await rail
-        .getByRole('button', { name: en.channel_add, exact: true })
+        .getByRole('button', { name: en.channel_new_ellipsis, exact: true })
         .boundingBox()
     const availableControl = await rail.locator('[data-channel-available]').first().boundingBox()
     expect(createControl).not.toBeNull()

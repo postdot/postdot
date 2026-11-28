@@ -10,6 +10,7 @@ import {
     createEventJournalStore,
     createNotificationStore,
     createNotificationEmailStore,
+    type AssistantPeopleStore,
 } from '@postdot/db'
 import { closeTestDatabase, fromDbRow, openTestDatabase, type TestRow } from '@postdot/db/testing'
 import {
@@ -20,12 +21,18 @@ import type { OAuthAuthorizationServer } from '@postdot/oauth'
 import type { Registry } from '@prometheus-io/client'
 
 import { createApp } from './app'
+import { createAssistantSettingsService } from './modules/assistant/settings'
+import {
+    createTranscriptionSettingsService,
+    type TranscriptionSettingsService,
+} from './modules/assistant/transcription'
 import { createEmailSettingsService, type EmailSettingsService } from './modules/email/settings'
 import { createPostdotMetrics } from './modules/metrics/metrics'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
 import type { ChannelListItemResponse } from './modules/projects/models'
 import { createPublisherRuntime, type PublisherRuntimeOptions } from './modules/publishers/runtime'
 import type { RecoveryService } from './recovery'
+import { apiRequestBodyMaxBytes, mcpRequestBodyMaxBytes } from './request-body'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -133,6 +140,7 @@ async function createFixture(
             readonly bearerToken: string
         }
         readonly allowAdditionalSignups?: boolean
+        readonly transcription?: TranscriptionSettingsService
     } = {}
 ) {
     const database = (await openTestDatabase()).database
@@ -171,9 +179,31 @@ async function createFixture(
             options.emailAlerts === undefined
                 ? undefined
                 : { store: createNotificationEmailStore(database), available: options.emailAlerts },
+        ...(options.transcription === undefined
+            ? {}
+            : {
+                  assistant: {
+                      settings: await createAssistantSettingsService({ store: memoryStore() }),
+                      transcription: options.transcription,
+                      people: {} as AssistantPeopleStore,
+                      directory: 'assistant',
+                      origin: baseURL,
+                      conversations: false,
+                  },
+              }),
     })
 
     return { access, app, auth, database, notifications, publisher }
+}
+
+function memoryStore() {
+    let value: string | null = null
+    return {
+        read: async () => value,
+        write: async (payload: string) => {
+            value = payload
+        },
+    }
 }
 
 async function signUp(app: ReturnType<typeof createApp>, email = 'operator@postdot.local') {
@@ -257,6 +287,62 @@ async function readStreamChunk(response: Response) {
 }
 
 describe('Postdot API', () => {
+    it('returns the size problem for a chunked request over the Bun listener', async () => {
+        const { app, database } = await createFixture()
+        app.listen({ port: 0, hostname: '127.0.0.1' })
+        try {
+            const response = await fetch(new URL('/api/projects', app.server!.url), {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: new ReadableStream({
+                    start(controller) {
+                        controller.enqueue(new Uint8Array(apiRequestBodyMaxBytes))
+                        controller.enqueue(new Uint8Array(1))
+                        controller.close()
+                    },
+                }),
+            })
+            expect(response.status).toBe(413)
+            expect(await response.json()).toMatchObject({ error: { code: 'payload_too_large' } })
+        } finally {
+            await app.stop(true)
+            await closeTestDatabase(database)
+        }
+    })
+
+    it.each([
+        ['/api/projects?source=test', apiRequestBodyMaxBytes],
+        ['/api/auth/sign-in/email', apiRequestBodyMaxBytes],
+        ['/api/assistant/messages', apiRequestBodyMaxBytes],
+        ['/mcp/', mcpRequestBodyMaxBytes],
+    ] as const)('rejects oversized bodies before parsing at %s', async (path, limit) => {
+        const { app, database } = await createFixture()
+        try {
+            const response = await app.handle(
+                new Request(baseURL + path, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', origin: baseURL },
+                    body: new ReadableStream({
+                        start(controller) {
+                            controller.enqueue(new Uint8Array(limit))
+                            controller.enqueue(new Uint8Array(1))
+                            controller.close()
+                        },
+                    }),
+                })
+            )
+            expect(response.status).toBe(413)
+            expect(await response.json()).toEqual({
+                error: {
+                    code: 'payload_too_large',
+                    message: 'The request body exceeds the size limit.',
+                },
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('applies source copy only with the reviewed source and draft revisions', async () => {
         const { app, database } = await createFixture()
         try {
@@ -1119,6 +1205,8 @@ describe('Postdot API', () => {
                 '/api/settings/assistant',
                 '/api/settings/assistant/test',
                 '/api/settings/assistant/models',
+                '/api/settings/assistant/transcription',
+                '/api/settings/assistant/transcription/test',
                 '/api/access',
                 '/api/access/members',
                 '/api/access/members/{userId}',
@@ -6281,6 +6369,84 @@ it('restricts SMTP settings to human instance administrators and never returns c
     } finally {
         await closeTestDatabase(database)
         await closeTestDatabase(settingsDatabase)
+    }
+})
+
+it('lets administrators configure dictation through the API without exposing the key', async () => {
+    const transcription = await createTranscriptionSettingsService({ store: memoryStore() })
+    const { app, access, database } = await createFixture({
+        transcription,
+        allowAdditionalSignups: true,
+    })
+    try {
+        const cookie = await signUp(app, 'dictation-admin@postdot.local')
+        const path = '/api/settings/assistant/transcription'
+        const read = await jsonRequest(app, path, cookie)
+        expect(read.status).toBe(200)
+        expect(await read.json()).toEqual({
+            enabled: false,
+            provider: 'openai-compatible',
+            baseUrl: '',
+            model: '',
+            maxSeconds: 120,
+            hasApiKey: false,
+            source: 'none',
+        })
+        const input = {
+            enabled: true,
+            provider: 'openai',
+            baseUrl: '',
+            model: 'gpt-4o-mini-transcribe',
+            maxSeconds: 90,
+            apiKey: 'FAKE_TRANSCRIPTION_KEY',
+        }
+        const save = await jsonRequest(app, path, cookie, {
+            method: 'PUT',
+            body: JSON.stringify(input),
+        })
+        expect(save.status).toBe(200)
+        const saved = await save.text()
+        expect(saved).not.toContain('FAKE_TRANSCRIPTION_KEY')
+        expect(JSON.parse(saved)).toMatchObject({ enabled: true, hasApiKey: true, maxSeconds: 90 })
+        expect(transcription.current()?.apiKey).toBe('FAKE_TRANSCRIPTION_KEY')
+
+        const invalid = await jsonRequest(app, path, cookie, {
+            method: 'PUT',
+            body: JSON.stringify({ ...input, provider: 'openai-compatible', baseUrl: 'speaches' }),
+        })
+        expect(invalid.status).toBe(400)
+        expect(await invalid.json()).toMatchObject({
+            error: { code: 'transcription_invalid_base_url' },
+        })
+        const outOfRange = await jsonRequest(app, path, cookie, {
+            method: 'PUT',
+            body: JSON.stringify({ ...input, maxSeconds: 3_600 }),
+        })
+        expect(outOfRange.status).toBe(422)
+
+        const memberCookie = await signUpFixtureAdditionalUser(
+            app,
+            'dictation-member@postdot.local'
+        )
+        const memberId = (await access.listInstanceMemberships()).find(
+            member => member.email === 'dictation-member@postdot.local'
+        )!.userId
+        const demotion = await jsonRequest(app, `/api/access/members/${memberId}`, cookie, {
+            method: 'PATCH',
+            body: JSON.stringify({ role: 'member' }),
+        })
+        expect(demotion.status).toBe(200)
+        expect((await jsonRequest(app, path, memberCookie)).status).toBe(403)
+        expect(
+            (
+                await jsonRequest(app, `${path}/test`, memberCookie, {
+                    method: 'POST',
+                    body: JSON.stringify(input),
+                })
+            ).status
+        ).toBe(403)
+    } finally {
+        await closeTestDatabase(database)
     }
 })
 

@@ -40,6 +40,17 @@ export function createInstallationAssistantSettingsStore(
     })
 }
 
+/** Dictation settings: transcription provider, its key and the recording limit (SPEC-019). */
+export function createInstallationTranscriptionSettingsStore(
+    database: DatabaseHandle,
+    cipher: SecretCipher
+) {
+    return createEncryptedSettingsStore(database, cipher, {
+        table: 'installation_transcription_settings',
+        purpose: 'transcription-configuration',
+    })
+}
+
 /** One encrypted JSON record per installation, read and replaced as a whole. */
 function createEncryptedSettingsStore(
     database: DatabaseHandle,
@@ -49,6 +60,7 @@ function createEncryptedSettingsStore(
             | 'installation_email_settings'
             | 'installation_oidc_settings'
             | 'installation_assistant_settings'
+            | 'installation_transcription_settings'
         readonly purpose: string
     }
 ) {

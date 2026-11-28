@@ -14,6 +14,7 @@ import { MediaPreview, readyRepresentation } from '@/components/media-asset-card
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { mediaCanBeDeleted } from '@/lib/media-deletion-policy'
+import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import { formatMediaRetentionDuration } from '@/lib/media-retention'
 import * as m from '@/paraglide/messages.js'
 
@@ -93,6 +94,7 @@ export function MediaDeletionDialog({
                             projectId={asset.asset.projectId}
                             asset={asset}
                             representation={representation}
+                            sizes={mediaPreviewSizes}
                             className="size-full rounded-md object-contain text-xs font-medium uppercase text-muted-foreground"
                         />
                     </div>

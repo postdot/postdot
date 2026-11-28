@@ -365,6 +365,24 @@ export const api = {
         return unwrap(await client.api.settings.assistant.models.get({ query: { provider } }))
     },
 
+    async getTranscriptionSettings() {
+        return unwrap(await client.api.settings.assistant.transcription.get())
+    },
+
+    async saveTranscriptionSettings(
+        input: Parameters<(typeof client.api.settings)['assistant']['transcription']['put']>[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.transcription.put(input))
+    },
+
+    async testTranscriptionSettings(
+        input: Parameters<
+            (typeof client.api.settings)['assistant']['transcription']['test']['post']
+        >[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.transcription.test.post(input))
+    },
+
     async getSingleSignOnSettings() {
         return unwrap(await client.api.settings['single-sign-on'].get())
     },

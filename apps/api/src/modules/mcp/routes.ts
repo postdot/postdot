@@ -1,7 +1,6 @@
 import type { PostdotAuth } from '@postdot/auth'
 import { Elysia } from 'elysia'
 
-import { readBoundedRequestBytes } from '../../request-body'
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
 import {
     apiKeyHasCapability,
@@ -20,7 +19,6 @@ export interface McpRoutesOptions {
     readonly serverVersion?: string
 }
 
-const maximumRequestBytes = Math.ceil((2 * 1024 * 1024) / 3) * 4 + 64 * 1024
 /** The protocol endpoint is documented in the MCP guide, not as an API operation. */
 const hidden = () => ({ detail: { hide: true } })
 
@@ -46,7 +44,7 @@ export function createMcpRoutes(options: McpRoutesOptions) {
         }))
 
     return new Elysia({ name: 'postdot-mcp' })
-        .post('/mcp', hidden(), async ({ request }) => {
+        .post('/mcp', { ...hidden(), parse: 'none' }, async ({ request }) => {
             if (!options.enabled) return problem(404, 'MCP is disabled')
             const origin = request.headers.get('origin')
             if (origin !== null && !(options.allowedOrigins ?? []).includes(origin))
@@ -57,16 +55,11 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                 return problem(401, 'A valid Postdot API key is required', {
                     'www-authenticate': 'Bearer realm="Postdot MCP"',
                 })
-            const bounded = await readBoundedRequestBytes(request, maximumRequestBytes)
-            if (!bounded.ok)
-                return problem(
-                    bounded.reason === 'too_large' ? 413 : 400,
-                    bounded.reason === 'too_large' ? 'Request too large' : 'Request body required'
-                )
-
+            const body = await request.text()
+            if (body.length === 0) return problem(400, 'Request body required')
             let payload: unknown
             try {
-                payload = JSON.parse(new TextDecoder().decode(bounded.bytes))
+                payload = JSON.parse(body)
             } catch {
                 return Response.json(
                     {
