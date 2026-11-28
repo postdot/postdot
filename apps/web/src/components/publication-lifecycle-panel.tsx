@@ -171,7 +171,7 @@ export function PublicationLifecyclePanel({
                                 onClick={onCancel}
                                 size="sm"
                                 // D4 / ADR-103 §5: a destructive action is never the most prominent.
-                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                className="text-state-failed hover:bg-destructive/10 hover:text-state-failed"
                                 variant="ghost">
                                 <TrashBinMinimalisticIcon aria-hidden="true" />
                                 {m.publication_cancel_submit()}

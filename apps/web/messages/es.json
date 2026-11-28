@@ -450,7 +450,7 @@
     "queue_title": "Cola",
     "queue_filters": "Filtros de la cola",
     "queue_summary": "Resumen de la cola",
-    "queue_filter_aria": "{label} ({count})",
+    "queue_filter_aria": "{label} {count}",
     "queue_all": "Todo",
     "queue_attention": "Requiere atención",
     "queue_drafts": "Borradores",

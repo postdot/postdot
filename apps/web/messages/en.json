@@ -450,7 +450,7 @@
     "queue_title": "Queue",
     "queue_filters": "Queue filters",
     "queue_summary": "Queue summary",
-    "queue_filter_aria": "{label} ({count})",
+    "queue_filter_aria": "{label} {count}",
     "queue_all": "All",
     "queue_attention": "Needs attention",
     "queue_drafts": "Drafts",

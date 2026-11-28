@@ -450,7 +450,7 @@
     "queue_title": "File d’attente",
     "queue_filters": "Filtres de la file d’attente",
     "queue_summary": "Résumé de la file d’attente",
-    "queue_filter_aria": "{label} ({count})",
+    "queue_filter_aria": "{label} {count}",
     "queue_all": "Tout",
     "queue_attention": "Action requise",
     "queue_drafts": "Brouillons",

@@ -91,7 +91,7 @@ test('keeps failed and ambiguous publications legible across queue and overview'
         ambiguousCard.getByRole('button', { name: 'Check status', exact: true })
     ).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Needs attention (2)', exact: true }).click()
+    await page.getByRole('tab', { name: 'Needs attention 2', exact: true }).click()
     await expect(page.getByRole('link').filter({ hasText: failedTitle })).toBeVisible()
     await expect(page.getByRole('link').filter({ hasText: ambiguousTitle })).toBeVisible()
 

@@ -450,7 +450,7 @@
     "queue_title": "Warteschlange",
     "queue_filters": "Warteschlangenfilter",
     "queue_summary": "Warteschlangenübersicht",
-    "queue_filter_aria": "{label} ({count})",
+    "queue_filter_aria": "{label} {count}",
     "queue_all": "Alle",
     "queue_attention": "Handlungsbedarf",
     "queue_drafts": "Entwürfe",
