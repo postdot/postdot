@@ -67,7 +67,7 @@ test('keeps navigation entries aligned with their route and context', async ({ p
 
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/overview$`))
-    await page.getByRole('button', { name: 'Open account menu', exact: true }).click()
+    await page.getByRole('button', { name: /, account menu$/ }).click()
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?.*)?$/)
     await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
@@ -132,7 +132,7 @@ test('keeps navigation entries aligned with their route and context', async ({ p
     ).toHaveAttribute('aria-current', 'page')
 
     await page.goto(`/dashboard/projects/${projectId}/overview`)
-    await page.getByRole('button', { name: 'Open account menu', exact: true }).click()
+    await page.getByRole('button', { name: /, account menu$/ }).click()
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?.*)?$/)
     await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
