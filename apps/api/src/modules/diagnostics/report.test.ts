@@ -292,7 +292,9 @@ describe('createDiagnosticsReportService', () => {
         expect(report.text).not.toContain('collector.secret.internal')
         expect(report.text).toContain('Two-factor required: yes')
         expect(report.text).toContain('Platform applications: linkedin, x')
-        expect(report.text).toContain('- [ok] database: SQLite answered in 0 ms.')
+        expect(report.text).toContain(
+            `- [ok] database: ${database.sql.dialect === 'postgres' ? 'PostgreSQL' : 'SQLite'} answered in`
+        )
         expect(report.text).toContain('- [ok] media_storage:')
         expect(report.text).toContain('- [ok] platform:linkedin:')
         expect(report.text).toContain('- [ok] platform:mastodon:')

@@ -268,7 +268,7 @@
 ## [ISSUE-228] The production bundle resolution probe fails locally
 
 - Type: problem
-- Status: open
+- Status: resolved 2026-11-28: the bundle now requires `fs/promises` and `ws` (OpenAI's client); both resolve without packages (a Node builtin subpath and a module Bun provides), so `scripts/bundle-requires.ts` classifies them as builtins. It failed in CI as well, not only locally.
 - Evidence: 2026-11-27, `bun test scripts`: `scripts/production-bundle-dependency.test.ts` reports that the bundle working directory "can still resolve fs/promises, ws". It fails the same way on `f94b7fdd3`, before the assistant merge, with Bun 1.4.4.
 - Rule: a local test that fails on a clean checkout hides real regressions in the same suite.
 - Impact: the scripts suite is never green locally, so a new failure there is easy to miss.
