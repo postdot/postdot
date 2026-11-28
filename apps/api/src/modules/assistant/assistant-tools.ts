@@ -618,7 +618,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'attach_media',
         description:
-            'Add library media to the shared content of an existing post, after its current media. Channel versions that follow the shared content show it; nothing is scheduled or published.',
+            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page; nothing is scheduled or published.',
         parameters: {
             type: 'object',
             properties: {
@@ -653,7 +653,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 expectedSourceRevision: post.sourceRevision,
                 sourceContent: { ...source, media: [...existing, ...added.map(mediaSelection)] },
             })
-            return `Attached ${added.map(item => item.name).join(', ')} to the post. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
+            return `Attached ${added.map(item => item.name).join(', ')} to the shared content. Its channel versions are unchanged until the person applies the change on the post page. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
         },
     },
     {
