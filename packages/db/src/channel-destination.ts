@@ -82,10 +82,11 @@ export async function readChannelDestination(
         select cr.provider_id as providerId, cr.external_account_id as externalAccountId,
                cr.external_account_name as externalAccountName, c.destination_type as destinationType,
                c.destination_id as destinationId, c.destination_name as destinationName, c.endpoint_url as endpointUrl
-        from project_publisher_connection_contexts c
-        join project_publisher_contexts p on p.project_id = c.project_id and p.id = c.publisher_id
-        join project_publisher_credential_contexts cr on cr.project_id = c.project_id and cr.id = c.credential_id
-        where p.project_id = ? and p.channel_id = ?
+        from project_channel_publishers b
+        join publishers p on p.channel_id = b.channel_id and p.id = b.publisher_id
+        join publisher_connections c on c.workspace_id = p.workspace_id and c.publisher_id = p.id
+        join publisher_credentials cr on cr.workspace_id = c.workspace_id and cr.id = c.credential_id
+        where b.project_id = ? and b.channel_id = ?
     `)
         .get(projectId, channelId)
     return row === null ? null : destinationIdentity(row)

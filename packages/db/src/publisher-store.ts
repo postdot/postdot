@@ -209,16 +209,36 @@ interface ChannelProfileRow {
     readonly profileJson: string
 }
 
-interface PublisherExecutionTargetRow extends Omit<
-    PublisherExecutionTarget,
-    'content' | 'media' | 'profile' | 'authentication' | 'destination'
-> {
+interface ExecutionJobRow {
+    readonly jobId: string
+    readonly projectId: string
+    readonly workspaceId: string
+    readonly publicationId: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly scheduledAt: number | null
+    readonly attempt: number
+    readonly executionRevisionId: string
+    readonly profileVersionId: string
+    readonly mediaReferenceCount: number
     readonly contentJson: string
+}
+
+interface ExecutionPublisherRow {
     readonly profileJson: string
+    readonly publisherId: string
+    readonly kind: string
+    readonly credentialId: string
+    readonly endpointUrl: string | null
     readonly authenticationJson: string | null
     readonly destinationType: string | null
     readonly destinationId: string | null
     readonly destinationName: string | null
+    readonly externalAccountId: string
+    readonly providerId: string
+    readonly providerApplicationId: string | null
+    readonly credentialState: PublisherExecutionTarget['credentialState']
+    readonly credentialExpiresAt: number | null
 }
 
 interface ScheduledPublicationRow {
@@ -394,23 +414,52 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
           and publishers.channel_id = ?2
         limit 1
     `)
-    const loadPublisherExecutionTargetStatement = sql.statement<
-        PublisherExecutionTargetRow,
+    // Split across two small base-table queries so PostgreSQL avoids multi-view
+    // join planning (>100 ms per call) while holding a serializable snapshot.
+    const loadExecutionJobStatement = sql.statement<
+        ExecutionJobRow,
         [jobId: string, claimToken: string]
     >(`
         select jobs.id as jobId,
                jobs.project_id as projectId,
+               attachments.workspace_id as workspaceId,
                jobs.publication_id as publicationId,
+               publications.channel_id as channelId,
+               channels.name as channelName,
                publications.scheduled_at as scheduledAt,
                jobs.attempts as attempt,
                execution.id as executionRevisionId,
                execution.profile_version_id as profileVersionId,
                execution.media_reference_count as mediaReferenceCount,
-               execution.content_json as contentJson,
-               channel_profiles.profile_json as profileJson,
+               execution.content_json as contentJson
+        from jobs
+        inner join publications
+            on publications.project_id = jobs.project_id
+           and publications.id = jobs.publication_id
+        inner join publication_execution_revisions as execution
+            on execution.project_id = jobs.project_id
+           and execution.job_id = jobs.id
+           and execution.publication_id = jobs.publication_id
+        inner join project_channel_attachments as attachments
+            on attachments.project_id = publications.project_id
+           and attachments.channel_id = publications.channel_id
+        inner join channels
+            on channels.workspace_id = attachments.workspace_id
+           and channels.id = attachments.channel_id
+        where jobs.id = ?1
+          and jobs.claim_token = ?2
+          and jobs.state = 'running'
+          and jobs.effect_started_at is not null
+          and publications.state = 'publishing'
+          and (execution.destination_snapshot_json is null or ${jsonExtractIntSql(sql.dialect, 'execution.destination_snapshot_json', ['revision'])} = channels.destination_revision)
+        limit 1
+    `)
+    const loadExecutionPublisherStatement = sql.statement<
+        ExecutionPublisherRow,
+        [projectId: string, workspaceId: string, channelId: string, profileVersionId: string]
+    >(`
+        select channel_profiles.profile_json as profileJson,
                publishers.id as publisherId,
-               publishers.channel_id as channelId,
-               channels.name as channelName,
                publishers.kind,
                publisher_connections.credential_id as credentialId,
                publisher_connections.endpoint_url as endpointUrl,
@@ -423,35 +472,23 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                publisher_credentials.provider_application_id as providerApplicationId,
                publisher_credentials.state as credentialState,
                publisher_credentials.expires_at as credentialExpiresAt
-        from jobs
-        inner join publications
-            on publications.project_id = jobs.project_id
-           and publications.id = jobs.publication_id
-        inner join publication_execution_revisions as execution
-            on execution.project_id = jobs.project_id
-           and execution.job_id = jobs.id
-           and execution.publication_id = jobs.publication_id
-        inner join project_publisher_contexts as publishers
-            on publishers.project_id = publications.project_id
-           and publishers.channel_id = publications.channel_id
-        inner join project_channel_contexts as channels
-            on channels.project_id = publications.project_id
-           and channels.id = publications.channel_id
-        inner join project_channel_profile_contexts as channel_profiles
-            on channel_profiles.project_id = execution.project_id
-           and channel_profiles.id = execution.profile_version_id
-        inner join project_publisher_connection_contexts as publisher_connections
-            on publisher_connections.project_id = publishers.project_id
+        from project_channel_publishers as channel_publishers
+        inner join publishers
+            on publishers.workspace_id = ?2
+           and publishers.channel_id = channel_publishers.channel_id
+           and publishers.id = channel_publishers.publisher_id
+        inner join publisher_connections
+            on publisher_connections.workspace_id = publishers.workspace_id
            and publisher_connections.publisher_id = publishers.id
-        inner join project_publisher_credential_contexts as publisher_credentials
-            on publisher_credentials.project_id = publisher_connections.project_id
+        inner join publisher_credentials
+            on publisher_credentials.workspace_id = publisher_connections.workspace_id
            and publisher_credentials.id = publisher_connections.credential_id
-        where jobs.id = ?1
-          and jobs.claim_token = ?2
-          and jobs.state = 'running'
-          and jobs.effect_started_at is not null
-          and publications.state = 'publishing'
-          and (execution.destination_snapshot_json is null or ${jsonExtractIntSql(sql.dialect, 'execution.destination_snapshot_json', ['revision'])} = channels.destination_revision)
+        inner join channel_profile_versions as channel_profiles
+            on channel_profiles.workspace_id = publishers.workspace_id
+           and channel_profiles.channel_id = publishers.channel_id
+           and channel_profiles.id = ?4
+        where channel_publishers.project_id = ?1
+          and channel_publishers.channel_id = ?3
         limit 1
     `)
     const listPublisherExecutionMediaStatement = sql.statement<
@@ -960,44 +997,51 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
             claimToken: string
         ): Promise<PublisherExecutionTarget | null> {
             return database.sql.transaction(async () => {
-                const row = await loadPublisherExecutionTargetStatement.get(
+                const job = await loadExecutionJobStatement.get(
                     requireNonBlank(jobId, 'jobId'),
                     requireNonBlank(claimToken, 'claimToken')
                 )
-                if (row === null) return null
-                const media = await listPublisherExecutionMediaStatement.all(
-                    row.projectId,
-                    row.executionRevisionId
+                if (job === null) return null
+                const publisher = await loadExecutionPublisherStatement.get(
+                    job.projectId,
+                    job.workspaceId,
+                    job.channelId,
+                    job.profileVersionId
                 )
-                if (media.length !== row.mediaReferenceCount) {
+                if (publisher === null) return null
+                const media = await listPublisherExecutionMediaStatement.all(
+                    job.projectId,
+                    job.executionRevisionId
+                )
+                if (media.length !== job.mediaReferenceCount) {
                     throw new Error(
-                        `Execution revision ${row.executionRevisionId} has incomplete media references`
+                        `Execution revision ${job.executionRevisionId} has incomplete media references`
                     )
                 }
                 return {
-                    jobId: row.jobId,
-                    projectId: row.projectId,
-                    publicationId: row.publicationId,
-                    scheduledAt: row.scheduledAt,
-                    executionRevisionId: row.executionRevisionId,
-                    profileVersionId: row.profileVersionId,
-                    mediaReferenceCount: row.mediaReferenceCount,
-                    profile: parseProfile(row.profileJson),
-                    content: parseJsonObject(row.contentJson),
-                    publisherId: row.publisherId,
-                    channelId: row.channelId,
-                    channelName: row.channelName,
-                    kind: row.kind,
-                    credentialId: row.credentialId,
-                    externalAccountId: row.externalAccountId,
-                    destination: parseDestination(row),
-                    providerId: row.providerId,
-                    providerApplicationId: row.providerApplicationId,
-                    credentialState: row.credentialState,
-                    credentialExpiresAt: row.credentialExpiresAt,
-                    endpointUrl: row.endpointUrl,
-                    authentication: parseAuthentication(row.authenticationJson),
-                    attempt: row.attempt,
+                    jobId: job.jobId,
+                    projectId: job.projectId,
+                    publicationId: job.publicationId,
+                    scheduledAt: job.scheduledAt,
+                    executionRevisionId: job.executionRevisionId,
+                    profileVersionId: job.profileVersionId,
+                    mediaReferenceCount: job.mediaReferenceCount,
+                    profile: parseProfile(publisher.profileJson),
+                    content: parseJsonObject(job.contentJson),
+                    publisherId: publisher.publisherId,
+                    channelId: job.channelId,
+                    channelName: job.channelName,
+                    kind: publisher.kind,
+                    credentialId: publisher.credentialId,
+                    externalAccountId: publisher.externalAccountId,
+                    destination: parseDestination(publisher),
+                    providerId: publisher.providerId,
+                    providerApplicationId: publisher.providerApplicationId,
+                    credentialState: publisher.credentialState,
+                    credentialExpiresAt: publisher.credentialExpiresAt,
+                    endpointUrl: publisher.endpointUrl,
+                    authentication: parseAuthentication(publisher.authenticationJson),
+                    attempt: job.attempt,
                     media,
                 }
             }, 'deferred')
