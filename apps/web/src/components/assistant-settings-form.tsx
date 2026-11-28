@@ -14,7 +14,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
-import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsRow,
+    SettingsSection,
+} from '@/components/settings-layout'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -24,6 +31,14 @@ type Provider = AssistantSettings['provider']
 type Limits = AssistantSettings['limits']
 
 const queryKey = ['installation-assistant'] as const
+
+function sameOrigin(left: string, right: string): boolean {
+    try {
+        return new URL(left.trim()).origin === new URL(right.trim()).origin
+    } catch {
+        return false
+    }
+}
 
 const providerLabels: Record<Provider, () => string> = {
     'openai-compatible': m.assistant_settings_provider_compatible,
@@ -38,16 +53,14 @@ export function AssistantSettingsForm() {
     const client = useQueryClient()
     const { refreshStatus } = useAssistantWorkspace()
     const query = useQuery({ queryKey, queryFn: api.getAssistantSettings })
-    if (query.isPending)
-        return <p className="mt-8 text-sm text-muted-foreground">{m.common_loading()}</p>
+    if (query.isPending) return <SettingsLoadingState label={m.common_loading()} />
     if (query.isError)
         return (
-            <div className="mt-8">
-                <p role="alert">{m.assistant_settings_load_failed()}</p>
-                <Button variant="outline" onClick={() => void query.refetch()}>
-                    {m.common_retry()}
-                </Button>
-            </div>
+            <SettingsErrorState
+                message={m.assistant_settings_load_failed()}
+                onRetry={() => void query.refetch()}
+                retryLabel={m.common_retry()}
+            />
         )
     return (
         <AssistantFields
@@ -122,8 +135,9 @@ function AssistantFields({
             onSaved(value)
             setForm(previous => ({
                 ...previous,
+                baseUrl: value.baseUrl,
                 model: value.model,
-                models: value.models,
+                models: value.models.length ? value.models : [{ id: '', note: '' }],
                 apiKey: undefined,
             }))
             setDirty(false)
@@ -157,6 +171,12 @@ function AssistantFields({
         }
     }
 
+    const keyKept =
+        saved.hasApiKey &&
+        form.apiKey !== null &&
+        form.provider === saved.provider &&
+        (form.provider !== 'openai-compatible' || sameOrigin(form.baseUrl, saved.baseUrl))
+
     return (
         <SettingsSection
             description={
@@ -166,7 +186,10 @@ function AssistantFields({
             }
             id="assistant-settings-title"
             title={m.assistant_settings_title()}>
-            <form className="space-y-4" onSubmit={event => void save(event)}>
+            <form
+                id="assistant-settings-form"
+                className="space-y-4"
+                onSubmit={event => void save(event)}>
                 <SettingsCard>
                     <fieldset disabled={pending !== null}>
                         <SettingsRow
@@ -369,8 +392,7 @@ function AssistantFields({
                                             id="assistant-api-key"
                                             type="password"
                                             required={
-                                                form.provider !== 'openai-compatible' &&
-                                                !(saved.hasApiKey && form.apiKey !== null)
+                                                form.provider !== 'openai-compatible' && !keyKept
                                             }
                                             value={form.apiKey ?? ''}
                                             onChange={event =>
@@ -378,7 +400,7 @@ function AssistantFields({
                                             }
                                             autoComplete="new-password"
                                             placeholder={
-                                                saved.hasApiKey && form.apiKey !== null
+                                                keyKept
                                                     ? m.assistant_settings_api_key_saved()
                                                     : undefined
                                             }
@@ -390,7 +412,7 @@ function AssistantFields({
                                         </FieldDescription>
                                     </Field>
                                 </div>
-                                {saved.hasApiKey && form.apiKey !== null ? (
+                                {keyKept ? (
                                     <Button
                                         type="button"
                                         variant="ghost"
@@ -399,6 +421,19 @@ function AssistantFields({
                                         {m.assistant_settings_api_key_remove()}
                                     </Button>
                                 ) : null}
+                            </div>
+                        ) : null}
+                        {form.enabled ? (
+                            <div className="border-t border-border px-4 py-3">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={pending !== null || form.model.trim() === ''}
+                                    onClick={() => void test()}>
+                                    {pending === 'test'
+                                        ? m.assistant_settings_testing()
+                                        : m.assistant_settings_test()}
+                                </Button>
                             </div>
                         ) : null}
                     </fieldset>
@@ -458,25 +493,29 @@ function AssistantFields({
                         {notice}
                     </p>
                 )}
-                {form.enabled || dirty ? (
-                    <div className="flex flex-wrap gap-2">
-                        <Button type="submit" disabled={pending !== null || !dirty}>
-                            {pending === 'save' ? m.editor_saving() : m.common_save()}
-                        </Button>
-                        {form.enabled ? (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={pending !== null || form.model.trim() === ''}
-                                onClick={() => void test()}>
-                                {pending === 'test'
-                                    ? m.assistant_settings_testing()
-                                    : m.assistant_settings_test()}
-                            </Button>
-                        ) : null}
-                    </div>
-                ) : null}
             </form>
+            {dirty ? (
+                <UnsavedChangesBar
+                    message={m.common_unsaved_changes()}
+                    pending={pending !== null}
+                    onSave={() => submitForm('assistant-settings-form')}
+                    onDiscard={() => {
+                        setForm({
+                            enabled: saved.enabled,
+                            provider: saved.provider,
+                            baseUrl: saved.baseUrl,
+                            model: saved.model,
+                            models: saved.models.length ? saved.models : [{ id: '', note: '' }],
+                            contextWindow: saved.contextWindow,
+                            limits: saved.limits,
+                            apiKey: undefined,
+                        })
+                        setDirty(false)
+                        setError(null)
+                        setNotice(null)
+                    }}
+                />
+            ) : null}
         </SettingsSection>
     )
 }
