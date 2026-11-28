@@ -737,3 +737,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 - [x] **[A11Y-730]** Align accessible names with visible labels `Priority: 🔵` `Complexity: M` `Completed: 2026-11-28` ([ISSUE-230](../../ISSUES.md#issue-230-accessible-names-leave-out-the-visible-text-of-some-controls))
 - [x] **[CLI-723]** Bring the CLI and MCP in line with the alpha.10 API (webhooks, diagnostics, sign-in settings, assistant models and anything else added since alpha.9), per RELEASING.md readiness step 2 `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28`
+- [x] **[DOC-724]** Script product screenshots from a seeded installation (README, `apps/docs/public/product/*`) and retake them for the current Studio `Priority: 🔵` `Complexity: M` `Completed: 2026-11-28`
