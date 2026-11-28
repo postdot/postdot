@@ -1,5 +1,12 @@
 # @postdot/cli
 
+## 0.1.0-alpha.6
+
+### Minor Changes
+
+- 79c3e35: Manage project webhooks, read installation diagnostics, and configure two-factor policy,
+  single sign-on and Studio assistant models on a Postdot alpha.10 server.
+
 ## 0.1.0-alpha.5
 
 ### Minor Changes
