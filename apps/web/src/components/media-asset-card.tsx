@@ -22,6 +22,7 @@ import { useState } from 'react'
 import { api, type MediaReference } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { mediaImageSources } from '@/lib/media-image-sources'
 import { formatMediaDeletionDeadline } from '@/lib/media-retention'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
@@ -535,7 +536,8 @@ export function MediaPreview({
     draggable,
     src,
     playable = false,
-    variant = 'thumbnail',
+    variant: requestedVariant = 'thumbnail',
+    sizes,
 }: {
     readonly alt?: string
     readonly projectId: string
@@ -546,7 +548,16 @@ export function MediaPreview({
     readonly src?: string
     readonly playable?: boolean
     readonly variant?: 'thumbnail' | 'preview' | 'original'
+    /**
+     * The rendered width, as the `sizes` attribute of an image. Given, the browser picks the
+     * smallest ready width at least that large and `variant` is ignored: use it wherever the
+     * picture is shown larger than a thumbnail, such as a channel preview or a dialog.
+     */
+    readonly sizes?: string
 }) {
+    // A video poster has no width set, so a sized preview takes the larger stored poster.
+    const variant =
+        sizes !== undefined && requestedVariant === 'thumbnail' ? 'preview' : requestedVariant
     if (representation?.family === 'video') {
         const poster = asset.representations.find(
             item =>
@@ -606,7 +617,14 @@ export function MediaPreview({
         const placeholder = derived?.recipeJson
             ? (JSON.parse(derived.recipeJson).placeholder as string)
             : undefined
+        const responsive =
+            src === undefined && sizes !== undefined
+                ? mediaImageSources(asset, size =>
+                      api.mediaContentUrl(projectId, asset.asset.id, size)
+                  )
+                : undefined
         const url =
+            responsive?.src ??
             src ??
             api.mediaContentUrl(
                 projectId,
@@ -617,6 +635,8 @@ export function MediaPreview({
             <MediaPreviewImage
                 key={url}
                 src={url}
+                srcSet={responsive?.srcSet}
+                sizes={responsive?.srcSet ? sizes : undefined}
                 placeholder={placeholder}
                 alt={alt}
                 draggable={draggable}
@@ -658,12 +678,16 @@ export function mediaStateLabel(state: MediaReference['asset']['state']) {
 
 function MediaPreviewImage({
     src,
+    srcSet,
+    sizes,
     placeholder,
     alt,
     draggable,
     className,
 }: {
     readonly src: string
+    readonly srcSet?: string
+    readonly sizes?: string
     readonly placeholder?: string
     readonly alt: string
     readonly draggable?: boolean
@@ -672,6 +696,8 @@ function MediaPreviewImage({
     const [loaded, setLoaded] = useState(false)
     return (
         <img
+            srcSet={srcSet}
+            sizes={sizes}
             src={src}
             alt={alt}
             loading="lazy"
