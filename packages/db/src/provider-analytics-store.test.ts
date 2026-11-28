@@ -106,6 +106,15 @@ describe('provider analytics store', () => {
                 provider: 'bluesky',
             })
             expect(listed?.observations).toHaveLength(3)
+            const withinPeriod = await store.listObservations({
+                projectId: first.project.id,
+                subjectId: 'user-1',
+                provider: 'bluesky',
+                from: now + 1_000,
+                to: now + 2_000,
+            })
+            expect(withinPeriod?.observations.map(item => item.fetchedAt)).toEqual([now + 1_000])
+
             expect(listed?.observations.map(item => item.fetchedAt)).toEqual([
                 now + 2_000,
                 now + 1_000,

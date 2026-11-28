@@ -1,9 +1,11 @@
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
 import { Extension } from '@tiptap/core'
+import { closeHistory } from '@tiptap/pm/history'
 import { Plugin } from '@tiptap/pm/state'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -19,7 +21,6 @@ import {
 import * as m from '@/paraglide/messages.js'
 import { providerEditorDialect } from '@/providers/editor-dialects'
 
-import { ActionTooltip } from './action-tooltip'
 import { ArticleImageControl } from './article-image-control'
 import { PublicationEmojiPickerSkeleton } from './publication-emoji-picker-skeleton'
 import { PublicationTextEditor } from './publication-text-editor'
@@ -279,45 +280,42 @@ export function ConfiguredPublicationEditor({
                     <div ref={onToolbarMount} className="contents" />
                     {profile !== 'plain'
                         ? commands.map(command => (
-                              <ActionTooltip key={command.label} label={command.label}>
-                                  <Button
-                                      type="button"
-                                      size="icon"
-                                      variant={command.active ? 'secondary' : 'ghost'}
-                                      aria-label={command.label}
-                                      aria-pressed={Boolean(command.active)}
-                                      disabled={source || disabled}
-                                      onMouseDown={event => event.preventDefault()}
-                                      onClick={command.run}>
-                                      {command.glyph}
-                                  </Button>
-                              </ActionTooltip>
+                              <IconButton
+                                  key={command.label}
+                                  type="button"
+                                  size="icon"
+                                  variant={command.active ? 'secondary' : 'ghost'}
+                                  label={command.label}
+                                  aria-pressed={Boolean(command.active)}
+                                  disabled={source || disabled}
+                                  onMouseDown={event => event.preventDefault()}
+                                  onClick={command.run}>
+                                  {command.glyph}
+                              </IconButton>
                           ))
                         : null}
                     {profile === 'article' ? (
                         <Popover open={linkOpen} onOpenChange={setLinkOpen}>
-                            <ActionTooltip label={m.editor_format_link()}>
-                                <PopoverTrigger
-                                    onPointerDown={prepareLink}
-                                    onKeyDown={event => {
-                                        if (event.key === 'Enter' || event.key === ' ')
-                                            prepareLink()
-                                    }}
-                                    render={
-                                        <Button
-                                            type="button"
-                                            size="icon"
-                                            variant={state?.link ? 'secondary' : 'ghost'}
-                                            aria-label={m.editor_format_link()}
-                                            disabled={source || disabled}
-                                        />
-                                    }>
-                                    <LinkIcon aria-hidden="true" />
-                                </PopoverTrigger>
-                            </ActionTooltip>
+                            <PopoverTrigger
+                                onPointerDown={prepareLink}
+                                onKeyDown={event => {
+                                    if (event.key === 'Enter' || event.key === ' ') prepareLink()
+                                }}
+                                render={
+                                    <IconButton
+                                        type="button"
+                                        size="icon"
+                                        variant={state?.link ? 'secondary' : 'ghost'}
+                                        label={m.editor_format_link()}
+                                        disabled={source || disabled}
+                                    />
+                                }>
+                                <LinkIcon aria-hidden="true" />
+                            </PopoverTrigger>
+
                             <PopoverContent
                                 aria-label={m.editor_format_link()}
-                                className="w-80 max-w-[calc(100vw-2rem)] p-3"
+                                className="w-80 max-w-[calc(100vw-2rem)]"
                                 align="start"
                                 finalFocus={() => {
                                     editor.view.focus()
@@ -372,27 +370,27 @@ export function ConfiguredPublicationEditor({
                     ) : null}
                     {!source ? (
                         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
-                            <ActionTooltip label={m.publication_emoji_insert()}>
-                                <PopoverTrigger
-                                    render={
-                                        <Button
-                                            type="button"
-                                            size="icon"
-                                            variant="ghost"
-                                            disabled={source || disabled}
-                                            aria-label={m.publication_emoji_insert()}
-                                            onPointerEnter={() => {
-                                                void loadEmojiPicker()
-                                            }}
-                                            onFocus={() => {
-                                                void loadEmojiPicker()
-                                            }}
-                                        />
-                                    }>
-                                    <SmileCircleIcon aria-hidden="true" />
-                                </PopoverTrigger>
-                            </ActionTooltip>
+                            <PopoverTrigger
+                                render={
+                                    <IconButton
+                                        type="button"
+                                        size="icon"
+                                        variant="ghost"
+                                        disabled={source || disabled}
+                                        label={m.publication_emoji_insert()}
+                                        onPointerEnter={() => {
+                                            void loadEmojiPicker()
+                                        }}
+                                        onFocus={() => {
+                                            void loadEmojiPicker()
+                                        }}
+                                    />
+                                }>
+                                <SmileCircleIcon aria-hidden="true" />
+                            </PopoverTrigger>
+
                             <PopoverContent
+                                padded={false}
                                 aria-label={m.publication_emoji_insert()}
                                 side="bottom"
                                 align="start"
@@ -405,10 +403,15 @@ export function ConfiguredPublicationEditor({
                                     {emojiOpen ? (
                                         <EmojiPicker
                                             onSelect={emoji => {
-                                                editor.commands.insertContent({
-                                                    type: 'text',
-                                                    text: emoji,
-                                                })
+                                                // One undo step per emoji, even right after another edit.
+                                                editor
+                                                    .chain()
+                                                    .command(({ tr }) => {
+                                                        closeHistory(tr)
+                                                        return true
+                                                    })
+                                                    .insertContent({ type: 'text', text: emoji })
+                                                    .run()
                                                 setEmojiOpen(false)
                                             }}
                                         />

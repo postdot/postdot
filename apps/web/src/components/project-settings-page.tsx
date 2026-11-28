@@ -1,7 +1,9 @@
 import { IdentityImageSection } from '@/components/identity-image-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
+import { ProjectWebhooksSection } from '@/components/project-webhooks-section'
 import { ResourceLifecycleSection } from '@/components/resource-lifecycle-section'
 import { SettingsPage } from '@/components/settings-layout'
+import { UnsavedChangesGroup } from '@/components/unsaved-changes-bar'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -13,15 +15,22 @@ export function ProjectSettingsPage() {
 
     return (
         <SettingsPage title={m.nav_project_configuration()}>
-            <IdentityImageSection
-                key={project.id}
-                target={{ kind: 'project', id: project.id }}
-                resource={project}
-                disabled={!['owner', 'editor'].includes(projectRole) || !access.canWrite()}
-                onRefusal={access.reportRefusal}
-            />
-            <ProjectTimeZoneSection />
-            <ResourceLifecycleSection kind="project" id={project.id} />
+            <UnsavedChangesGroup message={m.common_unsaved_changes()}>
+                <IdentityImageSection
+                    key={project.id}
+                    target={{ kind: 'project', id: project.id }}
+                    resource={project}
+                    disabled={!['owner', 'editor'].includes(projectRole) || !access.canWrite()}
+                    onRefusal={access.reportRefusal}
+                />
+                <ProjectTimeZoneSection />
+                <ProjectWebhooksSection
+                    projectId={project.id}
+                    timeZone={project.timeZone}
+                    canManage={projectRole === 'owner' && access.canWrite()}
+                />
+                <ResourceLifecycleSection kind="project" id={project.id} />
+            </UnsavedChangesGroup>
         </SettingsPage>
     )
 }

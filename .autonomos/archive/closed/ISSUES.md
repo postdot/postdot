@@ -2025,3 +2025,144 @@ posture` is an exact patch duplicate of `aa889111`, and
 - Source: owner request, 2026-11-18. Library survey: [image editor survey](../../reviews/2026-11-18-image-editor-survey.md); best fits are `@zriz/react` (headless, Base UI blocks, straighten dial, very new), `@zag-js/image-cropper` (headless, maintained by the Zag and Ark UI team, preview status) or an improved `react-easy-crop` wrapper.
 - Resolution: UX-690 rebuilt the editor on the zriz engine with Postdot's own interface ([worklog](../../worklogs/2026-11-18-UX-690.md)).
 - Tasks: UX-690
+
+## Closed 2026-11-20
+
+## [ISSUE-204] Instance bootstrap with an API key can fail on PostgreSQL
+
+- Type: problem
+- Status: resolved (2026-11-18)
+- Evidence: CI run 44318221807 (PR #40), "Unit tests on PostgreSQL": `access HTTP routes > closes public sign-up in token_required mode and bootstraps admin, workspace, session cookie, and API key atomically` returned 500 instead of 201. The log shows `[Better Auth]: Failed to delete expired API keys: PostgresError: cannot run a query after its transaction or savepoint ended`. The same code passed on the previous run; the API key plugin's background expired-key cleanup appears to run on the bootstrap transaction after it ended (ambient transaction from ADR-097 leaking into a fire-and-forget query).
+- Impact: Intermittent 500 on `POST /api/instance/bootstrap` with an initial API key on PostgreSQL instances (AUTH-648); intermittent CI.
+- Desired outcome: Fire-and-forget work started inside a request transaction runs outside it (or the cleanup is disabled during bootstrap); a test that reproduces the race.
+- Source: PR #40 CI, 2026-11-18.
+- Resolution: reproduced on every run against a local PostgreSQL 18. The bootstrap route now runs the plugin's expired-key cleanup before opening its transaction, so key creation inside it skips the cleanup (ten-second throttle). An adapter-level fix (closing the frame when the body returns) did not help: the cleanup query is already in flight on the transaction connection.
+- Tasks: none
+
+## Closed 2026-11-20
+
+## [ISSUE-205] The access suspension journey is timing-sensitive
+
+- Type: problem
+- Status: resolved (2026-11-18)
+- Evidence: `e2e/web-314-editor-access-state.spec.ts:10` ("an ambiguous signal suspends writes, verifies once, then shows removal") failed in PR #40 CI (run 44319733363: the editor textbox was gone while "Checking project access…" should hold it frozen) and once in five local development-mode repeats (test timeout; the typed attempt after revocation never reached the editor). The live revocation signal can start verification, or conclude removal, before the test's held membership read and its typed write.
+- Impact: Intermittent CI; possibly a real path where removal is shown without the frozen intermediate state.
+- Desired outcome: Determine whether the product can skip the frozen state (then decide if that is acceptable) and make the journey deterministic by controlling the live signal as well as the membership read.
+- Source: PR #40 CI, 2026-11-18.
+- Resolution: the CI trace showed a navigation to `/publications/new`. The live revocation froze the editor while the test was typing; the frozen editor lost focus, so the typed letters reached the document and the plain N shortcut (new post) fired. A real hazard for anyone typing at that moment. N now does nothing when it arrives within a second of another key. 4/4 local repeats in development mode.
+- Tasks: none
+
+## Closed 2026-11-20
+
+## [ISSUE-214] Browser tests fail intermittently on the production build
+
+- Type: problem
+- Status: resolved (2026-11-20): the measured specs wait for settled states, the refetch race was a product bug (fixed in #56), and emoji insertion is now its own undo step instead of merging with the previous edit. The four named specs passed 75 runs in a row.
+- Evidence: On PR #46 (run 44408936164, shard 4/5) `e2e/settings-people.spec.ts` measured the invitation e-mail and role labels 1.4 px apart (limit 1 px) and `e2e/queue-bulk-actions.spec.ts` did not find the bulk action bar after rescheduling two publications. Both passed on rerun and twice locally with `POSTDOT_E2E_PRODUCTION_WEB=true`. The same run also showed `publication-media` depending on which of two same-time publications leads a grouped calendar entry (fixed on PR #43), and `editor-experiment` emoji undo failing once on the development server. On PR #43 (run 44411996480, shard 3/5) `publication-concurrent-editing.spec.ts` "applies a scheduled version once" hit its 30 s timeout in CI while it takes about 6 s locally (3 of 3 passes); a full rerun passed. It failed again on PR #54 (run 44426327071): the trace shows two editor refetches that left while the held apply had not reached the server; they landed after it, the editor adopted them over the acknowledged result (the stale guard compared draft revisions only), and the next fresh refetch looked like a change made elsewhere, so a "This post changed elsewhere" conflict blocked the person's own next save. A real product race, fixed by also treating a refetch with an older application sequence as stale (branch `fix/stale-refetch-after-apply`).
+- Impact: A red round costs about 8 minutes and erodes trust in the suite.
+- Desired outcome: Each test waits for the state it asserts (dialog open animation finished, bar rendered after the refresh) instead of measuring a transient frame; no rerun needed for these specs.
+- Tasks: none
+
+## Closed 2026-11-20
+
+## [ISSUE-218] Webhook follow-ups left after the first delivery engine
+
+- Type: problem
+- Status: resolved (2026-11-20)
+- Evidence: API-695 shipped with two shortcuts. (1) The "webhook paused" alert reuses the `publication_failed` notification kind with a `webhook_subscription` subject, because notification kinds are fixed by CHECK constraints on five tables; a person who turns off failure notifications also loses webhook pause alerts, and the alert is in-app only. (2) A manual redeliver that fails records a `failed` row, which the dispatcher treats as the end of a retry cycle, so redelivering the event that is currently retrying restarts its 3-day window.
+- Impact: Small: pause alerts follow a preference with another name; a person who keeps redelivering a failing event delays the automatic pause.
+- Desired outcome: A dedicated `webhook_paused` kind (one migration rebuilding the constrained tables, SQLite and PostgreSQL) with its own preference and e-mail; manual redelivery rows that do not affect the automatic retry cycle (a separate status or a `manual` flag).
+- Resolution: migration 0011 adds the `webhook_paused` notification kind (own in-app preference and e-mail to owners) and a `manual` flag on webhook deliveries that the retry cycle and the pause ignore.
+- Source: review of API-695 step B, 2026-11-19.
+- Tasks: none
+
+## Closed 2026-11-20
+
+## [ISSUE-220] A manual publication cannot be recorded before its scheduled time
+
+- Type: problem
+- Status: resolved (2026-11-20): Studio, API, MCP and CLI record a scheduled manual publication at any time; the outcome store no longer requires the scheduled time to have passed. Sweep: cancel, retry, undo and ambiguous review are gated by state, not by time, so no other action had this flaw.
+- Evidence: Owner, 2026-11-20. A post planned for 14:00 had two manual channels (X, daily.dev); the owner posted both by hand before 14:00 and could not mark them published: "Mark published" only appears once the time has passed. The rule is enforced twice: Studio shows the action only when `due` (`publication-lifecycle-panel.tsx:44`, `dashboard-publication-parts.tsx:294`) and the outcome store requires `publications.scheduled_at <= now` (`packages/db/src/manual-store/publication-outcome-store.ts:71,208`). The workaround (moving the time earlier) then hits `editor_schedule_past` and the editing problems of ISSUE-221.
+- Rule: a person may always record what already happened. A schedule is an intention, not a lock on reporting the real outcome.
+- Impact: Manual channels are the main use for people who publish ahead of time; the only way out is a frustrating edit.
+- Desired outcome: "Mark published" available on any scheduled manual publication (Studio, API, MCP, CLI), recording the real publication time; due-only behavior kept for reminders and the `publication.due` event. Sweep: other actions gated on time or state that block reporting reality (cancel, retry, undo, review of ambiguous outcomes).
+- Source: owner report, 2026-11-20.
+- Tasks: none
+
+## Closed 2026-11-21
+
+## [ISSUE-224] Studio scrolls inside a pane, with no sign that more content is below
+
+- Type: problem
+- Status: resolved
+- Resolution: the window scrolls with a sticky header (owner choice, 2026-11-20); UX-711.
+- Evidence: Owner, 2026-11-20: the Studio layout scrolls an inner pane rather than the browser window, so the usual cues (window scrollbar, scroll position) are missing and content or actions below the fold go unnoticed, as with the post page's save button (ISSUE-221).
+- Rule: content that continues below the fold must look like it does (visible scrollbar or edge fade), and important actions must not depend on scrolling.
+- Impact: People miss actions and content on every long page.
+- Desired outcome: Decide between window scrolling and a visible scroll affordance for the main pane, apply it to every layout, and check long pages (post page, settings, channel pages) at desktop and phone widths.
+- Source: owner report, 2026-11-20.
+- Tasks: none
+
+## Closed 2026-11-27
+
+## [ISSUE-223] The Groups tab of People looks unfinished and unlike other settings pages
+
+- Type: problem
+- Status: resolved
+- Evidence: Owner, 2026-11-20, screenshot of Settings › People › Groups (`components/workspace-groups-section.tsx`): a "Groups" heading repeated under the "Groups" tab, a "Create group" button inside an otherwise empty bordered box, group blocks with uneven spacing, an empty divider row, default groups showing raw English names ("Administrators", "Editors", "Reviewers", "Viewers") in a French interface, and edit icons without tooltips (ISSUE-222). It does not follow the settings anatomy used by the Members tab and other settings pages.
+- Rule: every settings page uses the same anatomy (page header with its primary action, cards, rows, empty states); names Postdot creates are translated.
+- Impact: The page looks broken next to the rest of Studio.
+- Desired outcome: Rebuild the Groups tab on the shared settings anatomy, translate default group names at display, and sweep all settings pages for the same drift (duplicate headings, actions inside empty boxes, inconsistent spacing).
+- Source: owner report, 2026-11-20.
+- Tasks: UX-713
+
+## Closed 2026-11-27
+
+## [ISSUE-221] Changing an existing post is confusing: hidden save, local copies, reconciliation dialogs
+
+- Type: problem
+- Status: resolved
+- Evidence: Owner, 2026-11-20, changing the time of a scheduled publication on the post page (`post-composer/existing-post-page.tsx`, `use-existing-post-composition.ts`): (1) the new time is kept as an unsaved change, with nothing saying so at the place of the change; (2) the save action sits at the bottom of a scrolling pane, out of view, and the pane gives no sign that it scrolls (see ISSUE-224); (3) saving then raises "local copy" versus "saved version" recovery and comparison dialogs (`editor_recovery_choice_*`, `editor_server_newer_local`, `editor_post_conflict_*`) that the owner found hard to understand, for a single-person edit. The owner questions keeping a local copy next to the server copy at all.
+- Rules: (a) when there are unsaved changes, the save action is always visible (sticky bar) and the page says what is unsaved; (b) simple, low-risk edits such as a time or a delivery mode apply immediately, or in one obvious step; (c) local recovery is a silent safety net after a crash, not a choice offered during normal editing; conflict dialogs appear only for real concurrent edits by someone else, in plain words.
+- Impact: The most common edit (move a publication) feels broken; trust in saving is lost.
+- Desired outcome: A design pass on editing existing posts (save model, autosave or explicit save, recovery and conflict copy), then the change. Sweep: every form whose save button can leave the viewport (settings cards, channel profile editor, provider applications, webhooks, sign-in settings) and every place that keeps a browser copy of server data.
+- Source: owner report, 2026-11-20.
+- Tasks: UX-712
+
+## [ISSUE-222] Popovers without padding and icon buttons without a tooltip
+
+- Type: problem
+- Status: resolved
+- Evidence: Owner, 2026-11-20: the publication time popover on the post page has no inner padding (content touches the border) and its calendar icon button has no tooltip (`post-composer/existing-post-channels.tsx:111-125`). Cause: the UI kit's `PopoverContent` (`packages/ui/src/components/popover.tsx`) has no default padding, so each use must add it; one other use lacks it (`providers/telegram/connection-dialog.tsx:175`). A scan finds about 50 of 68 icon-only buttons (`size="icon*"`) with no tooltip, most in `workspace-groups-section.tsx`, `two-factor-setup.tsx`, `thread-control.tsx`, `project-members-section.tsx`, `configured-publication-editor.tsx` and `media-attachment-picker.tsx` (heuristic count, to confirm).
+- Rules: shared components carry the right defaults (padding in `PopoverContent`, opt-out when needed); every icon-only button has a tooltip naming its action, in addition to its accessible name.
+- Impact: Unfinished look; icons whose meaning must be guessed.
+- Desired outcome: Default padding in the popover component and a review of its uses; tooltips on every icon-only button, with a lint or test guard so new ones cannot ship without one; the rules written in DESIGN.md.
+- Source: owner report, 2026-11-20.
+- Tasks: UX-714
+
+## Closed 2026-11-27
+
+## [ISSUE-226] Settings pages still drift from the shared anatomy
+
+- Type: problem
+- Status: resolved
+- Evidence: UX-713 sweep, 2026-11-27: `instance-access-settings-page.tsx` (non-admin membership card), `user-api-keys-page.tsx` (own column, key reveal card and rows), `diagnostics-page.tsx` and `project-webhooks-section.tsx` (empty results as plain text in cards), and `recovery-settings.tsx`, `security-settings-form.tsx`, `single-sign-on-settings-form.tsx`, `email-settings-form.tsx` (own loading and error spacing), all in `apps/web/src/components/`.
+- Evidence (UX-712 sweep): save actions can still leave the screen in `project-time-zone-section.tsx`, `identity-image-section.tsx`, inline rows of `workspace-groups-section.tsx` and invitations in `instance-access-settings-page.tsx`; they should use `unsaved-changes-bar.tsx`.
+- Rule: every settings page uses the same anatomy (ISSUE-223).
+- Impact: Small visual inconsistencies between settings pages.
+- Desired outcome: Move these onto the shared settings cards, rows and empty states.
+- Source: UX-713 sweep.
+- Tasks: UX-715
+
+## Closed 2026-11-27
+
+## [ISSUE-225] A page can show two languages at once after the French catalog loads
+
+- Type: problem
+- Status: resolved
+- Evidence: 2026-11-20, rendering Studio with `?lang=fr` and a French browser for UX-711: Settings › System showed English headings and rows with the French footnote of "About this installation" (`release_unknown`), and the post page showed English labels next to French dates ("22 nov., 18:00"). `LanguageProvider` loads non-English catalogs asynchronously and bumps `catalogVersion`; parts of the tree rendered before the load are not re-rendered, while components that render later (query results) use the new catalog. Dates format with the browser locale, labels with the loaded catalog.
+- Rule: a page renders in one language: nothing is shown until the chosen catalog is loaded (or every consumer re-renders when it arrives), and dates follow the interface language, not the browser.
+- Impact: Mixed-language pages look broken and undermine the four-language promise.
+- Desired outcome: Reproduce with a fresh session in each locale; gate the first render on the catalog or re-render the tree on load; use the interface locale for every date and number; sweep components that format dates with the browser default; add an e2e check that a French page has no English labels.
+- Source: agent observation, 2026-11-20.
+- Tasks: UX-716

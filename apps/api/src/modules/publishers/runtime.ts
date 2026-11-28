@@ -5,6 +5,7 @@ import {
     createPublisherStore,
     createProviderApplicationStore,
     createSecretCipher,
+    createWebhookSecretCipher,
     type DatabaseHandle,
 } from '@postdot/db'
 import { validateReturnPath } from '@postdot/oauth'
@@ -36,6 +37,10 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         keyId: options.publisherEncryptionKeyId,
         key: options.publisherEncryptionKey,
     })
+    const webhookSecretCipher = createWebhookSecretCipher({
+        keyId: options.publisherEncryptionKeyId,
+        key: options.publisherEncryptionKey,
+    })
     const providerApplicationStore = createProviderApplicationStore(database, {
         policies: providerApplicationPolicies,
         cipher: applicationCipher,
@@ -55,6 +60,20 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         now,
         createId,
     })
+    const deploymentApplicationProviders = [
+        ...(options.linkedin ? ['linkedin'] : []),
+        ...(options.bluesky ? ['bluesky'] : []),
+        ...(options.facebook ? ['facebook'] : []),
+        ...(options.x ? ['x'] : []),
+    ]
+    const listConfiguredApplicationProviders = async (): Promise<readonly string[]> => {
+        const stored = await providerApplicationStore.listProviderApplicationConfigurations()
+        const providers = new Set<string>(deploymentApplicationProviders)
+        for (const configuration of stored) {
+            if (configuration.state === 'active') providers.add(configuration.providerId)
+        }
+        return Array.from(providers).sort()
+    }
     return {
         apiOrigin: options.apiOrigin,
         webOrigin: options.webOrigin,
@@ -63,6 +82,8 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         credentialStore,
         authorizationAttemptStore,
         providerApplicationStore,
+        webhookSecretCipher,
+        listConfiguredApplicationProviders,
         ...createProviderRuntime({ options, providerApplicationStore, now }),
     }
 }

@@ -690,3 +690,41 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[UX-693]** Treat a failed upload as a problem to resolve, not library media `Priority: 🔵` `Complexity: M` Completed: 2026-11-19 GH #52 [worklog](../../worklogs/2026-11-19-UX-693.md)
 - [x] **[UX-691]** Lighten the image description popover `Priority: 🟠` `Complexity: S` Completed: 2026-11-19 GH #51 [worklog](../../worklogs/2026-11-19-UX-691.md)
 - [x] **[OPS-692]** Say which step of the SMTP test failed `Priority: 🟠` `Complexity: S` Completed: 2026-11-19 GH #49 [worklog](../../worklogs/2026-11-19-OPS-692.md)
+
+## Closed 2026-11-20
+
+- [x] **[AI-708]** Spike: assistant in Studio on pi-durable, behind a flag (ISSUE-211, SPEC-018) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[API-695]** Webhook subscriptions and signed delivery from the journal (SPEC-014) `Priority: 🟠` `Complexity: XL` `Completed: 2026-11-20`
+- [x] **[API-696]** Record `publication.due` once when a manual publication reaches its time (SPEC-014) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[UX-697]** Studio project webhooks: list, create, pause, test, delivery log (SPEC-014) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[DOCS-698]** Webhooks guide, signature verification and manual-channel recipe (SPEC-014) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[INT-699]** n8n Postdot Trigger node on webhook subscriptions (SPEC-014) `Priority: ⚪` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[AUTH-700]** Two-factor (TOTP) with backup codes, optional instance requirement and offline reset (SPEC-015) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[AUTH-701]** Passkeys bound to the instance origin (SPEC-015) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[AUTH-702]** OIDC sign-in configured in Studio, API, MCP and CLI, with deployment defaults (SPEC-015) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[DOCS-703]** Sign-in and security guide with Authentik, Keycloak, Pocket ID and Authelia recipes (SPEC-015) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[OPS-704]** Diagnostics page, live checks, recent problems store and shareable report (SPEC-016) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[UX-705]** Say which step failed and what to do, where people look (SPEC-016) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[OPS-706]** Optional OpenTelemetry export with standard OTEL_* variables (SPEC-016) `Priority: ⚪` `Complexity: M` `Completed: 2026-11-20`
+- [x] **[DOCS-707]** Diagnostics and observability guide (SPEC-016) `Priority: 🔵` `Complexity: S` `Completed: 2026-11-20`
+
+- [x] **[AI-709]** Assistant step 1: provider and limits in Studio, API, MCP and CLI, stored per-person credential, lazy chunk, docs (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+- [x] **[AI-710]** Assistant step 2: about 15 tools made for the assistant, evaluated with capable models (SPEC-018, ADR-104) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-20`
+
+## Closed 2026-11-21
+
+- [x] **[UX-711]** Studio scrolls the browser window, not an inner pane (ISSUE-224) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-21`
+
+## Closed 2026-11-27
+
+- [x] **[UX-713]** Rebuild the Groups tab on the settings anatomy, translate default group names, sweep settings pages for the same drift (ISSUE-223) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Groups tab on the settings anatomy, default names translated, four settings pages aligned; remaining drift in ISSUE-226. [Evidence](../../worklogs/2026-11-27-UX-713.md)
+- [x] **[UX-712]** Post editing model: time and mode apply at once with undo, drafts autosave, a fixed bar for scheduled text, silent crash restore (ISSUE-221) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-27` — Immediate apply with undo, draft autosave, floating apply bar, silent crash restore, neutral conflict notice; leftovers in ISSUE-226. [Evidence](../../worklogs/2026-11-27-UX-712.md)
+- [x] **[UX-714]** Popovers padded by default; every icon-only button names its action in a tooltip, guarded by a test (ISSUE-222) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Padded popovers, IconButton with required label, check:quick guard, every Studio icon button migrated. [Evidence](../../worklogs/2026-11-27-UX-714.md)
+- [x] **[UX-715]** Align remaining settings pages on the shared anatomy and keep their save actions visible (ISSUE-226) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Shared loading/error states and empty states, API keys and access on the settings anatomy, one save bar per settings page. [Evidence](../../worklogs/2026-11-27-UX-715.md)
+- [x] **[UX-716]** One language per page: gate render on the catalog, dates and numbers in the interface locale (ISSUE-225) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` — First render waits for the chosen catalog; dates and numbers use the interface locale; e2e guard for fr and de. [Evidence](../../worklogs/2026-11-27-UX-716.md)
+- [x] **[QA-717]** Fix the two long-standing e2e failures: delivery-analytics:75 and web-122-populated-states:10 `Priority: 🔵` `Complexity: S` `Completed: 2026-11-27` — Analytics ignored a new audit action (product); web-122 fixture had an impossible state (test); guard test for every publication action, ISSUE-227 filed. [Evidence](../../worklogs/2026-11-27-QA-717.md)
+- [x] **[AI-718]** Assistant workspace step 1: Studio and Assistant modes, split view with Open beside, Studio pane and rail, phone layout, Markdown answers (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-27`
+- [x] **[AI-719]** Assistant workspace step 2: several conversations with history and title search, administrator model list with a per-conversation picker in Studio, API, MCP, CLI and docs, `@` mentions (SPEC-019) `Priority: 🔵` `Complexity: XL` `Completed: 2026-11-27`
+- [x] **[AI-720]** Assistant workspace step 3: display tools and rich blocks (post preview, publication list, calendar extract, performance chart, choices), safe Markdown, evaluated with free models (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-27`
+
+- [x] **[RELEASE-721]** Audit alpha.10 release notes and public product surfaces `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` [Worklog](../../worklogs/2026-11-27-RELEASE-721.md)

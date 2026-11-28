@@ -21,6 +21,15 @@ API-key permissions and project roles still apply. The authentication guide
 explains [how to read security declarations](/docs/reference/authentication/#read-authentication-in-the-reference),
 including operations that accept only a human session.
 
+## Configure the Studio assistant
+
+Read the current provider connection with
+[Get assistant settings](/docs/reference/configuration/getAssistantSettings/). To enable
+models, send a `models` array of objects with an `id` and optional `note` to
+[Save assistant settings](/docs/reference/configuration/saveAssistantSettings/). The
+`model` field must be the ID of an enabled model. The installation gives that model to
+people who have yet to choose one.
+
 ## Use your instance
 
 Code examples use `https://postdot.example` as a placeholder. Replace it with your

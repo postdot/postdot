@@ -17,6 +17,7 @@ import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { ListIcon } from '@solar-icons/react/linear/list'
@@ -31,6 +32,12 @@ import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { AssistantHistory } from '@/components/assistant-history'
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import {
+    AssistantModeSwitch,
+    CollapsedAssistantModeSwitch,
+} from '@/components/assistant-workspace-controls'
 import { DashboardProjectCategory } from '@/components/dashboard-project-context'
 import type {
     Channel,
@@ -58,6 +65,7 @@ export type DashboardSection =
     | 'settings-help'
     | 'settings-access'
     | 'settings-provider-applications'
+    | 'settings-diagnostics'
     | 'settings-workspace'
     | 'settings-workspace-settings'
     | 'settings'
@@ -101,6 +109,7 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
+    const { assistant, phonePage } = useAssistantWorkspace()
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
     // personal, workspace and installation settings use the settings list (ADR-103 §4).
@@ -143,23 +152,29 @@ export function DashboardSidebar({
                         </Link>
                     )}
                 </div>
-
-                {!isSettingsShell ? (
-                    <div className="group-data-[collapsible=icon]:hidden">
-                        <DashboardProjectCategory
-                            onProjectCategoryChange={onProjectCategoryChange}
-                            pending={pending}
-                            categories={categories}
-                            selectedProject={
-                                projects.find(project => project.id === selectedProjectId) ?? null
-                            }
-                        />
-                    </div>
-                ) : null}
             </SidebarHeader>
+            <div className="hidden md:contents">
+                <AssistantModeSwitch />
+                <CollapsedAssistantModeSwitch />
+            </div>
+            {assistant && !phonePage ? <AssistantHistory /> : null}
 
+            {!isSettingsShell && (!assistant || phonePage) ? (
+                <div className="mx-3 mb-2 group-data-[collapsible=icon]:hidden">
+                    <DashboardProjectCategory
+                        onProjectCategoryChange={onProjectCategoryChange}
+                        pending={pending}
+                        categories={categories}
+                        selectedProject={
+                            projects.find(project => project.id === selectedProjectId) ?? null
+                        }
+                    />
+                </div>
+            ) : null}
             {!isSettingsShell && selectedProjectId !== null && canEditProject ? (
-                <div className="px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
+                <div
+                    hidden={assistant && !phonePage}
+                    className="px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <SidebarMenuButton
@@ -185,7 +200,7 @@ export function DashboardSidebar({
                 </div>
             ) : null}
 
-            <SidebarContent>
+            <SidebarContent className={assistant && !phonePage ? 'hidden' : undefined}>
                 {isSettingsShell ? (
                     <>
                         <SidebarGroup className="px-3 pb-2 group-data-[collapsible=icon]:px-2">
@@ -323,6 +338,14 @@ export function DashboardSidebar({
                                                 destination="settings-provider-applications"
                                                 icon={<LinkIcon aria-hidden="true" />}
                                                 label={m.nav_instance_provider_apps()}
+                                                projectId={selectedProjectId}
+                                                workspaceId={selectedWorkspaceId}
+                                            />
+                                            <WorkspaceMenuItem
+                                                active={activeSection === 'settings-diagnostics'}
+                                                destination="settings-diagnostics"
+                                                icon={<HeartPulseIcon aria-hidden="true" />}
+                                                label={m.nav_instance_diagnostics()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}
                                             />
@@ -479,7 +502,9 @@ export function DashboardSidebar({
             </SidebarContent>
 
             {isSettingsShell ? null : (
-                <SidebarFooter className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
+                <SidebarFooter
+                    hidden={assistant && !phonePage}
+                    className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
                     <SidebarMenu>
                         <WorkspaceMenuItem
                             destination="preferences"
@@ -505,6 +530,7 @@ export function workspaceSection(pathname: string): DashboardSection {
     if (pathname.includes('/settings/access')) return 'settings-access'
     if (pathname.includes('/settings/workspace/settings')) return 'settings-workspace-settings'
     if (pathname.includes('/settings/workspace')) return 'settings-workspace'
+    if (pathname.includes('/settings/diagnostics')) return 'settings-diagnostics'
     if (pathname.includes('/settings/provider-applications')) {
         return 'settings-provider-applications'
     }
@@ -534,6 +560,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'settings-help') return m.help_title()
     if (section === 'settings-access') return m.nav_instance_access()
     if (section === 'settings-provider-applications') return m.nav_instance_provider_apps()
+    if (section === 'settings-diagnostics') return m.nav_instance_diagnostics()
     if (section === 'settings-workspace-settings') return m.nav_workspace_settings()
     if (section === 'settings-workspace') return m.nav_workspace_administration()
     if (section === 'settings') return m.nav_instance_configuration()
@@ -611,7 +638,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/settings"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -623,7 +653,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/settings/help"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -635,7 +668,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/settings/archives"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -660,11 +696,29 @@ function workspaceLink(
         )
     }
 
+    if (destination === 'settings-diagnostics') {
+        return (
+            <Link
+                to="/dashboard/settings/diagnostics"
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
+                activeOptions={{ exact: true }}
+                aria-label={ariaLabel}
+                aria-current={active ? 'page' : undefined}
+            />
+        )
+    }
+
     if (destination === 'settings-provider-applications') {
         return (
             <Link
                 to="/dashboard/settings/provider-applications"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -680,7 +734,10 @@ function workspaceLink(
                         ? '/dashboard/settings/workspace/people'
                         : '/dashboard/settings/workspace/settings'
                 }
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -692,7 +749,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -704,7 +764,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/account"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -716,7 +779,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/api-keys"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
@@ -742,7 +808,10 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard"
-                search={{ workspaceId: workspaceId ?? undefined, projectId: projectId ?? 'none' }}
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
                 activeOptions={{ exact: true }}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}

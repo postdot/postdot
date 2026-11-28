@@ -162,6 +162,10 @@ export function createVideoPosterRuntime(options: {
     readonly pending: () => Promise<readonly { projectId: string; id: string }[]>
     readonly generate: (projectId: string, assetId: string) => Promise<boolean>
     readonly cancel: () => void
+    readonly onError?: (
+        error: unknown,
+        item: { readonly projectId: string; readonly id: string }
+    ) => void
 }) {
     const queue = new Map<string, { projectId: string; id: string }>()
     const seen = new Set<string>()
@@ -176,8 +180,13 @@ export function createVideoPosterRuntime(options: {
                     queue.delete(key)
                     try {
                         await options.generate(item.projectId, item.id)
-                    } catch {
+                    } catch (error) {
                         console.error('[postdot-media] Video preview job failed')
+                        try {
+                            options.onError?.(error, item)
+                        } catch {
+                            // Error reporting must not stop the poster queue.
+                        }
                     }
                 }
             })

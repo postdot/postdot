@@ -18,6 +18,8 @@ export interface McpToolEntry {
     /** The operation fetches a remote resource or reaches a provider. */
     readonly openWorld?: boolean
     readonly destructive?: boolean
+    /** Override readOnlyHint for non-GET read-only operations such as live diagnostic probes. */
+    readonly readOnly?: boolean
     /** Body field → tool input name, for fields that would collide with a path parameter. */
     readonly rename?: Readonly<Record<string, string>>
 }
@@ -91,6 +93,34 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: 'Updates instance SMTP host, sender, and credentials.',
     },
     { operationId: 'testEmailSettings', openWorld: true, confirm: true },
+    { operationId: 'getSecuritySettings' },
+    {
+        operationId: 'saveSecuritySettings',
+        confirm: true,
+        guidance:
+            'Updates instance sign-in security policy, including whether two-factor authentication is required for everyone.',
+    },
+    { operationId: 'getAssistantSettings' },
+    {
+        operationId: 'saveAssistantSettings',
+        confirm: true,
+        guidance:
+            'Updates the Studio assistant: model provider, enabled models with optional notes, default model, API key, context budget and limits (conversations at once, tool rounds, answer time, retention days). Omit apiKey to keep the stored key. Takes effect at once.',
+    },
+    {
+        operationId: 'testAssistantSettings',
+        readOnly: true,
+        openWorld: true,
+        guidance: 'Sends one short request to the provider with these settings; saves nothing.',
+    },
+    { operationId: 'listAssistantModels' },
+    { operationId: 'getSingleSignOnSettings' },
+    {
+        operationId: 'saveSingleSignOnSettings',
+        confirm: true,
+        guidance:
+            'Updates the installation identity provider (OIDC): issuer, client, button label and automatic accounts. Takes effect at once.',
+    },
     { operationId: 'getRecoveryState' },
     {
         operationId: 'resumeAfterRestore',
@@ -98,6 +128,22 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         guidance:
             'Clears the restore hold and resumes scheduled dispatch. Pass confirm:true and acknowledgeRecovery:true with the hold token.',
+    },
+
+    // Installation diagnostics
+    {
+        operationId: 'runDiagnosticChecks',
+        readOnly: true,
+        openWorld: true,
+        guidance:
+            'Runs live read-only checks for database, workers, media storage, SMTP greeting, single sign-on discovery, platform API reachability, clock skew, and disk space. Sends no e-mail and changes no data.',
+    },
+    { operationId: 'listDiagnosticProblems' },
+    {
+        operationId: 'getDiagnosticsReport',
+        openWorld: true,
+        guidance:
+            'Builds and returns a shareable plain-text diagnostics report without secrets, e-mail addresses, project names, or post content.',
     },
     { operationId: 'listProviderApplicationConfigurations' },
     {
@@ -215,8 +261,15 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'resendProjectInvitation', openWorld: true, confirm: true },
 
     // Channels, non-OAuth connections, profiles and sharing
+    { operationId: 'listChannelProfilePresets' },
     { operationId: 'listProjectChannels' },
     { operationId: 'getChannelProfileState' },
+    {
+        operationId: 'upgradeChannelProfile',
+        confirm: true,
+        guidance:
+            'Upgrades a built-in channel to the current shipped profile preset, replacing its active rules and reassessing drafts and pending publications.',
+    },
     { operationId: 'listProjectPublishers' },
     {
         operationId: 'createProjectChannel',
@@ -336,7 +389,8 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'publishManualPublication',
         openWorld: true,
-        guidance: 'Marks a manual publication as published by a human.',
+        guidance:
+            'Marks a scheduled manual publication as published by a human, before its time too.',
     },
     {
         operationId: 'undoManualPublication',
@@ -377,6 +431,47 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'collectBlueskyProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectMastodonProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectDevtoProviderAnalytics', openWorld: true, confirm: true },
+
+    // Webhooks
+    { operationId: 'listWebhooks' },
+    {
+        operationId: 'createWebhook',
+        confirm: true,
+        guidance:
+            'Creates a project webhook subscription starting at the current project journal sequence. Security notice: the generated signing secret is returned once in the tool output. Transfer it securely and avoid exposing it in logs or prompts.',
+    },
+    {
+        operationId: 'pauseWebhook',
+        confirm: true,
+        guidance:
+            'Pauses webhook delivery for this subscription while preserving its journal cursor.',
+    },
+    {
+        operationId: 'resumeWebhook',
+        confirm: true,
+        guidance: 'Resumes a paused webhook subscription from its saved journal cursor.',
+    },
+    {
+        operationId: 'deleteWebhook',
+        destructive: true,
+        confirm: true,
+        guidance: 'Permanently deletes the webhook subscription and its delivery history.',
+    },
+    { operationId: 'listWebhookDeliveries' },
+    {
+        operationId: 'testWebhook',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Sends a synthetic webhook.test event to the subscription URL without moving its journal cursor.',
+    },
+    {
+        operationId: 'redeliverWebhookEvent',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Sends a previously recorded webhook event to the subscription URL again without moving its journal cursor.',
+    },
 ]
 
 export type { PostdotApiKeyCapability }

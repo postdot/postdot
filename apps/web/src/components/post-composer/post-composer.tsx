@@ -6,6 +6,7 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
@@ -22,7 +23,6 @@ import {
     type ReactNode,
 } from 'react'
 
-import { ActionTooltip } from '@/components/action-tooltip'
 import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
@@ -72,6 +72,8 @@ export interface PostComposerProps {
     readonly tags?: ReactNode
     readonly sharedPanel?: ReactNode
     readonly channelPanel?: (target: PostCompositionTarget) => ReactNode
+    /** What continues the active channel's first message inside the writing card. */
+    readonly channelContinuation?: (target: PostCompositionTarget) => ReactNode
     /** The active channel's state strip, above the title and editor it acts on. */
     readonly channelStatus?: (target: PostCompositionTarget) => ReactNode
     /**
@@ -101,6 +103,7 @@ export function PostComposer({
     createChannel,
     footer,
     channelPanel,
+    channelContinuation,
     channelStatus,
     channelTitle,
     channelNavigation,
@@ -352,26 +355,19 @@ export function PostComposer({
                                             : m.composer_channel_own_text()}
                                     </span>
                                     {activeContentTargetUsesSharedContent ? null : (
-                                        <ActionTooltip
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            disabled={pending || contentReadOnly}
                                             label={m.publication_new_reset_channel_content({
                                                 channel: activePreviewChannel?.name ?? '',
-                                            })}>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-xs"
-                                                disabled={pending || contentReadOnly}
-                                                aria-label={m.publication_new_reset_channel_content(
-                                                    {
-                                                        channel: activePreviewChannel?.name ?? '',
-                                                    }
-                                                )}
-                                                onClick={() =>
-                                                    useSharedTargetContent(activeContentTarget.id)
-                                                }>
-                                                <RestartIcon aria-hidden="true" />
-                                            </Button>
-                                        </ActionTooltip>
+                                            })}
+                                            onClick={() =>
+                                                useSharedTargetContent(activeContentTarget.id)
+                                            }>
+                                            <RestartIcon aria-hidden="true" />
+                                        </IconButton>
                                     )}
                                 </div>
                             ) : null}
@@ -513,6 +509,9 @@ export function PostComposer({
                                 disabled={mediaDisabled || contentReadOnly}
                                 readOnly={mediaReadOnly || contentReadOnly}
                             />
+                            {activeContentTarget && channelContinuation
+                                ? channelContinuation(activeContentTarget)
+                                : null}
                         </div>
 
                         {activeContentTarget && channelPanel

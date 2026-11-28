@@ -48,6 +48,8 @@ export interface TargetEditorField {
     readonly multipleOf: number | null
     readonly acceptedSourceFormats: readonly string[]
     readonly schemaType: string | null
+    /** Localized names of enum values, when the provider gives them. */
+    readonly optionLabels?: Readonly<Record<string, string>>
 }
 
 export const unsetTargetFieldValue = '__postdot_target_field_unset__'
@@ -128,15 +130,35 @@ export function getTargetEditorFields(
         })
     }
     const limit = provider?.textLimit?.(profile, target) ?? null
-    const nativeFields = fields.map(field =>
-        limit !== null && field.semantic === 'primary_text' && field.kind === 'text'
-            ? {
-                  ...field,
-                  maxLength: Math.min(field.maxLength ?? limit, limit),
-                  textLengthUnit: 'utf16' as const,
-              }
-            : field
-    )
+    const nativeFields = fields.map(field => {
+        const limited =
+            limit !== null && field.semantic === 'primary_text' && field.kind === 'text'
+                ? {
+                      ...field,
+                      maxLength: Math.min(field.maxLength ?? limit, limit),
+                      textLengthUnit: 'utf16' as const,
+                  }
+                : field
+        const fieldSchema = schema === null ? null : resolveSchemaAtPath(schema, field.path)
+        // A built-in profile's English schema titles give way to the provider's localized names;
+        // a custom profile keeps the titles its author wrote.
+        const label =
+            typeof fieldSchema?.title === 'string' && profile.origin !== 'built_in'
+                ? undefined
+                : provider?.fieldLabels?.[field.path]?.(locale)
+        const options = provider?.optionLabels?.[field.path]
+        return {
+            ...limited,
+            ...(label === undefined ? {} : { label }),
+            ...(options === undefined
+                ? {}
+                : {
+                      optionLabels: Object.fromEntries(
+                          Object.entries(options).map(([value, name]) => [value, name(locale)])
+                      ),
+                  }),
+        }
+    })
     if (profile.origin !== 'built_in') return nativeFields
     return nativeFields.map(field => {
         const fieldSchema = schema === null ? null : resolveSchemaAtPath(schema, field.path)

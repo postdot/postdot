@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { formatSchedule, PublicationStatus } from '@/components/dashboard-publication-parts'
 import type { Publication, PublisherConnection } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
-import { isManualPublicationDue } from '@/lib/publication-lifecycle'
+import { canRecordManualPublication, isManualPublicationDue } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationLifecyclePanel({
@@ -41,7 +41,7 @@ export function PublicationLifecyclePanel({
 }) {
     const { locale } = useLanguage()
     const due = isManualPublicationDue(publication)
-    const showManualAction = due && onPublish !== undefined
+    const showManualAction = canRecordManualPublication(publication) && onPublish !== undefined
     const showCancelAction = publication.state === 'scheduled' && onCancel !== undefined
     const showUndoPublishAction =
         publication.state === 'published' &&

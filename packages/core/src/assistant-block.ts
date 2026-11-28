@@ -1,0 +1,81 @@
+import Type, { type Static } from 'typebox'
+import { Check } from 'typebox/value'
+
+const id = Type.String({ minLength: 1, maxLength: 100, pattern: '^[A-Za-z0-9_-]+$' })
+const date = Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })
+const timestamp = Type.Integer({ minimum: 0 })
+
+export const assistantQueueState = Type.Union([
+    Type.Literal('draft'),
+    Type.Literal('scheduled'),
+    Type.Literal('published'),
+])
+export const assistantHistoryProvider = Type.Union([
+    Type.Literal('bluesky'),
+    Type.Literal('mastodon'),
+    Type.Literal('devto'),
+])
+
+// Store the selection made by the tool; Studio reads the selected records with live access.
+export const assistantBlockSchema = Type.Union([
+    Type.Object({
+        kind: Type.Literal('post-preview'),
+        projectId: id,
+        publicationId: id,
+        postId: id,
+    }),
+    Type.Object({
+        kind: Type.Literal('publication-list'),
+        projectId: id,
+        timeZone: Type.String({ minLength: 1, maxLength: 100 }),
+        publicationIds: Type.Array(id, { maxItems: 10, uniqueItems: true }),
+        channelId: Type.Optional(id),
+        state: Type.Optional(assistantQueueState),
+        more: Type.Boolean(),
+    }),
+    Type.Object({
+        kind: Type.Literal('calendar-extract'),
+        projectId: id,
+        timeZone: Type.String({ minLength: 1, maxLength: 100 }),
+        publicationIds: Type.Array(id, { maxItems: 100, uniqueItems: true }),
+        date,
+        view: Type.Union([Type.Literal('week'), Type.Literal('month')]),
+        from: timestamp,
+        to: timestamp,
+        more: Type.Boolean(),
+    }),
+    Type.Object({
+        kind: Type.Literal('performance-chart'),
+        projectId: id,
+        publicationId: id,
+        provider: assistantHistoryProvider,
+        metric: Type.String({ pattern: '^[A-Za-z][A-Za-z0-9_]{0,63}$' }),
+        timeZone: Type.String({ minLength: 1, maxLength: 100 }),
+        observationIds: Type.Array(id, { maxItems: 100, uniqueItems: true }),
+        from: Type.Optional(timestamp),
+        to: Type.Optional(timestamp),
+    }),
+    Type.Object({
+        kind: Type.Literal('choices'),
+        question: Type.String({ minLength: 1, maxLength: 200 }),
+        options: Type.Array(Type.String({ minLength: 1, maxLength: 100 }), {
+            minItems: 2,
+            maxItems: 5,
+            uniqueItems: true,
+        }),
+    }),
+])
+
+export type AssistantBlock = Static<typeof assistantBlockSchema>
+
+export function readAssistantBlock(value: unknown): AssistantBlock | undefined {
+    return Check(assistantBlockSchema, value) ? value : undefined
+}
+
+export const assistantDisplayToolNames = [
+    'show_post_preview',
+    'show_publications',
+    'show_calendar',
+    'show_performance',
+    'show_choices',
+] as const

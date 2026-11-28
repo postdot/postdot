@@ -2,7 +2,8 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 
 import * as m from '../paraglide/messages.js'
-import { loadLocale } from './i18n-store.js'
+import { formatDate, formatDateTime, formatNumber } from './format.js'
+import { isLocaleLoaded, loadLocale } from './i18n-store.js'
 
 describe('web localization foundation', () => {
     beforeAll(async () => {
@@ -60,5 +61,19 @@ describe('web localization foundation', () => {
 
         expect(spanishUploading).toContain('hero.png')
         expect(germanUploading).toContain('hero.png')
+    })
+
+    test('deduplicates locale catalog loading and formats dates and numbers by interface locale', async () => {
+        const [first, second] = await Promise.all([loadLocale('fr'), loadLocale('fr')])
+        expect(first).toBe(second)
+        expect(isLocaleLoaded('fr')).toBe(true)
+        expect(isLocaleLoaded('en')).toBe(true)
+
+        const timestamp = Date.UTC(2027, 11, 15, 14, 30)
+        expect(formatDate(timestamp, 'UTC', 'fr')).toContain('déc.')
+        expect(formatDate(timestamp, 'UTC', 'en')).toContain('Dec')
+        expect(formatDateTime(timestamp, 'UTC', 'de')).toContain('15.12.2027')
+        expect(formatNumber(1234.5, 'de')).toBe('1.234,5')
+        expect(formatNumber(1234.5, 'en')).toBe('1,234.5')
     })
 })

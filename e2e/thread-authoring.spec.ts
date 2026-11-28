@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-import { openContentOptions } from './support/post-editor'
+import { openChannelOption } from './support/post-editor'
 
 for (const profile of ['x', 'bluesky', 'mastodon']) {
     test(`authors, reorders and retains a ${profile} thread with per-message validation`, async ({
@@ -49,14 +49,23 @@ for (const profile of ['x', 'bluesky', 'mastodon']) {
         const base = `/api/projects/${project.id}/publications/${publication.id}`
         await page.setViewportSize({ width: 1440, height: 1000 })
         await page.goto(`/dashboard/projects/${project.id}/publications/${publication.id}`)
-        // The thread's further messages are channel options of the post editor (SPEC-013).
-        await openContentOptions(page)
+        // The thread continues the first message inside the writing card (GH #50).
         const thread = page.locator('[data-thread-editor]')
         await expect(thread).toBeVisible()
-        await thread.getByRole('button', { name: 'Add a reply', exact: true }).click()
+        await thread.getByRole('button', { name: 'Add to thread', exact: true }).click()
         if (profile === 'mastodon') {
-            await page.getByRole('combobox', { name: /visibility/i }).click()
-            await page.getByRole('option', { name: 'public', exact: true }).click()
+            // The visibility chip opens its control; an unset value reads "Not set", never the
+            // internal sentinel value.
+            const visibility = await openChannelOption(page, '/visibility')
+            await expect(visibility.getByRole('combobox', { name: 'Visibility' })).toHaveText(
+                'Not set'
+            )
+            await visibility.getByRole('combobox', { name: 'Visibility' }).click()
+            await page.getByRole('option', { name: 'Public', exact: true }).click()
+            await page.keyboard.press('Escape')
+            await expect(page.locator('[data-channel-option="/visibility"]')).toContainText(
+                'Public'
+            )
         }
         await expect(thread.getByLabel('Message 2', { exact: true })).toHaveAttribute(
             'aria-invalid',
@@ -88,7 +97,7 @@ for (const profile of ['x', 'bluesky', 'mastodon']) {
         })
         expect(selection.status()).toBe(400)
         await thread.getByLabel('Message 2', { exact: true }).fill('The second message')
-        await thread.getByRole('button', { name: 'Add a reply', exact: true }).click()
+        await thread.getByRole('button', { name: 'Add to thread', exact: true }).click()
         await thread.getByLabel('Message 3', { exact: true }).fill('The third message')
         const preview = page.locator('[data-thread-preview]')
         await expect(preview).toContainText('The second message')
@@ -106,9 +115,8 @@ for (const profile of ['x', 'bluesky', 'mastodon']) {
                         .thread
             )
             .toEqual([{ text: 'The third message' }, { text: 'The second message' }])
-        await expect(page.getByText(/^(Saved|Changes pending)$/)).toBeVisible()
+        await expect(page.getByText(/^(Saved|Changes pending|Not applied yet)$/)).toBeVisible()
         await page.reload()
-        await openContentOptions(page)
         await expect(thread.getByLabel('Message 2', { exact: true })).toHaveValue(
             'The third message'
         )

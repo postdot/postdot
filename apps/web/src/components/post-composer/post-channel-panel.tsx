@@ -20,6 +20,7 @@ import { PublicationProfileAdoption } from '@/components/publication-profile-ado
 import { PublicationThreadProgress } from '@/components/publication-thread-progress'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
+import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
@@ -217,11 +218,11 @@ export function PostChannelPanel({
                 {publication.state === 'draft' && editor.movement?.requestedScheduledAt != null ? (
                     <p className="text-sm">
                         {m.publication_move_requested({
-                            time: new Intl.DateTimeFormat(locale, {
-                                dateStyle: 'medium',
-                                timeStyle: 'short',
+                            time: formatDateTime(
+                                editor.movement.requestedScheduledAt,
                                 timeZone,
-                            }).format(editor.movement.requestedScheduledAt),
+                                locale
+                            ),
                         })}
                     </p>
                 ) : null}

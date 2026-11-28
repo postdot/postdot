@@ -22,7 +22,13 @@ browser, connect your agent, or build publishing into your own workflows.
   automated and manual channels in the same calendar.
 - **Organization:** projects, shared channels, a media library and a publication queue.
 - **Integrations:** [CLI](integrations/cli/), [API](https://postdot.app/docs/reference/),
-  [MCP](https://postdot.app/docs/mcp/), [agent skills](skills/) and [n8n](integrations/n8n/).
+  [MCP](https://postdot.app/docs/mcp/), [webhooks](https://postdot.app/docs/webhooks/),
+  [agent skills](skills/) and [n8n](integrations/n8n/).
+- **Assistant (alpha.10):** find posts, ask for drafts and review schedules in private
+  conversations alongside Studio. Choose from the models your administrator enables.
+  Changes to delivery wait for your approval ([guide](https://postdot.app/docs/assistant/)).
+- **Sign-in:** two-factor authentication, passkeys and single sign-on with your own
+  identity provider, [configured in Studio](https://postdot.app/docs/sign-in-and-security/).
 - **Languages:** English, French, Spanish and German in Studio.
 
 ## Self-hosting
@@ -30,12 +36,14 @@ browser, connect your agent, or build publishing into your own workflows.
 Use SQLite or PostgreSQL with the same Docker image. Keep media locally or in
 S3-compatible storage, and [move between them](https://postdot.app/docs/transfer/)
 as your setup changes. The dashboard, API, scheduler and publication worker run
-in one service; [coordinated instances](https://postdot.app/docs/postgresql/) are
+in one service; [coordinated Postdot servers](https://postdot.app/docs/postgresql/) are
 available with PostgreSQL and S3.
 
 Start with the [Docker Compose guide](https://postdot.app/docs/installation/)
 and check the [account requirements](https://postdot.app/docs/provider-configuration/)
-for the platforms you want to connect. Postdot is in alpha;
+for the platforms you want to connect. When something fails, Studio's
+[Diagnostics](https://postdot.app/docs/diagnostics/) page checks the installation and
+prepares a report you can share. Postdot is in alpha;
 [release notes](https://postdot.app/docs/releases/) cover changes and upgrades.
 
 ## Development and support

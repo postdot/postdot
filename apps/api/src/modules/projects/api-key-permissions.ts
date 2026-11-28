@@ -11,6 +11,7 @@ export const postdotApiKeyCapabilities = [
     'media:permanently_delete',
     'project:access_manage',
     'publication:approve',
+    'webhook:manage',
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
@@ -42,6 +43,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'media:permanently_delete': ['media', 'permanently_delete'],
     'project:access_manage': ['project', 'access_manage'],
     'publication:approve': ['publication', 'approve'],
+    'webhook:manage': ['webhook', 'manage'],
     'workspace:manage': ['workspace', 'manage'],
     'api_key:manage': ['api_key', 'manage'],
     'instance:admin': ['instance', 'admin'],
@@ -152,6 +154,10 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'channel-profile-presets') {
+        return segments.length === 2 && normalizedMethod === 'GET' ? 'project:read' : null
+    }
+
     if (segments[1] === 'search') {
         return segments.length === 2 && normalizedMethod === 'GET' ? 'project:read' : null
     }
@@ -164,11 +170,39 @@ export function requiredApiKeyCapability(
         return segments.length === 3 && normalizedMethod === 'GET' ? 'project:read' : null
     }
 
+    if (segments[1] === 'diagnostics') {
+        if (segments.length === 3) {
+            if (segments[2] === 'checks' && normalizedMethod === 'POST') return 'instance:admin'
+            if (segments[2] === 'problems' && normalizedMethod === 'GET') return 'instance:admin'
+            if (segments[2] === 'report' && normalizedMethod === 'GET') return 'instance:admin'
+        }
+        return null
+    }
+
     if (segments[1] === 'settings') {
         if (segments[2] === 'email') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             if (segments.length === 4 && segments[3] === 'test' && normalizedMethod === 'POST')
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'assistant') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            if (segments.length === 4 && segments[3] === 'test' && normalizedMethod === 'POST')
+                return 'instance:admin'
+            if (segments.length === 4 && segments[3] === 'models' && normalizedMethod === 'GET')
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'single-sign-on') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'security') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             return null
         }
@@ -425,6 +459,9 @@ export function requiredApiKeyCapability(
         if (detail.length === 2 && detail[1] === 'profile') {
             return normalizedMethod === 'GET' ? 'project:read' : null
         }
+        if (detail.length === 3 && detail[1] === 'profile' && detail[2] === 'upgrade') {
+            return normalizedMethod === 'POST' ? 'channel:manage' : null
+        }
         if (detail.length === 2 && detail[1] === 'profile-drafts') {
             return normalizedMethod === 'POST' ? 'channel:manage' : null
         }
@@ -656,6 +693,39 @@ export function requiredApiKeyCapability(
             normalizedMethod === 'POST'
         ) {
             return 'publication:manage'
+        }
+        return null
+    }
+
+    if (resource === 'webhooks') {
+        if (detail.length === 0 && (normalizedMethod === 'GET' || normalizedMethod === 'POST')) {
+            return 'webhook:manage'
+        }
+        if (
+            detail.length === 1 &&
+            (normalizedMethod === 'GET' ||
+                normalizedMethod === 'PATCH' ||
+                normalizedMethod === 'DELETE')
+        ) {
+            return 'webhook:manage'
+        }
+        if (detail.length === 2 && detail[1] === 'deliveries' && normalizedMethod === 'GET') {
+            return 'webhook:manage'
+        }
+        if (
+            detail.length === 2 &&
+            ['pause', 'resume', 'rotate-secret', 'test'].includes(detail[1] ?? '') &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'webhook:manage'
+        }
+        if (
+            detail.length === 4 &&
+            detail[1] === 'deliveries' &&
+            detail[3] === 'redeliver' &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'webhook:manage'
         }
         return null
     }

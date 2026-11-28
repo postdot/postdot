@@ -1,6 +1,6 @@
 import { Type } from 'typebox'
 
-import { sessionSecurity, type AuthenticatedElysia } from '../../plugins/auth'
+import type { AuthenticatedElysia } from '../../plugins/auth'
 import { builtInChannelProfilePresets } from './channel-profile-presets'
 import { channelProfilePresetsSchema } from './models'
 
@@ -21,12 +21,12 @@ export function registerChannelProfilePresetRoutes<const Routes extends Record<s
             response: {
                 200: channelProfilePresetsSchema,
                 401: errorResponse,
+                403: errorResponse,
             },
             detail: {
                 operationId: 'listChannelProfilePresets',
                 summary: 'List reusable built-in channel profile presets',
                 tags: ['Channels'],
-                security: sessionSecurity,
             },
         },
         () => ({ presets: [...builtInChannelProfilePresets] })

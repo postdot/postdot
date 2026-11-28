@@ -30,18 +30,23 @@ export { backupDatabase, backupWithMedia, restoreDatabase, restoreWithMedia } fr
 export {
     recoverAccountPasswordInDatabase,
     recoverLocalAccountPassword,
+    resetAccountTwoFactorInDatabase,
+    resetLocalAccountTwoFactor,
 } from './local-account-recovery'
-export type { DatabaseAccountPasswordRecoveryResult } from './local-account-recovery'
+export type {
+    DatabaseAccountPasswordRecoveryResult,
+    DatabaseAccountTwoFactorResetResult,
+    LocalAccountPasswordRecoveryOptions,
+    LocalAccountPasswordRecoveryResult,
+    LocalAccountTwoFactorResetOptions,
+    LocalAccountTwoFactorResetResult,
+} from './local-account-recovery'
 export type {
     MediaBackupManifest,
     MediaBackupOptions,
     MediaBackupRepresentation,
     MediaRestoreOptions,
 } from './backup'
-export type {
-    LocalAccountPasswordRecoveryOptions,
-    LocalAccountPasswordRecoveryResult,
-} from './local-account-recovery'
 export { acquireRuntimeQuiescenceLock } from './runtime-quiescence'
 export { createLocalCoordination, createPostgresCoordination } from './coordination'
 export type {
@@ -318,6 +323,7 @@ export type {
     MediaAssetReference,
     MediaAssetStore,
     MediaAssetStoreOptions,
+    MediaProcessingFailure,
     MediaUploadReservation,
     MediaUploadResult,
     PurgeMediaAssetResult,
@@ -394,7 +400,42 @@ export {
     createNotificationEmailStore,
     type NotificationEmailStore,
 } from './notification-email-store'
-export { createInstallationEmailSettingsStore } from './installation-email-settings-store'
+export {
+    createInstallationAssistantSettingsStore,
+    createInstallationEmailSettingsStore,
+    createInstallationOidcSettingsStore,
+} from './installation-email-settings-store'
+export {
+    createAssistantPeopleStore,
+    type AssistantPerson,
+    type AssistantPeopleStore,
+} from './assistant-people-store'
+export {
+    createInstallationSecuritySettingsStore,
+    type InstallationSecuritySettings,
+    type InstallationSecuritySettingsStore,
+} from './installation-security-settings-store'
+export {
+    createInstallationProblemsStore,
+    genericProblemMessage,
+    INSTALLATION_PROBLEM_CODE_MAX_LENGTH,
+    INSTALLATION_PROBLEM_DEFAULT_LIMIT,
+    INSTALLATION_PROBLEM_MAX_LIMIT,
+    INSTALLATION_PROBLEM_MAX_ROWS,
+    INSTALLATION_PROBLEM_MESSAGE_MAX_LENGTH,
+    INSTALLATION_PROBLEM_RETENTION_MS,
+    INSTALLATION_PROBLEM_SOURCES,
+    isSafeProblemText,
+    sanitizeProblemMessage,
+    toSafeProblemMessage,
+    type InstallationProblem,
+    type InstallationProblemPage,
+    type InstallationProblemsStore,
+    type InstallationProblemsStoreOptions,
+    type InstallationProblemSource,
+    type ListInstallationProblemsInput,
+    type RecordInstallationProblemInput,
+} from './installation-problems-store'
 
 export { createRecoveryHold, readRecoveryHold, releaseRecoveryHold } from './recovery-hold'
 export type { RecoveryHold } from './recovery-hold'
@@ -448,6 +489,53 @@ export type {
 export * from './channel-cadence'
 
 export type { MovePublicationInput } from './manual-store/publication-move-store'
+
+export { createWebhookSecretCipher, webhookSecretEnvelopeVersion } from './webhook-secret-crypto'
+export type {
+    CreateWebhookSecretCipherOptions,
+    EncryptedWebhookSecret,
+    WebhookSecretCipher,
+} from './webhook-secret-crypto'
+export {
+    createWebhookStore,
+    generateWebhookSecret,
+    truncateWebhookResponseExcerpt,
+    WEBHOOK_DELIVERY_HISTORY_LIMIT,
+    WEBHOOK_DELIVERY_LEASE_MS,
+    WEBHOOK_MAX_RETRY_WINDOW_MS,
+    WEBHOOK_PAUSED_AFTER_RETRIES_REASON,
+    WEBHOOK_PAUSED_NOTIFICATION_TITLE,
+    WEBHOOK_PAUSED_REASON_MAX_LENGTH,
+    WEBHOOK_RESPONSE_EXCERPT_MAX_BYTES,
+    WEBHOOK_RETRY_BACKOFF_MS,
+    WEBHOOK_SECRET_ROTATION_WINDOW_MS,
+    WEBHOOK_URL_MAX_LENGTH,
+} from './webhook-store'
+export type {
+    AdvanceWebhookCursorInput,
+    ClaimWebhookDeliveryAttemptInput,
+    ClaimWebhookDeliveryAttemptResult,
+    CompleteWebhookDeliveryAttemptInput,
+    CreatedWebhookSubscription,
+    CreateWebhookSubscriptionInput,
+    ListWebhookDeliveriesInput,
+    PauseWebhookSubscriptionInput,
+    PauseWebhookWithReasonInput,
+    PauseWebhookWithReasonResult,
+    RecordWebhookDeliveryInput,
+    ResumeWebhookSubscriptionInput,
+    RotatedWebhookSecret,
+    RotateWebhookSecretInput,
+    UpdateWebhookSubscriptionInput,
+    WebhookDelivery,
+    WebhookDeliveryStatus,
+    WebhookJournalRow,
+    WebhookSigningSecrets,
+    WebhookStore,
+    WebhookStoreOptions,
+    WebhookSubscription,
+    WebhookSubscriptionState,
+} from './webhook-store'
 export { everySequential, filterSequential, mapSequential, someSequential } from './sql/sequential'
 export { isResourceReadOnlyTriggerError, isUniqueConstraintError } from './sql/dialect'
 export * from './transfer'
@@ -457,3 +545,9 @@ export { isPostgresTransactionConflict } from './sql/postgres-adapter'
 export * from './publication-thread-store'
 
 export { PostCompositionConflictError } from './manual-store/post-composition-conflict'
+
+export {
+    createAssistantConversationStore,
+    type AssistantConversationRow,
+    type AssistantConversationStore,
+} from './assistant-conversation-store'

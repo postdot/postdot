@@ -51,6 +51,20 @@ export const mastodonProvider = {
             },
         },
     ],
+    fieldLabels: {
+        '/visibility': locale => m.mastodon_field_visibility({}, { locale }),
+        '/sensitive': locale => m.mastodon_field_sensitive({}, { locale }),
+        '/spoilerText': locale => m.mastodon_field_content_warning({}, { locale }),
+        '/language': locale => m.profile_field_language({}, { locale }),
+    },
+    optionLabels: {
+        '/visibility': {
+            public: locale => m.mastodon_visibility_public({}, { locale }),
+            unlisted: locale => m.mastodon_visibility_unlisted({}, { locale }),
+            private: locale => m.mastodon_visibility_private({}, { locale }),
+            direct: locale => m.mastodon_visibility_direct({}, { locale }),
+        },
+    },
     glyphs: {
         reply: paths.mastodon_reply,
         repost: paths.mastodon_repost,
@@ -58,7 +72,7 @@ export const mastodonProvider = {
         share: paths.mastodon_share,
     },
     analytics: {
-        listHistory: async (reader, projectId, publicationId, metricName, cursor) => {
+        listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listMastodonProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')
             return read(projectId, {
@@ -67,6 +81,7 @@ export const mastodonProvider = {
                 postdotEntityId: publicationId,
                 metricName,
                 cursor,
+                ...range,
                 limit: 100,
             })
         },

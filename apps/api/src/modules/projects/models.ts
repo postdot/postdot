@@ -27,7 +27,10 @@ import type {
 import { Type, type Static } from 'typebox'
 
 import { serverProviders } from '../../providers/registry'
-import { resolveBuiltInChannelProfile } from './channel-profile-presets'
+import {
+    resolveBuiltInChannelProfile,
+    type ChannelProfileShippedPresetSummary,
+} from './channel-profile-presets'
 import {
     auditEventRowSchema,
     channelRowSchema,
@@ -92,6 +95,8 @@ export const channelListItemSchema = Type.Intersect([
         /** More than one project actively uses the channel; the count is never exposed. */
         shared: Type.Boolean(),
         canManage: Type.Optional(Type.Boolean()),
+        /** A newer version of this channel's shipped rules exists (GH #48). */
+        profileUpgradeAvailable: Type.Optional(Type.Boolean()),
         execution: Type.Union([
             Type.Object({ kind: Type.Literal('manual') }),
             Type.Object({ kind: Type.Literal('declarative_http') }),
@@ -335,11 +340,23 @@ export const channelProfileAssessmentSchema = Type.Unsafe<ChannelProfileImpactAs
     })
 )
 
-export const channelProfileStateSchema = Type.Unsafe<ChannelProfileState>(
+export const channelProfileShippedPresetSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    version: Type.Integer({ minimum: 1 }),
+})
+
+export const channelProfileStateSchema = Type.Unsafe<
+    ChannelProfileState & {
+        readonly shippedPreset: ChannelProfileShippedPresetSummary | null
+        readonly upgradeAvailable: boolean
+    }
+>(
     Type.Object({
         channel: channelSchema,
         active: channelProfileVersionSchema,
         draft: Type.Union([channelProfileVersionSchema, Type.Null()]),
+        shippedPreset: Type.Union([channelProfileShippedPresetSchema, Type.Null()]),
+        upgradeAvailable: Type.Boolean(),
     })
 )
 
@@ -348,6 +365,22 @@ export const channelProfileActivationSchema = Type.Unsafe<ChannelProfileActivati
         channel: channelSchema,
         profile: channelProfileVersionSchema,
         assessment: channelProfileAssessmentSchema,
+    })
+)
+
+export const channelProfileUpgradeSchema = Type.Unsafe<{
+    readonly upgraded: boolean
+    readonly channel: Channel
+    readonly profile: ChannelProfileVersion
+    readonly assessment: ChannelProfileImpactAssessment | null
+    readonly shippedPreset: ChannelProfileShippedPresetSummary
+}>(
+    Type.Object({
+        upgraded: Type.Boolean(),
+        channel: channelSchema,
+        profile: channelProfileVersionSchema,
+        assessment: Type.Union([channelProfileAssessmentSchema, Type.Null()]),
+        shippedPreset: channelProfileShippedPresetSchema,
     })
 )
 
@@ -665,9 +698,11 @@ export type ChannelResponse = Static<typeof channelSchema>
 export type ChannelProfileVersionResponse = Static<typeof channelProfileVersionSchema>
 export type ChannelProfilePresetResponse = Static<typeof channelProfilePresetSchema>
 export type ChannelProfilePresetsResponse = Static<typeof channelProfilePresetsSchema>
+export type ChannelProfileShippedPresetResponse = Static<typeof channelProfileShippedPresetSchema>
 export type ChannelProfileStateResponse = Static<typeof channelProfileStateSchema>
 export type ChannelProfileAssessmentResponse = Static<typeof channelProfileAssessmentSchema>
 export type ChannelProfileActivationResponse = Static<typeof channelProfileActivationSchema>
+export type ChannelProfileUpgradeResponse = Static<typeof channelProfileUpgradeSchema>
 export type PostResponse = Static<typeof postSchema>
 export type PublicationResponse = Static<typeof publicationSchema>
 export type PublicationApprovalRequestResponse = Static<typeof publicationApprovalRequestSchema>
@@ -714,6 +749,7 @@ export const taxonomyListQuery = Type.Object({
 })
 
 export const publicationListQuery = Type.Object({
+    channelId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** Accepts both ?tagIds=a&tagIds=b and ?tagIds=a,b. */
     tagIds: Type.Optional(
         Type.Union([
@@ -892,6 +928,9 @@ export const rebasePublicationDraftBody = Type.Object({
 })
 
 export const promotePublicationDraftBody = Type.Object({
+    expectedPublicationUpdatedAt: Type.Optional(Type.Integer({ minimum: 0 })),
+    deliveryMode: Type.Optional(Type.Union([Type.Literal('manual'), Type.Literal('automatic')])),
+    expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
     cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
     expectedRevision: Type.Integer({ minimum: 1 }),
     scheduledAt: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
@@ -913,6 +952,8 @@ export const rejectPublicationRequestBody = Type.Object({
 })
 
 export const reschedulePublicationsBody = Type.Object({
+    expectedPublicationUpdatedAt: Type.Optional(Type.Integer({ minimum: 0 })),
+    expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
     scheduledTimes: Type.Optional(Type.Record(Type.String(), Type.Integer({ minimum: 0 }))),
     cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
     publicationIds: Type.Array(Type.String({ minLength: 1 }), {

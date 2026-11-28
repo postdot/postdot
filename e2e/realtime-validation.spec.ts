@@ -520,16 +520,14 @@ test('keeps operational labels localized without changing custom notification co
 
         await page.goto(`/dashboard/projects/${projectId}/publications/${publications[0]!.id}`)
         // The post editor (SPEC-013) shows the channel text in its editor and the title in
-        // its title field; the remaining channel fields sit in Content options.
+        // its title field; the remaining channel fields are option chips under the text.
         await expect(
             page.getByRole('textbox', { name: copy.publication_new_channel_copy, exact: true })
         ).toBeVisible()
         await expect(page.locator('[data-channel-title]').getByRole('textbox')).toBeVisible()
-        await page
-            .locator('[data-post-channel-panel] [data-publication-customization="true"] > summary')
-            .click()
-        const target = page.locator('[data-target-editor="true"]')
-        await expect(target.getByText(copy.profile_field_language, { exact: true })).toBeVisible()
+        await expect(page.locator('[data-channel-options]')).toContainText(
+            copy.profile_field_language
+        )
         await page.goto(`/dashboard/projects/${projectId}/publications/new`)
         await page.locator('[data-publication-schedule-disclosure] > summary').click()
         await page.locator('#publication-default-schedule').click()

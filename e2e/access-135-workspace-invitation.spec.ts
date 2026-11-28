@@ -36,15 +36,19 @@ test('a workspace invitation joins the selected group and unlocks its project ac
     await page.setViewportSize({ width: 1280, height: 844 })
 
     await page.getByRole('tab', { name: 'Groups', exact: true }).click()
-    const editorsGroup = page
-        .locator('article')
-        .filter({ hasText: /^Editors/ })
-        .first()
-    await expect(editorsGroup.getByText(owner.projectName, { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Groups', exact: true })).toHaveCount(0)
+    await expect(page.getByText('No custom groups yet', { exact: true })).toBeVisible()
+    const editorsGroup = page.getByRole('article', { name: 'Editors', exact: true })
+    await expect(
+        editorsGroup.getByText(`${owner.projectName} (Editor)`, { exact: true })
+    ).toBeVisible()
 
     await expect(page.getByLabel('Group name', { exact: true })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Create group', exact: true }).click()
-    const groupDialog = page.getByRole('dialog')
+    await page
+        .locator('[data-page-header]')
+        .getByRole('button', { name: 'Create group', exact: true })
+        .click()
+    const groupDialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await groupDialog.getByLabel('Group name', { exact: true }).fill('Communications')
     await page.keyboard.press('Escape')
     await expect(groupDialog).toHaveCount(0)
@@ -56,6 +60,13 @@ test('a workspace invitation joins the selected group and unlocks its project ac
     await groupDialog.getByRole('button', { name: 'Create group', exact: true }).click()
     await expect(groupDialog).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Communications', exact: true })).toBeVisible()
+
+    await expect(page.getByText('No custom groups yet', { exact: true })).toHaveCount(0)
+    const renameEditors = editorsGroup.getByRole('button', { name: 'Rename Editors', exact: true })
+    await renameEditors.hover()
+    await expect(page.locator('[data-slot="tooltip-content"][data-open]')).toHaveText(
+        'Rename Editors'
+    )
 
     const memberEmail = `e2e-135-member-${suffix}@postdot.local`
     const invitationResponsePromise = page.waitForResponse(response => {
@@ -72,7 +83,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
         .locator('[data-page-header="true"]')
         .getByRole('button', { name: 'Invite', exact: true })
         .click()
-    const inviteDialog = page.getByRole('dialog')
+    const inviteDialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
     await inviteDialog.getByLabel('Email address', { exact: true }).fill(memberEmail)
     await page.getByRole('combobox', { name: 'Group', exact: true }).click()
     await page.getByRole('option', { name: 'Editors', exact: true }).click()
@@ -194,10 +205,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
         await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible()
         const memberName = `E2E-135 member ${suffix}`
         await page.getByRole('tab', { name: 'Groups', exact: true }).click()
-        const refreshedEditorsGroup = page
-            .locator('article')
-            .filter({ hasText: /^Editors/ })
-            .first()
+        const refreshedEditorsGroup = page.getByRole('article', { name: 'Editors', exact: true })
         await expect(refreshedEditorsGroup.getByText(memberName, { exact: true })).toBeVisible()
         await page.screenshot({
             path: testInfo.outputPath('workspace-populated-members.png'),

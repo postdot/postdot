@@ -102,7 +102,7 @@ image keeps the website and restores the monogram.
 
 - Publication media files cannot be sent through MCP. Import media from a public
   URL, or upload it in Studio or with the [CLI](/docs/cli-reference/). Identity
-  images support bounded base64 uploads as described below.
+  images support bounded base64 uploads as described above.
 - Interactive third-party OAuth browser connections (such as LinkedIn, Bluesky, X,
   Facebook, Instagram, or Mastodon) stay in Studio. MCP can configure runtime
   OAuth application credentials (`create_provider_application_configuration`) and
@@ -119,3 +119,12 @@ The endpoint is on by default. Set `POSTDOT_MCP_ENABLED=false` to turn it off. I
 holds no session or state, so any number of instances can serve it behind a proxy.
 Browser origins other than your Postdot address are refused. Requests, and
 responses beyond 100,000 characters, are bounded.
+
+## Configure Studio's assistant models
+
+With an administrator's `instance:admin` key, call `get_assistant_settings` to read the
+current settings. Use `save_assistant_settings` with `models` (an array of objects with
+`id` and optional `note`) and `model` (the default ID). `list_assistant_models` lists the
+provider catalog for the selected provider. Call `test_assistant_settings` to check the
+connection without saving. Pass `confirm: true` when saving. Conversations are available
+in Studio. See [Assistant setup](/docs/assistant/#set-it-up).

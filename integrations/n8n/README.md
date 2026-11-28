@@ -70,6 +70,35 @@ You can also [download the example workflow](https://raw.githubusercontent.com/p
 | **Post** | **Create Draft** | Creates a post and one unscheduled, text-only publication for each input item. |
 | **Publication** | **Get** | Reads a publication's saved draft, state, selected target and recorded outcome. |
 
+## Postdot Trigger
+
+This node requires Postdot alpha.10 or later and an npm package release that
+includes **Postdot Trigger**. Version `0.1.0-alpha.4` contains the action node.
+
+Use **Postdot Trigger** to start a workflow when events happen in a Postdot project. Activating the workflow registers a webhook subscription on the selected project and stores its signing secret in n8n; deactivating the workflow deletes the subscription. Each incoming request is verified against `x-postdot-signature` and `x-postdot-timestamp` (HMAC SHA-256 within a 5-minute window) and outputs the event JSON as one item.
+
+### Trigger requirements
+
+- **Project owner and capability**: Only project owners can manage webhooks. Your Postdot API key must belong to a project owner and include `webhook:manage` (plus `project:read` to load the project list).
+- **HTTPS or allowed private address**: Postdot requires the n8n webhook URL to use HTTPS. Plain HTTP or private network addresses are refused unless the Postdot administrator allows the destination in `POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS`.
+
+### Subscribable events
+
+`publication.due`, `publication.published` and `publication.failed` are selected by default. Available events:
+
+- `post.created`: A post and its first publications were created.
+- `post.updated`: The post text, title or media changed.
+- `publication.scheduled`: A publication got a date, or its date changed.
+- `publication.cancelled`: A scheduled publication was cancelled.
+- `publication.review_requested`: A publication was submitted for approval.
+- `publication.review_decided`: An approval request was approved or rejected.
+- `publication.due`: A manual publication reached its time.
+- `publication.published`: A publication went out, or was recorded as published by hand.
+- `publication.failed`: An automatic delivery failed with no retry left.
+- `publication.needs_review`: Postdot could not confirm whether a delivery happened.
+
+Webhook payloads carry identifiers and links only. Pair the trigger with **Publication > Get** when your workflow needs to read the draft text.
+
 ## If a request fails
 
 Keep **Retry On Fail** disabled for **Create Draft**. A timeout or lost response may occur after Postdot saves the draft. Check Queue before running the creation again to avoid duplicates. Each input item creates a separate post, including items you send again in another run.

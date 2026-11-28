@@ -1,3 +1,5 @@
+<!-- cspell:ignore trycompai Openpost -->
+
 # Project Issues
 
 ## [ISSUE-021] Validate the central publication loop through real use
@@ -159,28 +161,6 @@
 - Source: UX-683, 2026-11-18.
 - Tasks: none
 
-## [ISSUE-204] Instance bootstrap with an API key can fail on PostgreSQL
-
-- Type: problem
-- Status: resolved (2026-11-18)
-- Evidence: CI run 44318221807 (PR #40), "Unit tests on PostgreSQL": `access HTTP routes > closes public sign-up in token_required mode and bootstraps admin, workspace, session cookie, and API key atomically` returned 500 instead of 201. The log shows `[Better Auth]: Failed to delete expired API keys: PostgresError: cannot run a query after its transaction or savepoint ended`. The same code passed on the previous run; the API key plugin's background expired-key cleanup appears to run on the bootstrap transaction after it ended (ambient transaction from ADR-097 leaking into a fire-and-forget query).
-- Impact: Intermittent 500 on `POST /api/instance/bootstrap` with an initial API key on PostgreSQL instances (AUTH-648); intermittent CI.
-- Desired outcome: Fire-and-forget work started inside a request transaction runs outside it (or the cleanup is disabled during bootstrap); a test that reproduces the race.
-- Source: PR #40 CI, 2026-11-18.
-- Resolution: reproduced on every run against a local PostgreSQL 18. The bootstrap route now runs the plugin's expired-key cleanup before opening its transaction, so key creation inside it skips the cleanup (ten-second throttle). An adapter-level fix (closing the frame when the body returns) did not help: the cleanup query is already in flight on the transaction connection.
-- Tasks: none
-
-## [ISSUE-205] The access suspension journey is timing-sensitive
-
-- Type: problem
-- Status: resolved (2026-11-18)
-- Evidence: `e2e/web-314-editor-access-state.spec.ts:10` ("an ambiguous signal suspends writes, verifies once, then shows removal") failed in PR #40 CI (run 44319733363: the editor textbox was gone while "Checking project access…" should hold it frozen) and once in five local development-mode repeats (test timeout; the typed attempt after revocation never reached the editor). The live revocation signal can start verification, or conclude removal, before the test's held membership read and its typed write.
-- Impact: Intermittent CI; possibly a real path where removal is shown without the frozen intermediate state.
-- Desired outcome: Determine whether the product can skip the frozen state (then decide if that is acceptable) and make the journey deterministic by controlling the live signal as well as the membership read.
-- Source: PR #40 CI, 2026-11-18.
-- Resolution: the CI trace showed a navigation to `/publications/new`. The live revocation froze the editor while the test was typing; the frozen editor lost focus, so the typed letters reached the document and the plain N shortcut (new post) fired. A real hazard for anyone typing at that moment. N now does nothing when it arrives within a second of another key. 4/4 local repeats in development mode.
-- Tasks: none
-
 ## [ISSUE-210] External tools cannot react to what happens in Postdot
 
 - Type: proposal
@@ -189,7 +169,7 @@
 - Impact: An automation or an AI workflow cannot start when a draft is created, a publication is approved, fails, or a manual publication becomes due. Manual channels are where this matters most: an external script or agent could publish on a platform Postdot cannot reach, then report the URL back.
 - Desired outcome: A person subscribes an endpoint (or an n8n trigger, or a future built-in agent) to chosen events of a project, with signed deliveries, retries and a delivery log; an external tool can claim a due manual publication and confirm it with the published URL. First decide whether a custom HTTP channel already covers "publish this manual post elsewhere" and document it if so.
 - Source: owner request, 2026-11-18.
-- Tasks: none
+- Tasks: API-695, API-696, UX-697, DOCS-698, INT-699 (SPEC-014 accepted, 2026-11-19)
 
 ## [ISSUE-211] A built-in AI agent in Studio
 
@@ -199,6 +179,13 @@
 - Impact: Makes Postdot usable by conversation, and turns events into automations without external tooling.
 - Desired outcome: A decision on framework, provider layer (OpenAI-compatible, Anthropic, local models), reuse of the MCP tool catalog and API key scopes for permissions, key storage and cost limits, and event triggers with human approval for risky actions. Also assess the owner's idea of driving subscription CLIs (Claude Code, Codex, Gemini CLI) from the server, which is cheaper for users but fragile to install, update and authenticate, and must respect each provider's terms.
 - Research (2026-11-18, [AI agent survey](reviews/2026-11-18-ai-agent-survey.md)): Twenty uses the Vercel AI SDK with lazily discovered tools, chat runs under the user's own role, and event triggers skip agent-caused events and run under a dedicated role. Suggested fit: Vercel AI SDK (Apache-2.0), provider registry for OpenAI-compatible, OpenAI Responses and Anthropic, keys encrypted with the existing secret cipher, an in-process executor shared with the MCP catalog, `confirm` rules mapped to tool approval, triggers on the existing scheduler with no new broker. Subscription CLIs on the server conflict with the consumer terms of Anthropic, OpenAI and Google as reported (to confirm before any decision) and would run a shell next to the instance secrets; the supported path for subscription users is their local CLI connected to Postdot's MCP endpoint.
+- Owner direction (2026-11-20): subscriptions are a plus, not the core. Rely on a well-maintained package suite for providers, models and authentication (API key, OAuth, subscriptions) rather than building that layer; learn first from open-source products that already ship the experience (Twenty CRM, trycompai/crm, Postiz, Openpost) and compare agent libraries (TanStack AI, Vercel AI SDK, Mastra, OpenAI Agents SDK, LangGraph) against the single-process constraints. SPEC-018 is to be revised accordingly.
+- Study (2026-11-20, [agentic products and libraries](reviews/2026-11-20-agentic-products-study.md)): competitors in our category have no multi-provider embedded agent; candidates are pi (`pi-ai` with official ChatGPT plan login, `pi-agent-core`) or the Vercel AI SDK end to end; next is a one-day spike of the pi option.
+- Spike (2026-11-20, AI-708, carried into branch `feat/assistant`): pi-ai plus pi-durable work in one Bun process with per-person SQLite files, in-process MCP tools under the person's access, approval cards that survive restarts and streamed answers; +0.9 MB bundle, +6 MB idle, about +25 MB in use. Small models fail on program-shaped tool schemas, so the assistant needs its own tools. SPEC-018 revised with the stack and four decisions for the owner.
+- Decision (owner, 2026-11-20): recommendations taken, [ADR-104](decisions/ADR-104-assistant-in-studio.md); steps 1 and 2 ship together as AI-709 and AI-710.
+- Owner direction (2026-11-20, on the panel proposal): the assistant is a way of working in its own right, not a drawer meant to be closed. Reference: Cursor 2, Claude and ChatGPT desktop, Twenty's AI view. A persistent, resizable workspace beside the classic Studio (never over it), conversation history in the sidebar, a rich composer (attachments, dictation, model choice), Studio pages opened beside the conversation, and rich displays in answers (post previews, charts; format to study). Later: documentation tools and non-sensitive installation context. Proposal: [Studio editing and assistant](https://claude.ai/artifact/THqQftHjBXsQ3eqkhjcZtF).
+- Decision (owner, 2026-11-27): recommendations 3a to 3c taken (several conversations, models enabled by the administrator and chosen per conversation, typed rich blocks drawn by Studio); [SPEC-019](specs/SPEC-019-assistant-workspace.md) defines the workspace in four steps.
+- Spec: [SPEC-018](specs/SPEC-018-assistant-in-studio.md) proposes three steps (bring your own key, Sign in with ChatGPT, event-driven runs) after checking subscription routes on 2026-11-20.
 - Owner position (2026-11-18): Postdot targets one person running their own instance with their own subscription, not a hosted service; most of that audience pays for AI subscriptions and few use metered APIs, which cost far more for the same volume. Subscription CLIs remain desirable; the obstacles are technical (installing, updating and authenticating CLIs on a server) and the providers' terms, not multi-user abuse. Priority: last, after the smaller items.
 - Source: owner request, 2026-11-18.
 - Tasks: none
@@ -211,7 +198,7 @@
 - Impact: An instance exposed on the internet relies on passwords alone.
 - Desired outcome: Options that need no third-party application first: TOTP two-factor with backup codes, passkeys (WebAuthn, bound to the instance's domain). Then optional OIDC single sign-on against the operator's own identity provider (Authentik, Keycloak, Pocket ID, Authelia), configured by the operator. Social OAuth logins are out of scope.
 - Source: owner discussion, 2026-11-18.
-- Tasks: none
+- Tasks: AUTH-700, AUTH-701, AUTH-702, DOCS-703 (SPEC-015 accepted, 2026-11-19)
 
 ## [ISSUE-213] Which new platforms bring value to a self-hosted user
 
@@ -221,15 +208,7 @@
 - Impact: Adding a logo nobody can connect brings no value; each provider costs maintenance.
 - Desired outcome: A short list ranked by "a self-hoster can connect it alone in minutes" and demand, with setup effort recorded per provider (as `providers/setup-effort.mdx` does). Likely first candidates to verify: Pixelfed (Mastodon-like API, per-instance app registration), Threads, Reddit.
 - Source: owner discussion, 2026-11-18.
-- Tasks: none
-
-## [ISSUE-214] Browser tests fail intermittently on the production build
-
-- Type: problem
-- Status: open
-- Evidence: On PR #46 (run 44408936164, shard 4/5) `e2e/settings-people.spec.ts` measured the invitation e-mail and role labels 1.4 px apart (limit 1 px) and `e2e/queue-bulk-actions.spec.ts` did not find the bulk action bar after rescheduling two publications. Both passed on rerun and twice locally with `POSTDOT_E2E_PRODUCTION_WEB=true`. The same run also showed `publication-media` depending on which of two same-time publications leads a grouped calendar entry (fixed on PR #43), and `editor-experiment` emoji undo failing once on the development server. On PR #43 (run 44411996480, shard 3/5) `publication-concurrent-editing.spec.ts` "applies a scheduled version once" hit its 30 s timeout in CI while it takes about 6 s locally (3 of 3 passes); a full rerun passed. It failed again on PR #54 (run 44426327071): the trace shows two editor refetches that left while the held apply had not reached the server; they landed after it, the editor adopted them over the acknowledged result (the stale guard compared draft revisions only), and the next fresh refetch looked like a change made elsewhere, so a "This post changed elsewhere" conflict blocked the person's own next save. A real product race, fixed by also treating a refetch with an older application sequence as stale (branch `fix/stale-refetch-after-apply`).
-- Impact: A red round costs about 8 minutes and erodes trust in the suite.
-- Desired outcome: Each test waits for the state it asserts (dialog open animation finished, bar rendered after the refresh) instead of measuring a transient frame; no rerun needed for these specs.
+- Proposal: [SPEC-017](specs/SPEC-017-next-platforms.md), accepted and deferred 2026-11-20 (Studio, UX and the agent study first).
 - Tasks: none
 
 ## [ISSUE-215] Should media be shareable between projects?
@@ -249,4 +228,69 @@
 - Impact: The owner, running alpha.8 in production on Kubernetes, could not tell whether the SMTP failure was configuration, TLS or a blocked port. Other users will hit the same wall without anyone to ask.
 - Desired outcome: (1) failures shown in Studio say which step failed with a safe, specific reason; (2) an administrator can download a redacted diagnostic report (version, configuration summary without secrets, recent sanitized errors, connectivity checks such as SMTP and provider reachability) to attach to an issue; (3) an optional, operator-enabled OpenTelemetry export (traces, metrics, logs) for those who run a collector, off by default, never phoning home. Discuss scope with the owner before tasks.
 - Source: owner discussion, 2026-11-19.
+- Proposal: [SPEC-016](specs/SPEC-016-diagnosing-a-running-installation.md), accepted 2026-11-19.
+- Tasks: OPS-704, UX-705, OPS-706, DOCS-707
+
+## [ISSUE-217] A post created through the API opens with "Changes pending"
+
+- Type: problem
+- Status: open
+- Evidence: A post created with `POST /api/projects/{projectId}/posts` (as the CLI, MCP and n8n do) and opened in Studio without any edit shows "Changes pending" and an enabled Save, for X and manual channels alike, with no write request sent. `channelHasPendingChanges` in `apps/web/src/components/post-composer/existing-post-composition.ts` counts a channel as pending when `editor.selectedTarget` is null, and a post created this way has a draft but no selected version yet.
+- Impact: Every post an agent or script prepares asks the person to save something they did not change, and the indicator stops meaning "you have unsaved work".
+- Desired outcome: Opening an untouched post shows it as saved. Decide whether creation should select the initial draft (server) or an unselected first draft should not count as pending (Studio), consistently with scheduling, which needs a selected version.
+- Analysis (2026-11-19): Studio creates posts through the same endpoint, so every new unscheduled draft opens this way. A selected version is the one that will publish; Save applies (promotes) every channel whose draft differs from it or that has none, and browser tests cover that ("applies a draft version once"). Two fixes were ruled out: treating an unselected draft as not pending (Save would no longer apply new drafts, breaking that contract), and selecting the version at creation (promotion needs `publication:dispatch` for API keys while creation needs `publication:manage`, and unscheduled creation does not pin media representations, which may still be processing). The remaining question is wording: for a channel never applied, the state means "waiting for someone with dispatch rights to accept it", not "you have unsaved edits".
+- Desired outcome (revised, owner approved 2026-11-19): an untouched, never-applied channel reads "Not applied yet" and the action reads "Apply", without a discard action; "Changes pending" keeps meaning edits made since the last applied version.
+- Status note: implemented on `milestone/alpha-10` (2026-11-19).
+- Source: found while capturing the composer for GH #50, 2026-11-19.
 - Tasks: none
+
+## [ISSUE-219] Sign-in follow-ups after SPEC-015
+
+- Type: proposal
+- Status: open
+- Evidence: AUTH-700 to AUTH-702 shipped two-factor, passkeys and one OIDC provider. Left out: the optional "identity provider only" setting (hide the password form for everyone except the offline recovery path); trials against real Authentik, Keycloak, Pocket ID and Authelia instances (tests use a generic fake provider, the docs give issuer formats from each provider's documentation); passkeys do not satisfy the two-factor requirement because the password still works next to them (owner may prefer otherwise).
+- Impact: Teams that manage access only in their provider still see a password form; a provider-specific quirk could surface only in the field.
+- Desired outcome: Decide on "identity provider only" with the owner; run each recipe once against a real provider (container) and adjust the docs.
+- Source: AUTH-702 delivery, 2026-11-19.
+- Tasks: none
+
+## [ISSUE-227] Undoing a manual publication is not reflected in delivery analytics
+
+- Type: problem
+- Status: open
+- Evidence: QA-717 sweep, 2026-11-27: `publication.publish_undone` is written to the audit history but `packages/db/src/analytics-store.ts` does not read it, so an undone manual publication still counts as published and the report shows the incomplete-history notice for that period. Listed as a known gap in `packages/db/src/analytics-actions.test.ts`.
+- Rule: every publication audit action is either read for metrics or declared as changing none (guard test).
+- Impact: Published counts can be one too high after an undo; the notice tells the person history is incomplete.
+- Desired outcome: Reverse the published outcome on undo in the historical accumulator, with a store test, then remove the known gap.
+- Source: QA-717 sweep.
+- Tasks: none
+
+## [ISSUE-228] The production bundle resolution probe fails locally
+
+- Type: problem
+- Status: resolved 2026-11-28: the bundle now requires `fs/promises` and `ws` (OpenAI's client); both resolve without packages (a Node builtin subpath and a module Bun provides), so `scripts/bundle-requires.ts` classifies them as builtins. It failed in CI as well, not only locally.
+- Evidence: 2026-11-27, `bun test scripts`: `scripts/production-bundle-dependency.test.ts` reports that the bundle working directory "can still resolve fs/promises, ws". It fails the same way on `f94b7fdd3`, before the assistant merge, with Bun 1.4.4.
+- Rule: a local test that fails on a clean checkout hides real regressions in the same suite.
+- Impact: the scripts suite is never green locally, so a new failure there is easy to miss.
+- Desired outcome: find whether Bun now resolves `fs/promises` as a builtin and `ws` from its global cache, adjust the probe to test only what the image lacks, and check it in CI.
+- Source: AI-718 and AI-719 integration.
+
+## [ISSUE-229] The API has no global request body limit
+
+- Type: problem
+- Status: open
+- Evidence: alpha.10 dependency audit, 2026-11-27: Zod below 4.6.6 can exhaust memory while validating oversized constrained collections (GHSA advisory listed in the alpha.10 release notes draft), and Better Auth, the MCP SDK and the Bluesky client still validate with it. Apart from one account route that returns 413, `apps/api/src` sets no request body limit, so Bun's default (128 MB) applies to every route.
+- Rule: every public route bounds what it reads before parsing or validating it.
+- Impact: a single large request can use a lot of memory on a small installation, with or without the Zod advisory.
+- Desired outcome: a global JSON body limit sized for the largest legitimate request (media uploads keep their own limits), a 413 problem response, tests, and the limit documented for reverse proxies.
+- Source: alpha.10 release preparation.
+
+## [ISSUE-230] Accessible names leave out the visible text of some controls
+
+- Type: problem
+- Status: open
+- Evidence: alpha.10 release preparation, 2026-11-28: axe-core 4.14 reports `label-content-name-mismatch` (the "label in name" success criterion 2.5.3) across the suite. Controls whose `aria-label` does not contain their visible text: the header search button (shows the Ctrl K hint), the account menu trigger (shows the person's name, named "Open account menu"), the publication "When and how" summary, the "Add channel" button in the composer, editor toolbar buttons such as Heading, month calendar day cells, the media accessibility popover trigger, and the manual kit copy buttons. axe stays pinned to 4.13.0 for alpha.10.
+- Rule: a control with visible text has an accessible name that starts with, or at least contains, that text; icon-only controls keep their label.
+- Impact: speech-control users say what they see and the control does not respond.
+- Desired outcome: fix each control (drop the `aria-label` when the visible text is the name, or include it), add a guard where possible, upgrade `@axe-core/playwright` to 4.14 or later and keep the suite green.
+- Source: dependency upgrade for alpha.10.

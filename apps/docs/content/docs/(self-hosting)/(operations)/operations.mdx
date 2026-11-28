@@ -47,9 +47,12 @@ cleanup. `/ready` can succeed with `checks.recovery: held`; that means inspectio
 is available, not that delivery has resumed.
 
 Use Administration to review recovered publications and provider-side outcomes.
-Only an authorized human instance administrator can explicitly resume. An API key
-cannot do this. The marker is distinct from the runtime lock: do not remove it to
-bypass review. Changing or canceling publications remains blocked during hold.
+Only an authorized instance administrator can explicitly resume, either through
+Studio's Administration page or with an All-projects API key carrying
+`instance:admin` (`postdot settings recovery resume` or MCP
+`resume_after_restore`). The marker is distinct from the runtime lock: do not
+remove it to bypass review. Changing or canceling publications remains blocked
+during hold.
 
 A restored snapshot can predate posts already delivered externally. Restoration
 does not undo those effects. Resuming without reviewing them can repeat work;
@@ -67,8 +70,9 @@ docker compose run --rm --no-deps postdot recovery status --database /data/postd
 docker compose up -d --no-build --wait
 ```
 
-Then inspect and resume through Administration. A successful status/readiness
-check alone is not acknowledgement of possible external effects.
+Then inspect and resume through Administration or with an All-projects
+`instance:admin` API key. A successful status/readiness check alone is not
+acknowledgement of possible external effects.
 
 ## Recover an existing account password
 
@@ -86,6 +90,26 @@ sessions and pending reset links; it does not create an account, change admin
 roles or revoke API keys/provider credentials. Protect the reported backup like
 other application data and restart the installation afterward.
 
+## Reset two-factor authentication for an account
+
+If a person loses their authenticator app and all backup codes, stop Postdot
+and reset two-factor authentication offline against the exact database:
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps -it postdot account reset-two-factor \
+    --email person@example.com \
+    --database /data/postdot.sqlite
+```
+
+The command confirms the database path and creates a restricted pre-change
+backup. It turns two-factor authentication off for that account, removes its
+stored secret, backup codes and trusted devices, and writes an
+`account.two_factor_reset` entry to the audit journal. Passwords, API keys and
+roles are not changed. Restart Postdot afterward; if the instance requires
+two-factor for everyone, the person will be guided through setup at their next
+sign-in.
+
 ## Generate missing image previews
 
 Stop Postdot before this maintenance operation. Review the dry run first:
@@ -102,9 +126,9 @@ this does not repair unsupported media or reclaim a runtime lock automatically.
 
 ## Plan an update
 
-Read the target release's migration and upgrade evidence, take a fresh backup and
-retain the previous image/configuration. Image rollback alone does not reverse
-schema migrations. The first public alpha has no previous-release upgrade proof.
+Read the target release's migration and upgrade evidence in
+[release records](/docs/releases/), take a fresh backup and retain the previous
+image/configuration. Image rollback alone does not reverse schema migrations.
 No built-in periodic backup, off-machine replication or point-in-time recovery
 service is implied by these maintenance commands.
 

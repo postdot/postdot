@@ -102,8 +102,11 @@ describe('identity image migration and store', () => {
         const database = createDatabase(':memory:')
         try {
             const migrations = loadPortableMigrations()
-            const before0004 = migrations.slice(0, -1)
-            const migration0004 = migrations.at(-1)!
+            const index0004 = migrations.findIndex(
+                migration => migration.name === 'identity_images'
+            )
+            const before0004 = migrations.slice(0, index0004)
+            const migration0004 = migrations[index0004]!
             expect(migration0004.name).toBe('identity_images')
 
             await runPortableMigrations(database, before0004)

@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 
+import { isChannelOption } from '@/components/post-composer/channel-options'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
 import { TargetFieldControl } from '@/components/publication-target-field-control'
 import { StatusText } from '@/components/status-text'
@@ -70,6 +71,54 @@ export function PublicationEditorTargetSection({
     const hasUnmappedIssues = validationIssues.some(
         issue => validationField(fields, issue) === undefined
     )
+    // The composer writes the text, title, media, thread and options in its card; only what
+    // is left (advanced or read-only fields) folds away here.
+    const composerOmitted = composer
+        ? fields
+              .filter(
+                  field =>
+                      ['primary_text', 'headline', 'ordered_media'].includes(field.semantic) ||
+                      isChannelOption(field) ||
+                      field.kind.endsWith(':thread')
+              )
+              .map(field => field.path)
+        : []
+    const diagnostics = (
+        <>
+            {targetError ? (
+                <Alert
+                    variant="destructive"
+                    className="mt-4 rounded-lg border border-border bg-surface-raised">
+                    <AlertTitle>{m.editor_target_invalid_json()}</AlertTitle>
+                    <AlertDescription>{targetError}</AlertDescription>
+                </Alert>
+            ) : null}
+            {hasUnmappedIssues ? (
+                <p className="mt-3 text-sm text-state-attention" role="status">
+                    {m.editor_target_validation_issues()}
+                </p>
+            ) : null}
+            {validationIssues.length > 0 ? (
+                <details className="mt-4 text-sm" data-validation-diagnostics="true">
+                    <summary className="cursor-pointer py-2 text-muted-foreground">
+                        {m.editor_validation_diagnostics()}
+                    </summary>
+                    <div>
+                        <ul className="mt-1 space-y-1">
+                            {validationIssues.map((issue, index) => (
+                                <li key={`${issueCode(issue)}-${index}`}>{issueMessage(issue)}</li>
+                            ))}
+                        </ul>
+                    </div>
+                </details>
+            ) : null}
+        </>
+    )
+    if (composer && fields.every(field => composerOmitted.includes(field.path))) {
+        return targetError || validationIssues.length > 0 ? (
+            <section className="min-w-0">{diagnostics}</section>
+        ) : null
+    }
     return (
         <section className="min-w-0 space-y-5">
             {threadField && target ? (
@@ -145,15 +194,7 @@ export function PublicationEditorTargetSection({
                     <PublicationTargetEditor
                         omitPaths={
                             composer
-                                ? fields
-                                      // The composer shows the text, title and media (with
-                                      // their descriptions) itself.
-                                      .filter(field =>
-                                          ['primary_text', 'headline', 'ordered_media'].includes(
-                                              field.semantic
-                                          )
-                                      )
-                                      .map(field => field.path)
+                                ? composerOmitted
                                 : threadField
                                   ? [threadField.path, ...inlinePaths]
                                   : undefined
@@ -169,35 +210,7 @@ export function PublicationEditorTargetSection({
                         readOnly={readOnly}
                         compact
                     />
-                    {targetError ? (
-                        <Alert
-                            variant="destructive"
-                            className="mt-4 rounded-lg border border-border bg-surface-raised">
-                            <AlertTitle>{m.editor_target_invalid_json()}</AlertTitle>
-                            <AlertDescription>{targetError}</AlertDescription>
-                        </Alert>
-                    ) : null}
-                    {hasUnmappedIssues ? (
-                        <p className="mt-3 text-sm text-state-attention" role="status">
-                            {m.editor_target_validation_issues()}
-                        </p>
-                    ) : null}
-                    {validationIssues.length > 0 ? (
-                        <details className="mt-4 text-sm" data-validation-diagnostics="true">
-                            <summary className="cursor-pointer py-2 text-muted-foreground">
-                                {m.editor_validation_diagnostics()}
-                            </summary>
-                            <div>
-                                <ul className="mt-1 space-y-1">
-                                    {validationIssues.map((issue, index) => (
-                                        <li key={`${issueCode(issue)}-${index}`}>
-                                            {issueMessage(issue)}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </details>
-                    ) : null}
+                    {diagnostics}
                 </div>
             </details>
         </section>

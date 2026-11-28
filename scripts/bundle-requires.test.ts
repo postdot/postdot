@@ -145,5 +145,7 @@ export function loadPrefixed() {
         expect(isPackageSpecifier('typebox/system')).toBe(true)
         expect(isPackageSpecifier('fs')).toBe(false)
         expect(isPackageSpecifier('node:fs')).toBe(false)
+        expect(isPackageSpecifier('fs/promises')).toBe(false)
+        expect(isPackageSpecifier('ws')).toBe(false)
     })
 })

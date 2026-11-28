@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import {
     createExponentialRetryPolicy,
+    mapJournalEventToWebhookEvent,
     NextEventScheduler,
     processNextWorkflowEvent,
 } from '@postdot/core'
@@ -15,6 +16,7 @@ import {
     createDatabase,
     createPostgresDatabase,
     closePostgresDatabase,
+    setDatabaseCommitObserver,
     type DatabaseHandle,
 } from './client'
 import { runMigrations } from './migrations'
@@ -1877,3 +1879,231 @@ it.skipIf(testEngine !== 'postgres')(
         }
     }
 )
+
+describe('manual publication.due journal sweep', () => {
+    it('writes one publication.due journal row per publication and due time idempotently and maps to webhook events', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const projectId = 'project-manual-due'
+            const humanActorId = 'human-manual-due'
+            const channelId = 'channel-manual-due'
+            const profileVersionId = 'profile-manual-due'
+            const postId = 'post-manual-due'
+            const firstPubId = 'pub-manual-due-1'
+            const secondPubId = 'pub-manual-due-2'
+            const firstDueAt = dueAt
+            const secondDueAt = dueAt + 60_000
+            const rescheduledDueAt = dueAt + 120_000
+
+            await database.sql
+                .statement('insert into "projects" ("id", "name") values (?1, ?2)')
+                .run(projectId, 'Manual Due Project')
+            await insertRow(database, 'actors', {
+                id: humanActorId,
+                projectId,
+                kind: 'human',
+                displayName: 'Manual Editor',
+            })
+            await seedWorkspaceChannel(database, {
+                projectId,
+                channelId,
+                name: 'Manual Desk',
+                profileVersionId,
+                profile: testProfile,
+                createdByActorId: humanActorId,
+            })
+            await insertRow(database, 'posts', {
+                id: postId,
+                projectId,
+                title: 'Manual announcement',
+                sourceContent: '{"body":{"text":"Hello","format":"plain_text"},"media":[]}',
+                sourceRevision: 1,
+                createdByActorId: humanActorId,
+                createdAt: dueAt - 10_000,
+                updatedAt: dueAt - 10_000,
+            })
+            const firstTargetRevisionId = 'target-manual-due-1'
+            const secondTargetRevisionId = 'target-manual-due-2'
+            await insertRow(database, 'publications', [
+                {
+                    id: firstPubId,
+                    projectId,
+                    postId,
+                    channelId,
+                    targetRevisionId: firstTargetRevisionId,
+                    deliveryMode: 'manual',
+                    reviewState: 'compatible',
+                    state: 'scheduled',
+                    scheduledAt: firstDueAt,
+                    createdByActorId: humanActorId,
+                    scheduledByActorId: humanActorId,
+                    stateChangedByActorId: humanActorId,
+                    createdAt: dueAt - 10_000,
+                    updatedAt: dueAt - 10_000,
+                },
+                {
+                    id: secondPubId,
+                    projectId,
+                    postId,
+                    channelId,
+                    targetRevisionId: secondTargetRevisionId,
+                    deliveryMode: 'manual',
+                    reviewState: 'compatible',
+                    state: 'scheduled',
+                    scheduledAt: secondDueAt,
+                    createdByActorId: humanActorId,
+                    scheduledByActorId: humanActorId,
+                    stateChangedByActorId: humanActorId,
+                    createdAt: dueAt - 10_000,
+                    updatedAt: dueAt - 10_000,
+                },
+            ])
+            await database.sql
+                .statement(
+                    'insert into "publication_target_revisions" ("id", "project_id", "publication_id", "sequence", "profile_version_id", "source_revision", "delivery_mode", "content_json", "content_hash", "profile_hash", "schema_hash", "validation_issues_json", "created_by_actor_id") values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)'
+                )
+                .run(
+                    firstTargetRevisionId,
+                    projectId,
+                    firstPubId,
+                    1,
+                    profileVersionId,
+                    1,
+                    'manual',
+                    toDbValue('json', { body: 'Manual publication 1' }),
+                    'sha256:target-manual-1',
+                    testProfile.profileHash,
+                    testProfile.schemaHash,
+                    toDbValue('json', []),
+                    humanActorId
+                )
+            await database.sql
+                .statement(
+                    'insert into "publication_target_revisions" ("id", "project_id", "publication_id", "sequence", "profile_version_id", "source_revision", "delivery_mode", "content_json", "content_hash", "profile_hash", "schema_hash", "validation_issues_json", "created_by_actor_id") values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)'
+                )
+                .run(
+                    secondTargetRevisionId,
+                    projectId,
+                    secondPubId,
+                    1,
+                    profileVersionId,
+                    1,
+                    'manual',
+                    toDbValue('json', { body: 'Manual publication 2' }),
+                    'sha256:target-manual-2',
+                    testProfile.profileHash,
+                    testProfile.schemaHash,
+                    toDbValue('json', []),
+                    humanActorId
+                )
+
+            const store = createWorkflowStore(database)
+
+            // Before any sweep, next due manual timestamp is firstDueAt.
+            expect(await store.getNextDueManualPublicationAt()).toBe(firstDueAt)
+            // Before due time, sweep emits nothing.
+            expect(
+                await store.recordDueManualPublications({ projectId, now: firstDueAt - 1 })
+            ).toBe(0)
+
+            const committedProjects: string[] = []
+            const clearObserver = setDatabaseCommitObserver(database, projectIds => {
+                committedProjects.push(...projectIds)
+            })
+            try {
+                // At firstDueAt, exactly one publication.due row is written for firstPubId.
+                expect(
+                    await store.recordDueManualPublications({ projectId, now: firstDueAt })
+                ).toBe(1)
+                // Repeated sweeps for the same due time are idempotent and write 0 rows.
+                expect(
+                    await store.recordDueManualPublications({ projectId, now: firstDueAt })
+                ).toBe(0)
+                expect(
+                    await store.recordDueManualPublications({ projectId, now: firstDueAt + 5_000 })
+                ).toBe(0)
+            } finally {
+                clearObserver()
+            }
+
+            expect(committedProjects).toEqual([projectId])
+            // Next due manual publication now advances to secondDueAt.
+            expect(await store.getNextDueManualPublicationAt()).toBe(secondDueAt)
+
+            const rows = await database.sql
+                .statement<{
+                    readonly sequence: number
+                    readonly id: string
+                    readonly projectId: string
+                    readonly actorId: string
+                    readonly action: string
+                    readonly entityType: string
+                    readonly entityId: string
+                    readonly metadataJson: string | null
+                    readonly createdAt: number
+                }>(
+                    `select
+                        sequence,
+                        id,
+                        project_id as projectId,
+                        actor_id as actorId,
+                        action,
+                        entity_type as entityType,
+                        entity_id as entityId,
+                        metadata_json as metadataJson,
+                        created_at as createdAt
+                     from audit_events
+                     where project_id = ?1 and action = 'publication.due'
+                     order by sequence asc`
+                )
+                .all(projectId)
+            expect(rows).toHaveLength(1)
+            expect(rows[0]?.entityType).toBe('publication')
+            expect(rows[0]?.entityId).toBe(firstPubId)
+
+            const mapped = mapJournalEventToWebhookEvent(
+                {
+                    ...rows[0]!,
+                    metadata: rows[0]!.metadataJson ? JSON.parse(rows[0]!.metadataJson) : {},
+                },
+                { studioOrigin: 'https://studio.postdot.example' }
+            )
+            expect(mapped).not.toBeNull()
+            expect(mapped?.type).toBe('publication.due')
+            expect(mapped?.data).toEqual({
+                postId,
+                publicationId: firstPubId,
+                channelId,
+                state: 'ready',
+                scheduledAt: new Date(firstDueAt).toISOString(),
+                deliveryMode: 'manual',
+                externalUrl: null,
+            })
+
+            // Rescheduling firstPubId to a new due time produces one new due row when that time arrives.
+            await database.sql
+                .statement('update publications set scheduled_at = ?1 where id = ?2')
+                .run(rescheduledDueAt, firstPubId)
+            expect(
+                await store.recordDueManualPublications({ projectId, now: rescheduledDueAt })
+            ).toBe(2)
+            expect(
+                await store.recordDueManualPublications({
+                    projectId,
+                    now: rescheduledDueAt + 1_000,
+                })
+            ).toBe(0)
+
+            const allDueRows = await database.sql
+                .statement<{ readonly entityId: string }>(
+                    `select entity_id as entityId from audit_events where project_id = ?1 and action = 'publication.due'`
+                )
+                .all(projectId)
+            expect(allDueRows.filter(row => row.entityId === firstPubId)).toHaveLength(2)
+            expect(allDueRows.filter(row => row.entityId === secondPubId)).toHaveLength(1)
+            expect(await store.getNextDueManualPublicationAt()).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+})

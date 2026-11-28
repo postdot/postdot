@@ -5,9 +5,11 @@ import { registerAdminCommands } from './admin-commands'
 import { registerCompletionCommands } from './completion'
 import { registerConfigurationCommands } from './configuration-commands'
 import { positiveInteger } from './context'
+import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerPublicationCommands } from './publication-commands'
+import { registerWebhookCommands } from './webhook-commands'
 
 export function createProgram({
     jsonErrors = false,
@@ -36,8 +38,10 @@ export function createProgram({
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
     registerMediaCommands(program)
+    registerWebhookCommands(program)
     registerConfigurationCommands(program)
     registerAdminCommands(program)
+    registerDiagnosticsCommands(program)
     registerCompletionCommands(program, writeOut)
     return program
 }

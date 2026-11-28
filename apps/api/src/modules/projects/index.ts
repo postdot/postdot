@@ -1,5 +1,6 @@
 import type { PostdotAuth } from '@postdot/auth'
 import type { BlueskyFetcher, BlueskyThreadReader } from '@postdot/bluesky'
+import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import type { ResourceLifecycleStore } from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
 import type {
@@ -7,11 +8,14 @@ import type {
     AccessStore,
     EventJournalStore,
     IdentityImageStore,
+    InstallationProblemsStore,
+    InstallationSecuritySettingsStore,
     MediaAssetStore,
     NotificationStore,
     ProviderAnalyticsStore,
     PublicationCommentStore,
     TaxonomyStore,
+    WebhookStore,
 } from '@postdot/db'
 import type { DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -26,8 +30,14 @@ import { createMastodonAnalyticsService } from '../../providers/mastodon/analyti
 import type { RecoveryService } from '../../recovery'
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
 import { registerAccessRoutes } from '../access/routes'
+import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
+import type { AssistantSettingsService } from '../assistant/settings'
+import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
+import type { DiagnosticsChecksService } from '../diagnostics/checks'
+import type { DiagnosticsReportService } from '../diagnostics/report'
+import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
 import type { IdentityImageResolver } from '../identity-images/resolver'
@@ -36,6 +46,9 @@ import { registerMediaRoutes } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
 import { registerRecoveryRoutes } from '../recovery/routes'
+import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
+import type { OidcSettingsService } from '../sign-in/oidc-settings'
+import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
 import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
@@ -63,6 +76,7 @@ import { registerProjectRoutes } from './routes'
 import { registerSearchRoutes } from './search-routes'
 import { registerTaxonomyRoutes } from './taxonomy-routes'
 import type { ManualStore, PublisherRuntime } from './types'
+import { registerWebhookRoutes } from './webhook-routes'
 import { registerWorkspaceChannelRoutes } from './workspace-channel-routes'
 
 function isProjectAccessPath(projectId: string, requestPath: string): boolean {
@@ -89,8 +103,14 @@ export interface ProjectModuleOptions {
     readonly telegramFetcher?: TelegramFetcher
     readonly devtoFetcher?: DevtoFetcher
     readonly access: AccessStore
+    readonly securitySettings: InstallationSecuritySettingsStore
+    readonly installationProblems: InstallationProblemsStore
+    readonly diagnosticsChecks: DiagnosticsChecksService
+    readonly diagnosticsReport: DiagnosticsReportService
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
+    readonly oidcSettings?: OidcSettingsService
+    readonly assistantSettings?: AssistantSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -105,6 +125,11 @@ export interface ProjectModuleOptions {
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
+    readonly webhooks: WebhookStore
+    readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
+    readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly webhookSender?: WebhookEventSender
+    readonly webhookStudioOrigin?: string | null
     readonly blueskyAnalyticsFetcher?: BlueskyFetcher
     readonly blueskyAnalyticsTimeoutMs?: number
     readonly blueskyAnalyticsNow?: () => number
@@ -116,6 +141,7 @@ export interface ProjectModuleOptions {
 export function createProjectModule(options: ProjectModuleOptions) {
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
+        isTwoFactorRequired: userId => options.securitySettings.requiresTwoFactorSetup(userId),
         authorizeRetirementReceipt: async (projectId, userId, path) =>
             path === `/api/projects/${projectId}/lifecycle` &&
             (await options.resourceLifecycle.canReadReceipt('project', projectId, userId)),
@@ -167,16 +193,37 @@ export function createProjectModule(options: ProjectModuleOptions) {
             )
         },
     })
-    const emailSettingsRoutes = registerEmailSettingsRoutes(
-        registerRecoveryRoutes(authenticated, options.access, options.recovery),
+    const securitySettingsRoutes = registerAssistantSettingsRoutes(
+        registerDiagnosticsRoutes(
+            registerOidcSettingsRoutes(
+                registerSecuritySettingsRoutes(
+                    registerEmailSettingsRoutes(
+                        registerRecoveryRoutes(authenticated, options.access, options.recovery),
+                        options.access,
+                        options.emailSettings
+                    ),
+                    options.access,
+                    options.securitySettings
+                ),
+                options.access,
+                options.oidcSettings
+            ),
+            options.access,
+            {
+                checks: options.diagnosticsChecks,
+                installationProblems: options.installationProblems,
+                report: options.diagnosticsReport,
+            }
+        ),
         options.access,
-        options.emailSettings
+        options.assistantSettings
     )
     const accessRoutes = registerAccessRoutes(
-        emailSettingsRoutes,
+        securitySettingsRoutes,
         options.access,
         options.auth,
-        options.now
+        options.now,
+        options.securitySettings
     )
     const userApiKeyRoutes = registerUserApiKeyRoutes(
         accessRoutes,
@@ -323,8 +370,17 @@ export function createProjectModule(options: ProjectModuleOptions) {
         onWorkScheduled: options.onWorkScheduled,
     })
     const auditRoutes = registerAuditEventRoutes(firstCommentRoutes, options.manualStore)
+    const webhookRoutes = registerWebhookRoutes(auditRoutes, {
+        webhooks: options.webhooks,
+        access: options.access,
+        privateDestinations: options.webhookPrivateDestinations,
+        resolveHostname: options.webhookResolveHostname,
+        sender: options.webhookSender,
+        studioOrigin: options.webhookStudioOrigin,
+        now: options.now,
+    })
     return registerRealtimeRoutes(
-        auditRoutes,
+        webhookRoutes,
         options.eventJournal,
         options.notifications,
         options.access,

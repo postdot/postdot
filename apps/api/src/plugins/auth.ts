@@ -20,7 +20,8 @@ export function createAuthRoutes(auth: Pick<PostdotAuth, 'handler'>) {
             .get('/api/auth/*', { parse: 'none', detail: { hide: true } }, ({ request }) =>
                 auth.handler(request)
             )
-            .mount(auth.handler)
+            // Late-bound: the auth instance is rebuilt when the sign-in settings change.
+            .mount(request => auth.handler(request))
     )
 }
 
@@ -56,13 +57,24 @@ export interface AuthenticatedElysiaOptions {
             readonly apiKeyPermissions?: PostdotApiKeyPermissions
         }
     ) => Promise<boolean>
+    /** When true, this cookie-authenticated person must set up two-factor first. */
+    readonly isTwoFactorRequired?: (userId: string) => Promise<boolean>
 }
 
 type PostdotAuthSession = NonNullable<Awaited<ReturnType<PostdotAuth['api']['getSession']>>>
 export type PostdotAuthenticatedUser = Pick<PostdotAuthSession['user'], 'id' | 'name'> & {
     readonly email: string | null
+    readonly twoFactorEnabled: boolean
 }
 export type PostdotAuthenticationMethod = 'session' | 'user_api_key'
+
+function hasTwoFactorEnabled(user: PostdotAuthSession['user']): boolean {
+    return (user as { readonly twoFactorEnabled?: boolean | null }).twoFactorEnabled === true
+}
+
+function isTwoFactorSetupExemptPath(pathname: string): boolean {
+    return pathname === '/api/access' || pathname === '/api/access/invitations/accept'
+}
 
 function parseBearerToken(authorization: string): string | null {
     const match = /^Bearer\s+(\S+)$/i.exec(authorization)
@@ -95,6 +107,7 @@ function createAuthenticatedElysiaContract(auth: PostdotAuth) {
                         id: session.user.id,
                         name: session.user.name,
                         email: session.user.email,
+                        twoFactorEnabled: hasTwoFactorEnabled(session.user),
                     },
                     session: session.session as PostdotAuthSession['session'] | null,
                     authMethod: 'session' as PostdotAuthenticationMethod,
@@ -228,6 +241,7 @@ export function createAuthenticatedElysia(
                                 id: authentication.ownerUserId,
                                 name: authentication.displayName,
                                 email: null,
+                                twoFactorEnabled: false,
                             },
                             session: null,
                             authMethod: 'user_api_key' as const,
@@ -246,6 +260,23 @@ export function createAuthenticatedElysia(
                         })
                     }
 
+                    const twoFactorEnabled = hasTwoFactorEnabled(session.user)
+                    const requestPathname = new URL(request.url).pathname
+                    if (
+                        !twoFactorEnabled &&
+                        !isTwoFactorSetupExemptPath(requestPathname) &&
+                        options.isTwoFactorRequired !== undefined &&
+                        (await options.isTwoFactorRequired(session.user.id))
+                    ) {
+                        return status(403, {
+                            error: {
+                                code: 'two_factor_setup_required',
+                                message:
+                                    'Two-factor authentication must be set up before accessing Postdot',
+                            },
+                        })
+                    }
+
                     const projectId = readProjectIdFromRequest(request.url)
                     if (
                         projectId !== null &&
@@ -253,7 +284,7 @@ export function createAuthenticatedElysia(
                         !(await options.authorizeProjectAccess(
                             projectId,
                             session.user.id,
-                            new URL(request.url).pathname,
+                            requestPathname,
                             { method: request.method, authMethod: 'session' }
                         )) &&
                         !(
@@ -261,7 +292,7 @@ export function createAuthenticatedElysia(
                             (await options.authorizeRetirementReceipt?.(
                                 projectId,
                                 session.user.id,
-                                new URL(request.url).pathname
+                                requestPathname
                             ))
                         )
                     ) {
@@ -282,6 +313,7 @@ export function createAuthenticatedElysia(
                             id: session.user.id,
                             name: session.user.name,
                             email: session.user.email,
+                            twoFactorEnabled,
                         },
                         session: session.session,
                         authMethod: 'session' as const,

@@ -18,7 +18,9 @@ function ContextMenuTrigger({ ...props }: ContextMenuPrimitive.Trigger.Props) {
 function ContextMenuContent({ className, ...props }: ContextMenuPrimitive.Popup.Props) {
     return (
         <ContextMenuPrimitive.Portal>
-            <ContextMenuPrimitive.Positioner className="isolate z-50 outline-none">
+            <ContextMenuPrimitive.Positioner
+                positionMethod="fixed"
+                className="isolate z-50 outline-none">
                 <ContextMenuPrimitive.Popup
                     data-slot="context-menu-content"
                     className={cn(

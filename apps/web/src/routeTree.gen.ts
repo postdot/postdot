@@ -17,6 +17,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as TwoFactorSetupRouteImport } from './routes/two-factor-setup'
 import { Route as DashboardChannelsRouteImport } from './routes/dashboard/channels'
 import { Route as DashboardPreferencesRouteImport } from './routes/dashboard/preferences'
 import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboard/preferences/index'
@@ -26,6 +27,7 @@ import { Route as DashboardProjectsProjectIdRouteImport } from './routes/dashboa
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsAccessRouteImport } from './routes/dashboard/settings/access'
 import { Route as DashboardSettingsArchivesRouteImport } from './routes/dashboard/settings/archives'
+import { Route as DashboardSettingsDiagnosticsRouteImport } from './routes/dashboard/settings/diagnostics'
 import { Route as DashboardSettingsHelpRouteImport } from './routes/dashboard/settings/help'
 import { Route as DashboardSettingsProviderApplicationsRouteImport } from './routes/dashboard/settings/provider-applications'
 import { Route as DashboardSettingsWorkspaceRouteImport } from './routes/dashboard/settings/workspace'
@@ -86,6 +88,11 @@ const SetupRoute = SetupRouteImport.update({
   path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TwoFactorSetupRoute = TwoFactorSetupRouteImport.update({
+  id: '/two-factor-setup',
+  path: '/two-factor-setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardChannelsRoute = DashboardChannelsRouteImport.update({
   id: '/channels',
   path: '/channels',
@@ -134,6 +141,12 @@ const DashboardSettingsArchivesRoute =
   DashboardSettingsArchivesRouteImport.update({
     id: '/settings/archives',
     path: '/settings/archives',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardSettingsDiagnosticsRoute =
+  DashboardSettingsDiagnosticsRouteImport.update({
+    id: '/settings/diagnostics',
+    path: '/settings/diagnostics',
     getParentRoute: () => DashboardRoute,
   } as any)
 const DashboardSettingsHelpRoute = DashboardSettingsHelpRouteImport.update({
@@ -259,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
@@ -266,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRouteWithChildren
@@ -297,12 +312,14 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
   '/dashboard/workspace/channels': typeof DashboardWorkspaceChannelsRoute
@@ -334,6 +351,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
+  '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
@@ -341,6 +359,7 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRouteWithChildren
@@ -374,6 +393,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences'
     | '/dashboard/preferences/account'
@@ -381,6 +401,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
     | '/dashboard/settings/workspace'
@@ -412,12 +433,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
     | '/dashboard/workspace/channels'
@@ -448,6 +471,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/setup'
+    | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences'
     | '/dashboard/preferences/account'
@@ -455,6 +479,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/diagnostics'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
     | '/dashboard/settings/workspace'
@@ -487,6 +512,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SetupRoute: typeof SetupRoute
+  TwoFactorSetupRoute: typeof TwoFactorSetupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -545,6 +571,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/two-factor-setup': {
+      id: '/two-factor-setup'
+      path: '/two-factor-setup'
+      fullPath: '/two-factor-setup'
+      preLoaderRoute: typeof TwoFactorSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/channels': {
@@ -608,6 +641,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/archives'
       fullPath: '/dashboard/settings/archives'
       preLoaderRoute: typeof DashboardSettingsArchivesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/settings/diagnostics': {
+      id: '/dashboard/settings/diagnostics'
+      path: '/settings/diagnostics'
+      fullPath: '/dashboard/settings/diagnostics'
+      preLoaderRoute: typeof DashboardSettingsDiagnosticsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/settings/help': {
@@ -832,6 +872,7 @@ interface DashboardRouteChildren {
   DashboardProjectsProjectIdRoute: typeof DashboardProjectsProjectIdRouteWithChildren
   DashboardSettingsAccessRoute: typeof DashboardSettingsAccessRoute
   DashboardSettingsArchivesRoute: typeof DashboardSettingsArchivesRoute
+  DashboardSettingsDiagnosticsRoute: typeof DashboardSettingsDiagnosticsRoute
   DashboardSettingsHelpRoute: typeof DashboardSettingsHelpRoute
   DashboardSettingsProviderApplicationsRoute: typeof DashboardSettingsProviderApplicationsRoute
   DashboardSettingsWorkspaceRoute: typeof DashboardSettingsWorkspaceRouteWithChildren
@@ -845,6 +886,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProjectsProjectIdRoute: DashboardProjectsProjectIdRouteWithChildren,
   DashboardSettingsAccessRoute: DashboardSettingsAccessRoute,
   DashboardSettingsArchivesRoute: DashboardSettingsArchivesRoute,
+  DashboardSettingsDiagnosticsRoute: DashboardSettingsDiagnosticsRoute,
   DashboardSettingsHelpRoute: DashboardSettingsHelpRoute,
   DashboardSettingsProviderApplicationsRoute:
     DashboardSettingsProviderApplicationsRoute,
@@ -866,6 +908,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SetupRoute: SetupRoute,
+  TwoFactorSetupRoute: TwoFactorSetupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,11 +3,12 @@ import { request as requestHttp } from 'node:http'
 import { request as requestHttps } from 'node:https'
 
 import type { CustomHttpRequest, CustomHttpRequester, CustomHttpResponse } from './contract'
+import { withHttpClientSpan } from './tracing'
 
 export function createNodeHttpRequester(): CustomHttpRequester {
     return {
         request(input, signal) {
-            return requestWithNode(input, signal)
+            return withHttpClientSpan(input.method, input.url, () => requestWithNode(input, signal))
         },
     }
 }

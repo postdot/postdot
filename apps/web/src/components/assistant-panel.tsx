@@ -1,0 +1,497 @@
+import { assistantDisplayToolNames, displayAssistantReferences } from '@postdot/core'
+import { Button } from '@postdot/ui/components/button'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
+import { useQuery } from '@tanstack/react-query'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import Markdown from 'react-markdown'
+
+import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
+import { AssistantMentionComposer } from '@/components/assistant-mention-composer'
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { api } from '@/lib/api'
+import { assistantProjectPath } from '@/lib/assistant-block-navigation'
+import type { EntryView } from '@/lib/assistant-conversation'
+import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
+import { useLanguage } from '@/lib/i18n'
+import * as m from '@/paraglide/messages.js'
+
+const actionLabels: Record<string, () => string> = {
+    read_reference: m.assistant_references,
+    list_projects: m.assistant_action_list_projects,
+    list_channels: m.assistant_action_list_channels,
+    list_publications: m.assistant_action_list_publications,
+    list_manual_due: m.assistant_action_list_manual_due,
+    read_publication: m.assistant_action_read_publication,
+    search: m.assistant_action_search,
+    create_draft: m.assistant_action_create_draft,
+    schedule_publications: m.assistant_action_schedule_publications,
+    cancel_publications: m.assistant_action_cancel_publications,
+    mark_published: m.assistant_action_mark_published,
+    retry_failed: m.assistant_action_retry_failed,
+    delete_draft: m.assistant_action_delete_draft,
+}
+
+const actionLabel = (name: string) => actionLabels[name]?.() ?? name
+const readTools = new Set([
+    'list_projects',
+    'list_channels',
+    'list_publications',
+    'list_manual_due',
+    'read_publication',
+    'search',
+])
+
+async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
+    return fetch(path, {
+        method,
+        credentials: 'same-origin',
+        ...(body === undefined
+            ? {}
+            : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    })
+}
+
+export function AssistantConversation({
+    projectId,
+    visible,
+    controls,
+}: {
+    readonly projectId: string | null
+    readonly visible: boolean
+    readonly controls?: React.ReactNode
+}) {
+    useLanguage()
+    const workspace = useAssistantWorkspace()
+    const {
+        state,
+        draft,
+        setDraft,
+        readingPosition,
+        conversationId,
+        models,
+        defaultModel,
+        active,
+    } = workspace
+    const [sendError, setSendError] = useState<string>()
+    const [changingModel, setChangingModel] = useState(false)
+    const disabledModel = !!active && !models.some(model => model.id === active.model)
+    const scoped = (path: string, id = conversationId) =>
+        id ? `${path}?conversationId=${encodeURIComponent(id)}` : path
+    async function pickModel(model: string) {
+        setSendError(undefined)
+        setChangingModel(true)
+        try {
+            const id = conversationId ?? (await workspace.createConversation())
+            await workspace.updateConversation(id, { model })
+        } catch {
+            setSendError(m.assistant_history_error())
+        } finally {
+            setChangingModel(false)
+        }
+    }
+    const [sending, setSending] = useState(false)
+    const [acceptedChoice, setAcceptedChoice] = useState<{
+        conversationId: string
+        entryId: string
+        option: string
+    }>()
+    const sendingRef = useRef(false)
+    const transcript = useRef<HTMLDivElement>(null)
+
+    useLayoutEffect(() => {
+        const element = transcript.current
+        if (visible && element)
+            element.scrollTop = Number.isFinite(readingPosition.current)
+                ? readingPosition.current
+                : element.scrollHeight
+    }, [visible, readingPosition, state])
+
+    async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
+        event?.preventDefault()
+        const text = choice?.option ?? draft.trim()
+        if (text.length === 0 || state.running || disabledModel || sendingRef.current) return
+        setSendError(undefined)
+        sendingRef.current = true
+        setSending(true)
+        try {
+            const id = conversationId ?? (await workspace.createConversation())
+            const response = await post(scoped('/api/assistant/messages', id), {
+                text,
+                ...(choice ? { choiceEntryId: choice.entryId } : {}),
+                ...(projectId === null ? {} : { projectId }),
+            })
+            if (response.ok) {
+                readingPosition.current = Infinity
+                if (choice) setAcceptedChoice({ conversationId: id, ...choice })
+                else workspace.clearDraft(id, draft)
+                void workspace.refreshHistory()
+            } else {
+                setSendError(
+                    response.status === 429 ? m.assistant_busy() : m.assistant_send_failed()
+                )
+                if (response.status === 409) await workspace.refreshStatus()
+            }
+        } catch {
+            setSendError(m.assistant_send_failed())
+        } finally {
+            sendingRef.current = false
+            setSending(false)
+        }
+    }
+
+    const latestReplyOrChoice = state.entries.findLast(
+        entry => entry.role === 'user' || entry.block?.kind === 'choices'
+    )
+    const choices = new Map(
+        state.entries.flatMap(entry =>
+            entry.choiceEntryId ? [[entry.choiceEntryId, entry.text] as const] : []
+        )
+    )
+
+    return (
+        <section
+            aria-label={m.assistant_title()}
+            className="flex h-full min-h-0 min-w-0 flex-col bg-surface-raised">
+            <header className="flex items-center justify-between gap-2 border-b px-4 py-2">
+                <h1 className="min-w-0 truncate text-sm font-semibold">
+                    {active?.title || m.assistant_title()}
+                </h1>
+                <div className="flex items-center gap-1">{controls}</div>
+            </header>
+            <div
+                ref={transcript}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                onScroll={event => {
+                    const element = event.currentTarget
+                    if (visible)
+                        readingPosition.current =
+                            element.scrollHeight - element.scrollTop - element.clientHeight < 16
+                                ? Infinity
+                                : element.scrollTop
+                }}>
+                <div className="mx-auto max-w-[46rem] px-4 py-5 sm:px-6" role="log">
+                    {state.entries.length === 0 && state.partial === '' ? (
+                        <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
+                    ) : null}
+                    <ol className="flex flex-col gap-3">
+                        {state.entries.map(entry => (
+                            <EntryRow
+                                entry={entry}
+                                key={entry.id}
+                                choice={
+                                    choices.get(entry.id) ??
+                                    (acceptedChoice?.conversationId === conversationId &&
+                                    acceptedChoice?.entryId === entry.id
+                                        ? acceptedChoice.option
+                                        : undefined)
+                                }
+                                choiceDisabled={
+                                    state.running ||
+                                    sending ||
+                                    disabledModel ||
+                                    latestReplyOrChoice?.id !== entry.id
+                                }
+                                onChoose={option =>
+                                    void send(undefined, { entryId: entry.id, option })
+                                }
+                            />
+                        ))}
+                        {state.partial === '' ? null : (
+                            <li>
+                                <AssistantMarkdown text={state.partial} />
+                            </li>
+                        )}
+                    </ol>
+
+                    {state.approvals.map(approval => {
+                        const ids = approval.arguments.publications
+                        const count = Array.isArray(ids) ? ids.length : null
+                        // The assistant's tools take times as written in the project time zone.
+                        const time =
+                            typeof approval.arguments.time === 'string'
+                                ? approval.arguments.time
+                                : null
+                        const overLimit = approval.arguments.exceedCadence === true
+                        return (
+                            <section
+                                aria-label={m.assistant_approval_title()}
+                                className="mt-4 rounded-md border border-border bg-surface-raised p-3"
+                                key={approval.callId}>
+                                <h3 className="text-sm font-medium">
+                                    {m.assistant_approval_title()}
+                                </h3>
+                                <p className="mt-1 text-sm">{actionLabel(approval.name)}</p>
+                                {count === null ? null : (
+                                    <p className="text-sm text-muted-foreground">
+                                        {m.assistant_publications_count({ count })}
+                                    </p>
+                                )}
+                                {time === null ? null : (
+                                    <p className="text-sm text-muted-foreground">
+                                        {m.assistant_new_time({ time })}
+                                    </p>
+                                )}
+                                {overLimit ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        {m.assistant_over_limit()}
+                                    </p>
+                                ) : null}
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                    <Button
+                                        onClick={() =>
+                                            void post(scoped('/api/assistant/approvals'), {
+                                                callId: approval.callId,
+                                                allow: true,
+                                            })
+                                        }
+                                        size="sm">
+                                        {m.assistant_approve()}
+                                    </Button>
+                                    <Button
+                                        onClick={() =>
+                                            void post(scoped('/api/assistant/approvals'), {
+                                                callId: approval.callId,
+                                                allow: false,
+                                            })
+                                        }
+                                        size="sm"
+                                        variant="outline">
+                                        {m.assistant_decline()}
+                                    </Button>
+                                    <ApprovalOpenAction args={approval.arguments} />
+                                </div>
+                            </section>
+                        )
+                    })}
+
+                    {state.failure === null || state.running ? null : (
+                        <p className="mt-3 text-sm text-destructive">{m.assistant_failure()}</p>
+                    )}
+                </div>
+            </div>
+
+            <div className="border-t">
+                <form
+                    className="mx-auto max-w-[46rem] p-3 sm:px-6"
+                    onSubmit={event => void send(event)}>
+                    {disabledModel ? (
+                        <div className="mb-2 flex flex-wrap items-center gap-2">
+                            <p className="text-sm">
+                                {m.assistant_model_disabled({ model: active.model })}
+                            </p>
+                            {defaultModel ? (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={changingModel}
+                                    onClick={() => void pickModel(defaultModel)}>
+                                    {m.assistant_use_default({ model: defaultModel })}
+                                </Button>
+                            ) : null}
+                        </div>
+                    ) : null}
+                    <AssistantMentionComposer
+                        value={draft}
+                        onChange={setDraft}
+                        onSend={() => void send()}
+                    />
+                    {sendError ? (
+                        <p role="alert" className="mt-2 text-sm text-destructive">
+                            {sendError}
+                        </p>
+                    ) : null}
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                            {models.length > 0 && !disabledModel ? (
+                                <Select
+                                    value={active?.model ?? defaultModel ?? null}
+                                    disabled={state.running || changingModel || sending}
+                                    onValueChange={model => {
+                                        if (model) void pickModel(model)
+                                    }}>
+                                    <SelectTrigger
+                                        size="sm"
+                                        aria-label={m.assistant_pick_model()}
+                                        className="w-auto max-w-44">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        side="top"
+                                        align="start"
+                                        alignItemWithTrigger={false}>
+                                        {models.map(model => (
+                                            <SelectItem
+                                                key={model.id}
+                                                value={model.id}
+                                                label={model.id}>
+                                                <span>{model.id}</span>
+                                                {model.note ? (
+                                                    <span className="ml-2 text-xs text-muted-foreground">
+                                                        {model.note}
+                                                    </span>
+                                                ) : null}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            ) : null}
+                            <span className="text-xs text-muted-foreground">
+                                {state.running ? m.assistant_working() : null}
+                            </span>
+                        </div>
+                        <div className="flex gap-2">
+                            {state.running ? (
+                                <Button
+                                    onClick={() => void post(scoped('/api/assistant/stop'))}
+                                    size="sm"
+                                    type="button"
+                                    variant="outline">
+                                    {m.assistant_stop()}
+                                </Button>
+                            ) : (
+                                <Button
+                                    disabled={
+                                        sending ||
+                                        disabledModel ||
+                                        changingModel ||
+                                        draft.trim().length === 0
+                                    }
+                                    size="sm"
+                                    type="submit">
+                                    {m.assistant_send()}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+    )
+}
+
+function ApprovalOpenAction({ args }: { readonly args: Readonly<Record<string, unknown>> }) {
+    const project = typeof args.project === 'string' ? args.project.trim() : ''
+    const query = useQuery({
+        queryKey: ['assistant-approval-projects'],
+        queryFn: () => api.listProjects(),
+        enabled: project !== '',
+    })
+    const projects = query.data?.projects ?? []
+    const matches = projects.filter(item => item.name.toLowerCase() === project.toLowerCase())
+    const projectId =
+        projects.find(item => item.id === project)?.id ??
+        (matches.length === 1 ? matches[0]?.id : undefined)
+    const ids = Array.isArray(args.publications) ? args.publications : [args.publication]
+    const id = ids[0]
+    if (!projectId || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) return null
+    const href =
+        ids.length === 1
+            ? assistantProjectPath(projectId, `publications/${encodeURIComponent(id)}`)
+            : assistantProjectPath(projectId, 'queue', { view: 'channels' })
+    return (
+        <div className="ml-auto">
+            <AssistantOpenButton href={href} />
+        </div>
+    )
+}
+
+function EntryRow({
+    entry,
+    choice,
+    choiceDisabled,
+    onChoose,
+}: {
+    readonly entry: EntryView
+    readonly choice?: string
+    readonly choiceDisabled: boolean
+    readonly onChoose: (option: string) => void
+}) {
+    if (entry.block)
+        return (
+            <li className="min-w-0">
+                <AssistantBlockView
+                    block={entry.block}
+                    choice={choice}
+                    disabled={choiceDisabled}
+                    onChoose={onChoose}
+                />
+            </li>
+        )
+    if (entry.role === 'user')
+        return (
+            <li className="ml-8 self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">
+                {displayAssistantReferences(entry.text)}
+            </li>
+        )
+    if (entry.role === 'tool')
+        return entry.isError === true ? (
+            <li className="text-xs text-destructive">
+                {m.assistant_action_failed({ action: entry.text.slice(0, 120) })}
+            </li>
+        ) : null
+    return (
+        <>
+            {(entry.toolCalls ?? [])
+                .filter(call => !assistantDisplayToolNames.some(name => name === call.name))
+                .map(call => (
+                    <li className="text-xs text-muted-foreground" key={call.id}>
+                        {readTools.has(call.name)
+                            ? m.assistant_used({ action: actionLabel(call.name) })
+                            : m.assistant_did({ action: actionLabel(call.name) })}
+                    </li>
+                ))}
+            {entry.text === '' ? null : (
+                <li>
+                    <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
+                </li>
+            )}
+        </>
+    )
+}
+
+function AssistantMarkdown({ text }: { readonly text: string }) {
+    const workspace = useAssistantWorkspace()
+    return (
+        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:pl-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
+            <Markdown
+                skipHtml
+                disallowedElements={['img']}
+                components={{
+                    a: ({ href, children }) => {
+                        const studioHref = studioAnswerLink(href, window.location.origin)
+                        if (studioHref) {
+                            return (
+                                <span>
+                                    {children}{' '}
+                                    <button
+                                        type="button"
+                                        className="cursor-pointer text-primary underline underline-offset-2"
+                                        onClick={() => workspace.openBeside(studioHref)}>
+                                        {workspace.mobile
+                                            ? m.assistant_open_page()
+                                            : m.assistant_open_beside()}
+                                    </button>
+                                </span>
+                            )
+                        }
+                        return href ? (
+                            <a href={href} className="text-primary underline" rel="noreferrer">
+                                {children}
+                            </a>
+                        ) : (
+                            <span>{children}</span>
+                        )
+                    },
+                }}>
+                {linkStudioPaths(text)}
+            </Markdown>
+        </div>
+    )
+}

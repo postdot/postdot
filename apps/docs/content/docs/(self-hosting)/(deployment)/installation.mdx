@@ -7,7 +7,7 @@ Postdot runs its API, dashboard, publication worker and scheduler in one Bun
 container. SQLite and local media share one persistent volume. The current release is
 `0.1.0-alpha.9`. This guide uses release-matched Compose/configuration files and the public
 `ghcr.io/postdot/postdot:0.1.0-alpha.9` image, accepted on Linux AMD64 and ARM64.
-Upgrade from `0.1.0-alpha.6` and restoration of its pre-update backup have been
+Upgrade from `0.1.0-alpha.8` and restoration of its pre-update backup have been
 validated on both platforms; see the [release record](/docs/releases/). For cluster
 orchestration environments, see the [Kubernetes guide](/docs/kubernetes/) or the
 [Docker Swarm guide](/docs/docker-swarm/).
@@ -159,7 +159,21 @@ For a second installation on the same host, set a different `POSTDOT_DATA_VOLUME
 in its `.env`, along with its own HTTP port and matching origins. Changing the
 Compose project name alone does not change this explicitly named volume.
 
-The image contains committed migrations, which apply automatically at startup.
+The image applies database migrations automatically at startup. When upgrading
+from alpha.9 to alpha.10, migrations 0005 through 0013 add webhooks, sign-in and
+security settings, Diagnostics and Assistant storage.
+
+### Optional Assistant
+
+From alpha.10, configure an [assistant model in Studio](/docs/assistant/#set-it-up)
+or seed it with the commented `POSTDOT_ASSISTANT_*` settings in `compose.env.example`.
+The service can use a hosted provider or a reachable OpenAI-compatible model server.
+Conversations require a single Postdot server.
+
+Compose stores transcripts in `/data/assistant` by default. If you set
+`POSTDOT_ASSISTANT_DIRECTORY`, keep it on a writable persistent volume. The Postdot
+backup command covers the application database and can include media. Copy the transcript directory
+separately with Postdot stopped if you need to retain conversations.
 
 ### Check and control the container
 
@@ -177,7 +191,7 @@ Read the administration recovery state before assuming work has resumed.
 
 ### Identify the installed release
 
-With a current source build, run:
+Run:
 
 ```sh
 docker compose run --rm --no-deps postdot --version --json

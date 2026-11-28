@@ -3,6 +3,7 @@
 
 'use client'
 
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { addDays, addMinutes, format } from 'date-fns'
 import {
@@ -725,15 +726,17 @@ function EventCalendarTimeGridAddButton({
     readonly onClick: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
     return (
-        <button
-            aria-label={addLabel}
+        <IconButton
+            variant="ghost"
+            size="icon-xs"
+            label={addLabel}
             className="pointer-events-none absolute end-1 top-1 z-30 flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground opacity-0 shadow-control transition-[background-color,box-shadow,opacity] group-hover/time-slot:pointer-events-auto group-hover/time-slot:opacity-100 group-focus-within/time-slot:pointer-events-auto group-focus-within/time-slot:opacity-100 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             data-slot="event-calendar-time-slot-add"
             onClick={onClick}
             tabIndex={occupied ? 0 : -1}
             type="button">
             <AddIcon aria-hidden="true" className="size-3.5" />
-        </button>
+        </IconButton>
     )
 }
 

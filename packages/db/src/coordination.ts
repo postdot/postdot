@@ -20,6 +20,10 @@ export type CoordinationSignal =
     | { readonly kind: 'media' }
     /** The installation email settings changed. */
     | { readonly kind: 'email-settings' }
+    /** The installation sign-in settings (identity provider) changed. */
+    | { readonly kind: 'sign-in-settings' }
+    /** The installation assistant settings (model provider, limits) changed. */
+    | { readonly kind: 'assistant-settings' }
     /** A collaborative draft changed (ephemeral; viewers reread it). */
     | { readonly kind: 'draft'; readonly change: Readonly<Record<string, unknown>> }
 

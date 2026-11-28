@@ -57,6 +57,12 @@ export interface ProviderDefinition {
         readonly footerClassName?: string
     }
     readonly fields?: readonly ProviderFieldDefinition[]
+    /** Localized names for content fields whose schema has no title, by JSON pointer. */
+    readonly fieldLabels?: Readonly<Record<string, (locale?: Locale) => string>>
+    /** Localized names for enum values, by field JSON pointer then value. */
+    readonly optionLabels?: Readonly<
+        Record<string, Readonly<Record<string, (locale?: Locale) => string>>>
+    >
     readonly textLimit?: (profile: unknown, target?: unknown) => number | null
     readonly templateUpgrade?: { readonly revision: string; readonly presetId: string }
     readonly markerClassName?: string
@@ -76,7 +82,8 @@ export interface ProviderDefinition {
             projectId: string,
             publicationId: string,
             metricName: string,
-            cursor?: string
+            cursor?: string,
+            range?: { readonly from?: number; readonly to?: number }
         ) => Promise<ProviderAnalyticsPage>
         readonly metrics: readonly { readonly key: string; readonly label: () => string }[]
         readonly legacyProfileIdentity?: boolean

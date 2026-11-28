@@ -8,7 +8,9 @@ import type {
     ChannelProfileAssessmentResponse,
     ChannelProfilePresetResponse,
     ChannelProfilePresetsResponse,
+    ChannelProfileShippedPresetResponse,
     ChannelProfileStateResponse,
+    ChannelProfileUpgradeResponse,
     ChannelProfileVersionResponse,
     DuePublicationResponse,
     MediaAssetResponse,
@@ -282,6 +284,8 @@ export type WebApiRequests = {
     getProjectAnalytics: Readonly<RequestQuery<ProjectRoute['analytics']['get']>>
     listBlueskyProviderAnalytics: Pick<
         RequestQuery<ProjectRoute['analytics']['provider']['bluesky']['get']>,
+        | 'from'
+        | 'to'
         | 'limit'
         | 'providerSubjectId'
         | 'postdotEntityId'
@@ -295,6 +299,8 @@ export type WebApiRequests = {
     >
     listDevtoProviderAnalytics: Pick<
         RequestQuery<ProjectRoute['analytics']['provider']['devto']['get']>,
+        | 'from'
+        | 'to'
         | 'limit'
         | 'providerSubjectId'
         | 'postdotEntityId'
@@ -314,7 +320,7 @@ export type WebApiRequests = {
     listPublications: Omit<
         Pick<
             RequestQuery<ProjectRoute['publications']['get']>,
-            'tagIds' | 'cursor' | 'limit' | 'sort' | 'state' | 'from' | 'to'
+            'tagIds' | 'channelId' | 'cursor' | 'limit' | 'sort' | 'state' | 'from' | 'to'
         >,
         'tagIds'
     > & {
@@ -347,9 +353,11 @@ export type Channel = ChannelResponse
 export type ChannelProfileVersion = ChannelProfileVersionResponse
 export type ChannelProfilePreset = ChannelProfilePresetResponse
 export type ChannelProfilePresets = ChannelProfilePresetsResponse
+export type ChannelProfileShippedPreset = ChannelProfileShippedPresetResponse
 export type ChannelProfileState = ChannelProfileStateResponse
 export type ChannelProfileAssessment = ChannelProfileAssessmentResponse
 export type ChannelProfileActivation = ChannelProfileActivationResponse
+export type ChannelProfileUpgrade = ChannelProfileUpgradeResponse
 export type Post = PostResponse
 export type Publication = PublicationResponse
 export type PublicationApprovalRequest = PublicationApprovalRequestResponse
@@ -397,3 +405,10 @@ export type { PublicationCommentsResponse }
 export type { PublicationRepliesResponse } from '@postdot/api'
 
 export type { PublicationFirstCommentResponse, PublicationFirstCommentItem } from '@postdot/api'
+
+export type {
+    CreatedWebhookSubscriptionResponse,
+    RotatedWebhookSecretResponse,
+    WebhookDeliveryResponse,
+    WebhookSubscriptionResponse,
+} from '@postdot/api'

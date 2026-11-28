@@ -14,7 +14,10 @@ separate matters when you choose what your team will use.
 Postdot includes workspaces, projects, groups, invitations and project roles in the
 same application. A workspace can contain several projects, each with its own posts,
 media and collaborators. Workspace owners and administrators manage the organization;
-project owners, editors and viewers work within the access granted to their projects.
+project owners, editors and viewers work within the access granted to their projects. Sign-in
+security is part of every installation: two-factor authentication, passkeys and single
+sign-on with your identity provider, configured in Studio. See
+[sign-in and security](/docs/sign-in-and-security/).
 
 A destination can serve more than one project. Attach the same channel to a product
 launch and an events project, reuse its connection, and coordinate the occupied times.
@@ -49,6 +52,10 @@ Postdot includes CLI, HTTP API, MCP and agent skills. Your agent can prepare dra
 that you review in Studio, and scripts can work with the same posts and publications.
 The [n8n community node](/docs/n8n/) lists projects and channels, creates unscheduled
 text drafts and reads publication state on self-hosted n8n.
+
+In alpha.10, Postdot also offers an [Assistant inside Studio](/docs/assistant/) with a
+model you configure. It can look up scheduled work or create drafts and asks for
+permission before making delivery changes.
 
 Mixpost's [agent guide](https://mixpost.app/agents) explicitly includes MCP, CLI and
 REST API in self-hosted Pro and Enterprise, and excludes agent access from Lite.

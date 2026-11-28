@@ -1,11 +1,5 @@
 import { Button, buttonVariants } from '@postdot/ui/components/button'
-import {
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from '@postdot/ui/components/dialog'
+import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
@@ -23,17 +17,10 @@ import { PublicationStatus, formatSchedule } from '@/components/dashboard-public
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { LanguageCombobox } from '@/components/language-combobox'
 import { PostSourceReview } from '@/components/post-source-review'
-import { PublicationEditorSidebar } from '@/components/publication-editor-sidebar'
-import {
-    PublicationEditorSaveIndicator,
-    PublicationEditorStatus,
-} from '@/components/publication-editor-status'
-import {
-    PublicationRecoveryComparison,
-    recoveryComparisonChanges,
-} from '@/components/publication-recovery-comparison'
+import { PublicationEditorStatus } from '@/components/publication-editor-status'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
 import { useProjectLifecycle } from '@/components/resource-lifecycle-section'
+import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { ApiError } from '@/lib/api'
 import {
     applyPostToChannel,
@@ -41,28 +28,22 @@ import {
     postFromChannelVersion,
 } from '@/lib/channel-version-follow'
 import { useDashboardUserId, useProjectDashboard } from '@/lib/dashboard-context'
-import { toDateTimeLocal } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { countStaleChannelVersions } from '@/lib/post-source-review'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { shortExcerpt } from '@/lib/publication-identity'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { getTargetEditorFields } from '@/lib/target-editor'
-import { getTargetMediaSelections, type MediaSelection } from '@/lib/target-media'
+import { type MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 
+import { ChannelContinuation } from './channel-options'
 import { ExistingPostChannels } from './existing-post-channels'
-import {
-    channelHasPendingChanges,
-    compositionChannelContent,
-    compositionSource,
-} from './existing-post-composition'
+import { compositionChannelContent, compositionSource } from './existing-post-composition'
 import { ExistingPostTags } from './existing-post-tags'
 import { PostChannelPreview } from './post-channel-preview'
 import { PostComposer } from './post-composer'
-import { recoveryMatchesProfiles } from './post-composition-recovery'
 import { useExistingPostComposition, type ExistingPostData } from './use-existing-post-composition'
-import { useMediaReferences } from './use-media-references'
 import { usePostEditorAccess } from './use-post-editor-access'
 
 const PostChannelPanel = lazy(() =>
@@ -77,9 +58,12 @@ export function ExistingPostPage(props: {
     readonly configuredEditor?: boolean
 }) {
     const { project } = useProjectDashboard()
+    const userId = useDashboardUserId()
     const lifecycle = useProjectLifecycle(project.id)
     if (!lifecycle.data) return null
-    return <ExistingPostEditor {...props} archived={lifecycle.data.state !== 'active'} />
+    return (
+        <ExistingPostEditor key={userId} {...props} archived={lifecycle.data.state !== 'active'} />
+    )
 }
 
 function ExistingPostEditor({
@@ -177,56 +161,12 @@ function ExistingPostEditor({
               }
             : composition.onSourceMediaChange,
     }
-    const blocked = readOnly || access.status !== 'confirmed'
+    const blocked = readOnly || session.sessionEnded !== null || access.status !== 'confirmed'
     const staleCount = countStaleChannelVersions(
         data.publications,
         channels,
         data.post.sourceRevision
     )
-    const recoveryChoice = session.recoveryChoice
-    const recoveryInputs = recoveryChoice
-        ? data.editors
-              .filter(
-                  editor =>
-                      !session.recoveryCandidate?.publicationId ||
-                      editor.publication.id === session.recoveryCandidate.publicationId
-              )
-              .map(editor => ({
-                  editor,
-                  localSource: compositionSource(recoveryChoice, data.post.sourceContent),
-                  localTarget: compositionChannelContent(recoveryChoice, editor),
-                  localSchedule:
-                      recoveryChoice.publicationTargets.find(
-                          target => target.id === editor.publication.id
-                      )?.scheduledAt ?? '',
-                  savedSchedule: toDateTimeLocal(editor.publication.scheduledAt, project.timeZone),
-              }))
-        : []
-    const comparing = recoveryChoice !== null || session.saveState === 'conflict'
-    // The comparisons show media items by id; load the ones the saved and local versions use.
-    const comparisonMedia = useMediaReferences(
-        project.id,
-        comparing
-            ? [
-                  ...data.post.sourceContent.media,
-                  ...data.editors.flatMap(editor => [
-                      ...editor.draft.baseSourceContent.media,
-                      ...getTargetMediaSelections(editor.profile.profile, editor.draft.content),
-                  ]),
-                  ...recoveryInputs.flatMap(input => [
-                      ...input.localSource.media,
-                      ...(input.localTarget
-                          ? getTargetMediaSelections(
-                                input.editor.profile.profile,
-                                input.localTarget
-                            )
-                          : []),
-                  ]),
-              ].map(item => item.assetId)
-            : [],
-        comparing
-    )
-
     useEffect(() => {
         const keydown = (event: KeyboardEvent) => {
             if (!event.isComposing && (event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -246,8 +186,9 @@ function ExistingPostEditor({
     }, [queryError, access.onAccessRefused])
     // Without confirmed access there is nothing to save here and the local work stays in its
     // recovery copy, so leaving is never blocked (the denial page has no dialog to answer).
-    const leaveGuarded =
-        access.status === 'confirmed' && (session.dirty || session.scheduleDirty || mediaPending)
+    // Guard only edits the server does not hold yet: a version saved but not applied
+    // (pendingIds) survives leaving and shows again in the bar on return.
+    const leaveGuarded = access.status === 'confirmed' && !session.sessionEnded && session.dirty
     // The blocker may keep its first callback; read the current guard through a ref.
     const leaveGuardedRef = useRef(leaveGuarded)
     leaveGuardedRef.current = leaveGuarded
@@ -262,7 +203,12 @@ function ExistingPostEditor({
     })
     const select = (id: string) => {
         composition.selectContentScope(id)
-        if (activePublicationId && id !== 'shared')
+        if (
+            activePublicationId &&
+            id !== 'shared' &&
+            !session.dirty &&
+            session.pendingIds.size === 0
+        )
             void navigate({
                 to: '/dashboard/projects/$projectId/publications/$publicationId',
                 params: { projectId: project.id, publicationId: id },
@@ -272,83 +218,11 @@ function ExistingPostEditor({
     }
     if (access.status === 'denied')
         return <main className="px-4 py-8 sm:px-6 lg:px-8">{access.notice}</main>
-    const pendingApply = data.editors.some(
-        editor =>
-            !composition.publicationTargets.find(target => target.id === editor.publication.id)
-                ?.locked && channelHasPendingChanges(editor)
-    )
+    const pendingCount = session.pendingIds.size
+    const draftStatus = session.draftSaving ? m.editor_saving() : m.editor_saved()
     return (
         <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
             {access.notice}
-            {session.recoveryChoice ? (
-                <Dialog open onOpenChange={() => {}}>
-                    <DialogContent
-                        showCloseButton={false}
-                        data-publication-recovery-decision
-                        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
-                        <DialogTitle>{m.editor_recovery_choice_title()}</DialogTitle>
-                        <DialogDescription>
-                            {m.editor_recovery_choice_description()}
-                        </DialogDescription>
-                        {session.recoveryCandidate &&
-                        !recoveryMatchesProfiles(session.recoveryCandidate, data.editors) ? (
-                            <p role="alert">{m.profile_adoption_recovery_mismatch()}</p>
-                        ) : null}
-                        {recoveryInputs[0] &&
-                        recoveryComparisonChanges(recoveryInputs[0]).source ? (
-                            <div>
-                                <h2 className="mt-4 text-sm font-medium">
-                                    {m.publication_new_common_tab()}
-                                </h2>
-                                <PublicationRecoveryComparison
-                                    {...recoveryInputs[0]}
-                                    parts="source"
-                                    projectId={project.id}
-                                    media={comparisonMedia}
-                                />
-                            </div>
-                        ) : null}
-                        {recoveryInputs
-                            .filter(input => {
-                                const changes = recoveryComparisonChanges(input)
-                                return changes.target || changes.schedule
-                            })
-                            .map(input => (
-                                <div key={input.editor.publication.id}>
-                                    <h2 className="mt-4 text-sm font-medium">
-                                        {input.editor.channel.name}
-                                    </h2>
-                                    <PublicationRecoveryComparison
-                                        {...input}
-                                        parts="channel"
-                                        projectId={project.id}
-                                        media={comparisonMedia}
-                                    />
-                                </div>
-                            ))}
-                        <DialogFooter>
-                            <Button
-                                variant="secondary"
-                                disabled={blocked}
-                                onClick={() => session.chooseRecovery(false)}>
-                                {m.editor_discard_recovery()}
-                            </Button>
-                            <Button
-                                disabled={
-                                    blocked ||
-                                    (!!session.recoveryCandidate &&
-                                        !recoveryMatchesProfiles(
-                                            session.recoveryCandidate,
-                                            data.editors
-                                        ))
-                                }
-                                onClick={() => session.chooseRecovery(true)}>
-                                {m.editor_restore_recovery()}
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-            ) : null}
             <Dialog
                 open={blocker.status === 'blocked'}
                 onOpenChange={open => {
@@ -370,7 +244,7 @@ function ExistingPostEditor({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            <div inert={session.recoveryChoice !== null}>
+            <div>
                 <DashboardPageHeader
                     title={
                         // Named as the queue names it (publicationIdentityLabel).
@@ -379,12 +253,6 @@ function ExistingPostEditor({
                         (composition.sourceMedia.length > 0
                             ? m.publication_media_count({ count: composition.sourceMedia.length })
                             : m.publication_untitled())
-                    }
-                    action={
-                        <PublicationEditorSaveIndicator
-                            state={session.saveState}
-                            pendingApply={pendingApply || session.dirty || session.scheduleDirty}
-                        />
                     }
                     back={
                         <Link
@@ -411,12 +279,13 @@ function ExistingPostEditor({
                 />
                 {/* A background update is told after the work it updated, never above it.
                     A conflict is told once, by the card below with its choices. */}
-                {session.passive || session.saveState === 'conflict' ? null : (
+                {session.passive ||
+                session.sessionEnded ||
+                session.saveState === 'conflict' ? null : (
                     <PublicationEditorStatus
                         message={session.message}
                         passive={session.passive}
                         saveState={session.saveState}
-                        onReviewConflict={() => void session.reload()}
                     />
                 )}
                 {!readOnly ? (
@@ -431,21 +300,65 @@ function ExistingPostEditor({
                         onApplied={() => void session.reload()}
                     />
                 ) : null}
-                {session.saveState === 'conflict' && (activeEditor ?? data.editors[0]) ? (
-                    <PublicationEditorSidebar
-                        editor={(activeEditor ?? data.editors[0])!}
-                        projectId={project.id}
-                        media={comparisonMedia}
-                        sourceConflict={session.sourceConflict}
-                        saveState={session.saveState}
-                        isRebasing={session.saving}
-                        recoveryAvailable={true}
-                        hasLocalChanges={session.dirty}
-                        onRebase={() => void session.rebase()}
-                        onReload={() => void session.reload()}
-                        onRestore={() => void session.reload(true)}
-                        postLevel
-                    />
+                {session.sessionEnded ? (
+                    <div role="alert" className="my-3 flex flex-wrap items-center gap-3 text-sm">
+                        <p>
+                            {session.sessionEnded === 'session'
+                                ? m.composer_session_ended_notice()
+                                : m.composer_account_changed_notice()}
+                        </p>
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                if (session.sessionEnded === 'session')
+                                    void navigate({
+                                        to: '/login',
+                                        search: {
+                                            continue:
+                                                window.location.pathname + window.location.search,
+                                        },
+                                    })
+                                else window.location.reload()
+                            }}>
+                            {session.sessionEnded === 'session'
+                                ? m.composer_session_ended_sign_in()
+                                : m.composer_account_changed_reload()}
+                        </Button>
+                    </div>
+                ) : null}
+                {session.conflictAt !== null && !session.sessionEnded ? (
+                    <div className="my-3 flex flex-wrap items-center gap-3 text-sm">
+                        <p role="alert">
+                            {m.editor_foreign_change({
+                                time: new Intl.DateTimeFormat(locale, {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    timeZone: project.timeZone,
+                                }).format(session.conflictAt),
+                            })}
+                        </p>
+                        <Button disabled={blocked} onClick={() => session.resolveConflict(true)}>
+                            {m.editor_keep_changes()}
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            disabled={blocked}
+                            onClick={() => session.resolveConflict(false)}>
+                            {m.editor_see_their_version()}
+                        </Button>
+                    </div>
+                ) : null}
+                {session.hasDrafts &&
+                !blocked &&
+                (activeEditor ? activeEditor.publication.state === 'draft' : pendingCount === 0) &&
+                session.saveState !== 'conflict' &&
+                session.saveState !== 'error' ? (
+                    <p
+                        role="status"
+                        aria-label={draftStatus}
+                        className="mx-auto max-w-6xl text-xs text-muted-foreground">
+                        {draftStatus}
+                    </p>
                 ) : null}
                 <PostComposer
                     configuredEditor={configuredEditor}
@@ -489,6 +402,19 @@ function ExistingPostEditor({
                             </div>
                         )
                     }}
+                    channelContinuation={target =>
+                        activeEditor && previewContent ? (
+                            <ChannelContinuation
+                                key={`continuation:${target.id}`}
+                                profile={activeEditor.profile.profile}
+                                target={previewContent}
+                                validationIssues={activeEditor.draft.validationIssues}
+                                publicationId={activeEditor.publication.id}
+                                disabled={blocked || target.locked === true}
+                                onTargetChange={changeTarget}
+                            />
+                        ) : null
+                    }
                     channelStatus={target =>
                         activeEditor ? (
                             <PostChannelPanel
@@ -569,53 +495,16 @@ function ExistingPostEditor({
                             </Suspense>
                         ) : null
                     }
-                    footer={
-                        !readOnly ? (
-                            <div className="flex flex-wrap items-center justify-end gap-3">
-                                {pendingApply || session.dirty || session.scheduleDirty ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        data-publication-discard-action
-                                        disabled={blocked || session.saving || session.applying}
-                                        onClick={session.discard}>
-                                        {m.editor_discard_changes()}
-                                    </Button>
-                                ) : null}
-                                <Button
-                                    type="button"
-                                    data-post-save
-                                    data-publication-promotion-action
-                                    disabled={
-                                        blocked ||
-                                        mediaPending ||
-                                        session.applying ||
-                                        session.saveState === 'conflict' ||
-                                        session.sourceConflict ||
-                                        // An application with an unknown result is checked
-                                        // before anything else is applied.
-                                        Object.values(session.applyResults).some(
-                                            result => result?.state === 'unconfirmed'
-                                        ) ||
-                                        !(pendingApply || session.dirty || session.scheduleDirty)
-                                    }
-                                    aria-busy={session.applying}
-                                    onClick={() => void session.save()}>
-                                    {session.applying ? m.editor_saving() : m.common_save()}
-                                </Button>
-                            </div>
-                        ) : null
-                    }
                     project={project}
                     activeChannels={channels}
                     connections={connections}
                     pending={session.applying}
-                    disabled={access.status !== 'confirmed'}
+                    disabled={access.status !== 'confirmed' || session.sessionEnded !== null}
                     readOnly={readOnly}
-                    mediaDisabled={readOnly || access.status !== 'confirmed'}
+                    mediaDisabled={blocked}
                     mediaReadOnly={readOnly}
                     onMediaPreparationChange={setMediaPending}
-                    onError={() => false}
+                    onError={session.reportError}
                     pickerTags={[]}
                     tags={
                         <ExistingPostTags
@@ -696,7 +585,6 @@ function ExistingPostEditor({
                         message={session.message}
                         passive={session.passive}
                         saveState={session.saveState}
-                        onReviewConflict={() => void session.reload()}
                     />
                 ) : null}
                 {!activeEditor ? (
@@ -754,6 +642,39 @@ function ExistingPostEditor({
                     </section>
                 ) : null}
             </div>
+            {pendingCount > 0 && !readOnly ? (
+                <UnsavedChangesBar message={m.editor_pending_channels({ count: pendingCount })}>
+                    <Button
+                        variant="ghost"
+                        data-publication-discard-action
+                        disabled={
+                            blocked ||
+                            session.saving ||
+                            session.applying ||
+                            session.saveState === 'conflict'
+                        }
+                        onClick={() => void session.discard()}>
+                        {m.editor_discard_changes()}
+                    </Button>
+                    <Button
+                        data-post-save
+                        data-publication-promotion-action
+                        disabled={
+                            blocked ||
+                            mediaPending ||
+                            session.applying ||
+                            session.changingSettings ||
+                            session.saveState === 'conflict' ||
+                            Object.values(session.applyResults).some(
+                                result => result?.state === 'unconfirmed'
+                            )
+                        }
+                        aria-busy={session.applying}
+                        onClick={() => void session.save()}>
+                        {session.applying ? m.editor_applying() : m.editor_apply()}
+                    </Button>
+                </UnsavedChangesBar>
+            ) : null}
         </main>
     )
 }

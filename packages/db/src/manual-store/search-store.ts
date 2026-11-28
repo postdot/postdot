@@ -2,7 +2,7 @@ import type { DatabaseHandle } from '../client'
 import { containsCaseInsensitiveSql, jsonExtractTextSql } from '../sql/dialect'
 
 export interface SearchResult {
-    readonly kind: 'post' | 'channel' | 'project' | 'media'
+    readonly kind: 'post' | 'channel' | 'project' | 'media' | 'publication'
     readonly id: string
     readonly projectId: string
     readonly projectName: string
@@ -15,9 +15,13 @@ export interface SearchResult {
 export function createSearchStore(database: DatabaseHandle) {
     const dialect = database.sql.dialect
     return {
-        async search(projectIds: readonly string[], query: string): Promise<SearchResult[]> {
+        async search(
+            projectIds: readonly string[],
+            query: string,
+            references = false
+        ): Promise<SearchResult[]> {
             return database.sql.transaction(async () => {
-                if (projectIds.length === 0 || query.trim().length < 2) return []
+                if (projectIds.length === 0 || (!references && query.trim().length < 2)) return []
                 const parameters = projectIds.map(() => '?').join(',')
                 const needle = query.trim()
                 const results: SearchResult[] = []
@@ -57,6 +61,27 @@ export function createSearchStore(database: DatabaseHandle) {
                 `)
                         .all(...projectIds, needle, needle)
                     results.push(...rows.map(row => ({ ...row, kind })))
+                }
+                if (references) {
+                    const title = `coalesce(${jsonExtractTextSql(dialect, 'post.source_content', ['headline'])}, post.title, '')`
+                    const publications = await database.sql
+                        .statement<Omit<SearchResult, 'kind'>, string[]>(`
+                            select item.id, item.project_id as projectId, project.name as projectName,
+                                   ${title} as title, channel.name as description
+                            from publications item
+                            join posts post on post.id = item.post_id and post.project_id = item.project_id
+                            join projects project on project.id = item.project_id
+                            join channels channel on channel.id = item.channel_id
+                            where item.project_id in (${parameters})
+                              and (${containsCaseInsensitiveSql(dialect, title, '?')}
+                                or ${containsCaseInsensitiveSql(dialect, 'channel.name', '?')})
+                            order by item.updated_at desc, item.id asc limit 10
+                        `)
+                        .all(...projectIds, needle, needle)
+                    return [
+                        ...results,
+                        ...publications.map(row => ({ ...row, kind: 'publication' as const })),
+                    ]
                 }
                 const media = await database.sql
                     .statement<Omit<SearchResult, 'kind'>, string[]>(`

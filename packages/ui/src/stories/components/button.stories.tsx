@@ -4,6 +4,7 @@ import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-mi
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { Button } from '../../components/button'
+import { IconButton } from '../../components/icon-button'
 
 const variants = ['default', 'destructive', 'outline', 'secondary', 'ghost', 'link'] as const
 const sizes = ['default', 'xs', 'sm', 'lg', 'icon', 'icon-xs', 'icon-sm', 'icon-lg'] as const
@@ -57,15 +58,15 @@ export const Variants: Story = {
 export const IconActions: Story = {
     render: () => (
         <div className="flex items-center gap-1 rounded-lg bg-surface-raised p-2 shadow-surface">
-            <Button aria-label="Download" size="icon-sm" variant="ghost">
+            <IconButton label="Download" size="icon-sm" variant="ghost">
                 <DownloadMinimalisticIcon aria-hidden="true" />
-            </Button>
-            <Button aria-label="More actions" size="icon-sm" variant="ghost">
+            </IconButton>
+            <IconButton label="More actions" size="icon-sm" variant="ghost">
                 <MenuDotsIcon aria-hidden="true" />
-            </Button>
-            <Button aria-label="Delete" size="icon-sm" variant="destructive">
+            </IconButton>
+            <IconButton label="Delete" size="icon-sm" variant="destructive">
                 <TrashBinMinimalisticIcon aria-hidden="true" />
-            </Button>
+            </IconButton>
         </div>
     ),
 }

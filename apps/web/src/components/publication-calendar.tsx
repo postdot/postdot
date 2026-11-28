@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Kbd } from '@postdot/ui/components/kbd'
 import { toast } from '@postdot/ui/components/toast'
 import { cn } from '@postdot/ui/lib/utils'
@@ -48,7 +49,7 @@ import type {
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts } from '@/lib/date-time'
-import { formatTime } from '@/lib/format'
+import { formatDateTime, formatTime } from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -86,6 +87,7 @@ function entryPublications(data: PublicationCalendarEventData | undefined) {
 }
 
 export function PublicationCalendar({
+    extractDays,
     filterControl,
     filterSummary,
     channels = [],
@@ -103,6 +105,7 @@ export function PublicationCalendar({
     selectedPublicationIds,
     timeZone,
 }: {
+    readonly extractDays?: number
     readonly filterControl?: React.ReactNode
     /** Conditions in force, shown on their own line under the toolbar. */
     readonly filterSummary?: React.ReactNode
@@ -156,7 +159,14 @@ export function PublicationCalendar({
     const calendarApiRef = useRef<EventCalendarApi<PublicationCalendarEventData> | null>(null)
     const todayKey = toDateKey(new Date(), timeZone)
     const viewPreference = initialView ?? 'auto'
-    const view = viewPreference === 'auto' ? (isNarrow ? 'agenda' : 'month') : viewPreference
+    const view =
+        extractDays !== undefined
+            ? 'agenda'
+            : viewPreference === 'auto'
+              ? isNarrow
+                  ? 'agenda'
+                  : 'month'
+              : viewPreference
     // Month and agenda only say the day, so a post's channels share one entry for the day;
     // week and day place entries on a time axis, where only the same minute can share one.
     const groupByDay = view === 'month' || view === 'agenda'
@@ -227,11 +237,7 @@ export function PublicationCalendar({
                     },
                     timeout: 10_000,
                     title: m.calendar_moved({
-                        time: new Intl.DateTimeFormat(locale, {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                            timeZone,
-                        }).format(Math.min(...Object.values(next))),
+                        time: formatDateTime(Math.min(...Object.values(next)), timeZone, locale),
                     }),
                     type: 'success',
                 })
@@ -455,6 +461,7 @@ export function PublicationCalendar({
         <div className="min-w-0" data-calendar="reui" ref={calendarShellRef} tabIndex={-1}>
             <EventCalendar<PublicationCalendarEventData>
                 date={calendarDate}
+                agendaDayCount={extractDays}
                 defaultView="month"
                 defaultViewSettings={{
                     nowIndicator: false,
@@ -522,18 +529,20 @@ export function PublicationCalendar({
                     monthView: '!border !border-border overflow-hidden rounded-lg bg-border',
                     moreIndicator: 'px-1.5 text-foreground',
                 }}>
-                <EventCalendarToolbar
-                    hotkeyTarget={calendarShellRef}
-                    onSelectionModeChange={enabled => {
-                        setSelectionMode(enabled)
-                        if (!enabled) onSelectedPublicationIdsChange([])
-                    }}
-                    filterControl={filterControl}
-                    selectionAvailable={!readOnly}
-                    selectionMode={selectionMode}
-                    selectLabel={m.calendar_select()}
-                    shortcutsEnabled={previewPublicationId === null}
-                />
+                {extractDays === undefined ? (
+                    <EventCalendarToolbar
+                        hotkeyTarget={calendarShellRef}
+                        onSelectionModeChange={enabled => {
+                            setSelectionMode(enabled)
+                            if (!enabled) onSelectedPublicationIdsChange([])
+                        }}
+                        filterControl={filterControl}
+                        selectionAvailable={!readOnly}
+                        selectionMode={selectionMode}
+                        selectLabel={m.calendar_select()}
+                        shortcutsEnabled={previewPublicationId === null}
+                    />
+                ) : null}
                 <div className="mb-3 empty:hidden">{filterSummary}</div>
                 <CalendarBody
                     actions={entryActions}
@@ -622,14 +631,15 @@ function EventCalendarToolbar({
             <div
                 className="flex shrink-0 items-center divide-x divide-border overflow-hidden rounded-md border border-border bg-surface-raised [&>button]:rounded-none"
                 role="group">
-                <Button
-                    aria-label={settings.i18n.labels.previous}
+                <IconButton
+                    label={settings.i18n.labels.previous}
+                    shortcut="["
                     aria-keyshortcuts="["
                     onClick={prev}
-                    size="sm"
+                    size="icon-sm"
                     variant="ghost">
                     <AltArrowLeftIcon aria-hidden="true" />
-                </Button>
+                </IconButton>
                 <Button
                     aria-keyshortcuts="T"
                     aria-pressed={isToday}
@@ -638,14 +648,15 @@ function EventCalendarToolbar({
                     variant="ghost">
                     {settings.i18n.labels.today}
                 </Button>
-                <Button
-                    aria-label={settings.i18n.labels.next}
+                <IconButton
+                    label={settings.i18n.labels.next}
+                    shortcut="]"
                     aria-keyshortcuts="]"
                     onClick={next}
-                    size="sm"
+                    size="icon-sm"
                     variant="ghost">
                     <AltArrowRightIcon aria-hidden="true" />
-                </Button>
+                </IconButton>
             </div>
             <h2
                 className="order-first w-full min-w-0 font-heading text-xl font-[580] leading-tight [overflow-wrap:normal] sm:order-none sm:w-auto sm:min-w-max sm:flex-1 sm:text-2xl"

@@ -1,5 +1,26 @@
 # Select a diagnostic path
 
+## Start with Postdot's own diagnostics
+
+From `0.1.0-alpha.10`, an instance administrator (or an API key with
+`instance:admin`) can run the built-in checks and read recent failures before
+touching the host:
+
+```sh
+postdot diagnostics checks
+postdot diagnostics problems
+postdot diagnostics report --output postdot-diagnostics.txt
+```
+
+The same data is on Studio's Settings, Diagnostics page and at `/api/diagnostics/*`.
+Checks cover the database, background work, recovery hold, media storage, SMTP,
+the single sign-on provider, platform API hosts, clock and disk space; they send
+no e-mail and publish nothing. The report contains no secret, address, project
+name or content, so it can be attached to a report after reading it. A Studio
+message "Postdot hit an error on its side (code)" has a matching entry in recent
+problems. Fall back to the paths below when the API is unreachable or the
+checks do not explain the symptom.
+
 ## Startup or readiness
 
 Use the deployment's actual Compose project/directory and service `postdot`:
@@ -25,11 +46,19 @@ after a crash. Never delete volumes, sidecars or locks to bypass a startup error
 
 401 can mean missing/expired authentication. 403 can mean owner role, key action
 ceiling or project scope excludes the operation. Confirm instance/project/key
-selection without displaying secrets. Administration, built-in publisher OAuth
-and human approval require a session; an API key is not a session substitute.
+selection without displaying secrets. Interactive provider OAuth flows, account
+password changes, invitation acceptance and notification/realtime session routes
+require a human session. Scoped API keys can approve publications
+(`publication:approve`), manage project access (`project:access_manage`), manage
+workspaces (`workspace:manage`), manage own keys (`api_key:manage`) or administer
+the instance (`instance:admin`, including recovery resume), subject to the
+owner's live roles and an All-projects scope for `workspace:manage` and
+`instance:admin`.
 A 404 can also hide an inaccessible resource; do not infer it was deleted.
 A 409 draft conflict requires rereading revisions, not overwriting the new version.
-503 `recovery_hold` needs human administrator review/resume, not an automatic retry.
+503 `recovery_hold` requires explicit administrator review and recovery resume
+(in Studio Administration or via an All-projects `instance:admin` key), not an
+automatic retry.
 
 ## Media
 
@@ -55,7 +84,8 @@ cached analytics read from an active provider refresh, which makes a real call.
 ## Restored installation
 
 A restored database may predate remote effects. Recovery hold deliberately pauses
-work. Only an authorized human instance administrator can acknowledge/resume it.
+work. Only an authorized instance administrator (through Studio Administration or
+an All-projects `instance:admin` API key) can acknowledge and resume it.
 Do not remove its marker, restore over current traffic or mark ambiguous items
 published just to clear the queue. Preserve evidence and ask for the actual
 recovery decision when it is outside the user's authorized task.

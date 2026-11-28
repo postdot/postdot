@@ -454,6 +454,28 @@ describe('manual workflow store', () => {
                 'publication.ready',
                 'publication.ready',
             ])
+
+            // Posted by hand ahead of schedule: it can be recorded before its time (ISSUE-220).
+            const early = await store.createPost({
+                projectId: createdProject.project.id,
+                subjectId: 'user-1',
+                title: 'Posted early',
+                sourceContent: sourceContent('Posted by hand before its time.'),
+                publications: [
+                    {
+                        channelId: manualChannel?.id ?? '',
+                        targetContent: { body: 'Early copy', media: [] },
+                        scheduledAt: now + 3_600_000,
+                    },
+                ],
+            })
+            expect(
+                await store.publishManualPublication({
+                    projectId: createdProject.project.id,
+                    publicationId: early?.publications[0]?.id ?? '',
+                    subjectId: 'user-1',
+                })
+            ).toMatchObject({ state: 'published' })
         } finally {
             await closeTestDatabase(database)
         }
@@ -695,6 +717,36 @@ describe('manual workflow store', () => {
                 sort: 'scheduled_desc',
             })
             expect(latest?.publications[0]?.postTitle).toBe('Scheduled 99')
+
+            for (const sort of [
+                'queue',
+                'updated_desc',
+                'updated_asc',
+                'created_desc',
+                'created_asc',
+                'scheduled_asc',
+                'scheduled_desc',
+            ] as const) {
+                const filtered = await store.listPublicationSummaryPage(
+                    project.project.id,
+                    'user-1',
+                    {
+                        channelId: channel.id,
+                        limit: 1,
+                        sort,
+                    }
+                )
+                expect(filtered?.publications[0]?.channelId).toBe(channel.id)
+                const empty = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
+                    channelId: 'missing-channel',
+                    sort,
+                })
+                expect(empty).toMatchObject({
+                    publications: [],
+                    nextCursor: null,
+                    summary: { total: 0 },
+                })
+            }
 
             await expect(
                 store.listPublicationSummaryPage(project.project.id, 'user-1', {

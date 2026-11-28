@@ -29,6 +29,7 @@ const allCapabilities = [
     'media:permanently_delete',
     'project:access_manage',
     'publication:approve',
+    'webhook:manage',
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
@@ -908,7 +909,9 @@ export function registerAdminCommands(program: Command) {
     // --- Instance settings (email, recovery, provider applications) ---
     const settings = program
         .command('settings')
-        .description('Manage instance-level SMTP email, recovery, and OAuth provider apps.')
+        .description(
+            'Manage instance-level SMTP email, sign-in security, single sign-on, recovery, and OAuth provider apps.'
+        )
 
     const email = settings
         .command('email')
@@ -960,6 +963,329 @@ export function registerAdminCommands(program: Command) {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.settings.email.test.post())
             output(body, 'Test email dispatched.', options)
+        })
+
+    const security = settings
+        .command('security')
+        .description('Inspect and set the sign-in security policy.')
+    security
+        .command('get')
+        .description('Show whether two-factor authentication is required for everyone.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.security.get())
+            output(
+                body,
+                `Two-factor required for everyone: ${body.requireTwoFactor ? 'yes' : 'no'}`,
+                options
+            )
+        })
+    security
+        .command('set')
+        .description('Require two-factor authentication for everyone, or stop requiring it.')
+        .option('--require-two-factor', 'Require two-factor for accounts with a password')
+        .option('--no-require-two-factor', 'Keep two-factor optional')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { requireTwoFactor?: boolean }>()
+            if (options.requireTwoFactor === undefined) {
+                throw new CliError(
+                    'Pass --require-two-factor or --no-require-two-factor.',
+                    'invalid_input',
+                    2
+                )
+            }
+            const body = await result(
+                connection(options).api.settings.security.put({
+                    requireTwoFactor: options.requireTwoFactor,
+                })
+            )
+            output(body, 'Sign-in security policy saved.', options)
+        })
+
+    const singleSignOn = settings
+        .command('single-sign-on')
+        .description('Inspect and configure the identity provider (OIDC) used to sign in.')
+    singleSignOn
+        .command('get')
+        .description('Show the identity provider settings and the callback URL to register.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings['single-sign-on'].get())
+            output(
+                body,
+                [
+                    `Enabled: ${body.enabled ? 'yes' : 'no'} (${body.source})`,
+                    `Issuer: ${body.issuerUrl || '-'}`,
+                    `Client ID: ${body.clientId || '-'}`,
+                    `Client secret: ${body.hasClientSecret ? 'stored' : 'none'}`,
+                    `Button label: ${body.buttonLabel || '-'}`,
+                    `Automatic accounts: ${body.allowAutoCreate ? 'on' : 'off'}`,
+                    `Callback URL: ${body.callbackUrl}`,
+                ].join('\n'),
+                options
+            )
+        })
+    singleSignOn
+        .command('set')
+        .description(
+            'Save identity provider settings; omitted options keep their current value. Takes effect at once.'
+        )
+        .option('--issuer <url>', 'Issuer URL of the provider')
+        .option('--client-id <id>', 'Client ID registered in the provider')
+        .option('--label <text>', 'Button label on the sign-in page, for example "Authentik"')
+        .option('--client-secret-file <path>', 'Read the client secret from a file')
+        .option('--client-secret-stdin', 'Read the client secret from stdin')
+        .option('--remove-client-secret', 'Remove the stored client secret (public client)')
+        .option('--auto-create', 'Create an account for provider users who have none')
+        .option('--no-auto-create', 'Only let in people with an account or an invitation')
+        .option('--enable', 'Offer the provider on the sign-in page')
+        .option('--disable', 'Stop offering the provider')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    issuer?: string
+                    clientId?: string
+                    label?: string
+                    clientSecretFile?: string
+                    clientSecretStdin?: boolean
+                    removeClientSecret?: boolean
+                    autoCreate?: boolean
+                    enable?: boolean
+                    disable?: boolean
+                }
+            >()
+            if (options.enable && options.disable) {
+                throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
+            }
+            const route = connection(options).api.settings['single-sign-on']
+            const current = await result(route.get())
+            const secret = await resolveOptionalSecret(
+                'Client secret',
+                undefined,
+                options.clientSecretStdin,
+                options.clientSecretFile,
+                undefined,
+                undefined
+            )
+            if (secret.value !== undefined && options.removeClientSecret) {
+                throw new CliError(
+                    'Pass a client secret or --remove-client-secret, not both.',
+                    'invalid_input',
+                    2
+                )
+            }
+            const body = await result(
+                route.put({
+                    enabled: options.disable ? false : options.enable ? true : current.enabled,
+                    issuerUrl: options.issuer ?? current.issuerUrl,
+                    clientId: options.clientId ?? current.clientId,
+                    buttonLabel: options.label ?? current.buttonLabel,
+                    allowAutoCreate: options.autoCreate ?? current.allowAutoCreate,
+                    ...(options.removeClientSecret
+                        ? { clientSecret: null }
+                        : secret.value === undefined
+                          ? {}
+                          : { clientSecret: secret.value }),
+                })
+            )
+            output(
+                body,
+                `Identity provider settings saved. Callback URL: ${body.callbackUrl}`,
+                options
+            )
+        })
+
+    const assistant = settings
+        .command('assistant')
+        .description('Inspect and configure the Studio assistant: model provider and limits.')
+    const providers = ['openai-compatible', 'openai', 'anthropic', 'google', 'openrouter'] as const
+    type AssistantProvider = (typeof providers)[number]
+    const parseProvider = (value: string): AssistantProvider => {
+        if (!(providers as readonly string[]).includes(value))
+            throw new CliError(
+                `Provider must be one of ${providers.join(', ')}.`,
+                'invalid_input',
+                2
+            )
+        return value as AssistantProvider
+    }
+    const parseCount = (value: string): number => {
+        const parsed = Number.parseInt(value, 10)
+        if (!Number.isInteger(parsed) || parsed < 1)
+            throw new CliError(`Expected a whole number, got ${value}.`, 'invalid_input', 2)
+        return parsed
+    }
+    type AssistantOptions = Options & {
+        provider?: AssistantProvider
+        baseUrl?: string
+        model?: string
+        models?: string
+        contextWindow?: number
+        defaultContextWindow?: boolean
+        apiKeyFile?: string
+        apiKeyStdin?: boolean
+        removeApiKey?: boolean
+        maxRunning?: number
+        maxTurns?: number
+        answerTimeout?: number
+        retentionDays?: number
+        enable?: boolean
+        disable?: boolean
+    }
+    const withAssistantOptions = (target: Command) =>
+        target
+            .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
+            .option('--base-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+            .option('--model <name>', 'Default model name, for example gpt-5-mini or qwen3:8b')
+            .option(
+                '--models <json>',
+                'Replace the enabled models with a JSON array of objects with id and optional note'
+            )
+            .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
+            .option('--default-context-window', 'Use the model’s own window (or 32,000)')
+            .option('--api-key-file <path>', 'Read the provider API key from a file')
+            .option('--api-key-stdin', 'Read the provider API key from stdin')
+            .option('--remove-api-key', 'Remove the stored provider API key')
+            .option('--max-running <count>', 'Conversations answering at once', parseCount)
+            .option('--max-turns <count>', 'Steps one answer may take', parseCount)
+            .option('--answer-timeout <seconds>', 'Time limit of one model response', parseCount)
+            .option('--retention-days <days>', 'Delete conversations unused this long', parseCount)
+            .option('--enable', 'Offer the assistant in Studio')
+            .option('--disable', 'Hide the assistant from Studio')
+    async function assistantInput(options: AssistantOptions) {
+        if (options.enable && options.disable)
+            throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
+        if (options.contextWindow !== undefined && options.defaultContextWindow)
+            throw new CliError(
+                'Pass --context-window or --default-context-window, not both.',
+                'invalid_input',
+                2
+            )
+        const current = await result(connection(options).api.settings.assistant.get())
+        const key = await resolveOptionalSecret(
+            'API key',
+            undefined,
+            options.apiKeyStdin,
+            options.apiKeyFile,
+            undefined,
+            undefined
+        )
+        if (key.value !== undefined && options.removeApiKey)
+            throw new CliError('Pass an API key or --remove-api-key, not both.', 'invalid_input', 2)
+        let models: { id: string; note?: string }[] | undefined
+        if (options.models !== undefined) {
+            try {
+                models = JSON.parse(options.models)
+            } catch {
+                throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
+            }
+            if (!Array.isArray(models))
+                throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
+        }
+        return {
+            enabled: options.disable ? false : options.enable ? true : current.enabled,
+            provider: options.provider ?? current.provider,
+            baseUrl: options.baseUrl ?? current.baseUrl,
+            model: options.model ?? current.model,
+            ...(models === undefined ? {} : { models }),
+            contextWindow: options.defaultContextWindow
+                ? null
+                : (options.contextWindow ?? current.contextWindow),
+            limits: {
+                maxRunning: options.maxRunning ?? current.limits.maxRunning,
+                maxTurns: options.maxTurns ?? current.limits.maxTurns,
+                answerTimeoutSeconds: options.answerTimeout ?? current.limits.answerTimeoutSeconds,
+                retentionDays: options.retentionDays ?? current.limits.retentionDays,
+            },
+            ...(options.removeApiKey
+                ? { apiKey: null }
+                : key.value === undefined
+                  ? {}
+                  : { apiKey: key.value }),
+        }
+    }
+    assistant
+        .command('get')
+        .description('Show the assistant provider and limits; the API key is never shown.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.assistant.get())
+            output(
+                body,
+                [
+                    `Enabled: ${body.enabled ? 'yes' : 'no'} (${body.source})`,
+                    `Provider: ${body.provider}`,
+                    ...(body.baseUrl ? [`Server: ${body.baseUrl}`] : []),
+                    `Default model: ${body.model || '-'}`,
+                    ...body.models.map(
+                        model => `  ${model.id}${model.note ? ` (${model.note})` : ''}`
+                    ),
+                    `API key: ${body.hasApiKey ? 'stored' : 'none'}`,
+                    `Context budget: ${body.contextWindow ?? 'model default'}`,
+                    `Conversations at once: ${body.limits.maxRunning}`,
+                    `Steps per answer: ${body.limits.maxTurns}`,
+                    `Answer time limit: ${body.limits.answerTimeoutSeconds} s`,
+                    `Keep conversations: ${body.limits.retentionDays} days`,
+                ].join('\n'),
+                options
+            )
+        })
+    withAssistantOptions(
+        assistant
+            .command('set')
+            .description(
+                'Save assistant settings; omitted options keep their current value. Takes effect at once.'
+            )
+    ).action(async (_options, command: Command) => {
+        const options = command.optsWithGlobals<AssistantOptions>()
+        const body = await result(
+            connection(options).api.settings.assistant.put(await assistantInput(options))
+        )
+        output(
+            body,
+            body.enabled
+                ? `Assistant settings saved: ${body.provider}, ${body.model}.`
+                : 'Assistant settings saved. The assistant is off.',
+            options
+        )
+    })
+    withAssistantOptions(
+        assistant
+            .command('test')
+            .description(
+                'Check that the provider answers with these settings (current ones by default); saves nothing.'
+            )
+    ).action(async (_options, command: Command) => {
+        const options = command.optsWithGlobals<AssistantOptions>()
+        const body = await result(
+            connection(options).api.settings.assistant.test.post(await assistantInput(options))
+        )
+        if (!body.ok)
+            throw new CliError(
+                `The model did not answer: ${body.message}`,
+                'assistant_unreachable',
+                1
+            )
+        output(body, `The model ${body.model} answered in ${body.latencyMs} ms.`, options)
+    })
+    assistant
+        .command('models')
+        .description('List the models Postdot knows for a provider, with their context window.')
+        .requiredOption('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { provider: AssistantProvider }>()
+            const body = await result(
+                connection(options).api.settings.assistant.models.get({
+                    query: { provider: options.provider },
+                })
+            )
+            output(
+                body,
+                body.models.length === 0
+                    ? 'No catalog for this provider: type the model name your server lists.'
+                    : body.models.map(model => `${model.id}\t${model.contextWindow}`).join('\n'),
+                options
+            )
         })
 
     const recovery = settings

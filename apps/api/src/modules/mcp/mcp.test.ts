@@ -5,6 +5,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { createAuth } from '@postdot/auth'
 import { createAccessStore, createNotificationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { devtoArticleV1ChannelProfile } from '@postdot/devto'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
@@ -32,6 +33,7 @@ async function createFixture(options: { mcp?: { enabled: boolean } } = {}) {
         manualStore: { now: () => now },
         notifications: createNotificationStore(database, { now: () => now + 1_000 }),
         accountOrigins: ['http://localhost:5173'],
+        webhookResolveHostname: async () => [{ address: '93.184.216.34', family: 4 }],
         ...options,
     })
     return { app, database }
@@ -136,8 +138,46 @@ describe('MCP endpoint', () => {
                 'create_devto_publisher_connection',
                 'create_discord_publisher_connection',
                 'approve_publication_request',
+                'list_channel_profile_presets',
+                'upgrade_channel_profile',
+                'list_webhooks',
+                'create_webhook',
+                'pause_webhook',
+                'resume_webhook',
+                'delete_webhook',
+                'list_webhook_deliveries',
+                'test_webhook',
+                'redeliver_webhook_event',
             ])
                 expect(names).toContain(adminTool)
+            const listPresetsTool = tools.find(tool => tool.name === 'list_channel_profile_presets')
+            expect(listPresetsTool?.capability).toBe('project:read')
+            expect(listPresetsTool?.annotations.readOnlyHint).toBe(true)
+            const upgradeTool = tools.find(tool => tool.name === 'upgrade_channel_profile')
+            expect(upgradeTool?.capability).toBe('channel:manage')
+            expect(upgradeTool?.requiresConfirmation({})).toBe(true)
+
+            for (const webhookWrite of [
+                'create_webhook',
+                'pause_webhook',
+                'resume_webhook',
+                'delete_webhook',
+                'test_webhook',
+                'redeliver_webhook_event',
+            ]) {
+                const tool = tools.find(item => item.name === webhookWrite)
+                expect(tool?.capability).toBe('webhook:manage')
+                expect(tool?.requiresConfirmation({})).toBe(true)
+            }
+            expect(
+                tools.find(item => item.name === 'delete_webhook')?.annotations.destructiveHint
+            ).toBe(true)
+            expect(tools.find(item => item.name === 'list_webhooks')?.capability).toBe(
+                'webhook:manage'
+            )
+            expect(tools.find(item => item.name === 'list_webhook_deliveries')?.capability).toBe(
+                'webhook:manage'
+            )
         } finally {
             await closeTestDatabase(database)
         }
@@ -586,6 +626,151 @@ describe('MCP endpoint', () => {
             expect(selectedNames).not.toContain('create_workspace')
             expect(selectedNames).not.toContain('get_workspace')
             await selectedAll.client.close()
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+
+    it('lists shipped channel profile presets and upgrades outdated channels with confirmation', async () => {
+        const f = await setup()
+        try {
+            const projectId = await f.project('Profile Upgrades')
+            const channel = (
+                (await (
+                    await f.json(`/api/projects/${projectId}/channels`, {
+                        name: 'DEV Blog',
+                        profile: 'devto',
+                    })
+                ).json()) as { channel: { id: string; profileVersionId: string } }
+            ).channel
+
+            await f.database.sql
+                .statement(
+                    `update channel_profile_versions
+                     set version = ?1,
+                         profile_json = ?2,
+                         profile_hash = ?3,
+                         schema_hash = ?4
+                     where id = ?5`
+                )
+                .run(
+                    devtoArticleV1ChannelProfile.version,
+                    JSON.stringify(devtoArticleV1ChannelProfile),
+                    devtoArticleV1ChannelProfile.profileHash,
+                    devtoArticleV1ChannelProfile.schemaHash,
+                    channel.profileVersionId
+                )
+
+            const reader = await connect(
+                f.app,
+                await f.apiKey({
+                    name: 'Profile Reader',
+                    projectIds: [projectId],
+                    actionAccess: ['project:read'],
+                })
+            )
+            await reader.connected
+            const readerToolNames = (await reader.client.listTools()).tools.map(tool => tool.name)
+            expect(readerToolNames).toContain('list_channel_profile_presets')
+            expect(readerToolNames).toContain('get_channel_profile_state')
+            expect(readerToolNames).not.toContain('upgrade_channel_profile')
+
+            const presetsResult = await reader.client.callTool({
+                name: 'list_channel_profile_presets',
+                arguments: {},
+            })
+            expect(presetsResult.isError).toBe(false)
+            const presets = (
+                JSON.parse(textOf(presetsResult)) as {
+                    presets: { id: string; version: number }[]
+                }
+            ).presets
+            expect(presets.find(preset => preset.id === 'devto')?.version).toBe(2)
+            expect(presets.find(preset => preset.id === 'x')?.version).toBe(3)
+
+            const beforeState = await reader.client.callTool({
+                name: 'get_channel_profile_state',
+                arguments: { projectId, channelId: channel.id },
+            })
+            expect(beforeState.isError).toBe(false)
+            expect(JSON.parse(textOf(beforeState))).toMatchObject({
+                active: { profileId: 'devto', version: 1 },
+                shippedPreset: { id: 'devto', version: 2 },
+                upgradeAvailable: true,
+            })
+
+            await expect(
+                reader.client.callTool({
+                    name: 'upgrade_channel_profile',
+                    arguments: { projectId, channelId: channel.id, confirm: true },
+                })
+            ).rejects.toThrow()
+            await reader.client.close()
+
+            const manager = await connect(
+                f.app,
+                await f.apiKey({
+                    name: 'Channel Manager',
+                    projectIds: [projectId],
+                    actionAccess: ['project:read', 'channel:manage'],
+                })
+            )
+            await manager.connected
+            const unconfirmed = await manager.client.callTool({
+                name: 'upgrade_channel_profile',
+                arguments: { projectId, channelId: channel.id },
+            })
+            expect(unconfirmed.isError).toBe(true)
+            expect(textOf(unconfirmed)).toContain('confirm:true')
+
+            const upgraded = await manager.client.callTool({
+                name: 'upgrade_channel_profile',
+                arguments: { projectId, channelId: channel.id, confirm: true },
+            })
+            expect(upgraded.isError).toBe(false)
+            const upgradedBody = JSON.parse(textOf(upgraded)) as {
+                upgraded: boolean
+                shippedPreset: { id: string; version: number }
+                profile: {
+                    version: number
+                    profile: { contentSchema: { properties: Record<string, unknown> } }
+                }
+                assessment: { currentProfileVersion: number; proposedProfileVersion: number } | null
+            }
+            expect(upgradedBody.upgraded).toBe(true)
+            expect(upgradedBody.shippedPreset).toEqual({ id: 'devto', version: 2 })
+            expect(upgradedBody.profile.version).toBe(2)
+            expect(upgradedBody.profile.profile.contentSchema.properties).toHaveProperty('tags')
+            expect(upgradedBody.profile.profile.contentSchema.properties).toHaveProperty(
+                'description'
+            )
+            expect(upgradedBody.assessment).toMatchObject({
+                currentProfileVersion: 1,
+                proposedProfileVersion: 2,
+            })
+
+            const afterState = await manager.client.callTool({
+                name: 'get_channel_profile_state',
+                arguments: { projectId, channelId: channel.id },
+            })
+            expect(afterState.isError).toBe(false)
+            expect(JSON.parse(textOf(afterState))).toMatchObject({
+                active: { profileId: 'devto', version: 2 },
+                shippedPreset: { id: 'devto', version: 2 },
+                upgradeAvailable: false,
+            })
+
+            const secondUpgrade = await manager.client.callTool({
+                name: 'upgrade_channel_profile',
+                arguments: { projectId, channelId: channel.id, confirm: true },
+            })
+            expect(secondUpgrade.isError).toBe(false)
+            expect(JSON.parse(textOf(secondUpgrade))).toMatchObject({
+                upgraded: false,
+                assessment: null,
+                shippedPreset: { id: 'devto', version: 2 },
+            })
+            await manager.client.close()
         } finally {
             await closeTestDatabase(f.database)
         }

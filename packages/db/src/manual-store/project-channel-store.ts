@@ -25,6 +25,8 @@ export interface ChannelListItem extends Channel {
         | { readonly kind: 'manual' }
         | { readonly kind: 'declarative_http' }
         | { readonly kind: 'built_in'; readonly contractId: string }
+    /** The active profile, for server-side checks only; routes do not return it. */
+    readonly activeProfile?: ChannelProfileDefinition
 }
 
 export interface CreateProjectInput {
@@ -444,9 +446,15 @@ export function createProjectChannelStore(
             })
         },
 
+        /**
+         * Lists a project's channels. `includeActiveProfile` adds the full active profile,
+         * execution configuration included, for callers that compare it with shipped presets;
+         * other callers get only the execution summary.
+         */
         async listChannels(
             projectId: string,
-            subjectId: string
+            subjectId: string,
+            options: { readonly includeActiveProfile?: boolean } = {}
         ): Promise<ChannelListItem[] | null> {
             return database.sql.transaction(async () => {
                 const normalizedProjectId = requireNonBlank(projectId, 'projectId')
@@ -457,9 +465,11 @@ export function createProjectChannelStore(
                 if (actor === null) return null
 
                 return (await listChannelsStatement.all(normalizedProjectId)).map(row => {
-                    const execution = parseProfile(row.profileJson).execution
+                    const activeProfile = parseProfile(row.profileJson)
+                    const execution = activeProfile.execution
                     return {
                         ...toChannel(row),
+                        ...(options.includeActiveProfile === true ? { activeProfile } : {}),
                         shared: row.shared === 1,
                         execution:
                             execution.kind === 'built_in'

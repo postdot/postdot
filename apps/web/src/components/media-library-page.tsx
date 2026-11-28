@@ -6,6 +6,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CameraIcon } from '@solar-icons/react/linear/camera'
 import { LinkIcon } from '@solar-icons/react/linear/link'
@@ -73,16 +74,16 @@ export function MediaLibraryPage() {
                                           <DropdownMenu>
                                               <DropdownMenuTrigger
                                                   render={
-                                                      <Button
+                                                      <IconButton
                                                           type="button"
                                                           size="icon"
                                                           variant="default"
                                                           disabled={disabled}
-                                                          aria-label={m.media_import_more_options()}
+                                                          label={m.media_import_more_options()}
                                                           data-media-import-menu-trigger="true"
                                                           className="shadow-none aria-expanded:bg-action/90">
                                                           <AltArrowDownIcon aria-hidden="true" />
-                                                      </Button>
+                                                      </IconButton>
                                                   }
                                               />
                                               <DropdownMenuContent align="end">

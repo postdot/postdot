@@ -1,5 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
 import { ButtonGroupText } from '@postdot/ui/components/button-group'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Kbd } from '@postdot/ui/components/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { MagnifierZoomInIcon } from '@solar-icons/react/linear/magnifier-zoom-in'
@@ -194,56 +195,41 @@ export function MediaViewerZoomControls({
 
     return (
         <>
-            <Tooltip>
-                <TooltipTrigger
-                    render={
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            size="icon-sm"
-                            disabled={isAtMinimum}
-                            data-media-viewer-zoom-out="true"
-                            aria-label={m.media_viewer_zoom_out()}
-                            aria-keyshortcuts={MEDIA_VIEWER_SHORTCUTS.zoomOut}
-                            className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-field"
-                            onClick={onZoomOut}>
-                            <MagnifierZoomOutIcon aria-hidden="true" />
-                        </Button>
-                    }
-                />
-                <TooltipContent>
-                    <span>{m.media_viewer_zoom_out()}</span>
-                    <Kbd aria-hidden="true">{MEDIA_VIEWER_SHORTCUTS.zoomOut}</Kbd>
-                </TooltipContent>
-            </Tooltip>
+            <IconButton
+                shortcut={MEDIA_VIEWER_SHORTCUTS.zoomOut}
+                type="button"
+                variant="secondary"
+                size="icon-sm"
+                disabled={isAtMinimum}
+                data-media-viewer-zoom-out="true"
+                label={m.media_viewer_zoom_out()}
+                aria-keyshortcuts={MEDIA_VIEWER_SHORTCUTS.zoomOut}
+                className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-field"
+                onClick={onZoomOut}>
+                <MagnifierZoomOutIcon aria-hidden="true" />
+            </IconButton>
+
             <ButtonGroupText
                 aria-live="polite"
                 aria-atomic="true"
                 className="h-7 min-w-12 justify-center border-0 bg-transparent px-2 text-xs leading-none tabular-nums text-foreground shadow-none">
                 {scalePercent}%
             </ButtonGroupText>
-            <Tooltip>
-                <TooltipTrigger
-                    render={
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            size="icon-sm"
-                            disabled={isAtMaximum}
-                            data-media-viewer-zoom-in="true"
-                            aria-label={m.media_viewer_zoom_in()}
-                            aria-keyshortcuts={MEDIA_VIEWER_SHORTCUTS.zoomInAria}
-                            className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-field"
-                            onClick={onZoomIn}>
-                            <MagnifierZoomInIcon aria-hidden="true" />
-                        </Button>
-                    }
-                />
-                <TooltipContent>
-                    <span>{m.media_viewer_zoom_in()}</span>
-                    <Kbd aria-hidden="true">{MEDIA_VIEWER_SHORTCUTS.zoomIn}</Kbd>
-                </TooltipContent>
-            </Tooltip>
+
+            <IconButton
+                shortcut={MEDIA_VIEWER_SHORTCUTS.zoomIn}
+                type="button"
+                variant="secondary"
+                size="icon-sm"
+                disabled={isAtMaximum}
+                data-media-viewer-zoom-in="true"
+                label={m.media_viewer_zoom_in()}
+                aria-keyshortcuts={MEDIA_VIEWER_SHORTCUTS.zoomInAria}
+                className="bg-surface-overlay text-foreground shadow-field hover:bg-surface-field"
+                onClick={onZoomIn}>
+                <MagnifierZoomInIcon aria-hidden="true" />
+            </IconButton>
+
             <Tooltip>
                 <TooltipTrigger
                     render={

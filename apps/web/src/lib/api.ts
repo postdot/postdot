@@ -35,6 +35,14 @@ import * as m from '@/paraglide/messages.js'
 import { formatChannelLifecycleConflict } from './channel-lifecycle-feedback'
 
 export type { MediaImportSource } from '@postdot/client'
+export {
+    webhookDeliveryEventTypes,
+    webhookEventTypes,
+    webhookTestEventType,
+    type WebhookDeliveryEventType,
+    type WebhookEventType,
+} from '@postdot/core'
+import type { WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
@@ -55,10 +63,36 @@ export interface Session {
         readonly name: string
         readonly email: string
         readonly image?: string | null
+        readonly twoFactorEnabled?: boolean | null
     }
     readonly session: {
         readonly id: string
     }
+}
+
+export interface TwoFactorSignInRedirect {
+    readonly twoFactorRedirect: true
+    readonly twoFactorMethods?: readonly string[]
+}
+
+export type SignInResult = Session | TwoFactorSignInRedirect
+
+export interface SecuritySettings {
+    readonly requireTwoFactor: boolean
+}
+
+export interface PasskeySummary {
+    readonly id: string
+    readonly name?: string | null
+    readonly createdAt: string | number
+    readonly deviceType: string
+    readonly backedUp: boolean
+    readonly aaguid?: string | null
+}
+
+export interface TwoFactorEnableResult {
+    readonly totpURI: string
+    readonly backupCodes: readonly string[]
 }
 
 export type PublicationComposerDraft = Omit<PublicationComposerDraftResponse, 'content'> & {
@@ -143,6 +177,12 @@ export const api = {
     async saveEmailSettings(input: EmailSettingsInput) {
         return unwrap(await client.api.settings.email.put(input))
     },
+    async getSecuritySettings(): Promise<SecuritySettings> {
+        return unwrap(await client.api.settings.security.get())
+    },
+    async saveSecuritySettings(input: SecuritySettings): Promise<SecuritySettings> {
+        return unwrap(await client.api.settings.security.put(input))
+    },
     /** The step that failed and the server's reply, so the form can say what to change. */
     async testEmailSettings(): Promise<EmailTestOutcome> {
         const result = await client.api.settings.email.test.post()
@@ -195,7 +235,159 @@ export const api = {
     },
 
     signIn(email: string, password: string) {
-        return requestBoundary<Session>('/api/auth/sign-in/email', jsonBody({ email, password }))
+        return requestBoundary<SignInResult>(
+            '/api/auth/sign-in/email',
+            jsonBody({ email, password })
+        )
+    },
+
+    enableTwoFactor(password: string) {
+        return requestBoundary<TwoFactorEnableResult>(
+            '/api/auth/two-factor/enable',
+            jsonBody({ password })
+        )
+    },
+
+    verifyTwoFactorCode(code: string, options: { readonly trustDevice?: boolean } = {}) {
+        return requestBoundary<Session>(
+            '/api/auth/two-factor/verify-totp',
+            jsonBody({
+                code: code.trim(),
+                ...(options.trustDevice === true ? { trustDevice: true } : {}),
+            })
+        )
+    },
+
+    verifyTwoFactorBackupCode(code: string, options: { readonly trustDevice?: boolean } = {}) {
+        return requestBoundary<Session>(
+            '/api/auth/two-factor/verify-backup-code',
+            jsonBody({
+                code: code.trim(),
+                ...(options.trustDevice === true ? { trustDevice: true } : {}),
+            })
+        )
+    },
+
+    generateTwoFactorBackupCodes(password: string) {
+        return requestBoundary<{ readonly backupCodes: readonly string[] }>(
+            '/api/auth/two-factor/generate-backup-codes',
+            jsonBody({ password })
+        )
+    },
+
+    disableTwoFactor(password: string) {
+        return requestBoundary<{ readonly status: boolean }>(
+            '/api/auth/two-factor/disable',
+            jsonBody({ password })
+        )
+    },
+
+    listPasskeys() {
+        return requestBoundary<readonly PasskeySummary[]>('/api/auth/passkey/list-user-passkeys')
+    },
+
+    /** Runs the browser's passkey creation, then stores the new passkey under `name`. */
+    async addPasskey(name: string) {
+        const { startRegistration } = await import('@simplewebauthn/browser')
+        const optionsJSON = await requestBoundary<
+            Parameters<typeof startRegistration>[0]['optionsJSON']
+        >(`/api/auth/passkey/generate-register-options?name=${encodeURIComponent(name)}`)
+        const { clientExtensionResults: _extensions, ...response } = await startRegistration({
+            optionsJSON,
+        })
+        return requestBoundary<PasskeySummary>(
+            '/api/auth/passkey/verify-registration',
+            jsonBody({ response, name })
+        )
+    },
+
+    renamePasskey(id: string, name: string) {
+        return requestBoundary<{ readonly passkey: PasskeySummary }>(
+            '/api/auth/passkey/update-passkey',
+            jsonBody({ id, name })
+        )
+    },
+
+    deletePasskey(id: string) {
+        return requestBoundary<{ readonly status: boolean }>(
+            '/api/auth/passkey/delete-passkey',
+            jsonBody({ id })
+        )
+    },
+
+    /** Starts sign-in with the installation's identity provider; returns where to go. */
+    async startSingleSignOn(input: {
+        readonly providerId: string
+        readonly callbackURL: string
+        readonly errorCallbackURL: string
+    }) {
+        return requestBoundary<{ readonly url: string; readonly redirect: boolean }>(
+            '/api/auth/sign-in/social',
+            jsonBody({
+                provider: input.providerId,
+                callbackURL: input.callbackURL,
+                errorCallbackURL: input.errorCallbackURL,
+            })
+        )
+    },
+
+    async runDiagnosticChecks() {
+        return unwrap(await client.api.diagnostics.checks.post())
+    },
+
+    async listDiagnosticProblems(query: { readonly limit?: number; readonly before?: string }) {
+        return unwrap(await client.api.diagnostics.problems.get({ query }))
+    },
+
+    async getDiagnosticReport(): Promise<string> {
+        return unwrap(await client.api.diagnostics.report.get())
+    },
+
+    async getAssistantSettings() {
+        return unwrap(await client.api.settings.assistant.get())
+    },
+
+    async saveAssistantSettings(
+        input: Parameters<(typeof client.api.settings)['assistant']['put']>[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.put(input))
+    },
+
+    async testAssistantSettings(
+        input: Parameters<(typeof client.api.settings)['assistant']['test']['post']>[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.test.post(input))
+    },
+
+    async listAssistantModels(
+        provider: 'openai-compatible' | 'openai' | 'anthropic' | 'google' | 'openrouter'
+    ) {
+        return unwrap(await client.api.settings.assistant.models.get({ query: { provider } }))
+    },
+
+    async getSingleSignOnSettings() {
+        return unwrap(await client.api.settings['single-sign-on'].get())
+    },
+
+    async saveSingleSignOnSettings(
+        input: Parameters<(typeof client.api.settings)['single-sign-on']['put']>[0]
+    ) {
+        return unwrap(await client.api.settings['single-sign-on'].put(input))
+    },
+
+    /** Signs in with a passkey; a passkey counts as both factors. */
+    async signInWithPasskey() {
+        const { startAuthentication } = await import('@simplewebauthn/browser')
+        const optionsJSON = await requestBoundary<
+            Parameters<typeof startAuthentication>[0]['optionsJSON']
+        >('/api/auth/passkey/generate-authenticate-options')
+        const { clientExtensionResults: _extensions, ...response } = await startAuthentication({
+            optionsJSON,
+        })
+        return requestBoundary<Session>(
+            '/api/auth/passkey/verify-authentication',
+            jsonBody({ response })
+        )
     },
 
     signUp(name: string, email: string, password: string) {
@@ -823,6 +1015,54 @@ export const api = {
         return `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content${variant === undefined ? '' : `?variant=${variant}`}`
     },
 
+    async listWebhooks(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).webhooks.get())
+    },
+
+    async createWebhook(projectId: string, input: { url: string; events: WebhookEventType[] }) {
+        return unwrap(await client.api.projects({ projectId }).webhooks.post(input))
+    },
+
+    async pauseWebhook(projectId: string, webhookId: string) {
+        return unwrap(await client.api.projects({ projectId }).webhooks({ webhookId }).pause.post())
+    },
+
+    async resumeWebhook(projectId: string, webhookId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).webhooks({ webhookId }).resume.post()
+        )
+    },
+
+    async rotateWebhookSecret(projectId: string, webhookId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).webhooks({ webhookId })['rotate-secret'].post()
+        )
+    },
+
+    async deleteWebhook(projectId: string, webhookId: string) {
+        return unwrap(await client.api.projects({ projectId }).webhooks({ webhookId }).delete())
+    },
+
+    async listWebhookDeliveries(projectId: string, webhookId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).webhooks({ webhookId }).deliveries.get()
+        )
+    },
+
+    async testWebhook(projectId: string, webhookId: string) {
+        return unwrap(await client.api.projects({ projectId }).webhooks({ webhookId }).test.post())
+    },
+
+    async redeliverWebhookEvent(projectId: string, webhookId: string, deliveryId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .webhooks({ webhookId })
+                .deliveries({ deliveryId })
+                .redeliver.post()
+        )
+    },
+
     async getChannelProfileState(projectId: string, channelId: string) {
         return unwrap(
             await client.api.projects({ projectId }).channels({ channelId }).profile.get()
@@ -1241,6 +1481,7 @@ export const api = {
             ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
             ...(options.limit === undefined ? {} : { limit: options.limit }),
             ...(options.sort === undefined ? {} : { sort: options.sort }),
+            ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),
@@ -1307,9 +1548,12 @@ export const api = {
         )
     },
 
-    async getPublicationEditor(projectId: string, publicationId: string) {
+    async getPublicationEditor(projectId: string, publicationId: string, expectedUserId?: string) {
         return unwrap(
-            await client.api.projects({ projectId }).publications({ publicationId }).editor.get()
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                .editor.get({ query: { expectedUserId } })
         )
     },
 
@@ -1377,14 +1621,25 @@ export const api = {
         projectId: string,
         publicationId: string,
         expectedRevision: number,
-        scheduledAt?: number | null
+        scheduledAt?: number | null,
+        expectedUserId?: string,
+        settings?: {
+            readonly expectedPublicationUpdatedAt: number
+            readonly deliveryMode?: 'manual' | 'automatic'
+        }
     ) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(
                 await client.api
                     .projects({ projectId })
                     .publications({ publicationId })
-                    .draft.promote.post({ expectedRevision, scheduledAt, cadenceConfirmation })
+                    .draft.promote.post({
+                        expectedRevision,
+                        scheduledAt,
+                        cadenceConfirmation,
+                        expectedUserId,
+                        ...settings,
+                    })
             )
         )
     },
@@ -1392,7 +1647,9 @@ export const api = {
         projectId: string,
         publicationIds: readonly string[],
         scheduledAt: number,
-        scheduledTimes?: Record<string, number>
+        scheduledTimes?: Record<string, number>,
+        expectedUserId?: string,
+        expectedPublicationUpdatedAt?: number
     ) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(
@@ -1400,6 +1657,8 @@ export const api = {
                     publicationIds: [...publicationIds],
                     scheduledAt,
                     scheduledTimes,
+                    expectedUserId,
+                    expectedPublicationUpdatedAt,
                     cadenceConfirmation,
                 })
             )
@@ -1611,14 +1870,17 @@ export type {
 } from '@postdot/client'
 
 export function formatApiError(error: unknown): string {
-    if (!(error instanceof ApiError)) return m.api_request_failed()
+    if (!(error instanceof ApiError)) {
+        // fetch rejects with a TypeError only when the server could not be reached.
+        return error instanceof TypeError ? m.api_request_failed() : m.api_action_unfinished()
+    }
     if (error.code === 'cadence_conflict')
         return error.warnings?.length === 0
             ? m.cadence_timing_changed()
             : m.cadence_conflict_description()
     if (error.code === 'channel_lifecycle_conflict')
         return formatChannelLifecycleConflict(error.blockers)
-    const message = apiErrorMessage(error.code)
+    const message = apiErrorMessage(error.code) ?? unknownApiErrorMessage(error)
     if (error.blockers.length === 0) return message
 
     const labels = error.blockers.map(channelLifecycleBlockerLabel).join(', ')
@@ -1635,7 +1897,7 @@ function channelLifecycleBlockerLabel(blocker: string): string {
     return m.api_validation_issue({ code: blocker })
 }
 
-function apiErrorMessage(code: string): string {
+function apiErrorMessage(code: string): string | null {
     switch (code) {
         case 'stale_impact':
             return m.lifecycle_error_stale()
@@ -1744,10 +2006,27 @@ function apiErrorMessage(code: string): string {
         case 'rate_limited':
             return m.api_rate_limited()
         case 'internal_error':
-            return m.api_internal_error()
+            return m.api_server_failed({ code: 'internal_error' })
         default:
-            return m.api_request_failed()
+            return null
     }
+}
+
+/**
+ * An error code Studio has no sentence for. The server's own explanation beats a guess, and a
+ * failure on the server side says where an administrator can look.
+ */
+function unknownApiErrorMessage(error: ApiError): string {
+    const detail = error.message.trim()
+    if (error.status >= 500) {
+        // Only unexpected failures are recorded for Diagnostics; a declared outage has its reason.
+        return detail
+            ? m.api_unavailable_with_detail({ detail, code: error.code })
+            : m.api_server_failed({ code: error.code })
+    }
+    return detail
+        ? m.api_refused_with_detail({ detail, code: error.code })
+        : m.api_refused({ code: error.code })
 }
 
 export type { EmailSettings, EmailSettingsInput }

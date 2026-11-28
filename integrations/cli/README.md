@@ -186,16 +186,34 @@ URL imports can remain pending; inspect the asset rather than assuming it is rea
 Publication and media lists return one page and a continuation cursor; pass that
 cursor with `--cursor` for the next page.
 
+## Send project events to a tool
+
+```sh
+postdot webhooks create --url https://hooks.example.com/postdot \
+    --events publication.due,publication.published --json
+postdot webhooks test --webhook WEBHOOK_ID
+postdot webhooks deliveries --webhook WEBHOOK_ID
+```
+
+`create` prints the signing secret once. The key needs the `webhook:manage`
+capability. See the [webhooks guide](https://postdot.app/docs/webhooks/).
+
 ## Permissions and command help
 
 Use a key with `project:read` for discovery and inspection,
-`publication:manage` to prepare drafts, `publication:dispatch` for scheduling and
-completion, and `media:manage` for uploads/imports. Existing project roles and
-server rules also apply.
+`publication:manage` to prepare drafts and compositions, `publication:dispatch`
+for scheduling and completion, `media:manage` for uploads/imports, and
+`project:manage` / `channel:manage` / `workspace:manage` / `api_key:manage` /
+`instance:admin` for identity images and administration commands (`instance`,
+`access`, `api-keys`, `workspaces`, `settings`). Existing project roles, key
+project scope and server rules also apply.
 
 Run `postdot --help` or `postdot publications promote --help` for command-specific
-options. Project/channel setup, sharing configuration, account administration and
-audit remain in Studio for this first CLI alpha.
+options. `posts compose` saves post text and channel drafts together, and
+`projects`, `workspaces` and `channels` include website and identity image
+commands. Project/channel creation, sharing configuration, interactive provider
+OAuth connections, publication approvals and audit log inspection remain in
+Studio (or the HTTP API / MCP).
 
 ## Shell completion
 
@@ -242,6 +260,24 @@ source ~/.config/fish/completions/postdot.fish
 Fish loads this completion file in later sessions. `postdot completion bash --json`
 returns one JSON object with `shell` and `script` for tools that need to save the
 script themselves.
+
+## Configure Studio's assistant
+
+Use a key owned by an installation administrator with `instance:admin` and no
+project restriction. With an alpha.10 server and a CLI release that includes
+`postdot settings assistant --help`, you can read settings, list provider models,
+set the available models and test the saved configuration.
+
+```sh
+postdot settings assistant get
+postdot settings assistant models --provider openai
+postdot settings assistant set --enable --provider openai \
+  --model gpt-4.1-mini --models '[{"id":"gpt-4.1-mini","note":"Drafting"}]' \
+  --api-key-file ./model-provider-key
+postdot settings assistant test
+```
+
+See the [Assistant guide](https://postdot.app/docs/assistant/) for setup and supported providers.
 
 ## Help and license
 

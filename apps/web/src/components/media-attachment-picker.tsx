@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { Textarea } from '@postdot/ui/components/textarea'
@@ -69,8 +70,6 @@ import {
     type MediaSelection,
 } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
-
-import { ActionTooltip } from './action-tooltip'
 
 const MediaImageEditorDialog = lazy(async () => {
     const module = await import('@/components/media-image-editor-dialog')
@@ -1584,18 +1583,17 @@ function MediaAttachmentPickerView({
     })
 
     const attachmentTrigger = (
-        <ActionTooltip label={m.media_upload()} shortcut={`${getModifierKey()}⇧M`}>
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                data-media-picker-trigger="true"
-                aria-label={m.media_upload()}
-                disabled={interactionLocked}
-                onClick={openAttachmentLibrary}>
-                <PaperclipIcon aria-hidden="true" />
-            </Button>
-        </ActionTooltip>
+        <IconButton
+            shortcut={`${getModifierKey()}⇧M`}
+            type="button"
+            variant="ghost"
+            size="icon"
+            data-media-picker-trigger="true"
+            label={m.media_upload()}
+            disabled={interactionLocked}
+            onClick={openAttachmentLibrary}>
+            <PaperclipIcon aria-hidden="true" />
+        </IconButton>
     )
 
     return (
@@ -2201,47 +2199,47 @@ function CompactMediaPreview({
                     </span>
                 )}
                 {total > 1 ? (
-                    <ActionTooltip label={m.media_reorder_hint()}>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            data-media-drag-handle="true"
-                            aria-label={m.media_reorder_handle({ filename })}
-                            aria-keyshortcuts="ArrowLeft ArrowRight"
-                            disabled={disabled}
-                            className="absolute bottom-1 left-1 size-5 cursor-grab rounded-sm bg-surface-overlay/90 text-foreground shadow-field active:cursor-grabbing"
-                            style={{ touchAction: 'none' }}
-                            onPointerDown={event => dragControls.start(event)}
-                            onKeyDown={event => {
-                                if (event.key === 'ArrowLeft' && index > 0) {
-                                    event.preventDefault()
-                                    onMove(index, -1)
-                                } else if (event.key === 'ArrowRight' && index < total - 1) {
-                                    event.preventDefault()
-                                    onMove(index, 1)
-                                }
-                            }}>
-                            <span aria-hidden="true" className="grid grid-cols-2 gap-0.5">
-                                {Array.from({ length: 6 }, (_, dot) => (
-                                    <span key={dot} className="size-0.5 rounded-full bg-current" />
-                                ))}
-                            </span>
-                        </Button>
-                    </ActionTooltip>
-                ) : null}
-                <ActionTooltip label={m.media_remove({ filename })}>
-                    <Button
+                    <IconButton
                         type="button"
                         variant="ghost"
                         size="icon-xs"
+                        data-media-drag-handle="true"
+                        label={m.media_reorder_handle({ filename })}
+                        aria-description={m.media_reorder_hint()}
+                        shortcut="← →"
+                        aria-keyshortcuts="ArrowLeft ArrowRight"
                         disabled={disabled}
-                        className="absolute -top-1.5 -right-1.5 z-10 size-5 rounded-full bg-surface-overlay/95 text-foreground shadow-field hover:bg-surface-raised hover:text-destructive [&_svg]:size-3"
-                        aria-label={m.media_remove({ filename })}
-                        onClick={() => onRemove(selection.assetId)}>
-                        <CloseIcon aria-hidden="true" />
-                    </Button>
-                </ActionTooltip>
+                        className="absolute bottom-1 left-1 size-5 cursor-grab rounded-sm bg-surface-overlay/90 text-foreground shadow-field active:cursor-grabbing"
+                        style={{ touchAction: 'none' }}
+                        onPointerDown={event => dragControls.start(event)}
+                        onKeyDown={event => {
+                            if (event.key === 'ArrowLeft' && index > 0) {
+                                event.preventDefault()
+                                onMove(index, -1)
+                            } else if (event.key === 'ArrowRight' && index < total - 1) {
+                                event.preventDefault()
+                                onMove(index, 1)
+                            }
+                        }}>
+                        <span aria-hidden="true" className="grid grid-cols-2 gap-0.5">
+                            {Array.from({ length: 6 }, (_, dot) => (
+                                <span key={dot} className="size-0.5 rounded-full bg-current" />
+                            ))}
+                        </span>
+                    </IconButton>
+                ) : null}
+
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    disabled={disabled}
+                    className="absolute -top-1.5 -right-1.5 z-10 size-5 rounded-full bg-surface-overlay/95 text-foreground shadow-field hover:bg-surface-raised hover:text-destructive [&_svg]:size-3"
+                    label={m.media_remove({ filename })}
+                    onClick={() => onRemove(selection.assetId)}>
+                    <CloseIcon aria-hidden="true" />
+                </IconButton>
+
                 {accessibilityBadge && !showAccessibilityText && asset !== undefined ? (
                     <AccessibilityTextBadge
                         disabled={disabled}
@@ -2306,7 +2304,7 @@ function AccessibilityTextBadge({
                 }>
                 {m.media_accessibility_badge()}
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-3">
+            <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
                 <Field className="gap-2">
                     <FieldLabel htmlFor={inputId}>{m.media_accessibility_text()}</FieldLabel>
                     <Textarea

@@ -25,6 +25,7 @@ import {
     type PublisherExecutionTarget,
 } from '@postdot/db'
 
+import { withWorkSpan } from '../../telemetry-instrumentation'
 import { ambiguousFailure, permanentFailure, retryableFailure } from './outcomes'
 import { cancelMediaStream, verifyPinnedMediaContent } from './providers/media-integrity'
 import type { BuiltInProviderRegistry } from './providers/registry'
@@ -155,6 +156,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                     const ordered = orderedProjects.flatMap(projectId => {
                         const families = [
                             'publication',
+                            'manual-due',
                             ...(options.replies ? ['reply'] : []),
                             ...(options.firstComments ? ['first-comment'] : []),
                         ]
@@ -172,6 +174,14 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                         lastFamily.set(candidate.projectId, candidate.kind)
                         let processed = false
                         const task = (async () => {
+                            if (candidate.kind === 'manual-due') {
+                                const recorded = await workflowStore.recordDueManualPublications({
+                                    projectId: candidate.projectId,
+                                    now: processingNow(),
+                                })
+                                processed = recorded > 0
+                                return
+                            }
                             if (candidate.kind === 'reply') {
                                 processed = await options.replies!.processDueEvent(
                                     candidate.projectId
@@ -203,23 +213,27 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                                 retryPolicy,
                                 createClaimToken,
                                 performExternalEffect: (job, context) =>
-                                    performExternalEffect({
-                                        job,
-                                        signal: context.signal,
-                                        assertActive: context.assertActive,
-                                        builtInProviderRegistry: options.builtInProviderRegistry,
-                                        providerMediaDeliveryStore,
-                                        providerMediaGroupDeliveryStore,
-                                        threadStore,
-                                        publisherStore,
-                                        publisherCredentialStore: options.publisherCredentialStore,
-                                        media: options.media,
-                                        resolveBuiltInMediaUrl: options.resolveBuiltInMediaUrl,
-                                        customHttpTransport,
-                                        resolveCustomHttpMediaUrl:
-                                            options.resolveCustomHttpMediaUrl,
-                                        now: processingNow(),
-                                    }),
+                                    withWorkSpan('postdot.publication.deliver', {}, () =>
+                                        performExternalEffect({
+                                            job,
+                                            signal: context.signal,
+                                            assertActive: context.assertActive,
+                                            builtInProviderRegistry:
+                                                options.builtInProviderRegistry,
+                                            providerMediaDeliveryStore,
+                                            providerMediaGroupDeliveryStore,
+                                            threadStore,
+                                            publisherStore,
+                                            publisherCredentialStore:
+                                                options.publisherCredentialStore,
+                                            media: options.media,
+                                            resolveBuiltInMediaUrl: options.resolveBuiltInMediaUrl,
+                                            customHttpTransport,
+                                            resolveCustomHttpMediaUrl:
+                                                options.resolveCustomHttpMediaUrl,
+                                            now: processingNow(),
+                                        })
+                                    ),
                                 now: processingNow,
                             })
                             processed = result.jobId !== null
@@ -270,6 +284,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
         getNextEventAt: async () => {
             const times = [
                 await workflowStore.getNextEventAt(),
+                await workflowStore.getNextDueManualPublicationAt(),
                 (await options.replies?.getNextEventAt()) ?? null,
                 (await options.firstComments?.getNextEventAt()) ?? null,
             ].filter((at): at is number => at !== null)

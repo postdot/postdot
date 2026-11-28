@@ -53,7 +53,7 @@ export interface InstanceTopology {
     readonly role: 'leader' | 'follower'
 }
 
-type ReadinessChecks = {
+export type ReadinessChecks = {
     readonly recovery?: 'held' | 'normal'
     readonly topology?: InstanceTopology
     readonly database: 'ok' | 'failed'
@@ -62,7 +62,7 @@ type ReadinessChecks = {
     readonly notifications: NotificationProjectionRuntimeState | 'not_configured'
 }
 
-type HealthRuntime = {
+export type HealthRuntime = {
     readonly recovery?: { held(): boolean }
     readonly topology?: () => InstanceTopology
     readonly scheduler?: { readonly state: SchedulerState }
@@ -73,6 +73,24 @@ type HealthRuntime = {
 export interface HealthRoutesOptions {
     readonly database: DatabaseHandle
     readonly runtime?: HealthRuntime
+}
+
+export async function computeReadinessChecks(
+    database: DatabaseHandle,
+    runtime?: HealthRuntime
+): Promise<ReadinessChecks> {
+    return {
+        ...(runtime?.recovery
+            ? {
+                  recovery: runtime.recovery.held() ? ('held' as const) : ('normal' as const),
+              }
+            : {}),
+        ...(runtime?.topology ? { topology: runtime.topology() } : {}),
+        database: await readDatabaseStatus(database),
+        scheduler: runtime?.scheduler?.state ?? 'not_configured',
+        mediaMaintenance: runtime?.mediaMaintenance?.state ?? 'not_configured',
+        notifications: runtime?.notifications?.state ?? 'not_configured',
+    }
 }
 
 export function createHealthRoutes({ database, runtime }: HealthRoutesOptions) {
@@ -126,20 +144,7 @@ export function createHealthRoutes({ database, runtime }: HealthRoutesOptions) {
                 },
             },
             async ({ status }) => {
-                const checks: ReadinessChecks = {
-                    ...(runtime?.recovery
-                        ? {
-                              recovery: runtime.recovery.held()
-                                  ? ('held' as const)
-                                  : ('normal' as const),
-                          }
-                        : {}),
-                    ...(runtime?.topology ? { topology: runtime.topology() } : {}),
-                    database: await readDatabaseStatus(database),
-                    scheduler: runtime?.scheduler?.state ?? 'not_configured',
-                    mediaMaintenance: runtime?.mediaMaintenance?.state ?? 'not_configured',
-                    notifications: runtime?.notifications?.state ?? 'not_configured',
-                }
+                const checks = await computeReadinessChecks(database, runtime)
                 if (isReady(checks)) return { status: 'ready' as const, checks }
                 return status(503, { status: 'not_ready' as const, checks })
             }
@@ -155,7 +160,7 @@ async function readDatabaseStatus(database: DatabaseHandle): Promise<'ok' | 'fai
     }
 }
 
-function isReady(checks: ReadinessChecks) {
+export function isReady(checks: ReadinessChecks) {
     // A follower serves HTTP only; the leader runs the background runtimes.
     if (checks.topology?.role === 'follower') return checks.database === 'ok'
     return (

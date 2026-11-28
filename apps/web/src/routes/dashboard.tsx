@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import { AppToaster } from '@/components/app-toaster'
+import { AssistantWorkspaceProvider } from '@/components/assistant-workspace-context'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { DashboardShell } from '@/components/dashboard-shell'
 import { EmptyState } from '@/components/empty-state'
@@ -68,14 +69,16 @@ export const Route = createFileRoute('/dashboard')({
             })
         }
 
-        const [{ projects }, { categories }, workspaceResponse, instanceAccess] = await Promise.all(
-            [
-                api.listProjects(),
-                api.listCategories({ includeArchived: true }),
-                api.listWorkspaces(),
-                api.getInstanceAccess(),
-            ]
-        )
+        // The API refuses Studio calls until a required two-factor setup is done.
+        const instanceAccess = await api.getInstanceAccess()
+        if (instanceAccess.twoFactorSetupRequired) {
+            throw redirect({ to: '/two-factor-setup' })
+        }
+        const [{ projects }, { categories }, workspaceResponse] = await Promise.all([
+            api.listProjects(),
+            api.listCategories({ includeArchived: true }),
+            api.listWorkspaces(),
+        ])
         const { workspaces, canCreateWorkspace } = workspaceResponse
         const remembered = readDashboardScope(session.user.id)
         const scope = resolveDashboardScope({
@@ -368,20 +371,22 @@ function DashboardSession() {
 
     return (
         <DashboardGlobalProvider value={value}>
-            <AppToaster />
-            {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
-                <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
-            ) : isPreferences ? (
-                <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
-            ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
-                projects.length === 0 ? (
-                    <EmptyProjectShell global={value} />
+            <AssistantWorkspaceProvider userId={initialData.session.user.id}>
+                <AppToaster />
+                {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
+                    <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
+                ) : isPreferences ? (
+                    <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
+                ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
+                    projects.length === 0 ? (
+                        <EmptyProjectShell global={value} />
+                    ) : (
+                        <ProjectSelectionShell />
+                    )
                 ) : (
-                    <ProjectSelectionShell />
-                )
-            ) : (
-                <Outlet />
-            )}
+                    <Outlet />
+                )}
+            </AssistantWorkspaceProvider>
         </DashboardGlobalProvider>
     )
 }
@@ -394,7 +399,8 @@ function isInstanceAdminSettingsPath(pathname: string) {
     return (
         pathname === '/dashboard/settings' ||
         pathname.startsWith('/dashboard/settings/access') ||
-        pathname.startsWith('/dashboard/settings/provider-applications')
+        pathname.startsWith('/dashboard/settings/provider-applications') ||
+        pathname.startsWith('/dashboard/settings/diagnostics')
     )
 }
 

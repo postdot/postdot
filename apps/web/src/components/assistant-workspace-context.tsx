@@ -1,0 +1,310 @@
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from '@tanstack/react-router'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+
+import { applyFrame, emptyState, type Frame } from '@/lib/assistant-conversation'
+import {
+    assistantRequest,
+    type AssistantHistoryRow,
+    type AssistantModel,
+} from '@/lib/assistant-history'
+import {
+    readPanePreferences,
+    savePanePreferences,
+    type PanePreferences,
+} from '@/lib/assistant-layout'
+
+function useWorkspace(userId: string) {
+    const router = useRouter()
+    const client = useQueryClient()
+    const historyKey = ['assistant-history', userId] as const
+    const status = useQuery({
+        queryKey: ['assistant-status', userId],
+        queryFn: async ({ signal }) => {
+            const response = await fetch('/api/assistant', { signal })
+            if (!response.ok) return { enabled: false, hasConversation: false }
+            return (await response.json()) as {
+                enabled: boolean
+                hasConversation?: boolean
+                model?: string
+                models?: AssistantModel[]
+            }
+        },
+        staleTime: 5_000,
+        refetchInterval: query => (query.state.data?.enabled ? 5_000 : false),
+    })
+    const enabled = status.data?.enabled === true
+    const [mode, setMode] = useState<'studio' | 'assistant'>('studio')
+    const [mobile, setMobile] = useState(() => window.matchMedia('(width < 768px)').matches)
+    useEffect(() => {
+        const query = window.matchMedia('(width < 768px)')
+        const update = () => setMobile(query.matches)
+        query.addEventListener('change', update)
+        return () => query.removeEventListener('change', update)
+    }, [])
+    const [paneOpen, setPaneOpen] = useState(false)
+    const [beside, setBeside] = useState(false)
+    const [preferences, setPreferences] = useState(() => readPanePreferences(userId))
+    const studio = useRef({ href: '', scroll: 0 })
+    const besidePage = useRef({ href: '', scroll: 0 })
+    const restoreScroll = useRef<number | null>(null)
+    const readingPosition = useRef(Infinity)
+    const [drafts, setDrafts] = useState<Record<string, string>>({})
+    const [selected, setSelected] = useState<string>()
+    const [historySearch, setHistorySearch] = useState('')
+    const history = useQuery({
+        queryKey: historyKey,
+        enabled,
+        queryFn: () => assistantRequest<{ conversations: AssistantHistoryRow[] }>('/conversations'),
+        refetchInterval: 3_000,
+    })
+    const results = useQuery({
+        queryKey: ['assistant-history-search', userId, historySearch],
+        enabled: enabled && historySearch !== '',
+        queryFn: () =>
+            assistantRequest<{ conversations: AssistantHistoryRow[] }>(
+                `/conversations?q=${encodeURIComponent(historySearch)}`
+            ),
+        refetchInterval: 3_000,
+    })
+    const conversations = history.data?.conversations ?? []
+    const active =
+        selected === undefined
+            ? conversations[0]
+            : conversations.find(record => record.id === selected)
+    const conversationId = active?.id ?? (history.isFetching ? selected : undefined)
+    useEffect(() => {
+        if (selected === undefined && active) setSelected(active.id)
+        if (selected !== undefined && !history.isFetching && history.data && !active)
+            setSelected(history.data.conversations[0]?.id)
+    }, [active, history.data, history.isFetching, selected])
+    const draftKey = conversationId ?? ''
+    const draft = drafts[draftKey] ?? ''
+    function setDraft(value: string) {
+        setDrafts(current => ({ ...current, [draftKey]: value }))
+    }
+    async function refreshHistory() {
+        await history.refetch()
+        if (historySearch) await results.refetch()
+    }
+    function selectConversation(id: string) {
+        readingPosition.current = Infinity
+        setSelected(id)
+    }
+    async function createConversation() {
+        const created = await assistantRequest<AssistantHistoryRow>('/conversations', {
+            method: 'POST',
+        })
+        client.setQueryData<{ conversations: AssistantHistoryRow[] }>(historyKey, current => ({
+            conversations: [created, ...(current?.conversations ?? [])],
+        }))
+        if (!draftKey)
+            setDrafts(current => ({ ...current, [created.id]: current[''] ?? '', '': '' }))
+        setHistorySearch('')
+        selectConversation(created.id)
+        await refreshHistory()
+        return created.id
+    }
+    async function updateConversation(
+        id: string,
+        values: { model?: string; title?: string; pinned?: boolean }
+    ) {
+        await assistantRequest(`/conversations/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(values),
+        })
+        await refreshHistory()
+    }
+    async function deleteConversation(id: string) {
+        await assistantRequest(`/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' })
+        if (selected === id) setSelected(undefined)
+        await refreshHistory()
+    }
+    const [stream, setStream] = useState({ id: conversationId, state: emptyState })
+    const state = stream.id === conversationId ? stream.state : emptyState
+    const [visited, setVisited] = useState(false)
+    const assistant = enabled && mode === 'assistant'
+    const split = assistant && beside && !mobile
+    const phonePage = assistant && beside && mobile
+    const showConversation = enabled && (assistant ? !phonePage : paneOpen && !mobile)
+    const boundedPage = split || (enabled && !assistant && paneOpen && !mobile)
+
+    const legacyStream = !status.data?.models && status.data?.hasConversation === true
+    const watchConversation = enabled && (conversationId !== undefined || legacyStream)
+    useEffect(() => {
+        if (!watchConversation) return
+        const suffix = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : ''
+        const source = new EventSource(`/api/assistant/stream${suffix}`)
+        source.onopen = () => setStream({ id: conversationId, state: emptyState })
+        source.addEventListener('frame', event => {
+            const frame = JSON.parse((event as MessageEvent<string>).data) as Frame
+            setStream(current => ({
+                id: conversationId,
+                state: applyFrame(
+                    current.id === conversationId ? current.state : emptyState,
+                    frame
+                ),
+            }))
+        })
+        return () => source.close()
+    }, [watchConversation, conversationId])
+
+    function currentHref() {
+        return router.state.location.href
+    }
+
+    async function navigate(href: string) {
+        const previous = currentHref()
+        if (href === previous) return true
+        await router.navigate({ href, resetScroll: false })
+        return currentHref() !== previous
+    }
+
+    function pagePosition() {
+        const column = document.querySelector('[data-dashboard-scroll]')
+        return {
+            href: currentHref(),
+            scroll: boundedPage ? (column?.scrollTop ?? 0) : window.scrollY,
+        }
+    }
+
+    async function showAssistant() {
+        if (phonePage) {
+            await closeBeside()
+            return
+        }
+        if (assistant) return
+        const previous = pagePosition()
+        if (besidePage.current.href && !mobile) {
+            if (!(await navigate(besidePage.current.href))) return
+            restoreScroll.current = besidePage.current.scroll
+            setBeside(true)
+        }
+        studio.current = previous
+        setVisited(true)
+        setMode('assistant')
+    }
+
+    async function showStudio() {
+        if (!assistant || phonePage) return
+        if (beside) besidePage.current = pagePosition()
+        if (!(await navigate(studio.current.href))) return
+        restoreScroll.current = studio.current.scroll
+        setBeside(false)
+        setMode('studio')
+    }
+
+    async function openBeside(href: string) {
+        if (!(await navigate(href))) return
+        if (assistant) {
+            besidePage.current = { href: currentHref(), scroll: 0 }
+            restoreScroll.current = 0
+            setBeside(true)
+        }
+    }
+
+    async function closeBeside() {
+        if (!(await navigate(studio.current.href))) return
+        besidePage.current = { href: '', scroll: 0 }
+        setBeside(false)
+    }
+
+    function togglePane() {
+        const column = document.querySelector('[data-dashboard-scroll]')
+        restoreScroll.current = paneOpen ? (column?.scrollTop ?? 0) : window.scrollY
+        setVisited(true)
+        setPaneOpen(open => !open)
+    }
+
+    return {
+        enabled,
+        assistant,
+        split,
+        phonePage,
+        showConversation,
+        boundedPage,
+        mobile,
+        visited,
+        paneOpen,
+        preferences,
+        restoreScroll,
+        readingPosition,
+        state,
+        draft,
+        setDraft,
+        clearDraft(id: string, sent: string) {
+            setDrafts(current => (current[id] === sent ? { ...current, [id]: '' } : current))
+        },
+        showAssistant,
+        showStudio,
+        openBeside,
+        closeBeside,
+        togglePane,
+        updatePreferences(next: PanePreferences) {
+            setPreferences(next)
+            savePanePreferences(userId, next)
+        },
+        refreshStatus: status.refetch,
+        history: historySearch ? (results.data?.conversations ?? []) : conversations,
+        historyError: history.isError || (historySearch !== '' && results.isError),
+        historySearch,
+        setHistorySearch,
+        active,
+        models: status.data?.models ?? [],
+        defaultModel: status.data?.model,
+        hasHistory: conversations.length > 0 || status.data?.hasConversation === true,
+        conversationId,
+        selectConversation,
+        createConversation,
+        updateConversation,
+        deleteConversation,
+        refreshHistory,
+        async clearHistory() {
+            await assistantRequest('/history', { method: 'DELETE' })
+            setSelected(undefined)
+            setDrafts({})
+            setHistorySearch('')
+            client.setQueryData(historyKey, { conversations: [] })
+            await status.refetch()
+            if (enabled) await history.refetch()
+        },
+    }
+}
+
+const AssistantWorkspaceContext = createContext<ReturnType<typeof useWorkspace> | null>(null)
+
+export function AssistantWorkspaceProvider({
+    userId,
+    children,
+}: {
+    readonly userId: string
+    readonly children: ReactNode
+}) {
+    const [client] = useState(() => new QueryClient())
+    return (
+        <QueryClientProvider client={client}>
+            <AssistantWorkspaceState userId={userId}>{children}</AssistantWorkspaceState>
+        </QueryClientProvider>
+    )
+}
+
+function AssistantWorkspaceState({
+    userId,
+    children,
+}: {
+    readonly userId: string
+    readonly children: ReactNode
+}) {
+    return (
+        <AssistantWorkspaceContext.Provider value={useWorkspace(userId)}>
+            {children}
+        </AssistantWorkspaceContext.Provider>
+    )
+}
+
+export function useAssistantWorkspace() {
+    const workspace = useContext(AssistantWorkspaceContext)
+    if (!workspace) throw new Error('Assistant workspace requires the dashboard session')
+    return workspace
+}

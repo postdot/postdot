@@ -59,6 +59,8 @@ export const providerAnalyticsObservationSchema = Type.Unsafe<ProviderAnalyticsO
 )
 
 export const providerAnalyticsQuery = Type.Object({
+    from: Type.Optional(Type.Integer({ minimum: 0 })),
+    to: Type.Optional(Type.Integer({ minimum: 0 })),
     metricName: Type.Optional(Type.String({ minLength: 1, maxLength: 255 })),
     postdotEntityType: Type.Optional(providerAnalyticsEntityTypeSchema),
     cursor: Type.Optional(Type.String({ minLength: 1, maxLength: 2048 })),

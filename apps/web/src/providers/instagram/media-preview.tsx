@@ -1,4 +1,4 @@
-import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { useState } from 'react'
@@ -38,25 +38,25 @@ export function InstagramMediaPreview({
             </div>
             {media.length > 1 ? (
                 <div className="mt-2 flex items-center justify-between gap-2">
-                    <Button
+                    <IconButton
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={m.media_viewer_previous()}
+                        label={m.media_viewer_previous()}
                         onClick={() => setPosition((index - 1 + media.length) % media.length)}>
                         <AltArrowLeftIcon aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                     <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
                         {m.media_viewer_position({ current: index + 1, total: media.length })}
                     </span>
-                    <Button
+                    <IconButton
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={m.media_viewer_next()}
+                        label={m.media_viewer_next()}
                         onClick={() => setPosition((index + 1) % media.length)}>
                         <AltArrowRightIcon aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 </div>
             ) : null}
         </div>

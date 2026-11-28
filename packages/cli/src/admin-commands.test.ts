@@ -46,10 +46,13 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'summary',
     ])
     expect(completionCandidates(program, ['postdot', 'settings', ''], 2)).toEqual([
+        'assistant',
         'email',
         'help',
         'provider-applications',
         'recovery',
+        'security',
+        'single-sign-on',
     ])
 
     await expect(

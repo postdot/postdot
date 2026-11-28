@@ -1,4 +1,4 @@
-import { createAuth } from '@postdot/auth'
+import { createAuth, loopbackTwin } from '@postdot/auth'
 import {
     createCustomHttpTransport,
     createNetworkControlledBinaryFetcher,
@@ -8,6 +8,10 @@ import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
+    createAssistantPeopleStore,
+    createInstallationAssistantSettingsStore,
+    createInstallationOidcSettingsStore,
+    createInstallationProblemsStore,
     createSecretCipher,
 } from '@postdot/db'
 import {
@@ -41,6 +45,9 @@ import {
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
+import type { AssistantRuntime } from './modules/assistant/runtime'
+import { createAssistantSettingsService } from './modules/assistant/settings'
+import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import type { InstanceTopology } from './modules/health/routes'
@@ -61,6 +68,8 @@ import {
     type DraftChangeSignal,
 } from './modules/projects/realtime-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
+import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
+import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
@@ -73,6 +82,7 @@ import {
     createShutdownHandler,
     type MutableShutdownDependencies,
 } from './shutdown'
+import { initializeTelemetry } from './telemetry'
 import { isTransferCommand, runTransferCommand } from './transfer'
 import { createVideoPosterExtractor, createVideoPosterRuntime } from './video-posters'
 
@@ -99,6 +109,10 @@ export type {
     MediaUrlImportResponse,
 } from './modules/media/routes'
 export type {
+    ChannelProfileShippedPresetSummary,
+    ChannelProfileUpgradeStatus,
+} from './modules/projects/channel-profile-presets'
+export type {
     AuditEventResponse,
     ChannelResponse,
     ChannelListItemResponse,
@@ -106,7 +120,9 @@ export type {
     ChannelProfileAssessmentResponse,
     ChannelProfilePresetResponse,
     ChannelProfilePresetsResponse,
+    ChannelProfileShippedPresetResponse,
     ChannelProfileStateResponse,
+    ChannelProfileUpgradeResponse,
     ChannelProfileVersionResponse,
     DuePublicationResponse,
     PublicationApprovalRequestResponse,
@@ -245,6 +261,10 @@ async function startServerWithRuntimeLock(
     shutdownRequested: () => boolean,
     server: ServerTopology
 ) {
+    const telemetry = initializeTelemetry()
+    if (telemetry.status.enabled) {
+        dependencies.flushTelemetry = () => telemetry.shutdown()
+    }
     const { coordination } = server
     let resumeRuntimes: (() => Promise<void>) | undefined
     // Recovery holds are written by the SQLite restore command; PostgreSQL is
@@ -268,11 +288,49 @@ async function startServerWithRuntimeLock(
         )
     }
     const access = createAccessStore(database)
+    const installationProblems = createInstallationProblemsStore(database)
+    const problemRecorder = createSafeProblemRecorder(
+        installationProblems,
+        telemetry.otelLogger === null ? {} : { otelLogger: telemetry.otelLogger }
+    )
     const notifications = createNotificationStore(database)
-    const notificationProjection = createNotificationProjectionRuntime(notifications)
+    const notificationProjection = createNotificationProjectionRuntime(notifications, {
+        onError: error => {
+            console.error('[postdot-notifications] projection failed', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'notification_projection_error',
+                error,
+            })
+        },
+    })
     dependencies.stopNotificationProjection = () => notificationProjection.stop()
     const emailStore = createNotificationEmailStore(database)
     let emailRuntime: ReturnType<typeof createNotificationEmailRuntime> | undefined
+    let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
+    let rebuildAuth = () => {}
+    let assistantRuntime: AssistantRuntime | undefined
+    const assistantSettings = await createAssistantSettingsService({
+        store: createInstallationAssistantSettingsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-assistant',
+                keyId: config.security.publisherEncryptionKeyId,
+                key: decodeHexKey(config.security.publisherEncryptionKey),
+            })
+        ),
+        ...(config.assistant.initial === undefined ? {} : { initial: config.assistant.initial }),
+        // Every instance rereads the settings; open conversations switch to the new model.
+        onChange: () => coordination.publish({ kind: 'assistant-settings' }),
+    })
+    const assistantPeople = createAssistantPeopleStore(
+        database,
+        createSecretCipher({
+            domain: 'postdot.assistant-people',
+            keyId: config.security.publisherEncryptionKeyId,
+            key: decodeHexKey(config.security.publisherEncryptionKey),
+        })
+    )
     const emailSettings = await createEmailSettingsService({
         store: createInstallationEmailSettingsStore(
             database,
@@ -287,29 +345,80 @@ async function startServerWithRuntimeLock(
         onChange: () => coordination.publish({ kind: 'email-settings' }),
         deliveryAllowed: () => !recovery.held(),
     })
+    const oidcSettings = await createOidcSettingsService({
+        store: createInstallationOidcSettingsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-oidc',
+                keyId: config.security.publisherEncryptionKeyId,
+                key: decodeHexKey(config.security.publisherEncryptionKey),
+            })
+        ),
+        authBaseURL: config.auth.baseURL,
+        initial: config.oidc,
+        onChange: () => {
+            rebuildAuth()
+            coordination.publish({ kind: 'sign-in-settings' })
+        },
+        onDiscoveryError: error => {
+            console.error('[postdot-auth] single sign-on discovery failed', error)
+            problemRecorder.recordOidcDiscoveryFailure(error)
+        },
+    })
     emailRuntime = createNotificationEmailRuntime({
         store: emailStore,
         getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
         transport: emailSettings,
         webOrigin: config.web.origin,
+        onDeliveryError: (error, context) => {
+            problemRecorder.recordEmailFailure({
+                codePrefix: 'notification_email',
+                error,
+                projectId: context.projectId,
+                subjectType: 'publication',
+                subjectId: context.publicationId,
+            })
+        },
+        onError: error => {
+            problemRecorder.record({
+                source: 'email',
+                code: 'notification_email_runtime_error',
+                error,
+            })
+        },
     })
     const realtime = createProjectRealtimeRuntime({
-        // Both projections are independent wakeups and never reject.
+        // Projections and webhook delivery are independent wakeups and never reject.
         onProjectsChanged: projectIds => {
-            // Projection and email delivery are background runtimes: leader only.
+            // Projection, email, and webhook delivery are background runtimes: leader only.
             if (!coordination.isLeader()) return
             void notificationProjection.runProjects(projectIds)
             void emailRuntime?.runProjects(projectIds)
+            webhookRuntime?.enqueue(projectIds)
         },
         resolveUserIdsForProjects: projectIds => notifications.listUserIdsForProjects(projectIds),
-        onError: error => console.error('[postdot-realtime] post-commit wakeup failed', error),
+        onError: error => {
+            console.error('[postdot-realtime] post-commit wakeup failed', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'realtime_wakeup_error',
+                error,
+            })
+        },
     })
     dependencies.stopRealtime = () => realtime.stop()
     const clearDatabaseCommitObserver = setDatabaseCommitObserver(
         database,
         // Every instance's streams reread the journal after this signal.
         projectIds => coordination.publish({ kind: 'projects', projectIds }),
-        error => console.error('[postdot-realtime] post-commit observer failed', error)
+        error => {
+            console.error('[postdot-realtime] post-commit observer failed', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'commit_observer_error',
+                error,
+            })
+        }
     )
     dependencies.clearCommitObserver = () => clearDatabaseCommitObserver()
     const resourceLifecycle = createResourceLifecycleStore(database, {
@@ -332,6 +441,16 @@ async function startServerWithRuntimeLock(
             if (coordination.isLeader()) posterRuntime?.enqueue(projectId, assetId)
             else coordination.publish({ kind: 'media' })
         },
+        onProcessingFailure: failure => {
+            problemRecorder.record({
+                source: failure.source,
+                code: failure.code,
+                message: failure.message,
+                projectId: failure.projectId,
+                subjectType: 'media',
+                subjectId: failure.assetId,
+            })
+        },
         uploadIntentTtlMs: config.media.uploadIntentTtlMs,
         deletionGracePeriodMs: config.media.deletionGracePeriodMs,
     })
@@ -340,6 +459,16 @@ async function startServerWithRuntimeLock(
             await (posterExtractor.available ? await media.listPendingVideoPreviews() : []),
         generate: (projectId, assetId) => media.generateVideoPreviews(projectId, assetId),
         cancel: () => posterExtractor.cancel(),
+        onError: (error, item) => {
+            problemRecorder.record({
+                source: 'media',
+                code: 'video_poster_runtime_error',
+                error,
+                projectId: item.projectId,
+                subjectType: 'media',
+                subjectId: item.id,
+            })
+        },
     })
     const mediaPublicDelivery = createMediaPublicDelivery({
         baseURL: config.auth.baseURL,
@@ -354,15 +483,27 @@ async function startServerWithRuntimeLock(
         await resourceLifecycle.reconcile(objectStorage)
     }
     if (coordination.mode === 'single') await reconcileAtStart()
-    const mediaMaintenance = createMediaReconciliationRuntime({
-        reconcile: async () => {
-            const result = await media.reconcile()
-            await avatars.reconcile()
-            await identityImages.cleanupUnreferenced()
-            await resourceLifecycle.reconcile(objectStorage)
-            return result
+    const mediaMaintenance = createMediaReconciliationRuntime(
+        {
+            reconcile: async () => {
+                const result = await media.reconcile()
+                await avatars.reconcile()
+                await identityImages.cleanupUnreferenced()
+                await resourceLifecycle.reconcile(objectStorage)
+                return result
+            },
         },
-    })
+        {
+            onError: error => {
+                console.error('[postdot-media] reconciliation failed', error)
+                problemRecorder.record({
+                    source: 'media',
+                    code: 'media_reconciliation_error',
+                    error,
+                })
+            },
+        }
+    )
     dependencies.stopMediaMaintenance = async () => {
         await posterRuntime?.stop()
         await mediaMaintenance.stop()
@@ -371,8 +512,12 @@ async function startServerWithRuntimeLock(
         getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
         transport: emailSettings,
         webOrigin: config.web.origin,
-        onDeliveryError: kind => {
+        onDeliveryError: (kind, error) => {
             console.error(`[postdot-email] ${kind} delivery failed`)
+            problemRecorder.recordEmailFailure({
+                codePrefix: `auth_email_${kind}`,
+                error,
+            })
         },
     })
     const allowAdditionalSignups =
@@ -383,15 +528,36 @@ async function startServerWithRuntimeLock(
         mediaDirectory: config.media.directory,
         instanceClaimable: (await access.getInstanceState()).state === 'claimable',
     })
-    const auth = createAuth(database, {
+    const authOptions = {
         baseURL: config.auth.baseURL,
         secret: config.auth.secret,
-        trustedOrigins: [config.web.origin],
+        trustedOrigins: studioOrigins(config.web.origin),
         requireEmailVerificationOnInvitation: config.auth.requireEmailVerificationOnInvitation,
         ...email,
         access,
         isOpenSignupAllowed: () => bootstrapGuard.mode === 'open',
         allowAdditionalSignups,
+    }
+    // Better Auth reads its identity provider once, when an instance is built. Saving the
+    // sign-in settings builds a new one behind this stable reference, without a restart;
+    // sign-ins in progress live in the database and survive the swap.
+    let builtFor = JSON.stringify(oidcSettings.current() ?? null)
+    let currentAuth = createAuth(database, { ...authOptions, oidc: oidcSettings.current() })
+    if (oidcSettings.current() !== undefined) {
+        void oidcSettings.verifyCurrent()
+    }
+    rebuildAuth = () => {
+        const next = JSON.stringify(oidcSettings.current() ?? null)
+        if (next === builtFor) return
+        builtFor = next
+        const activeOidc = oidcSettings.current()
+        currentAuth = createAuth(database, { ...authOptions, oidc: activeOidc })
+        if (activeOidc !== undefined) {
+            void oidcSettings.verifyCurrent()
+        }
+    }
+    const auth = new Proxy({} as typeof currentAuth, {
+        get: (_target, key) => Reflect.get(currentAuth, key, currentAuth),
     })
     const mastodonFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
@@ -417,6 +583,21 @@ async function startServerWithRuntimeLock(
     })
     const customHttpTransport = createCustomHttpTransport({
         privateDestinations: config.network.privateDestinations,
+    })
+    webhookRuntime = createWebhookDeliveryRuntime({
+        database,
+        cipher: publisher.webhookSecretCipher,
+        privateDestinations: config.network.privateDestinations,
+        studioOrigin: config.web.origin,
+        problems: installationProblems,
+        onError: error => {
+            console.error('[postdot-webhooks]', error)
+            problemRecorder.record({
+                source: 'webhook',
+                code: 'webhook_runtime_error',
+                error,
+            })
+        },
     })
     const builtInProviderRegistry = createBuiltInProviderRegistry(
         providerWorkerFactories.flatMap(createAdapters =>
@@ -448,15 +629,26 @@ async function startServerWithRuntimeLock(
                 assetId: mediaReference.assetId,
                 representationId: mediaReference.representationId,
             }),
+        onError: error => {
+            console.error('[postdot-workflow] publication worker failed', error)
+            problemRecorder.record({
+                source: 'worker',
+                code: 'publication_worker_error',
+                error,
+            })
+        },
         onRunCompleted: metrics?.observeWorkerRun,
     })
     metrics?.bindScheduler(worker.scheduler)
     dependencies.stopWorker = async () => {
         await worker.stop()
         await emailRuntime?.stop()
+        await webhookRuntime?.stop()
+        await assistantRuntime?.close()
     }
     const baseApp = createApp({
         trustedProxies: config.network.trustedProxies,
+        webhookPrivateDestinations: config.network.privateDestinations,
         publicationReplies,
         publicationFirstComments,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
@@ -471,9 +663,26 @@ async function startServerWithRuntimeLock(
         identityImageResolver,
         accountOrigins: [config.web.origin, config.auth.baseURL],
         mcp: { enabled: config.mcp.enabled },
+        assistant: {
+            settings: assistantSettings,
+            people: assistantPeople,
+            directory: config.assistant.directory,
+            origin: config.auth.baseURL,
+            // Each conversation is a file written by one process at a time.
+            conversations: coordination.mode === 'single',
+            onRuntime: runtime => {
+                assistantRuntime = runtime
+            },
+            onError: error => console.error('[postdot-assistant] background work failed', error),
+        },
         mediaUrlImporter,
         mediaPublicDelivery,
         logging: config.logging,
+        telemetry: {
+            tracing: telemetry.tracerProvider !== null,
+            status: telemetry.status,
+            ...(telemetry.otelLogger === null ? {} : { logger: telemetry.otelLogger }),
+        },
         ...(metrics === undefined || metricsConfiguration === undefined
             ? {}
             : {
@@ -485,9 +694,21 @@ async function startServerWithRuntimeLock(
         onWorkScheduled: () => coordination.publish({ kind: 'work' }),
         bootstrap: bootstrapGuard,
         access,
+        installationProblems,
+        mediaStore: objectStorage,
+        mediaDriver: config.media.driver,
+        diskPaths: {
+            ...(config.database.engine === 'sqlite'
+                ? { sqliteFileName: config.database.fileName }
+                : {}),
+            ...(config.media.driver === 'local'
+                ? { localMediaDirectory: config.media.directory }
+                : {}),
+        },
         allowAdditionalSignups,
         notifications,
         emailSettings,
+        oidcSettings,
         emailAlerts: { store: emailStore, available: () => emailSettings.current() !== undefined },
         projectChanges: {
             ...realtime.hub,
@@ -518,6 +739,7 @@ async function startServerWithRuntimeLock(
 
     // Start runtimes together, then recheck shutdown after their async setup.
     resumeRuntimes = async () => {
+        webhookRuntime?.start()
         await Promise.all([
             worker.start(),
             mediaMaintenance.start(),
@@ -542,9 +764,35 @@ async function startServerWithRuntimeLock(
                     void emailSettings
                         .reload()
                         .then(() => (coordination.isLeader() ? emailRuntime?.replan() : undefined))
-                        .catch(error =>
+                        .catch(error => {
                             console.error('[postdot-email] settings reload failed', error)
+                            problemRecorder.record({
+                                source: 'email',
+                                code: 'email_settings_reload_failed',
+                                error,
+                            })
+                        })
+                    break
+                case 'assistant-settings':
+                    void assistantSettings
+                        .reload()
+                        .then(() => assistantRuntime?.reconfigure())
+                        .catch(error =>
+                            console.error('[postdot-assistant] settings reload failed', error)
                         )
+                    break
+                case 'sign-in-settings':
+                    void oidcSettings
+                        .reload()
+                        .then(rebuildAuth)
+                        .catch(error => {
+                            console.error('[postdot-auth] sign-in settings reload failed', error)
+                            problemRecorder.record({
+                                source: 'sign_in',
+                                code: 'oidc_settings_reload_failed',
+                                error,
+                            })
+                        })
                     break
                 case 'draft':
                     realtime.hub.publishDraftChange?.(signal.change as unknown as DraftChangeSignal)
@@ -556,6 +804,8 @@ async function startServerWithRuntimeLock(
             if (shutdownRequested()) return
             realtime.wakeAll()
             const work: Promise<unknown>[] = [
+                oidcSettings.reload().then(rebuildAuth),
+                assistantSettings.reload(),
                 emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
                         return emailRuntime?.replan()
@@ -563,6 +813,7 @@ async function startServerWithRuntimeLock(
             ]
             if (coordination.isLeader()) {
                 work.push(notificationProjection.runNow(), worker.replan())
+                if (webhookRuntime !== undefined) work.push(webhookRuntime.dispatchAll())
                 if (posterRuntime !== undefined) work.push(posterRuntime.rescan())
             }
             const results = await Promise.allSettled(work)
@@ -663,3 +914,19 @@ export type {
     PublicationFirstCommentResponse,
     PublicationFirstCommentItem,
 } from './modules/projects/publication-first-comment-models'
+
+export type {
+    WebhookSubscriptionResponse,
+    CreatedWebhookSubscriptionResponse,
+    RotatedWebhookSecretResponse,
+    WebhookDeliveryResponse,
+} from './modules/projects/webhook-models'
+
+/**
+ * Studio's origin, plus its `localhost` twin when Studio runs on a loopback address: passkeys
+ * need a host name, and both names reach the same local server.
+ */
+function studioOrigins(origin: string): string[] {
+    const twin = loopbackTwin(new URL(origin))
+    return twin === null ? [origin] : [origin, twin]
+}

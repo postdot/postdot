@@ -1,4 +1,5 @@
 import {
+    postdotOidcProviderId,
     postdotPasswordPolicy,
     postdotUserApiKeyConfigId,
     runWithAuthorizedBootstrap,
@@ -35,6 +36,11 @@ const instanceBootstrapModeSchema = Type.Union([
 const instanceSetupStatusSchema = Type.Object({
     setupAvailable: Type.Boolean(),
     bootstrapMode: instanceBootstrapModeSchema,
+    /** The installation's identity provider, offered on the sign-in page. */
+    singleSignOn: Type.Union([
+        Type.Object({ providerId: Type.String(), label: Type.String() }),
+        Type.Null(),
+    ]),
 })
 const instanceBootstrapBody = Type.Object({
     name: Type.String({ minLength: 1, maxLength: 200 }),
@@ -104,6 +110,7 @@ export function createPublicInstanceRoutes(
         readonly allowAdditionalSignups?: boolean
         readonly bootstrap?: PostdotBootstrapController
         readonly now?: () => number
+        readonly singleSignOnLabel?: () => string | undefined
     }
 ) {
     const now = options.now ?? Date.now
@@ -127,9 +134,12 @@ export function createPublicInstanceRoutes(
                 // escape hatch, so first-run setup remains single-use there.
                 const setupAvailable =
                     options.allowAdditionalSignups === true || (await access.isSignupAllowed())
+                const label = options.singleSignOnLabel?.()
                 return {
                     setupAvailable,
                     bootstrapMode: setupAvailable ? bootstrapModeConfig : ('claimed' as const),
+                    singleSignOn:
+                        label === undefined ? null : { providerId: postdotOidcProviderId, label },
                 }
             }
         )

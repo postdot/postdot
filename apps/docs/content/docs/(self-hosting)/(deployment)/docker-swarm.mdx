@@ -1,39 +1,46 @@
 ---
 title: Docker Swarm
-description: Deploy Postdot as a Docker Swarm stack with single-replica persistence, stop-first update order, and Traefik ingress.
+description: Deploy Postdot as a Docker Swarm stack with single-replica SQLite persistence, stop-first update order, and Traefik ingress.
 ---
 
-Postdot runs its API, Studio dashboard, scheduler, and background worker in a single
-process within one container. Application state resides in an embedded SQLite database
-(`/data/postdot.sqlite`) guarded by an exclusive runtime lock (`.runtime.lock`).
+Postdot runs its API, Studio dashboard, scheduler, and background worker in one
+container. By default, application state resides in an embedded SQLite database
+(`/data/postdot.sqlite`) guarded by an exclusive runtime lock (`.runtime.lock`),
+and media is stored under `/data/media`.
 
-When running in a Docker Swarm cluster, stack deployment must be configured to respect
-single-process execution and volume locality. For standalone single-node deployment,
-see the [Docker Compose installation guide](/docs/installation/).
+This guide covers the default single-replica SQLite stack on Docker Swarm. If you
+want multiple Swarm replicas and rolling updates, run Postdot with PostgreSQL
+(`POSTDOT_DATABASE_URL`) and S3-compatible media storage (`POSTDOT_MEDIA_STORE=s3`);
+see [PostgreSQL operations](/docs/postgresql/). For standalone single-node
+deployment, see the [Docker Compose installation guide](/docs/installation/).
 
-## Swarm architecture constraints
+## Swarm architecture constraints (SQLite profile)
 
-Deploying Postdot as a Swarm service requires three critical configurations:
+Deploying the default SQLite profile as a Swarm service requires three configurations:
 
 1. **Strictly one replica (`replicas: 1`)**:
-   Postdot cannot be scaled horizontally across multiple tasks. Two tasks writing to the
-   same SQLite database will encounter locking conflicts or cause data corruption.
+   With SQLite (or with PostgreSQL plus local media), only one task can run against
+   the data volume. Two tasks writing to the same SQLite database will fail on the
+   runtime lock or risk corruption. For multi-replica scaling, use PostgreSQL with
+   S3-compatible media storage.
 2. **`stop-first` update ordering (`update_config.order: stop-first`)**:
    Docker Swarm defaults to `start-first` updates, launching a replacement task before
-   stopping the previous task. Because the existing task holds the `.runtime.lock` on the
-   data volume, the replacement task will fail to start. Setting `order: stop-first` ensures
-   the running task stops and releases its runtime lock before the new container starts.
+   stopping the previous task. Because the existing task holds `.runtime.lock` on the
+   data volume, a replacement SQLite task will fail to start. Setting
+   `order: stop-first` ensures the running task stops and releases its runtime lock
+   before the new container starts.
 3. **Volume placement constraints**:
-   By default, named Docker volumes are node-local. In a multi-node Swarm cluster, you
-   must pin the Postdot service to a specific node (for example, using
+   By default, named Docker volumes are node-local. In a multi-node Swarm cluster, pin
+   the Postdot service to a specific node (for example, using
    `placement.constraints: [node.labels.postdot-storage == "true"]` or
    `[node.role == manager]`) so tasks always mount the node hosting the database, unless
    you use a shared cluster volume driver.
 
 ## Swarm stack definition
 
-The following `stack.yaml` defines a complete Postdot deployment on Docker Swarm,
-including service configuration, update policies, and Traefik routing labels.
+The following `stack.yaml` defines a complete single-replica Postdot deployment on
+Docker Swarm, including service configuration, update policies, and Traefik routing
+labels.
 
 Save this configuration to `stack.yaml`:
 
@@ -42,7 +49,9 @@ version: '3.8'
 
 services:
     postdot:
-        image: ghcr.io/postdot/postdot:0.1.0-alpha.6
+        # For reproducible pinning, use:
+        # ghcr.io/postdot/postdot@sha256:cdcbbbe2eeb1a211255542e2ce18f309094d44863fe7ea633006e0e05cd11230
+        image: ghcr.io/postdot/postdot:0.1.0-alpha.9
         environment:
             - NODE_ENV=production
             - PORT=3000
@@ -174,9 +183,19 @@ scheduler, notifications, and media maintenance.
 
 ### 5. Create the administrator account
 
-Open `https://postdot.example.com` in your browser and complete the initial account
-registration form to become the instance administrator. Public registration closes
-automatically.
+Open `https://postdot.example.com` in your browser and create the first account. In
+production, the setup page asks for a one-time bootstrap token, which Postdot writes
+to its data volume on first start:
+
+```sh
+CONTAINER_ID=$(docker ps -q -f name=postdot_postdot)
+docker exec "$CONTAINER_ID" cat /data/bootstrap-token
+```
+
+The first account becomes the installation administrator; public signup then closes
+and the token stops working. To choose the token yourself instead of using the
+generated file, set `POSTDOT_BOOTSTRAP_TOKEN`, `POSTDOT_BOOTSTRAP_TOKEN_FILE`, or
+`POSTDOT_BOOTSTRAP_TOKEN_HASH` before the first start.
 
 For offline provisioning:
 
@@ -195,7 +214,7 @@ EOF
 # Run one-off bootstrap container mounting the volume
 docker run --rm -i \
   -v postdot-data:/data \
-  ghcr.io/postdot/postdot:0.1.0-alpha.6 \
+  ghcr.io/postdot/postdot:0.1.0-alpha.9 \
   account bootstrap --database /data/postdot.sqlite --input /dev/stdin < bootstrap.json
 
 rm -f bootstrap.json
@@ -226,3 +245,11 @@ docker stack deploy -c stack.yaml postdot
 
 Swarm's `order: stop-first` directive will drain and stop the running container, release
 the `.runtime.lock`, and start the new image with existing data intact.
+
+## Enable Assistant on a single server
+
+Starting in alpha.10, you can enable [Assistant](/docs/assistant/#set-it-up) in
+Studio or supply its initial model through [environment variables](/docs/assistant/#configure-it-from-scripts).
+Run one Postdot replica to offer conversations. Keep `/data/assistant` on the
+persistent data volume, or mount persistent storage at `POSTDOT_ASSISTANT_DIRECTORY`
+if you override that location.

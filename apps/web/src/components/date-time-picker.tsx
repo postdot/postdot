@@ -14,6 +14,7 @@ import {
     parseClockTime,
     usesTwelveHourClock,
 } from '@/lib/date-time'
+import { formatDateTime } from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
@@ -29,6 +30,7 @@ export interface DateTimePickerProps {
     readonly ariaInvalid?: boolean
     readonly autoFocus?: boolean
     readonly clearLabel?: string
+    readonly commitTimeOnBlur?: boolean
     readonly dateLabel: string
     readonly disabled?: boolean
     readonly displayLocale?: string
@@ -46,6 +48,7 @@ export function DateTimePicker({
     ariaInvalid = false,
     autoFocus = false,
     clearLabel,
+    commitTimeOnBlur = false,
     dateLabel,
     disabled = false,
     displayLocale,
@@ -121,7 +124,7 @@ export function DateTimePicker({
                 ? parseClockTime(nextInput)
                 : null
             : parseTimeInput(nextInput)
-        if (parsed !== null) updateTime(parsed, true)
+        if (parsed !== null && !commitTimeOnBlur) updateTime(parsed, true)
     }
 
     function commitTimeInput() {
@@ -159,7 +162,7 @@ export function DateTimePicker({
             />
             <PopoverContent
                 align="start"
-                className="w-fit max-w-[calc(100vw-1rem)] bg-popover p-3"
+                className="w-fit max-w-[calc(100vw-1rem)] bg-popover"
                 role="dialog"
                 aria-label={dateLabel}>
                 <p
@@ -181,7 +184,7 @@ export function DateTimePicker({
                     today={today}
                     startMonth={today}
                     endMonth={lastSelectableMonth}
-                    disabled={{ before: today }}
+                    disabled={disabled ? true : { before: today }}
                     autoFocus
                 />
                 <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-surface-inset/45 px-2.5 py-2">
@@ -201,6 +204,12 @@ export function DateTimePicker({
                         value={timeInput}
                         onChange={event => handleTimeInputChange(event.target.value)}
                         onBlur={commitTimeInput}
+                        onKeyDown={event => {
+                            if (commitTimeOnBlur && event.key === 'Enter') {
+                                event.preventDefault()
+                                event.currentTarget.blur()
+                            }
+                        }}
                         disabled={disabled}
                         aria-label={timeLabel}
                         className={cn(
@@ -282,14 +291,8 @@ function parseTimeInput(value: string) {
 
 function formatDisplayValue(value: string, parts: CivilDateTime | null, locale: string) {
     if (parts === null) return value
-    const date = new Date(
-        Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
-    )
-    return new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'UTC',
-    }).format(date)
+    const timestamp = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
+    return formatDateTime(timestamp, 'UTC', locale === 'fr' ? 'fr-FR' : locale)
 }
 
 /** Keeps `time` unless it is already past on the chosen day, then takes the next full hour. */

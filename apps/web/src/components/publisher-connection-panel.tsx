@@ -221,6 +221,8 @@ export function PublisherConnectionPanel({
                           ? m.publisher_reconnection_required()
                           : null
                 const manageable = !readOnly && canManageChannel && !archived
+                // A newer shipped version of this channel's rules (GH #48).
+                const rulesUpdate = manageable && channel.profileUpgradeAvailable === true
 
                 return (
                     <ChannelRow
@@ -232,7 +234,25 @@ export function PublisherConnectionPanel({
                             ...(details.length > 0 ? details : [platform]),
                             ...(channel.shared && !archived ? [m.channel_shared_badge()] : []),
                         ]}
-                        note={note}
+                        note={
+                            rulesUpdate ? (
+                                <>
+                                    {note ? <span>{note}</span> : null}
+                                    <span>{m.channel_rules_update_available()}</span>
+                                    <Button
+                                        size="xs"
+                                        variant="link"
+                                        className="h-auto px-0"
+                                        data-channel-rules-update
+                                        disabled={pending}
+                                        onClick={() => onEditProfile(channel)}>
+                                        {m.channel_review_new_rules()}
+                                    </Button>
+                                </>
+                            ) : (
+                                note
+                            )
+                        }
                         action={
                             !manageable || !canConnect ? null : needsSetup ? (
                                 isInstanceAdmin ? (

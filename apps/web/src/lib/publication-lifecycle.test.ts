@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import { canEditPublication, isManualPublicationDue } from './publication-lifecycle'
+import {
+    canEditPublication,
+    canRecordManualPublication,
+    isManualPublicationDue,
+} from './publication-lifecycle'
 
 describe('publication lifecycle helpers', () => {
     test('keeps drafts, scheduled publications, and failed attempts editable', () => {
@@ -29,4 +33,13 @@ describe('publication lifecycle helpers', () => {
         expect(isManualPublicationDue({ ...due, state: 'draft' }, 2_000)).toBe(false)
         expect(isManualPublicationDue({ ...due, scheduledAt: null }, 2_000)).toBe(false)
     })
+})
+
+test('a scheduled manual publication can be recorded before its time', () => {
+    expect(canRecordManualPublication({ deliveryMode: 'manual', state: 'scheduled' })).toBe(true)
+    expect(canRecordManualPublication({ deliveryMode: 'automatic', state: 'scheduled' })).toBe(
+        false
+    )
+    expect(canRecordManualPublication({ deliveryMode: 'manual', state: 'draft' })).toBe(false)
+    expect(canRecordManualPublication({ deliveryMode: 'manual', state: 'published' })).toBe(false)
 })

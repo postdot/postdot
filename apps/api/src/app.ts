@@ -1,4 +1,5 @@
 import { openapi } from '@elysiajs/openapi'
+import type { Logger as OtelLogger } from '@opentelemetry/api'
 import type { PostdotAuth } from '@postdot/auth'
 import {
     blueskyChannelProfileValidationAdapter,
@@ -6,20 +7,26 @@ import {
     type BlueskyThreadReader,
 } from '@postdot/bluesky'
 import { ChannelProfileCompiler } from '@postdot/core'
-import { createResourceLifecycleStore } from '@postdot/db'
-import type { NotificationEmailStore } from '@postdot/db'
+import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
+import { createAssistantConversationStore, createResourceLifecycleStore } from '@postdot/db'
+import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
     createEventJournalStore,
     createIdentityImageStore,
+    createInstallationProblemsStore,
+    createInstallationSecuritySettingsStore,
     createNotificationStore,
     createProviderAnalyticsStore,
     createPublicationCommentStore,
     createAccessStore,
     createTaxonomyStore,
+    createWebhookStore,
     type DatabaseHandle,
     type IdentityImageStore,
+    type InstallationProblemsStore,
+    type InstallationSecuritySettingsStore,
     type ManualStoreOptions,
     type MediaAssetStore,
     type NotificationStore,
@@ -28,6 +35,7 @@ import {
     type ProviderAnalyticsStore,
     type TaxonomyStore,
     type UserAvatarStore,
+    type WebhookStore,
 } from '@postdot/db'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -38,6 +46,7 @@ import {
     type MastodonThreadReader,
     type MastodonAnalyticsReader,
 } from '@postdot/mastodon'
+import type { MediaStore } from '@postdot/media'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
@@ -56,6 +65,20 @@ import {
     type PostdotBootstrapController,
 } from './modules/access/public-routes'
 import { createAccountRoutes } from './modules/account/routes'
+import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
+import { createAssistantCredentials } from './modules/assistant/credentials'
+import { createAssistantRoutes } from './modules/assistant/routes'
+import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
+import type { AssistantSettingsService } from './modules/assistant/settings'
+import {
+    createDiagnosticsChecksService,
+    type DiagnosticsChecksService,
+    type DiagnosticsDiskPaths,
+} from './modules/diagnostics/checks'
+import {
+    createDiagnosticsReportService,
+    type DiagnosticsReportService,
+} from './modules/diagnostics/report'
 import type { EmailSettingsService } from './modules/email/settings'
 import { createHealthRoutes, type HealthRoutesOptions } from './modules/health/routes'
 import {
@@ -79,6 +102,8 @@ import {
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
 import { createBlueskyMetadataRoutes } from './modules/publishers/metadata-routes'
 import type { PublisherRuntime } from './modules/publishers/runtime'
+import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import type { WebhookEventSender } from './modules/webhooks/runtime'
 import { createAuthRoutes } from './plugins/auth'
 import { createClientIpPolicy } from './plugins/client-ip'
 import { createErrorHandler } from './plugins/error-handler'
@@ -86,6 +111,8 @@ import { createHttpPolicy } from './plugins/http-policy'
 import { createPostdotLogger, createRequestLogger } from './plugins/logger'
 import { validateThreadReceipt } from './providers/registry'
 import { recoveryBlocksRequest, type RecoveryService } from './recovery'
+import { readTelemetryStatus, type TelemetryStatusSummary } from './telemetry'
+import { createHttpTracingPlugin } from './telemetry-instrumentation'
 
 export interface PostdotAppOptions {
     readonly trustedProxies?: readonly string[]
@@ -98,11 +125,30 @@ export interface PostdotAppOptions {
     readonly accountOrigins?: readonly string[]
     /** The agent endpoint (ADR-096); enabled unless a deployment turns it off. */
     readonly mcp?: { readonly enabled: boolean }
+    /** The Studio assistant (ADR-104): settings always; conversations on a single server only. */
+    readonly assistant?: {
+        readonly settings: AssistantSettingsService
+        readonly people: AssistantPeopleStore
+        readonly directory: string
+        /** The API's public origin, for in-process tool requests. */
+        readonly origin: string
+        /** False when several servers share the database: conversations are then unavailable. */
+        readonly conversations: boolean
+        readonly onRuntime?: (runtime: AssistantRuntime) => void
+        readonly onError?: (error: unknown) => void
+    }
     readonly media?: MediaAssetStore
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly mediaPublicDelivery?: MediaPublicDelivery
     readonly manualStore?: ManualStoreOptions
     readonly logging?: PostdotLoggingConfig
+    /** OpenTelemetry export (OPS-706): request spans and, when a logs endpoint is set, logs. */
+    readonly telemetry?: {
+        readonly tracing: boolean
+        readonly logger?: OtelLogger
+        /** Shown in Diagnostics; defaults to reading the OTEL_* variables. */
+        readonly status?: TelemetryStatusSummary
+    }
     readonly metrics?: {
         readonly registry: Registry
         readonly bearerToken: string
@@ -118,8 +164,17 @@ export interface PostdotAppOptions {
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
+    readonly securitySettings?: InstallationSecuritySettingsStore
+    readonly installationProblems?: InstallationProblemsStore
+    readonly mediaStore?: MediaStore
+    readonly mediaDriver?: 'local' | 's3'
+    readonly diskPaths?: DiagnosticsDiskPaths
+    readonly diagnosticsChecks?: DiagnosticsChecksService
+    readonly diagnosticsReport?: DiagnosticsReportService
     readonly recovery?: RecoveryService
     readonly emailSettings?: EmailSettingsService
+    readonly oidcSettings?: OidcSettingsService
+    readonly assistantSettings?: AssistantSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -128,6 +183,11 @@ export interface PostdotAppOptions {
     readonly analytics?: AnalyticsStore
     readonly providerAnalytics?: ProviderAnalyticsStore
     readonly taxonomy?: TaxonomyStore
+    readonly webhooks?: WebhookStore
+    readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
+    readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
+    readonly webhookSender?: WebhookEventSender
+    readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
     readonly blueskyCommentsReader?: BlueskyThreadReader
@@ -154,19 +214,34 @@ function createDomainApp({
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
     logging,
+    telemetry,
     metrics,
     onWorkScheduled,
     bootstrap,
     allowAdditionalSignups,
     runtime,
     access,
+    securitySettings,
+    installationProblems,
+    mediaStore,
+    mediaDriver,
+    diskPaths,
+    diagnosticsChecks,
+    diagnosticsReport,
     notifications,
     emailAlerts,
     emailSettings,
+    oidcSettings,
+    assistantSettings,
     recovery,
     analytics,
     providerAnalytics,
     taxonomy,
+    webhooks,
+    webhookPrivateDestinations,
+    webhookResolveHostname,
+    webhookSender,
+    webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
     blueskyCommentsReader,
@@ -195,6 +270,44 @@ function createDomainApp({
         },
     })
     const accessStore = access ?? createAccessStore(database)
+    const securitySettingsStore =
+        securitySettings ??
+        createInstallationSecuritySettingsStore(database, { now: manualStoreOptions?.now })
+    const installationProblemsStore =
+        installationProblems ??
+        createInstallationProblemsStore(database, {
+            now: manualStoreOptions?.now,
+        })
+    const telemetryStatus = telemetry?.status ?? readTelemetryStatus()
+    const resolvedDiagnosticsChecks =
+        diagnosticsChecks ??
+        createDiagnosticsChecksService({
+            database,
+            runtime,
+            mediaStore,
+            mediaDriver,
+            diskPaths,
+            emailSettings,
+            oidcSettings,
+            telemetry: telemetryStatus,
+            listConfiguredApplicationProviders: () =>
+                publisher.listConfiguredApplicationProviders(),
+            now: manualStoreOptions?.now,
+        })
+    const resolvedDiagnosticsReport =
+        diagnosticsReport ??
+        createDiagnosticsReportService({
+            database,
+            checks: resolvedDiagnosticsChecks,
+            installationProblems: installationProblemsStore,
+            mediaDriver,
+            emailSettings,
+            oidcSettings,
+            telemetry: telemetryStatus,
+            listConfiguredApplicationProviders: () =>
+                publisher.listConfiguredApplicationProviders(),
+            now: manualStoreOptions?.now,
+        })
     const identityImageStore =
         identityImages ?? createIdentityImageStore(database, { now: manualStoreOptions?.now })
     const resolvedIdentityImageResolver = identityImageResolver ?? createIdentityImageResolver()
@@ -223,7 +336,8 @@ function createDomainApp({
         media === undefined || mediaPublicDelivery === undefined
             ? new Elysia({ name: 'postdot-public-media-disabled' })
             : createPublicMediaRoutes(media, mediaPublicDelivery)
-    const logger = logging?.enabled === true ? createPostdotLogger(logging) : undefined
+    const logger =
+        logging?.enabled === true ? createPostdotLogger(logging, telemetry?.logger) : undefined
     const notificationStore = notifications ?? createNotificationStore(database)
     const analyticsStore = analytics ?? createAnalyticsStore(database)
     const providerAnalyticsStore = providerAnalytics ?? createProviderAnalyticsStore(database)
@@ -233,9 +347,17 @@ function createDomainApp({
             now: manualStoreOptions?.now,
             createId: manualStoreOptions?.createId,
         })
+    const webhookStore =
+        webhooks ??
+        createWebhookStore(database, {
+            cipher: publisher.webhookSecretCipher,
+            now: manualStoreOptions?.now,
+            createId: manualStoreOptions?.createId,
+        })
     const eventJournal = createEventJournalStore(database)
 
     const app = new Elysia({ name: 'postdot-api' })
+        .use(createHttpTracingPlugin(telemetry?.tracing === true))
         .use(createClientIpPolicy(trustedProxies))
         .use(createHttpPolicy(async (request): Promise<Response> => app.handle(request)))
         .request(({ request }) => {
@@ -329,13 +451,31 @@ function createDomainApp({
                             name: 'Provider Analytics',
                             description: 'Persisted provider-owned metric observations.',
                         },
+                        {
+                            name: 'Webhooks',
+                            description: 'Project webhook subscriptions and delivery history.',
+                        },
                     ],
                 },
                 path: '/openapi',
                 specPath: '/openapi/json',
             })
         )
-        .use(createErrorHandler(logger))
+        .use(
+            createErrorHandler(logger, route => {
+                // A failed request shows up in Diagnostics; recording must never throw here.
+                void installationProblemsStore
+                    .record({
+                        source: 'request',
+                        code: 'internal_error',
+                        message:
+                            route === undefined
+                                ? 'A request failed on the server.'
+                                : `A request to ${route} failed on the server.`,
+                    })
+                    .catch(() => {})
+            })
+        )
         .use(createRequestLogger(logging, logger))
         .use(createHealthRoutes({ database, runtime }))
         .use(createAccountRoutes(auth, avatars, accountOrigins))
@@ -347,6 +487,7 @@ function createDomainApp({
                 allowAdditionalSignups,
                 bootstrap,
                 now: manualStoreOptions?.now,
+                singleSignOnLabel: () => oidcSettings?.current()?.buttonLabel,
             })
         )
         .use(
@@ -355,6 +496,8 @@ function createDomainApp({
                 auth,
                 emailAlerts,
                 emailSettings,
+                oidcSettings,
+                ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 recovery,
                 manualStore,
                 publisher,
@@ -369,11 +512,20 @@ function createDomainApp({
                 telegramFetcher,
                 devtoFetcher,
                 access: accessStore,
+                securitySettings: securitySettingsStore,
+                installationProblems: installationProblemsStore,
+                diagnosticsChecks: resolvedDiagnosticsChecks,
+                diagnosticsReport: resolvedDiagnosticsReport,
                 notifications: notificationStore,
                 analytics: analyticsStore,
                 publicationComments: createPublicationCommentStore(database),
                 providerAnalytics: providerAnalyticsStore,
                 taxonomy: taxonomyStore,
+                webhooks: webhookStore,
+                webhookPrivateDestinations,
+                webhookResolveHostname,
+                webhookSender,
+                webhookStudioOrigin: webhookStudioOrigin ?? accountOrigins?.[0] ?? null,
                 publicationReplies:
                     publicationReplies ?? createPublicationRepliesService({ database, publisher }),
                 publicationFirstComments:
@@ -412,23 +564,38 @@ export function createApp({
     identityImageResolver,
     accountOrigins,
     mcp,
+    assistant,
     mediaUrlImporter,
     mediaPublicDelivery,
     manualStore: manualStoreOptions,
     logging,
+    telemetry,
     metrics,
     onWorkScheduled,
     bootstrap,
     allowAdditionalSignups,
     runtime,
     access,
+    securitySettings,
+    installationProblems,
+    mediaStore,
+    mediaDriver,
+    diskPaths,
+    diagnosticsChecks,
+    diagnosticsReport,
     notifications,
     emailAlerts,
     emailSettings,
+    oidcSettings,
     recovery,
     analytics,
     providerAnalytics,
     taxonomy,
+    webhooks,
+    webhookPrivateDestinations,
+    webhookResolveHostname,
+    webhookSender,
+    webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
     blueskyCommentsReader,
@@ -457,19 +624,34 @@ export function createApp({
         mediaPublicDelivery,
         manualStore: manualStoreOptions,
         logging,
+        telemetry,
         metrics,
         onWorkScheduled,
         bootstrap,
         allowAdditionalSignups,
         runtime,
         access,
+        securitySettings,
+        installationProblems,
+        mediaStore,
+        mediaDriver,
+        diskPaths,
+        diagnosticsChecks,
+        diagnosticsReport,
         notifications,
         emailAlerts,
         emailSettings,
+        oidcSettings,
+        ...(assistant === undefined ? {} : { assistantSettings: assistant.settings }),
         recovery,
         analytics,
         providerAnalytics,
         taxonomy,
+        webhooks,
+        webhookPrivateDestinations,
+        webhookResolveHostname,
+        webhookSender,
+        webhookStudioOrigin,
         publicationReplies,
         publicationFirstComments,
         blueskyCommentsReader,
@@ -484,12 +666,31 @@ export function createApp({
         telegramFetcher,
         devtoFetcher,
     }).use(createAuthRoutes(auth))
-    return app.use(
-        createMcpRoutes({
-            auth,
-            enabled: mcp?.enabled ?? true,
+    let assistantRuntime: AssistantRuntime | undefined
+    if (assistant !== undefined && assistant.conversations) {
+        assistantRuntime = createAssistantRuntime({
+            conversations: createAssistantConversationStore(database),
+            settings: assistant.settings,
+            credentials: createAssistantCredentials({
+                auth,
+                people: assistant.people,
+                capabilities: async () => assistantKeyCapabilities,
+            }),
+            directory: assistant.directory,
+            origin: assistant.origin,
             dispatch: request => app.handle(request),
-            allowedOrigins: accountOrigins ?? [],
+            ...(assistant.onError === undefined ? {} : { onError: assistant.onError }),
         })
-    )
+        assistant.onRuntime?.(assistantRuntime)
+    }
+    return app
+        .use(
+            createMcpRoutes({
+                auth,
+                enabled: mcp?.enabled ?? true,
+                dispatch: request => app.handle(request),
+                allowedOrigins: accountOrigins ?? [],
+            })
+        )
+        .use(createAssistantRoutes({ auth, runtime: assistantRuntime }))
 }

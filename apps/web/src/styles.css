@@ -64,7 +64,8 @@
 
 :is(
         [data-navigation-destination='media'],
-        [data-navigation-destination='settings-provider-applications']
+        [data-navigation-destination='settings-provider-applications'],
+        [data-navigation-destination='settings-diagnostics']
     )
     > svg {
     color: var(--navigation-violet);
@@ -82,12 +83,11 @@
     display: none;
 }
 
+/* The window scrolls the dashboard (ISSUE-224). */
 html:has(.postdot-dashboard) {
-    overflow: hidden;
-}
-
-body:has(.postdot-dashboard) {
-    overflow: hidden;
+    background: var(--surface-canvas);
+    /* A popup placed past the edge must not widen the page, or it repositions endlessly. */
+    overflow-x: clip;
 }
 
 /* C5: days outside the month only mute their number; no texture competes with the work. */
@@ -147,4 +147,15 @@ input[type='radio']:not(.sr-only) {
     width: 1rem;
     height: 1rem;
     accent-color: var(--color-primary);
+}
+
+[data-slot='toast-viewport'] {
+    bottom: calc(1rem + var(--studio-action-bar-height, env(safe-area-inset-bottom)));
+}
+
+/* Keep entering and departing toasts clear of the actions they sit above. */
+:root:has([data-unsaved-changes-visible])
+    [data-slot='toast']:is([data-starting-style], [data-ending-style]:not([data-swipe-direction])) {
+    opacity: 0;
+    transform: translateY(-0.25rem);
 }

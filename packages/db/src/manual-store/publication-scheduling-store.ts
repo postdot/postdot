@@ -92,6 +92,11 @@ export function createPublicationSchedulingStore(
             for (const publicationId of input.publicationIds) {
                 const row = await options.loadPublication(input.projectId, publicationId)
                 if (row === null) return null
+                if (
+                    input.expectedPublicationUpdatedAt !== undefined &&
+                    row.updatedAt !== input.expectedPublicationUpdatedAt
+                )
+                    throw new DomainInvariantError('write_conflict', 'Publication settings changed')
                 currentPublications.push(row)
             }
 

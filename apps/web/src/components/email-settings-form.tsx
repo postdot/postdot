@@ -6,7 +6,14 @@ import { LetterIcon } from '@solar-icons/react/linear/letter'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
-import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsRow,
+    SettingsSection,
+} from '@/components/settings-layout'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, type EmailSettings, type EmailSettingsInput, type EmailTestReason } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -16,16 +23,14 @@ export function EmailSettingsForm() {
         queryKey: ['installation-email-settings'],
         queryFn: api.getEmailSettings,
     })
-    if (query.isPending)
-        return <p className="mt-8 text-sm text-muted-foreground">{m.common_loading()}</p>
+    if (query.isPending) return <SettingsLoadingState label={m.common_loading()} />
     if (query.isError)
         return (
-            <div className="mt-8">
-                <p role="alert">{m.smtp_save_failed()}</p>
-                <Button variant="outline" onClick={() => void query.refetch()}>
-                    {m.common_retry()}
-                </Button>
-            </div>
+            <SettingsErrorState
+                message={m.smtp_save_failed()}
+                onRetry={() => void query.refetch()}
+                retryLabel={m.common_retry()}
+            />
         )
     return (
         <EmailSettingsFields
@@ -110,7 +115,10 @@ function EmailSettingsFields({
             }
             id="smtp-title"
             title={m.smtp_title()}>
-            <form className="space-y-4" onSubmit={event => void save(event)}>
+            <form
+                id="email-settings-form"
+                className="space-y-4"
+                onSubmit={event => void save(event)}>
                 <SettingsCard>
                     <fieldset disabled={pending !== null}>
                         <SettingsRow
@@ -241,9 +249,6 @@ function EmailSettingsFields({
                 {/* With delivery off and nothing changed there is nothing to save or test. */}
                 {form.enabled || dirty ? (
                     <div className="flex flex-wrap gap-3">
-                        <Button type="submit" disabled={pending !== null || !dirty}>
-                            {pending === 'save' ? m.common_loading() : m.common_save()}
-                        </Button>
                         <Button
                             type="button"
                             variant="outline"
@@ -254,6 +259,25 @@ function EmailSettingsFields({
                     </div>
                 ) : null}
             </form>
+            {dirty ? (
+                <UnsavedChangesBar
+                    message={m.common_unsaved_changes()}
+                    pending={pending !== null}
+                    onSave={() => submitForm('email-settings-form')}
+                    onDiscard={() => {
+                        setForm({
+                            enabled: saved.enabled,
+                            host: saved.host,
+                            port: saved.port,
+                            secure: saved.secure,
+                            from: saved.from,
+                            username: saved.username,
+                        })
+                        setDirty(false)
+                        setError(null)
+                    }}
+                />
+            ) : null}
         </SettingsSection>
     )
 }

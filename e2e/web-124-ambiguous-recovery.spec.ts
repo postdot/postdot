@@ -142,9 +142,8 @@ test('resolves an ambiguous publication without retrying the provider', async ({
         ).toBeVisible()
 
         await page.getByRole('button', { name: 'Mark as failed', exact: true }).click()
-        await expect(page.getByRole('alert')).toContainText(
-            'Something went wrong. Check your connection and try again.'
-        )
+        // A declared outage says why and invites a retry, without blaming the connection.
+        await expect(page.getByRole('alert')).toContainText('Temporary test failure')
         await expect(
             page.getByRole('button', { name: 'Mark as published', exact: true })
         ).toBeVisible()

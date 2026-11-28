@@ -1,7 +1,7 @@
 ---
-name: 'postdot'
-type: 'project'
-status: 'active'
+name: "postdot"
+type: "project"
+status: "active"
 ---
 
 # AGENT CONTEXT: Postdot
@@ -10,8 +10,9 @@ status: 'active'
 
 Postdot is a lightweight, self-hosted orchestrator for multichannel publications.
 It provides one source of truth for automated and manual destinations. It does not
-replace project-specific communications repositories or act as an embedded AI
-content generator.
+replace project-specific communications repositories. Its optional assistant acts only
+through Postdot's own actions with approval for delivery changes
+([ADR-104](.autonomos/decisions/ADR-104-assistant-in-studio.md)).
 
 - **Licensing:** Original Postdot code is AGPL-3.0-only with minimal third-party attribution; follow [ADR-086](.autonomos/decisions/ADR-086-agpl-only-distribution.md) for license review and distribution scope.
 - **Naming, hosting, provider access, and publication scope:** Follow [SPEC-005](.autonomos/specs/SPEC-005-continuous-product-scope.md) for the Postdot naming/legacy-prefix boundary, `apps/docs` static hosting, self-hosted provider-access documentation, public readiness, publication history preservation, and repository hygiene.
@@ -21,9 +22,9 @@ content generator.
 - **Commits:** Conventional Commits
 - **Language:** English
 - **Repository language:** Keep code, comments, documentation, Autonomos artifacts,
-  and test descriptions in English. French is allowed only in application
-  translation catalogs and generated localization output; run the CSpell
-  repository spelling gate when adding text.
+  and test descriptions in English. Non-English locales (`fr`, `es`, `de`) are
+  allowed only in application translation catalogs and generated localization
+  output; run the CSpell repository spelling gate when adding text.
 - **Protocol:** Follow `.autonomos/PROTOCOL.md` and the installed harness workflows. Keep task state in `.autonomos/TASKS.md` and session evidence in `.autonomos/worklogs/`.
 - **Handoff:** End every completed pass with a concrete recommended next task, or explicitly state that no next task was identified so the owner can plan another sprint.
 - **Validation, integration cadence, and testing:** Follow [ADR-077](.autonomos/decisions/ADR-077-two-validation-obligations.md) for local integration into `main`, proportionate validation, browser modes (`/editor-lab` vs `POSTDOT_E2E_PRODUCTION_WEB=true`), documentation-only changes, flake investigation, and evolving test assertions.

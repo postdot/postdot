@@ -710,6 +710,7 @@ describe('access HTTP routes', () => {
             expect(await setupStatus.json()).toEqual({
                 setupAvailable: true,
                 bootstrapMode: 'open',
+                singleSignOn: null,
             })
 
             await signUp(app, 'bootstrap@postdot.local')
@@ -718,6 +719,7 @@ describe('access HTTP routes', () => {
             expect(await claimedStatus.json()).toEqual({
                 setupAvailable: false,
                 bootstrapMode: 'claimed',
+                singleSignOn: null,
             })
 
             const response = await app.handle(new Request(`${baseURL}/openapi/json`))
@@ -807,6 +809,7 @@ describe('access HTTP routes', () => {
             expect(await status.json()).toEqual({
                 setupAvailable: true,
                 bootstrapMode: 'open',
+                singleSignOn: null,
             })
         } finally {
             await closeTestDatabase(database)
@@ -1603,6 +1606,7 @@ describe('access HTTP routes', () => {
             expect(await initialStatus.json()).toEqual({
                 setupAvailable: true,
                 bootstrapMode: 'token_required',
+                singleSignOn: null,
             })
 
             // Unauthenticated Better Auth public sign-up must fail closed in token_required mode.
@@ -1751,6 +1755,7 @@ describe('access HTTP routes', () => {
             expect(await claimedStatus.json()).toEqual({
                 setupAvailable: false,
                 bootstrapMode: 'claimed',
+                singleSignOn: null,
             })
 
             const replayBootstrap = await app.handle(

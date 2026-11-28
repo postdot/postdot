@@ -1,10 +1,12 @@
 import { toast } from '@postdot/ui/components/toast'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { PublicationEditorSaveState } from '@/components/publication-editor-sidebar'
+import type { PublicationEditorSaveState } from '@/components/publication-editor-status'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { parseDateTimeLocal, toDateTimeLocal, dateTimeLocalErrorMessage } from '@/lib/date-time'
+import { useLanguage } from '@/lib/i18n'
 import type { ProjectAccessStatus } from '@/lib/project-access-verification'
+import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { isActiveChannelProfilePromotionError } from '@/lib/publication-promotion'
 import * as m from '@/paraglide/messages.js'
 
@@ -17,6 +19,7 @@ import {
     compositionChannelContent,
     compositionFromPost,
     compositionSource,
+    channelHasPendingChanges,
     isCompositionChannelLocked,
 } from './existing-post-composition'
 import { loadExistingPost, type ExistingPostData } from './load-existing-post'
@@ -92,6 +95,7 @@ export function useExistingPostComposition({
     readonly getAccessEpoch: () => number
     readonly onAccessReconciled: (succeeded: boolean) => void
 }) {
+    const { locale } = useLanguage()
     const [data, setData] = useState(initialData)
     const composition = usePostComposition(() =>
         compositionFromPost(initialData.post, initialData.editors, timeZone, {
@@ -124,35 +128,27 @@ export function useExistingPostComposition({
     const [applyResults, setApplyResults] = useState<Record<string, ChannelApplyResult>>({})
     const uncertain = useRef(new Set<string>())
     const recoveryKey = postCompositionRecoveryKey(projectId, initialData.post.id, userId ?? '')
-    const [recoveries, setRecoveries] = useState(() =>
-        userId
-            ? readPostRecoveries(
-                  localStorage,
-                  recoveryKey,
-                  initialData.post,
-                  initialData.editors,
-                  timeZone
-              ).filter(
-                  recovery =>
-                      compositionFingerprint(recovery.state, initialData) !==
-                          serverFingerprint(initialData, readOnly, timeZone) ||
-                      recovery.state.publicationTargets.some(
-                          target =>
-                              target.scheduledAt !==
-                              toDateTimeLocal(
-                                  initialData.editors.find(
-                                      editor => editor.publication.id === target.id
-                                  )?.publication.scheduledAt ?? null,
-                                  timeZone
-                              )
-                      )
-              )
-            : []
+    const lastRecoveryWrite = useRef<string | null>(null)
+    const [recovery] = useState(() =>
+        userId && !readOnly
+            ? readPostRecoveries(localStorage, recoveryKey, timeZone).find(candidate => {
+                  const latest = Math.max(
+                      initialData.post.updatedAt,
+                      ...initialData.editors.map(editor => editor.draft.updatedAt)
+                  )
+                  return (
+                      candidate.savedAt >= latest &&
+                      recoveryMatchesProfiles(candidate, initialData.editors) &&
+                      compositionFingerprint(candidate.state, initialData) !==
+                          serverFingerprint(initialData, readOnly, timeZone)
+                  )
+              })
+            : undefined
     )
-    const [recoveryChoice, setRecoveryChoice] = useState<PostCompositionState | null>(
-        () => recoveries[0]?.state ?? null
-    )
-    const acceptedRecoveryKeys = useRef(new Set<string>())
+    const restoredRecovery = useRef(false)
+    const [sessionEnded, setSessionEnded] = useState<'session' | 'account' | null>(null)
+    const paused = useRef(false)
+    const [conflictData, setConflictData] = useState<ExistingPostData | null>(null)
     const acknowledgedEpoch = useRef<number | null>(null)
     const current = useRef({
         data,
@@ -161,7 +157,6 @@ export function useExistingPostComposition({
         accessStatus,
         accessEpoch,
         saveState,
-        recoveryChoice,
     })
     current.current = {
         data,
@@ -170,29 +165,25 @@ export function useExistingPostComposition({
         accessStatus,
         accessEpoch,
         saveState,
-        recoveryChoice,
     }
+    const settingsBusy = useRef(false)
+    const [changingSettings, setChangingSettings] = useState(false)
+    const unacknowledgedSave = useRef<{
+        readonly sourceRevision: number
+        readonly sourceContent: unknown
+        readonly targets: readonly {
+            publicationId: string
+            expectedRevision: number
+            targetContent: unknown
+        }[]
+    } | null>(null)
     const request = useRef<Promise<boolean> | null>(null)
     const dirty =
         compositionFingerprint(composition, data) !== serverFingerprint(data, readOnly, timeZone)
-    const sourceConflict = data.editors.some(
-        editor =>
-            !composition.publicationTargets.find(target => target.id === editor.publication.id)
-                ?.locked && editor.draft.sourceRevision !== data.post.sourceRevision
-    )
-    const scheduleDirty = composition.publicationTargets.some(
-        target =>
-            !target.locked &&
-            target.scheduledAt !==
-                toDateTimeLocal(
-                    data.editors.find(editor => editor.publication.id === target.id)?.publication
-                        .scheduledAt ?? null,
-                    timeZone
-                )
-    )
-    const localChanges = dirty || scheduleDirty
-    const dirtyRef = useRef(localChanges)
-    dirtyRef.current = localChanges
+    const pendingIds = pendingChannelIds(composition, data)
+    const draftIds = changedDraftIds(composition, data)
+    const dirtyRef = useRef(dirty || pendingIds.size > 0)
+    dirtyRef.current = dirty || pendingIds.size > 0
     const mounted = useRef(true)
     useEffect(() => {
         mounted.current = true
@@ -203,16 +194,24 @@ export function useExistingPostComposition({
     const validEpoch = (epoch: number) =>
         mounted.current && current.current.accessEpoch === epoch && getAccessEpoch() === epoch
     function reportError(error: unknown) {
+        if (
+            error instanceof ApiError &&
+            (error.status === 401 || error.code === 'account_changed')
+        ) {
+            paused.current = true
+            setSessionEnded(error.status === 401 ? 'session' : 'account')
+            return true
+        }
         if (error instanceof ApiError && (error.status === 403 || error.status === 404))
             onAccessRefused()
+        return false
     }
     function persistRecovery(state: PostCompositionState) {
-        if (!userId || current.current.recoveryChoice) return
+        if (!userId || paused.current) return
         try {
-            localStorage.setItem(
-                recoveryKey,
-                serializePostRecovery(state, current.current.data.editors, timeZone)
-            )
+            const serialized = serializePostRecovery(state, current.current.data.editors, timeZone)
+            localStorage.setItem(recoveryKey, serialized)
+            lastRecoveryWrite.current = serialized
         } catch {
             /* Storage can be unavailable. */
         }
@@ -228,85 +227,124 @@ export function useExistingPostComposition({
         )
         setSaveState('saved')
     }
+    function clearRecovery() {
+        try {
+            if (
+                lastRecoveryWrite.current !== null &&
+                localStorage.getItem(recoveryKey) === lastRecoveryWrite.current
+            )
+                localStorage.removeItem(recoveryKey)
+        } catch {
+            /* Storage can be unavailable. */
+        }
+    }
+    useEffect(() => {
+        if (!recovery || restoredRecovery.current || accessStatus !== 'confirmed' || readOnly)
+            return
+        restoredRecovery.current = true
+        const epoch = accessEpoch
+        const before = current.current.composition
+        const restored = restorePostRecovery(before, recovery)
+        persistRecovery(restored)
+        composition.restoreComposition(restored)
+        const notice = toast.add({
+            title: m.editor_restored_unsaved(),
+            type: 'info',
+            timeout: 10_000,
+            actionProps: {
+                children: m.common_undo(),
+                onClick: () => {
+                    if (
+                        !validEpoch(epoch) ||
+                        paused.current ||
+                        current.current.accessStatus !== 'confirmed'
+                    )
+                        return
+                    const latest = current.current
+                    if (
+                        compositionFingerprint(latest.composition, latest.data) !==
+                        compositionFingerprint(restored, latest.data)
+                    )
+                        return
+                    toast.close(notice)
+                    clearRecovery()
+                    composition.restoreComposition({
+                        ...before,
+                        activeContentScopeId: latest.composition.activeContentScopeId,
+                        activePublicationTabId: latest.composition.activePublicationTabId,
+                    })
+                },
+            },
+        })
+    }, [recovery, accessStatus, readOnly, accessEpoch])
+
     const flush = useCallback(
-        async (includeSchedules = false): Promise<boolean> => {
+        async (includePending = false, replacement?: PostCompositionState): Promise<boolean> => {
             if (request.current) {
                 if (!(await request.current)) return false
-                if (!includeSchedules && !dirtyRef.current) return true
+                if (!includePending && !dirtyRef.current) return true
             }
-            const before = current.current
+            const before = replacement
+                ? { ...current.current, composition: replacement }
+                : current.current
             if (
+                settingsBusy.current ||
+                !validEpoch(before.accessEpoch) ||
                 before.readOnly ||
                 before.accessStatus !== 'confirmed' ||
                 before.saveState === 'conflict' ||
-                before.recoveryChoice
+                paused.current ||
+                !userId
             )
                 return false
             if (
                 compositionFingerprint(before.composition, before.data) ===
                     serverFingerprint(before.data, before.readOnly, timeZone) &&
-                !includeSchedules
+                !includePending
             )
                 return true
-            if (
-                before.data.editors.some(
-                    editor =>
-                        !before.composition.publicationTargets.find(
-                            target => target.id === editor.publication.id
-                        )?.locked && editor.draft.sourceRevision !== before.data.post.sourceRevision
-                )
+            const ids = includePending
+                ? new Set([
+                      ...changedDraftIds(before.composition, before.data),
+                      ...pendingChannelIds(before.composition, before.data),
+                  ])
+                : changedDraftIds(before.composition, before.data)
+            const saveSource =
+                includePending || pendingChannelIds(before.composition, before.data).size === 0
+            const sourceContent = compositionSource(
+                before.composition,
+                before.data.post.sourceContent
             )
-                return false
+            const sourceChanged =
+                saveSource &&
+                stableJson(sourceContent) !== stableJson(before.data.post.sourceContent)
+            if (sourceChanged) {
+                // Keep unaffected channel drafts aligned with an intentionally saved shared source.
+                for (const target of before.composition.publicationTargets)
+                    if (!target.locked) ids.add(target.id)
+            }
+            if (!sourceChanged && ids.size === 0) return true
             const epoch = before.accessEpoch
             setSaving(true)
             setSaveState('saving')
+            const targets = before.data.editors
+                .filter(editor => ids.has(editor.publication.id))
+                .map(editor => ({
+                    publicationId: editor.publication.id,
+                    expectedRevision: editor.draft.revision,
+                    targetContent: compositionChannelContent(before.composition, editor),
+                }))
             const operation = (async () => {
                 try {
-                    const sourceContent = compositionSource(
-                        before.composition,
-                        before.data.post.sourceContent
-                    )
                     const response = await api.savePostComposition(projectId, before.data.post.id, {
+                        expectedUserId: userId,
+                        includeSiblingEditors: sourceChanged,
                         expectedSourceRevision: before.data.post.sourceRevision,
-                        ...(JSON.stringify(sourceContent) ===
-                        JSON.stringify(before.data.post.sourceContent)
-                            ? {}
-                            : { sourceContent }),
-                        publications: before.data.editors
-                            .filter(
-                                editor =>
-                                    !before.composition.publicationTargets.find(
-                                        target => target.id === editor.publication.id
-                                    )?.locked
-                            )
-                            .map(editor => ({
-                                publicationId: editor.publication.id,
-                                expectedRevision: editor.draft.revision,
-                                targetContent: compositionChannelContent(
-                                    before.composition,
-                                    editor
-                                ),
-                                ...(includeSchedules &&
-                                editor.publication.state === 'scheduled' &&
-                                before.composition.publicationTargets.find(
-                                    target => target.id === editor.publication.id
-                                )?.scheduledAt &&
-                                before.composition.publicationTargets.find(
-                                    target => target.id === editor.publication.id
-                                )?.scheduledAt !==
-                                    toDateTimeLocal(editor.publication.scheduledAt, timeZone)
-                                    ? {
-                                          scheduledAt: scheduleTime(
-                                              before.composition.publicationTargets.find(
-                                                  target => target.id === editor.publication.id
-                                              )!.scheduledAt,
-                                              timeZone
-                                          ),
-                                      }
-                                    : {}),
-                            })),
+                        ...(sourceChanged ? { sourceContent } : {}),
+                        publications: targets,
                     })
                     if (!validEpoch(epoch)) return false
+                    unacknowledgedSave.current = null
                     const next = {
                         ...before.data,
                         post: response.post,
@@ -344,12 +382,21 @@ export function useExistingPostComposition({
                     reportError(error)
                     retryable.current =
                         !(error instanceof ApiError) || error.status >= 500 || error.status === 429
-                    if (retryable.current) setRetryTick(tick => tick + 1)
-                    setSaveState(
-                        error instanceof ApiError && error.code === 'write_conflict'
-                            ? 'conflict'
-                            : 'error'
-                    )
+                    if (retryable.current) {
+                        unacknowledgedSave.current ??= {
+                            sourceRevision: before.data.post.sourceRevision + Number(sourceChanged),
+                            sourceContent: sourceChanged
+                                ? sourceContent
+                                : before.data.post.sourceContent,
+                            targets,
+                        }
+                        setRetryTick(tick => tick + 1)
+                    }
+                    if (error instanceof ApiError && error.code === 'write_conflict') {
+                        await checkConflict(before.data, epoch)
+                        return false
+                    }
+                    setSaveState('error')
                     setMessage(formatApiError(error))
                     setPassive(false)
                     return false
@@ -361,18 +408,19 @@ export function useExistingPostComposition({
             request.current = operation
             return operation
         },
-        [projectId, timeZone, onAccessRefused]
+        [projectId, timeZone, onAccessRefused, userId, getAccessEpoch]
     )
     useEffect(() => {
         if (
             !dirty ||
+            (pendingIds.size > 0 && draftIds.size === 0) ||
             readOnly ||
             accessStatus !== 'confirmed' ||
-            sourceConflict ||
-            recoveryChoice ||
+            sessionEnded ||
             saveState === 'conflict' ||
             (saveState === 'error' && !retryable.current) ||
             saving ||
+            changingSettings ||
             applying
         )
             return
@@ -383,11 +431,13 @@ export function useExistingPostComposition({
         dirty,
         readOnly,
         accessStatus,
-        sourceConflict,
-        recoveryChoice,
         saveState,
         saving,
+        changingSettings,
         applying,
+        sessionEnded,
+        draftIds.size,
+        pendingIds.size,
         flush,
         composition.sourceFormat,
         composition.sourceLanguage,
@@ -397,10 +447,14 @@ export function useExistingPostComposition({
         composition.publicationTargets,
     ])
     useEffect(() => {
-        if (dirty || scheduleDirty) persistRecovery(composition)
+        if (dirty && accessStatus === 'confirmed' && validEpoch(accessEpoch))
+            persistRecovery(composition)
         // A confirmed epoch is required even for recovery cleanup.
     }, [
         dirty,
+        data,
+        accessStatus,
+        accessEpoch,
         composition.sourceFormat,
         composition.sourceLanguage,
         composition.postContent,
@@ -415,13 +469,23 @@ export function useExistingPostComposition({
                 editor => editor.publication.id === target.id
             )
             return editor
-                ? { ...target, locked: isCompositionChannelLocked(editor, readOnly) }
+                ? {
+                      ...target,
+                      locked: isCompositionChannelLocked(editor, readOnly),
+                      scheduledAt: toDateTimeLocal(editor.publication.scheduledAt, timeZone),
+                      deliveryMode: editor.publication.deliveryMode,
+                  }
                 : target
         })
         if (
-            targets.some(
-                (target, index) => target.locked !== state.publicationTargets[index]?.locked
-            )
+            targets.some((target, index) => {
+                const previous = state.publicationTargets[index]
+                return (
+                    target.locked !== previous?.locked ||
+                    target.scheduledAt !== previous?.scheduledAt ||
+                    target.deliveryMode !== previous?.deliveryMode
+                )
+            })
         )
             composition.restoreComposition({ ...state, publicationTargets: targets })
     }, [readOnly, data.editors])
@@ -434,27 +498,22 @@ export function useExistingPostComposition({
     }, [contentStamp, saveState])
     useEffect(() => {
         if (
-            localChanges ||
-            recoveryChoice ||
+            dirty ||
+            paused.current ||
             accessStatus !== 'confirmed' ||
             acknowledgedEpoch.current !== accessEpoch ||
             getAccessEpoch() !== accessEpoch
         )
             return
-        try {
-            localStorage.removeItem(recoveryKey)
-            for (const key of acceptedRecoveryKeys.current) localStorage.removeItem(key)
-            acceptedRecoveryKeys.current.clear()
-        } catch {
-            /* Storage can be unavailable. */
-        }
-    }, [localChanges, recoveryChoice, accessStatus, accessEpoch, data, recoveryKey, getAccessEpoch])
+        clearRecovery()
+    }, [dirty, accessStatus, accessEpoch, data, recoveryKey, getAccessEpoch])
     const incomingStamp = JSON.stringify(initialData)
     const lastIncoming = useRef(incomingStamp)
     useEffect(() => {
         if (
             incomingStamp === lastIncoming.current ||
             saving ||
+            changingSettings ||
             applying ||
             uncertain.current.size > 0 ||
             accessStatus !== 'confirmed'
@@ -472,6 +531,7 @@ export function useExistingPostComposition({
                     editor => editor.publication.id === incoming.publication.id
                 )
                 return (
+                    incoming.publication.updatedAt < (known?.publication.updatedAt ?? 0) ||
                     incoming.draft.revision < (known?.draft.revision ?? 0) ||
                     (incoming.selectedTarget?.sequence ?? 0) <
                         (known?.selectedTarget?.sequence ?? 0)
@@ -481,41 +541,150 @@ export function useExistingPostComposition({
             return
         lastIncoming.current = incomingStamp
         if (JSON.stringify(base) === incomingStamp) return
-        // Only a newer server state conflicts with local work: a newer revision, or a channel
-        // whose lifecycle moved elsewhere (published, cancelled, rescheduled, applied). A
-        // refetch of what is already acknowledged (other summary fields, another shape) must not.
-        const newer =
-            initialData.post.sourceRevision > base.post.sourceRevision ||
-            initialData.editors.some(incoming => {
-                const known = base.editors.find(
-                    editor => editor.publication.id === incoming.publication.id
-                )
-                return (
-                    incoming.draft.revision > (known?.draft.revision ?? 0) ||
-                    (known !== undefined &&
-                        (incoming.publication.state !== known.publication.state ||
-                            incoming.publication.scheduledAt !== known.publication.scheduledAt ||
-                            (incoming.selectedTarget?.sequence ?? 0) >
-                                (known.selectedTarget?.sequence ?? 0)))
-                )
-            })
-        if (dirtyRef.current && !newer) return
+        if (paused.current) return
         if (dirtyRef.current) {
-            setSaveState('conflict')
-            setMessage(m.editor_server_newer_local())
+            if (revisionMoved(base, initialData) && !acknowledgeLostSave(base, initialData))
+                showConflict(initialData)
+            else {
+                current.current = { ...current.current, data: initialData }
+                setData(initialData)
+            }
         } else {
             adopt(initialData)
             setMessage(m.editor_background_update())
             setPassive(true)
         }
-    }, [incomingStamp, saving, applying, applyResults, accessStatus, initialData])
+    }, [incomingStamp, saving, changingSettings, applying, applyResults, accessStatus, initialData])
+
+    function acknowledgeLostSave(base: ExistingPostData, next: ExistingPostData) {
+        const attempt = unacknowledgedSave.current
+        if (
+            !attempt ||
+            next.post.sourceRevision !== attempt.sourceRevision ||
+            stableJson(next.post.sourceContent) !== stableJson(attempt.sourceContent) ||
+            !attempt.targets.every(target => {
+                const editor = next.editors.find(
+                    item => item.publication.id === target.publicationId
+                )
+                return (
+                    editor &&
+                    editor.draft.revision === target.expectedRevision + 1 &&
+                    stableJson(editor.draft.content) === stableJson(target.targetContent)
+                )
+            }) ||
+            next.editors.some(editor => {
+                const known = base.editors.find(
+                    item => item.publication.id === editor.publication.id
+                )
+                if (!known) return false
+                const included = attempt.targets.some(
+                    target => target.publicationId === editor.publication.id
+                )
+                return (
+                    editor.selectedTarget?.sequence !== known.selectedTarget?.sequence ||
+                    (!included &&
+                        editor.draft.revision !== known.draft.revision &&
+                        (editor.draft.revision !== known.draft.revision + 1 ||
+                            editor.draft.sourceRevision !== attempt.sourceRevision ||
+                            stableJson(editor.draft.content) !== stableJson(known.draft.content)))
+                )
+            })
+        )
+            return false
+        unacknowledgedSave.current = null
+        current.current = { ...current.current, data: next }
+        setData(next)
+        acknowledgedEpoch.current = current.current.accessEpoch
+        setSaveState('saved')
+        setMessage(null)
+        setPassive(false)
+        return true
+    }
+
+    function showConflict(next: ExistingPostData) {
+        unacknowledgedSave.current = null
+        setConflictData(next)
+        setSaveState('conflict')
+    }
+
+    async function checkConflict(base: ExistingPostData, epoch: number) {
+        try {
+            const fresh = await loadExistingPost(projectId, base.post.id, undefined, userId)
+            if (!validEpoch(epoch)) return
+            if (revisionMoved(base, fresh)) {
+                if (!acknowledgeLostSave(base, fresh)) showConflict(fresh)
+                return
+            }
+        } catch (error) {
+            if (!validEpoch(epoch)) return
+            reportError(error)
+        }
+        setSaveState('error')
+        setMessage(m.editor_save_failed())
+    }
+
+    function resolveConflict(keepLocal: boolean) {
+        if (!conflictData || current.current.accessStatus !== 'confirmed' || paused.current) return
+        const before = current.current
+        const server = compositionFromPost(conflictData.post, conflictData.editors, timeZone, {
+            readOnly: before.readOnly,
+            activePublicationId: before.composition.activeContentScopeId,
+        })
+        adopt(conflictData)
+        if (keepLocal) {
+            const changed = new Set([
+                ...changedDraftIds(before.composition, before.data),
+                ...pendingChannelIds(before.composition, before.data),
+            ])
+            const local = restorePostRecovery(server, {
+                key: recoveryKey,
+                savedAt: Date.now(),
+                profileVersionIds: {},
+                state: {
+                    ...(stableJson(
+                        compositionSource(before.composition, before.data.post.sourceContent)
+                    ) === stableJson(before.data.post.sourceContent)
+                        ? server
+                        : before.composition),
+                    publicationTargets: before.composition.publicationTargets.filter(
+                        target =>
+                            changed.has(target.id) &&
+                            before.data.editors.find(editor => editor.publication.id === target.id)
+                                ?.draft.profileVersionId ===
+                                conflictData.editors.find(
+                                    editor => editor.publication.id === target.id
+                                )?.draft.profileVersionId
+                    ),
+                },
+            })
+            composition.restoreComposition(local)
+        } else {
+            clearRecovery()
+        }
+        setConflictData(null)
+        setMessage(null)
+    }
     const reconciledEpoch = useRef<number | null>(null)
     useEffect(() => {
-        if (accessStatus !== 'reconciling' || reconciledEpoch.current === accessEpoch) return
+        if (
+            accessStatus !== 'reconciling' ||
+            paused.current ||
+            reconciledEpoch.current === accessEpoch
+        )
+            return
         reconciledEpoch.current = accessEpoch
+        if (uncertain.current.size > 0) {
+            onAccessReconciled(true)
+            return
+        }
         void (async () => {
             try {
-                const fresh = await loadExistingPost(projectId, initialData.post.id)
+                const fresh = await loadExistingPost(
+                    projectId,
+                    initialData.post.id,
+                    undefined,
+                    userId
+                )
                 if (!validEpoch(accessEpoch)) return
                 const before = current.current.data
                 if (!dirtyRef.current) {
@@ -523,18 +692,8 @@ export function useExistingPostComposition({
                     // The server state is confirmed for this epoch: nothing local is left.
                     acknowledgedEpoch.current = accessEpoch
                     setSaveState('saved')
-                } else if (
-                    fresh.post.sourceRevision !== before.post.sourceRevision ||
-                    fresh.editors.some(
-                        editor =>
-                            editor.draft.revision !==
-                            before.editors.find(
-                                previous => previous.publication.id === editor.publication.id
-                            )?.draft.revision
-                    )
-                ) {
-                    setSaveState('conflict')
-                    setMessage(m.editor_server_newer_local())
+                } else if (revisionMoved(before, fresh)) {
+                    if (!acknowledgeLostSave(before, fresh)) showConflict(fresh)
                 } else {
                     // A write refused during the suspension left an error; the server did not
                     // move, so the local work resumes and autosave writes it.
@@ -547,20 +706,21 @@ export function useExistingPostComposition({
             }
         })()
     }, [accessStatus, accessEpoch, projectId, initialData.post.id, onAccessReconciled])
-    async function reload(keepLocal = false) {
-        if (current.current.accessStatus !== 'confirmed' || request.current) return
+    async function reload() {
+        if (current.current.accessStatus !== 'confirmed' || request.current || paused.current)
+            return
         const epoch = current.current.accessEpoch
-        const local = current.current.composition
-        if (dirtyRef.current) persistRecovery(local)
+        const before = current.current.data
         setSaving(true)
         try {
-            const fresh = await loadExistingPost(projectId, data.post.id)
+            const fresh = await loadExistingPost(projectId, before.post.id, undefined, userId)
             if (!validEpoch(epoch)) return
-            adopt(fresh)
-            if (keepLocal) {
-                composition.restoreComposition(local)
-                setMessage(m.editor_recovered_promotion())
-            } else if (dirtyRef.current) setRecoveryChoice(local)
+            if (dirtyRef.current) {
+                if (revisionMoved(before, fresh) && !acknowledgeLostSave(before, fresh))
+                    showConflict(fresh)
+            } else {
+                adopt(fresh)
+            }
         } catch (error) {
             if (validEpoch(epoch)) {
                 reportError(error)
@@ -597,6 +757,9 @@ export function useExistingPostComposition({
     async function save(publicationId?: string) {
         if (
             applyingRef.current ||
+            settingsBusy.current ||
+            paused.current ||
+            uncertain.current.size > 0 ||
             current.current.accessStatus !== 'confirmed' ||
             current.current.readOnly
         )
@@ -611,22 +774,24 @@ export function useExistingPostComposition({
             await applyCompositionChannels({
                 editors: before.data.editors.filter(
                     editor =>
+                        editor.publication.state !== 'draft' &&
                         (!publicationId || editor.publication.id === publicationId) &&
                         !uncertain.current.has(editor.publication.id)
                 ),
                 state: before.composition,
                 timeZone,
                 canContinue: () =>
-                    validEpoch(epoch) && current.current.accessStatus === 'confirmed',
-                apply: async (editor, schedule) =>
+                    validEpoch(epoch) &&
+                    !paused.current &&
+                    current.current.accessStatus === 'confirmed',
+                apply: async editor =>
                     (
                         await api.promotePublicationDraft(
                             projectId,
                             editor.publication.id,
                             editor.draft.revision,
-                            schedule === toDateTimeLocal(editor.publication.scheduledAt, timeZone)
-                                ? undefined
-                                : scheduleTime(schedule, timeZone)
+                            undefined,
+                            userId
                         )
                     ).editor,
                 onApplied: next => {
@@ -638,6 +803,8 @@ export function useExistingPostComposition({
                 },
                 onFailure: (editor, error) => {
                     reportError(error)
+                    if (error instanceof ApiError && error.code === 'write_conflict')
+                        void checkConflict(before.data, epoch)
                     const unknown = !(error instanceof ApiError) || error.status >= 500
                     if (unknown) uncertain.current.add(editor.publication.id)
                     setApplyResults(previous => ({
@@ -660,9 +827,9 @@ export function useExistingPostComposition({
     }
     async function checkApplication(publicationId: string) {
         const epoch = current.current.accessEpoch
-        if (current.current.accessStatus !== 'confirmed') return
+        if (current.current.accessStatus !== 'confirmed' || paused.current) return
         try {
-            const { editor } = await api.getPublicationEditor(projectId, publicationId)
+            const { editor } = await api.getPublicationEditor(projectId, publicationId, userId)
             if (!validEpoch(epoch)) return
             acknowledgeEditor(editor)
             uncertain.current.delete(publicationId)
@@ -678,130 +845,228 @@ export function useExistingPostComposition({
             }
         }
     }
-    function discard() {
+    async function discard() {
+        const { composition: before, data: base, accessEpoch: epoch } = current.current
         if (
+            !validEpoch(epoch) ||
             current.current.accessStatus !== 'confirmed' ||
             current.current.readOnly ||
             request.current ||
-            applyingRef.current
+            applyingRef.current ||
+            settingsBusy.current ||
+            paused.current ||
+            uncertain.current.size > 0
         )
             return
-        const before = current.current.composition
-        const epoch = current.current.accessEpoch
-        composition.restoreComposition(
-            discardCompositionChanges(before, current.current.data.editors, timeZone)
+
+        const scheduled = base.editors.filter(editor => editor.publication.state !== 'draft')
+        const draftContent = new Map(
+            base.editors
+                .filter(editor => editor.publication.state === 'draft')
+                .map(editor => [editor.publication.id, compositionChannelContent(before, editor)])
         )
-        // An application whose result is unknown stays to be checked; discarding text does
-        // not settle it.
-        setApplyResults(previous =>
-            Object.fromEntries(
-                Object.entries(previous).filter(([, result]) => result?.state === 'unconfirmed')
+        const reset = discardCompositionChanges(before, scheduled, timeZone)
+        const next = {
+            ...reset,
+            publicationTargets: reset.publicationTargets.map(target => {
+                const content = draftContent.get(target.id)
+                if (!content || target.locked) return target
+                const editor = base.editors.find(item => item.publication.id === target.id)!
+                if (stableJson(content) === stableJson(compositionChannelContent(reset, editor)))
+                    return target
+                return {
+                    ...target,
+                    content: getTargetPreviewBody(editor.profile.profile, content),
+                    contentDocument: content,
+                    customized: true,
+                }
+            }),
+        }
+        // A failed Apply may already have saved working text. Reset that text durably.
+        if (
+            scheduled.some(
+                editor =>
+                    editor.selectedTarget !== null &&
+                    channelHasPendingChanges(editor) &&
+                    !before.publicationTargets.find(target => target.id === editor.publication.id)
+                        ?.locked
             )
-        )
+        ) {
+            if (!(await flush(true, next)) || !validEpoch(epoch)) return
+        }
+        composition.restoreComposition(next)
+        acknowledgedEpoch.current = epoch
+        setApplyResults({})
         setSaveState('saved')
         toast.add({
             title: m.editor_changes_discarded(),
             type: 'info',
-            timeout: 10_000,
-            actionProps: {
-                children: m.editor_restore_changes(),
-                onClick: () => {
-                    if (validEpoch(epoch) && current.current.accessStatus === 'confirmed')
-                        composition.restoreComposition(before)
-                },
-            },
         })
     }
-    function chooseRecovery(useLocal: boolean) {
-        if (current.current.accessStatus !== 'confirmed' || current.current.readOnly) return
-        const recovery = recoveries[0]
+    async function changeSettings(
+        publicationId: string,
+        patch: {
+            readonly scheduledAt?: number | null
+            readonly deliveryMode?: 'manual' | 'automatic'
+        },
+        undoFrom?: number
+    ) {
         if (
-            useLocal &&
-            recovery &&
-            !recoveryMatchesProfiles(recovery, current.current.data.editors)
+            settingsBusy.current ||
+            request.current ||
+            applyingRef.current ||
+            paused.current ||
+            current.current.accessStatus !== 'confirmed' ||
+            !validEpoch(current.current.accessEpoch) ||
+            current.current.readOnly ||
+            uncertain.current.has(publicationId) ||
+            !userId
         )
             return
-        if (useLocal && recoveryChoice) {
-            composition.restoreComposition(
-                recovery
-                    ? restorePostRecovery(current.current.composition, recovery)
-                    : recoveryChoice
+        const editor = current.current.data.editors.find(
+            item => item.publication.id === publicationId
+        )
+        if (!editor || !['draft', 'scheduled'].includes(editor.publication.state)) return
+        const previous = editor.publication
+        if (undoFrom !== undefined && previous.updatedAt !== undoFrom) return
+        if (
+            Object.entries(patch).every(
+                ([key, value]) => previous[key as keyof typeof patch] === value
             )
-            acceptedRecoveryKeys.current.add(recovery?.key ?? recoveryKey)
-            setSaveState('local_only')
-            setMessage(m.editor_recovered_promotion())
-        } else if (recovery) {
-            try {
-                localStorage.removeItem(recovery.key)
-            } catch {
-                /* Storage can be unavailable. */
-            }
-        }
-        const remaining = recoveries.slice(1)
-        setRecoveries(remaining)
-        setRecoveryChoice(remaining[0]?.state ?? null)
-    }
-    async function rebase() {
-        if (current.current.accessStatus !== 'confirmed' || request.current || applyingRef.current)
+        )
             return
-        const before = current.current
-        const epoch = before.accessEpoch
-        persistRecovery(before.composition)
-        setSaving(true)
-        setSaveState('rebasing')
+        const epoch = current.current.accessEpoch
+        if (previous.state === 'draft' && patch.scheduledAt != null) {
+            if (!(await flush()) || !validEpoch(epoch)) return
+        }
         try {
-            for (const editor of before.data.editors) {
-                if (!validEpoch(epoch)) return
-                if (
-                    before.composition.publicationTargets.find(
-                        target => target.id === editor.publication.id
-                    )?.locked ||
-                    editor.draft.sourceRevision === before.data.post.sourceRevision
-                )
-                    continue
-                await api.rebasePublicationDraft(
+            settingsBusy.current = true
+            setChangingSettings(true)
+            let next: PublicationEditorState
+            if (
+                previous.state === 'scheduled' &&
+                patch.scheduledAt != null &&
+                !patch.deliveryMode
+            ) {
+                const { publications } = await api.reschedulePublications(
                     projectId,
-                    editor.publication.id,
-                    editor.draft.revision
+                    [publicationId],
+                    patch.scheduledAt,
+                    undefined,
+                    userId,
+                    previous.updatedAt
                 )
+                const publication = publications.find(item => item.id === publicationId)
+                if (!publication) return
+                next = { ...editor, publication }
+            } else {
+                const response = await api.promotePublicationDraft(
+                    projectId,
+                    publicationId,
+                    current.current.data.editors.find(item => item.publication.id === publicationId)
+                        ?.draft.revision ?? editor.draft.revision,
+                    patch.scheduledAt,
+                    userId,
+                    {
+                        expectedPublicationUpdatedAt: previous.updatedAt,
+                        deliveryMode: patch.deliveryMode,
+                    }
+                )
+                next = response.editor
             }
             if (!validEpoch(epoch)) return
-            const fresh = await loadExistingPost(projectId, before.data.post.id)
-            if (!validEpoch(epoch)) return
-            adopt(fresh)
-            if (dirtyRef.current) setRecoveryChoice(before.composition)
-            setMessage(m.editor_shared_source_rebased())
+            acknowledgeEditor(next)
+            composition.onPublicationTargetsChange(targets =>
+                targets.map(target =>
+                    target.id === publicationId
+                        ? {
+                              ...target,
+                              scheduledAt: toDateTimeLocal(next.publication.scheduledAt, timeZone),
+                              deliveryMode: next.publication.deliveryMode,
+                          }
+                        : target
+                )
+            )
+            if (undoFrom === undefined) {
+                const at = next.publication.scheduledAt
+                const notice = toast.add({
+                    title:
+                        patch.scheduledAt === null
+                            ? m.publication_unscheduled()
+                            : at === null
+                              ? next.publication.deliveryMode === 'automatic'
+                                  ? m.publication_new_automatic_publication()
+                                  : m.publication_new_manual_publication()
+                              : m.editor_scheduled_for({
+                                    date: new Intl.DateTimeFormat(locale, {
+                                        weekday: 'short',
+                                        day: 'numeric',
+                                        month: 'short',
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                        timeZone,
+                                    }).format(at),
+                                }),
+                    type: 'success',
+                    timeout: 10_000,
+                    actionProps: {
+                        children: m.common_undo(),
+                        onClick: () => {
+                            if (!validEpoch(epoch)) return
+                            toast.close(notice)
+                            const undo = patch.deliveryMode
+                                ? { deliveryMode: previous.deliveryMode }
+                                : { scheduledAt: previous.scheduledAt }
+                            void changeSettings(publicationId, undo, next.publication.updatedAt)
+                        },
+                    },
+                })
+            }
         } catch (error) {
             if (!validEpoch(epoch)) return
             reportError(error)
-            setSaveState('conflict')
-            setMessage(formatApiError(error))
+            if (error instanceof ApiError && error.code === 'write_conflict') void reload()
+            toast.add({ title: formatApiError(error), type: 'error' })
         } finally {
-            if (mounted.current) setSaving(false)
+            settingsBusy.current = false
+            if (mounted.current) setChangingSettings(false)
         }
     }
+    function changeSchedule(publicationId: string, value: string) {
+        try {
+            const scheduledAt = scheduleTime(value, timeZone)
+            void changeSettings(publicationId, { scheduledAt })
+        } catch (error) {
+            toast.add({ title: formatApiError(error), type: 'error' })
+        }
+    }
+
     return {
         data,
         composition,
         dirty,
-        scheduleDirty,
+        pendingIds,
+        hasDrafts: data.editors.some(editor => editor.publication.state === 'draft'),
+        draftSaving: draftIds.size > 0 || (dirty && pendingIds.size === 0) || saving,
+        sessionEnded,
+        reportError,
+        conflictAt: conflictData ? changedRevisionTime(data, conflictData) : null,
+        resolveConflict,
+        changeSchedule,
+        changeDeliveryMode: (id: string, deliveryMode: 'manual' | 'automatic') =>
+            void changeSettings(id, { deliveryMode }),
+        changingSettings,
         applyResults,
         applying,
         save,
         discard,
         checkApplication,
-        sourceConflict,
         saveState,
         message,
         passive,
         saving,
         flush,
         reload,
-        rebase,
-        recoveryChoice,
-        recoveryCandidate: recoveries[0],
-        chooseRecovery,
-        setRecoveryChoice,
         setMessage,
         setData,
     }
@@ -812,4 +1077,72 @@ function scheduleTime(value: string, timeZone: string): number | null {
     if (typeof parsed === 'string') throw new Error(dateTimeLocalErrorMessage(parsed))
     if (parsed !== null && parsed < Date.now()) throw new Error(dateTimeLocalErrorMessage('past'))
     return parsed
+}
+
+export function pendingChannelIds(state: PostCompositionState, data: ExistingPostData) {
+    return new Set(
+        data.editors
+            .filter(editor => {
+                const target = state.publicationTargets.find(
+                    item => item.id === editor.publication.id
+                )
+                return (
+                    target &&
+                    !target.locked &&
+                    editor.publication.state !== 'draft' &&
+                    (channelHasPendingChanges(editor) ||
+                        stableJson(compositionChannelContent(state, editor)) !==
+                            stableJson(editor.draft.content))
+                )
+            })
+            .map(editor => editor.publication.id)
+    )
+}
+
+function changedDraftIds(state: PostCompositionState, data: ExistingPostData) {
+    return new Set(
+        data.editors
+            .filter(editor => {
+                const target = state.publicationTargets.find(
+                    item => item.id === editor.publication.id
+                )
+                return (
+                    target &&
+                    !target.locked &&
+                    editor.publication.state === 'draft' &&
+                    stableJson(compositionChannelContent(state, editor)) !==
+                        stableJson(editor.draft.content)
+                )
+            })
+            .map(editor => editor.publication.id)
+    )
+}
+
+export function revisionMoved(base: ExistingPostData, next: ExistingPostData) {
+    return (
+        next.post.sourceRevision > base.post.sourceRevision ||
+        next.editors.some(editor => {
+            const known = base.editors.find(item => item.publication.id === editor.publication.id)
+            return (
+                known !== undefined &&
+                (editor.draft.revision > known.draft.revision ||
+                    (editor.selectedTarget?.sequence ?? 0) > (known.selectedTarget?.sequence ?? 0))
+            )
+        })
+    )
+}
+
+function changedRevisionTime(base: ExistingPostData, next: ExistingPostData) {
+    const times = next.post.sourceRevision > base.post.sourceRevision ? [next.post.updatedAt] : []
+    for (const editor of next.editors) {
+        const known = base.editors.find(item => item.publication.id === editor.publication.id)
+        if (!known) continue
+        if (editor.draft.revision > known.draft.revision) times.push(editor.draft.updatedAt)
+        if (
+            editor.selectedTarget &&
+            editor.selectedTarget.sequence > (known.selectedTarget?.sequence ?? 0)
+        )
+            times.push(editor.selectedTarget.createdAt)
+    }
+    return times.length > 0 ? Math.max(...times) : next.post.updatedAt
 }

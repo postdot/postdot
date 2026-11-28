@@ -1,7 +1,15 @@
+import { tracedFetcher } from '@postdot/custom-http'
+
+const tracedGlobalFetch = tracedFetcher((input, init) => fetch(input, init))
+
 /** Preserve provider request deadlines while honoring the enclosing effect's cancellation. */
 export function effectFetcher(
     signal?: AbortSignal,
-    fetcher: (input: string | URL | Request, init?: RequestInit) => Promise<Response> = fetch,
+    // Calls through the network-controlled requester are traced there; plain fetch here.
+    fetcher: (
+        input: string | URL | Request,
+        init?: RequestInit
+    ) => Promise<Response> = tracedGlobalFetch,
     assertActive?: () => Promise<void>
 ): (input: string | URL | Request, init?: RequestInit) => Promise<Response> {
     return async (input, init) => {

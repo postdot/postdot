@@ -1,8 +1,8 @@
-# Identity images (current source API)
+# Identity images
 
-Use these operations only on instances whose `/openapi/json` advertises them.
-They are source features; the alpha.7 reference does not promise them in an older
-published installation.
+Website and identity image operations shipped in `0.1.0-alpha.8` and are
+included in `0.1.0-alpha.9`. Check `/openapi/json` if targeting an older
+installation.
 
 Projects, workspaces and channels return `websiteUrl`, `imageUrl` and
 `imageSource` (`upload`, `url`, `favicon` or null). Built-in platform channels

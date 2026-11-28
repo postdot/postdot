@@ -22,12 +22,17 @@ storage has not been qualified.
 
 ## Verified compatibility
 
-The registry package `@postdot/cli@0.1.0-alpha.1` has been exercised against
-published Postdot server images `0.1.0-alpha.5` and `0.1.0-alpha.6` on Linux AMD64,
-using Bun 1.4.4, Node.js 24.22.2 and Node.js 25.9.0. The workflows cover saved
-profiles, isolated credentials, byte-for-byte media upload, drafts, scheduling,
-cancellation, stale revisions, denied actions and uncertain transport. Earlier
-server versions and other operating systems are not covered by this qualification.
+The current published package is `@postdot/cli@0.1.0-alpha.5`, aligned with
+Postdot server `0.1.0-alpha.9` (including `posts compose`, `publications
+undo-publish`, identity images, and `instance` / `access` / `api-keys` /
+`workspaces` / `settings` administration commands). The released-container
+acceptance harness last qualified `@postdot/cli@0.1.0-alpha.5` against published
+Postdot server images `0.1.0-alpha.8` and `0.1.0-alpha.9` on Linux AMD64, using
+Bun 1.4.4, Node.js 24.22.2 and Node.js 25.9.0 (covering saved profiles, isolated
+credentials, byte-for-byte media upload, drafts, scheduling, cancellation, stale
+revisions, denied actions and uncertain transport); subsequent CLI releases are
+checked against the source server in CI. Earlier server versions and other
+operating systems are not covered by this qualification.
 
 ## Shell completion
 
@@ -158,8 +163,8 @@ contract, including `expectedRevision`, optional `sourceContent`, and optional
 
 `publications retry --publication <id>` requests the existing retry of a failed
 automatic publication. It cannot retry arbitrary states. The existing
-`publications publish` command still marks a due **manual** publication as
-published; it does not mean automatic dispatch. `publications list --state published`
+`publications publish` command marks a scheduled **manual** publication as
+published, before its time too; it does not mean automatic dispatch. `publications list --state published`
 reads the history. `publications undo-publish`
 withdraws a mistaken record so the publication is due by hand again; nothing
 changes at the destination. Existing reconciliation commands
@@ -248,11 +253,12 @@ state (`active`, `reconnect_required`, or `revoked`). Credentials are referenced
 by ID; access tokens and refresh tokens are not returned. An empty connection
 list is valid, including for projects using manual channels.
 
-`oauthReadiness` describes application configuration for LinkedIn, Bluesky, and X:
-`ready`, `not_configured`, or `unavailable`. It is not a live provider health check,
-and does not describe every provider. An active connection plus ready application
-configuration does not guarantee a successful delivery. This read command neither
-connects a provider nor sends a test publication.
+`oauthReadiness` describes application configuration for LinkedIn, Bluesky, X,
+Facebook, and Instagram: `ready`, `not_configured`, or `unavailable`. It is not a
+live provider health check, and does not describe every provider. An active
+connection plus ready application configuration does not guarantee a successful
+delivery. This read command neither connects a provider nor sends a test
+publication.
 
 ## Share and manage channels
 
@@ -462,13 +468,18 @@ Both `@postdot/cli` (`postdot`) and the source-checkout script (`bun run postdot
 expose administrative command groups governed by your API key's capability ceiling
 and live roles:
 
-| Command group                                                                 | Purpose & required capability                                                                                                                                                   |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `instance status \| bootstrap`                                                | Check setup readiness (`bootstrapMode`) or claim an unclaimed instance with optional `--issue-api-key`                                                                          |
-| `api-keys list \| create \| update \| revoke`                                 | List, mint, update (`--projects` / `--all-projects`, `--actions` / `--all-actions`, `--no-expiry`), and revoke your API keys (`api_key:manage`)                                 |
-| `access summary \| members \| invitations`                                    | Inspect membership, provision user or agent accounts (`members create --issue-api-key`), update roles/state, list/revoke member keys, and manage invitations (`instance:admin`) |
-| `workspaces list \| show \| create \| impact \| archive \| restore \| delete` | Create, inspect, and retire workspaces (`workspace:manage` with **All projects** scope)                                                                                         |
-| `settings email \| recovery \| provider-applications`                         | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`instance:admin`)      |
+| Command group                                                                                              | Purpose & required capability                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instance status \| bootstrap`                                                                             | Check setup readiness (`bootstrapMode`) or claim an unclaimed instance with optional `--issue-api-key`                                                                                                                                                                                                      |
+| `api-keys list \| create \| update \| revoke`                                                              | List, mint, update (`--projects` / `--all-projects`, `--actions` / `--all-actions`, `--no-expiry`), and revoke your API keys (`api_key:manage`)                                                                                                                                                             |
+| `access summary \| members \| invitations`                                                                 | Inspect membership, provision user or agent accounts (`members create --issue-api-key`), update roles/state, list/revoke member keys, and manage invitations (`instance:admin`)                                                                                                                             |
+| `workspaces list \| show \| create \| impact \| archive \| restore \| delete`                              | Create, inspect, and retire workspaces (`workspace:manage` with **All projects** scope)                                                                                                                                                                                                                     |
+| `settings email \| recovery \| provider-applications`                                                      | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`instance:admin`)                                                                                                                                  |
+| `webhooks list \| create \| pause \| resume \| rotate-secret \| delete \| deliveries \| test \| redeliver` | Send a project's events to your tools; `create` and `rotate-secret` print the signing secret once (`webhook:manage`, project owners)                                                                                                                                                                        |
+| `diagnostics checks \| problems \| report [--output <file>]`                                               | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                                         |
+| `settings security get \| set`                                                                             | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                              |
+| `settings single-sign-on get \| set`                                                                       | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                              |
+| `settings assistant get \| set \| test \| models`                                                          | Configure the Studio assistant: `--provider`, `--base-url`, `--model`, `--models`, `--api-key-file` / `--api-key-stdin`, `--context-window`, `--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`, `--enable` / `--disable`; `test` checks the provider without saving (`instance:admin`) |
 
 For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file`,
 `--bootstrap-token-stdin`, `POSTDOT_BOOTSTRAP_TOKEN`, or
@@ -477,6 +488,24 @@ For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file
 lines). For `settings recovery resume`, `@postdot/cli` takes `--token <token>`
 while `bun run postdot` accepts `--recovery-token <token>` so it does not collide
 with its global `--token` API-key flag.
+
+`settings single-sign-on get` prints the redirect URL to register in the provider. Saving
+checks the provider's OpenID configuration and takes effect without a restart; see
+[Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
+
+The webhooks, diagnostics and sign-in and assistant settings commands above require
+an alpha.10 server and a CLI release that includes the commands.
+
+Set the enabled models on the provider connection with
+`--models '[{"id":"editorial"},{"id":"quick","note":"Fast"}]'` and choose the default with
+`--model editorial`. Use `settings assistant get` to see the saved list and default.
+
+`settings assistant models --provider openrouter` lists the models Postdot knows with their
+context window. Pass provider keys with `--api-key-file` or `--api-key-stdin`.
+See [Assistant](/docs/assistant/#set-it-up).
+
+The offline `account reset-two-factor` command is part of the server image, not of this
+CLI; see [Operations](/docs/operations/#reset-two-factor-authentication-for-an-account).
 
 ## Identity images
 

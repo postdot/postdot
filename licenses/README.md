@@ -1,15 +1,14 @@
-<!-- cspell:ignore Wischofsky Bereket Engida -->
+<!-- cspell:ignore Wischofsky Bereket Engida yuku -->
 
 # Distribution notices
 
 These files preserve upstream license texts and notices without changing their
 terms. Root LICENSE covers original Postdot material. The collection below
-includes a dated 2026-10-11 inventory and later supplementary texts; it is not an
-automatically refreshed inventory or an exhaustive compliance certificate.
+includes the 2026-11-27 installation inventory and supplementary upstream texts.
 
 ## Collected files
 
-- `JavaScript-dependencies.LICENSE`: full shipped notice files from 345 of 357
+- `JavaScript-dependencies.LICENSE`: full shipped notice files from 646 of 674
   installed production dependency packages (distinct name/version pairs).
   Collection starts at every workspace's `dependencies`, walks installed
   `dependencies` and `optionalDependencies` using the declaring package's actual
@@ -40,20 +39,51 @@ license with its files. Notices for branded symbols do not grant trademark right
   attribution for the empty-state SVG pack by ravi kumar. The Figma resource
   page independently confirmed the owner-supplied license and creator.
 
-## Recovered upstream texts
+## Alpha.10 archives without shipped notice files
+
+- `@aws-sdk/credential-provider-http@3.972.88`
+- `@aws-sdk/credential-provider-login@3.972.94`
+- `@aws-sdk/nested-clients@3.998.5`
+- `@earendil-works/chord@1.7.0`
+- `@earendil-works/pi-ai@1.7.0`
+- `@earendil-works/pi-codemode@1.7.0`
+- `@earendil-works/pi-durable@1.7.0`
+- `@earendil-works/pi-schema@1.7.0`
+- `@earendil-works/pi-telemetry@1.7.0`
+- `@esbuild/linux-x64@0.28.2`
+- `@scalar/openapi-types@0.9.10`
+- `@uppy/components@2.1.1`
+- `@wrksz/themes@1.1.0`
+- `@yuku-core/binding-linux-x64-gnu@0.19.0`
+- `@yuku-core/binding-linux-x64-musl@0.19.0`
+- `@yuku-toolchain/types@0.19.0`
+- `data-uri-to-buffer@4.0.1`
+- `mdast-util-inline-spoiler@2.1.0`
+- `micromark-extension-inline-spoiler@2.1.0`
+- `mime-match@1.0.2`
+- `proxy-agent-negotiate@1.1.0`
+- `react-remove-scroll-bar@2.3.8`
+- `remark-inline-spoiler@2.1.0`
+- `standardwebhooks@1.3.0`
+- `wildcard@1.1.2`
+- `yuku-analyzer@0.19.0`
+- `yuku-ast@0.19.0`
+- `yuku-core@0.19.0`
+
+## Recovered upstream texts from the October inventory
 
 The original 12 packages shipped no top-level license file. Nine now have full
 texts recovered from their version's source repository. These are supplementary
 to the original 345-package installed-file snapshot, giving 354 of 357 package
 versions full texts with version-linked evidence.
 
-| Package / version                                                                                            | Retained text             | Evidence                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `@uppy/components@2.0.0`                                                                                     | `Uppy-components.LICENSE` | npm publication commit `3582173228dc2fa797e01df58a39def1a91708d4`                                                  |
-| `@wrksz/themes@2.0.2`                                                                                        | `Themes.LICENSE`          | npm publication commit `233310f99ca22c72937f647eb216165d26e43184`                                                  |
-| `mdast-util-inline-spoiler@2.1.0`, `micromark-extension-inline-spoiler@2.1.0`, `remark-inline-spoiler@2.1.0` | `Inline-spoiler.LICENSE`  | commit `fdb18a6287a7999d20c9be32ce04f91941dd9b50`; all three source manifests match                                |
-| `mime-match@1.0.2`                                                                                           | `Mime-match.LICENSE`      | complete ISC section from README at npm publication commit `6299160272c42c3d26e56ddc444567cb985908f2`              |
-| `wildcard@1.1.2`                                                                                             | `Wildcard.LICENSE`        | complete MIT section from README at npm publication commit `d844aaa3ac09f35c79036178040c85b97ce74c54`              |
+| Package / version                                                                                            | Retained text             | Evidence                                                                                              |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `@uppy/components@2.0.0`                                                                                     | `Uppy-components.LICENSE` | npm publication commit `3582173228dc2fa797e01df58a39def1a91708d4`                                     |
+| `@wrksz/themes@2.0.2`                                                                                        | `Themes.LICENSE`          | npm publication commit `233310f99ca22c72937f647eb216165d26e43184`                                     |
+| `mdast-util-inline-spoiler@2.1.0`, `micromark-extension-inline-spoiler@2.1.0`, `remark-inline-spoiler@2.1.0` | `Inline-spoiler.LICENSE`  | commit `fdb18a6287a7999d20c9be32ce04f91941dd9b50`; all three source manifests match                   |
+| `mime-match@1.0.2`                                                                                           | `Mime-match.LICENSE`      | complete ISC section from README at npm publication commit `6299160272c42c3d26e56ddc444567cb985908f2` |
+| `wildcard@1.1.2`                                                                                             | `Wildcard.LICENSE`        | complete MIT section from README at npm publication commit `d844aaa3ac09f35c79036178040c85b97ce74c54` |
 
 The upstream sources are pinned:
 
@@ -100,7 +130,7 @@ SHA-256 values for the retained standalone texts:
 - `Bluesky-symbols.LICENSE`: `67d4cc159fec22b2c88998ed6dac344d8e1d20f55aff903686745b0c7df1e5c0`
 - `CC0.LICENSE`: `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`
 - `Flag-icons.LICENSE`: `8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea`
-- `JavaScript-dependencies.LICENSE`: `a0e0f33fccf78f188da4ee474f26f3d0721d393a17ae8abff8ec7320e22e41bd`
+- `JavaScript-dependencies.LICENSE`: `9b0b083cefbd9f61df2b71266e32b936a95b7fd3295e24398a36c18fbb3c952f`
 - `MP4Box.LICENSE`: `ebad0332150a08f37389158289d93ab2f70b0ee8717d1db9b3d002febc6c5047`
 - `Material-symbols.LICENSE`: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
 - `Provider-logos.LICENSE`: `36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673`

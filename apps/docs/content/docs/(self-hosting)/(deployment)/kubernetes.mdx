@@ -1,28 +1,33 @@
 ---
 title: Kubernetes
-description: Deploy Postdot on Kubernetes with single-replica persistence, Recreate deployment strategy, readiness probes, and Ingress.
+description: Deploy Postdot on Kubernetes with single-replica SQLite persistence, Recreate deployment strategy, readiness probes, and Ingress.
 ---
 
-Postdot runs its API, Studio dashboard, scheduler, and background worker in a single
-process within one container. Application state resides in an embedded SQLite database
-(`/data/postdot.sqlite`) guarded by a runtime lock (`.runtime.lock`).
+Postdot runs its API, Studio dashboard, scheduler, and background worker in one
+container. By default, application state resides in an embedded SQLite database
+(`/data/postdot.sqlite`) guarded by a runtime lock (`.runtime.lock`), and media is
+stored under `/data/media`.
 
-This architecture requires specific Kubernetes deployment settings to ensure data integrity
-and continuous operation. For Docker Compose or standalone container installation, see
-the [Docker Compose installation guide](/docs/installation/).
+This guide covers the default single-replica SQLite deployment on Kubernetes. To run
+multiple pods with rolling updates, use PostgreSQL (`POSTDOT_DATABASE_URL`) and
+S3-compatible media storage (`POSTDOT_MEDIA_STORE=s3`); see
+[PostgreSQL operations](/docs/postgresql/). For Docker Compose or standalone container
+installation, see the [Docker Compose installation guide](/docs/installation/).
 
-## Architecture constraints
+## Architecture constraints (SQLite profile)
 
-Deploying Postdot on Kubernetes requires observing four critical operational constraints:
+Deploying the default SQLite profile on Kubernetes requires four operational settings:
 
 1. **Strictly one replica (`replicas: 1`)**:
-   Postdot must not be scaled horizontally across multiple pods. Multiple active containers
-   accessing the same SQLite file will trigger locking conflicts or database corruption.
-   Horizontal pod autoscaling (HPA) must not be configured for Postdot.
+   With SQLite (or with PostgreSQL plus local media), only one pod can run against
+   the data volume. Multiple active pods accessing the same SQLite file will fail on
+   the runtime lock or risk database corruption. Do not attach a Horizontal Pod
+   Autoscaler (HPA) to a SQLite deployment; use PostgreSQL with S3-compatible media
+   storage for multiple replicas.
 2. **`Recreate` deployment strategy**:
    Kubernetes uses `RollingUpdate` by default, which launches a new pod before terminating
-   the old one. Because the old pod holds the `.runtime.lock` on the persistent volume, a
-   new pod starting concurrently will fail to start. Setting `strategy.type: Recreate`
+   the old one. Because the old pod holds `.runtime.lock` on the persistent volume, a
+   new SQLite pod starting concurrently will fail to start. Setting `strategy.type: Recreate`
    ensures the existing pod drains and terminates cleanly before the replacement pod mounts
    the volume and starts.
 3. **Persistent volume storage (`ReadWriteOnce`)**:
@@ -37,8 +42,8 @@ Deploying Postdot on Kubernetes requires observing four critical operational con
 
 ## Kubernetes manifest
 
-The following manifest defines a complete Postdot deployment, including a `Secret`,
-`PersistentVolumeClaim`, `Deployment`, `Service`, and `Ingress`.
+The following manifest defines a complete single-replica Postdot deployment, including
+a `Secret`, `PersistentVolumeClaim`, `Deployment`, `Service`, and `Ingress`.
 
 Save this configuration to `postdot.yaml`:
 
@@ -94,7 +99,9 @@ spec:
         spec:
             containers:
                 - name: postdot
-                  image: ghcr.io/postdot/postdot:0.1.0-alpha.6
+                  # For reproducible pinning, use:
+                  # ghcr.io/postdot/postdot@sha256:cdcbbbe2eeb1a211255542e2ce18f309094d44863fe7ea633006e0e05cd11230
+                  image: ghcr.io/postdot/postdot:0.1.0-alpha.9
                   imagePullPolicy: IfNotPresent
                   env:
                       - name: NODE_ENV
@@ -270,11 +277,22 @@ kubectl exec -n postdot "$POD_NAME" -- bun -e "console.log(await (await fetch('h
 
 ### 4. Create the administrator account
 
-Once the Ingress is active, navigate to your public domain in a browser and create
-the first account to claim the instance. Public registration closes immediately after
-this step.
+Once the Ingress is active, open your public domain in a browser and create the first
+account. In production, the setup page asks for a one-time bootstrap token, which
+Postdot writes to its data volume on first start:
 
-Alternatively, provision the administrator account non-interactively using `kubectl exec`:
+```sh
+POD_NAME=$(kubectl get pod -n postdot -l app.kubernetes.io/name=postdot -o jsonpath='{.items[0].metadata.name}')
+kubectl exec -n postdot "$POD_NAME" -- cat /data/bootstrap-token
+```
+
+The first account becomes the installation administrator; public signup then closes
+and the token stops working. To choose the token yourself instead of using the
+generated file, set `POSTDOT_BOOTSTRAP_TOKEN`, `POSTDOT_BOOTSTRAP_TOKEN_FILE`, or
+`POSTDOT_BOOTSTRAP_TOKEN_HASH` (for example from a Kubernetes Secret) before the
+first start.
+
+Alternatively, provision the administrator account non-interactively:
 
 ```sh
 # Create a local bootstrap payload
@@ -292,13 +310,13 @@ kubectl wait --for=delete pod -l app.kubernetes.io/name=postdot -n postdot --tim
 
 # Run the bootstrap command in a one-off pod mounting the PVC
 kubectl run postdot-bootstrap -n postdot --rm -i --restart=Never \
-  --image=ghcr.io/postdot/postdot:0.1.0-alpha.6 \
+  --image=ghcr.io/postdot/postdot:0.1.0-alpha.9 \
   --overrides='{
     "spec": {
       "volumes": [{"name": "data", "persistentVolumeClaim": {"claimName": "postdot-data"}}],
       "containers": [{
         "name": "bootstrap",
-        "image": "ghcr.io/postdot/postdot:0.1.0-alpha.6",
+        "image": "ghcr.io/postdot/postdot:0.1.0-alpha.9",
         "command": ["bun", "/app/postdot.js", "account", "bootstrap", "--database", "/data/postdot.sqlite"],
         "stdin": true,
         "volumeMounts": [{"name": "data", "mountPath": "/data"}]
@@ -326,3 +344,11 @@ kubectl cp "postdot/$POD_NAME:/data/backups/manual-backup.bundle" ./manual-backu
 ```
 
 Store backup bundles securely outside the Kubernetes cluster.
+
+## Enable Assistant on a single server
+
+Starting in alpha.10, you can enable [Assistant](/docs/assistant/#set-it-up) in
+Studio or supply its initial model through [environment variables](/docs/assistant/#configure-it-from-scripts).
+Run one Postdot replica to offer conversations. Keep `/data/assistant` on the
+persistent data volume, or mount persistent storage at `POSTDOT_ASSISTANT_DIRECTORY`
+if you override that location.

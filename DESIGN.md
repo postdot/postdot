@@ -79,10 +79,11 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   truth.
 - Primary job: prepare, review, schedule, and publish one source post into
   accountable destination publications.
-- Product objects and relationships: a `Project` owns `Channel` connections;
-  a `Post` is the shared source; each `Publication` is a destination-specific
-  version with its own state, schedule, draft, and execution history; media
-  may be shared by the source and adapted for a destination.
+- Product objects and relationships: a `Workspace` owns `Channel` connections
+  and attaches them to projects; a `Post` is the shared source; each
+  `Publication` is a destination-specific version with its own state, schedule,
+  draft, and execution history; media may be shared by the source and adapted
+  for a destination.
 - Content/data shape: content fans out from one source into several targets;
   target copy and capabilities can differ; the workflow includes queued,
   draft, published, due-manual, failed, and recovery states.
@@ -90,9 +91,9 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   use. The authenticated app is an operational workspace, not a centered
   marketing canvas.
 - Known constraints: React/TanStack Router/Vite, Tailwind and `@postdot/ui`,
-  Base UI, Recursive Variable, Solar Icons Linear, native-first motion policy,
-  English product copy, and the existing `Post` / `Publication` and `Channel`
-  boundaries.
+  Base UI, Host Grotesk, Solar Icons Linear, native-first motion policy,
+  localized product copy (`en`, `fr`, `es`, `de`), and the existing `Post` /
+  `Publication` and `Channel` boundaries.
 - Assumptions to validate: the exact first-run workflow, right-context surface,
   public audience, landing-page proposition, and primary conversion action.
 
@@ -446,7 +447,7 @@ building it; the current app contract must not silently decide those choices.
 - Identity images (owner feedback, 2026-11-16): a staged image change always
   offers `Undo` until it is saved, the row says what saving will do, and the
   way back to the generated image is named for its result (`Use the default
-  image`), offered only when there is an image to replace.
+image`), offered only when there is an image to replace.
 - Configuration saves once (audit H4, 2026-11-15): a settings dialog has one
   `Save`. A preview or impact step appears only when the change affects
   existing work (for content rules, a publication that would need review), and
@@ -624,8 +625,36 @@ tab shows that channel's version, with a quiet line saying whether it shares the
 has its own, and a reset to the post text when it has its own. Typing on "All channels" carries
 every following channel along in the same save; a channel with its own text is left alone.
 Channel-only fields sit in "Content options" under the editor; the channel's state and actions
-sit above it, its outcome, comments and activity below. Changes autosave as pending; one "Save"
-applies them, the editor stays visible but read-only while it applies, and "Discard changes"
-comes with an undo toast. A change made elsewhere is told once, as one conflict card about the
-post, with the local copy kept. A locked channel shows its content once, as the channel shows
+sit above it, its outcome, comments and activity below. How changes are saved follows
+"Editing an existing post" below (owner decision, 2026-11-20), which replaces the earlier
+pending-changes and local-copy rule. A locked channel shows its content once, as the channel shows
 it. Content languages are picked by name; the BCP 47 tag stays out of sight.
+
+## Page scrolling (owner decision, 2026-11-20, ISSUE-224)
+
+The browser window scrolls, not an inner pane: the header and the sidebar stay in place, the
+page content scrolls under them, so the window scrollbar, scroll position, find in page and the
+phone's collapsing address bar all work. Inner scrolling is kept only for bounded content with
+its own frame (a dialog body, a list inside a card, a side panel). An action that matters never
+depends on scrolling to be seen.
+
+## Editing an existing post (owner decision, 2026-11-20, ISSUE-221)
+
+- A publication's time and delivery mode apply as soon as they are chosen, with an undo toast
+  ("Scheduled for Sun 22 Nov, 10:00 · Undo").
+- A draft's text saves itself to the server while the person writes: a draft goes nowhere, so
+  nothing needs applying.
+- Text changes to a publication that is already scheduled change what will be sent: only these
+  wait, in a bar fixed to the bottom of the screen that names them ("2 channels changed, not
+  applied yet") with "Apply" and "Discard changes". Each changed channel tab carries a dot.
+- The browser copy is only a safety net after a crash: Studio restores it without asking and
+  says so with an undo toast. A conflict appears only when someone else changed the post, in one
+  sentence with two actions ("Sam changed this post at 14:05. Keep your changes · See their
+  version").
+- The same rule holds for every form whose save action could leave the screen: the action
+  stays visible while there are unsaved changes.
+
+## Popovers and icon buttons (2026-11-20, ISSUE-222)
+
+Popovers have inner padding by default. Use `padded={false}` when the content meets the edges.
+Use `IconButton` with a localized action label for its accessible name and tooltip.

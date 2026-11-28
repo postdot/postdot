@@ -1,6 +1,7 @@
 import { defaultProjectTimeZone, isValidProjectTimeZone } from '@postdot/core'
 
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 export type DateTimeLocalError = 'invalid' | 'nonexistent' | 'ambiguous' | 'past'
 export type DateTimeLocalResult = number | null | DateTimeLocalError
@@ -85,7 +86,7 @@ export function getZonedDateTimeParts(timestamp: number, timeZone: string): Zone
 export function formatProjectDateTime(
     timestamp: number | null,
     timeZone: string,
-    locale = 'en',
+    locale: string = getLocale(),
     unscheduledLabel = m.publication_unscheduled()
 ): string {
     if (timestamp === null || !Number.isFinite(timestamp)) return unscheduledLabel
@@ -98,7 +99,11 @@ export function formatProjectDateTime(
     return getDisplayFormatter(timeZone, locale, sameYear).format(date)
 }
 
-export function formatProjectDate(timestamp: number, timeZone: string, locale = 'en'): string {
+export function formatProjectDate(
+    timestamp: number,
+    timeZone: string,
+    locale: string = getLocale()
+): string {
     const sameYear =
         getZonedDateTimeParts(timestamp, timeZone).year ===
         getZonedDateTimeParts(Date.now(), timeZone).year

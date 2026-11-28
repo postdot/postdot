@@ -25,7 +25,10 @@ test('edits personal identity and safely changes the password across settings la
         page.getByRole('heading', { name: en.nav_preferences_account, exact: true })
     ).toBeVisible()
     await page.getByLabel(en.account_name, { exact: true }).fill(`Updated ${suffix}`)
-    await page.getByRole('button', { name: en.account_save, exact: true }).click()
+    await page
+        .locator('[data-unsaved-changes-bar]')
+        .getByRole('button', { name: en.common_save, exact: true })
+        .click()
     await expect(page.getByRole('status')).toHaveText(en.account_saved)
     await expect(
         page.getByRole('button', { name: en.nav_account_menu, exact: true })
@@ -53,7 +56,11 @@ test('edits personal identity and safely changes the password across settings la
         mimeType: 'image/png',
         buffer: Buffer.from('fixture'),
     })
-    await expect(page.getByRole('alert')).toHaveText(en.api_request_failed)
+    await expect(page.getByRole('alert')).toHaveText(
+        en.api_unavailable_with_detail
+            .replace('{detail}', 'Storage unavailable')
+            .replace('{code}', 'avatar_unavailable')
+    )
     await expect(page.getByLabel(en.account_name, { exact: true })).toHaveValue(unsavedName)
     await page.unroute('**/api/account/avatar')
     await input.setInputFiles({
@@ -64,7 +71,9 @@ test('edits personal identity and safely changes the password across settings la
             'base64'
         ),
     })
-    await expect(page.getByRole('status')).toHaveText(en.account_photo_saved)
+    await expect(page.locator('#account-profile-form').getByRole('status')).toHaveText(
+        en.account_photo_saved
+    )
     await expect(page.getByLabel(en.account_name, { exact: true })).toHaveValue(unsavedName)
     await page.getByLabel(en.account_name, { exact: true }).fill(`Updated ${suffix}`)
     await expect(page.locator('main img[src^="/api/account/avatars/"]')).toBeVisible()

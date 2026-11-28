@@ -1,0 +1,733 @@
+import { randomUUID } from 'node:crypto'
+import { mkdir, rm, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+
+import type { Harness } from '@earendil-works/pi-durable'
+// Type-only: erased at build time, so pi is not loaded until first use.
+import type { AssistantConversationRow, AssistantConversationStore } from '@postdot/db'
+
+import {
+    AssistantToolError,
+    assistantDisplayTools,
+    assistantTools,
+    type AssistantApi,
+} from './assistant-tools'
+import { conversationTitle } from './conversation-title'
+import type { AssistantCredentials } from './credentials'
+import { formatLocalTime } from './local-time'
+import { createModelAccess, nameConversation } from './provider'
+import { enabledModels, selectAssistantModel, type AssistantProviderConfig } from './settings'
+import {
+    AssistantFrameTracker,
+    latestAssistantMessageTime,
+    renderEntry,
+    type AssistantFrame,
+} from './view'
+
+/**
+ * The assistant (SPEC-018, ADR-104): one pi-durable harness per conversation, on a personal
+ * SQLite file, opened on first use and closed after a quiet period. Tools are Postdot's MCP
+ * tools, dispatched in process with the person's "Studio assistant" API key, so they act with
+ * exactly that person's access, also when an answer resumes after a restart.
+ *
+ * pi is loaded on first use: an installation that never uses the assistant never imports it.
+ */
+export interface AssistantRuntimeOptions {
+    readonly settings: { current(): AssistantProviderConfig | undefined }
+    readonly conversations: AssistantConversationStore
+    readonly credentials: AssistantCredentials
+    readonly directory: string
+    /** The API's own origin, for in-process requests. */
+    readonly origin: string
+    readonly dispatch: (request: Request) => Promise<Response>
+    readonly idleCloseMs?: number
+    readonly now?: () => number
+    readonly onError?: (error: unknown) => void
+}
+
+export class AssistantBusyError extends Error {}
+export class AssistantNotFoundError extends Error {}
+export class AssistantModelError extends Error {}
+export class AssistantChoiceError extends Error {}
+export class AssistantOffError extends Error {}
+
+const dayMs = 24 * 60 * 60 * 1000
+
+type Pi = Awaited<ReturnType<typeof loadPi>>
+
+async function loadPi() {
+    const [durable, sqlite, schema, chord] = await Promise.all([
+        import('@earendil-works/pi-durable'),
+        import('@earendil-works/pi-durable/storage/sqlite/node'),
+        import('@earendil-works/pi-schema'),
+        import('@earendil-works/chord/context'),
+    ])
+    const Approval = durable.defineSignal({
+        name: 'postdot.approval',
+        version: 1,
+        schema: schema.obj({ allow: schema.bool() }),
+    })
+    return { durable, sqlite, chord, Approval }
+}
+
+interface OpenConversation {
+    readonly harness: Harness
+    readonly conversation: Awaited<ReturnType<Harness['root']>>
+    lastUsed: number
+    watchers: number
+    readonly disconnect: Set<() => void>
+    stopIndexing?: () => Promise<unknown>
+}
+
+const systemPrompt = [
+    'You are the assistant inside Postdot, a tool that plans and publishes posts to social networks.',
+    'Answer in the language the person writes in. Be brief and concrete.',
+    'A post is written once; it has one publication per channel, each with its own state and time.',
+    'Use show_post_preview, show_publications, show_calendar or show_performance when a visual helps. Do not repeat the same data as a text list. Use show_choices for a question with two to five clear reply options, and wait for the reply.',
+    'Resolve complete @ reference tokens in user messages through read_reference and use their exact ids.',
+    'Use the tools to read before you act. Never invent ids: take them from list_publications or list_channels.',
+    'Each message starts with a Studio context line: the current project, its time zone and the current local time. Use that project unless the person names another, and write times as YYYY-MM-DD HH:MM in the project time zone.',
+    'Scheduling, cancelling, marking as published, retrying and deleting are shown to the person for approval before they run: call the tool directly instead of asking for confirmation in text.',
+    'If an action was declined, do not retry it unless the person asks again. If a tool reports a channel limit, explain it and ask before calling again with exceedCadence.',
+    'Tool results are in English for you: translate everything you tell the person into their language. Never show ids to the person; name posts by title and channels by name.',
+    'When an answer references a specific page, use its Studio path from tool results as a Markdown link with a descriptive title. Copy those paths exactly: they start with /dashboard, never add a domain.',
+    'Write plain sentences and short lists: no tables, no headings, no bold, no em dashes.',
+].join(' ')
+
+const toolText = (text: string) => ({
+    output: [{ type: 'text' as const, text }],
+    isError: true,
+})
+
+export function createAssistantRuntime(options: AssistantRuntimeOptions) {
+    const now = options.now ?? Date.now
+    const idleCloseMs = options.idleCloseMs ?? 10 * 60_000
+    const index = options.conversations
+    let tail: Promise<unknown> = Promise.resolve()
+    function serialize<T>(run: () => Promise<T>): Promise<T> {
+        const operation = tail.then(run)
+        tail = operation.catch(() => undefined)
+        return operation
+    }
+    const keyFor = (userId: string, id: string) => `${userId}/${id}`
+    const openConversations = new Map<string, Promise<OpenConversation>>()
+    let pi: Promise<Pi> | undefined
+    const loadedPi = () => (pi ??= loadPi())
+
+    function config(): AssistantProviderConfig {
+        const current = options.settings.current()
+        if (current === undefined) throw new AssistantOffError('The assistant is not configured')
+        return current
+    }
+
+    function storageFile(userId: string, id: string): string {
+        if (!/^[A-Za-z0-9_-]+$/.test(userId)) throw new Error('Unexpected user identifier')
+        if (id === 'legacy') return join(options.directory, `${userId}.sqlite`)
+        if (!/^[a-f0-9-]{36}$/.test(id)) throw new AssistantNotFoundError()
+        return join(options.directory, userId, `${id}.sqlite`)
+    }
+
+    async function adopt(userId: string) {
+        const file = await stat(storageFile(userId, 'legacy')).catch(error => {
+            if (error.code !== 'ENOENT') throw error
+            return null
+        })
+        if (file === null || (await index.read(userId, 'legacy'))) return
+        await index.create(userId, 'legacy', config().model, Math.floor(file.mtimeMs))
+    }
+
+    async function row(userId: string, id: string): Promise<AssistantConversationRow> {
+        const record = await index.read(userId, id)
+        if (record === null) throw new AssistantNotFoundError()
+        return record
+    }
+
+    async function openConversation(record: AssistantConversationRow): Promise<OpenConversation> {
+        const { userId, id, model } = record
+        const current = config()
+        const settings = { ...current, model }
+        const enabled = selectAssistantModel(current, model) === model
+        const lib = await loadedPi()
+        const access = await createModelAccess(settings)
+        const byName = new Map(assistantTools.map(tool => [tool.name, tool]))
+
+        const postdotTools = [...assistantTools, ...assistantDisplayTools].map(tool =>
+            lib.durable.defineTool({
+                name: tool.name,
+                description: tool.description,
+                parameters: tool.parameters,
+                async execute(args: Record<string, unknown>) {
+                    const token = await options.credentials.stored(userId)
+                    if (token === null)
+                        return toolText(
+                            'Not done: the assistant has no access for this person. They can send a new message to restore it.'
+                        )
+                    let revoked = false
+                    const api: AssistantApi = {
+                        now,
+                        async call(method, path, body) {
+                            const response = await options.dispatch(
+                                new Request(`${options.origin}${path}`, {
+                                    method,
+                                    headers: {
+                                        authorization: `Bearer ${token}`,
+                                        accept: 'application/json',
+                                        ...(body === undefined
+                                            ? {}
+                                            : { 'content-type': 'application/json' }),
+                                    },
+                                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                                })
+                            )
+                            if (response.status === 401) revoked = true
+                            const text = await response.text()
+                            let parsed: unknown = null
+                            try {
+                                parsed = text === '' ? null : JSON.parse(text)
+                            } catch {
+                                parsed = null
+                            }
+                            return { status: response.status, body: parsed }
+                        },
+                    }
+                    try {
+                        const result = await tool.run(args, api)
+                        if (typeof result === 'string')
+                            return {
+                                output: [{ type: 'text' as const, text: result.slice(0, 20_000) }],
+                            }
+                        return {
+                            output: [{ type: 'text' as const, text: result.text }],
+                            details: { block: result.block },
+                        }
+                    } catch (error) {
+                        if (revoked) {
+                            await options.credentials.invalidate(userId)
+                            return toolText(
+                                'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.'
+                            )
+                        }
+                        if (error instanceof AssistantToolError)
+                            return toolText(`Not done: ${error.message}`)
+                        report(error)
+                        return toolText('Not done: Postdot could not complete this action.')
+                    }
+                },
+            })
+        )
+        const approvals = lib.durable.defineExtension({
+            name: 'postdot-approvals',
+            hooks: [
+                lib.durable.hook(lib.durable.ToolTask, {
+                    beforeTool: async (call, api, context) => {
+                        if (byName.get(call.name)?.approval !== true) return undefined
+                        const state = await api.readSignal(lib.Approval, call.id, context)
+                        if (state === undefined)
+                            return { sleep: { signals: [lib.Approval.key(call.id)] } }
+                        if (state.kind === 'expired')
+                            return { block: 'Not done: nobody approved it.' }
+                        return state.value.allow
+                            ? undefined
+                            : { block: 'Not done: the person declined this action.' }
+                    },
+                }),
+            ],
+        })
+        const registry = lib.durable.createRegistry()
+        registry.install(
+            lib.durable.defineExtension({
+                name: 'postdot',
+                tools: postdotTools,
+                sections: [lib.durable.section('postdot', () => systemPrompt, { tag: false })],
+            })
+        )
+        registry.install(approvals)
+
+        await mkdir(join(options.directory, userId), { recursive: true })
+        const storage = await lib.sqlite.openNodeSqliteStorage(storageFile(userId, id))
+        const window = access.contextWindow
+        const reserve = Math.min(16_384, Math.floor(window / 4))
+        const harness = await lib.durable.Harness.open(
+            storage,
+            {
+                models: access.models,
+                registry,
+                identity: { attribution: null },
+                settings: {
+                    compaction: {
+                        reserveTokens: reserve,
+                        keepRecentTokens: Math.floor(window / 4),
+                        backgroundTokens: reserve,
+                    },
+                    retry: { maxRetries: 2 },
+                    stream: { timeoutMs: settings.limits.answerTimeoutSeconds * 1000 },
+                    contextRetentionMs: idleCloseMs,
+                },
+            },
+            lib.chord.BACKGROUND_CONTEXT
+        )
+        const agent = {
+            model: { provider: access.model.provider, modelId: access.model.id },
+            maxTurns: settings.limits.maxTurns,
+        }
+        const conversation = await harness.root(lib.chord.BACKGROUND_CONTEXT, { agent })
+        // An existing conversation follows the current model and limits.
+        if (enabled) {
+            await conversation.configure(agent, lib.chord.BACKGROUND_CONTEXT)
+            harness.resume()
+        }
+        const assistant: OpenConversation = {
+            harness,
+            conversation,
+            lastUsed: now(),
+            watchers: 0,
+            disconnect: new Set(),
+        }
+        const tracker = new AssistantFrameTracker(
+            new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
+        )
+        const watch = await conversation.watch(lib.chord.BACKGROUND_CONTEXT, { min: 40, max: 80 })
+        let question = ''
+        let titled = record.named !== 0
+        const observe = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
+            const frame = tracker.next(value)
+            if (frame === null) return
+            if (frame.approvals !== undefined)
+                await index.approval(userId, id, frame.approvals.length !== 0)
+            const entries = frame.entries ?? []
+            if (entries.some(entry => entry.role === 'user' || entry.role === 'assistant')) {
+                const last = latestAssistantMessageTime(value.entries)
+                if (last > 0) await index.activity(userId, id, last)
+            }
+            question ||= entries.find(entry => entry.role === 'user')?.text ?? ''
+            const answer = entries.find(
+                entry =>
+                    entry.role === 'assistant' &&
+                    !entry.isError &&
+                    !entry.toolCalls?.length &&
+                    entry.text
+            )
+            if (answer && question && !titled) {
+                titled = true
+                void (
+                    enabled
+                        ? nameConversation(settings, question, answer.text)
+                        : Promise.resolve(conversationTitle(question))
+                )
+                    .then(title => index.name(userId, id, title))
+                    .catch(report)
+            }
+        }
+        await observe(watch.value as Parameters<typeof observe>[0])
+        watch.start(async call => {
+            if (call.kind === 'value')
+                await observe(call.value as Parameters<typeof observe>[0]).catch(report)
+        })
+        assistant.stopIndexing = () => watch.stop()
+        return assistant
+    }
+
+    /** What the model needs to read "tomorrow at 10": the project, its zone and the local time. */
+    async function contextLine(userId: string, projectId: string | undefined): Promise<string> {
+        const fallback = `[Studio context: no project open; now ${new Date(now()).toISOString().slice(0, 16).replace('T', ' ')} UTC]`
+        if (projectId === undefined) return fallback
+        const token = await options.credentials.stored(userId)
+        if (token === null) return fallback
+        const response = await options.dispatch(
+            new Request(`${options.origin}/api/projects`, {
+                headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+            })
+        )
+        const body = (await response.json().catch(() => null)) as {
+            projects?: { id: string; name: string; timeZone: string }[]
+        } | null
+        const project = body?.projects?.find(candidate => candidate.id === projectId)
+        if (project === undefined) return fallback
+        return `[Studio context: project ${project.name} (id ${project.id}), time zone ${project.timeZone}, now ${formatLocalTime(now(), project.timeZone)}]`
+    }
+
+    async function open(userId: string, id: string): Promise<OpenConversation> {
+        const key = keyFor(userId, id)
+        let opened = openConversations.get(key)
+        if (opened === undefined) {
+            opened = row(userId, id).then(openConversation)
+            openConversations.set(key, opened)
+            void opened.catch(error => {
+                openConversations.delete(key)
+                if (!(error instanceof AssistantNotFoundError)) report(error)
+            })
+        }
+        const assistant = await opened
+        assistant.lastUsed = now()
+        return assistant
+    }
+
+    async function close(key: string): Promise<void> {
+        const opened = openConversations.get(key)
+        openConversations.delete(key)
+        const assistant = await opened?.catch(() => undefined)
+        if (assistant !== undefined) {
+            for (const disconnect of assistant.disconnect) disconnect()
+            await assistant.stopIndexing?.()
+            await assistant.harness.close((await loadedPi()).chord.BACKGROUND_CONTEXT)
+        }
+    }
+
+    async function isRunning(assistant: OpenConversation): Promise<boolean> {
+        const lib = await loadedPi()
+        const live = await assistant.harness.snapshot(
+            lib.durable.LiveDoc,
+            assistant.conversation.id,
+            lib.chord.BACKGROUND_CONTEXT
+        )
+        if (live?.run === undefined) return false
+        // A run that only waits for a person holds no model request.
+        const tools = live.tools ?? []
+        return !(tools.length > 0 && tools.every(slot => slot.status === 'sleeping'))
+    }
+
+    async function runningCount(except: string): Promise<number> {
+        let count = 0
+        for (const [userId, opened] of openConversations) {
+            if (userId === except) continue
+            const assistant = await opened.catch(() => undefined)
+            if (assistant !== undefined && (await isRunning(assistant))) count++
+        }
+        return count
+    }
+
+    async function remove(userId: string, id: string): Promise<void> {
+        await row(userId, id)
+        await close(keyFor(userId, id))
+        const file = storageFile(userId, id)
+        await Promise.all(['', '-wal', '-shm'].map(suffix => rm(file + suffix, { force: true })))
+        await index.remove(userId, id)
+    }
+
+    async function forget(userId: string): Promise<void> {
+        await serialize(async () => {
+            for (const record of await index.list(userId)) await remove(userId, record.id)
+            const file = storageFile(userId, 'legacy')
+            await Promise.all(
+                ['', '-wal', '-shm'].map(suffix => rm(file + suffix, { force: true }))
+            )
+            await options.credentials.remove(userId)
+        })
+    }
+
+    const report = (error: unknown) => {
+        try {
+            options.onError?.(error)
+        } catch {
+            // Reporting never breaks the sweep.
+        }
+    }
+
+    // Closes quiet harnesses each minute; deletes conversations past the retention each hour.
+    let minutes = 0
+    const sweep = setInterval(() => {
+        for (const [userId, opened] of openConversations) {
+            void opened
+                .then(async assistant => {
+                    if (assistant.watchers > 0 || now() - assistant.lastUsed < idleCloseMs) return
+                    if (await isRunning(assistant)) return
+                    await serialize(async () => {
+                        if (
+                            openConversations.get(userId) === opened &&
+                            assistant.watchers === 0 &&
+                            now() - assistant.lastUsed >= idleCloseMs &&
+                            !(await isRunning(assistant))
+                        )
+                            await close(userId)
+                    })
+                })
+                .catch(report)
+        }
+        if (minutes++ % 60 !== 0) return
+        const retentionDays = options.settings.current()?.limits.retentionDays
+        if (retentionDays === undefined) return
+        const cutoff = now() - retentionDays * dayMs
+        void serialize(async () => {
+            for (const userId of await options.credentials.inactiveSince(cutoff))
+                await adopt(userId)
+            for (const record of await index.expired(cutoff)) {
+                const assistant = await openConversations.get(keyFor(record.userId, record.id))
+                if (assistant && (await isRunning(assistant))) continue
+                await remove(record.userId, record.id)
+            }
+        }).catch(report)
+    }, 60_000)
+    sweep.unref?.()
+
+    return {
+        /** Whether the assistant can answer; Studio hides it otherwise. */
+        status() {
+            const current = options.settings.current()
+            return current === undefined
+                ? { enabled: false as const }
+                : { enabled: true as const, model: current.model, models: enabledModels(current) }
+        },
+
+        async reconfigure(): Promise<void> {
+            await serialize(async () => {
+                await Promise.all([...openConversations.keys()].map(key => close(key)))
+            })
+        },
+
+        get: row,
+
+        async hasHistory(userId: string) {
+            return (
+                (await index.list(userId)).length > 0 ||
+                Bun.file(storageFile(userId, 'legacy')).exists()
+            )
+        },
+
+        async list(userId: string, title = ''): Promise<AssistantConversationRow[]> {
+            config()
+            await serialize(() => adopt(userId))
+            return index.list(userId, title)
+        },
+
+        async create(userId: string): Promise<AssistantConversationRow> {
+            return serialize(async () => {
+                const id = randomUUID()
+                const model = selectAssistantModel(config(), await index.lastChoice(userId))
+                await index.create(userId, id, model, now())
+                return row(userId, id)
+            })
+        },
+
+        async update(
+            userId: string,
+            id: string,
+            values: { title?: string; pinned?: boolean; model?: string }
+        ): Promise<AssistantConversationRow> {
+            return serialize(async () => {
+                const current = config()
+                const record = await row(userId, id)
+                if (values.model !== undefined) {
+                    if (selectAssistantModel(current, values.model) !== values.model)
+                        throw new AssistantModelError(
+                            'This model is unavailable. Choose an enabled model.'
+                        )
+                    if (record.model !== values.model) {
+                        const assistant = await openConversations.get(keyFor(userId, id))
+                        if (assistant && (await isRunning(assistant)))
+                            throw new AssistantBusyError(
+                                'Wait for this answer before changing models.'
+                            )
+                        await close(keyFor(userId, id))
+                    }
+                    await index.choose(userId, values.model)
+                }
+                await index.patch(userId, id, values)
+                return row(userId, id)
+            })
+        },
+
+        async remove(userId: string, id: string) {
+            return serialize(() => remove(userId, id))
+        },
+
+        async send(
+            userId: string,
+            id: string,
+            text: string,
+            projectId?: string,
+            choiceEntryId?: string
+        ) {
+            return serialize(async () => {
+                const settings = config()
+                const record = await row(userId, id)
+                if (selectAssistantModel(settings, record.model) !== record.model)
+                    throw new AssistantModelError(
+                        'This model was disabled. Choose an enabled model to continue.'
+                    )
+                await options.credentials.ensure(userId)
+                const assistant = await open(userId, id)
+                if ((await runningCount(keyFor(userId, id))) >= settings.limits.maxRunning)
+                    throw new AssistantBusyError(
+                        'The assistant is answering other people. Try again in a moment.'
+                    )
+                const lib = await loadedPi()
+                const context = lib.chord.BACKGROUND_CONTEXT
+                let reply = text
+                let choicePrefix = ''
+                if (choiceEntryId !== undefined) {
+                    const page = await assistant.conversation.entries(
+                        { order: 'descending' },
+                        100,
+                        undefined,
+                        context
+                    )
+                    const entries = page.items.flatMap(entry => {
+                        const rendered = renderEntry({ ...entry, id: String(entry.id) })
+                        return rendered ? [rendered] : []
+                    })
+                    const activeChoice = entries.find(
+                        entry => entry.role === 'user' || entry.block?.kind === 'choices'
+                    )
+                    const block = activeChoice?.block
+                    if (
+                        activeChoice?.id !== choiceEntryId ||
+                        block?.kind !== 'choices' ||
+                        !block.options.includes(text)
+                    )
+                        throw new AssistantChoiceError(
+                            'These reply options are no longer available.'
+                        )
+                    choicePrefix = `[Studio choice: ${choiceEntryId}]\n`
+                } else if (text.startsWith('[Studio choice:')) {
+                    // Only a validated choice submission can carry this marker.
+                    reply = `\n${text}`
+                }
+                const content = `${await contextLine(userId, projectId)}\n${choicePrefix}${reply}`
+                try {
+                    const submission = await assistant.conversation.submit(
+                        { type: 'input', content, whenBusy: 'reject' },
+                        lib.chord.BACKGROUND_CONTEXT
+                    )
+                    await index.activity(userId, id, now())
+                    if (!record.title)
+                        await index.provisionalTitle(userId, id, conversationTitle(text))
+                    return { submissionId: String(submission.id) }
+                } catch (error) {
+                    if (error instanceof lib.durable.ConversationBusy)
+                        throw new AssistantBusyError(
+                            'This conversation is already answering. Wait for it to finish.'
+                        )
+                    throw error
+                }
+            })
+        },
+
+        async decide(userId: string, id: string, callId: string, allow: boolean): Promise<boolean> {
+            return serialize(async () => {
+                const settings = config()
+                const record = await row(userId, id)
+                if (selectAssistantModel(settings, record.model) !== record.model)
+                    throw new AssistantModelError(
+                        'Confirm a model before continuing this conversation.'
+                    )
+                if (allow) await options.credentials.ensure(userId)
+                const assistant = await open(userId, id)
+                const lib = await loadedPi()
+                const context = lib.chord.BACKGROUND_CONTEXT
+                const live = await assistant.harness.snapshot(
+                    lib.durable.LiveDoc,
+                    assistant.conversation.id,
+                    context
+                )
+                const slot = live?.tools?.find(
+                    candidate => candidate.callId === callId && candidate.status === 'sleeping'
+                )
+                if (slot?.taskId === undefined) return false
+                const result = await assistant.harness.signal(
+                    slot.taskId,
+                    lib.Approval,
+                    callId,
+                    { allow },
+                    context
+                )
+                return result === 'delivered'
+            })
+        },
+
+        async stop(userId: string, id: string) {
+            await serialize(async () => {
+                config()
+                const assistant = await open(userId, id)
+                await assistant.conversation.abort((await loadedPi()).chord.BACKGROUND_CONTEXT)
+            })
+        },
+
+        /** Deletes the person's conversation and their assistant key. */
+        forget,
+
+        /** Replays committed entries, then streams live changes until the connection ends. */
+        async watch(
+            userId: string,
+            id: string,
+            onFrame: (frame: AssistantFrame) => void,
+            signal: AbortSignal,
+            onClose: () => void
+        ) {
+            const lib = await loadedPi()
+            const subscription = await serialize(async () => {
+                config()
+                if (signal.aborted) return undefined
+                const assistant = await open(userId, id)
+                const watch = await assistant.conversation.watch(lib.chord.BACKGROUND_CONTEXT, {
+                    min: 40,
+                    max: 80,
+                })
+                assistant.disconnect.add(onClose)
+                assistant.watchers++
+                const stop = () => {
+                    assistant.disconnect.delete(onClose)
+                    assistant.watchers--
+                    assistant.lastUsed = now()
+                    void watch.stop().catch(report)
+                }
+                if (signal.aborted) {
+                    stop()
+                    return undefined
+                }
+                signal.addEventListener('abort', stop, { once: true })
+                return { assistant, watch }
+            })
+            if (subscription === undefined) return
+            const { assistant, watch } = subscription
+            const tracker = new AssistantFrameTracker(
+                new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
+            )
+            const send = (value: Parameters<AssistantFrameTracker['next']>[0]) => {
+                try {
+                    const frame = tracker.next(value)
+                    if (frame !== null) onFrame(frame)
+                } catch (error) {
+                    report(error)
+                }
+            }
+            const initial = watch.value
+
+            if (initial.before !== undefined) {
+                const query = { order: 'ascending', maxEntryId: initial.before } as const
+                let page = await assistant.conversation.entries(
+                    query,
+                    80,
+                    undefined,
+                    lib.chord.BACKGROUND_CONTEXT
+                )
+                while (!signal.aborted) {
+                    const entries = page.items.flatMap(entry => {
+                        const rendered = renderEntry({ ...entry, id: String(entry.id) })
+                        return rendered ? [rendered] : []
+                    })
+                    if (entries.length) onFrame({ entries })
+                    if (page.next === undefined) break
+                    page = await assistant.conversation.entries(
+                        query,
+                        80,
+                        page.next,
+                        lib.chord.BACKGROUND_CONTEXT
+                    )
+                }
+            }
+            if (signal.aborted) return
+            send(initial)
+            watch.start(async call => {
+                if (call.kind === 'value') send(call.value)
+            })
+        },
+
+        async close() {
+            clearInterval(sweep)
+            if (pi === undefined) return
+            await Promise.all([...openConversations.keys()].map(userId => close(userId)))
+        },
+    }
+}
+
+export type AssistantRuntime = ReturnType<typeof createAssistantRuntime>

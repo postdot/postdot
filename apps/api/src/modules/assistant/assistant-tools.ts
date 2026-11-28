@@ -1,0 +1,1047 @@
+import { parseAssistantReferences, readAssistantBlock, type AssistantBlock } from '@postdot/core'
+
+import { formatLocalTime, parseLocalTime } from './local-time'
+
+/**
+ * The assistant's own tools (SPEC-018 step 2, AI-710). Each one is a short, plain operation
+ * built on the public API, so it goes through the same checks as MCP and the CLI, but with
+ * inputs a model gets right: projects by name, times as `YYYY-MM-DD HH:MM` in the project's
+ * time zone, and short text results instead of full API documents.
+ */
+
+export interface AssistantApi {
+    /** Calls the API as the person; resolves with the status and the parsed JSON body. */
+    call(
+        method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+        path: string,
+        body?: unknown
+    ): Promise<{ readonly status: number; readonly body: unknown }>
+    readonly now: () => number
+}
+
+export interface AssistantToolSpec<TResult = string> {
+    readonly name: string
+    readonly description: string
+    readonly parameters: Record<string, unknown>
+    /** Changes what gets published: the person approves each call first. */
+    readonly approval: boolean
+    run(input: Record<string, unknown>, api: AssistantApi): Promise<TResult>
+}
+
+/** A refusal the model can act on, shown to it as an error result. */
+export class AssistantToolError extends Error {}
+
+type Json = Record<string, unknown>
+const isRecord = (value: unknown): value is Json =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const projectParameter = {
+    type: 'string',
+    description:
+        'The project name or id. Use the project from the Studio context when the person does not name one.',
+}
+const publicationsParameter = {
+    type: 'array',
+    items: { type: 'string' },
+    minItems: 1,
+    maxItems: 50,
+    description: 'Publication ids from list_publications.',
+}
+const timeParameter = {
+    type: 'string',
+    description: 'Date and time in the project time zone, as YYYY-MM-DD HH:MM.',
+}
+
+function errorMessage(body: unknown, status: number): string {
+    if (isRecord(body) && isRecord(body.error) && typeof body.error.message === 'string')
+        return body.error.message
+    return `Postdot answered ${status}`
+}
+
+async function ok(
+    api: AssistantApi,
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown
+): Promise<Json> {
+    const response = await api.call(method, path, body)
+    if (response.status >= 400)
+        throw new AssistantToolError(errorMessage(response.body, response.status))
+    return isRecord(response.body) ? response.body : {}
+}
+
+interface Project {
+    readonly id: string
+    readonly name: string
+    readonly timeZone: string
+}
+
+async function listProjects(api: AssistantApi): Promise<readonly Project[]> {
+    const body = await ok(api, 'GET', '/api/projects')
+    return (Array.isArray(body.projects) ? body.projects : []).filter(isRecord).map(project => ({
+        id: String(project.id),
+        name: String(project.name),
+        timeZone: String(project.timeZone),
+    }))
+}
+
+async function resolveProject(api: AssistantApi, value: unknown): Promise<Project> {
+    const wanted = typeof value === 'string' ? value.trim() : ''
+    const projects = await listProjects(api)
+    const byId = projects.find(project => project.id === wanted)
+    if (byId !== undefined) return byId
+    const byName = projects.filter(
+        project => project.name.toLocaleLowerCase() === wanted.toLocaleLowerCase()
+    )
+    if (byName.length === 1) return byName[0]!
+    const names = projects.map(project => project.name).join(', ')
+    throw new AssistantToolError(
+        byName.length > 1
+            ? `Several projects are named ${wanted}; use the id from list_projects.`
+            : `No project ${wanted || '(empty)'}. Projects: ${names || 'none'}.`
+    )
+}
+
+const encode = encodeURIComponent
+
+interface Channel {
+    readonly id: string
+    readonly name: string
+    readonly platform: string
+    readonly manual: boolean
+    readonly active: boolean
+}
+
+async function listChannels(api: AssistantApi, project: Project): Promise<readonly Channel[]> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/channels`)
+    return (Array.isArray(body.channels) ? body.channels : []).filter(isRecord).map(channel => ({
+        id: String(channel.id),
+        name: String(channel.name),
+        platform: String(channel.profileId ?? 'custom'),
+        manual: isRecord(channel.execution) && channel.execution.kind === 'manual',
+        active: channel.state === 'active',
+    }))
+}
+
+function stringList(value: unknown, field: string): string[] {
+    if (!Array.isArray(value) || value.length === 0 || value.some(item => typeof item !== 'string'))
+        throw new AssistantToolError(`${field} must be a non-empty list of ids.`)
+    return [...new Set(value as string[])]
+}
+
+function requireTime(value: unknown, project: Project, now: number): number {
+    const time = typeof value === 'string' ? parseLocalTime(value, project.timeZone) : null
+    if (time === null)
+        throw new AssistantToolError(
+            `Write the time as YYYY-MM-DD HH:MM in ${project.timeZone}, such as ${formatLocalTime(now + 86_400_000, project.timeZone)}.`
+        )
+    if (time <= now)
+        throw new AssistantToolError(
+            `${formatLocalTime(time, project.timeZone)} is already past in ${project.timeZone}.`
+        )
+    return time
+}
+
+const stateWords: Record<string, string> = {
+    draft: 'draft',
+    scheduled: 'scheduled',
+    ready: 'due now',
+    publishing: 'publishing',
+    published: 'published',
+    failed: 'failed',
+    ambiguous: 'could not confirm',
+    cancelled: 'cancelled',
+}
+
+function studioProjectPath(projectId: string) {
+    return `/dashboard/projects/${encode(projectId)}`
+}
+
+interface PublicationLine {
+    readonly id: string
+    readonly state: string
+    readonly line: string
+}
+
+function publicationLines(body: Json, project: Project): PublicationLine[] {
+    return (Array.isArray(body.publications) ? body.publications : [])
+        .filter(isRecord)
+        .map(publication => {
+            const state = String(publication.state)
+            const time =
+                typeof publication.scheduledAt === 'number'
+                    ? formatLocalTime(publication.scheduledAt, project.timeZone)
+                    : typeof publication.publishedAt === 'number'
+                      ? formatLocalTime(publication.publishedAt, project.timeZone)
+                      : 'no time'
+            const title =
+                (typeof publication.postTitle === 'string' && publication.postTitle) ||
+                (typeof publication.sourceExcerpt === 'string'
+                    ? publication.sourceExcerpt.slice(0, 60)
+                    : 'untitled')
+            const manual = publication.deliveryMode === 'manual' ? ', by hand' : ''
+            const failure =
+                state === 'failed' && typeof publication.errorMessage === 'string'
+                    ? ` (${publication.errorMessage.slice(0, 120)})`
+                    : ''
+            return {
+                id: String(publication.id),
+                state,
+                line: `- ${String(publication.id)} | ${title} | ${String(publication.channelName ?? '')}${manual} | ${stateWords[state] ?? state}${failure} | ${time} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`,
+            }
+        })
+}
+
+async function publicationStates(
+    api: AssistantApi,
+    project: Project,
+    ids: readonly string[]
+): Promise<Map<string, { state: string; title: string }>> {
+    const body = await ok(
+        api,
+        'GET',
+        `/api/projects/${encode(project.id)}/publications?limit=100&sort=updated_desc`
+    )
+    const found = new Map<string, { state: string; title: string }>()
+    for (const publication of Array.isArray(body.publications) ? body.publications : []) {
+        if (!isRecord(publication) || !ids.includes(String(publication.id))) continue
+        found.set(String(publication.id), {
+            state: String(publication.state),
+            title: String(publication.postTitle ?? publication.sourceExcerpt ?? 'untitled'),
+        })
+    }
+    for (const id of ids) {
+        if (found.has(id)) continue
+        // Older than the recent page: read it directly.
+        const editor = await api.call(
+            'GET',
+            `/api/projects/${encode(project.id)}/publications/${encode(id)}/editor`
+        )
+        const publication =
+            isRecord(editor.body) && isRecord(editor.body.editor)
+                ? editor.body.editor.publication
+                : undefined
+        if (editor.status >= 400 || !isRecord(publication))
+            throw new AssistantToolError(`No publication ${id} in ${project.name}.`)
+        found.set(id, { state: String(publication.state), title: 'untitled' })
+    }
+    return found
+}
+
+function textOf(content: unknown, depth = 0): string[] {
+    if (depth > 4) return []
+    if (typeof content === 'string') return content.trim() ? [content] : []
+    if (Array.isArray(content)) return content.flatMap(item => textOf(item, depth + 1))
+    if (isRecord(content))
+        return Object.entries(content)
+            .filter(([key]) => !['format', 'media', 'assetId', 'id', 'kind'].includes(key))
+            .flatMap(([, value]) => textOf(value, depth + 1))
+    return []
+}
+
+export const assistantTools: readonly AssistantToolSpec[] = [
+    {
+        name: 'read_reference',
+        description:
+            'Resolve a Postdot reference token from a user message by its exact project and object ids.',
+        parameters: {
+            type: 'object',
+            properties: { token: { type: 'string' } },
+            required: ['token'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const [reference] = parseAssistantReferences(String(input.token))
+            if (!reference)
+                throw new AssistantToolError('Pass the complete reference token from the message.')
+            const project = await resolveProject(api, reference.projectId)
+            const base = `/api/projects/${encode(project.id)}`
+            const id = encode(reference.id)
+            switch (reference.kind) {
+                case 'project':
+                    if (reference.id !== project.id)
+                        throw new AssistantToolError('Project reference is invalid.')
+                    return JSON.stringify(project)
+                case 'channel': {
+                    const channel = (await listChannels(api, project)).find(
+                        item => item.id === reference.id
+                    )
+                    if (!channel)
+                        throw new AssistantToolError('Channel is unavailable in this project.')
+                    return JSON.stringify(channel)
+                }
+                case 'post':
+                    return JSON.stringify(await ok(api, 'GET', `${base}/posts/${id}`))
+                case 'publication':
+                    return JSON.stringify(await ok(api, 'GET', `${base}/publications/${id}/editor`))
+            }
+        },
+    },
+    {
+        name: 'list_projects',
+        description: 'List the projects the person can open, with their time zones.',
+        parameters: { type: 'object', properties: {}, additionalProperties: false },
+        approval: false,
+        async run(_input, api) {
+            const projects = await listProjects(api)
+            if (projects.length === 0) return 'No projects.'
+            return projects
+                .map(
+                    project =>
+                        `- ${project.name} (id ${project.id}, ${project.timeZone}) | ${studioProjectPath(project.id)}/overview`
+                )
+                .join('\n')
+        },
+    },
+    {
+        name: 'list_channels',
+        description: 'List the channels of a project: where its posts go.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const channels = (await listChannels(api, project)).filter(channel => channel.active)
+            if (channels.length === 0) return `${project.name} has no channels yet.`
+            return channels
+                .map(
+                    channel =>
+                        `- ${channel.name} (${channel.platform}${channel.manual ? ', published by hand' : ''}, id ${channel.id})`
+                )
+                .join('\n')
+        },
+    },
+    {
+        name: 'list_publications',
+        description:
+            'List publications of a project: one per post and channel, with state and time. Use it to find publication ids.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                state: {
+                    type: 'string',
+                    enum: ['all', 'draft', 'scheduled', 'published', 'failed'],
+                    description: 'Defaults to all.',
+                },
+                from: { ...timeParameter, description: 'Only scheduled at or after this time.' },
+                to: { ...timeParameter, description: 'Only scheduled before this time.' },
+            },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const query = new URLSearchParams({ limit: '50', sort: 'scheduled_asc' })
+            const state = typeof input.state === 'string' ? input.state : 'all'
+            if (state === 'draft' || state === 'scheduled' || state === 'published')
+                query.set('state', state)
+            for (const key of ['from', 'to'] as const) {
+                if (input[key] === undefined) continue
+                const time =
+                    typeof input[key] === 'string'
+                        ? parseLocalTime(input[key], project.timeZone)
+                        : null
+                if (time === null) throw new AssistantToolError(`Write ${key} as YYYY-MM-DD HH:MM.`)
+                query.set(key, String(time))
+            }
+            const body = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/publications?${query}`
+            )
+            const lines = publicationLines(body, project).filter(
+                line => state !== 'failed' || line.state === 'failed'
+            )
+            if (lines.length === 0) return `No ${state === 'all' ? '' : `${state} `}publications.`
+            return [
+                `Times in ${project.timeZone}. id | post | channel | state | time | Studio path`,
+                ...lines.map(line => line.line),
+            ].join('\n')
+        },
+    },
+    {
+        name: 'list_manual_due',
+        description:
+            'List what the person must post themselves on channels published by hand: due now, and coming up in the next 7 days.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter },
+            required: ['project'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const base = `/api/projects/${encode(project.id)}/publications`
+            const due = publicationLines(await ok(api, 'GET', `${base}/due`), project)
+            const week = new URLSearchParams({
+                state: 'scheduled',
+                sort: 'scheduled_asc',
+                limit: '100',
+                from: String(api.now()),
+                to: String(api.now() + 7 * 86_400_000),
+            })
+            const upcoming = await ok(api, 'GET', `${base}?${week}`)
+            const manual = {
+                ...upcoming,
+                publications: (Array.isArray(upcoming.publications)
+                    ? upcoming.publications
+                    : []
+                ).filter(
+                    publication => isRecord(publication) && publication.deliveryMode === 'manual'
+                ),
+            }
+            const coming = publicationLines(manual, project)
+            return [
+                `Times in ${project.timeZone}.`,
+                due.length === 0 ? 'Due now: nothing.' : 'Due now:',
+                ...due.map(line => line.line),
+                coming.length === 0 ? 'Next 7 days: nothing.' : 'Next 7 days:',
+                ...coming.map(line => line.line),
+            ].join('\n')
+        },
+    },
+    {
+        name: 'read_publication',
+        description: 'Read the text of a publication: the post and the version for its channel.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: { type: 'string', description: 'A publication id.' },
+            },
+            required: ['project', 'publication'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const body = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/editor`
+            )
+            const editor = isRecord(body.editor) ? body.editor : {}
+            const post = isRecord(editor.post) ? editor.post : {}
+            const channel = isRecord(editor.channel) ? editor.channel : {}
+            const draft = isRecord(editor.draft) ? editor.draft : {}
+            const publication = isRecord(editor.publication) ? editor.publication : {}
+            const time =
+                typeof publication.scheduledAt === 'number'
+                    ? formatLocalTime(publication.scheduledAt, project.timeZone)
+                    : 'not scheduled'
+            return [
+                `Studio path: ${studioProjectPath(project.id)}/publications/${encode(String(input.publication))}`,
+                `Post: ${String(post.title ?? 'untitled')}`,
+                `Channel: ${String(channel.name ?? '')}; state: ${stateWords[String(publication.state)] ?? String(publication.state)}; time: ${time}`,
+                `Post text:\n${textOf(post.sourceContent).join('\n').slice(0, 4_000)}`,
+                `Channel version:\n${textOf(draft.content).join('\n').slice(0, 4_000)}`,
+            ].join('\n')
+        },
+    },
+    {
+        name: 'search',
+        description: 'Search posts, channels and media by words.',
+        parameters: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', minLength: 2, maxLength: 200 },
+                project: { ...projectParameter, description: 'Optional: limit to one project.' },
+            },
+            required: ['query'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const query = new URLSearchParams({ q: String(input.query) })
+            if (input.project !== undefined)
+                query.set('projectId', (await resolveProject(api, input.project)).id)
+            const body = await ok(api, 'GET', `/api/search?${query}`)
+            const results = (Array.isArray(body.results) ? body.results : []).filter(isRecord)
+            if (results.length === 0) return 'Nothing found.'
+            return results
+                .slice(0, 20)
+                .map(
+                    result =>
+                        `- ${String(result.kind ?? result.type ?? 'item')}: ${String(result.title ?? result.name ?? '')} (id ${String(result.id)}${result.projectId ? `, project ${String(result.projectId)}` : ''})`
+                )
+                .join('\n')
+        },
+    },
+    {
+        name: 'create_draft',
+        description:
+            'Create a post as unscheduled drafts on some channels. Nothing is published or scheduled.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                text: { type: 'string', minLength: 1, maxLength: 20_000 },
+                title: { type: 'string', maxLength: 200, description: 'A short internal title.' },
+                channels: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    minItems: 1,
+                    description: 'Channel names or ids from list_channels.',
+                },
+            },
+            required: ['project', 'text', 'channels'],
+            additionalProperties: false,
+        },
+        approval: false,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const channels = await listChannels(api, project)
+            const chosen = stringList(input.channels, 'channels').map(wanted => {
+                const match =
+                    channels.find(channel => channel.id === wanted) ??
+                    channels.find(
+                        channel => channel.name.toLocaleLowerCase() === wanted.toLocaleLowerCase()
+                    )
+                if (match === undefined || !match.active)
+                    throw new AssistantToolError(
+                        `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
+                    )
+                return match
+            })
+            const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/posts`, {
+                title: typeof input.title === 'string' && input.title.trim() ? input.title : null,
+                sourceContent: {
+                    body: { text: String(input.text), format: 'plain_text' },
+                    media: [],
+                },
+                publications: chosen.map(channel => ({
+                    channelId: channel.id,
+                    deliveryMode: channel.manual ? 'manual' : 'automatic',
+                })),
+            })
+            const publications = (Array.isArray(body.publications) ? body.publications : [])
+                .filter(isRecord)
+                .map(publication => {
+                    const channel = chosen.find(item => item.id === publication.channelId)
+                    return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
+                })
+            return `Draft created. Publications:\n${publications.join('\n')}`
+        },
+    },
+    {
+        name: 'schedule_publications',
+        description:
+            'Schedule drafts or move scheduled publications to a new time. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publications: publicationsParameter,
+                time: timeParameter,
+                exceedCadence: {
+                    type: 'boolean',
+                    description:
+                        'Only after the person agreed to go past a channel limit you reported.',
+                },
+            },
+            required: ['project', 'publications', 'time'],
+            additionalProperties: false,
+        },
+        approval: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const ids = stringList(input.publications, 'publications')
+            const time = requireTime(input.time, project, api.now())
+            const states = await publicationStates(api, project, ids)
+            const base = `/api/projects/${encode(project.id)}/publications`
+            const withCadence = async (
+                send: (confirmation?: string) => Promise<{ status: number; body: unknown }>
+            ) => {
+                let response = await send()
+                const error = isRecord(response.body) ? response.body.error : undefined
+                if (
+                    response.status === 409 &&
+                    isRecord(error) &&
+                    typeof error.confirmation === 'string'
+                ) {
+                    if (input.exceedCadence !== true)
+                        throw new AssistantToolError(
+                            `${String(error.message ?? 'This goes past a channel limit')}. Ask the person; if they agree, call again with exceedCadence true.`
+                        )
+                    response = await send(error.confirmation)
+                }
+                if (response.status >= 400)
+                    throw new AssistantToolError(errorMessage(response.body, response.status))
+            }
+            const done: string[] = []
+            const scheduled = ids.filter(id => states.get(id)?.state === 'scheduled')
+            if (scheduled.length > 0) {
+                await withCadence(confirmation =>
+                    api.call('PATCH', `${base}/schedule`, {
+                        publicationIds: scheduled,
+                        scheduledAt: time,
+                        ...(confirmation === undefined
+                            ? {}
+                            : { cadenceConfirmation: confirmation }),
+                    })
+                )
+                done.push(...scheduled)
+            }
+            for (const id of ids.filter(id => states.get(id)?.state === 'draft')) {
+                const editor = await ok(api, 'GET', `${base}/${encode(id)}/editor`)
+                const draft =
+                    isRecord(editor.editor) && isRecord(editor.editor.draft)
+                        ? editor.editor.draft
+                        : {}
+                await withCadence(confirmation =>
+                    api.call('POST', `${base}/${encode(id)}/draft/promote`, {
+                        expectedRevision: Number(draft.revision),
+                        scheduledAt: time,
+                        ...(confirmation === undefined
+                            ? {}
+                            : { cadenceConfirmation: confirmation }),
+                    })
+                )
+                done.push(id)
+            }
+            const skipped = ids.filter(id => !done.includes(id))
+            return [
+                `Scheduled for ${formatLocalTime(time, project.timeZone)} (${project.timeZone}): ${done.length}.`,
+                ...skipped.map(
+                    id =>
+                        `Not changed, ${id} is ${stateWords[states.get(id)?.state ?? ''] ?? 'unknown'}.`
+                ),
+            ].join('\n')
+        },
+    },
+    {
+        name: 'cancel_publications',
+        description:
+            'Cancel scheduled publications so they are not delivered. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter, publications: publicationsParameter },
+            required: ['project', 'publications'],
+            additionalProperties: false,
+        },
+        approval: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const ids = stringList(input.publications, 'publications')
+            await ok(api, 'PATCH', `/api/projects/${encode(project.id)}/publications/cancel`, {
+                publicationIds: ids,
+            })
+            return `Cancelled: ${ids.length}.`
+        },
+    },
+    {
+        name: 'mark_published',
+        description:
+            'Record that the person published a by-hand publication themselves, with its address if known. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: { type: 'string', description: 'A publication id.' },
+                url: { type: 'string', description: 'Where it was published, if known.' },
+            },
+            required: ['project', 'publication'],
+            additionalProperties: false,
+        },
+        approval: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            await ok(
+                api,
+                'POST',
+                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/publish`,
+                typeof input.url === 'string' && input.url.trim() ? { externalUrl: input.url } : {}
+            )
+            return 'Recorded as published.'
+        },
+    },
+    {
+        name: 'retry_failed',
+        description:
+            'Try a failed publication again with its current text. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: { type: 'string', description: 'A failed publication id.' },
+            },
+            required: ['project', 'publication'],
+            additionalProperties: false,
+        },
+        approval: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            await ok(
+                api,
+                'POST',
+                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/retry`,
+                {}
+            )
+            return 'Queued again.'
+        },
+    },
+    {
+        name: 'delete_draft',
+        description: 'Delete a publication that is still a draft. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: { type: 'string', description: 'A draft publication id.' },
+            },
+            required: ['project', 'publication'],
+            additionalProperties: false,
+        },
+        approval: true,
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            await ok(
+                api,
+                'DELETE',
+                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}`
+            )
+            return 'Draft deleted.'
+        },
+    },
+]
+
+/** The capabilities the assistant's key needs for these tools; it gets nothing else. */
+export const assistantKeyCapabilities = [
+    'project:read',
+    'publication:manage',
+    'publication:dispatch',
+] as const
+
+interface DisplayResult {
+    readonly text: string
+    readonly block: AssistantBlock
+}
+
+function display(text: string, value: AssistantBlock): DisplayResult {
+    const block = readAssistantBlock(value)
+    if (!block) throw new AssistantToolError('Postdot could not prepare this display.')
+    return { text, block }
+}
+
+function requiredText(value: unknown, field: string): string {
+    if (typeof value !== 'string' || !value.trim())
+        throw new AssistantToolError(`Provide ${field}.`)
+    return value.trim()
+}
+
+function publicationId(input: Json): string {
+    const id = requiredText(input.publication, 'a publication id')
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(id))
+        throw new AssistantToolError('Use a publication id from list_publications.')
+    return id
+}
+
+async function displayEditor(api: AssistantApi, project: Project, id: string) {
+    const { editor } = await ok(
+        api,
+        'GET',
+        `/api/projects/${encode(project.id)}/publications/${encode(id)}/editor`
+    )
+    if (
+        !isRecord(editor) ||
+        !isRecord(editor.publication) ||
+        typeof editor.publication.postId !== 'string'
+    )
+        throw new AssistantToolError('The channel version is unavailable.')
+    return { editor, postId: editor.publication.postId }
+}
+
+function civilDate(value: unknown): Date {
+    const date = new Date(`${requiredText(value, 'a date')}T00:00:00Z`)
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value)
+        throw new AssistantToolError('Write the date as YYYY-MM-DD.')
+    return date
+}
+
+const dateKey = (date: Date) => date.toISOString().slice(0, 10)
+
+function boundary(date: Date, project: Project) {
+    const timestamp = parseLocalTime(`${dateKey(date)} 00:00`, project.timeZone)
+    if (timestamp === null || timestamp < 0)
+        throw new AssistantToolError('That date is outside the supported range.')
+    return timestamp
+}
+
+const dateParameter = { type: 'string', description: 'A date in the project zone, as YYYY-MM-DD.' }
+const publicationParameter = {
+    type: 'string',
+    description: 'A publication id from list_publications or read_reference.',
+}
+
+function records(value: unknown): Json[] {
+    return Array.isArray(value) ? value.filter(isRecord) : []
+}
+
+function recordIds(items: readonly Json[]): string[] {
+    return items.map(item => requiredText(item.id, 'a record id'))
+}
+
+export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] = [
+    {
+        name: 'show_post_preview',
+        description: 'Show a preview of one channel version of a post in Studio.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: { project: projectParameter, publication: publicationParameter },
+            required: ['project', 'publication'],
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const id = publicationId(input)
+            const { postId } = await displayEditor(api, project, id)
+            return display('Studio shows the channel version preview.', {
+                kind: 'post-preview',
+                projectId: project.id,
+                publicationId: id,
+                postId,
+            })
+        },
+    },
+    {
+        name: 'show_publications',
+        description:
+            'Show up to ten publications as a Queue list with channel, state and local time.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                channel: { type: 'string', description: 'Optional channel name or id.' },
+                state: { type: 'string', enum: ['draft', 'scheduled', 'published'] },
+            },
+            required: ['project'],
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const state = input.state
+            if (
+                state !== undefined &&
+                state !== 'draft' &&
+                state !== 'scheduled' &&
+                state !== 'published'
+            )
+                throw new AssistantToolError('Use draft, scheduled or published as the state.')
+            const query = new URLSearchParams({
+                limit: '10',
+                sort:
+                    state === 'draft'
+                        ? 'updated_desc'
+                        : state === 'published'
+                          ? 'scheduled_desc'
+                          : 'queue',
+            })
+            let channelId: string | undefined
+            if (input.channel !== undefined) {
+                const wanted = requiredText(input.channel, 'a channel')
+                const channels = await listChannels(api, project)
+                const exact = channels.find(channel => channel.id === wanted)
+                const byName = channels.filter(
+                    channel => channel.name.toLowerCase() === wanted.toLowerCase()
+                )
+                channelId = exact?.id ?? (byName.length === 1 ? byName[0]?.id : undefined)
+                if (!channelId) throw new AssistantToolError('Use a channel id from list_channels.')
+                query.set('channelId', channelId)
+            }
+            if (state !== undefined) query.set('state', state)
+            const page = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/publications?${query}`
+            )
+            const publicationIds = recordIds(records(page.publications))
+            const more = typeof page.nextCursor === 'string'
+            return display(
+                `Studio shows ${publicationIds.length} publications${more ? '; more are in Queue' : ''}.`,
+                {
+                    kind: 'publication-list',
+                    projectId: project.id,
+                    timeZone: project.timeZone,
+                    publicationIds,
+                    channelId,
+                    state,
+                    more,
+                }
+            )
+        },
+    },
+    {
+        name: 'show_calendar',
+        description:
+            'Show a week (Monday to Sunday) or month of scheduled publications in the project calendar.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                date: dateParameter,
+                view: { type: 'string', enum: ['week', 'month'] },
+            },
+            required: ['project', 'date', 'view'],
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const start = civilDate(input.date)
+            const view = input.view
+            if (view === 'week')
+                start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7))
+            else if (view === 'month') start.setUTCDate(1)
+            else throw new AssistantToolError('Use week or month for the calendar view.')
+            const end = new Date(start)
+            if (view === 'week') end.setUTCDate(end.getUTCDate() + 7)
+            else end.setUTCMonth(end.getUTCMonth() + 1)
+            const from = boundary(start, project)
+            const to = boundary(end, project)
+            const query = new URLSearchParams({
+                limit: '100',
+                sort: 'scheduled_asc',
+                state: 'scheduled',
+                from: String(from),
+                to: String(to),
+            })
+            const page = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/publications?${query}`
+            )
+            const publicationIds = recordIds(records(page.publications))
+            const more = typeof page.nextCursor === 'string'
+            return display(
+                `Studio shows ${publicationIds.length} scheduled publications for the ${view} of ${dateKey(start)}.`,
+                {
+                    kind: 'calendar-extract',
+                    projectId: project.id,
+                    timeZone: project.timeZone,
+                    publicationIds,
+                    date: dateKey(start),
+                    view,
+                    from,
+                    to,
+                    more,
+                }
+            )
+        },
+    },
+    {
+        name: 'show_performance',
+        description:
+            'Chart one saved engagement metric for a channel version. Uses saved history only.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                publication: publicationParameter,
+                provider: { type: 'string', enum: ['bluesky', 'mastodon', 'devto'] },
+                metric: {
+                    type: 'string',
+                    description:
+                        'Exact provider metric key, such as Bluesky likeCount, Mastodon favourites_count or DEV page_views.',
+                },
+                from: dateParameter,
+                until: {
+                    ...dateParameter,
+                    description: 'Exclusive end date in the project zone, as YYYY-MM-DD.',
+                },
+            },
+            required: ['project', 'publication', 'provider', 'metric'],
+        },
+        async run(input, api) {
+            const project = await resolveProject(api, input.project)
+            const id = publicationId(input)
+            const provider = input.provider
+            if (provider !== 'bluesky' && provider !== 'mastodon' && provider !== 'devto')
+                throw new AssistantToolError(
+                    'Saved engagement is available for Bluesky, Mastodon and DEV.'
+                )
+            const metric = requiredText(input.metric, 'an engagement metric')
+            if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(metric))
+                throw new AssistantToolError('Use an exact provider metric key.')
+            const from =
+                input.from === undefined ? undefined : boundary(civilDate(input.from), project)
+            const to =
+                input.until === undefined ? undefined : boundary(civilDate(input.until), project)
+            if (from !== undefined && to !== undefined && to <= from)
+                throw new AssistantToolError('The end date must follow the start date.')
+            await displayEditor(api, project, id)
+            const query = new URLSearchParams({
+                subjectType: 'content',
+                postdotEntityType: 'publication',
+                postdotEntityId: id,
+                metricName: metric,
+                limit: '100',
+            })
+            if (from !== undefined) query.set('from', String(from))
+            if (to !== undefined) query.set('to', String(to))
+            const path = `/api/projects/${encode(project.id)}/analytics/provider/${provider}?${query}`
+            const page = await ok(api, 'GET', path)
+            const items = records(page.observations).filter(
+                item =>
+                    item.provider === provider &&
+                    item.metricName === metric &&
+                    item.postdotEntityId === id &&
+                    typeof item.fetchedAt === 'number' &&
+                    (from === undefined || item.fetchedAt >= from) &&
+                    (to === undefined || item.fetchedAt < to)
+            )
+            return display(
+                `Studio shows the saved ${metric} history with ${items.filter(item => item.availability === 'measured').length} measured observations.`,
+                {
+                    kind: 'performance-chart',
+                    projectId: project.id,
+                    timeZone: project.timeZone,
+                    publicationId: id,
+                    provider,
+                    metric,
+                    observationIds: recordIds(items),
+                    from,
+                    to,
+                }
+            )
+        },
+    },
+    {
+        name: 'show_choices',
+        description:
+            'Ask a question with two to five short reply options in the person’s language.',
+        approval: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                question: { type: 'string', maxLength: 200 },
+                options: {
+                    type: 'array',
+                    minItems: 2,
+                    maxItems: 5,
+                    items: { type: 'string', maxLength: 100 },
+                },
+            },
+            required: ['question', 'options'],
+        },
+        async run(input) {
+            const question = requiredText(input.question, 'a question')
+            const options = stringList(input.options, 'Options').map(option => option.trim())
+            return display(
+                'Studio shows the question and reply options. Wait for the person to choose.',
+                {
+                    kind: 'choices',
+                    question,
+                    options,
+                }
+            )
+        },
+    },
+]

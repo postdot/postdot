@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { closeDatabase, createDatabase, type PostdotDatabase } from './client'
 import { defaultMigrationsFolder, runMigrations } from './migrations'
 import { applyLegacyChain, legacyChainEnd } from './sql/legacy-chain'
-import { loadPortableMigrations } from './sql/migrator'
+import { loadPortableMigrations, runPortableMigrations } from './sql/migrator'
 import { describeSchema } from './sql/schema-introspection'
 
 function tables(database: PostdotDatabase): string[] {
@@ -40,7 +40,27 @@ describe('database migrations', () => {
     it('creates the current schema and seeds a claimable instance', async () => {
         await withDatabase(async database => {
             expect((await runMigrations(database)).applied).toHaveLength(allMigrations.length)
-            expect(tables(database)).toEqual(expect.arrayContaining(['instance_state', 'apikey']))
+            expect(tables(database)).toEqual(
+                expect.arrayContaining([
+                    'instance_state',
+                    'apikey',
+                    'webhook_subscriptions',
+                    'webhook_deliveries',
+                    'two_factor',
+                    'installation_security_settings',
+                    'passkey',
+                    'installation_oidc_settings',
+                    'installation_problems',
+                    'assistant_conversations',
+                    'assistant_model_preferences',
+                ])
+            )
+            expect(
+                database.$client
+                    .query<{ readonly name: string }, []>('pragma table_info("user")')
+                    .all()
+                    .map(column => column.name)
+            ).toContain('two_factor_enabled')
             expect(tables(database)).not.toContain('__drizzle_migrations')
             expect(
                 database.$client
@@ -51,6 +71,87 @@ describe('database migrations', () => {
                     .get()
             ).toEqual({ state: 'claimable', bootstrapBlocked: 0 })
             expect(appliedMigrations(database)).toEqual(allMigrations)
+        })
+    })
+
+    it('allows the webhook_paused kind on every kind-constrained table and keeps their data', async () => {
+        const migrations = loadPortableMigrations()
+        const index = migrations.findIndex(m => m.name === 'webhook_paused_notifications')
+        expect(index).toBeGreaterThan(0)
+        await withDatabase(async database => {
+            await runPortableMigrations(database, migrations.slice(0, index))
+            database.$client.run(
+                `insert into notifications (id, recipient_user_id, source_event_id, kind, severity, subject_type, subject_id, title, body, created_at)
+                 values ('n_publication', 'user_1', 'evt_1', 'publication_failed', 'error', 'publication', 'pub_1', 'Publication failed', 'Body', 10),
+                        ('n_webhook', 'user_1', 'evt_2', 'publication_failed', 'error', 'webhook_subscription', 'wh_1', 'Webhook paused after delivery failures', 'Body', 20)`
+            )
+            database.$client.run(
+                `insert into notification_user_preferences (id, user_id, kind, in_app_enabled)
+                 values ('pref_1', 'user_1', 'publication_failed', 0)`
+            )
+            const indexesBefore = database.$client
+                .query<{ readonly name: string }, []>(
+                    "select name from sqlite_master where type = 'index' and name like 'notification%' order by name"
+                )
+                .all()
+            const triggersBefore = database.$client
+                .query<{ readonly name: string }, []>(
+                    "select name from sqlite_master where type = 'trigger' order by name"
+                )
+                .all()
+
+            await runPortableMigrations(database, migrations)
+
+            // Data is preserved; earlier webhook pause alerts move to the dedicated kind.
+            expect(
+                database.$client.query('select id, kind from notifications order by id').all()
+            ).toEqual([
+                { id: 'n_publication', kind: 'publication_failed' },
+                { id: 'n_webhook', kind: 'webhook_paused' },
+            ])
+            expect(
+                database.$client
+                    .query(
+                        'select kind, in_app_enabled as enabled from notification_user_preferences'
+                    )
+                    .all()
+            ).toEqual([{ kind: 'publication_failed', enabled: 0 }])
+            // Indexes and triggers survive the rebuild.
+            expect(
+                database.$client
+                    .query(
+                        "select name from sqlite_master where type = 'index' and name like 'notification%' order by name"
+                    )
+                    .all()
+            ).toEqual(indexesBefore)
+            expect(
+                database.$client
+                    .query("select name from sqlite_master where type = 'trigger' order by name")
+                    .all()
+            ).toEqual(triggersBefore)
+            expect(
+                database.$client
+                    .query("select name from sqlite_master where name like '%\\_old' escape '\\'")
+                    .all()
+            ).toEqual([])
+
+            database.$client.run(
+                `insert into notification_user_preferences (id, user_id, kind, in_app_enabled)
+                 values ('pref_2', 'user_1', 'webhook_paused', 0)`
+            )
+            expect(() =>
+                database.$client.run(
+                    `insert into notification_user_preferences (id, user_id, kind, in_app_enabled)
+                     values ('pref_3', 'user_1', 'webhook_unknown', 0)`
+                )
+            ).toThrow()
+            expect(
+                database.$client
+                    .query(
+                        "select name from pragma_table_info('webhook_deliveries') where name = 'manual'"
+                    )
+                    .all()
+            ).toEqual([{ name: 'manual' }])
         })
     })
 

@@ -1,9 +1,10 @@
 ---
 name: postdot
-description: Use Postdot to inspect projects and channels, prepare publication drafts and media, request review, schedule authorized publications and inspect their outcomes. For installing an instance use postdot-self-host; for investigating failures use postdot-troubleshoot. An instance also serves MCP at /mcp; this skill covers the HTTP API. Includes HTTP helpers; the CLI is distributed separately as @postdot/cli.
+description: Use Postdot to inspect projects and channels, prepare publication drafts and media, request review, schedule authorized publications and inspect their outcomes. For installing Postdot use postdot-self-host; for investigating failures use postdot-troubleshoot. This skill covers the HTTP API and points to MCP and CLI equivalents, including alpha.10 webhook and assistant model settings. Includes HTTP helpers; the CLI is distributed separately as @postdot/cli.
 metadata:
   version: "0.1.1"
   application-version: "0.1.0-alpha.9"
+  source-compatibility: "0.1.0-alpha.10"
 ---
 
 # Use Postdot
@@ -21,10 +22,15 @@ Postdot development checkout and Bun are not required.
 
 Keys authenticate as their owner, within current project roles, project scope
 and action ceilings. `project:read` permits inspection; `publication:manage`
-permits drafts and review requests; `publication:dispatch` permits executable
-scheduling/retry. Key possession does not authorize extra publications. Built-in
-publisher OAuth, key/account administration and human review require a human
-session. Do not obtain a broader credential to bypass a refused operation.
+permits drafts and review requests; `publication:approve` permits approving or
+rejecting review requests; `publication:dispatch` permits executable
+scheduling/retry; administrative actions require matching capabilities
+(`project:access_manage`, `workspace:manage`, `api_key:manage` or
+`instance:admin`, with `workspace:manage` and `instance:admin` restricted to
+All-projects keys). Key possession does not authorize extra publications.
+Interactive provider OAuth flows, account password changes, invitation
+acceptance and notification/realtime session routes require a human session. Do
+not obtain a broader credential to bypass a refused operation.
 
 List projects/channels and inspect the selected channel's active profile. Keep
 its version and validate destination-specific fields/media. A profile draft is

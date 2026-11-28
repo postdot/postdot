@@ -126,6 +126,9 @@ jobs:
                   (cd apps/web && bun run test)
                   (cd packages/client && bun test)
 
+            - name: Release pins name the latest release
+              run: bun test scripts/release-pins.test.ts
+
             - name: API servers on PostgreSQL (single and several instances, profile transfer)
               run: bun test scripts/postgres-profile.test.ts scripts/multi-instance.test.ts scripts/profile-transfer.test.ts
 

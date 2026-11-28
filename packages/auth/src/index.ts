@@ -6,6 +6,9 @@ import { hashPassword } from 'better-auth/crypto'
 
 import {
     createPostdotAuthPlugins,
+    postdotOidcProviderId,
+    type PostdotOidcProvider,
+    type PostdotPasskeyOptions,
     type PostdotAuthInvitationOptions,
     type PostdotAuthPluginHooks,
     type PostdotAuthPlugins,
@@ -13,7 +16,12 @@ import {
 import { postdotSqlAdapter } from './sql-adapter'
 
 export type { PostdotAuthInvitationOptions, PostdotOrganizationInvitationEmail } from './plugins'
-export { postdotUserApiKeyConfigId } from './plugins'
+export {
+    oidcDiscoveryUrl,
+    postdotOidcProviderId,
+    postdotUserApiKeyConfigId,
+    type PostdotOidcProvider,
+} from './plugins'
 export { createPostdotAuthServerActions, type PostdotAuthServerActions } from './server-actions'
 
 const bootstrapAuthorizationContext = new AsyncLocalStorage<boolean>()
@@ -93,6 +101,8 @@ export interface PostdotAuthRuntimeOptions
      * path and later users arrive through invitations.
      */
     readonly allowAdditionalSignups?: boolean
+    /** Single sign-on provider, when the installation configured one. */
+    readonly oidc?: PostdotOidcProvider
 }
 
 type PostdotAuthOptions = BetterAuthOptions & {
@@ -398,12 +408,44 @@ export interface PostdotAdminAuthApi {
     unbanUser(input: { body: { userId: string }; headers: Headers }): Promise<unknown>
 }
 
+export interface PostdotTwoFactorAuthApi {
+    enableTwoFactor(input: {
+        body: { password: string; issuer?: string }
+        headers: Headers
+    }): Promise<{
+        readonly method: 'totp'
+        readonly totpURI: string
+        readonly backupCodes: readonly string[]
+    }>
+    disableTwoFactor(input: {
+        body: { password: string }
+        headers: Headers
+    }): Promise<{ readonly status: boolean }>
+    verifyTOTP(input: {
+        body: { code: string; trustDevice?: boolean }
+        headers: Headers
+    }): Promise<{ readonly token?: string; readonly user?: unknown }>
+    verifyBackupCode(input: {
+        body: { code: string; trustDevice?: boolean; disableSession?: boolean }
+        headers: Headers
+    }): Promise<{ readonly token?: string; readonly user?: unknown }>
+    generateBackupCodes(input: {
+        body: { password: string }
+        headers: Headers
+    }): Promise<{ readonly status: boolean; readonly backupCodes: readonly string[] }>
+    getTOTPURI(input: {
+        body: { password: string }
+        headers: Headers
+    }): Promise<{ readonly totpURI: string }>
+}
+
 export type PostdotAuth = Auth<PostdotAuthOptions> & {
     readonly api: Auth<PostdotAuthOptions>['api'] &
         PostdotOrganizationAuthApi &
         PostdotApiKeyAuthApi &
         PostdotOrganizationInvitationAuthApi &
-        PostdotAdminAuthApi
+        PostdotAdminAuthApi &
+        PostdotTwoFactorAuthApi
 }
 
 export function createAuth(
@@ -421,6 +463,7 @@ export function createAuth(
         sendEmailVerificationOnSignUp,
         sendPasswordResetEmail,
         emailDeliveryAvailable,
+        oidc,
         ...betterAuthOptions
     } = runtimeOptions
     const access = accessOption ?? createAccessStore(database)
@@ -438,6 +481,19 @@ export function createAuth(
 
     return betterAuth({
         ...betterAuthOptions,
+        appName: 'Postdot',
+        account: {
+            accountLinking: {
+                enabled: true,
+                // A sign-in from the identity provider joins the Postdot account with the
+                // same address only when the provider verified it. The local address need
+                // not be verified: accounts exist only through an invitation or an
+                // administrator, so the installation chose that address, and many
+                // installations run without e-mail delivery.
+                requireLocalEmailVerified: false,
+                allowDifferentEmails: false,
+            },
+        },
         advanced: { ipAddress: { ipAddressHeaders: [postdotClientIpHeader] } },
         database: postdotSqlAdapter(database),
         hooks: {
@@ -592,12 +648,14 @@ export function createAuth(
                 requireEmailVerificationOnInvitation,
                 sendOrganizationInvitationEmail,
             },
-            allowAdditionalSignups
+            allowAdditionalSignups,
+            resolvePasskeyOptions(betterAuthOptions.baseURL, betterAuthOptions.trustedOrigins),
+            oidc
         ),
         databaseHooks: {
             user: {
                 create: {
-                    before: async data => {
+                    before: async (data, context) => {
                         // The first account is claimed from account.create.before,
                         // after Better Auth has inserted the user in the same
                         // transaction. This early guard keeps public signup closed
@@ -615,7 +673,16 @@ export function createAuth(
                             authorizedBootstrap ||
                             authorizedMemberProvisioning ||
                             (instanceSignupAllowed && (await isOpenSignupAllowed()))
-                        if (!allowAdditionalSignups && !openSignupAllowed && !invited) {
+                        // A provider user without an account joins only by invitation,
+                        // unless the administrator opted into automatic accounts.
+                        const providerAutoCreate =
+                            oidc?.allowAutoCreate === true && isOidcCallback(context)
+                        if (
+                            !allowAdditionalSignups &&
+                            !openSignupAllowed &&
+                            !invited &&
+                            !providerAutoCreate
+                        ) {
                             return false
                         }
 
@@ -625,6 +692,23 @@ export function createAuth(
                         return (await access.getInstanceState()).state === 'claimable'
                             ? { data: { ...data, role: 'admin' } }
                             : { data }
+                    },
+                    after: async (user, context) => {
+                        // An automatic provider account joins the installation and its
+                        // default workspace as a member, with no project access yet.
+                        if (oidc?.allowAutoCreate !== true || !isOidcCallback(context)) return
+                        if ((await access.getInstanceMembership(user.id)) !== null) return
+                        if (
+                            (await access.hasPendingInvitationForEmail(user.email)) ||
+                            (await hasPendingBetterAuthInvitationForEmail(user.email))
+                        ) {
+                            return
+                        }
+                        await access.provisionDirectInstanceMembership({
+                            userId: user.id,
+                            role: 'member',
+                            displayName: user.name,
+                        })
                     },
                 },
             },
@@ -660,4 +744,66 @@ export function createAuth(
             },
         },
     }) as unknown as PostdotAuth
+}
+
+/**
+ * Passkeys are bound to the host name people open Studio on (the relying party ID): the
+ * first trusted origin (POSTDOT_WEB_ORIGIN), else BETTER_AUTH_URL. Changing the domain makes
+ * existing passkeys unusable, which the sign-in guide states.
+ *
+ * Browsers refuse an IP address as relying party ID. A loopback address (a local machine,
+ * the browser tests) therefore uses `localhost`, which reaches the same server.
+ */
+export function resolvePasskeyOptions(
+    baseURL: unknown,
+    trustedOrigins: unknown
+): PostdotPasskeyOptions {
+    const origins: URL[] = []
+    const add = (value: unknown) => {
+        if (typeof value !== 'string' || value.length === 0 || value.includes('*')) return
+        try {
+            origins.push(new URL(value))
+        } catch {
+            // Not an absolute origin; Better Auth handles its own patterns.
+        }
+    }
+    if (Array.isArray(trustedOrigins)) trustedOrigins.forEach(add)
+    add(baseURL)
+    const primary = origins[0]
+    const expected = new Set(origins.map(origin => origin.origin))
+    for (const origin of origins) {
+        const twin = loopbackTwin(origin)
+        if (twin !== null) expected.add(twin)
+    }
+    const rpID =
+        primary === undefined
+            ? 'localhost'
+            : isLoopbackAddress(primary.hostname)
+              ? 'localhost'
+              : primary.hostname
+    return { rpID, origins: [...expected] }
+}
+
+/** True while Better Auth handles the return from the installation's identity provider. */
+function isOidcCallback(context: { readonly path?: string; readonly params?: unknown } | null) {
+    if (context === null || context.path === undefined) return false
+    const params = context.params as { readonly id?: unknown; readonly providerId?: unknown }
+    return (
+        context.path.includes('/callback/') &&
+        (params?.id === postdotOidcProviderId ||
+            params?.providerId === postdotOidcProviderId ||
+            context.path.endsWith(`/${postdotOidcProviderId}`))
+    )
+}
+
+function isLoopbackAddress(hostname: string): boolean {
+    return hostname === '127.0.0.1' || hostname === '[::1]'
+}
+
+/** `http://127.0.0.1:5173` and `http://localhost:5173` reach the same local server. */
+export function loopbackTwin(origin: URL): string | null {
+    if (!isLoopbackAddress(origin.hostname)) return null
+    const twin = new URL(origin.href)
+    twin.hostname = 'localhost'
+    return twin.origin
 }

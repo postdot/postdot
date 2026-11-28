@@ -45,7 +45,21 @@ const publicationEventActions = {
     cancelled: 'publication.cancelled',
 } as const
 
-const historicalActions = new Set<string>([
+// Publication audit actions that change no delivery metric: history stays complete without them.
+export const nonMetricPublicationActions = new Set<string>([
+    'publication.due',
+    'publication.approval_requested',
+    'publication.approval_approved',
+    'publication.approval_rejected',
+    'publication.approval_superseded',
+    'publication.deleted',
+    'publication.delivery_mode_changed',
+    'publication.draft.rebased',
+    'publication.profile_adopted',
+    'publication.rescheduled',
+])
+
+export const historicalActions = new Set<string>([
     ...Object.values(publicationEventActions),
     ...Object.values(executionActions),
 ])
@@ -856,6 +870,7 @@ async function buildHistoricalMetrics(
             accumulator.coverage.skippedFactCount += 1
             continue
         }
+        if (nonMetricPublicationActions.has(row.action)) continue
         if (!historicalActions.has(row.action)) {
             accumulator.coverage.unsupportedFacts += 1
             accumulator.coverage.skippedFactCount += 1

@@ -18,6 +18,8 @@ export interface AuthFormValues {
 }
 
 interface AuthFormProps {
+    /** Another way to sign in, shown under the form in sign-in mode. */
+    readonly alternative?: ReactNode
     readonly beforeForm?: ReactNode
     readonly description?: string
     readonly emailReadOnly?: boolean
@@ -38,6 +40,7 @@ interface AuthFormProps {
 }
 
 export function AuthForm({
+    alternative,
     beforeForm,
     description,
     emailReadOnly = false,
@@ -233,6 +236,17 @@ export function AuthForm({
                           : m.auth_sign_in_button()}
                 </Button>
             </form>
+
+            {!isSignUp && alternative ? (
+                <div className="mt-4 grid gap-4">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span className="h-px flex-1 bg-border" />
+                        {m.auth_or()}
+                        <span className="h-px flex-1 bg-border" />
+                    </div>
+                    {alternative}
+                </div>
+            ) : null}
 
             {showSetupAction && onModeChange ? (
                 <div className="mt-6 text-center text-sm">

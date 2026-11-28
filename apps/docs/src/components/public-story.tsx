@@ -9,7 +9,7 @@ import { UsageGallery } from './usage-study'
 const questions = [
     {
         title: 'Which destinations can I connect?',
-        answer: 'Bluesky, Discord, LinkedIn, Mastodon, X, Telegram and DEV.to, plus manual and custom HTTP destinations. Check the connection guides for supported content and account requirements.',
+        answer: 'Bluesky, Discord, LinkedIn, Mastodon, X, Telegram, Facebook, Instagram and DEV.to, plus manual and custom HTTP destinations. Check the connection guides for supported content and account requirements.',
     },
     {
         title: 'Do I need developer accounts for the networks?',
@@ -21,15 +21,23 @@ const questions = [
     },
     {
         title: 'Can I use Postdot without an agent?',
-        answer: 'Yes. Write, adapt, review and schedule in Studio. If you use an agent, connect it through MCP, the CLI or the API with a scoped API key. Postdot has no built-in AI writer.',
+        answer: 'Yes. You can write, adapt, review and schedule in Studio. From alpha.10, an administrator can enable Assistant in Studio with a hosted or local model. You can also connect an external agent through MCP, the CLI or the API.',
     },
     {
         title: 'Does an agent-created draft publish automatically?',
         answer: 'An unscheduled draft stays in your queue for review. Scheduling and delivery require separate actions and permissions. A draft-only API key lets an agent prepare content without permission to publish it.',
     },
     {
+        title: 'How do people sign in?',
+        answer: 'With a password, plus an authenticator app code if they turn on two-factor authentication, or with a passkey. An administrator can require two-factor for everyone and connect your own identity provider, such as Authentik or Keycloak, from Studio without editing the deployment. People join by invitation unless the administrator enables automatic accounts through single sign-on.',
+    },
+    {
         title: 'Can I change databases or media storage later?',
         answer: 'Yes. The image includes tools to transfer an installation between SQLite and PostgreSQL, and media between local and S3-compatible storage. Stop the servers and follow the transfer guide; changing a setting alone does not move existing data.',
+    },
+    {
+        title: 'What if something stops working?',
+        answer: 'Administrators open Diagnostics in Studio to check the database, storage, e-mail, sign-in provider and platforms, and to see what failed recently. A report without secrets or content can be attached to a bug report. Operators can opt into sending traces and logs to their own OpenTelemetry collector.',
     },
     {
         title: 'How do I update and back up my installation?',
@@ -62,8 +70,8 @@ export function PublicStory() {
                     <div>
                         <h3>Use your existing infrastructure</h3>
                         <p>
-                            Connect PostgreSQL and S3, or run coordinated Postdot instances with
-                            both. The same image includes the tools to transfer your data.
+                            Connect PostgreSQL and S3, or run coordinated Postdot servers with both.
+                            The same image includes the tools to transfer your data.
                         </p>
                         <Link href="/docs/postgresql/">PostgreSQL deployment</Link>
                     </div>
@@ -82,6 +90,10 @@ export function PublicStory() {
                         </Link>
                         <Link href="/docs/automation/">
                             API & automation
+                            <ArrowRightIcon size={17} aria-hidden="true" />
+                        </Link>
+                        <Link href="/docs/assistant/">
+                            Assistant in Studio
                             <ArrowRightIcon size={17} aria-hidden="true" />
                         </Link>
                     </nav>

@@ -4,10 +4,15 @@ import { Type } from 'typebox'
 
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import {
+    describeChannelProfileUpgrade,
+    resolveBuiltInChannelProfilePreset,
+} from './channel-profile-presets'
+import {
     activateChannelProfileBody,
     channelProfileActivationSchema,
     channelProfileAssessmentSchema,
     channelProfileStateSchema,
+    channelProfileUpgradeSchema,
     channelProfileVersionParams,
     channelProfileVersionSchema,
     channelParams,
@@ -52,7 +57,121 @@ export function registerChannelProfileRoutes<const Routes extends Record<string,
                         error: { code: 'not_found', message: 'Channel not found' },
                     })
                 }
-                return profile
+                return {
+                    ...profile,
+                    ...describeChannelProfileUpgrade(profile.active),
+                }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/channels/:channelId/profile/upgrade',
+            {
+                auth: true,
+                params: channelParams,
+                response: {
+                    200: channelProfileUpgradeSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                },
+                detail: {
+                    operationId: 'upgradeChannelProfile',
+                    summary: 'Upgrade a channel to the current shipped profile preset',
+                    tags: ['Channels'],
+                },
+            },
+            async ({ authMethod, params, status, user }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, forbiddenProjectMutation())
+                }
+                const current = await manualStore.getChannelProfileState(
+                    params.projectId,
+                    params.channelId,
+                    user.id
+                )
+                if (current === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Channel not found' },
+                    })
+                }
+                if (current.channel.state !== 'active') {
+                    return status(409, {
+                        error: {
+                            code: 'invalid_transition',
+                            message: `Cannot upgrade the profile of an ${current.channel.state} channel`,
+                        },
+                    })
+                }
+                const preset = resolveBuiltInChannelProfilePreset(current.active)
+                if (preset === null) {
+                    return status(400, {
+                        error: {
+                            code: 'no_shipped_preset',
+                            message: 'This channel does not use a built-in shipped profile preset',
+                        },
+                    })
+                }
+                const shippedPreset = { id: preset.id, version: preset.version }
+                const { upgradeAvailable } = describeChannelProfileUpgrade(current.active)
+                if (!upgradeAvailable) {
+                    return {
+                        upgraded: false,
+                        channel: current.channel,
+                        profile: current.active,
+                        assessment: null,
+                        shippedPreset,
+                    }
+                }
+                if (current.draft !== null) {
+                    return status(409, {
+                        error: {
+                            code: 'profile_draft_exists',
+                            message:
+                                'This channel has an uncommitted profile draft; activate it before upgrading',
+                        },
+                    })
+                }
+                const draft = await manualStore.createChannelProfileDraft({
+                    projectId: params.projectId,
+                    channelId: params.channelId,
+                    subjectId: user.id,
+                    profile: preset.profile,
+                    expectedRevision: 0,
+                })
+                if (draft === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Channel not found' },
+                    })
+                }
+                const activated = await manualStore.activateChannelProfile({
+                    projectId: params.projectId,
+                    channelId: params.channelId,
+                    profileVersionId: draft.id,
+                    subjectId: user.id,
+                    expectedRevision: draft.revision,
+                })
+                if (activated === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Channel not found' },
+                    })
+                }
+                return {
+                    upgraded: true,
+                    channel: activated.channel,
+                    profile: activated.profile,
+                    assessment: activated.assessment,
+                    shippedPreset,
+                }
             }
         )
         .post(

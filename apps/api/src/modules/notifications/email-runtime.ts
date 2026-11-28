@@ -8,6 +8,7 @@ import type { NotificationEmailStore } from '@postdot/db'
 import { renderPostdotPublicationOutcomeEmail } from '@postdot/email'
 import { createTransport, type SendMailOptions } from 'nodemailer'
 
+import { withWorkSpan } from '../../telemetry-instrumentation'
 import type { PostdotSmtpConfig } from '../email/delivery'
 import { createNotificationProjectionRuntime } from './runtime'
 
@@ -17,6 +18,11 @@ export function createNotificationEmailRuntime(options: {
     getSmtp?: () => PostdotSmtpConfig | undefined
     webOrigin: string
     transport?: { sendMail(message: SendMailOptions): Promise<unknown> }
+    onDeliveryError?: (
+        error: unknown,
+        context: { readonly projectId: string; readonly publicationId: string }
+    ) => void
+    onError?: (error: unknown) => void
 }) {
     const { store } = options
     const getSmtp = options.getSmtp ?? (() => options.smtp)
@@ -37,7 +43,14 @@ export function createNotificationEmailRuntime(options: {
     const scheduler = new NextEventScheduler({
         getNextEventAt: async () =>
             (await getSmtp()) === undefined ? null : store.deliveries.getNextAttemptAt(),
-        onError: () => console.error('[postdot-notification-email] delivery scheduler failed'),
+        onError: error => {
+            console.error('[postdot-notification-email] delivery scheduler failed')
+            try {
+                options.onError?.(error)
+            } catch {
+                // Error reporting must not break the scheduler.
+            }
+        },
         async processDueEvents() {
             for (let count = 0; count < 100; count++) {
                 if (getSmtp() === undefined) break
@@ -61,15 +74,19 @@ export function createNotificationEmailRuntime(options: {
                             }
                         if (
                             delivery.kind !== 'publication_failed' &&
-                            delivery.kind !== 'publication_ambiguous'
+                            delivery.kind !== 'publication_ambiguous' &&
+                            delivery.kind !== 'webhook_paused'
                         )
                             return {
                                 type: 'permanent_failure',
                                 effectOccurred: false,
                                 errorMessage: 'Unsupported email alert kind',
                             }
+                        const webhookPaused = delivery.kind === 'webhook_paused'
                         const url = new URL(
-                            `/dashboard/projects/${encodeURIComponent(delivery.projectId)}/publications/${encodeURIComponent(delivery.subject.id)}`,
+                            webhookPaused
+                                ? `/dashboard/projects/${encodeURIComponent(delivery.projectId)}/settings#project-webhooks`
+                                : `/dashboard/projects/${encodeURIComponent(delivery.projectId)}/publications/${encodeURIComponent(delivery.subject.id)}`,
                             options.webOrigin
                         )
                         try {
@@ -78,6 +95,7 @@ export function createNotificationEmailRuntime(options: {
                                 title: delivery.title,
                                 body: delivery.body,
                                 url: url.toString(),
+                                actionLabel: webhookPaused ? 'Open webhook settings' : undefined,
                             })
                             if (
                                 (await store.resolveRecipient(delivery)) !== email ||
@@ -88,9 +106,19 @@ export function createNotificationEmailRuntime(options: {
                                     effectOccurred: false,
                                     errorMessage: 'The email recipient changed before dispatch',
                                 }
-                            await transport.sendMail({ ...message, from: getSmtp()?.from })
+                            await withWorkSpan('postdot.email.send', {}, () =>
+                                transport.sendMail({ ...message, from: getSmtp()?.from })
+                            )
                             return { type: 'published' }
                         } catch (error) {
+                            try {
+                                options.onDeliveryError?.(error, {
+                                    projectId: delivery.projectId,
+                                    publicationId: delivery.subject.id,
+                                })
+                            } catch {
+                                // Error reporting must not change delivery classification.
+                            }
                             // SMTP may have accepted DATA before the connection failed. Never blindly resend.
                             return classifySmtpFailure(error)
                         }
@@ -109,7 +137,16 @@ export function createNotificationEmailRuntime(options: {
                 return result
             },
         },
-        { onError: () => console.error('[postdot-notification-email] projection failed') }
+        {
+            onError: error => {
+                console.error('[postdot-notification-email] projection failed')
+                try {
+                    options.onError?.(error)
+                } catch {
+                    // Error reporting must not break projection recovery.
+                }
+            },
+        }
     )
     return {
         async start() {

@@ -1,0 +1,221 @@
+import type { Api, Model, Models, Provider } from '@earendil-works/pi-ai'
+
+import type { AssistantProviderConfig, AssistantProviderKind } from './settings'
+
+/**
+ * Builds pi-ai model access from the assistant settings. Every import of pi happens here, on
+ * first use, so an installation without the assistant never loads it. Server environment
+ * variables and files never resolve a key: only the key saved in the settings is used.
+ */
+
+const customProviderId = 'postdot-assistant'
+const closedAuth = { env: async () => undefined, fileExists: async () => false }
+const identity = { userAgent: { custom: 'Postdot' }, attribution: null } as const
+
+async function catalogProvider(kind: Exclude<AssistantProviderKind, 'openai-compatible'>) {
+    switch (kind) {
+        case 'openai':
+            return (await import('@earendil-works/pi-ai/providers/openai')).openaiProvider()
+        case 'anthropic':
+            return (await import('@earendil-works/pi-ai/providers/anthropic')).anthropicProvider()
+        case 'google':
+            return (await import('@earendil-works/pi-ai/providers/google')).googleProvider()
+        case 'openrouter':
+            return (await import('@earendil-works/pi-ai/providers/openrouter')).openrouterProvider()
+    }
+}
+
+export interface AssistantModelAccess {
+    readonly models: Models
+    readonly model: Model<Api>
+    /** The context budget the conversation is kept under. */
+    readonly contextWindow: number
+}
+
+export async function createModelAccess(
+    config: AssistantProviderConfig
+): Promise<AssistantModelAccess> {
+    const ai = await import('@earendil-works/pi-ai')
+    const credentials = new ai.InMemoryCredentialStore()
+    const models = ai.createModels({ credentials, authContext: closedAuth, identity })
+
+    if (config.provider === 'openai-compatible') {
+        const { openAICompletionsApi } =
+            await import('@earendil-works/pi-ai/api/openai-completions.lazy')
+        const contextWindow = config.contextWindow ?? 32_000
+        const model: Model<'openai-completions'> = {
+            id: config.model,
+            name: config.model,
+            api: 'openai-completions',
+            provider: customProviderId,
+            baseUrl: config.baseUrl ?? '',
+            reasoning: false,
+            input: ['text'],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow,
+            maxTokens: Math.min(8_000, Math.floor(contextWindow / 4)),
+            compat: { supportsDeveloperRole: false, supportsReasoningEffort: false },
+        }
+        models.setProvider(
+            ai.createProvider({
+                id: customProviderId,
+                name: 'OpenAI-compatible server',
+                baseUrl: config.baseUrl ?? '',
+                auth: {
+                    apiKey: {
+                        name: 'Assistant',
+                        // Local servers accept any key; one is always sent.
+                        resolve: async () => ({ auth: { apiKey: config.apiKey ?? 'none' } }),
+                    },
+                },
+                models: [model],
+                api: openAICompletionsApi(),
+            })
+        )
+        return { models, model, contextWindow }
+    }
+
+    // The catalog providers differ only in their wire protocol, which the model carries.
+    const provider = (await catalogProvider(config.provider)) as unknown as Provider<Api>
+    models.setProvider(provider)
+    if (config.apiKey !== undefined) {
+        const key = config.apiKey
+        await credentials.modify(provider.id, async () => ({ type: 'api_key', key }))
+    }
+    const known = models.getModel(provider.id, config.model)
+    // A model newer than the bundled catalog: same wire protocol as the provider's first model.
+    const template = known ?? models.getModels(provider.id)[0]
+    if (template === undefined) throw new Error(`No model is known for ${config.provider}`)
+    const contextWindow = config.contextWindow ?? template.contextWindow
+    const model: Model<Api> = {
+        ...template,
+        id: config.model,
+        name: known?.name ?? config.model,
+        contextWindow,
+        maxTokens: Math.min(template.maxTokens, Math.floor(contextWindow / 4)),
+    }
+    if (known === undefined || contextWindow !== known.contextWindow)
+        models.setProvider(
+            ai.createProvider({
+                id: provider.id,
+                name: provider.name,
+                auth: provider.auth,
+                models: [model],
+                api: {
+                    stream: (m, context, options) => provider.stream(m, context, options),
+                    streamSimple: (m, context, options) =>
+                        provider.streamSimple(m, context, options),
+                },
+            })
+        )
+    return { models, model, contextWindow }
+}
+
+/** The models the bundled catalog knows for a provider, for suggestions in the settings form. */
+export async function listCatalogModels(
+    kind: AssistantProviderKind
+): Promise<
+    readonly { readonly id: string; readonly name: string; readonly contextWindow: number }[]
+> {
+    if (kind === 'openai-compatible') return []
+    const ai = await import('@earendil-works/pi-ai')
+    const models = ai.createModels({ authContext: closedAuth })
+    const provider = await catalogProvider(kind)
+    models.setProvider(provider)
+    return models
+        .getModels(provider.id)
+        .map(model => ({ id: model.id, name: model.name, contextWindow: model.contextWindow }))
+        .toSorted((left, right) => left.id.localeCompare(right.id))
+}
+
+/** Provider error text without the key, in case a provider echoes it. */
+function safeMessage(text: string, config: AssistantProviderConfig): string {
+    const key = config.apiKey
+    const cleaned = key === undefined || key.length < 8 ? text : text.split(key).join('[key]')
+    return cleaned.slice(0, 300)
+}
+
+export type AssistantConnectionResult =
+    | { readonly ok: true; readonly model: string; readonly latencyMs: number }
+    | { readonly ok: false; readonly message: string }
+
+/** Sends one short request to check the provider, key and model work together. */
+export async function testConnection(
+    config: AssistantProviderConfig,
+    timeoutMs = 30_000
+): Promise<AssistantConnectionResult> {
+    const started = performance.now()
+    try {
+        const access = await createModelAccess(config)
+        const signal = AbortSignal.timeout(timeoutMs)
+        const reply = await access.models.completeSimple(
+            access.model,
+            {
+                messages: [
+                    {
+                        role: 'user',
+                        content: 'Reply with the single word OK.',
+                        timestamp: Date.now(),
+                    },
+                ],
+            },
+            { signal, maxTokens: 20 }
+        )
+        if (reply.stopReason === 'error' || reply.stopReason === 'aborted')
+            return {
+                ok: false,
+                message: safeMessage(reply.errorMessage ?? 'The provider did not answer', config),
+            }
+        return {
+            ok: true,
+            model: access.model.id,
+            latencyMs: Math.round(performance.now() - started),
+        }
+    } catch (error) {
+        return {
+            ok: false,
+            message: safeMessage(
+                error instanceof Error ? error.message : 'The provider did not answer',
+                config
+            ),
+        }
+    }
+}
+
+export async function nameConversation(
+    config: AssistantProviderConfig,
+    question: string,
+    answer: string
+): Promise<string> {
+    const { conversationTitle } = await import('./conversation-title')
+    const fallback = conversationTitle(question)
+    try {
+        const access = await createModelAccess(config)
+        const result = await access.models.completeSimple(
+            access.model,
+            {
+                systemPrompt:
+                    'Name this conversation in the language of the question. Return only a short title.',
+                messages: [
+                    {
+                        role: 'user',
+                        content: JSON.stringify({
+                            question: question.slice(0, 2000),
+                            answer: answer.slice(0, 3000),
+                        }),
+                        timestamp: Date.now(),
+                    },
+                ],
+            },
+            { signal: AbortSignal.timeout(10_000), maxTokens: 80 }
+        )
+        if (result.stopReason === 'error' || result.stopReason === 'aborted') return fallback
+        return (
+            conversationTitle(
+                result.content.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('')
+            ) || fallback
+        )
+    } catch {
+        return fallback
+    }
+}

@@ -1,6 +1,9 @@
 import { apiKey } from '@better-auth/api-key'
+import { passkey } from '@better-auth/passkey'
 import { admin } from 'better-auth/plugins/admin'
+import { genericOAuth } from 'better-auth/plugins/generic-oauth'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
+import { twoFactor } from 'better-auth/plugins/two-factor'
 
 import { postdotOrganizationAccess, postdotOrganizationRoles } from './access-control'
 
@@ -120,12 +123,38 @@ export type PostdotAuthPlugins = [
     ReturnType<typeof admin>,
     ReturnType<typeof organization>,
     ReturnType<typeof apiKey>,
+    ReturnType<typeof twoFactor>,
+    ReturnType<typeof passkey>,
 ]
+
+/** The one identity provider an installation can use for single sign-on. */
+export const postdotOidcProviderId = 'postdot-oidc'
+
+export interface PostdotOidcProvider {
+    /** Issuer URL; discovery reads `{issuer}/.well-known/openid-configuration`. */
+    readonly issuerUrl: string
+    readonly clientId: string
+    readonly clientSecret?: string
+    /** Create an account for a provider user who has none (off by default). */
+    readonly allowAutoCreate: boolean
+}
+
+export function oidcDiscoveryUrl(issuerUrl: string): string {
+    return `${issuerUrl.replace(/\/+$/u, '')}/.well-known/openid-configuration`
+}
+
+/** WebAuthn relying party: the installation's own address (BETTER_AUTH_URL). */
+export interface PostdotPasskeyOptions {
+    readonly rpID: string
+    readonly origins: readonly string[]
+}
 
 export function createPostdotAuthPlugins(
     hooks: PostdotAuthPluginHooks = {},
     invitationOptions: PostdotAuthInvitationOptions = {},
-    fixtureMode = false
+    fixtureMode = false,
+    passkeyOptions: PostdotPasskeyOptions = { rpID: 'localhost', origins: [] },
+    oidc?: PostdotOidcProvider
 ): PostdotAuthPlugins {
     const requireEmailVerification = invitationOptions.requireEmailVerificationOnInvitation
 
@@ -212,5 +241,42 @@ export function createPostdotAuthPlugins(
                 requireName: true,
             },
         ]),
+        twoFactor({
+            issuer: 'Postdot',
+            totpOptions: {
+                digits: 6,
+                period: 30,
+            },
+            backupCodeOptions: {
+                amount: 10,
+                storeBackupCodes: 'encrypted',
+            },
+            trustDeviceMaxAge: 30 * 24 * 60 * 60,
+        }),
+        passkey({
+            rpID: passkeyOptions.rpID,
+            rpName: 'Postdot',
+            ...(passkeyOptions.origins.length === 0 ? {} : { origin: [...passkeyOptions.origins] }),
+            // Keep the table's column readable: credential_id rather than credential_i_d.
+            schema: { passkey: { fields: { credentialID: 'credentialId' } } },
+        }),
+        ...(oidc === undefined
+            ? []
+            : [
+                  genericOAuth({
+                      config: [
+                          {
+                              providerId: postdotOidcProviderId,
+                              discoveryUrl: oidcDiscoveryUrl(oidc.issuerUrl),
+                              clientId: oidc.clientId,
+                              ...(oidc.clientSecret === undefined
+                                  ? {}
+                                  : { clientSecret: oidc.clientSecret }),
+                              scopes: ['openid', 'email', 'profile'],
+                              pkce: true,
+                          },
+                      ],
+                  }),
+              ]),
     ] as unknown as PostdotAuthPlugins
 }

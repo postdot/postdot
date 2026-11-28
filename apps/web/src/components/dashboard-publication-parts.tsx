@@ -15,6 +15,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
 import {
@@ -38,14 +39,16 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { StatusText, type StatusTone } from '@/components/status-text'
-import { api, type PublicationSummary } from '@/lib/api'
+import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { useOptionalProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import { canEditPublication } from '@/lib/publication-lifecycle'
+import { canRecordManualPublication } from '@/lib/publication-lifecycle'
 import { groupQueuePublicationsByPost } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { providerRegistry } from '@/providers/registry'
 
 import { EmptyState, type EmptyStateIllustration, type EmptyStateLayout } from './empty-state'
@@ -291,7 +294,7 @@ function PublicationListItem({
     readonly timeZone: string
 }) {
     const selectionEnabled = onToggleSelection !== undefined
-    const showManualAction = due && onPublish !== undefined
+    const showManualAction = canRecordManualPublication(publication) && onPublish !== undefined
     const showRetryAction =
         publication.state === 'failed' &&
         publication.deliveryMode === 'automatic' &&
@@ -497,8 +500,8 @@ export function PublicationRowMenu({
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger
                     render={
-                        <Button
-                            aria-label={isDraft ? m.queue_draft_actions() : m.queue_bulk_actions()}
+                        <IconButton
+                            label={isDraft ? m.queue_draft_actions() : m.queue_bulk_actions()}
                             data-publication-draft-actions={isDraft ? 'true' : undefined}
                             data-publication-row-actions="true"
                             disabled={pending}
@@ -506,7 +509,7 @@ export function PublicationRowMenu({
                             type="button"
                             variant="ghost">
                             <MenuDotsVerticalIcon aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                     }
                 />
                 <DropdownMenuContent align="end" className="min-w-40">
@@ -632,6 +635,7 @@ function SelectionCheckbox({
 
 export function PublicationRow({
     action,
+    channelIdentity,
     due = false,
     publication,
     sharedColumns = false,
@@ -643,6 +647,7 @@ export function PublicationRow({
     readonly sharedColumns?: boolean
     readonly selectionEnabled?: boolean
     readonly action?: ReactNode
+    readonly channelIdentity?: Pick<Channel, 'id' | 'name' | 'profileId'>
     readonly due?: boolean
     readonly publication: PublicationSummary
     readonly showIdentity?: boolean
@@ -651,13 +656,13 @@ export function PublicationRow({
 }) {
     const { locale } = useLanguage()
     // ADR-103 §3: every listed publication shows its channel's mark.
-    const channel = useOptionalProjectDashboard()?.channels.find(
-        item => item.id === publication.channelId
-    ) ?? {
-        id: publication.channelId,
-        name: publication.channelName,
-        profileId: '',
-    }
+    const dashboard = useOptionalProjectDashboard()
+    const channel = channelIdentity ??
+        dashboard?.channels.find(item => item.id === publication.channelId) ?? {
+            id: publication.channelId,
+            name: publication.channelName,
+            profileId: '',
+        }
     const identityLabel = publicationIdentityLabel(publication)
     const createdAt = normalizePublicationTimestamp(publication.createdAt)
     const lastEditedAt =
@@ -877,7 +882,11 @@ export function channelProfileLabel(profileId: string) {
     return m.channel_profile()
 }
 
-export function formatSchedule(timestamp: number | null, timeZone = 'UTC', locale = 'en') {
+export function formatSchedule(
+    timestamp: number | null,
+    timeZone = 'UTC',
+    locale: string = getLocale()
+) {
     return formatProjectDateTime(timestamp, timeZone, locale, m.publication_unscheduled())
 }
 

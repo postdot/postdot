@@ -79,9 +79,9 @@ test('sets project scheduling timezone on creation and updates it in project acc
     })
     await expect(settingsTimeZoneTrigger).toContainText('America/New_York')
 
-    // Save appears only once the zone changed.
+    // Save appears only once the zone changed, in the fixed unsaved-changes bar.
     const saveButton = page
-        .getByRole('region', { name: en.project_timezone_title, exact: true })
+        .locator('[data-unsaved-changes-bar]')
         .getByRole('button', { name: en.common_save, exact: true })
     await expect(saveButton).toHaveCount(0)
 
@@ -91,6 +91,7 @@ test('sets project scheduling timezone on creation and updates it in project acc
         .fill('Europe/Paris')
     await page.getByRole('option', { name: 'Europe/Paris', exact: true }).click()
     await expect(settingsTimeZoneTrigger).toContainText('Europe/Paris')
+    await expect(saveButton).toBeInViewport()
     await expect(saveButton).toBeEnabled()
 
     await Promise.all([

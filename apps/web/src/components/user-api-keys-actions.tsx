@@ -19,6 +19,7 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'media:manage',
     'media:permanently_delete',
     'analytics:refresh',
+    'webhook:manage',
 ]
 
 const adminCapabilities: readonly UserApiKeyCapability[] = [
@@ -58,6 +59,8 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_refresh_analytics()
         case 'media:permanently_delete':
             return m.api_keys_action_delete_media()
+        case 'webhook:manage':
+            return m.api_keys_action_manage_webhooks()
         case 'workspace:manage':
             return m.api_keys_action_manage_workspaces()
         case 'api_key:manage':

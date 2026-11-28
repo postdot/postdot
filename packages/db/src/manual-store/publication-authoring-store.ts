@@ -561,7 +561,19 @@ export function createPublicationAuthoringStore(
                 )
             }
             const publications = []
-            for (const publicationId of ids) {
+            const responseIds =
+                input.includeSiblingEditors && post.sourceRevision !== original.sourceRevision
+                    ? new Set([
+                          ...ids,
+                          ...(
+                              await listSiblingWorkingDraftsStatement.all(
+                                  input.projectId,
+                                  input.postId
+                              )
+                          ).map(draft => draft.publicationId),
+                      ])
+                    : ids
+            for (const publicationId of responseIds) {
                 const editor = await publicationReadStore.api.getPublicationEditorState(
                     input.projectId,
                     publicationId,

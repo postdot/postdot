@@ -1,0 +1,185 @@
+---
+title: Assistant
+description: Ask Postdot in your own words to find, draft, reschedule or cancel posts, with your approval before anything changes what gets published.
+---
+
+{/* cspell:ignore Ollama openrouter qwen */}
+
+Available from `0.1.0-alpha.10`. Off until an administrator configures it in System or the deployment supplies a model.
+
+The assistant is a conversation in Studio. Ask it what is scheduled this week, to draft a post
+from a few notes, or to cancel a publication, in the language you write in. It reads and acts
+through the same actions as the API, with your own access: it sees the projects you see and can
+do what your role allows, nothing more.
+
+It runs inside your Postdot installation and calls the model your administrator configured:
+a hosted provider such as OpenAI, Anthropic, Google Gemini or OpenRouter, or a model on your
+own server through Ollama, LM Studio or vLLM.
+
+## Use it
+
+Choose **Assistant** at the top of the sidebar. On a phone, use the **Assistant** button
+near the top of Studio. The assistant starts with the project you were in. Write a message
+and press Enter to send it. Use Shift+Enter to add a line. The answer appears as it is
+written, with the Postdot actions listed above it.
+
+Choose **Studio** to return to your page. When you return to **Assistant**, the conversation
+and any unsent message are still there. On a larger screen, use **Open the assistant** on
+Studio's right edge to work with both at once. **Collapse assistant** returns it to the
+edge, where you can see when it is working or has approvals waiting.
+
+When an answer links to a Studio page, choose **Open beside** to work on that page while
+keeping the conversation in view. Drag the divider or focus it and use the arrow keys
+to resize the page. Home takes it to its smallest width and End takes it to its largest.
+Use **Swap sides** to move the page or **Close Studio page** to return to the conversation.
+On a phone, **Open** goes to the page and **Back to conversation** takes you back.
+
+**Stop** ends the current answer. Each conversation runs one answer at a time and shows the
+same transcript in every tab.
+
+## Find a conversation
+
+Choose **New conversation** in the Assistant sidebar. On a phone, open the menu to see the
+sidebar. The model names the conversation after the first exchange. Search titles in the
+sidebar, or use a conversation's menu to rename, pin or delete it. A dot marks a conversation
+with an approval waiting. To delete all conversations, open **Settings**, **Account**,
+then choose **Delete all conversations**.
+
+Choose a model beside the composer. A new conversation uses the last model you chose, or the
+installation default. If a model becomes unavailable, choose **Continue with [model]** to
+confirm the switch to the default.
+
+Type **@** and search for a project, post, publication or channel. Use the arrow keys and
+Enter to insert a reference, or Escape to close the list. The assistant resolves the referenced
+item through your Postdot access.
+
+## What it can do
+
+| Without asking                                                 | After your approval                                             |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| List projects, channels and publications, by state or dates    | Schedule drafts, or move scheduled publications to another time |
+| Read a publication's text and its channel version              | Cancel scheduled publications                                   |
+| Search posts, channels and media                               | Record a by-hand publication as published                       |
+| List what you must publish by hand, now and in the next 7 days | Try a failed publication again                                  |
+| Create a post as drafts on the channels you name               | Delete a draft                                                  |
+
+Times are read and written in the project's time zone, so "tomorrow at 10" means 10:00 where
+the project is. When a schedule goes past a channel's posting limit, the assistant tells you and
+asks before going ahead.
+
+## Read an answer with Studio views
+
+Ask for a channel preview, a filtered Queue list, or a week or month of the calendar.
+For example, ask "Show me next week's calendar" or "Show the Newsletter drafts."
+The assistant can also show a chart for one engagement metric on a publication. The chart
+uses observations already saved in Performance.
+
+Choose **Open beside** to work on the matching Studio page, or **Open** on a phone.
+If the list has more than ten publications, **Show all in Queue** opens the full filtered list.
+These views stay in the conversation. If a publication is deleted or you lose access,
+the view can become unavailable.
+
+When the assistant offers a set of choices, select one to send it as your reply.
+Your choice stays marked in the conversation.
+
+## Approve actions
+
+Anything that changes what gets published waits for you: the actions in the right-hand column
+above. The assistant shows a card with the action, the number of publications and the new
+time, if any. Nothing happens until you choose **Approve**.
+**Decline** tells the assistant you said no.
+
+The card stays until you answer, even if Postdot restarts in the meantime. Reading, searching
+and creating drafts do not ask.
+
+## What the assistant uses
+
+When you send your first message, Postdot creates an API key named **Studio assistant** in
+**Settings**, **API keys** (see [Authentication](/docs/reference/authentication/)). The assistant acts through it, so its actions appear in history as
+yours. The key can read projects and manage and deliver publications, nothing else: no
+access settings, no other API keys, no installation settings.
+
+If you delete that key, the assistant stops acting for you until your next message, which
+creates a new one. Deleting all conversations from Account also deletes the key.
+
+Your messages, the assistant's answers and the results of the actions it took are sent to the
+configured model provider. Choose a provider whose data terms suit your content, or a model on
+your own server to keep everything in your infrastructure.
+
+## Set it up
+
+You need the installation administrator role.
+
+1. Open **Settings**, then **System**, and find **Assistant**.
+2. Turn on **Offer the assistant**.
+3. Choose the **Provider**:
+    - **OpenAI-compatible server** for Ollama, LM Studio, vLLM or a gateway. Enter its
+      **Server address**, usually ending in `/v1`, such as `http://ollama:11434/v1` when
+      Ollama runs in the same Compose project.
+    - **OpenAI**, **Anthropic**, **Google Gemini** or **OpenRouter** with an API key from that
+      provider.
+4. In **Available models**, enter each model's ID and optionally add a short note. Then choose
+   the **Default model**. For a hosted provider, use the suggestions or type a newer model ID.
+   OpenRouter lists free models, whose IDs end in `:free`.
+5. Choose **Test the connection**. Postdot sends one short request and says how long the
+   model took to answer, or what the provider replied.
+6. Choose **Save** in the Assistant section. If Postdot runs on one server, Assistant
+   appears in Studio for everyone signed in.
+
+The API key is stored encrypted and never shown again; leave the field empty to keep it.
+
+<Callout title="Model size matters" type="warn">
+    Very small models (a few billion parameters) often fail at multi-step requests: they pick the
+    wrong action or invent identifiers. Postdot then refuses the action, so nothing changes, but the
+    conversation goes nowhere. Prefer a capable hosted model, or at least a 7B to 8B model on a GPU
+    for local use.
+</Callout>
+
+## Limits
+
+| Setting                   | Default     | Effect                                                                                                           |
+| ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Conversations at once** | 4           | Further messages are refused with "try again in a moment". A conversation waiting for an approval does not count |
+| **Steps per answer**      | 12          | How many Postdot actions one answer may take before it stops                                                     |
+| **Answer time limit**     | 120 seconds | A slower model response is stopped and retried, twice at most                                                    |
+| **Keep conversations**    | 90 days     | Postdot deletes each conversation this many days after its last message                                          |
+
+Each running conversation uses a few megabytes of memory in Postdot; the model's own work
+happens at the provider or on your model server.
+
+## Where conversations are stored
+
+Each conversation has a durable file in the person’s storage under the `assistant` folder,
+`/data/assistant` in the standard Compose installation. `POSTDOT_ASSISTANT_DIRECTORY` moves
+it. The [backup command](/docs/installation/#backup-and-restoration) does not include these
+files. Back up the assistant folder separately if you plan to restore conversation transcripts.
+
+The assistant needs Postdot to run as a single server. With several servers sharing a
+PostgreSQL database, the settings stay available and Studio does not offer conversations.
+
+## Configure it from scripts
+
+The settings are available through the API (`GET` and `PUT /api/settings/assistant`,
+`POST /api/settings/assistant/test`, `GET /api/settings/assistant/models`), the MCP tools
+`get_assistant_settings`, `save_assistant_settings`, `test_assistant_settings` and
+`list_assistant_models`, and the CLI:
+
+```sh
+postdot settings assistant set --enable --provider openrouter \
+    --model google/gemma-4-31b-it:free \
+    --models '[{"id":"google/gemma-4-31b-it:free","note":"General drafting"}]' \
+    --api-key-file ./openrouter-key
+postdot settings assistant test
+```
+
+With an installation administrator’s API key, grant `instance:admin` and keep the key
+unrestricted by project to use these commands, HTTP endpoints or MCP tools.
+
+The deployment can provide the initial provider and model with environment variables:
+`POSTDOT_ASSISTANT_PROVIDER`, `POSTDOT_ASSISTANT_BASE_URL`, `POSTDOT_ASSISTANT_MODEL`,
+`POSTDOT_ASSISTANT_API_KEY` and `POSTDOT_ASSISTANT_CONTEXT_WINDOW`. With only a base URL,
+the provider is an OpenAI-compatible server. Studio then says the settings come from the
+deployment, and saving them in Studio replaces them.
+
+Conversations themselves are part of Studio: an agent outside Postdot uses the
+[MCP endpoint](/docs/mcp/) with its own API key instead.

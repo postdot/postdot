@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import * as m from '@/paraglide/messages.js'
 
-import { notificationContent } from './notification-content'
+import { notificationContent, notificationWebhookPausedCopy } from './notification-content'
 
 describe('notification content', () => {
     test('localizes owned delivery titles without changing stored copy', () => {
@@ -84,5 +84,40 @@ describe('notification content', () => {
         expect(notificationContent(mismatched, 'fr')).toEqual({
             title: mismatched.title,
         })
+    })
+
+    test('localizes webhook paused notifications across all supported locales', () => {
+        const paused = {
+            kind: 'webhook_paused' as const,
+            title: 'Webhook paused after delivery failures',
+            body: 'Webhook hooks.example.com was paused after 3 days of failed deliveries.',
+        }
+        expect(notificationContent(paused, 'en').title).toBe(
+            'Webhook paused after delivery failures'
+        )
+        expect(notificationContent(paused, 'fr').title).toBe(
+            m.notification_webhook_paused_title({}, { locale: 'fr' })
+        )
+        expect(notificationContent(paused, 'de').title).toBe(
+            m.notification_webhook_paused_title({}, { locale: 'de' })
+        )
+        expect(notificationContent(paused, 'es').title).toBe(
+            m.notification_webhook_paused_title({}, { locale: 'es' })
+        )
+    })
+
+    test('names the paused webhook host in the notification copy', () => {
+        const paused = {
+            kind: 'webhook_paused' as const,
+            title: 'Webhook paused after delivery failures',
+            body: 'Webhook hooks.example.com was paused after 3 days of failed deliveries.',
+        }
+        expect(notificationWebhookPausedCopy(paused, 'en')).toBe(
+            'hooks.example.com was paused after 3 days of failed deliveries.'
+        )
+        expect(notificationWebhookPausedCopy({ ...paused, body: 'Custom' }, 'en')).toBeNull()
+        expect(
+            notificationWebhookPausedCopy({ ...paused, kind: 'publication_failed' }, 'en')
+        ).toBeNull()
     })
 })

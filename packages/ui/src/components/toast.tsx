@@ -11,7 +11,7 @@ import * as React from 'react'
 
 import { cn } from '../lib/utils'
 import { Button } from './button'
-import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
+import { IconButton } from './icon-button'
 
 const toast = ToastPrimitive.createToastManager()
 
@@ -117,13 +117,14 @@ function ToastAction({
 function ToastClose({
     className,
     children,
-    render = <Button variant="ghost" size="icon-sm" />,
+    'aria-label': label = 'Close toast',
+    render = <IconButton label={label} variant="ghost" size="icon-sm" />,
     ...props
 }: ToastPrimitive.Close.Props) {
     return (
         <ToastPrimitive.Close
             data-slot="toast-close"
-            aria-label="Close toast"
+            aria-label={label}
             render={render}
             className={cn(
                 "relative shrink-0 text-background/70 after:absolute after:-inset-2 after:content-[''] hover:bg-background/10 hover:text-background dark:hover:bg-background/10",
@@ -185,10 +186,7 @@ function ToastList({ closeLabel }: { closeLabel: string }) {
                     <ToastDescription />
                 </div>
                 <ToastAction />
-                <Tooltip>
-                    <TooltipTrigger render={<ToastClose aria-label={closeLabel} />} />
-                    <TooltipContent>{closeLabel}</TooltipContent>
-                </Tooltip>
+                <ToastClose aria-label={closeLabel} />
             </ToastContent>
         </Toast>
     ))

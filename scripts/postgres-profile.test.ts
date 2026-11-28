@@ -89,7 +89,11 @@ test.skipIf(serverUrl === undefined)(
             expect(applied.length).toBeGreaterThan(0)
             const status = () =>
                 fetch(`${origin}/api/instance/status`).then(response => response.json())
-            expect(await status()).toEqual({ setupAvailable: true, bootstrapMode: 'open' })
+            expect(await status()).toEqual({
+                setupAvailable: true,
+                bootstrapMode: 'open',
+                singleSignOn: null,
+            })
             // The first account claims the instance through Better Auth on PostgreSQL.
             const signUp = await fetch(`${origin}/api/auth/sign-up/email`, {
                 method: 'POST',
@@ -101,7 +105,11 @@ test.skipIf(serverUrl === undefined)(
                 }),
             })
             expect(signUp.status).toBe(200)
-            expect(await status()).toEqual({ setupAvailable: false, bootstrapMode: 'claimed' })
+            expect(await status()).toEqual({
+                setupAvailable: false,
+                bootstrapMode: 'claimed',
+                singleSignOn: null,
+            })
             expect(await database.unsafe('select role from "user"')).toEqual([{ role: 'admin' }])
         } finally {
             await database.close()

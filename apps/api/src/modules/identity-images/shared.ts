@@ -299,7 +299,12 @@ export function identityRouteContext(options: IdentityImageRoutesOptions) {
         const channels = await manualStore.listChannels(projectId, userId)
         const found = channels?.find(channel => channel.id === channelId)
         if (!found) return null
-        const { shared: _shared, execution: _execution, ...channel } = found
+        const {
+            shared: _shared,
+            execution: _execution,
+            activeProfile: _activeProfile,
+            ...channel
+        } = found
         return channel
     }
 

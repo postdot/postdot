@@ -2,7 +2,11 @@ import { describe, expect, it } from 'bun:test'
 
 import { createDomainEvent } from './domain-event'
 import { DomainInvariantError } from './invariants'
-import { createProjectNotification, projectNotificationTemplate } from './notification'
+import {
+    createProjectNotification,
+    projectNotificationTemplate,
+    webhookPausedNotificationHost,
+} from './notification'
 
 const occurredAt = 1_800_000_000_000
 
@@ -37,6 +41,31 @@ describe('project notifications', () => {
         ).toBe('publication_published')
         expect(projectNotificationTemplate(event('publication.execution.claimed'))).toBeNull()
         expect(projectNotificationTemplate(event('publication.execution.succeeded', 2))).toBeNull()
+    })
+
+    it('projects a webhook pause into the dedicated kind naming the webhook host', () => {
+        const paused = createDomainEvent({
+            id: 'event-webhook-paused',
+            projectId: 'project-1',
+            actorId: 'actor-1',
+            name: 'webhook.paused',
+            version: 1,
+            subject: { type: 'webhook_subscription', id: 'webhook-1' },
+            payload: {
+                reason: 'Delivery failed after 3 days of retries',
+                host: 'hooks.example.com',
+            },
+            occurredAt,
+        })
+        const template = projectNotificationTemplate(paused)
+        expect(template).toEqual({
+            kind: 'webhook_paused',
+            severity: 'error',
+            title: 'Webhook paused after delivery failures',
+            body: 'Webhook hooks.example.com was paused after 3 days of failed deliveries.',
+        })
+        expect(webhookPausedNotificationHost(template!.body)).toBe('hooks.example.com')
+        expect(webhookPausedNotificationHost('Custom copy')).toBeNull()
     })
 
     it('rejects malformed notification lifecycle data', () => {

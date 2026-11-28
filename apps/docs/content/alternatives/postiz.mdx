@@ -30,6 +30,11 @@ to projects. Postiz's [organization roles](https://docs.postiz.com/general/setti
 are User, Admin and Super Admin. Both have team management; their access models work
 at different levels.
 
+People join a Postdot installation by invitation. They can protect their sign-in with an
+authenticator app or a passkey, and an administrator can require two-factor authentication
+or connect the team's identity provider (OpenID Connect) from Studio, without changing the
+deployment. See [sign-in and security](/docs/sign-in-and-security/).
+
 ## Manual publishing and review
 
 A publishing plan often includes work that a person will submit. Add a manual channel
@@ -53,6 +58,10 @@ Postdot gives you the CLI, HTTP API, MCP and installable skills. An agent can in
 projects and channels, prepare a source post and adapt its destination publications.
 You can review the saved drafts in Studio before scheduling them. The agent works
 with the same content you edit in the web app.
+
+In alpha.10, Postdot also offers an [Assistant inside Studio](/docs/assistant/) with a
+model you configure. It can look up scheduled work or create drafts and asks for
+permission before making delivery changes.
 
 The [Postdot n8n node](/docs/n8n/) supports a specific editorial handoff: discover a
 project and channel, create an unscheduled text draft, and read its saved publication.

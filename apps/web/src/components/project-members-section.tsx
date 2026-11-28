@@ -16,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -437,10 +438,10 @@ export function ProjectMembersSection({
                                         <DropdownMenu>
                                             <DropdownMenuTrigger
                                                 render={
-                                                    <Button
+                                                    <IconButton
                                                         variant="ghost"
                                                         size="icon"
-                                                        aria-label={m.people_actions({
+                                                        label={m.people_actions({
                                                             name: member.name,
                                                         })}
                                                         disabled={pendingAction !== null}
@@ -523,10 +524,10 @@ export function ProjectMembersSection({
                                     <DropdownMenu>
                                         <DropdownMenuTrigger
                                             render={
-                                                <Button
+                                                <IconButton
                                                     variant="ghost"
                                                     size="icon"
-                                                    aria-label={m.people_actions({
+                                                    label={m.people_actions({
                                                         name: invitation.email,
                                                     })}
                                                     disabled={pendingAction !== null}
@@ -853,15 +854,15 @@ function GroupAccessSection({
                                                     </SelectItem>
                                                 </SelectContent>
                                             </Select>
-                                            <Button
+                                            <IconButton
                                                 type="button"
-                                                aria-label={`${m.access_project_remove_member()} ${grant.teamName}`}
+                                                label={`${m.access_project_remove_member()} ${grant.teamName}`}
                                                 size="icon-sm"
                                                 variant="ghost"
                                                 disabled={pendingAction !== null}
                                                 onClick={() => onRemove(grant)}>
                                                 <UserCrossRoundedIcon aria-hidden="true" />
-                                            </Button>
+                                            </IconButton>
                                         </>
                                     ) : (
                                         <span className="text-sm text-muted-foreground">

@@ -119,7 +119,10 @@ export function classifySpecifier(specifier: string): SpecifierKind {
     if (specifier.startsWith('node:') || specifier.startsWith('bun:')) return 'builtin'
     // `bun` is the runtime's own module (Bun.SQL for PostgreSQL), never a package.
     if (specifier === 'bun') return 'builtin'
-    if (nodeBuiltins.has(specifier)) return 'builtin'
+    // Subpaths of a Node builtin (`fs/promises`, `stream/web`) are builtins too.
+    if (nodeBuiltins.has(specifier.split('/')[0]!)) return 'builtin'
+    // Modules the Bun runtime provides itself, so they resolve in the image without packages.
+    if (bunProvidedModules.has(specifier)) return 'builtin'
     return 'package'
 }
 
@@ -134,6 +137,9 @@ export function isPackageSpecifier(specifier: string): boolean {
         /^[a-z@][\w@]*(?:\/[\w@./-]+)*$/.test(specifier)
     )
 }
+
+/** `ws` is implemented by Bun (`require('ws')` needs no package); OpenAI's client reaches for it. */
+const bunProvidedModules = new Set(['ws'])
 
 /**
  * Node builtins a bundle may require at runtime. The list is explicit: an

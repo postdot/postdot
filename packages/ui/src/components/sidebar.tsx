@@ -6,7 +6,7 @@ import * as React from 'react'
 
 import { useIsMobile } from '../hooks/use-mobile'
 import { cn } from '../lib/utils'
-import { Button } from './button'
+import { IconButton } from './icon-button'
 import { Input } from './input'
 import { Separator } from './separator'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './sheet'
@@ -255,11 +255,11 @@ function Sidebar({
     )
 }
 
-function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
+function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof IconButton>) {
     const { toggleSidebar } = useSidebar()
 
     return (
-        <Button
+        <IconButton
             data-sidebar="trigger"
             data-slot="sidebar-trigger"
             variant="ghost"
@@ -271,8 +271,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
             }}
             {...props}>
             <SidebarMinimalisticIcon className="rotate-180" aria-hidden="true" />
-            <span className="sr-only">{props['aria-label'] ?? 'Toggle Sidebar'}</span>
-        </Button>
+        </IconButton>
     )
 }
 

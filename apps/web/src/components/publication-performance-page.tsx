@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import {
@@ -18,7 +19,8 @@ import { ActiveFilters, type FilterGroup, FilterMenu } from '@/components/filter
 import { QueryErrorState } from '@/components/query-error-state'
 import { api, type ProviderAnalyticsItem, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { formatNumber } from '@/lib/format'
+import { getBrowserTimeZone } from '@/lib/date-time'
+import { formatDate as formatLocalizedDate, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { sortProjectTags, useProjectTagCatalog } from '@/lib/project-tags'
@@ -278,7 +280,7 @@ export function PublicationPerformancePage({
     }
 
     function formatDate(timestamp: number): string {
-        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(timestamp)
+        return formatLocalizedDate(timestamp, getBrowserTimeZone(), locale)
     }
 
     function handleTagChange(nextTagIds: string[]) {
@@ -414,8 +416,8 @@ export function PublicationPerformancePage({
                         </Button>
                     ) : null}
                     {canRefresh && provider !== null ? (
-                        <Button
-                            aria-label={`${m.performance_refresh()}: ${publication.channelName}`}
+                        <IconButton
+                            label={`${m.performance_refresh()}: ${publication.channelName}`}
                             disabled={refreshMutation.isPending}
                             onClick={() =>
                                 refreshMutation.mutate({
@@ -436,7 +438,7 @@ export function PublicationPerformancePage({
                                     ? m.performance_refreshing()
                                     : m.performance_refresh()}
                             </span>
-                        </Button>
+                        </IconButton>
                     ) : null}
                 </div>
                 {provider !== null && historyPublicationId === publication.id ? (

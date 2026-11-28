@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { parsePrivateDestinationRules, type PrivateDestinationRule } from '@postdot/custom-http'
@@ -87,6 +88,11 @@ const environmentDefinitions = {
     POSTDOT_EMAIL_SMTP_USERNAME: env.optionalString({ minLength: 1 }),
     POSTDOT_EMAIL_SMTP_PASSWORD: env.optionalString({ minLength: 1 }),
     POSTDOT_EMAIL_FROM: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_ISSUER: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_CLIENT_ID: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_CLIENT_SECRET: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_LABEL: env.optionalString({ minLength: 1 }),
+    POSTDOT_OIDC_AUTO_CREATE: env.boolean({ defaultValue: false }),
     POSTDOT_MEDIA_PUBLIC_URL_SECRET: env.secret({ example: exampleMediaPublicUrlSecret }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY: env.hexSecret({ example: examplePublisherEncryptionKey }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: env.string({ defaultValue: 'v1', minLength: 1 }),
@@ -102,6 +108,20 @@ const environmentDefinitions = {
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
+    // Initial assistant provider; Studio, the API, MCP and the CLI replace it once saved.
+    POSTDOT_ASSISTANT_PROVIDER: env.optionalEnum([
+        'openai-compatible',
+        'openai',
+        'anthropic',
+        'google',
+        'openrouter',
+    ]),
+    POSTDOT_ASSISTANT_BASE_URL: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_MODEL: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_API_KEY: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_CONTEXT_WINDOW: env.optionalInteger({ minimum: 4_000 }),
+    // Where each person's conversation file lives; next to the SQLite database by default.
+    POSTDOT_ASSISTANT_DIRECTORY: env.optionalString({ minLength: 1 }),
     POSTDOT_METRICS_TOKEN: env.optionalString(),
     POSTDOT_BOOTSTRAP_MODE: env.optionalEnum(['open', 'token_required']),
     POSTDOT_BOOTSTRAP_TOKEN: env.optionalString({ minLength: 16 }),
@@ -199,6 +219,14 @@ export interface PostdotConfig {
         readonly secret: string
         readonly requireEmailVerificationOnInvitation: boolean
     }
+    /** Initial single sign-on settings; Studio replaces them once saved. */
+    readonly oidc?: {
+        readonly issuerUrl: string
+        readonly clientId: string
+        readonly clientSecret?: string
+        readonly buttonLabel: string
+        readonly allowAutoCreate: boolean
+    }
     readonly email?: {
         readonly smtp: {
             readonly host: string
@@ -238,6 +266,23 @@ export interface PostdotConfig {
     }
     readonly mcp: {
         readonly enabled: boolean
+    }
+    readonly assistant: {
+        /** Each person's conversation file lives here. */
+        readonly directory: string
+        /** Initial provider from the environment; saved settings replace it. */
+        readonly initial?: {
+            readonly provider:
+                | 'openai-compatible'
+                | 'openai'
+                | 'anthropic'
+                | 'google'
+                | 'openrouter'
+            readonly baseUrl?: string
+            readonly model: string
+            readonly apiKey?: string
+            readonly contextWindow?: number
+        }
     }
     readonly web: {
         readonly enabled: boolean
@@ -352,6 +397,37 @@ export function createPostdotMaintenanceConfig(
     }
 }
 
+function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['assistant'] {
+    const directory =
+        environment.POSTDOT_ASSISTANT_DIRECTORY ??
+        join(dirname(environment.DB_FILE_NAME), 'assistant')
+    const model = environment.POSTDOT_ASSISTANT_MODEL
+    if (model === undefined) return { directory }
+    const provider =
+        environment.POSTDOT_ASSISTANT_PROVIDER ??
+        (environment.POSTDOT_ASSISTANT_BASE_URL === undefined ? undefined : 'openai-compatible')
+    if (provider === undefined)
+        throw new Error(
+            'POSTDOT_ASSISTANT_MODEL needs POSTDOT_ASSISTANT_PROVIDER, or POSTDOT_ASSISTANT_BASE_URL for an OpenAI-compatible server'
+        )
+    return {
+        directory,
+        initial: {
+            provider,
+            model,
+            ...(environment.POSTDOT_ASSISTANT_BASE_URL === undefined
+                ? {}
+                : { baseUrl: environment.POSTDOT_ASSISTANT_BASE_URL }),
+            ...(environment.POSTDOT_ASSISTANT_API_KEY === undefined
+                ? {}
+                : { apiKey: environment.POSTDOT_ASSISTANT_API_KEY }),
+            ...(environment.POSTDOT_ASSISTANT_CONTEXT_WINDOW === undefined
+                ? {}
+                : { contextWindow: environment.POSTDOT_ASSISTANT_CONTEXT_WINDOW }),
+        },
+    }
+}
+
 function createBootstrapConfig(environment: PostdotEnvironment): PostdotBootstrapConfig {
     const token = environment.POSTDOT_BOOTSTRAP_TOKEN
     const tokenFile = environment.POSTDOT_BOOTSTRAP_TOKEN_FILE
@@ -451,6 +527,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
         'POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS'
     )
     const email = createEmailConfig(environment)
+    const oidc = createOidcConfig(environment)
     if (environment.POSTDOT_REQUIRE_EMAIL_VERIFICATION_ON_INVITATION && email === undefined) {
         throw new Error(
             'POSTDOT_REQUIRE_EMAIL_VERIFICATION_ON_INVITATION requires a configured email transport'
@@ -458,6 +535,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
     }
 
     return {
+        ...(oidc === undefined ? {} : { oidc }),
         environment: environment.NODE_ENV,
         server: {
             port: environment.PORT,
@@ -502,6 +580,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             ? { metrics: { bearerToken: environment.POSTDOT_METRICS_TOKEN! } }
             : {}),
         mcp: { enabled: environment.POSTDOT_MCP_ENABLED },
+        assistant: createAssistantConfig(environment),
         bootstrap: createBootstrapConfig(environment),
     }
 }
@@ -563,6 +642,35 @@ function createMediaConfig(environment: PostdotMediaEnvironment): PostdotConfig[
                   },
               }
             : {}),
+    }
+}
+
+function createOidcConfig(environment: PostdotEnvironment): PostdotConfig['oidc'] | undefined {
+    const issuer = environment.POSTDOT_OIDC_ISSUER
+    const clientId = environment.POSTDOT_OIDC_CLIENT_ID
+    if (issuer === undefined && clientId === undefined) {
+        if (
+            environment.POSTDOT_OIDC_CLIENT_SECRET !== undefined ||
+            environment.POSTDOT_OIDC_LABEL !== undefined
+        ) {
+            throw new Error(
+                'POSTDOT_OIDC_ISSUER and POSTDOT_OIDC_CLIENT_ID are required for single sign-on'
+            )
+        }
+        return undefined
+    }
+    if (issuer === undefined || clientId === undefined) {
+        throw new Error('POSTDOT_OIDC_ISSUER and POSTDOT_OIDC_CLIENT_ID must be set together')
+    }
+    validateHttpUrl(issuer, 'POSTDOT_OIDC_ISSUER')
+    return {
+        issuerUrl: issuer,
+        clientId,
+        ...(environment.POSTDOT_OIDC_CLIENT_SECRET === undefined
+            ? {}
+            : { clientSecret: environment.POSTDOT_OIDC_CLIENT_SECRET }),
+        buttonLabel: environment.POSTDOT_OIDC_LABEL ?? new URL(issuer).hostname,
+        allowAutoCreate: environment.POSTDOT_OIDC_AUTO_CREATE,
     }
 }
 

@@ -39,8 +39,10 @@ docker compose up -d --no-build --wait
 ```
 
 Restore enables recovery hold. Login and reads work; mutations and delivery are
-held. `/ready` can succeed with `checks.recovery: held`. An authorized human
-administrator must inspect recovered state and explicitly resume in Administration.
+held. `/ready` can succeed with `checks.recovery: held`. An authorized instance
+administrator must inspect recovered state and explicitly resume it in Studio's
+Administration page, or via an All-projects API key with `instance:admin`
+(`postdot settings recovery resume` or MCP `resume_after_restore`).
 A backup may predate real provider effects: restoring it does not undo remote
 posts and must not automatically trigger repeat delivery. Do not delete the hold
 marker or retry ambiguous posts to make the system appear healthy.
@@ -48,9 +50,24 @@ marker or retry ambiguous posts to make the system appear healthy.
 ## Replacement and upgrades
 
 Upgrade from `0.1.0-alpha.8` to `0.1.0-alpha.9` and restoration of its pre-update
-backup were validated on native AMD64 and ARM64 with a live connection, queued work, the previous variable names and database file,
-drafts and local media. Read the target release's evidence before each upgrade; a
+backup were validated on native AMD64 and ARM64 with recorded connections, queued work,
+projects, channels, drafts and local media. Read the target release's evidence before each upgrade; a
 restart alone does not prove migration or rollback safety. Back up data and
 configuration, retain deployment secrets and the previous image, and confirm
 compatibility. Image rollback alone does not reverse migrations. Version tags
 are immutable; use a new version for corrected executables.
+
+## Locked-out accounts
+
+When a person lost both their authenticator app and backup codes, the operator
+runs the offline `account reset-two-factor --email <address>` command in the
+stopped container, as for password recovery. It keeps a pre-change backup and
+writes an audit entry. Steps: https://postdot.app/docs/operations/#reset-two-factor-authentication-for-an-account
+
+## Alpha.10 upgrade
+
+The new image applies migrations 0005 through 0013 at startup. Preserve your
+pre-upgrade backup and deployment secrets. If you enable [Assistant](https://postdot.app/docs/assistant/),
+run a single Postdot server. Treat its transcript directory as a separate backup
+source. Stop the server before copying it. The default Compose directory is
+`/data/assistant`; `POSTDOT_ASSISTANT_DIRECTORY` can override it.

@@ -39,6 +39,7 @@ export interface DashboardGlobalContextValue {
             readonly name: string
             readonly email: string
             readonly image?: string | null
+            readonly twoFactorEnabled?: boolean | null
         }
         readonly session: {
             readonly id: string

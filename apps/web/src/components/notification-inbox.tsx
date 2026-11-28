@@ -1,6 +1,7 @@
 import { Badge } from '@postdot/ui/components/badge'
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldContent, FieldDescription, FieldTitle } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import {
     Popover,
     PopoverClose,
@@ -39,6 +40,7 @@ import { useLanguage } from '@/lib/i18n'
 import {
     notificationChannelSummary,
     notificationContent,
+    notificationWebhookPausedCopy,
     notificationOutcomeCopy,
 } from '@/lib/notification-content'
 import {
@@ -268,39 +270,33 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
     return (
         <>
             <Popover modal={false} open={open} onOpenChange={handleOpenChange}>
-                <Tooltip>
-                    <PopoverTrigger
-                        render={
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        aria-label={
-                                            unreadCount === 0
-                                                ? m.notifications_open()
-                                                : m.notifications_open_unread({
-                                                      count: unreadCount,
-                                                  })
-                                        }
-                                        className="relative"
-                                        size="icon-sm"
-                                        variant="ghost"
-                                    />
-                                }
-                            />
-                        }>
-                        <BellIcon aria-hidden="true" />
-                        {unreadCount > 0 ? (
-                            <span className="absolute top-0.5 right-0.5 flex min-w-3.5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] leading-3.5 font-semibold text-primary-foreground tabular-nums">
-                                {unreadCount > 99 ? '99+' : unreadCount}
-                            </span>
-                        ) : null}
-                    </PopoverTrigger>
-                    <TooltipContent>{m.notifications_title()}</TooltipContent>
-                </Tooltip>
+                <PopoverTrigger
+                    render={
+                        <IconButton
+                            label={
+                                unreadCount === 0
+                                    ? m.notifications_open()
+                                    : m.notifications_open_unread({
+                                          count: unreadCount,
+                                      })
+                            }
+                            className="relative"
+                            size="icon-sm"
+                            variant="ghost"
+                        />
+                    }>
+                    <BellIcon aria-hidden="true" />
+                    {unreadCount > 0 ? (
+                        <span className="absolute top-0.5 right-0.5 flex min-w-3.5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] leading-3.5 font-semibold text-primary-foreground tabular-nums">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                    ) : null}
+                </PopoverTrigger>
 
                 <PopoverContent
+                    padded={false}
                     align="end"
-                    className="flex w-[min(26rem,calc(100vw-1rem))] flex-col p-0 sm:w-[26rem]">
+                    className="flex w-[min(26rem,calc(100vw-1rem))] flex-col sm:w-[26rem]">
                     <div className="flex items-center justify-between gap-3 px-4 py-3">
                         <div className="flex min-w-0 items-center gap-2">
                             <PopoverTitle>
@@ -315,56 +311,39 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                             ) : null}
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
-                            <Tooltip>
-                                <TooltipTrigger
-                                    render={
-                                        <Button
-                                            aria-label={
-                                                panel === 'inbox'
-                                                    ? m.notifications_preferences_open()
-                                                    : m.notifications_back()
-                                            }
-                                            size="icon-sm"
-                                            variant="ghost"
-                                            onClick={() => {
-                                                if (panel === 'inbox') {
-                                                    setPanel('preferences')
-                                                } else {
-                                                    setPanel('inbox')
-                                                    void inboxQuery.refetch()
-                                                }
-                                            }}>
-                                            {panel === 'inbox' ? (
-                                                <SettingsIcon aria-hidden="true" />
-                                            ) : (
-                                                <ArrowLeftIcon aria-hidden="true" />
-                                            )}
-                                        </Button>
+                            <IconButton
+                                label={
+                                    panel === 'inbox'
+                                        ? m.notifications_preferences_open()
+                                        : m.notifications_back()
+                                }
+                                size="icon-sm"
+                                variant="ghost"
+                                onClick={() => {
+                                    if (panel === 'inbox') {
+                                        setPanel('preferences')
+                                    } else {
+                                        setPanel('inbox')
+                                        void inboxQuery.refetch()
                                     }
-                                />
-                                <TooltipContent>
-                                    {panel === 'inbox'
-                                        ? m.notifications_preferences()
-                                        : m.notifications_back()}
-                                </TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                                <PopoverClose
-                                    render={
-                                        <TooltipTrigger
-                                            render={
-                                                <Button
-                                                    aria-label={m.common_close()}
-                                                    size="icon-sm"
-                                                    variant="ghost"
-                                                />
-                                            }
-                                        />
-                                    }>
-                                    <CloseIcon aria-hidden="true" />
-                                </PopoverClose>
-                                <TooltipContent>{m.common_close()}</TooltipContent>
-                            </Tooltip>
+                                }}>
+                                {panel === 'inbox' ? (
+                                    <SettingsIcon aria-hidden="true" />
+                                ) : (
+                                    <ArrowLeftIcon aria-hidden="true" />
+                                )}
+                            </IconButton>
+
+                            <PopoverClose
+                                render={
+                                    <IconButton
+                                        label={m.common_close()}
+                                        size="icon-sm"
+                                        variant="ghost"
+                                    />
+                                }>
+                                <CloseIcon aria-hidden="true" />
+                            </PopoverClose>
                         </div>
                     </div>
 
@@ -509,7 +488,11 @@ function NotificationItem({
         ? publicationIdentityLabel(context)
         : notificationContent(notification, locale).title
     const channels = notificationChannels(group)
-    const canOpen = notification.projectId !== null && notification.subject.type === 'publication'
+    const webhookPausedCopy = notificationWebhookPausedCopy(notification, locale)
+    const canOpen =
+        notification.projectId !== null &&
+        (notification.subject.type === 'publication' ||
+            notification.subject.type === 'webhook_subscription')
     const StatusIcon =
         notification.severity === 'error'
             ? DangerTriangleIcon
@@ -534,7 +517,16 @@ function NotificationItem({
                 ref={rowRef}
                 className="group relative flex items-start gap-2 rounded-md px-2 py-3 hover:bg-muted/60 focus-within:bg-muted/60">
                 {canOpen ? (
-                    context ? (
+                    notification.subject.type === 'webhook_subscription' ? (
+                        <Link
+                            className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={m.notifications_open_webhook_settings()}
+                            to="/dashboard/projects/$projectId/settings"
+                            params={{ projectId: notification.projectId! }}
+                            hash="project-webhooks"
+                            onClick={onClose}
+                        />
+                    ) : context ? (
                         <Link
                             className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             aria-label={m.notifications_open_subject({ title })}
@@ -615,6 +607,12 @@ function NotificationItem({
                                 <span aria-hidden="true"> · </span>
                             </>
                         ) : null}
+                        {webhookPausedCopy !== null ? (
+                            <>
+                                <span className="min-w-0 break-words">{webhookPausedCopy}</span>
+                                <span aria-hidden="true"> · </span>
+                            </>
+                        ) : null}
                         <Tooltip>
                             <TooltipTrigger
                                 render={
@@ -651,43 +649,26 @@ function NotificationItem({
                 </div>
                 <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
                     {unread ? (
-                        <Tooltip>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        aria-label={m.notifications_mark_as_read({ title })}
-                                        disabled={disabled}
-                                        size="icon"
-                                        className="size-11 sm:size-8"
-                                        variant="ghost"
-                                        onClick={() => void onMarkRead()}
-                                    />
-                                }>
-                                <CheckIcon aria-hidden="true" />
-                            </TooltipTrigger>
-                            <TooltipContent role="tooltip">
-                                {m.notifications_read_short()}
-                            </TooltipContent>
-                        </Tooltip>
+                        <IconButton
+                            label={m.notifications_mark_as_read({ title })}
+                            disabled={disabled}
+                            size="icon"
+                            className="size-11 sm:size-8"
+                            variant="ghost"
+                            onClick={() => void onMarkRead()}>
+                            <CheckIcon aria-hidden="true" />
+                        </IconButton>
                     ) : null}
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={
-                                <Button
-                                    aria-label={m.notifications_archive_item({ title })}
-                                    disabled={disabled}
-                                    size="icon"
-                                    className="size-11 sm:size-8"
-                                    variant="ghost"
-                                    onClick={() => void onArchive()}
-                                />
-                            }>
-                            <ArchiveIcon aria-hidden="true" />
-                        </TooltipTrigger>
-                        <TooltipContent role="tooltip">
-                            {m.notifications_archive_short()}
-                        </TooltipContent>
-                    </Tooltip>
+
+                    <IconButton
+                        label={m.notifications_archive_item({ title })}
+                        disabled={disabled}
+                        size="icon"
+                        className="size-11 sm:size-8"
+                        variant="ghost"
+                        onClick={() => void onArchive()}>
+                        <ArchiveIcon aria-hidden="true" />
+                    </IconButton>
                 </div>
             </div>
         </li>
@@ -788,6 +769,12 @@ function preferenceCopy(kind: NotificationPreference['kind']) {
         return {
             label: m.notification_failed_preference(),
             description: m.notification_failed_preference_description(),
+        }
+    }
+    if (kind === 'webhook_paused') {
+        return {
+            label: m.notification_webhook_paused_preference(),
+            description: m.notification_webhook_paused_preference_description(),
         }
     }
     return {

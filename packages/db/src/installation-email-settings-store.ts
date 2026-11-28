@@ -1,8 +1,6 @@
 import type { DatabaseHandle } from './client'
 import type { SecretCipher } from './encrypted-secret-crypto'
 
-const context = { recordId: 'default', purpose: ['smtp-configuration'] } as const
-
 interface InstallationEmailSettingsRow {
     readonly encryptionVersion: number
     readonly encryptionKeyId: string
@@ -14,13 +12,54 @@ export function createInstallationEmailSettingsStore(
     database: DatabaseHandle,
     cipher: SecretCipher
 ) {
+    return createEncryptedSettingsStore(database, cipher, {
+        table: 'installation_email_settings',
+        purpose: 'smtp-configuration',
+    })
+}
+
+/** Single sign-on settings: issuer, client and its secret, encrypted as one record. */
+export function createInstallationOidcSettingsStore(
+    database: DatabaseHandle,
+    cipher: SecretCipher
+) {
+    return createEncryptedSettingsStore(database, cipher, {
+        table: 'installation_oidc_settings',
+        purpose: 'oidc-configuration',
+    })
+}
+
+/** Assistant settings: model provider, its key and the limits, encrypted as one record. */
+export function createInstallationAssistantSettingsStore(
+    database: DatabaseHandle,
+    cipher: SecretCipher
+) {
+    return createEncryptedSettingsStore(database, cipher, {
+        table: 'installation_assistant_settings',
+        purpose: 'assistant-configuration',
+    })
+}
+
+/** One encrypted JSON record per installation, read and replaced as a whole. */
+function createEncryptedSettingsStore(
+    database: DatabaseHandle,
+    cipher: SecretCipher,
+    options: {
+        readonly table:
+            | 'installation_email_settings'
+            | 'installation_oidc_settings'
+            | 'installation_assistant_settings'
+        readonly purpose: string
+    }
+) {
+    const context = { recordId: 'default', purpose: [options.purpose] } as const
     const sql = database.sql
     const readStatement = sql.statement<InstallationEmailSettingsRow, []>(`
         select encryption_version as "encryptionVersion",
                encryption_key_id as "encryptionKeyId",
                nonce,
                ciphertext
-        from installation_email_settings
+        from ${options.table}
         where id = 'default'
     `)
     const writeStatement = sql.statement<
@@ -33,7 +72,7 @@ export function createInstallationEmailSettingsStore(
             updatedAt: number,
         ]
     >(`
-        insert into installation_email_settings (
+        insert into ${options.table} (
             id,
             encryption_version,
             encryption_key_id,

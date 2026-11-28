@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/components/field'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -302,6 +303,12 @@ function BooleanField({
     return (
         <Select
             value={selectedValue}
+            // Without the labels, the closed select would show the raw value.
+            items={[
+                { value: unsetTargetFieldValue, label: m.editor_target_not_set() },
+                { value: 'true', label: m.editor_target_yes() },
+                { value: 'false', label: m.editor_target_no() },
+            ]}
             onValueChange={next =>
                 onChange(next === unsetTargetFieldValue ? undefined : next === 'true')
             }>
@@ -342,6 +349,13 @@ function EnumField({
     return (
         <Select
             value={selectedValue}
+            items={[
+                { value: unsetTargetFieldValue, label: m.editor_target_not_set() },
+                ...field.enumValues.map(enumValue => ({
+                    value: encodeTargetEnumValue(enumValue),
+                    label: optionLabel(field, enumValue),
+                })),
+            ]}
             onValueChange={next =>
                 onChange(decodeTargetEnumValue(next ?? unsetTargetFieldValue, field.enumValues))
             }>
@@ -360,7 +374,7 @@ function EnumField({
                     const encoded = encodeTargetEnumValue(enumValue)
                     return (
                         <SelectItem key={encoded} value={encoded}>
-                            {enumLabel(enumValue)}
+                            {optionLabel(field, enumValue)}
                         </SelectItem>
                     )
                 })}
@@ -423,11 +437,11 @@ function StringListField({
                             maxLength={field.maxLength ?? undefined}
                             className="min-w-0"
                         />
-                        <Button
+                        <IconButton
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={m.editor_target_remove_item({
+                            label={m.editor_target_remove_item({
                                 label: field.label,
                                 index: String(index + 1),
                             })}
@@ -439,7 +453,7 @@ function StringListField({
                                 (field.minItems !== null && items.length <= field.minItems)
                             }>
                             <CloseIcon aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                     </div>
                 ))
             )}
@@ -596,6 +610,10 @@ function formatNumberValue(value: unknown): string {
 
 function isCompleteNumber(value: string): boolean {
     return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/u.test(value.trim())
+}
+
+export function optionLabel(field: TargetEditorField, value: TargetEditorPrimitive): string {
+    return field.optionLabels?.[String(value)] ?? enumLabel(value)
 }
 
 function enumLabel(value: TargetEditorPrimitive): string {

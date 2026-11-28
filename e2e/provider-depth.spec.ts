@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+import { openChannelOption } from './support/post-editor'
+
 async function setup(page: Page, profile: string) {
     await page.addInitScript(() => {
         localStorage.setItem('PARAGLIDE_LOCALE', 'en')
@@ -185,10 +187,10 @@ test('edits and retains a Bluesky link card with a thumbnail and blocks credenti
     const card = page.locator('[data-bluesky-link-card]')
     await expect(card).toContainText('Article title')
     await expect(card.getByRole('img', { name: 'Article cover' })).toBeVisible()
-    const disclosure = page.locator('[data-publication-customization]')
-    if ((await disclosure.getAttribute('open')) === null)
-        await disclosure.locator(':scope > summary').click()
-    const field = page.getByRole('group', { name: 'Link card', exact: true })
+    const field = (await openChannelOption(page, '/external')).getByRole('group', {
+        name: 'Link card',
+        exact: true,
+    })
     await expect(field.getByRole('checkbox', { name: 'Link card', exact: true })).toBeChecked()
     await field.getByLabel('Title', { exact: true }).fill('Edited article title')
     await expect(card).toContainText('Edited article title')
@@ -275,29 +277,33 @@ test('authors DEV.to article metadata without defaulting AI disclosure and rejec
 
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`/dashboard/projects/${projectId}/publications/${publications[0].id}`)
-    const disclosure = page.locator('[data-publication-customization]')
-    if ((await disclosure.getAttribute('open')) === null)
-        await disclosure.locator(':scope > summary').click()
-
-    const tagsField = disclosure.locator('[data-target-field="tags"]')
+    const tagsField = (await openChannelOption(page, '/tags')).locator('[data-target-field="tags"]')
     await tagsField.getByRole('button', { name: 'Add value', exact: true }).click()
     await tagsField.getByLabel('Tags item 1', { exact: true }).fill('typescript')
     await tagsField.getByRole('button', { name: 'Add value', exact: true }).click()
     await tagsField.getByLabel('Tags item 2', { exact: true }).fill('postdot')
 
-    await disclosure.getByLabel('Description', { exact: true }).fill('Article SEO summary')
-    await disclosure.getByLabel('Series', { exact: true }).fill('Release Notes')
-    await disclosure
-        .getByLabel('Canonical URL', { exact: true })
-        .fill('https://example.com/original-article')
-    await disclosure.getByLabel('Organization ID', { exact: true }).fill('42')
-
-    await disclosure.getByLabel('AI disclosure level', { exact: true }).click()
-    await page.getByRole('option', { name: 'some_ai', exact: true }).click()
-
-    const publishedGroup = disclosure.locator('[data-target-field="schema:/published"]')
-    await publishedGroup.getByRole('combobox').click()
+    // Each DEV option is a chip under the text; its control opens in place.
+    await page.keyboard.press('Escape')
+    for (const [path, label, value] of [
+        ['/description', 'Summary', 'Article SEO summary'],
+        ['/series', 'Series', 'Release Notes'],
+        ['/canonical_url', 'Canonical URL', 'https://example.com/original-article'],
+        ['/organization_id', 'Organization ID', '42'],
+    ] as const) {
+        await (await openChannelOption(page, path)).getByLabel(label, { exact: true }).fill(value)
+        await page.keyboard.press('Escape')
+    }
+    await (
+        await openChannelOption(page, '/ai_disclosure_level')
+    )
+        .getByLabel('AI disclosure', { exact: true })
+        .click()
+    await page.getByRole('option', { name: 'Some AI help', exact: true }).click()
+    await page.keyboard.press('Escape')
+    await (await openChannelOption(page, '/published')).getByRole('combobox').click()
     await page.getByRole('option', { name: 'No', exact: true }).click()
+    await page.keyboard.press('Escape')
 
     await expect
         .poll(

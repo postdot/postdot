@@ -24,7 +24,11 @@ A reverse proxy in front of Postdot must satisfy four operational requirements:
 1. **Origin alignment**: Configure both `BETTER_AUTH_URL` and `POSTDOT_WEB_ORIGIN` in
    your `.env` file to match the public canonical HTTPS origin (for example,
    `https://postdot.example.com`). Better Auth and session cookie validation rely on
-   exact origin matching.
+   exact origin matching. Passkeys are tied to the host name of `POSTDOT_WEB_ORIGIN`:
+   serve Studio on a domain name over HTTPS, and expect existing passkeys to stop working
+   if that domain changes. Single sign-on returns to
+   `<BETTER_AUTH_URL>/api/auth/callback/postdot-oidc`, which the proxy must forward like
+   the other `/api/auth/` paths.
 2. **Forwarded headers**: Set `Host`, `X-Forwarded-Proto`, `X-Forwarded-For`, and
    `X-Forwarded-Host` at the trusted proxy. Overwrite untrusted client values.
    The configured public URLs determine secure cookies and OAuth callback identity.
@@ -155,7 +159,9 @@ external network.
 ```yaml
 services:
     postdot:
-        image: ghcr.io/postdot/postdot:0.1.0-alpha.6
+        # For reproducible pinning, use:
+        # ghcr.io/postdot/postdot@sha256:cdcbbbe2eeb1a211255542e2ce18f309094d44863fe7ea633006e0e05cd11230
+        image: ghcr.io/postdot/postdot:0.1.0-alpha.9
         restart: unless-stopped
         environment:
             - BETTER_AUTH_URL=https://postdot.example.com
@@ -184,17 +190,25 @@ buffering middleware.
 
 ## Environment configuration
 
-Update your `.env` file to instruct Postdot to bind to loopback and advertise its public
-canonical URL:
+`compose.yaml` binds the host loopback interface using
+`127.0.0.1:${POSTDOT_HTTP_PORT:-3000}:3000`. Set `POSTDOT_HTTP_PORT` to a bare
+port number (not an IP:port pair), and set both origin variables to your public
+HTTPS URL:
 
 ```dotenv
-# Bind to loopback interface on host
-POSTDOT_HTTP_PORT=127.0.0.1:3000
+# Host loopback port mapped to container port 3000
+POSTDOT_HTTP_PORT=3000
 
 # Canonical public HTTPS origin (no trailing slash)
 BETTER_AUTH_URL=https://postdot.example.com
 POSTDOT_WEB_ORIGIN=https://postdot.example.com
 ```
+
+Before exposing a fresh installation publicly, complete the first-account setup
+using the one-time bootstrap token written to `/data/bootstrap-token` (or set
+`POSTDOT_BOOTSTRAP_TOKEN`, `POSTDOT_BOOTSTRAP_TOKEN_FILE`, or
+`POSTDOT_BOOTSTRAP_TOKEN_HASH` before the first start). See
+[Installation step 3](/docs/installation/#3-create-the-administrator-account).
 
 ## Trusted proxy addresses
 
@@ -298,3 +312,9 @@ Upload an image or sample file larger than 1 MB through Postdot Studio. If your 
 proxy limits body sizes, you will observe HTTP `413 Request Entity Too Large` in the
 browser network console. Adjust `client_max_body_size` (Nginx) or `max_size` (Caddy)
 if needed.
+
+## Stream Assistant answers
+
+Assistant in alpha.10 streams answers over `/api/assistant/stream`. Use the
+same proxy settings you use for other server-sent events and keep response
+buffering disabled for that route.

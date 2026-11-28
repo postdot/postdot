@@ -97,7 +97,10 @@ test('keeps the workspace administration error state actionable', async ({ page 
 
     await page.goto('/dashboard/settings/workspace')
     await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible()
-    await expect(page.getByRole('alert')).toContainText('The server could not complete the action.')
+    // An unexpected server failure names its code and points administrators to Diagnostics.
+    await expect(page.getByRole('alert')).toContainText(
+        'Postdot hit an error on its side (internal_error).'
+    )
     await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
     await expect(page.locator('main').getByRole('status')).toHaveCount(0)
 
