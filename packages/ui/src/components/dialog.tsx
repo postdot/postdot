@@ -6,8 +6,7 @@ import * as React from 'react'
 
 import { cn } from '../lib/utils'
 import { Button } from './button'
-
-const DialogCloseLabel = React.createContext('Close')
+import { DialogCloseLabel } from './dialog-close-label'
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
     return <DialogPrimitive.Root data-slot="dialog" {...props} />

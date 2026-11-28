@@ -2,15 +2,21 @@ import { Button } from '@postdot/ui/components/button'
 import { FaceScanSquareIcon } from '@solar-icons/react/linear/face-scan-square'
 import { LoginIcon } from '@solar-icons/react/linear/login'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-form'
 import { AuthShell } from '@/components/auth-shell'
-import { isPasskeyPromptDismissed, passkeysSupported } from '@/components/passkeys-settings'
-import { TwoFactorChallenge } from '@/components/two-factor-challenge'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { isPasskeyPromptDismissed, passkeysSupported } from '@/lib/passkeys'
 import * as m from '@/paraglide/messages.js'
+
+// Loaded only after a password is accepted, to keep the sign-in page within its script budget.
+const TwoFactorChallenge = lazy(() =>
+    import('@/components/two-factor-challenge').then(module => ({
+        default: module.TwoFactorChallenge,
+    }))
+)
 
 export const Route = createFileRoute('/login')({
     loader: async () => {
@@ -144,10 +150,12 @@ function LoginPage() {
     if (twoFactorStep) {
         return (
             <AuthShell>
-                <TwoFactorChallenge
-                    onCancel={() => setTwoFactorStep(false)}
-                    onVerified={continueAfterAuthentication}
-                />
+                <Suspense fallback={null}>
+                    <TwoFactorChallenge
+                        onCancel={() => setTwoFactorStep(false)}
+                        onVerified={continueAfterAuthentication}
+                    />
+                </Suspense>
             </AuthShell>
         )
     }

@@ -26,20 +26,10 @@ import { SettingsRow } from '@/components/settings-layout'
 import { api, formatApiError, type PasskeySummary } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { isPasskeyPromptDismissed, passkeysSupported } from '@/lib/passkeys'
 import * as m from '@/paraglide/messages.js'
 
 const passkeysQueryKey = ['account', 'passkeys'] as const
-
-export function passkeysSupported(): boolean {
-    return typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function'
-}
-
-/** The browser closed its passkey prompt: the person cancelled or it timed out. */
-export function isPasskeyPromptDismissed(error: unknown): boolean {
-    return (
-        error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'AbortError')
-    )
-}
 
 function passkeyTimestamp(passkey: PasskeySummary): number {
     return typeof passkey.createdAt === 'number'

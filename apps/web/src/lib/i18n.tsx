@@ -1,4 +1,4 @@
-import { DialogCloseLabel } from '@postdot/ui/components/dialog'
+import { DialogCloseLabel } from '@postdot/ui/components/dialog-close-label'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createContext, useContext } from 'react'
 
