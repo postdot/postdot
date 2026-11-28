@@ -183,7 +183,10 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     await saveImage.click()
     await expect(saveImage).toHaveCount(0)
     await expect(workspaceSection.locator('[data-resource-avatar] img')).toHaveCount(0)
-    await expect(workspaceSection.locator('[data-resource-avatar]')).toHaveText('MW')
+    await expect(workspaceSection.locator('[data-resource-avatar]')).toHaveAttribute(
+        'data-initials',
+        'MW'
+    )
     await expect(page.locator('[data-context-kind="workspace"] img')).toHaveCount(0)
     await page.goto(`/dashboard/projects/${project.id}/channels`)
     for (const theme of ['light', 'dark'] as const) {
