@@ -9,8 +9,6 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[CLI-723]** Bring the CLI and MCP in line with the alpha.10 API (webhooks, diagnostics, sign-in settings, assistant models and anything else added since alpha.9), per RELEASING.md readiness step 2 `Priority: 🟠` `Complexity: M`
-
 - [ ] **[DOC-724]** Script product screenshots from a seeded installation (README, `apps/docs/public/product/*`) and retake them for the current Studio `Priority: 🔵` `Complexity: M`
 
 ## Current direction
