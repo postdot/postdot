@@ -100,8 +100,8 @@ spec:
             containers:
                 - name: postdot
                   # For reproducible pinning, use:
-                  # ghcr.io/postdot/postdot@sha256:0200e6c5ce76d9df6455cb12451bd8764cc1d198821c5ccbf6a6b18f447445f7
-                  image: ghcr.io/postdot/postdot:0.1.0-alpha.10
+                  # ghcr.io/postdot/postdot@sha256:3f5b7519d80bf8cb696a4c455505f5968ed1cc64f5b6ed08394815cd94afd0d2
+                  image: ghcr.io/postdot/postdot:0.1.0-alpha.11
                   imagePullPolicy: IfNotPresent
                   env:
                       - name: NODE_ENV
@@ -310,13 +310,13 @@ kubectl wait --for=delete pod -l app.kubernetes.io/name=postdot -n postdot --tim
 
 # Run the bootstrap command in a one-off pod mounting the PVC
 kubectl run postdot-bootstrap -n postdot --rm -i --restart=Never \
-  --image=ghcr.io/postdot/postdot:0.1.0-alpha.10 \
+  --image=ghcr.io/postdot/postdot:0.1.0-alpha.11 \
   --overrides='{
     "spec": {
       "volumes": [{"name": "data", "persistentVolumeClaim": {"claimName": "postdot-data"}}],
       "containers": [{
         "name": "bootstrap",
-        "image": "ghcr.io/postdot/postdot:0.1.0-alpha.10",
+        "image": "ghcr.io/postdot/postdot:0.1.0-alpha.11",
         "command": ["bun", "/app/postdot.js", "account", "bootstrap", "--database", "/data/postdot.sqlite"],
         "stdin": true,
         "volumeMounts": [{"name": "data", "mountPath": "/data"}]

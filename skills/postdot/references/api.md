@@ -1,4 +1,4 @@
-# API access for Postdot 0.1.0-alpha.10
+# API access for Postdot 0.1.0-alpha.11
 
 Set `POSTDOT_URL` to the chosen instance origin and `POSTDOT_API_KEY` through the
 agent's private secret mechanism or operator-controlled environment. Do not ask
@@ -25,7 +25,7 @@ A transport failure has unknown write outcome. stdout can contain private projec
 content on successful reads; inspect it privately and summarize only needed facts.
 
 `/openapi/json` on the running instance supplies the full contract. Postdot
-`0.1.0-alpha.10` serves MCP at `/mcp` (when `POSTDOT_MCP_ENABLED` is enabled, the
+`0.1.0-alpha.11` serves MCP at `/mcp` (when `POSTDOT_MCP_ENABLED` is enabled, the
 default) and publishes the standalone `@postdot/cli` npm package (Node.js 24+).
 The published application container contains the server/maintenance executable,
 not the CLI.
