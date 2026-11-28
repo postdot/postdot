@@ -147,7 +147,6 @@ export function DeliveryAnalyticsDashboard({
                 <div className="flex max-w-full flex-wrap items-center gap-1">
                     {/* A period is not a filter: it keeps its own control (DESIGN.md "Filters"). */}
                     <ChoiceMenu
-                        ariaLabel={m.delivery_period()}
                         data-delivery-period="true"
                         detail={project.timeZone}
                         heading={m.delivery_period()}

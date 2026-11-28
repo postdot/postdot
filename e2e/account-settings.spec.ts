@@ -31,7 +31,10 @@ test('edits personal identity and safely changes the password across settings la
         .click()
     await expect(page.getByRole('status')).toHaveText(en.account_saved)
     await expect(
-        page.getByRole('button', { name: en.nav_account_menu, exact: true })
+        page.getByRole('button', {
+            name: en.nav_account_menu.replace('{name}', `Updated ${suffix}`),
+            exact: true,
+        })
     ).toContainText(`Updated ${suffix}`)
     const input = page.locator('input[type=file]')
     await input.setInputFiles({

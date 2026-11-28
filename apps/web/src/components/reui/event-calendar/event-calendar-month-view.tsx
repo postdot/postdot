@@ -854,6 +854,7 @@ function EventCalendarMonthCell({
                 )}>
                 <span
                     data-slot="event-calendar-month-day-number"
+                    aria-hidden="true"
                     className={cn(
                         'flex size-5 items-center justify-center rounded-full',
                         isOutside && 'text-muted-foreground',
@@ -867,6 +868,15 @@ function EventCalendarMonthCell({
                     {format(toZoned(day, settings.timeZone), settings.i18n.formats.monthCellDay, {
                         locale: settings.locale,
                     })}
+                </span>
+                <span className="sr-only">
+                    {format(
+                        toZoned(day, settings.timeZone),
+                        settings.i18n.formats.monthCellAriaLabel,
+                        {
+                            locale: settings.locale,
+                        }
+                    )}
                 </span>
                 {viewConfig.showDayAddButton && !isInteracting && (
                     <IconButton
@@ -983,11 +993,6 @@ function EventCalendarMonthCell({
             data-off={isOff || undefined}
             data-draft={inDraft ? '' : undefined}
             data-expanded={expanded || undefined}
-            aria-label={format(
-                toZoned(day, settings.timeZone),
-                settings.i18n.formats.monthCellAriaLabel,
-                { locale: settings.locale }
-            )}
             className={cn(
                 'group/ec-cell relative flex min-h-0 min-w-0 flex-col overflow-hidden',
                 !isLast && 'border-e',

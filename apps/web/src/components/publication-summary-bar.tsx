@@ -42,9 +42,6 @@ export function PublicationSummaryBar({
             className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md bg-surface-raised px-4 py-3">
             {nextPublication !== null ? (
                 <Link
-                    aria-label={m.overview_widget_open_publication({
-                        title: publicationIdentityLabel(nextPublication),
-                    })}
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     params={{ projectId, publicationId: nextPublication.id }}
                     to="/dashboard/projects/$projectId/publications/$publicationId">

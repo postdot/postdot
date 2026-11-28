@@ -119,7 +119,7 @@ test('supports rich editing and emoji undo at desktop and mobile widths', async 
     await page.getByRole('textbox', { name: 'Markup text', exact: true }).fill('Article')
     await page.getByRole('button', { name: 'Markup', exact: true }).click()
     await content.press('Control+a')
-    await page.getByRole('button', { name: 'Heading', exact: true }).click()
+    await page.getByRole('button', { name: 'H2 Heading', exact: true }).click()
     await expect(output).toHaveValue('## Article')
     await content.press('End')
     await page.getByRole('button', { name: 'Insert emoji', exact: true }).click()
@@ -154,7 +154,7 @@ test('edits article links without losing selection or allowing unsafe addresses'
     const content = page.getByRole('textbox', { name: 'Test content', exact: true })
     const output = page.getByRole('textbox', { name: /^Serialized output/ })
     await content.fill('Read this article')
-    await page.getByRole('button', { name: 'Heading', exact: true }).click()
+    await page.getByRole('button', { name: 'H2 Heading', exact: true }).click()
     await expect(content).toBeFocused()
     const selectWord = async () => {
         await content.evaluate(element => {

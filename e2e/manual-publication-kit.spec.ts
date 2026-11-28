@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 // ISSUE-208: a manual publication is recreated by hand, so its text and media leave Postdot in
@@ -88,7 +89,13 @@ test('copies the text and media of a manual publication from the post page', asy
         kit.getByRole('heading', { name: 'Content to copy into Hand channel' })
     ).toBeVisible()
 
-    await kit.locator('[data-manual-kit-action="copy-text"]').click()
+    const accessibility = await new AxeBuilder({ page })
+        .include('[data-manual-publication-kit]')
+        .withRules(['label-content-name-mismatch'])
+        .analyze()
+    expect(accessibility.violations).toEqual([])
+
+    await kit.getByRole('button', { name: 'Copy text', exact: true }).click()
     await expect(kit.getByRole('status')).toHaveText('Copied')
     if (browserName === 'chromium') {
         // Line breaks survive, so the post reads the same on the platform.
@@ -100,7 +107,7 @@ test('copies the text and media of a manual publication from the post page', asy
     await item.getByRole('button', { name: 'Download portrait.jpg' }).click()
     expect((await download).suggestedFilename()).toBe('portrait.jpg')
 
-    await item.getByRole('button', { name: 'Copy the description of portrait.jpg' }).click()
+    await item.getByRole('button', { name: 'ALT, copy the description of portrait.jpg' }).click()
     if (browserName === 'chromium') {
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
             'A portrait in warm light'

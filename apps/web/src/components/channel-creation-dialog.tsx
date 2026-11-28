@@ -253,7 +253,6 @@ export function ChannelCreationDialog({
                     size="sm"
                     variant="ghost"
                     className="h-8 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                    aria-label={m.channel_add()}
                     onClick={openDialog}>
                     <AddIcon aria-hidden="true" className="size-3.5" />
                     {m.channel_new_ellipsis()}

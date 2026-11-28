@@ -569,13 +569,14 @@ export function PostComposer({
                             className="group min-w-0 rounded-md bg-surface-inset/35 px-3 shadow-surface"
                             open={scheduleDetailsOpen}
                             onToggle={event => setScheduleDetailsOpen(event.currentTarget.open)}>
-                            <summary
-                                aria-label={m.publication_new_schedule_settings()}
-                                className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
+                            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
                                 <CalendarMinimalisticIcon
                                     aria-hidden="true"
                                     className="size-4 shrink-0 text-muted-foreground"
                                 />
+                                <span className="sr-only">
+                                    {m.publication_new_schedule_settings()}
+                                </span>
                                 <span className="min-w-0 flex-1 truncate font-medium">
                                     {formatCivilSchedule(defaultScheduledAt, locale) ||
                                         m.date_time_picker_placeholder()}

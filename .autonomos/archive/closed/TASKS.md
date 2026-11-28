@@ -733,3 +733,6 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## From TASKS.md (moved 2026-11-28)
 
 - [x] **[ISSUE-229]** Bound API request bodies before parsing `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28`
+## Closed 2026-11-28
+
+- [x] **[A11Y-730]** Align accessible names with visible labels `Priority: 🔵` `Complexity: M` `Completed: 2026-11-28` ([ISSUE-230](../../ISSUES.md#issue-230-accessible-names-leave-out-the-visible-text-of-some-controls))

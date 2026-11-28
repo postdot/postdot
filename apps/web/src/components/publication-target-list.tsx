@@ -95,7 +95,6 @@ export function PublicationChannelRail({
                             key={channel.id}
                             type="button"
                             variant="ghost"
-                            aria-label={channel.name}
                             aria-pressed={selected}
                             aria-current={active ? 'page' : undefined}
                             data-active-channel={active || undefined}
@@ -242,7 +241,6 @@ export function PublicationChannelTabs({
                     <Button
                         type="button"
                         variant="ghost"
-                        aria-label={m.publication_new_common_tab()}
                         className={cn(
                             'h-9 shrink-0 gap-2 rounded-full px-3 text-sm',
                             activeTabId === publicationSharedTabId
@@ -275,7 +273,6 @@ export function PublicationChannelTabs({
                                     type="button"
                                     variant="ghost"
                                     className="h-9 min-w-0 shrink justify-start gap-2 rounded-full rounded-e-none border-0 ps-1.5 pe-1 text-sm hover:bg-transparent"
-                                    aria-label={channelLabel(channel)}
                                     aria-pressed={active}
                                     data-channel-selected-button="true"
                                     data-channel-id={channel.id}

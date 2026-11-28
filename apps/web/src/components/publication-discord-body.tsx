@@ -126,13 +126,14 @@ function DiscordSpoiler({ children }: { readonly children: ReactNode }) {
         <button
             type="button"
             data-discord-spoiler="true"
-            aria-label={revealed ? m.publication_spoiler_hide() : m.publication_spoiler_reveal()}
+            aria-label={revealed ? undefined : m.publication_spoiler_reveal()}
             aria-expanded={revealed}
             onClick={() => setRevealed(value => !value)}
             className={`inline rounded-sm px-1 text-left align-baseline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${revealed ? 'bg-black/10 dark:bg-white/10' : 'bg-zinc-700 dark:bg-zinc-800'}`}>
             <span aria-hidden={!revealed} className={revealed ? undefined : 'invisible'}>
                 {children}
             </span>
+            {revealed ? <span className="sr-only">{m.publication_spoiler_hide()}</span> : null}
         </button>
     )
 }

@@ -163,10 +163,10 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
 
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'All (8)', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Needs attention (1)', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Scheduled (4)', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Drafts (4)', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'All 8', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Needs attention 1', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Scheduled 4', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Drafts 4', exact: true })).toBeVisible()
     // Filters live in one Filter menu (DESIGN.md "Filters"); nothing is filtered yet.
     const filterMenu = page.locator('[data-filter-menu="true"]')
     await expect(filterMenu).toHaveText('Filter')
@@ -182,13 +182,13 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     ).toHaveCount(1)
     await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toHaveCount(0)
 
-    await page.getByRole('tab', { name: 'Needs attention (1)', exact: true }).click()
+    await page.getByRole('tab', { name: 'Needs attention 1', exact: true }).click()
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toHaveCount(1)
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 2' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Scheduled (4)', exact: true }).click()
+    await page.getByRole('tab', { name: 'Scheduled 4', exact: true }).click()
     await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(4)
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toBeVisible()
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 2' })).toBeVisible()
@@ -256,7 +256,7 @@ test('explains why a draft appears in the attention queue', async ({ page }, inf
             fullPage: true,
         })
     }
-    await page.getByRole('tab', { name: 'Needs attention (1)', exact: true }).click()
+    await page.getByRole('tab', { name: 'Needs attention 1', exact: true }).click()
     await expect(review).toBeVisible()
     await expect(compatible).toHaveCount(0)
 })
