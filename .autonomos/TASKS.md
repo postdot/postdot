@@ -9,6 +9,8 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [ ] **[AI-725]** Assistant workspace step 4: library media and uploads as references in the composer, dictation through an administrator-enabled transcription model (SPEC-019) `Priority: 🔵` `Complexity: L`
+
 - [ ] **[DOC-724]** Script product screenshots from a seeded installation (README, `apps/docs/public/product/*`) and retake them for the current Studio `Priority: 🔵` `Complexity: M`
 
 ## Current direction
