@@ -80,25 +80,73 @@ export class TranscriptionSettingsError extends Error {
     }
 }
 
+const maxTranscriptionResponseBytes = 1024 * 1024
+
+function isMetadataHost(hostname: string): boolean {
+    const host = hostname.replace(/^\[|\]$/g, '').toLowerCase()
+    return (
+        host === '169.254.169.254' ||
+        host === '169.254.170.2' ||
+        host === '100.100.100.200' ||
+        host === 'fd00:ec2::254' ||
+        host === 'fd00:ec2::253' ||
+        host === '::ffff:169.254.169.254' ||
+        host === '::ffff:a9fe:a9fe' ||
+        host === '::ffff:169.254.170.2' ||
+        host === '::ffff:a9fe:aa02' ||
+        host === '::ffff:100.100.100.200' ||
+        host === '::ffff:6464:64c8' ||
+        host === 'metadata.google.internal' ||
+        host === 'metadata.goog'
+    )
+}
+
+function sameOrigin(left: string, right: string): boolean {
+    try {
+        return new URL(left).origin === new URL(right).origin
+    } catch {
+        return false
+    }
+}
+
+function validateBaseUrl(baseUrl: string): void {
+    let parsed: URL
+    try {
+        parsed = new URL(baseUrl)
+    } catch {
+        throw new TranscriptionSettingsError(
+            'invalid_base_url',
+            'The server address must be absolute, such as http://speaches:8000/v1'
+        )
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+        throw new TranscriptionSettingsError(
+            'invalid_base_url',
+            'The server address must use http or https'
+        )
+    if (parsed.username !== '' || parsed.password !== '')
+        throw new TranscriptionSettingsError(
+            'invalid_base_url',
+            'The server address must not contain credentials; use the API key field instead'
+        )
+    if (parsed.search !== '' || parsed.hash !== '')
+        throw new TranscriptionSettingsError(
+            'invalid_base_url',
+            'The server address must not contain a query string or fragment'
+        )
+    if (isMetadataHost(parsed.hostname))
+        throw new TranscriptionSettingsError(
+            'invalid_base_url',
+            'The server address cannot target an infrastructure metadata endpoint'
+        )
+}
+
 function validate(settings: StoredTranscriptionSettings): void {
     if (!settings.enabled) return
     if (settings.model.trim() === '')
         throw new TranscriptionSettingsError('missing_model', 'Choose the transcription model')
     if (settings.provider === 'openai-compatible') {
-        let parsed: URL
-        try {
-            parsed = new URL(settings.baseUrl)
-        } catch {
-            throw new TranscriptionSettingsError(
-                'invalid_base_url',
-                'The server address must be absolute, such as http://speaches:8000/v1'
-            )
-        }
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
-            throw new TranscriptionSettingsError(
-                'invalid_base_url',
-                'The server address must use http or https'
-            )
+        validateBaseUrl(settings.baseUrl)
     } else if (settings.apiKey === undefined) {
         throw new TranscriptionSettingsError('missing_api_key', 'This provider needs an API key')
     }
@@ -147,12 +195,22 @@ export async function createTranscriptionSettingsService(options: {
     }
 
     const resolve = (input: TranscriptionSettingsInput): StoredTranscriptionSettings => {
+        const baseUrl = input.provider === 'openai-compatible' ? input.baseUrl.trim() : ''
+        const previous = configured()
+        const sameDestination =
+            previous !== undefined &&
+            previous.provider === input.provider &&
+            (input.provider !== 'openai-compatible' || sameOrigin(previous.baseUrl, baseUrl))
         const apiKey =
-            input.apiKey === undefined ? configured()?.apiKey : (input.apiKey ?? undefined)
+            input.apiKey === undefined
+                ? sameDestination
+                    ? previous?.apiKey
+                    : undefined
+                : (input.apiKey ?? undefined)
         const next: StoredTranscriptionSettings = {
             enabled: input.enabled,
             provider: input.provider,
-            baseUrl: input.provider === 'openai-compatible' ? input.baseUrl.trim() : '',
+            baseUrl,
             model: input.model.trim(),
             maxSeconds: input.maxSeconds,
             ...(apiKey === undefined ? {} : { apiKey }),
@@ -238,6 +296,48 @@ function safeMessage(text: string, config: TranscriptionConfig): string {
     return cleaned.slice(0, 300)
 }
 
+async function readBoundedJson(response: Response, maxBytes: number): Promise<unknown> {
+    const contentLength = response.headers.get('content-length')
+    if (contentLength !== null) {
+        const declared = Number(contentLength)
+        if (Number.isSafeInteger(declared) && declared > maxBytes) {
+            void response.body?.cancel().catch(() => {})
+            throw new TranscriptionError('The transcription model returned an oversized response')
+        }
+    }
+    const reader = response.body?.getReader()
+    if (!reader) return null
+    const chunks: Uint8Array[] = []
+    let total = 0
+    try {
+        while (true) {
+            const next = await reader.read()
+            if (next.done) break
+            total += next.value.byteLength
+            if (total > maxBytes) {
+                void reader.cancel().catch(() => {})
+                throw new TranscriptionError(
+                    'The transcription model returned an oversized response'
+                )
+            }
+            chunks.push(next.value)
+        }
+    } finally {
+        reader.releaseLock()
+    }
+    const combined = new Uint8Array(total)
+    let offset = 0
+    for (const chunk of chunks) {
+        combined.set(chunk, offset)
+        offset += chunk.byteLength
+    }
+    try {
+        return JSON.parse(new TextDecoder().decode(combined))
+    } catch {
+        return null
+    }
+}
+
 /** Sends one recording to the OpenAI-style `/audio/transcriptions` endpoint and returns text. */
 export async function transcribe(
     config: TranscriptionConfig,
@@ -245,6 +345,17 @@ export async function transcribe(
     type: string,
     options: { readonly signal?: AbortSignal; readonly fetch?: typeof fetch } = {}
 ): Promise<string> {
+    if (config.provider === 'openai-compatible') {
+        try {
+            validateBaseUrl(config.baseUrl)
+        } catch (error) {
+            throw new TranscriptionError(
+                error instanceof Error
+                    ? error.message
+                    : 'The transcription server address is invalid'
+            )
+        }
+    }
     const form = new FormData()
     form.append('file', new Blob([audio], { type }), `dictation.${audioExtensions[type] ?? 'webm'}`)
     form.append('model', config.model)
@@ -272,7 +383,7 @@ export async function transcribe(
             )
         )
     }
-    const body: unknown = await response.json().catch(() => null)
+    const body = await readBoundedJson(response, maxTranscriptionResponseBytes)
     if (!response.ok) {
         const detail =
             typeof body === 'object' &&

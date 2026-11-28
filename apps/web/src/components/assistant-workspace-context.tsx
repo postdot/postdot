@@ -253,9 +253,20 @@ function useWorkspace(userId: string) {
         setAttachments,
         clearDraft(id: string, sent: string, sentAttachments: readonly AssistantReference[] = []) {
             setDrafts(current => (current[id] === sent ? { ...current, [id]: '' } : current))
-            setAttachmentDrafts(current =>
-                current[id] === sentAttachments ? { ...current, [id]: [] } : current
+            if (sentAttachments.length === 0) return
+            const sentKeys = new Set(
+                sentAttachments.map(item => `${item.kind}:${item.projectId}:${item.id}`)
             )
+            setAttachmentDrafts(current => {
+                const existing = current[id]
+                if (!existing || existing.length === 0) return current
+                const remaining = existing.filter(
+                    item => !sentKeys.has(`${item.kind}:${item.projectId}:${item.id}`)
+                )
+                return remaining.length === existing.length
+                    ? current
+                    : { ...current, [id]: remaining }
+            })
         },
         transcription: status.data?.transcription,
         showAssistant,

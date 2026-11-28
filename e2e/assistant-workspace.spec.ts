@@ -382,7 +382,19 @@ test('manages history and models and inserts references from the keyboard', asyn
     await page.setViewportSize({ width: 1440, height: 900 })
     await modelSection.evaluate(element => element.scrollIntoView({ block: 'center' }))
     await capture(page, 'model-settings')
-    await page.getByRole('button', { name: en.common_save, exact: true }).last().click()
+    const assistantSection = page.locator('section[aria-labelledby="assistant-settings-title"]')
+    await expect(
+        assistantSection.getByRole('button', { name: en.common_save, exact: true })
+    ).toHaveCount(0)
+    await expect(
+        assistantSection
+            .locator('[data-settings-card="true"]')
+            .first()
+            .getByRole('button', { name: en.assistant_settings_test, exact: true })
+    ).toBeVisible()
+    const saveBar = page.locator('[data-unsaved-changes-bar]')
+    await expect(saveBar).toHaveCount(1)
+    await saveBar.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect
         .poll(async () => (await (await page.request.get(settingsPath)).json()).models)
         .toEqual(settings.models)
@@ -793,6 +805,26 @@ for (const width of [1440, 390]) {
                 section.getByRole('textbox', { name: en.assistant_settings_model, exact: true })
             ).toHaveValue('fake-whisper')
             await expect(section).toContainText(en.transcription_settings_privacy)
+            await expect(
+                section.getByRole('button', { name: en.common_save, exact: true })
+            ).toHaveCount(0)
+            await expect(
+                section
+                    .locator('[data-settings-card="true"]')
+                    .getByRole('button', { name: en.assistant_settings_test, exact: true })
+            ).toBeVisible()
+            const maxSecondsInput = section.getByLabel(en.transcription_settings_max_seconds, {
+                exact: true,
+            })
+            await maxSecondsInput.fill('45')
+            const actions = page.locator('[data-unsaved-changes-bar]')
+            await expect(actions).toHaveCount(1)
+            await actions.getByRole('button', { name: en.common_save, exact: true }).click()
+            await expect(section.getByRole('status')).toHaveText(en.transcription_settings_saved_on)
+            await expect(actions).toHaveCount(0)
+            await expect
+                .poll(async () => (await (await page.request.get(dictationPath)).json()).maxSeconds)
+                .toBe(45)
             await section.evaluate(element => {
                 element.scrollIntoView({ block: 'start' })
                 window.scrollBy(0, -96)

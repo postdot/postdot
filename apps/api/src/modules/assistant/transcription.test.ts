@@ -76,6 +76,21 @@ describe('transcription settings', () => {
             service.save({ ...speaches, baseUrl: 'ftp://speaches/v1' })
         ).rejects.toMatchObject({ reason: 'invalid_base_url' })
         await expect(
+            service.save({ ...speaches, baseUrl: 'http://user:pass@speaches:8000/v1' })
+        ).rejects.toMatchObject({ reason: 'invalid_base_url' })
+        await expect(
+            service.save({ ...speaches, baseUrl: 'http://speaches:8000/v1?x=1' })
+        ).rejects.toMatchObject({ reason: 'invalid_base_url' })
+        await expect(
+            service.save({ ...speaches, baseUrl: 'http://speaches:8000/v1#frag' })
+        ).rejects.toMatchObject({ reason: 'invalid_base_url' })
+        await expect(
+            service.save({ ...speaches, baseUrl: 'http://169.254.169.254/latest' })
+        ).rejects.toMatchObject({ reason: 'invalid_base_url' })
+        await expect(
+            service.save({ ...speaches, baseUrl: 'http://metadata.google.internal/v1' })
+        ).rejects.toMatchObject({ reason: 'invalid_base_url' })
+        await expect(
             service.save({ ...speaches, provider: 'openai', model: 'whisper-1' })
         ).rejects.toMatchObject({ reason: 'missing_api_key' })
         expect(changes).toBe(0)
@@ -90,9 +105,18 @@ describe('transcription settings', () => {
         expect(service.view()).toMatchObject({ baseUrl: '', hasApiKey: true })
         await service.save({ ...speaches, provider: 'openai', model: 'whisper-1' })
         expect(service.current()?.apiKey).toBe('sk-secret-key')
+        // Switching providers or origins never carries the stored API key to another destination.
+        expect(service.candidate(speaches).apiKey).toBeUndefined()
+        await service.save({ ...speaches, apiKey: 'sk-speaches-1' })
+        expect(
+            service.candidate({ ...speaches, baseUrl: 'http://other-host:8000/v1' }).apiKey
+        ).toBeUndefined()
+        expect(service.candidate({ ...speaches, baseUrl: 'http://speaches:8000/v2' }).apiKey).toBe(
+            'sk-speaches-1'
+        )
         await service.save({ ...speaches, apiKey: null })
         expect(service.view().hasApiKey).toBe(false)
-        expect(changes).toBe(3)
+        expect(changes).toBe(4)
 
         const reopened = await createTranscriptionSettingsService({ store })
         expect(reopened.current()).toMatchObject({
@@ -172,6 +196,26 @@ describe('transcribe', () => {
         })
         expect(silentWav().byteLength).toBe(32_044)
     })
+
+    test('rejects oversized provider responses and metadata addresses', async () => {
+        const { fetcher } = fakeProvider(
+            () =>
+                new Response(JSON.stringify({ text: 'a'.repeat(1024 * 1024 + 64) }), {
+                    headers: { 'content-type': 'application/json' },
+                })
+        )
+        await expect(
+            transcribe(config, new Uint8Array([1, 2, 3]), 'audio/webm', { fetch: fetcher })
+        ).rejects.toThrow('oversized response')
+        await expect(
+            transcribe(
+                { ...config, baseUrl: 'http://169.254.169.254/latest' },
+                new Uint8Array([1, 2, 3]),
+                'audio/webm',
+                { fetch: fetcher }
+            )
+        ).rejects.toThrow('metadata')
+    })
 })
 
 describe('transcription route', () => {
@@ -231,6 +275,36 @@ describe('transcription route', () => {
         expect(await status(app(undefined, fetcher))).not.toHaveProperty('transcription')
         expect(await status(app(config, fetcher, null))).toEqual({ enabled: false })
         expect((await send(app(undefined, fetcher), new Uint8Array([1]))).status).toBe(404)
+        // Unauthenticated requests always get 401 rather than leaking whether dictation is on.
+        expect(
+            (await send(app(undefined, fetcher), new Uint8Array([1]), 'audio/webm', null)).status
+        ).toBe(401)
+    })
+
+    test('cancels the upstream transcription request when the client disconnects', async () => {
+        let aborted = false
+        const fetcher = (async (_input: string | URL | Request, init?: RequestInit) =>
+            new Promise<Response>((_resolve, reject) => {
+                init?.signal?.addEventListener('abort', () => {
+                    aborted = true
+                    reject(new Error('Aborted'))
+                })
+            })) as typeof fetch
+        const routes = app(config, fetcher)
+        const controller = new AbortController()
+        const pending = routes.handle(
+            new Request('http://localhost/api/assistant/transcriptions', {
+                method: 'POST',
+                headers: { 'content-type': 'audio/webm', 'x-test-user': 'ada' },
+                body: new Uint8Array(128),
+                signal: controller.signal,
+            })
+        )
+        await Bun.sleep(10)
+        controller.abort()
+        const response = await pending
+        expect(aborted).toBe(true)
+        expect(response.status).toBe(502)
     })
 
     test('transcribes a bounded recording and refuses the rest in plain words', async () => {

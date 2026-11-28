@@ -96,19 +96,29 @@ describe('assistant settings', () => {
         }
         expect(await reason({ ...ollama, model: ' ' })).toBe('missing_fields')
         expect(await reason({ ...ollama, baseUrl: 'ollama:11434' })).toBe('invalid_base_url')
+        expect(await reason({ ...ollama, baseUrl: 'http://user:pass@ollama:11434/v1' })).toBe(
+            'invalid_base_url'
+        )
+        expect(await reason({ ...ollama, baseUrl: 'http://ollama:11434/v1?x=1' })).toBe(
+            'invalid_base_url'
+        )
+        expect(await reason({ ...ollama, baseUrl: 'http://169.254.169.254/v1' })).toBe(
+            'invalid_base_url'
+        )
         expect(await reason({ ...ollama, provider: 'openai', model: 'gpt-5' })).toBe(
             'missing_api_key'
         )
         expect(await reason({ ...ollama, enabled: false, model: '' })).toBe('saved')
     })
 
-    test('a connection test candidate uses the stored key without saving', async () => {
+    test('a connection test candidate uses the stored key only for the same destination', async () => {
         const store = memoryStore()
         const service = await createAssistantSettingsService({ store })
         await service.save({ ...ollama, provider: 'openai', model: 'gpt-5', apiKey: 'sk-1' })
         const before = store.peek()
         const candidate = service.candidate({ ...ollama, provider: 'openai', model: 'gpt-5-mini' })
         expect(candidate).toMatchObject({ model: 'gpt-5-mini', apiKey: 'sk-1' })
+        expect(service.candidate(ollama).apiKey).toBeUndefined()
         expect(store.peek()).toBe(before)
     })
 })

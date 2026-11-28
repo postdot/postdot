@@ -59,6 +59,24 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'security',
         'single-sign-on',
     ])
+    expect(completionCandidates(program, ['postdot', 'settings', 'assistant', ''], 3)).toEqual([
+        'get',
+        'help',
+        'models',
+        'set',
+        'test',
+        'transcription',
+    ])
+    expect(
+        completionCandidates(program, ['postdot', 'settings', 'assistant', 'set', '--server'], 4)
+    ).toEqual(['--server-url'])
+    expect(
+        completionCandidates(
+            program,
+            ['postdot', 'settings', 'assistant', 'transcription', 'set', '--server'],
+            5
+        )
+    ).toEqual(['--server-url'])
 
     await expect(
         program.parseAsync(
@@ -573,6 +591,69 @@ test('settings assistant transcription keeps omitted values and reads the key fr
                 await expect(
                     run(['settings', 'assistant', 'transcription', 'set', '--provider', 'whisper'])
                 ).rejects.toThrow('Provider must be one of openai-compatible, openai.')
+                await captureStdout(() =>
+                    run([
+                        'settings',
+                        'assistant',
+                        'transcription',
+                        'set',
+                        '--server-url',
+                        'http://other-speaches:8000/v1',
+                    ])
+                )
+                expect(bodies[2]).toMatchObject({ baseUrl: 'http://other-speaches:8000/v1' })
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings assistant uses --server-url without colliding with global --base-url', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-assistant-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const bodies: unknown[] = []
+    const current = {
+        enabled: true,
+        provider: 'openai-compatible',
+        baseUrl: 'http://ollama:11434/v1',
+        model: 'qwen3:8b',
+        models: [{ id: 'qwen3:8b' }],
+        contextWindow: null,
+        limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
+        hasApiKey: false,
+        source: 'database',
+    }
+    try {
+        await withMockServer(
+            async (request, url) => {
+                if (url.pathname === '/api/settings/assistant') {
+                    if (request.method === 'GET') return jsonResponse(current)
+                    const body = (await request.json()) as Record<string, unknown>
+                    bodies.push(body)
+                    return jsonResponse({ ...current, ...body })
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, '--json', ...args],
+                        { from: 'user' }
+                    )
+                // Omitting --server-url keeps the model server URL instead of inheriting --base-url.
+                await captureStdout(() => run(['settings', 'assistant', 'set', '--max-turns', '8']))
+                expect(bodies[0]).toMatchObject({
+                    baseUrl: 'http://ollama:11434/v1',
+                    limits: { maxTurns: 8 },
+                })
+                await captureStdout(() =>
+                    run(['settings', 'assistant', 'set', '--server-url', 'http://vllm:8000/v1'])
+                )
+                expect(bodies[1]).toMatchObject({ baseUrl: 'http://vllm:8000/v1' })
             }
         )
     } finally {

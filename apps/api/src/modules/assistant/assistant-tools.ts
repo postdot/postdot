@@ -262,7 +262,11 @@ async function resolveMedia(
 ): Promise<MediaItem[]> {
     const wanted = stringList(values, 'media').map(value => {
         const [reference] = parseAssistantReferences(value)
-        if (reference === undefined) return value.trim()
+        if (reference === undefined) {
+            const id = value.trim()
+            if (id === '') throw new AssistantToolError('Media ids must be non-empty.')
+            return id
+        }
         if (reference.kind !== 'media')
             throw new AssistantToolError(`${reference.title} is not a media reference.`)
         if (reference.projectId !== project.id)
