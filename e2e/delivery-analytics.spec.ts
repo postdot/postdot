@@ -82,6 +82,7 @@ test('reports real manual outcomes, filters periods and destinations, and preser
         if (request.url().includes('/collect')) collectCalls++
     })
     await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.clock.install()
     await page.goto(`/dashboard/projects/${project.id}/performance`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
@@ -134,7 +135,7 @@ test('reports real manual outcomes, filters periods and destinations, and preser
             json: { error: { code: 'unavailable', message: 'Unavailable' } },
         })
     )
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.clock.fastForward(31_000)
     await expect(dashboard.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
     await expect(dashboard.locator('[data-delivery-counter="published"]')).toHaveText('1')
     expect(collectCalls).toBe(0)
