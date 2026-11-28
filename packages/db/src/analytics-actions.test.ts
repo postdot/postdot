@@ -8,9 +8,7 @@ import { historicalActions, nonMetricPublicationActions } from './analytics-stor
 // incomplete-history notice. Every action Postdot writes must be either read for metrics or
 // declared as changing none (QA-717: a new `publication.due` event raised the notice for every
 // project with a due manual post).
-const knownGaps = new Map([
-    ['publication.publish_undone', 'Undoing a manual publication should reverse its outcome.'],
-])
+const knownGaps = new Map<string, string>()
 
 async function sourceFiles(directory: string): Promise<string[]> {
     const entries = await readdir(directory, { withFileTypes: true })

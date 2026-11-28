@@ -257,7 +257,7 @@
 ## [ISSUE-227] Undoing a manual publication is not reflected in delivery analytics
 
 - Type: problem
-- Status: open
+- Status: resolved 2026-11-28: the analytics store reverses the publish an undo takes back in the same range (count, bucket, destination, lifecycle, latency); `analytics-store.test.ts` covers it and the guard test lists no known gap.
 - Evidence: QA-717 sweep, 2026-11-27: `publication.publish_undone` is written to the audit history but `packages/db/src/analytics-store.ts` does not read it, so an undone manual publication still counts as published and the report shows the incomplete-history notice for that period. Listed as a known gap in `packages/db/src/analytics-actions.test.ts`.
 - Rule: every publication audit action is either read for metrics or declared as changing none (guard test).
 - Impact: Published counts can be one too high after an undo; the notice tells the person history is incomplete.

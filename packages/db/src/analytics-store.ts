@@ -40,6 +40,7 @@ const publicationEventActions = {
     targetPromoted: 'publication.target_promoted',
     ready: 'publication.ready',
     published: 'publication.published',
+    publishUndone: 'publication.publish_undone',
     reconciled: 'publication.reconciled',
     retryRequested: 'publication.retry_requested',
     cancelled: 'publication.cancelled',
@@ -436,6 +437,17 @@ interface SchedulePoint {
     readonly scheduledAt: number
 }
 
+// What a `publication.published` fact added to the range, kept until the end of the read so a
+// later `publication.publish_undone` in the same range can take all of it back.
+interface PublishedOutcome {
+    readonly occurredAt: number
+    readonly dimension: AnalyticsDimension
+    readonly lifecycleState: PublicationState | null
+    readonly latency:
+        | { readonly summary: 'manualCompletion' | 'scheduledToOutcome'; readonly ms: number }
+        | 'incomplete'
+}
+
 interface HistoricalAccumulator {
     created: number
     published: number
@@ -459,6 +471,7 @@ interface HistoricalAccumulator {
     schedules: Map<string, SchedulePoint>
     createdPublications: Set<string>
     publishedPublications: Set<string>
+    publishedOutcomes: Map<string, PublishedOutcome>
     latency: {
         readonly queueDelay: MutableLatencySummary
         readonly effectDuration: MutableLatencySummary
@@ -903,6 +916,9 @@ async function buildHistoricalMetrics(
                     timeZone
                 )
                 break
+            case publicationEventActions.publishUndone:
+                recordPublishUndone(accumulator, row, timeZone)
+                break
             case publicationEventActions.reconciled:
                 recordReconciliation(accumulator, row, metadata, dimension, included, timeZone)
                 break
@@ -941,6 +957,7 @@ async function buildHistoricalMetrics(
     }
 
     finalizeExecutionOutcomes(accumulator, timeZone)
+    finalizePublishedLatencies(accumulator)
     finalizeAttemptLatencies(accumulator)
     return {
         historical: toHistoricalMetrics(accumulator),
@@ -988,6 +1005,7 @@ function createHistoricalAccumulator(): HistoricalAccumulator {
         schedules: new Map(),
         createdPublications: new Set(),
         publishedPublications: new Set(),
+        publishedOutcomes: new Map(),
         latency: {
             queueDelay: createLatencySummary(),
             effectDuration: createLatencySummary(),
@@ -1106,12 +1124,106 @@ function recordPublicationPublished(
     if (toState !== null) {
         recordPublicationLifecycle(accumulator, row, dimension, true, toState, timeZone)
     }
-    recordScheduledLatency(
+    const schedule = accumulator.schedules.get(row.entityId)
+    accumulator.publishedOutcomes.set(row.entityId, {
+        occurredAt: row.occurredAt,
+        dimension,
+        lifecycleState: toState,
+        latency:
+            schedule === undefined || schedule.scheduledAt > row.occurredAt
+                ? 'incomplete'
+                : {
+                      summary:
+                          dimension.deliveryMode === 'manual'
+                              ? 'manualCompletion'
+                              : 'scheduledToOutcome',
+                      ms: row.occurredAt - schedule.scheduledAt,
+                  },
+    })
+}
+
+// Undoing a manual publication says it was not published after all, so the undo takes back
+// everything its `publication.published` fact added: the published count, its daily bucket (the
+// day of the publish, in the project time zone), its destination, its lifecycle transition and its
+// completion latency. The undo itself adds no lifecycle transition: the publication is back in the
+// state it was already counted in. Publishing again afterwards counts as a new publish.
+//
+// Across periods, a range only reverses a publish it counted itself:
+// - publish before the range, undo inside it: the range never counted that publish, so the undo
+//   changes nothing there (counts never go below zero);
+// - publish inside the range, undo after it: the range still counts the publish, because that was
+//   the publication's state when the period ended, and a closed period does not change afterwards.
+function recordPublishUndone(
+    accumulator: HistoricalAccumulator,
+    row: HistoricalFactRow,
+    timeZone: string
+): void {
+    const outcome = accumulator.publishedOutcomes.get(row.entityId)
+    if (outcome === undefined) return
+    accumulator.publishedOutcomes.delete(row.entityId)
+    accumulator.publishedPublications.delete(row.entityId)
+    accumulator.published -= 1
+    decrementDimensionMetric(accumulator, 'publicationPublished', outcome.dimension)
+    decrementBucketMetric(
         accumulator,
-        row.entityId,
-        row.occurredAt,
-        dimension.deliveryMode === 'manual'
+        outcome.occurredAt,
+        timeZone,
+        outcome.dimension,
+        'publicationsPublished'
     )
+    if (outcome.lifecycleState !== null) {
+        reversePublicationLifecycle(accumulator, outcome, outcome.lifecycleState, timeZone)
+    }
+}
+
+function reversePublicationLifecycle(
+    accumulator: HistoricalAccumulator,
+    outcome: PublishedOutcome,
+    state: PublicationState,
+    timeZone: string
+): void {
+    if (!publicationStates.includes(state)) return
+    accumulator.lifecycleTotal -= 1
+    accumulator.lifecycleByState[state] = (accumulator.lifecycleByState[state] ?? 0) - 1
+    decrementDimensionMetric(accumulator, 'lifecycleTransitions', outcome.dimension)
+    decrementBucketMetric(
+        accumulator,
+        outcome.occurredAt,
+        timeZone,
+        outcome.dimension,
+        'publicationLifecycleTransitions'
+    )
+    if (state === 'failed') {
+        accumulator.failed -= 1
+        decrementDimensionMetric(accumulator, 'publicationFailed', outcome.dimension)
+        decrementBucketMetric(
+            accumulator,
+            outcome.occurredAt,
+            timeZone,
+            outcome.dimension,
+            'publicationsFailed'
+        )
+    } else if (state === 'ambiguous') {
+        accumulator.ambiguous -= 1
+        decrementDimensionMetric(accumulator, 'publicationAmbiguous', outcome.dimension)
+        decrementBucketMetric(
+            accumulator,
+            outcome.occurredAt,
+            timeZone,
+            outcome.dimension,
+            'publicationsAmbiguous'
+        )
+    }
+}
+
+function finalizePublishedLatencies(accumulator: HistoricalAccumulator): void {
+    for (const outcome of accumulator.publishedOutcomes.values()) {
+        if (outcome.latency === 'incomplete') {
+            accumulator.coverage.incompleteLatencyPairs += 1
+        } else {
+            addLatency(accumulator.latency[outcome.latency.summary], outcome.latency.ms)
+        }
+    }
 }
 
 function recordReconciliation(
@@ -1751,6 +1863,25 @@ function recordBucketMetric(
     }
 }
 
+function decrementBucketMetric(
+    accumulator: HistoricalAccumulator,
+    timestamp: number,
+    timeZone: string,
+    dimension: AnalyticsDimension,
+    metric: BucketMetricName
+): void {
+    const bucketDate = toLocalDate(timestamp, timeZone)
+    const bucket = accumulator.buckets.get(bucketDate)
+    const key = dimensionKey(dimension)
+    const entry = bucket?.dimensions.get(key)
+    if (bucket === undefined || entry === undefined) return
+    bucket.metrics[metric] -= 1
+    entry.metrics[metric] -= 1
+    // A bucket or destination left with nothing reads as if the reversed facts never happened.
+    if (Object.values(entry.metrics).every(value => value === 0)) bucket.dimensions.delete(key)
+    if (bucket.dimensions.size === 0) accumulator.buckets.delete(bucketDate)
+}
+
 function getBucket(
     accumulator: HistoricalAccumulator,
     bucketDate: string,
@@ -1824,6 +1955,19 @@ function recordDimensionMetric(
     const map = accumulator.dimensionMetrics.get(metric) ?? new Map()
     accumulator.dimensionMetrics.set(metric, map)
     incrementDimension(map, dimension)
+}
+
+function decrementDimensionMetric(
+    accumulator: HistoricalAccumulator,
+    metric: HistoricalDimensionMetric,
+    dimension: AnalyticsDimension
+): void {
+    const map = accumulator.dimensionMetrics.get(metric)
+    const key = dimensionKey(dimension)
+    const existing = map?.get(key)
+    if (map === undefined || existing === undefined) return
+    existing.count -= 1
+    if (existing.count === 0) map.delete(key)
 }
 
 function incrementDimension(
