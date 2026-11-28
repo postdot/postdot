@@ -278,12 +278,13 @@
 ## [ISSUE-229] The API has no global request body limit
 
 - Type: problem
-- Status: open
+- Status: resolved
 - Evidence: alpha.10 dependency audit, 2026-11-27: Zod below 4.6.6 can exhaust memory while validating oversized constrained collections (GHSA advisory listed in the alpha.10 release notes draft), and Better Auth, the MCP SDK and the Bluesky client still validate with it. Apart from one account route that returns 413, `apps/api/src` sets no request body limit, so Bun's default (128 MB) applies to every route.
 - Rule: every public route bounds what it reads before parsing or validating it.
 - Impact: a single large request can use a lot of memory on a small installation, with or without the Zod advisory.
 - Desired outcome: a global JSON body limit sized for the largest legitimate request (media uploads keep their own limits), a 413 problem response, tests, and the limit documented for reverse proxies.
 - Source: alpha.10 release preparation.
+- Resolution: A 16 MiB pre-parse guard returns HTTP 413 and preserves the existing upload and MCP bounds. [Evidence](worklogs/2026-11-28-ISSUE-229.md).
 
 ## [ISSUE-230] Accessible names leave out the visible text of some controls
 
