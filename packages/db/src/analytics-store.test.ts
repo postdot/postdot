@@ -1023,6 +1023,152 @@ describe('analytics store', () => {
         }
     })
 
+    it('reverses an undone manual publication within the range it was counted in', async () => {
+        const observedAt = Date.UTC(2026, 5, 30)
+        const fixture = await createFixture('Europe/Paris', Date.UTC(2026, 4, 1), 'undo')
+
+        try {
+            const journal = createEventJournalStore(fixture.database)
+            const from = Date.UTC(2026, 5, 1)
+            const to = Date.UTC(2026, 5, 20)
+            const metadata = {
+                channelId: fixture.manualChannel.id,
+                deliveryMode: 'manual',
+                provider: 'manual',
+            }
+            const republished = await createPublication(fixture, fixture.manualChannel.id, 'manual')
+            const undone = await createPublication(fixture, fixture.manualChannel.id, 'manual')
+            const publishedBefore = await createPublication(
+                fixture,
+                fixture.manualChannel.id,
+                'manual'
+            )
+            const undoneAfter = await createPublication(
+                fixture,
+                fixture.manualChannel.id,
+                'manual'
+            )
+            let sequence = 0
+            const fact = (
+                name: string,
+                entityId: string,
+                occurredAt: number,
+                payload: Readonly<Record<string, unknown>>
+            ) =>
+                appendFact(journal, fixture, {
+                    id: 'undo-fact-' + ++sequence,
+                    name,
+                    entityId,
+                    occurredAt,
+                    payload: { ...metadata, ...payload },
+                })
+            const publish = (entityId: string, occurredAt: number) =>
+                fact('publication.published', entityId, occurredAt, {
+                    fromState: 'ready',
+                    toState: 'published',
+                    externalUrl: 'https://example.com/' + entityId,
+                })
+            // The undo fact carries the metadata the manual store writes: no channel.
+            const undo = (entityId: string, occurredAt: number) =>
+                appendFact(journal, fixture, {
+                    id: 'undo-fact-' + ++sequence,
+                    name: 'publication.publish_undone',
+                    entityId,
+                    occurredAt,
+                    payload: {
+                        fromState: 'published',
+                        toState: 'scheduled',
+                        externalId: null,
+                        externalUrl: 'https://example.com/' + entityId,
+                        deliveryMode: 'manual',
+                        provider: 'manual',
+                    },
+                })
+
+            const scheduledAt = Date.UTC(2026, 5, 2, 9)
+            await fact('publication.created', republished, Date.UTC(2026, 5, 1, 9), {
+                state: 'scheduled',
+                scheduledAt,
+            })
+            // 23:30 UTC is already June 3 in Paris: the publish lands in that local bucket.
+            await publish(republished, Date.UTC(2026, 5, 2, 23, 30))
+            await undo(republished, Date.UTC(2026, 5, 4, 10))
+            const republishedAt = Date.UTC(2026, 5, 5, 10)
+            await publish(republished, republishedAt)
+
+            await publish(undone, Date.UTC(2026, 5, 6, 10))
+            await undo(undone, Date.UTC(2026, 5, 6, 11))
+
+            await publish(publishedBefore, Date.UTC(2026, 4, 30, 10))
+            await undo(publishedBefore, Date.UTC(2026, 5, 7, 10))
+
+            await publish(undoneAfter, Date.UTC(2026, 5, 8, 10))
+            await undo(undoneAfter, Date.UTC(2026, 5, 22, 10))
+
+            const analytics = await createAnalyticsStore(fixture.database, {
+                now: () => observedAt,
+            }).getProjectAnalytics({
+                projectId: fixture.project.project.id,
+                subjectId: 'user-1',
+                from,
+                to,
+            })
+            if (analytics === null) throw new Error('The authorized analytics response is missing')
+
+            const dimension = {
+                channelId: fixture.manualChannel.id,
+                channelName: 'Manual channel',
+                provider: 'manual',
+                deliveryMode: 'manual' as const,
+            }
+            // The re-published publication and the one undone after the range.
+            expect(analytics.historical.publications.published).toBe(2)
+            expect(analytics.historical.publications.byDimension.published).toEqual([
+                { ...dimension, count: 2 },
+            ])
+            expect(byState(analytics.historical.publications.lifecycleTransitions.byState)).toEqual(
+                expect.objectContaining({ published: 2, scheduled: 1 })
+            )
+            expect(analytics.historical.publications.lifecycleTransitions.total).toBe(3)
+            expect(
+                analytics.historical.buckets.map(bucket => [
+                    bucket.bucketDate,
+                    bucket.metrics.publicationsPublished,
+                    bucket.dimensions.map(entry => entry.metrics.publicationsPublished),
+                ])
+            ).toEqual([
+                ['2026-06-01', 0, [0]],
+                ['2026-06-05', 1, [1]],
+                ['2026-06-08', 1, [1]],
+            ])
+            expect(analytics.historical.latency.manualCompletion).toEqual({
+                count: 1,
+                totalMs: republishedAt - scheduledAt,
+                minMs: republishedAt - scheduledAt,
+                maxMs: republishedAt - scheduledAt,
+                averageMs: republishedAt - scheduledAt,
+            })
+            expect(analytics.coverage.skippedFactCount).toBe(0)
+            expect(analytics.coverage.dataQuality.unsupportedFacts).toBe(0)
+
+            // The range that holds only the undo of an earlier publish counts no publish at all.
+            const undoOnly = await createAnalyticsStore(fixture.database, {
+                now: () => observedAt,
+            }).getProjectAnalytics({
+                projectId: fixture.project.project.id,
+                subjectId: 'user-1',
+                from: Date.UTC(2026, 5, 7),
+                to: Date.UTC(2026, 5, 8),
+            })
+            expect(undoOnly?.historical.publications.published).toBe(0)
+            expect(undoOnly?.historical.publications.lifecycleTransitions.total).toBe(0)
+            expect(undoOnly?.historical.buckets).toEqual([])
+            expect(undoOnly?.coverage.dataQuality.unsupportedFacts).toBe(0)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('authorizes before project reads and isolates project-scoped facts and filters', async () => {
         const observedAt = Date.UTC(2026, 0, 2)
         const first = await createFixture('UTC', observedAt - dayMs, 'first')
