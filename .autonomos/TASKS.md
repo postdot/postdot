@@ -5,6 +5,8 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[RELEASE-726]** Readiness review for 0.1.0-alpha.11 `Priority: 🟠` `Complexity: M` — Scope, release notes, stale surfaces and Autonomos upkeep done; tests and screenshots run separately. [Worklog](worklogs/2026-11-28-RELEASE-726.md)
+
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction
