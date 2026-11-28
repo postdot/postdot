@@ -335,10 +335,10 @@ export function PublicationQueuePage({
                                 <TabsTrigger
                                     aria-label={m.queue_filter_aria({
                                         label: m.queue_all(),
-                                        count: filterCounts.all,
+                                        count: formatNumber(filterCounts.all, locale),
                                     })}
                                     value="all">
-                                    {m.queue_all()}
+                                    {m.queue_all()}{' '}
                                     {filterCounts.all > 0 ? (
                                         <span className="text-xs font-normal tabular-nums text-muted-foreground">
                                             {formatNumber(filterCounts.all, locale)}
@@ -348,10 +348,10 @@ export function PublicationQueuePage({
                                 <TabsTrigger
                                     aria-label={m.queue_filter_aria({
                                         label: m.queue_attention(),
-                                        count: filterCounts.attention,
+                                        count: formatNumber(filterCounts.attention, locale),
                                     })}
                                     value="attention">
-                                    {m.queue_attention()}
+                                    {m.queue_attention()}{' '}
                                     {filterCounts.attention > 0 ? (
                                         <span className="text-xs font-normal tabular-nums text-muted-foreground">
                                             {formatNumber(filterCounts.attention, locale)}
@@ -361,10 +361,10 @@ export function PublicationQueuePage({
                                 <TabsTrigger
                                     aria-label={m.queue_filter_aria({
                                         label: m.queue_scheduled(),
-                                        count: filterCounts.scheduled,
+                                        count: formatNumber(filterCounts.scheduled, locale),
                                     })}
                                     value="scheduled">
-                                    {m.queue_scheduled()}
+                                    {m.queue_scheduled()}{' '}
                                     {filterCounts.scheduled > 0 ? (
                                         <span className="text-xs font-normal tabular-nums text-muted-foreground">
                                             {formatNumber(filterCounts.scheduled, locale)}
@@ -374,10 +374,10 @@ export function PublicationQueuePage({
                                 <TabsTrigger
                                     aria-label={m.queue_filter_aria({
                                         label: m.queue_drafts(),
-                                        count: filterCounts.draft,
+                                        count: formatNumber(filterCounts.draft, locale),
                                     })}
                                     value="draft">
-                                    {m.queue_drafts()}
+                                    {m.queue_drafts()}{' '}
                                     {filterCounts.draft > 0 ? (
                                         <span className="text-xs font-normal tabular-nums text-muted-foreground">
                                             {formatNumber(filterCounts.draft, locale)}
@@ -387,10 +387,10 @@ export function PublicationQueuePage({
                                 <TabsTrigger
                                     aria-label={m.queue_filter_aria({
                                         label: m.queue_published(),
-                                        count: filterCounts.published,
+                                        count: formatNumber(filterCounts.published, locale),
                                     })}
                                     value="published">
-                                    {m.queue_published()}
+                                    {m.queue_published()}{' '}
                                     {filterCounts.published > 0 ? (
                                         <span className="text-xs font-normal tabular-nums text-muted-foreground">
                                             {formatNumber(filterCounts.published, locale)}
