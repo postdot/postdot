@@ -565,7 +565,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     minItems: 1,
                     description: 'Channel names or ids from list_channels.',
                 },
-                media: { ...mediaParameter, description: `${mediaParameter.description} Attached in this order.` },
+                media: {
+                    ...mediaParameter,
+                    description: `${mediaParameter.description} Attached in this order.`,
+                },
             },
             required: ['project', 'text', 'channels'],
             additionalProperties: false,
@@ -606,7 +609,9 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
                 })
             const attached =
-                media.length === 0 ? '' : `\nMedia attached: ${media.map(item => item.name).join(', ')}.`
+                media.length === 0
+                    ? ''
+                    : `\nMedia attached: ${media.map(item => item.name).join(', ')}.`
             return `Draft created. Publications:\n${publications.join('\n')}${attached}`
         },
     },
@@ -620,7 +625,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 project: projectParameter,
                 post: {
                     type: 'string',
-                    description: 'The post id from read_reference, read_publication or create_draft.',
+                    description:
+                        'The post id from read_reference, read_publication or create_draft.',
                 },
                 media: mediaParameter,
             },

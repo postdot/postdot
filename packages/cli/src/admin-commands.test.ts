@@ -571,7 +571,7 @@ test('settings assistant transcription keeps omitted values and reads the key fr
                 ).rejects.toMatchObject({ code: 'transcription_unreachable' })
                 expect(bodies[1]).toMatchObject({ model: 'other', enabled: false })
                 await expect(
-                    run(['settings', 'assistant', 'transcription', 'set', '--provider', 'groq'])
+                    run(['settings', 'assistant', 'transcription', 'set', '--provider', 'whisper'])
                 ).rejects.toThrow('Provider must be one of openai-compatible, openai.')
             }
         )

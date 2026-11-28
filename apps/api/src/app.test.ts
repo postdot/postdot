@@ -6424,7 +6424,10 @@ it('lets administrators configure dictation through the API without exposing the
         })
         expect(outOfRange.status).toBe(422)
 
-        const memberCookie = await signUpFixtureAdditionalUser(app, 'dictation-member@postdot.local')
+        const memberCookie = await signUpFixtureAdditionalUser(
+            app,
+            'dictation-member@postdot.local'
+        )
         const memberId = (await access.listInstanceMemberships()).find(
             member => member.email === 'dictation-member@postdot.local'
         )!.userId

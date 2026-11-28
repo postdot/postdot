@@ -7,7 +7,12 @@ import {
     withAssistantAttachments,
 } from './assistant-reference'
 
-const photo = { kind: 'media', projectId: 'p1', id: 'asset-1', title: 'launch [final].jpg' } as const
+const photo = {
+    kind: 'media',
+    projectId: 'p1',
+    id: 'asset-1',
+    title: 'launch [final].jpg',
+} as const
 
 describe('assistant references', () => {
     test('round-trips a media reference with a sanitized title', () => {

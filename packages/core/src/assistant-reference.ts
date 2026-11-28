@@ -1,5 +1,11 @@
 /** `media` names a file of the project's media library, attached from the composer (SPEC-019). */
-export const assistantReferenceKinds = ['project', 'post', 'publication', 'channel', 'media'] as const
+export const assistantReferenceKinds = [
+    'project',
+    'post',
+    'publication',
+    'channel',
+    'media',
+] as const
 export type AssistantReferenceKind = (typeof assistantReferenceKinds)[number]
 
 export interface AssistantReference {

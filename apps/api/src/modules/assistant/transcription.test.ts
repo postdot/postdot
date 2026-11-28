@@ -215,11 +215,13 @@ describe('transcription route', () => {
     test('announces dictation only when both the assistant and a model are set', async () => {
         const { fetcher } = fakeProvider(() => Response.json({ text: 'x' }))
         const status = async (routes: ReturnType<typeof app>) =>
-            (await routes.handle(
-                new Request('http://localhost/api/assistant', {
-                    headers: { 'x-test-user': 'ada' },
-                })
-            ).then(response => response.json())) as Record<string, unknown>
+            (await routes
+                .handle(
+                    new Request('http://localhost/api/assistant', {
+                        headers: { 'x-test-user': 'ada' },
+                    })
+                )
+                .then(response => response.json())) as Record<string, unknown>
         expect(await status(app(config, fetcher))).toMatchObject({
             enabled: true,
             transcription: { maxSeconds: 10 },
@@ -276,7 +278,10 @@ describe('transcription route', () => {
         const response = await send(app(config, fetcher), new Uint8Array(512))
         expect(response.status).toBe(502)
         expect(await response.json()).toMatchObject({
-            error: { code: 'transcription_failed', message: 'The transcription model answered 500' },
+            error: {
+                code: 'transcription_failed',
+                message: 'The transcription model answered 500',
+            },
         })
     })
 

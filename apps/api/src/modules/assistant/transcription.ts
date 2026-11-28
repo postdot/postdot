@@ -217,8 +217,9 @@ export function transcriptionAudioType(contentType: string | null): string | nul
 }
 
 /**
- * The size bound for a recording of the allowed length. Studio records at 64 kbit/s; the bound
- * leaves four times that for browsers that ignore the requested rate, and never exceeds 12 MiB.
+ * The size bound for a recording of the allowed length. Studio records at 64 kilobits per
+ * second; the bound leaves four times that for browsers that ignore the requested rate, and
+ * never exceeds 12 MiB.
  */
 export function transcriptionMaxBytes(maxSeconds: number): number {
     return Math.min(12 * 1024 * 1024, maxSeconds * 32 * 1024 + 64 * 1024)
@@ -245,11 +246,7 @@ export async function transcribe(
     options: { readonly signal?: AbortSignal; readonly fetch?: typeof fetch } = {}
 ): Promise<string> {
     const form = new FormData()
-    form.append(
-        'file',
-        new Blob([audio], { type }),
-        `dictation.${audioExtensions[type] ?? 'webm'}`
-    )
+    form.append('file', new Blob([audio], { type }), `dictation.${audioExtensions[type] ?? 'webm'}`)
     form.append('model', config.model)
     form.append('response_format', 'json')
     const url = `${config.baseUrl.replace(/\/+$/, '')}/audio/transcriptions`

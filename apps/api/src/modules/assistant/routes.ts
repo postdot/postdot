@@ -198,9 +198,17 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
             if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
             const type = transcriptionAudioType(request.headers.get('content-type'))
             if (type === null)
-                return problem(415, 'unsupported_audio', 'Send a WebM, Ogg, MP4, MP3 or WAV recording')
+                return problem(
+                    415,
+                    'unsupported_audio',
+                    'Send a WebM, Ogg, MP4, MP3 or WAV recording'
+                )
             if (transcribing.has(userId))
-                return problem(429, 'transcription_busy', 'A recording is already being transcribed')
+                return problem(
+                    429,
+                    'transcription_busy',
+                    'A recording is already being transcribed'
+                )
             transcribing.add(userId)
             try {
                 const audio = await readBoundedRequestBytes(
