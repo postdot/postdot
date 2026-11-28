@@ -52,8 +52,9 @@ test('keeps failed and ambiguous publications legible across queue and overview'
                 return
             }
 
+            // Only the status is kept: reading the discarded body could race a navigation that
+            // disposes the response.
             const response = await route.fetch()
-            await response.body()
             await route.fulfill({
                 status: response.status(),
                 contentType: 'application/json',
