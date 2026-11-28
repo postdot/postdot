@@ -314,16 +314,19 @@ export function createPublicationFirstCommentStore(
                proof_credentials.external_account_id as "accountId",
                proof_credentials.scopes as scopes,
                proof_credentials.state as "credentialState"
-        from project_publisher_contexts as proof_publishers
-        inner join project_publisher_connection_contexts as proof_connections
-            on proof_connections.project_id = proof_publishers.project_id
+        from project_channel_publishers as proof_channel_publishers
+        inner join publishers as proof_publishers
+            on proof_publishers.channel_id = proof_channel_publishers.channel_id
+           and proof_publishers.id = proof_channel_publishers.publisher_id
+        inner join publisher_connections as proof_connections
+            on proof_connections.workspace_id = proof_publishers.workspace_id
            and proof_connections.publisher_id = proof_publishers.id
-        inner join project_publisher_credential_contexts as proof_credentials
-            on proof_credentials.project_id = proof_connections.project_id
+        inner join publisher_credentials as proof_credentials
+            on proof_credentials.workspace_id = proof_connections.workspace_id
            and proof_credentials.id = proof_connections.credential_id
            and proof_credentials.provider_id = ?3
-        where proof_publishers.project_id = ?1
-          and proof_publishers.channel_id = ?2
+        where proof_channel_publishers.project_id = ?1
+          and proof_channel_publishers.channel_id = ?2
           and proof_publishers.kind = ?3
     `)
     const loadPinnedReceiptStatement = db.statement<
@@ -856,7 +859,10 @@ export function createPublicationFirstCommentStore(
     }
 
     const deliveries: ExternalEffectExecutorStore<PublicationFirstComment> = {
-        recoverExpiredClaims(now) {
+        async recoverExpiredClaims(now) {
+            if (!db.inTransaction() && (await listExpiredClaimsStatement.all(now)).length === 0) {
+                return { requeuedJobIds: [], ambiguousJobIds: [] }
+            }
             return defineTransaction(database, async () => {
                 const expired = await listExpiredClaimsStatement.all(now)
                 const requeuedJobIds: string[] = [],

@@ -1584,10 +1584,13 @@ export function createWorkflowStore(
         },
 
         async ensureSystemActor(projectId: string, now = Date.now()): Promise<string | null> {
-            return ensureSystemActorTransaction.immediate(
-                requireNonBlank(projectId, 'projectId'),
-                requireTimestamp(now, 'now')
-            )
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const at = requireTimestamp(now, 'now')
+            if (!sql.inTransaction()) {
+                const existing = await loadSystemActorStatement.get(normalizedProjectId)
+                if (existing !== null) return existing.id
+            }
+            return ensureSystemActorTransaction.immediate(normalizedProjectId, at)
         },
 
         async getNextEventAt(): Promise<number | null> {
@@ -1718,6 +1721,9 @@ export function createWorkflowStore(
 
         async recoverExpiredClaims(now: number): Promise<ExpiredClaimRecovery> {
             const at = requireTimestamp(now, 'now')
+            if (!sql.inTransaction() && (await loadExpiredClaimsStatement.all(at)).length === 0) {
+                return { requeuedJobIds: [], ambiguousJobIds: [] }
+            }
             const recovered = await recoverExpiredClaimsTransaction.immediate(at)
             for (const item of recovered.ambiguousPublications) {
                 try {
