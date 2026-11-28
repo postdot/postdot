@@ -85,6 +85,104 @@ const textOf = (result: unknown) =>
     ((result as { content: { text: string }[] }).content[0] as { text: string }).text
 
 describe('MCP endpoint', () => {
+    it('exposes the parity operations with the intended routes and confirmation', async () => {
+        const { app, database } = await createFixture()
+        try {
+            const document = await (await app.handle(new Request(`${baseURL}/openapi/json`))).json()
+            const tools = buildMcpTools(document as Record<string, unknown>)
+            const cases = [
+                ['list_workspace_channels', 'GET', '/api/workspaces/{workspaceId}/channels', false],
+                [
+                    'attach_workspace_channel',
+                    'POST',
+                    '/api/workspaces/{workspaceId}/channels/{channelId}/attachments',
+                    true,
+                ],
+                [
+                    'withdraw_workspace_channel',
+                    'POST',
+                    '/api/workspaces/{workspaceId}/channels/{channelId}/withdraw',
+                    true,
+                ],
+                [
+                    'transfer_workspace_channel_management',
+                    'POST',
+                    '/api/workspaces/{workspaceId}/channels/{channelId}/management',
+                    true,
+                ],
+                [
+                    'get_workspace_channel_cadence',
+                    'GET',
+                    '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
+                    false,
+                ],
+                [
+                    'configure_workspace_channel_cadence',
+                    'PUT',
+                    '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
+                    true,
+                ],
+                [
+                    'save_channel_profile_draft',
+                    'POST',
+                    '/api/projects/{projectId}/channels/{channelId}/profile-drafts',
+                    false,
+                ],
+                [
+                    'preview_channel_profile_activation',
+                    'POST',
+                    '/api/projects/{projectId}/channels/{channelId}/profile-drafts/{profileVersionId}/preview',
+                    false,
+                ],
+                [
+                    'activate_channel_profile',
+                    'POST',
+                    '/api/projects/{projectId}/channels/{channelId}/profile-drafts/{profileVersionId}/activate',
+                    true,
+                ],
+                [
+                    'permanently_delete_project_media',
+                    'POST',
+                    '/api/projects/{projectId}/media/{assetId}/permanent',
+                    true,
+                ],
+                [
+                    'get_bluesky_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/bluesky',
+                    false,
+                ],
+                [
+                    'get_devto_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/devto',
+                    false,
+                ],
+                [
+                    'get_mastodon_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/mastodon',
+                    false,
+                ],
+                ['get_webhook', 'GET', '/api/projects/{projectId}/webhooks/{webhookId}', false],
+                ['update_webhook', 'PATCH', '/api/projects/{projectId}/webhooks/{webhookId}', true],
+                [
+                    'rotate_webhook_secret',
+                    'POST',
+                    '/api/projects/{projectId}/webhooks/{webhookId}/rotate-secret',
+                    true,
+                ],
+            ] as const
+            for (const [name, method, path, confirmation] of cases) {
+                const tool = tools.find(candidate => candidate.name === name)
+                expect(tool).toMatchObject({ method, path })
+                expect(tool?.requiresConfirmation({})).toBe(confirmation)
+            }
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('builds the tool catalog from the live OpenAPI document', async () => {
         const { app, database } = await createFixture()
         try {
