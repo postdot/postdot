@@ -12,6 +12,42 @@ See [separate Studio hosting](/docs/studio-hosting/#use-a-release-archive) for
 verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
 through `0.1.0-alpha.7` were published before that addition and do not include it.
 
+## 0.1.0-alpha.11
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.11)
+
+- Image: `ghcr.io/postdot/postdot:0.1.0-alpha.11`
+- Manifest digest: `sha256:3f5b7519d80bf8cb696a4c455505f5968ed1cc64f5b6ed08394815cd94afd0d2`
+- Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
+- Studio archive: `postdot-studio-0.1.0-alpha.11.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/48155bb1f4bcb7d34150e41acff83b6c872d4327).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/46183261148).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/46182463441).
+
+### Changes
+
+- Attach media from the project library to an [assistant](/docs/assistant/) message, or upload
+  new files into the library from the same window. The assistant sees names and descriptions,
+  not file bytes, and can add them to a new draft or to a post's shared content.
+- Optional dictation through OpenAI or an OpenAI-compatible transcription server, set up in
+  Studio, the API, MCP or the CLI. Postdot keeps no audio.
+- Saved assistant and dictation keys carry over only when the provider and server stay the
+  same, so a key is never sent to a new destination.
+- The CLI and MCP cover the operations added through alpha.10 and alpha.11. In assistant
+  settings, `--server-url` replaces `--base-url`, which now always names the Postdot server.
+- Standard API requests are limited to 16 MiB before parsing and return HTTP 413 beyond it.
+- Controls include their visible text in their accessible names, undone manual publications
+  are reversed in delivery analytics, PostgreSQL retries no longer starve under contention, and
+  channel previews are sharp again.
+
+### Upgrade from 0.1.0-alpha.10
+
+Back up the database and media and preserve deployment secrets before updating. Native checks
+on Linux AMD64 and ARM64 upgraded an alpha.10 data set and restored its pre-update backup with
+the alpha.10 executable. Migration 0014 applies automatically at startup to store encrypted
+dictation settings. No configuration change is required; dictation stays off until an
+administrator enables it.
+
 ## 0.1.0-alpha.10
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.10)

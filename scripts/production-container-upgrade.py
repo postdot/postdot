@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PREVIOUS = "ghcr.io/postdot/postdot@sha256:0200e6c5ce76d9df6455cb12451bd8764cc1d198821c5ccbf6a6b18f447445f7"
+PREVIOUS = "ghcr.io/postdot/postdot@sha256:3f5b7519d80bf8cb696a4c455505f5968ed1cc64f5b6ed08394815cd94afd0d2"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--image", required=True)
 parser.add_argument("--previous-image", default=PREVIOUS)

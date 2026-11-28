@@ -5,22 +5,19 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[RELEASE-726]** Readiness review for 0.1.0-alpha.11 `Priority: 🟠` `Complexity: M` — Scope, release notes, stale surfaces and Autonomos upkeep done; tests and screenshots run separately. [Worklog](worklogs/2026-11-28-RELEASE-726.md)
-
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction
 
-The current published image is `0.1.0-alpha.10` (`5a6288a7d`, `RELEASE-722`), with native
-AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.9`. `milestone/alpha-11` is in
-readiness review (`RELEASE-726`), adding the 16 MiB API request body limit (`ISSUE-229`),
-accessible name alignment (`ISSUE-230`), CLI and MCP parity (`CLI-723`), scripted product
+The current published image is `0.1.0-alpha.11` (`48155bb1f`, `RELEASE-726`), with native
+AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.10`. It added the 16 MiB
+API request body limit (`ISSUE-229`), accessible name alignment (`ISSUE-230`), CLI and MCP parity (`CLI-723`), scripted product
 screenshots (`DOC-724`), delivery analytics undo reversal (`ISSUE-227`), PostgreSQL retry
 hardening (`ISSUE-231`), and assistant workspace step 4 (media references and optional
 dictation, `AI-725`). Distribution notices remain packaged; release policy follows ADR-093 and
 `RELEASING.md`.
 
-Delivered feature specs now on `main` or `milestone/alpha-11`: workspace-owned shared channels
+Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
 [SPEC-009](specs/SPEC-009-shared-channel-workflows.md)), unified post composer
 ([SPEC-013](specs/SPEC-013-one-post-composer.md)), signed project webhooks

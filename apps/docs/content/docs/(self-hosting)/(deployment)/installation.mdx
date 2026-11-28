@@ -5,9 +5,9 @@ description: Install Postdot with Docker Compose and configure persistent storag
 
 Postdot runs its API, dashboard, publication worker and scheduler in one Bun
 container. SQLite and local media share one persistent volume. The current release is
-`0.1.0-alpha.10`. This guide uses release-matched Compose/configuration files and the public
-`ghcr.io/postdot/postdot:0.1.0-alpha.10` image, accepted on Linux AMD64 and ARM64.
-Upgrade from `0.1.0-alpha.9` and restoration of its pre-update backup have been
+`0.1.0-alpha.11`. This guide uses release-matched Compose/configuration files and the public
+`ghcr.io/postdot/postdot:0.1.0-alpha.11` image, accepted on Linux AMD64 and ARM64.
+Upgrade from `0.1.0-alpha.10` and restoration of its pre-update backup have been
 validated on both platforms; see the [release record](/docs/releases/). For cluster
 orchestration environments, see the [Kubernetes guide](/docs/kubernetes/) or the
 [Docker Swarm guide](/docs/docker-swarm/).
@@ -57,7 +57,7 @@ Git and never publish the output of `docker compose config`, which includes secr
 ### 2. Pull, start and check readiness
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.1.0-alpha.10\n' >> .env
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.1.0-alpha.11\n' >> .env
 docker compose config --quiet
 docker compose pull
 docker compose up -d --no-build --wait
@@ -68,7 +68,7 @@ The readiness request must succeed before you continue. If startup fails, inspec
 `docker compose logs --tail 100 postdot` before changing the configuration.
 
 For reproducible content, replace the tag in `POSTDOT_IMAGE` with
-`ghcr.io/postdot/postdot@sha256:0200e6c5ce76d9df6455cb12451bd8764cc1d198821c5ccbf6a6b18f447445f7`.
+`ghcr.io/postdot/postdot@sha256:3f5b7519d80bf8cb696a4c455505f5968ed1cc64f5b6ed08394815cd94afd0d2`.
 See the [release record](/docs/releases/) for its matching source and limits.
 
 To build from source instead, obtain the full repository in a separate directory:
@@ -160,8 +160,9 @@ in its `.env`, along with its own HTTP port and matching origins. Changing the
 Compose project name alone does not change this explicitly named volume.
 
 The image applies database migrations automatically at startup. When upgrading
-from alpha.9 to alpha.10, migrations 0005 through 0013 add webhooks, sign-in and
-security settings, Diagnostics and Assistant storage.
+from alpha.10 to alpha.11, migration 0014 adds encrypted dictation settings. From
+alpha.9, migrations 0005 through 0013 first add webhooks, sign-in and security
+settings, Diagnostics and Assistant storage.
 
 ### Optional Assistant
 
