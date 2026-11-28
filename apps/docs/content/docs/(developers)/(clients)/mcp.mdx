@@ -59,6 +59,26 @@ workspace or instance administration tools.
 | Analytics              | Read stored analytics, refresh provider analytics                                                                           |
 | API keys & instance    | List, mint, update, and revoke your API keys; manage instance members, invitations, SMTP email, recovery, and OAuth apps    |
 
+Inspect a webhook with `get_webhook`. Use `update_webhook` to replace its destination
+URL or event list, and `rotate_webhook_secret` to issue a new signing secret.
+Both mutations require `confirm: true`. The previous secret works for 24 hours.
+Rotation returns the new secret once in the tool response.
+
+For channel rules, inspect with `get_channel_profile_state` and apply the current
+built-in preset with `upgrade_channel_profile`. To change custom rules, use
+`save_channel_profile_draft`, `preview_channel_profile_activation`, and
+`activate_channel_profile`. Upgrades and activation require `confirm: true`.
+
+Use `list_workspace_channels` and `get_workspace_channel_cadence` for a workspace
+view. The tools `attach_workspace_channel`, `withdraw_workspace_channel`,
+`transfer_workspace_channel_management`, and `configure_workspace_channel_cadence`
+use the current revision and require `confirm: true`.
+
+Use `get_bluesky_provider_analytics`, `get_devto_provider_analytics`, and
+`get_mastodon_provider_analytics` to page through already collected metrics.
+`permanently_delete_project_media` requires `media:permanently_delete` and
+`confirm: true`. Transfer local media files through the CLI.
+
 Every tool declares whether it only reads, whether it can destroy data, and whether
 it reaches an external service.
 

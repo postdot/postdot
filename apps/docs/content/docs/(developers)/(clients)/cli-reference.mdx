@@ -188,10 +188,11 @@ CLI does not add idempotency keys or promise exactly-once submission.
 
 ```sh
 postdot media policy --project "$PROJECT_ID" --json
-postdot media upload --project "$PROJECT_ID" --file image.png --alt "Release dashboard" --json
+postdot media upload --project "$PROJECT_ID" --file image.png --content-type image/png --alt "Release dashboard" --json
 postdot media import-url --project "$PROJECT_ID" --url "https://YOUR_HOST/image.png" --json
 postdot media show --project "$PROJECT_ID" --asset "$ASSET_ID" --json
 postdot media list --project "$PROJECT_ID" --json
+postdot media download --project "$PROJECT_ID" --asset "$ASSET_ID" --output image.png
 postdot media finalize --project "$PROJECT_ID" --intent "$INTENT_ID" --json
 ```
 
@@ -219,7 +220,13 @@ intent again when appropriate. A transfer failure after reservation includes
 state before retrying; an unknown result is not proof that the bytes were lost.
 No automatic repeat or deletion is performed. A URL request whose response was
 lost may not expose an asset ID; inspect the library before importing it again.
-`media list` exposes the server cursor rather than silently downloading all pages.
+`media list` returns one page and its continuation cursor. Use `--view trash` to
+inspect deleted assets. Check `media usage --asset ID` before requesting deletion
+with `media delete --asset ID` or `media delete-many --asset-ids ID1,ID2`.
+Use `media restore --asset ID` to restore an asset, or
+`media purge --asset ID --confirm` to request permanent deletion with
+`media:permanently_delete`. Downloads require a new output path and support
+`--variant thumbnail` and `--variant preview`.
 
 ## Discover a destination contract
 
@@ -262,90 +269,55 @@ publication.
 
 ## Share and manage channels
 
-The channel-sharing and cadence-configuration commands in this section use
-`bun run postdot` from a source checkout and require server `0.1.0-alpha.3` or
-later. They are not exposed by the installed public package. Use Studio for
-these administration workflows when running without a checkout. See
-[Share a channel](/docs/shared-channels/) for Studio and the effects of sharing.
-
-Inspect the source project's channel and the authorized workspace view:
+Use `channels sharing` to inspect the channel revision, managing project, and
+available actions. Use `workspaces channels list` for the authorized workspace view.
+Read [Share a channel](/docs/shared-channels/) for the effect of each action.
 
 ```sh
-bun run postdot channels sharing --project "$PROJECT_ID" --channel "$CHANNEL_ID" --json
-bun run postdot channels list --workspace "$WORKSPACE_ID" --include-archived --json
+postdot channels sharing --project "$PROJECT_ID" --channel "$CHANNEL_ID" --json
+postdot workspaces channels list --workspace "$WORKSPACE_ID" --include-archived --json
+postdot channels attach --project "$PROJECT_ID" --channel "$CHANNEL_ID" \
+  --target-project "$TARGET_PROJECT_ID" --expected-revision "$CHANNEL_REVISION" --confirm
 ```
 
-The sharing response exposes `channel.revision`, the managing project when
-readable, permitted actions and eligible projects. Workspace listing filters each
-channel and usage by the key owner's live access and the key's project scope.
-An unreadable managing project's name stays hidden.
+Inspect the new revision before another change. Use `channels transfer` to move
+management to an existing attachment, or `channels withdraw --attached-project ID`
+to withdraw one. Withdrawing the last attachment can archive the channel if you
+pass `--last-attachment archive`. For workspace-level operations, use
+`workspaces channels attach|transfer|withdraw` with `--workspace` and
+`--project-id` to identify the other project.
 
-Copy the inspected revision before attaching another project:
+Keys need `channel:share` for attachment, withdrawal and management transfer.
+The server checks the key's scope and the owner's authority on each affected
+project. Use `channel:manage` to upgrade the active channel rules or configure
+cadence. See [authentication](/docs/reference/authentication/#shared-channel-access).
 
 ```sh
-bun run postdot channels attach --project "$PROJECT_ID" --channel "$CHANNEL_ID" --target-project "$TARGET_PROJECT_ID" --expected-revision "$CHANNEL_REVISION" --json
+postdot channels profile --project "$PROJECT_ID" --channel "$CHANNEL_ID" --json
+postdot channels upgrade-profile --project "$PROJECT_ID" --channel "$CHANNEL_ID" --confirm
 ```
 
-Use the new revision from a successful mutation response, or inspect again before
-another change. Transferring management requires an attached target project:
-
-```sh
-bun run postdot channels transfer --workspace "$WORKSPACE_ID" --channel "$CHANNEL_ID" --target-project "$TARGET_PROJECT_ID" --expected-revision "$CHANNEL_REVISION" --json
-bun run postdot channels withdraw --project "$PROJECT_ID" --channel "$CHANNEL_ID" --target-project "$TARGET_PROJECT_ID" --expected-revision "$CHANNEL_REVISION" --json
-```
-
-`attach`, `withdraw`, `transfer`, `cadence` and `configure-cadence` accept exactly
-one context: `--project` or `--workspace`. `--target-project` identifies the project
-gaining use, losing use or accepting management. Withdrawal retains history and
-can make pending work unavailable. Pass `--archive-last` only when you intend to
-archive the channel as its final attachment is withdrawn. A `stale_revision`
-response requires another inspection; the CLI does not refresh and retry for you.
-
-Keys need `channel:share` for attachment, withdrawal and management transfer, with
-scope for each affected project and the owner's live authority. `channel:manage`
-controls profile/connection/cadence configuration. Sharing does not grant dispatch,
-credential access or workspace administration. Use `project:read` for inspection;
-see [authentication](/docs/reference/authentication/#shared-channel-access).
-
-For HTTP clients, the matching [channel operations](/docs/reference/channels/getProjectChannelSharing/)
-use project paths under `/api/projects/{projectId}/channels/{channelId}` and
-workspace paths under `/api/workspaces/{workspaceId}/channels/{channelId}`.
-Both contexts expose `attachments`, `management` and `cadence`. Project withdrawal
-uses `attachments/{attachedProjectId}/withdraw`; workspace withdrawal uses
-`withdraw` with `projectId` in the body. Keep `expectedRevision` in mutation bodies.
+Upgrading replaces the active built-in rules and reassesses drafts and pending
+publications. For custom rules, use `channels save-profile-draft --profile-file PATH`,
+`channels preview-profile --profile-version ID`, and
+`channels activate-profile --profile-version ID --confirm`.
 
 ## Configure cadence and inspect occupied times
 
-Read the rules before writing:
+Read the current rules first. Use the returned revision, or zero when no rules
+exist. Use `none` to clear a limit. Time intervals use milliseconds.
 
 ```sh
-bun run postdot channels cadence --project "$PROJECT_ID" --channel "$CHANNEL_ID" --json
+postdot channels cadence --project "$PROJECT_ID" --channel "$CHANNEL_ID" --json
+postdot channels set-cadence --project "$PROJECT_ID" --channel "$CHANNEL_ID" \
+  --expected-revision "$RULE_REVISION" --time-zone Europe/Paris \
+  --daily-max 3 --weekly-max 10 --minimum-interval-ms 3600000 --confirm
+postdot channels occupancy --project "$PROJECT_ID" --from "$FROM_EPOCH_MS" --to "$TO_EPOCH_MS"
 ```
 
-Save the following as `cadence.json`, replacing `expectedRevision` with
-`rules.revision`, or `0` when `rules` is null. Each limit accepts `null` to disable
-it. API intervals use milliseconds; Studio displays minutes.
-
-```json
-{
-    "expectedRevision": 0,
-    "timeZone": "Europe/Paris",
-    "dailyMax": 3,
-    "weeklyMax": 10,
-    "minimumIntervalMs": 3600000
-}
-```
-
-```sh
-bun run postdot channels configure-cadence --project "$PROJECT_ID" --channel "$CHANNEL_ID" --input cadence.json --json
-bun run postdot channels occupancy --project "$PROJECT_ID" --from "$FROM_EPOCH_MS" --to "$TO_EPOCH_MS" --json
-```
-
-The occupancy range uses epoch milliseconds, with `to` later than `from`. The
-server returns readable publication details or anonymous occupied times according
-to current access. It omits unreadable drafts. It does not estimate activity
-outside Postdot. For calendar periods and rule behavior, see
-[optional cadence](/docs/shared-channels/#set-optional-cadence).
+Use `workspaces channels cadence|set-cadence` for a workspace view of the same
+rules. The occupancy response shows publication details or anonymous occupied
+times according to your access.
 
 ### Confirm a planning exception
 
@@ -419,25 +391,23 @@ for HTTP clients.
 
 ## Retire a project or workspace
 
-The following lifecycle commands require the source-checkout script
-(`bun run postdot`); they are not exposed by the installed public package.
-Server `0.1.0-alpha.3` or later supports these workflows. See [archive and delete](/docs/projects/) for the data
-and external-effect contract.
+See [archive and delete](/docs/projects/) for the data and external effects of
+retiring a project or workspace.
 
 Read the impact before changing a resource:
 
 ```sh
-bun run postdot projects impact --project PROJECT_ID --json
-bun run postdot projects list --include-archived --json
+postdot projects impact --project PROJECT_ID --json
+postdot projects list --include-archived --json
 ```
 
 Copy the returned `fingerprint` into the action. Postdot refuses a stale preview
 so you can review a changed impact before confirming again.
 
 ```sh
-bun run postdot projects archive --project PROJECT_ID --fingerprint FINGERPRINT --cancel-pending
-bun run postdot projects restore --project PROJECT_ID --fingerprint FINGERPRINT
-bun run postdot projects delete --project PROJECT_ID --fingerprint FINGERPRINT --confirm-name "Project name" --cancel-pending
+postdot projects archive --project PROJECT_ID --fingerprint FINGERPRINT --cancel-pending --confirm
+postdot projects restore --project PROJECT_ID --fingerprint FINGERPRINT --confirm
+postdot projects delete --project PROJECT_ID --fingerprint FINGERPRINT --confirm-name "Project name" --cancel-pending --confirm
 ```
 
 Use `--cancel-pending` to confirm cancellation of the pending work shown by the
@@ -446,8 +416,8 @@ preview. For permanent deletion with unresolved outcomes, also pass
 returned state; it does not silently retry a write or poll cleanup completion.
 
 Use `postdot workspaces ...` (`@postdot/cli`) or `bun run postdot workspaces ...`
-with `list`, `show`, `create`, `impact`, `archive`, `restore`, and `delete`, passing
-the same confirmation options. Workspace mutations authenticate with a scoped
+with `list`, `show`, `create`, `impact`, `archive`, `restore`, and `delete`.
+Run `postdot workspaces delete --help` for its confirmation options. Workspace mutations authenticate with a scoped
 `POSTDOT_API_KEY` carrying `workspace:manage` across **All projects** (the
 source-checkout script also accepts `POSTDOT_SESSION_COOKIE`). To retire the default
 workspace, pass `--replacement-workspace OTHER_WORKSPACE_ID`; the replacement must
@@ -468,18 +438,18 @@ Both `@postdot/cli` (`postdot`) and the source-checkout script (`bun run postdot
 expose administrative command groups governed by your API key's capability ceiling
 and live roles:
 
-| Command group                                                                                              | Purpose & required capability                                                                                                                                                                                                                                                                               |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `instance status \| bootstrap`                                                                             | Check setup readiness (`bootstrapMode`) or claim an unclaimed instance with optional `--issue-api-key`                                                                                                                                                                                                      |
-| `api-keys list \| create \| update \| revoke`                                                              | List, mint, update (`--projects` / `--all-projects`, `--actions` / `--all-actions`, `--no-expiry`), and revoke your API keys (`api_key:manage`)                                                                                                                                                             |
-| `access summary \| members \| invitations`                                                                 | Inspect membership, provision user or agent accounts (`members create --issue-api-key`), update roles/state, list/revoke member keys, and manage invitations (`instance:admin`)                                                                                                                             |
-| `workspaces list \| show \| create \| impact \| archive \| restore \| delete`                              | Create, inspect, and retire workspaces (`workspace:manage` with **All projects** scope)                                                                                                                                                                                                                     |
-| `settings email \| recovery \| provider-applications`                                                      | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`instance:admin`)                                                                                                                                  |
-| `webhooks list \| create \| pause \| resume \| rotate-secret \| delete \| deliveries \| test \| redeliver` | Send a project's events to your tools; `create` and `rotate-secret` print the signing secret once (`webhook:manage`, project owners)                                                                                                                                                                        |
-| `diagnostics checks \| problems \| report [--output <file>]`                                               | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                                         |
-| `settings security get \| set`                                                                             | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                              |
-| `settings single-sign-on get \| set`                                                                       | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                              |
-| `settings assistant get \| set \| test \| models`                                                          | Configure the Studio assistant: `--provider`, `--base-url`, `--model`, `--models`, `--api-key-file` / `--api-key-stdin`, `--context-window`, `--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`, `--enable` / `--disable`; `test` checks the provider without saving (`instance:admin`) |
+| Command group                                                                                                                | Purpose & required capability                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instance status \| bootstrap`                                                                                               | Check setup readiness (`bootstrapMode`) or claim an unclaimed instance with optional `--issue-api-key`                                                                                                                                                                                                      |
+| `api-keys list \| create \| update \| revoke`                                                                                | List, mint, update (`--projects` / `--all-projects`, `--actions` / `--all-actions`, `--no-expiry`), and revoke your API keys (`api_key:manage`)                                                                                                                                                             |
+| `access summary \| members \| invitations`                                                                                   | Inspect membership, provision user or agent accounts (`members create --issue-api-key`), update roles/state, list/revoke member keys, and manage invitations (`instance:admin`)                                                                                                                             |
+| `workspaces list \| show \| create \| impact \| archive \| restore \| delete`                                                | Create, inspect, and retire workspaces (`workspace:manage` with **All projects** scope)                                                                                                                                                                                                                     |
+| `settings email \| recovery \| provider-applications`                                                                        | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`instance:admin`)                                                                                                                                  |
+| `webhooks list \| show \| create \| update \| pause \| resume \| rotate-secret \| delete \| deliveries \| test \| redeliver` | Send a project's events to your tools; `create` and `rotate-secret` print the signing secret once (`webhook:manage`, project owners)                                                                                                                                                                        |
+| `diagnostics checks \| problems \| report [--output <file>]`                                                                 | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                                         |
+| `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                              |
+| `settings single-sign-on get \| set`                                                                                         | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                              |
+| `settings assistant get \| set \| test \| models`                                                                            | Configure the Studio assistant: `--provider`, `--base-url`, `--model`, `--models`, `--api-key-file` / `--api-key-stdin`, `--context-window`, `--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`, `--enable` / `--disable`; `test` checks the provider without saving (`instance:admin`) |
 
 For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file`,
 `--bootstrap-token-stdin`, `POSTDOT_BOOTSTRAP_TOKEN`, or
@@ -506,6 +476,30 @@ See [Assistant](/docs/assistant/#set-it-up).
 
 The offline `account reset-two-factor` command is part of the server image, not of this
 CLI; see [Operations](/docs/operations/#reset-two-factor-authentication-for-an-account).
+
+## Project and publication operations
+
+| Command group                  | Available actions                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                              |
+| `search`, `categories`, `tags` | Find project content, manage instance categories, and manage project tags.                                                                 |
+| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                              |
+| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                         |
+| `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options. |
+| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                          |
+| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                              |
+| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community and Mastodon metrics, and request collection.                      |
+
+Use `--help` after the command for its flags and required confirmation. The
+server validates permissions, revision checks, and delivery timing. After
+publishing manually, run `postdot publications publish --publication ID` to record
+what happened, including before its scheduled time. You can include
+`--external-id` or `--external-url` and correct a mistaken record with
+`publications undo-publish`.
+
+Inspect or change a webhook with `postdot webhooks show --webhook ID` or
+`postdot webhooks update --webhook ID --events publication.published --confirm`.
+Updating accepts `--url`, `--events`, or both.
 
 ## Identity images
 
