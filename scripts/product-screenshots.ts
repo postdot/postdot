@@ -30,7 +30,7 @@
  * no Studio/Assistant switch. No address, token or person other than the demo names is used.
  *
  * Needs the Chromium of Playwright (`bunx playwright install chromium`), `magick`
- * (ImageMagick, WebP) and `avifenc` (libavif) on the PATH.
+ * (ImageMagick, WebP) and `avifenc` (the AVIF encoder) on the PATH.
  */
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
