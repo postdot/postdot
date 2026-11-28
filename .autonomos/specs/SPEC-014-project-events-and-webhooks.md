@@ -1,6 +1,6 @@
 # SPEC-014 Project events and webhooks
 
-Status: accepted (owner, 2026-11-19). Owner: API. Source: ISSUE-210.
+Status: accepted (owner, 2026-11-19); shipped in 0.1.0-alpha.10 (API-695, API-696, UX-697, DOCS-698, INT-699) with CLI and MCP parity completed on milestone/alpha-11 (CLI-723). Owner: API. Source: ISSUE-210.
 Tasks: API-695 (delivery engine), API-696 (due sweep), UX-697 (Studio), DOCS-698, INT-699 (n8n trigger).
 
 ## Problem

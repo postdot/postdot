@@ -6,7 +6,7 @@
 - Accepted by: owner, 2026-11-20 (took the recommendations on SPEC-018 decisions 1 to 4)
 - Scope: product scope in root `AGENT.md`; `apps/api` assistant module; Studio assistant panel
 - Provenance: ISSUE-211; [agentic products study](../reviews/2026-11-20-agentic-products-study.md); AI-708 spike
-- Related specs: [SPEC-018](../specs/SPEC-018-assistant-in-studio.md)
+- Related specs: [SPEC-018](../specs/SPEC-018-assistant-in-studio.md), [SPEC-019](../specs/SPEC-019-assistant-workspace.md)
 - Supersedes: the clause in root `AGENT.md` that Postdot does not act as an embedded AI content generator
 
 ## Context
@@ -42,8 +42,9 @@ showed it fits one process with maintained packages, at a measured cost.
 
 ## Consequences
 
-- Out of scope: publishing without approval, a hosted Postdot service, model fine-tuning, voice,
-  agent marketplaces.
+- Out of scope: publishing without approval, a hosted Postdot service, model fine-tuning, live
+  voice conversations (composer dictation via an administrator-enabled transcription model was
+  added in [SPEC-019](../specs/SPEC-019-assistant-workspace.md) / AI-725), agent marketplaces.
 - Images matter for social publishing and are a later brick (owner, 2026-11-20): an image model
   the assistant calls through a tool, configured like the chat provider, its results landing in
   the media library. Not part of steps 1 and 2.

@@ -1,6 +1,6 @@
 # SPEC-013 One composer to create and edit a post
 
-Status: accepted (owner direction, 2026-11-16). Owner: Studio. Tasks: UX-680 (inventory),
+Status: accepted (owner direction, 2026-11-16); implemented in 0.1.0-alpha.8 (UX-680 through UX-683) and refined in 0.1.0-alpha.10 (UX-712 through UX-716, `DESIGN.md` "Editing an existing post"). Owner: Studio. Tasks: UX-680 (inventory),
 UX-681 (composition API), UX-682 (shared composer), UX-683 (edit mode and route unification).
 
 ## Problem

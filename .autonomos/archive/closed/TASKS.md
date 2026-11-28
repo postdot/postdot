@@ -589,11 +589,11 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 - [x] PRODUCT-477 — Inventory product expansion gaps and record staged proposals for platforms, structured channel authoring, engagement, native formats and locales.
 
-- [x] **[META-622]** Upgrade Autonomos to 0.8.0 and migrate records to the current artifact format `Priority: 🟠` `Complexity: M` `Completed: 2026-11-08` — Format 2; current registries hold open work only. [Evidence](../../worklogs/2026-11-08-META-622.md).
+- [x] **[META-622]** Upgrade Autonomos to 0.8.0 and migrate records to the current artifact format `Priority: 🟠` `Complexity: M` `Completed: 2026-11-08` — Format 2; current registries hold open work only. [Evidence](../alpha-7-to-alpha-10/worklogs/2026-11-08-META-622.md).
 
 ## Closed 2026-11-09
 
-- [x] **[META-623]** Upgrade Autonomos to 0.8.4, bring AGENT.md files within 0.8 context budgets and audit closed follow-ups `Priority: 🔵` `Complexity: M` `Completed: 2026-11-09` — Root 18.6 KB and six scoped files over budget; AI agents resolve where root directives move. [META-622](../../worklogs/2026-11-08-META-622.md).
+- [x] **[META-623]** Upgrade Autonomos to 0.8.4, bring AGENT.md files within 0.8 context budgets and audit closed follow-ups `Priority: 🔵` `Complexity: M` `Completed: 2026-11-09` — Root 18.6 KB and six scoped files over budget; AI agents resolve where root directives move. [META-622](../alpha-7-to-alpha-10/worklogs/2026-11-08-META-622.md).
 
 ## Closed 2026-11-11
 
@@ -630,7 +630,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[PROJ-644]** Allow privileged API keys and MCP to create projects and manage project timezones in API and Studio (GH #35, #37) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-14`
 - [x] **[UX-645]** Simplify project and workspace lifecycle confirmation dialogs while preserving ADR-094 safety checks (GH #36) `Priority: 🟠` `Complexity: S` `Completed: 2026-11-14`
 - [x] **[UX-646]** Make internal publication tags visible as removable chips with direct creation and management link (GH #39) `Priority: 🟠` `Complexity: S` `Completed: 2026-11-14`
-- [x] **[DEVTO-647]** Support full Forem/DEV.to article fields (tags, canonical_url, description, series, ai_disclosure_level, published, organization_id) in profile v2, worker, validation, web, and docs (GH #38) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-14` — [Worklog](../../worklogs/2026-11-14-DEVTO-647.md)
+- [x] **[DEVTO-647]** Support full Forem/DEV.to article fields (tags, canonical_url, description, series, ai_disclosure_level, published, organization_id) in profile v2, worker, validation, web, and docs (GH #38) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-14` — [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-14-DEVTO-647.md)
 - [x] **[AUTH-648]** Implement token-gated zero-window instance bootstrap and CLI/Studio setup onboarding ([SPEC-012](../../specs/SPEC-012-agentic-bootstrap-and-privileged-api-access.md), [ADR-102](../../decisions/ADR-102-token-gated-bootstrap-and-admin-api-key-capabilities.md)) `Priority: 🔴` `Complexity: M` `Completed: 2026-11-14`
 - [x] **[API-649]** Implement admin API-key capabilities, anti-escalation, and `POST /api/access/members` ([SPEC-012](../../specs/SPEC-012-agentic-bootstrap-and-privileged-api-access.md), [ADR-102](../../decisions/ADR-102-token-gated-bootstrap-and-admin-api-key-capabilities.md)) `Priority: 🔴` `Complexity: L` `Completed: 2026-11-14`
 - [x] **[CLI-650]** Expose admin API-key parity across CLI, MCP catalog, Studio UI, and docs ([SPEC-012](../../specs/SPEC-012-agentic-bootstrap-and-privileged-api-access.md), [ADR-102](../../decisions/ADR-102-token-gated-bootstrap-and-admin-api-key-capabilities.md)) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-14`
@@ -652,10 +652,10 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 ## Closed 2026-11-16
 
-- [x] **[UX-669]** Repair seven stale or failing browser specs `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16` [Worklog](../../worklogs/2026-11-16-UX-669.md)
-- [x] **[UX-679]** Publication page explains post text versus channel versions, discards pending changes, picks languages by name `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16` [Worklog](../../worklogs/2026-11-16-UX-679.md)
-- [x] **[UX-677]** Calendar: one entry per post with channel avatars, hover preview, context menu, explicit status markers `Priority: 🟠` `Complexity: L` `Completed: 2026-11-16` [Worklog](../../worklogs/2026-11-16-UX-677.md)
-- [x] **[UX-671]** Repair editor composer pilot browser assertions `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16` [Worklog](../../worklogs/2026-11-16-UX-671.md)
+- [x] **[UX-669]** Repair seven stale or failing browser specs `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-16-UX-669.md)
+- [x] **[UX-679]** Publication page explains post text versus channel versions, discards pending changes, picks languages by name `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-16-UX-679.md)
+- [x] **[UX-677]** Calendar: one entry per post with channel avatars, hover preview, context menu, explicit status markers `Priority: 🟠` `Complexity: L` `Completed: 2026-11-16` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-16-UX-677.md)
+- [x] **[UX-671]** Repair editor composer pilot browser assertions `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-16-UX-671.md)
 - [x] **[UX-663]** Identity images for projects, workspaces and channels (owner feedback, 2026-11-15) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-15`
 - [x] **[UX-664]** Settings pages on one anatomy (owner review, 2026-11-15) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-15`
 - [x] **[UX-667]** Website icon lookup; identity image changes can be undone (owner feedback, 2026-11-16) `Priority: 🔵` `Complexity: S` `Completed: 2026-11-16`
@@ -664,32 +664,32 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 - [x] **[UX-673]** Website icon lookup reads conventional icon paths first and stops at the document head `Priority: 🔵` `Complexity: S` `Completed: 2026-11-16`
 - [x] **[UX-672]** Studio polish: switch thumb inset, sidebar toggle, own tooltips instead of native ones, inverted toasts `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16`
-- [x] **[UX-676]** Sweep Studio copy for machine-written tics and guard them automatically `Priority: 🔵` `Complexity: M` `Completed: 2026-11-16` — Rewrote machine-written copy tics across en (51), fr (67), es (44), de (223) and extended `copy-typography.test.ts` with per-locale guards; unit/static checks and affected Playwright e2e specs pass. [Worklog](../../worklogs/2026-11-16-UX-676.md).
+- [x] **[UX-676]** Sweep Studio copy for machine-written tics and guard them automatically `Priority: 🔵` `Complexity: M` `Completed: 2026-11-16` — Rewrote machine-written copy tics across en (51), fr (67), es (44), de (223) and extended `copy-typography.test.ts` with per-locale guards; unit/static checks and affected Playwright e2e specs pass. [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-16-UX-676.md).
 - [x] **[UX-675]** Channel versions update: shown only when stale, inline notice and redesigned comparison `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16`
 - [x] **[UX-674]** Notification inbox grouped by post with title, channels, direct action and relative time `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16`
 
 - [x] **[UX-678]** Stale channel version shows one calm message and a precise comparison `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16`
-- [x] **[UX-680]** Inventory every post and publication editing capability and browser journey for SPEC-013 `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16` [Worklog](../../worklogs/2026-11-16-UX-680.md)
+- [x] **[UX-680]** Inventory every post and publication editing capability and browser journey for SPEC-013 `Priority: 🟠` `Complexity: M` `Completed: 2026-11-16` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-16-UX-680.md)
 - [x] **[UX-681]** Post composition API: save post text and several channel versions in one transaction (SPEC-013) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-16`
-- [x] **[UX-682]** Extract the new post composer into a shared post composer without behavior change (SPEC-013) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-16` [Worklog](../../worklogs/2026-11-16-UX-682.md)
-- [x] **[UX-683]** Edit mode and route unification on the shared composer (SPEC-013) `Priority: 🟠` `Complexity: XL` `Completed: 2026-11-18` [Worklog](../../worklogs/2026-11-18-UX-683.md)
-- [x] **[UX-684]** Repair composer production specs and the Channels audit locator `Priority: 🟠` `Complexity: S` `Completed: 2026-11-18` [Worklog](../../worklogs/2026-11-18-UX-683.md)
-- [x] **[RELEASE-685]** Publish 0.1.0-alpha.8 with the Studio experience milestone (PR #40) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-18` [Worklog](../../worklogs/2026-11-18-RELEASE-685.md)
-- [x] **[RELEASE-694]** Publish 0.1.0-alpha.9 with the manual publishing milestone `Priority: 🟠` `Complexity: M` `Completed: 2026-11-19` [Worklog](../../worklogs/2026-11-19-RELEASE-694.md)
+- [x] **[UX-682]** Extract the new post composer into a shared post composer without behavior change (SPEC-013) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-16` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-16-UX-682.md)
+- [x] **[UX-683]** Edit mode and route unification on the shared composer (SPEC-013) `Priority: 🟠` `Complexity: XL` `Completed: 2026-11-18` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-UX-683.md)
+- [x] **[UX-684]** Repair composer production specs and the Channels audit locator `Priority: 🟠` `Complexity: S` `Completed: 2026-11-18` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-UX-683.md)
+- [x] **[RELEASE-685]** Publish 0.1.0-alpha.8 with the Studio experience milestone (PR #40) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-18` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-RELEASE-685.md)
+- [x] **[RELEASE-694]** Publish 0.1.0-alpha.9 with the manual publishing milestone `Priority: 🟠` `Complexity: M` `Completed: 2026-11-19` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-19-RELEASE-694.md)
 
 ## Closed 2026-11-18
 
-- [x] **[UX-688]** Copy the title, text and media of a manual publication `Priority: 🟠` `Complexity: M` Completed: 2026-11-18 [ISSUE-208](../../ISSUES.md) [worklog](../../worklogs/2026-11-18-UX-688.md)
-- [x] **[CI-687]** Run browser shards against the production build and balance them `Priority: 🟠` `Complexity: M` Completed: 2026-11-18 [ISSUE-206](../../ISSUES.md) [worklog](../../worklogs/2026-11-18-CI-687.md)
-- [x] **[DEPS-686]** Upgrade development dependencies flagged by Dependabot `Priority: 🔵` `Complexity: S` Completed: 2026-11-18 [ISSUE-209](../../ISSUES.md) [worklog](../../worklogs/2026-11-18-DEPS-686.md)
-- [x] **[UX-689]** Reschedule publications by dragging them in the calendar `Priority: 🔵` `Complexity: M` Completed: 2026-11-18 [worklog](../../worklogs/2026-11-18-UX-689.md)
-- [x] **[UX-690]** Rebuild the image editor on the zriz engine with our own interface `Priority: 🔵` `Complexity: L` Completed: 2026-11-18 [ISSUE-207](../../ISSUES.md) [worklog](../../worklogs/2026-11-18-UX-690.md)
+- [x] **[UX-688]** Copy the title, text and media of a manual publication `Priority: 🟠` `Complexity: M` Completed: 2026-11-18 [ISSUE-208](../../ISSUES.md) [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-UX-688.md)
+- [x] **[CI-687]** Run browser shards against the production build and balance them `Priority: 🟠` `Complexity: M` Completed: 2026-11-18 [ISSUE-206](../../ISSUES.md) [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-CI-687.md)
+- [x] **[DEPS-686]** Upgrade development dependencies flagged by Dependabot `Priority: 🔵` `Complexity: S` Completed: 2026-11-18 [ISSUE-209](../../ISSUES.md) [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-DEPS-686.md)
+- [x] **[UX-689]** Reschedule publications by dragging them in the calendar `Priority: 🔵` `Complexity: M` Completed: 2026-11-18 [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-UX-689.md)
+- [x] **[UX-690]** Rebuild the image editor on the zriz engine with our own interface `Priority: 🔵` `Complexity: L` Completed: 2026-11-18 [ISSUE-207](../../ISSUES.md) [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-18-UX-690.md)
 
 ## Closed 2026-11-19
 
-- [x] **[UX-693]** Treat a failed upload as a problem to resolve, not library media `Priority: 🔵` `Complexity: M` Completed: 2026-11-19 GH #52 [worklog](../../worklogs/2026-11-19-UX-693.md)
-- [x] **[UX-691]** Lighten the image description popover `Priority: 🟠` `Complexity: S` Completed: 2026-11-19 GH #51 [worklog](../../worklogs/2026-11-19-UX-691.md)
-- [x] **[OPS-692]** Say which step of the SMTP test failed `Priority: 🟠` `Complexity: S` Completed: 2026-11-19 GH #49 [worklog](../../worklogs/2026-11-19-OPS-692.md)
+- [x] **[UX-693]** Treat a failed upload as a problem to resolve, not library media `Priority: 🔵` `Complexity: M` Completed: 2026-11-19 GH #52 [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-19-UX-693.md)
+- [x] **[UX-691]** Lighten the image description popover `Priority: 🟠` `Complexity: S` Completed: 2026-11-19 GH #51 [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-19-UX-691.md)
+- [x] **[OPS-692]** Say which step of the SMTP test failed `Priority: 🟠` `Complexity: S` Completed: 2026-11-19 GH #49 [worklog](../alpha-7-to-alpha-10/worklogs/2026-11-19-OPS-692.md)
 
 ## Closed 2026-11-20
 
@@ -717,18 +717,18 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 ## Closed 2026-11-27
 
-- [x] **[UX-713]** Rebuild the Groups tab on the settings anatomy, translate default group names, sweep settings pages for the same drift (ISSUE-223) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Groups tab on the settings anatomy, default names translated, four settings pages aligned; remaining drift in ISSUE-226. [Evidence](../../worklogs/2026-11-27-UX-713.md)
-- [x] **[UX-712]** Post editing model: time and mode apply at once with undo, drafts autosave, a fixed bar for scheduled text, silent crash restore (ISSUE-221) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-27` — Immediate apply with undo, draft autosave, floating apply bar, silent crash restore, neutral conflict notice; leftovers in ISSUE-226. [Evidence](../../worklogs/2026-11-27-UX-712.md)
-- [x] **[UX-714]** Popovers padded by default; every icon-only button names its action in a tooltip, guarded by a test (ISSUE-222) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Padded popovers, IconButton with required label, check:quick guard, every Studio icon button migrated. [Evidence](../../worklogs/2026-11-27-UX-714.md)
-- [x] **[UX-715]** Align remaining settings pages on the shared anatomy and keep their save actions visible (ISSUE-226) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Shared loading/error states and empty states, API keys and access on the settings anatomy, one save bar per settings page. [Evidence](../../worklogs/2026-11-27-UX-715.md)
-- [x] **[UX-716]** One language per page: gate render on the catalog, dates and numbers in the interface locale (ISSUE-225) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` — First render waits for the chosen catalog; dates and numbers use the interface locale; e2e guard for fr and de. [Evidence](../../worklogs/2026-11-27-UX-716.md)
-- [x] **[QA-717]** Fix the two long-standing e2e failures: delivery-analytics:75 and web-122-populated-states:10 `Priority: 🔵` `Complexity: S` `Completed: 2026-11-27` — Analytics ignored a new audit action (product); web-122 fixture had an impossible state (test); guard test for every publication action, ISSUE-227 filed. [Evidence](../../worklogs/2026-11-27-QA-717.md)
+- [x] **[UX-713]** Rebuild the Groups tab on the settings anatomy, translate default group names, sweep settings pages for the same drift (ISSUE-223) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Groups tab on the settings anatomy, default names translated, four settings pages aligned; remaining drift in ISSUE-226. [Evidence](../alpha-7-to-alpha-10/worklogs/2026-11-27-UX-713.md)
+- [x] **[UX-712]** Post editing model: time and mode apply at once with undo, drafts autosave, a fixed bar for scheduled text, silent crash restore (ISSUE-221) `Priority: 🟠` `Complexity: L` `Completed: 2026-11-27` — Immediate apply with undo, draft autosave, floating apply bar, silent crash restore, neutral conflict notice; leftovers in ISSUE-226. [Evidence](../alpha-7-to-alpha-10/worklogs/2026-11-27-UX-712.md)
+- [x] **[UX-714]** Popovers padded by default; every icon-only button names its action in a tooltip, guarded by a test (ISSUE-222) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Padded popovers, IconButton with required label, check:quick guard, every Studio icon button migrated. [Evidence](../alpha-7-to-alpha-10/worklogs/2026-11-27-UX-714.md)
+- [x] **[UX-715]** Align remaining settings pages on the shared anatomy and keep their save actions visible (ISSUE-226) `Priority: 🔵` `Complexity: M` `Completed: 2026-11-27` — Shared loading/error states and empty states, API keys and access on the settings anatomy, one save bar per settings page. [Evidence](../alpha-7-to-alpha-10/worklogs/2026-11-27-UX-715.md)
+- [x] **[UX-716]** One language per page: gate render on the catalog, dates and numbers in the interface locale (ISSUE-225) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` — First render waits for the chosen catalog; dates and numbers use the interface locale; e2e guard for fr and de. [Evidence](../alpha-7-to-alpha-10/worklogs/2026-11-27-UX-716.md)
+- [x] **[QA-717]** Fix the two long-standing e2e failures: delivery-analytics:75 and web-122-populated-states:10 `Priority: 🔵` `Complexity: S` `Completed: 2026-11-27` — Analytics ignored a new audit action (product); web-122 fixture had an impossible state (test); guard test for every publication action, ISSUE-227 filed. [Evidence](../alpha-7-to-alpha-10/worklogs/2026-11-27-QA-717.md)
 - [x] **[AI-718]** Assistant workspace step 1: Studio and Assistant modes, split view with Open beside, Studio pane and rail, phone layout, Markdown answers (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-27`
 - [x] **[AI-719]** Assistant workspace step 2: several conversations with history and title search, administrator model list with a per-conversation picker in Studio, API, MCP, CLI and docs, `@` mentions (SPEC-019) `Priority: 🔵` `Complexity: XL` `Completed: 2026-11-27`
 - [x] **[AI-720]** Assistant workspace step 3: display tools and rich blocks (post preview, publication list, calendar extract, performance chart, choices), safe Markdown, evaluated with free models (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-27`
 
-- [x] **[RELEASE-721]** Audit alpha.10 release notes and public product surfaces `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` [Worklog](../../worklogs/2026-11-27-RELEASE-721.md)
-- [x] **[RELEASE-722]** Publish 0.1.0-alpha.10 and point installs at its digest `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28` [Worklog](../../worklogs/2026-11-28-RELEASE-722.md)
+- [x] **[RELEASE-721]** Audit alpha.10 release notes and public product surfaces `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-27-RELEASE-721.md)
+- [x] **[RELEASE-722]** Publish 0.1.0-alpha.10 and point installs at its digest `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28` [Worklog](../alpha-7-to-alpha-10/worklogs/2026-11-28-RELEASE-722.md)
 
 ## From TASKS.md (moved 2026-11-28)
 
@@ -739,3 +739,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[CLI-723]** Bring the CLI and MCP in line with the alpha.10 API (webhooks, diagnostics, sign-in settings, assistant models and anything else added since alpha.9), per RELEASING.md readiness step 2 `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28`
 - [x] **[DOC-724]** Script product screenshots from a seeded installation (README, `apps/docs/public/product/*`) and retake them for the current Studio `Priority: 🔵` `Complexity: M` `Completed: 2026-11-28`
 - [x] **[AI-725]** Assistant workspace step 4: library media and uploads as references in the composer, dictation through an administrator-enabled transcription model (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-28`
+- [/] **[SITE-626]** Publish and verify public documentation updates `Priority: 🟠` `Complexity: S` `Abandoned: 2026-11-28` — superseded by alpha.8 through alpha.10 main-branch publications

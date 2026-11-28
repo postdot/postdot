@@ -1,7 +1,7 @@
 # SPEC-019 The assistant workspace
 
-Status: accepted, 2026-11-27 (owner took recommendations 3a to 3c of the
-[editing and assistant proposal](https://claude.ai/artifact/THqQftHjBXsQ3eqkhjcZtF)). Owner:
+Status: accepted, 2026-11-27; steps 1 to 4 implemented (AI-718, AI-719, AI-720 shipped in 0.1.0-alpha.10; AI-725 completed on milestone/alpha-11). Owner took recommendations 3a to 3c of the
+[editing and assistant proposal](https://claude.ai/artifact/THqQftHjBXsQ3eqkhjcZtF). Owner:
 Product. Source: ISSUE-211. Builds on [SPEC-018](SPEC-018-assistant-in-studio.md) and
 [ADR-104](../decisions/ADR-104-assistant-in-studio.md); amends ADR-104 decision 5.
 
