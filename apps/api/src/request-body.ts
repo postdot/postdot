@@ -10,9 +10,12 @@ export const payloadTooLarge = {
     error: { code: 'payload_too_large', message: 'The request body exceeds the size limit.' },
 }
 
-export async function guardRequestBody(context: { request: Request; path: string }) {
-    const { request, path } = context
+export async function guardRequestBody(context: { request: Request }) {
+    const { request } = context
+    if (request.body === null && !request.headers.has('content-length')) return
+
     const { method } = request
+    const path = new URL(request.url).pathname
     const limit =
         method === 'POST' && /^\/mcp\/?$/.test(path)
             ? mcpRequestBodyMaxBytes
@@ -27,8 +30,6 @@ export async function guardRequestBody(context: { request: Request; path: string
             ))
     )
         return
-
-    if (request.body === null && !request.headers.has('content-length')) return
 
     const result = await readBoundedRequestBytes(request, limit)
     if (!result.ok && result.reason === 'too_large') {
