@@ -39,10 +39,17 @@ https://postdot.app/docs/cli-reference/.
 ## Identity images
 
 Read [identity images](identity-images.md) for website, upload, image URL,
-favicon and removal operations on projects, workspaces and channels (shipped in
-`0.1.0-alpha.8` and included in `0.1.0-alpha.9`).
+favicon and removal operations on projects, workspaces and channels (available
+from `0.1.0-alpha.8`).
 
-## Alpha.10 administration and events
+## Request body limits (from alpha.11)
+
+Standard API requests, including Better Auth and assistant chat routes, accept
+up to 16 MiB (16,777,216 bytes) before parsing and return HTTP 413 with
+`payload_too_large` when exceeded. Streaming media uploads, avatars, identity
+images, dictation audio (up to 12 MiB) and MCP keep their own bounds.
+
+## Administration, events and assistant
 
 - Project owners with `webhook:manage` can create, test, pause and resume project
   subscriptions, inspect or update them, rotate signing secrets, and inspect or replay
@@ -57,9 +64,17 @@ favicon and removal operations on projects, workspaces and channels (shipped in
 - MCP offers `get_assistant_settings`, `save_assistant_settings`,
   `test_assistant_settings` and `list_assistant_models`. In a CLI release with
   assistant support, use `postdot settings assistant get|set|test|models`; set
-  the allowed model IDs with `--models` and the default with `--model`.
-  Pass provider credentials through a private file or stdin. Conversations run
-  in Studio.
+  the allowed model IDs with `--models`, the default with `--model`, and an
+  OpenAI-compatible model server address with `--server-url` (from alpha.11;
+  `--base-url` selects the Postdot server). Pass provider credentials through a
+  private file or stdin. Conversations run in Studio.
+- From alpha.11, dictation settings use `GET` and
+  `PUT /api/settings/assistant/transcription` and
+  `POST /api/settings/assistant/transcription/test`, MCP tools
+  `get_transcription_settings`, `save_transcription_settings` and
+  `test_transcription_settings`, and CLI
+  `postdot settings assistant transcription get|set|test` (also using
+  `--server-url`). Postdot keeps no audio.
 
 ## Channel rules, media, and analytics
 

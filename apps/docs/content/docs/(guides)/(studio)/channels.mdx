@@ -47,9 +47,10 @@ the impact on pending publications, and apply. Postdot never replaces a channel'
 rules on its own. **Restore the default rules** appears instead when the channel's
 rules were only edited, without a newer version.
 
-API keys with `channel:manage` and MCP clients can do the same:
+API keys with `channel:manage`, MCP clients and the CLI can do the same:
 `GET /api/projects/{projectId}/channels/{channelId}/profile` reports `upgradeAvailable`,
-and `POST …/profile/upgrade` (MCP `upgrade_channel_profile`) applies it.
+and `POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI
+`postdot channels upgrade-profile --confirm`) applies it.
 
 New work uses the activated profile. Existing draft text and selected target
 revisions remain intact. A shorter limit can leave one publication compatible
