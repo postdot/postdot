@@ -10,6 +10,7 @@ import { createLocalMediaStore, type MediaStore } from '@postdot/media'
 
 import { previewFixturePng } from '../../../../../packages/db/src/image-preview-fixture'
 import { createApp } from '../../app'
+import { apiRequestBodyMaxBytes } from '../../request-body'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createMediaPublicDelivery } from './public-delivery'
 
@@ -69,11 +70,12 @@ describe('media HTTP routes', () => {
             publisherEncryptionKeyId: 'test-v1',
         })
         const auth = createAuth(database, { baseURL, secret })
+        const uploadLimit = apiRequestBodyMaxBytes + 1
         let failNextMediaObjectDelete = false
         const localMediaStore = createLocalMediaStore({
             storeId: 'local-test',
             rootDirectory,
-            maxObjectBytes: 2_000_000,
+            maxObjectBytes: uploadLimit,
         })
         const mediaStore: MediaStore = {
             storeId: localMediaStore.storeId,
@@ -132,7 +134,7 @@ describe('media HTTP routes', () => {
             expect(uploadPolicyResponse.status).toBe(200)
             expect(await uploadPolicyResponse.json()).toEqual({
                 allowedContentTypes: ['image/png', 'image/jpeg', 'image/webp', 'video/mp4'],
-                maxFileSize: 2_000_000,
+                maxFileSize: uploadLimit,
             })
 
             const mediaSourcesResponse = await jsonRequest(
@@ -201,7 +203,7 @@ describe('media HTTP routes', () => {
             expect(reservationBody.upload).toEqual({
                 intentId: reservationBody.intent.id,
                 storeId: 'local-test',
-                maxBytes: 2_000_000,
+                maxBytes: uploadLimit,
                 expectedSize: bytes.byteLength,
                 contentType: 'text/plain',
             })
@@ -586,6 +588,45 @@ describe('media HTTP routes', () => {
                     message: 'The media upload does not satisfy the storage constraints',
                 },
             })
+
+            for (const [size, expectedStatus] of [
+                [uploadLimit, 200],
+                [uploadLimit + 1, 413],
+            ] as const) {
+                const reserve = await jsonRequest(
+                    app,
+                    `/api/projects/${projectBody.project.id}/media/uploads`,
+                    cookie,
+                    {
+                        method: 'POST',
+                        body: JSON.stringify({ originalFilename: 'large.mp4' }),
+                    }
+                )
+                expect(reserve.status).toBe(201)
+                const { intent } = (await reserve.json()) as { intent: { id: string } }
+                const response = await app.handle(
+                    new Request(
+                        `${baseURL}/api/projects/${projectBody.project.id}/media/uploads/${intent.id}/`,
+                        {
+                            method: 'PUT',
+                            headers: { cookie, 'content-type': 'application/octet-stream' },
+                            body: new ReadableStream({
+                                start(controller) {
+                                    controller.enqueue(new Uint8Array(size - 1))
+                                    controller.enqueue(new Uint8Array(1))
+                                    controller.close()
+                                },
+                            }),
+                        }
+                    )
+                )
+                expect(response.status).toBe(expectedStatus)
+                expect(await response.json()).toMatchObject(
+                    expectedStatus === 200
+                        ? { status: 'uploaded' }
+                        : { error: { code: 'payload_too_large' } }
+                )
+            }
         } finally {
             await closeTestDatabase(database)
             await rm(rootDirectory, { recursive: true, force: true })

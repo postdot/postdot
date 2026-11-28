@@ -26,6 +26,7 @@ import { createNotificationProjectionRuntime } from './modules/notifications/run
 import type { ChannelListItemResponse } from './modules/projects/models'
 import { createPublisherRuntime, type PublisherRuntimeOptions } from './modules/publishers/runtime'
 import type { RecoveryService } from './recovery'
+import { apiRequestBodyMaxBytes, mcpRequestBodyMaxBytes } from './request-body'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -257,6 +258,62 @@ async function readStreamChunk(response: Response) {
 }
 
 describe('Postdot API', () => {
+    it('returns the size problem for a chunked request over the Bun listener', async () => {
+        const { app, database } = await createFixture()
+        app.listen({ port: 0, hostname: '127.0.0.1' })
+        try {
+            const response = await fetch(new URL('/api/projects', app.server!.url), {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: new ReadableStream({
+                    start(controller) {
+                        controller.enqueue(new Uint8Array(apiRequestBodyMaxBytes))
+                        controller.enqueue(new Uint8Array(1))
+                        controller.close()
+                    },
+                }),
+            })
+            expect(response.status).toBe(413)
+            expect(await response.json()).toMatchObject({ error: { code: 'payload_too_large' } })
+        } finally {
+            await app.stop(true)
+            await closeTestDatabase(database)
+        }
+    })
+
+    it.each([
+        ['/api/projects?source=test', apiRequestBodyMaxBytes],
+        ['/api/auth/sign-in/email', apiRequestBodyMaxBytes],
+        ['/api/assistant/messages', apiRequestBodyMaxBytes],
+        ['/mcp/', mcpRequestBodyMaxBytes],
+    ] as const)('rejects oversized bodies before parsing at %s', async (path, limit) => {
+        const { app, database } = await createFixture()
+        try {
+            const response = await app.handle(
+                new Request(baseURL + path, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', origin: baseURL },
+                    body: new ReadableStream({
+                        start(controller) {
+                            controller.enqueue(new Uint8Array(limit))
+                            controller.enqueue(new Uint8Array(1))
+                            controller.close()
+                        },
+                    }),
+                })
+            )
+            expect(response.status).toBe(413)
+            expect(await response.json()).toEqual({
+                error: {
+                    code: 'payload_too_large',
+                    message: 'The request body exceeds the size limit.',
+                },
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('applies source copy only with the reviewed source and draft revisions', async () => {
         const { app, database } = await createFixture()
         try {
