@@ -426,16 +426,18 @@ function EventCalendarEvent<TData = unknown>({
         'data-past': occurrence.end.getTime() < Date.now() || undefined,
         title: preview || tooltipOn ? undefined : label,
         'aria-label':
-            settings.i18n.functions.formatEventAriaLabel?.(
-                event.title,
-                timeLabel,
-                segment.continuesBefore || segment.continuesAfter
-            ) ??
-            `${event.title}, ${timeLabel}${
-                segment.continuesBefore || segment.continuesAfter
-                    ? `, ${settings.i18n.labels.continues}`
-                    : ''
-            }`,
+            children != null || customContent != null
+                ? undefined
+                : (settings.i18n.functions.formatEventAriaLabel?.(
+                      event.title,
+                      timeLabel,
+                      segment.continuesBefore || segment.continuesAfter
+                  ) ??
+                  `${event.title}, ${timeLabel}${
+                      segment.continuesBefore || segment.continuesAfter
+                          ? `, ${settings.i18n.labels.continues}`
+                          : ''
+                  }`),
         // A background tint alone conveys selection, so the chip is a real toggle
         // wherever it is interactive (agenda rows never select, previews are inert).
         'aria-pressed': interactive ? isSelected : undefined,
