@@ -300,9 +300,10 @@
 ## [ISSUE-231] A PostgreSQL serialization failure escaped the transaction retry
 
 - Type: problem
-- Status: open
+- Status: resolved
 - Evidence: main CI after PR #59, 2026-11-28, job "Unit tests on PostgreSQL": `apps/api/src/modules/workflow/worker-concurrency.test.ts` "a publication backlog in concurrent projects cannot starve replies or first comments" failed with `could not serialize access due to read/write dependencies among transactions` (40001, "Canceled on identification as a pivot, during write", raised from `OnConflict_CheckForSerializationFailure`). `packages/db/src/sql/postgres-adapter.ts` retries 40001 and 40P01 up to 8 times inside transactions; the same run passed on PR CI, locally and on rerun.
 - Rule: every write that can lose a serialization race runs inside the retrying transaction path, or its caller retries.
 - Impact: on PostgreSQL, a busy installation can fail a worker step instead of retrying it.
 - Desired outcome: find the statement that ran outside the retry (or exhausted it), cover it, and add a stress test that repeats the scenario on PostgreSQL.
 - Source: alpha.10 release.
+- Resolution (2026-11-28): Equal-jitter retry backoff, exclusive in-process retry escalation after two conflicts, savepoint conflict preservation, and reduced worker contention capped all 2,275 instrumented transactions at 3 attempts with 0 failures across 30 PostgreSQL 18 reruns. [Worklog](worklogs/2026-11-28-ISSUE-231.md).
