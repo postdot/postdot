@@ -376,7 +376,9 @@ test('reviews mixed operational work across responsive locale and theme combinat
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         await assertNoOverflow(page)
         const attention = page.getByRole('tab', {
-            name: `${copy.queue_attention} (3)`,
+            name: copy.queue_filter_aria
+                .replace('{label}', copy.queue_attention)
+                .replace('{count}', '3'),
             exact: true,
         })
         await attention.focus()
