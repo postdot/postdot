@@ -191,11 +191,11 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         )
         .post('/api/assistant/transcriptions', hidden, async ({ request }) => {
             // The audio stays in memory for this request only: it is never written anywhere.
+            const userId = await userOf(auth, request)
+            if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
             const config = dictation()
             if (config === undefined)
                 return problem(404, 'transcription_off', 'Dictation is not configured')
-            const userId = await userOf(auth, request)
-            if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
             const type = transcriptionAudioType(request.headers.get('content-type'))
             if (type === null)
                 return problem(
@@ -219,14 +219,13 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                     return audio.reason === 'too_large'
                         ? problem(413, 'recording_too_large', 'The recording is too long')
                         : problem(400, 'empty_recording', 'The recording is empty')
-                const text = await transcribe(
-                    config,
-                    audio.bytes,
-                    type,
-                    options.transcriptionFetch === undefined
+                const signal = AbortSignal.any([request.signal, AbortSignal.timeout(60_000)])
+                const text = await transcribe(config, audio.bytes, type, {
+                    signal,
+                    ...(options.transcriptionFetch === undefined
                         ? {}
-                        : { fetch: options.transcriptionFetch }
-                )
+                        : { fetch: options.transcriptionFetch }),
+                })
                 return { text }
             } catch (error) {
                 if (error instanceof TranscriptionError)

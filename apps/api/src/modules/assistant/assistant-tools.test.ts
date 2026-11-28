@@ -156,6 +156,9 @@ describe('assistant tools', () => {
         await expect(
             tool('attach_media').run({ project: 'p1', post: 'post1', media: ['m404'] }, api)
         ).rejects.toThrow('No media m404 in Launch.')
+        await expect(
+            tool('attach_media').run({ project: 'p1', post: 'post1', media: ['   '] }, api)
+        ).rejects.toThrow('Media ids must be non-empty.')
         expect(calls.filter(call => call.method === 'PATCH')).toHaveLength(1)
     })
 

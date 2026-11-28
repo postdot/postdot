@@ -133,7 +133,6 @@ export function AssistantConversation({
 
     async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
         event?.preventDefault()
-        const sentAttachments = workspace.attachments
         const text = choice?.option ?? withAssistantAttachments(draft.trim(), attachments)
         if (text.length === 0 || state.running || disabledModel || sendingRef.current) return
         setSendError(undefined)
@@ -149,7 +148,7 @@ export function AssistantConversation({
             if (response.ok) {
                 readingPosition.current = Infinity
                 if (choice) setAcceptedChoice({ conversationId: id, ...choice })
-                else workspace.clearDraft(id, draft, sentAttachments)
+                else workspace.clearDraft(id, draft, attachments)
                 void workspace.refreshHistory()
             } else {
                 setSendError(
@@ -335,19 +334,26 @@ export function AssistantConversation({
                                         )
                                 }}
                                 onChange={selections =>
-                                    workspace.setAttachments(
-                                        selections.map((selection): AssistantReference => ({
-                                            kind: 'media',
-                                            projectId,
-                                            id: selection.assetId,
-                                            title:
-                                                mediaNames.current.get(selection.assetId) ??
-                                                attachments.find(
-                                                    item => item.id === selection.assetId
-                                                )?.title ??
-                                                m.assistant_reference_media(),
-                                        }))
-                                    )
+                                    workspace.setAttachments([
+                                        ...workspace.attachments.filter(
+                                            reference =>
+                                                reference.kind !== 'media' ||
+                                                reference.projectId !== projectId
+                                        ),
+                                        ...selections.map(
+                                            (selection): AssistantReference => ({
+                                                kind: 'media',
+                                                projectId,
+                                                id: selection.assetId,
+                                                title:
+                                                    mediaNames.current.get(selection.assetId) ??
+                                                    attachments.find(
+                                                        item => item.id === selection.assetId
+                                                    )?.title ??
+                                                    m.assistant_reference_media(),
+                                            })
+                                        ),
+                                    ])
                                 }
                                 showAccessibilityText={false}
                             />
