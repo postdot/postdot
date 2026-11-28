@@ -929,8 +929,9 @@ function PublicationCalendarAgenda({
                                         <span className="min-w-0 flex-1 truncate text-sm font-medium">
                                             {occurrence.event.title}
                                         </span>
+                                        <span className="sr-only sm:hidden">{channelLabel}</span>
                                         <span
-                                            className="sr-only min-w-0 max-w-[35%] text-xs text-muted-foreground sm:not-sr-only sm:truncate"
+                                            className="hidden min-w-0 max-w-[35%] truncate text-xs text-muted-foreground sm:inline"
                                             data-agenda-channel="true">
                                             {channelLabel}
                                         </span>
@@ -1003,13 +1004,14 @@ function PublicationEventContent({
                     {time}
                 </span>
                 <span className="min-w-0 truncate font-medium">{occurrence.event.title}</span>
-                <span
-                    className={cn(
-                        'sr-only min-w-0 text-muted-foreground',
-                        view === 'day' && '@[24rem]:not-sr-only @[24rem]:truncate'
-                    )}>
+                <span className={cn('sr-only', view === 'day' && '@[24rem]:hidden')}>
                     {channelNames}
                 </span>
+                {view === 'day' ? (
+                    <span className="hidden min-w-0 truncate text-muted-foreground @[24rem]:inline">
+                        {channelNames}
+                    </span>
+                ) : null}
             </span>
         </PublicationEntryMenu>
     )
