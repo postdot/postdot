@@ -365,6 +365,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
             '/api/projects/:projectId/media/uploads/:intentId',
             {
                 auth: true,
+                parse: 'none',
                 params: mediaUploadParams,
                 response: {
                     200: uploadedResponse,
@@ -373,6 +374,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
+                    413: errorResponse,
                     503: errorResponse,
                 },
                 detail: {

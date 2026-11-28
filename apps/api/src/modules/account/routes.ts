@@ -3,6 +3,8 @@ import { AvatarValidationError, avatarMaxBytes, type UserAvatarStore } from '@po
 import { Elysia } from 'elysia'
 import { Type } from 'typebox'
 
+import { readBoundedRequestBytes } from '../../request-body'
+
 export function createAccountRoutes(
     auth: PostdotAuth,
     avatars: UserAvatarStore | undefined,
@@ -68,40 +70,21 @@ export function createAccountRoutes(
             },
             async ({ accountSession, request, status }) => {
                 if (accountSession === null || avatars === undefined) return status(401)
-                const reader = request.body?.getReader()
-                if (!reader)
+                const result = await readBoundedRequestBytes(request, avatarMaxBytes)
+                if (!result.ok) {
+                    if (result.reason === 'too_large')
+                        return status(413, {
+                            error: {
+                                code: 'avatar_size',
+                                message: 'Image exceeds the upload limit.',
+                            },
+                        })
                     return status(400, {
                         error: { code: 'avatar_format', message: 'An image is required' },
                     })
-                const chunks: Uint8Array[] = []
-                let size = 0
-                try {
-                    while (true) {
-                        const result = await reader.read()
-                        if (result.done) break
-                        size += result.value.byteLength
-                        if (size > avatarMaxBytes) {
-                            await reader.cancel()
-                            return status(413, {
-                                error: {
-                                    code: 'avatar_size',
-                                    message: 'Image exceeds the upload limit',
-                                },
-                            })
-                        }
-                        chunks.push(result.value)
-                    }
-                } finally {
-                    reader.releaseLock()
-                }
-                const bytes = new Uint8Array(size)
-                let offset = 0
-                for (const chunk of chunks) {
-                    bytes.set(chunk, offset)
-                    offset += chunk.byteLength
                 }
                 try {
-                    const image = await avatars.replace(accountSession.user.id, bytes)
+                    const image = await avatars.replace(accountSession.user.id, result.bytes)
                     return { image }
                 } catch (error) {
                     if (error instanceof AvatarValidationError) {

@@ -18,7 +18,7 @@ export interface ServingHandle {
 }
 
 let servingHandle: ServingHandle | undefined
-const inheritedPeers = new WeakMap<Request, string | null>()
+const originalRequests = new WeakMap<Request, Request>()
 
 /** Publishes the handle of the running server. Called once, after `listen`. */
 export function registerServingHandle(handle: ServingHandle | undefined): void {
@@ -26,12 +26,12 @@ export function registerServingHandle(handle: ServingHandle | undefined): void {
 }
 
 export function requestPeerAddress(request: Request): string | null {
-    return servingHandle?.requestIP?.(request)?.address ?? inheritedPeers.get(request) ?? null
+    return servingHandle?.requestIP?.(originalRequests.get(request) ?? request)?.address ?? null
 }
 
-/** Carry socket metadata only across an internal dispatch, never across HTTP headers. */
-export function inheritRequestPeerAddress(source: Request, target: Request): Request {
-    inheritedPeers.set(target, requestPeerAddress(source))
+/** Carry socket capabilities only across an internal dispatch, never across HTTP headers. */
+export function inheritServingRequest(source: Request, target: Request): Request {
+    originalRequests.set(target, originalRequests.get(source) ?? source)
     return target
 }
 
@@ -44,5 +44,5 @@ export function inheritRequestPeerAddress(source: Request, target: Request): Req
  * which is the case for in-process tests that never call `listen`.
  */
 export function keepResponseAliveBeyondIdleTimeout(request: Request): void {
-    servingHandle?.timeout(request, 0)
+    servingHandle?.timeout(originalRequests.get(request) ?? request, 0)
 }
