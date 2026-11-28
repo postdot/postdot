@@ -76,6 +76,8 @@ jobs:
             - run: npm run typecheck
             - run: npm run lint
             - run: npm run build
-            - run: npm run changeset -- status --since origin/main
+            # The Changesets "version packages" pull request consumes the changesets it releases.
+            - if: github.head_ref != 'changeset-release/main'
+              run: npm run changeset -- status --since origin/main
             - run: npm run prepare:cli
             - run: npm run pack:release
