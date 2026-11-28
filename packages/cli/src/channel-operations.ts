@@ -1,0 +1,553 @@
+import { Option, type Command } from 'commander'
+
+import { nonnegativeInteger, readJsonObject } from './input'
+import {
+    commandAt,
+    runOperation,
+    useProject,
+    requireConfirmation,
+    requireText,
+    requiredSecret,
+    secretOptions,
+} from './operation-commands'
+
+export function registerChannelOperations(program: Command) {
+    {
+        const command = commandAt(
+            program,
+            'channels presets',
+            'List reusable built-in channel profile presets.'
+        )
+
+        runOperation(command, 'instance', ({ client }) =>
+            client.api['channel-profile-presets'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels cadence', 'Read optional channel cadence.')
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        runOperation<{ channel: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .cadence.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels set-cadence', 'Configure optional channel cadence.')
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        command.option('--time-zone <value>', 'Time zone')
+        command.requiredOption('--daily-max <value>', 'Daily max (use none to clear)', value =>
+            value === 'none' ? null : nonnegativeInteger(value)
+        )
+        command.requiredOption('--weekly-max <value>', 'Weekly max (use none to clear)', value =>
+            value === 'none' ? null : nonnegativeInteger(value)
+        )
+        command.requiredOption(
+            '--minimum-interval-ms <value>',
+            'Minimum interval ms (use none to clear)',
+            value => (value === 'none' ? null : nonnegativeInteger(value))
+        )
+        runOperation<{
+            channel: string
+            expectedRevision: number
+            timeZone?: string
+            dailyMax: number | null
+            weeklyMax: number | null
+            minimumIntervalMs: number | null
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .cadence.put({
+                    expectedRevision: options.expectedRevision,
+                    timeZone: options.timeZone,
+                    dailyMax: options.dailyMax,
+                    weeklyMax: options.weeklyMax,
+                    minimumIntervalMs: options.minimumIntervalMs,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels create', 'Create a channel in a project.')
+        )
+        command.requiredOption('--name <value>', 'Name')
+        command.addOption(
+            new Option('--profile <value>', 'Built-in channel profile preset').choices([
+                'manual-message',
+                'linkedin',
+                'bluesky',
+                'mastodon',
+                'discord',
+                'telegram',
+                'facebook',
+                'instagram',
+                'devto',
+                'x',
+            ])
+        )
+        runOperation<{
+            name: string
+            profile?:
+                | 'manual-message'
+                | 'linkedin'
+                | 'bluesky'
+                | 'mastodon'
+                | 'discord'
+                | 'telegram'
+                | 'facebook'
+                | 'instagram'
+                | 'devto'
+                | 'x'
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels.post({ name: options.name, profile: options.profile })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels rename', 'Rename a channel in a project.')
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--name <value>', 'Name')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        runOperation<{ channel: string; name: string; expectedRevision: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    .patch({ name: options.name, expectedRevision: options.expectedRevision })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels delete', 'Delete an empty archived channel.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        runOperation<{ channel: string; expectedRevision: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    .delete({ expectedRevision: options.expectedRevision })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels archive', 'Archive a channel in a project.')
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        runOperation<{ channel: string; expectedRevision: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    .archive.post({ expectedRevision: options.expectedRevision })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels restore', 'Restore an archived channel in a project.')
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        runOperation<{ channel: string; expectedRevision: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    .restore.post({ expectedRevision: options.expectedRevision })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels occupancy',
+                'List time taken on shared channels by other projects.'
+            )
+        )
+        command.requiredOption('--from <value>', 'From', nonnegativeInteger)
+        command.requiredOption('--to <value>', 'To', nonnegativeInteger)
+        runOperation<{ from: number; to: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    ['channel-occupancy'].get({ query: { from: options.from, to: options.to } })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels sharing',
+                'Read how a channel is shared with other projects.'
+            )
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        runOperation<{ channel: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .sharing.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels attach', 'Let another project use a channel.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--target-project <value>', 'Project id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        runOperation<{ channel: string; targetProject: string; expectedRevision: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    .attachments.post({
+                        projectId: options.targetProject,
+                        expectedRevision: options.expectedRevision,
+                    })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels withdraw', 'Withdraw a project from a channel.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--attached-project <value>', 'Attached project id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        command.addOption(
+            new Option(
+                '--last-attachment <action>',
+                'Action for the final project attachment'
+            ).choices(['archive'])
+        )
+        runOperation<{
+            channel: string
+            attachedProject: string
+            expectedRevision: number
+            lastAttachment?: 'archive'
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .attachments({ attachedProjectId: options.attachedProject })
+                .withdraw.post({
+                    expectedRevision: options.expectedRevision,
+                    lastAttachment: options.lastAttachment,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels transfer', 'Change the project that manages a channel.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--target-project <value>', 'Project id')
+        command.requiredOption(
+            '--expected-revision <value>',
+            'Expected revision',
+            nonnegativeInteger
+        )
+        runOperation<{ channel: string; targetProject: string; expectedRevision: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    .management.post({
+                        projectId: options.targetProject,
+                        expectedRevision: options.expectedRevision,
+                    })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels upgrade-profile',
+                'Upgrade a channel to the current shipped profile preset.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        runOperation<{ channel: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .profile.upgrade.post(undefined)
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels save-profile-draft',
+                'Create or update a channel profile draft.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--profile-file <file>', 'Profile JSON file')
+        command.option('--expected-revision <value>', 'Expected revision', nonnegativeInteger)
+        runOperation<{ channel: string; profileFile: string; expectedRevision?: number }>(
+            command,
+            'project',
+            async ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    ['profile-drafts'].post({
+                        profile: await readJsonObject(options.profileFile),
+                        expectedRevision: options.expectedRevision,
+                    })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels preview-profile',
+                'Preview the impact of activating a channel profile draft.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--profile-version <value>', 'Profile version id')
+        runOperation<{ channel: string; profileVersion: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    ['profile-drafts']({ profileVersionId: options.profileVersion })
+                    .preview.post(undefined)
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'channels activate-profile', 'Activate a channel profile draft.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--profile-version <value>', 'Profile version id')
+        command.option('--expected-revision <value>', 'Expected revision', nonnegativeInteger)
+        runOperation<{ channel: string; profileVersion: string; expectedRevision?: number }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    ['profile-drafts']({ profileVersionId: options.profileVersion })
+                    .activate.post({ expectedRevision: options.expectedRevision })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-custom-http',
+                'Create a custom HTTP publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--endpoint-url <value>', 'Endpoint url')
+        command.addOption(
+            new Option('--auth-kind <value>', 'Auth kind')
+                .choices(['none', 'bearer', 'header', 'path'])
+                .makeOptionMandatory()
+        )
+        command.option('--header-name <value>', 'Header name')
+        command.option(
+            '--external-account-name <value>',
+            'External account name (use none to clear)',
+            value => (value === 'none' ? null : (text => text)(value))
+        )
+        secretOptions(command, 'secret', 'secret')
+        runOperation<{
+            channel: string
+            endpointUrl: string
+            authKind: 'none' | 'bearer' | 'header' | 'path'
+            headerName?: string
+            externalAccountName?: string | null
+            secretFile?: string
+            secretStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher['custom-http'].connect.post({
+                    endpointUrl: options.endpointUrl,
+                    authentication:
+                        options.authKind === 'header'
+                            ? {
+                                  kind: 'header',
+                                  headerName: requireText(options.headerName, '--header-name'),
+                              }
+                            : { kind: options.authKind },
+                    externalAccountName: options.externalAccountName,
+                    secret: await requiredSecret('secret', options.secretFile, options.secretStdin),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-telegram',
+                'Create a Telegram publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        secretOptions(command, 'bot-token', 'botToken')
+        command.requiredOption('--chat-reference <value>', 'Chat reference')
+        runOperation<{
+            channel: string
+            botTokenFile?: string
+            botTokenStdin?: boolean
+            chatReference: string
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.telegram.connect.post({
+                    botToken: await requiredSecret(
+                        'bot token',
+                        options.botTokenFile,
+                        options.botTokenStdin
+                    ),
+                    chatReference: options.chatReference,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'publishers connect-devto', 'Create a DEV.to publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        secretOptions(command, 'api-key', 'apiKey')
+        runOperation<{ channel: string; apiKeyFile?: string; apiKeyStdin?: boolean }>(
+            command,
+            'project',
+            async ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    .publisher.devto.connect.post({
+                        apiKey: await requiredSecret(
+                            'api key',
+                            options.apiKeyFile,
+                            options.apiKeyStdin
+                        ),
+                    })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-discord',
+                'Create a Discord publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        secretOptions(command, 'bot-token', 'botToken')
+        command.requiredOption('--discord-channel <id>', 'Discord destination channel identifier')
+        runOperation<{
+            channel: string
+            discordChannel: string
+            botTokenFile?: string
+            botTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.discord.connect.post({
+                    botToken: await requiredSecret(
+                        'bot token',
+                        options.botTokenFile,
+                        options.botTokenStdin
+                    ),
+                    channelId: options.discordChannel,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers disconnect',
+                'Disconnect the publisher from a project channel.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        runOperation<{ channel: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.delete()
+        )
+    }
+}

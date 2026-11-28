@@ -36,8 +36,13 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
     expect(completionCandidates(program, ['postdot', 'ins'], 1)).toEqual(['instance'])
     expect(completionCandidates(program, ['postdot', 'instance', ''], 2)).toEqual([
         'bootstrap',
+        'health',
         'help',
+        'readiness',
+        'recovery-status',
+        'retirements',
         'status',
+        'version',
     ])
     expect(completionCandidates(program, ['postdot', 'access', ''], 2)).toEqual([
         'help',

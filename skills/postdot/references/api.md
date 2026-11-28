@@ -45,7 +45,10 @@ favicon and removal operations on projects, workspaces and channels (shipped in
 ## Alpha.10 administration and events
 
 - Project owners with `webhook:manage` can create, test, pause and resume project
-  subscriptions, rotate signing secrets and inspect or replay deliveries. See
+  subscriptions, inspect or update them, rotate signing secrets, and inspect or replay
+  deliveries. Use `webhooks show|update|rotate-secret` or
+  `get_webhook`, `update_webhook`, and `rotate_webhook_secret`.
+  Confirm MCP updates and rotations before calling. See
   the [webhook guide](https://postdot.app/docs/webhooks/) for event names.
 - Use an installation administrator’s key with `instance:admin` and no project
   restriction for sign-in, Diagnostics and assistant model settings. The Assistant
@@ -57,3 +60,14 @@ favicon and removal operations on projects, workspaces and channels (shipped in
   the allowed model IDs with `--models` and the default with `--model`.
   Pass provider credentials through a private file or stdin. Conversations run
   in Studio.
+
+## Channel rules, media, and analytics
+
+Inspect a channel with `postdot channels profile` or `get_channel_profile_state`.
+Use `channels upgrade-profile --confirm` or `upgrade_channel_profile` with
+`confirm: true` to apply current built-in rules. Workspace channel operations
+are under `workspaces channels` in the CLI and use workspace-specific MCP tools.
+
+Use `media download` to stream verified bytes to a new local file. Both clients
+can inspect media usage and manage deletion or restoration. Use `analytics` in
+the CLI or the provider analytics tools in MCP to read metric history.

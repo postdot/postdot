@@ -1,0 +1,569 @@
+import { Option, type Command } from 'commander'
+
+import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
+
+export function registerProjectOperations(program: Command) {
+    {
+        const command = commandAt(program, 'instance recovery-status', 'getRecoveryStatus.')
+
+        runOperation(command, 'public', ({ client }) => client.api.recovery.status.get())
+    }
+    {
+        const command = commandAt(
+            program,
+            'instance version',
+            'Identify the packaged application release.'
+        )
+
+        runOperation(command, 'public', ({ client }) => client.api.version.get())
+    }
+    {
+        const command = commandAt(program, 'instance health', 'Check API liveness.')
+
+        runOperation(command, 'public', ({ client }) => client.health.get())
+    }
+    {
+        const command = commandAt(program, 'instance readiness', 'Check runtime readiness.')
+
+        runOperation(command, 'public', ({ client }) => client.ready.get())
+    }
+    {
+        const command = commandAt(
+            program,
+            'instance retirements',
+            'List manageable archived resources and removal receipts.'
+        )
+
+        runOperation(command, 'instance', ({ client }) => client.api['resource-removals'].get())
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects lifecycle', 'Read project activity state.')
+        )
+
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId }).lifecycle.state.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects impact', 'Preview project retirement impact.')
+        )
+
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId }).lifecycle.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects delete',
+                'Permanently delete owned data and queue media cleanup.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--fingerprint <value>', 'Fingerprint')
+        command.option('--cancel-pending', 'Cancel pending')
+        command.option('--confirm-name <value>', 'Confirm name')
+        command.option('--acknowledge-uncertain', 'Acknowledge uncertain')
+        command.option('--replacement-workspace-id <value>', 'Replacement workspace id')
+        runOperation<{
+            fingerprint: string
+            cancelPending?: boolean
+            confirmName?: string
+            acknowledgeUncertain?: boolean
+            replacementWorkspaceId?: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).lifecycle.delete({
+                fingerprint: options.fingerprint,
+                cancelPending: options.cancelPending,
+                confirmName: options.confirmName,
+                acknowledgeUncertain: options.acknowledgeUncertain,
+                replacementWorkspaceId: options.replacementWorkspaceId,
+            })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects archive',
+                'Archive a project with explicit pending-work cancellation.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--fingerprint <value>', 'Fingerprint')
+        command.option('--cancel-pending', 'Cancel pending')
+        command.option('--confirm-name <value>', 'Confirm name')
+        command.option('--acknowledge-uncertain', 'Acknowledge uncertain')
+        command.option('--replacement-workspace-id <value>', 'Replacement workspace id')
+        runOperation<{
+            fingerprint: string
+            cancelPending?: boolean
+            confirmName?: string
+            acknowledgeUncertain?: boolean
+            replacementWorkspaceId?: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).lifecycle.archive.post({
+                fingerprint: options.fingerprint,
+                cancelPending: options.cancelPending,
+                confirmName: options.confirmName,
+                acknowledgeUncertain: options.acknowledgeUncertain,
+                replacementWorkspaceId: options.replacementWorkspaceId,
+            })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects restore', 'Restore a project without rescheduling work.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--fingerprint <value>', 'Fingerprint')
+        command.option('--cancel-pending', 'Cancel pending')
+        command.option('--confirm-name <value>', 'Confirm name')
+        command.option('--acknowledge-uncertain', 'Acknowledge uncertain')
+        command.option('--replacement-workspace-id <value>', 'Replacement workspace id')
+        runOperation<{
+            fingerprint: string
+            cancelPending?: boolean
+            confirmName?: string
+            acknowledgeUncertain?: boolean
+            replacementWorkspaceId?: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).lifecycle.restore.post({
+                fingerprint: options.fingerprint,
+                cancelPending: options.cancelPending,
+                confirmName: options.confirmName,
+                acknowledgeUncertain: options.acknowledgeUncertain,
+                replacementWorkspaceId: options.replacementWorkspaceId,
+            })
+        )
+    }
+    {
+        const command = commandAt(program, 'projects create', 'Create a project.')
+        requireConfirmation(command)
+        command.requiredOption('--name <value>', 'Name')
+        command.option('--time-zone <value>', 'Time zone')
+        command.option('--workspace-id <value>', 'Workspace id')
+        runOperation<{ name: string; timeZone?: string; workspaceId?: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api.projects.post({
+                    name: options.name,
+                    timeZone: options.timeZone,
+                    workspaceId: options.workspaceId,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects set-time-zone', 'Update the project scheduling timezone.')
+        )
+        command.requiredOption('--time-zone <value>', 'Time zone')
+        runOperation<{ timeZone: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).patch({ timeZone: options.timeZone })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'search',
+            'Search current source posts, channels, media and accessible projects.'
+        )
+        command.requiredOption('--query <value>', 'Search text')
+        command.option('--references', 'References')
+        command.option('--project <value>', 'Project id')
+        runOperation<{ query: string; references?: boolean; project?: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api.search.get({
+                    query: {
+                        q: options.query,
+                        references: options.references,
+                        projectId: options.project,
+                    },
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects membership', 'Read the current user project membership.')
+        )
+
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId }).membership.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects members list', 'List effective members of a project.')
+        )
+
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId }).members.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects invitations list', 'List project access invitations.')
+        )
+
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId }).invitations.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects invitations create',
+                'Invite a member to a project workspace.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--email <value>', 'Email')
+        command.addOption(
+            new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
+        )
+        runOperation<{ email: string; role: 'editor' | 'viewer' }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .invitations.post({ email: options.email, role: options.role })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects invitations cancel', 'Cancel a project access invitation.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--invitation <value>', 'Invitation id')
+        runOperation<{ invitation: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .invitations({ invitationId: options.invitation })
+                .delete()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects invitations resend', 'Resend a project access invitation.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--invitation <value>', 'Invitation id')
+        runOperation<{ invitation: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .invitations({ invitationId: options.invitation })
+                .resend.post(undefined)
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects members update', 'Update a direct project member grant.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--member <value>', 'Member id')
+        command.addOption(
+            new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
+        )
+        runOperation<{ member: string; role: 'editor' | 'viewer' }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .members({ memberId: options.member })
+                    .patch({ role: options.role })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects members remove', 'Remove direct project access.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--member <value>', 'Member id')
+        runOperation<{ member: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).members({ memberId: options.member }).delete()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects user-grants list',
+                'List direct user grants for a project.'
+            )
+        )
+
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId })['user-grants'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects user-grants create',
+                'Grant a Postdot user access to a project.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--user-id <value>', 'User id')
+        command.addOption(
+            new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
+        )
+        runOperation<{ userId: string; role: 'editor' | 'viewer' }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    ['user-grants'].post({ userId: options.userId, role: options.role })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects user-grants update', 'Update a direct project user grant.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--user <value>', 'User id')
+        command.addOption(
+            new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
+        )
+        runOperation<{ user: string; role: 'editor' | 'viewer' }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    ['user-grants']({ userId: options.user })
+                    .patch({ role: options.role })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects user-grants remove',
+                'Remove a direct user grant from a project.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--user <value>', 'User id')
+        runOperation<{ user: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId })['user-grants']({ userId: options.user }).delete()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects team-grants list',
+                'List workspace groups granted access to a project.'
+            )
+        )
+
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId })['team-grants'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects team-grants create',
+                'Grant a workspace group access to a project.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--team-id <value>', 'Team id')
+        command.addOption(
+            new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
+        )
+        runOperation<{ teamId: string; role: 'editor' | 'viewer' }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    ['team-grants'].post({ teamId: options.teamId, role: options.role })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects team-grants update',
+                'Update a project group access grant.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--team <value>', 'Team id')
+        command.addOption(
+            new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
+        )
+        runOperation<{ team: string; role: 'editor' | 'viewer' }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    ['team-grants']({ teamId: options.team })
+                    .patch({ role: options.role })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects team-grants remove',
+                'Remove a workspace group from a project.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--team <value>', 'Team id')
+        runOperation<{ team: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId })['team-grants']({ teamId: options.team }).delete()
+        )
+    }
+    {
+        const command = commandAt(program, 'categories list', 'List instance project categories.')
+        command.option('--include-archived', 'Include archived')
+        runOperation<{ includeArchived?: boolean }>(command, 'instance', ({ client, options }) =>
+            client.api.categories.get({ query: { includeArchived: options.includeArchived } })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'categories create',
+            'Create an instance project category.'
+        )
+        command.requiredOption('--name <value>', 'Name')
+        runOperation<{ name: string }>(command, 'instance', ({ client, options }) =>
+            client.api.categories.post({ name: options.name })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'categories rename',
+            'Rename an instance project category.'
+        )
+        command.requiredOption('--category <value>', 'Category id')
+        command.requiredOption('--name <value>', 'Name')
+        runOperation<{ category: string; name: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .categories({ categoryId: options.category })
+                    .patch({ name: options.name })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'categories archive',
+            'Archive an instance project category.'
+        )
+        command.requiredOption('--category <value>', 'Category id')
+        runOperation<{ category: string }>(command, 'instance', ({ client, options }) =>
+            client.api.categories({ categoryId: options.category }).archive.post(undefined)
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'categories restore',
+            'Restore an archived instance project category.'
+        )
+        command.requiredOption('--category <value>', 'Category id')
+        runOperation<{ category: string }>(command, 'instance', ({ client, options }) =>
+            client.api.categories({ categoryId: options.category }).restore.post(undefined)
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'projects set-category', 'Set or clear a project primary category.')
+        )
+        command.requiredOption('--category-id <value>', 'Category id (use none to clear)', value =>
+            value === 'none' ? null : (text => text)(value)
+        )
+        runOperation<{ categoryId: string | null }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .category.patch({ categoryId: options.categoryId })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'tags list', 'List project-scoped publication tags.')
+        )
+        command.option('--include-archived', 'Include archived')
+        runOperation<{ includeArchived?: boolean }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .tags.get({ query: { includeArchived: options.includeArchived } })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'tags create', 'Create a project-scoped publication tag.')
+        )
+        command.requiredOption('--name <value>', 'Name')
+        runOperation<{ name: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).tags.post({ name: options.name })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'tags rename', 'Rename a project-scoped publication tag.')
+        )
+        command.requiredOption('--tag <value>', 'Tag id')
+        command.requiredOption('--name <value>', 'Name')
+        runOperation<{ tag: string; name: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .tags({ tagId: options.tag })
+                    .patch({ name: options.name })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'tags archive', 'Archive a project-scoped publication tag.')
+        )
+        command.requiredOption('--tag <value>', 'Tag id')
+        runOperation<{ tag: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).tags({ tagId: options.tag }).archive.post(undefined)
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'tags restore',
+                'Restore an archived project-scoped publication tag.'
+            )
+        )
+        command.requiredOption('--tag <value>', 'Tag id')
+        runOperation<{ tag: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).tags({ tagId: options.tag }).restore.post(undefined)
+        )
+    }
+}
