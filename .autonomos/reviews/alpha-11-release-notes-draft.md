@@ -78,6 +78,9 @@
 
 ## Fixes
 
+- Channel previews in the composer and the media information and deletion dialogs are sharp
+  again: they load the stored preview or the original that fits their rendered size instead of
+  the 256 px thumbnail. Calendar thumbnails now load the thumbnail instead of the original.
 - Undoing a manual publication now reverses its published count, project time zone daily
   bucket, destination breakdown, lifecycle transition and completion latency within the same
   date range, and no longer shows a false incomplete-history warning in delivery analytics.
@@ -94,6 +97,8 @@
   light and dark, WebP and AVIF) from a disposable seeded installation with a frozen clock.
 - Updated the Assistant, CLI, MCP, API reference, reverse proxy and installation guides for
   media references, dictation, request body limits and CLI/MCP parity.
+- Added `bun run test:e2e:parallel` to run the whole browser suite in four local shards in
+  about ten minutes instead of about fifty.
 - Added an agent-run readiness review checklist to `RELEASING.md` and updated the npm CI
   workflow so Changesets version-packages pull requests pass `main` branch protection without
   requiring a new changeset (PR #62).
