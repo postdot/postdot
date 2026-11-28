@@ -652,7 +652,8 @@ test('keeps draft content truthful in destination-specific preview compositions'
     await expect(spoilers.first().locator('span')).toBeHidden()
     await spoilers.nth(1).click()
     await expect(spoilers.nth(1)).toHaveAttribute('aria-expanded', 'true')
-    await expect(spoilers.nth(1).locator('span')).toBeVisible()
+    await expect(spoilers.nth(1).getByText('Second', { exact: true })).toBeVisible()
+    await expect(spoilers.nth(1)).toHaveAccessibleName(`Second ${en.publication_spoiler_hide}`)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await messagePreview.screenshot({
         path: testInfo.outputPath('preview-discord-spoilers-390.png'),
