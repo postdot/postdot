@@ -729,3 +729,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 - [x] **[RELEASE-721]** Audit alpha.10 release notes and public product surfaces `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` [Worklog](../../worklogs/2026-11-27-RELEASE-721.md)
 - [x] **[RELEASE-722]** Publish 0.1.0-alpha.10 and point installs at its digest `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28` [Worklog](../../worklogs/2026-11-28-RELEASE-722.md)
+
+## Closed 2026-11-28
+
+- [x] **[A11Y-730]** Align accessible names with visible labels `Priority: 🔵` `Complexity: M` `Completed: 2026-11-28` ([ISSUE-230](../../ISSUES.md#issue-230-accessible-names-leave-out-the-visible-text-of-some-controls))
