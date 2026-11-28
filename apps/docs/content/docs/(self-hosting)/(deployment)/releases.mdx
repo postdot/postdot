@@ -12,6 +12,50 @@ See [separate Studio hosting](/docs/studio-hosting/#use-a-release-archive) for
 verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
 through `0.1.0-alpha.7` were published before that addition and do not include it.
 
+## 0.1.0-alpha.10
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.10)
+
+- Image: `ghcr.io/postdot/postdot:0.1.0-alpha.10`
+- Manifest digest: `sha256:0200e6c5ce76d9df6455cb12451bd8764cc1d198821c5ccbf6a6b18f447445f7`
+- Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
+- Studio archive: `postdot-studio-0.1.0-alpha.10.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/5a6288a7d9cba58347ecce41cddcae34277497e7).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/46094479676).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/46092954602).
+
+### Changes
+
+- Optional [assistant](/docs/assistant/): connect OpenAI, Anthropic, Google Gemini, OpenRouter
+  or an OpenAI-compatible model server, choose the models people can use, and set limits. Work
+  in Studio and Assistant modes, open a page beside the conversation, keep several
+  conversations, mention projects, posts, publications and channels with `@`, and see post
+  previews, publication lists, calendar extracts, charts and choices in answers. Every change
+  to delivery, deletion or sharing waits for your approval, and the assistant acts with your
+  own access.
+- Signed project [webhooks](/docs/webhooks/) for post and publication events, with ordered
+  retries for up to three days, a pause and an alert. The n8n node adds a Postdot Trigger.
+- Two-factor authentication with backup codes and trusted devices, passkeys, and OpenID
+  Connect single sign-on. Administrators can require two-factor authentication.
+- A Diagnostics page checks the database, background work, storage, email, sign-in and platform
+  hosts, lists recent problems and previews a report without secrets.
+- Optional OpenTelemetry export for logs and traces.
+- Existing drafts save as you type; scheduled publications keep text changes in one bottom bar
+  with Apply and Discard. Settings pages share one Save and Discard bar.
+- Mark a scheduled manual publication as published early, update a channel to newer rules,
+  and fixes across analytics, menus, previews and errors. Dependency updates.
+
+### Upgrade from 0.1.0-alpha.9
+
+Back up the database and media and preserve deployment secrets before updating. Native checks
+on Linux AMD64 and ARM64 upgraded an alpha.9 data set and restored its pre-update backup with
+the alpha.9 executable. Migrations 0005 through 0013 apply automatically at startup for
+webhooks, sign-in and security settings, Diagnostics, paused-webhook alerts and assistant
+settings and conversations. No configuration change is required. The assistant stays off
+until a model is configured; its transcripts live in `/data/assistant` (or
+`POSTDOT_ASSISTANT_DIRECTORY`) and need a single Postdot server. Back that directory up
+separately if you keep transcripts.
+
 ## 0.1.0-alpha.9
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.9)

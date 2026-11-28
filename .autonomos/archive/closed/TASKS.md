@@ -728,3 +728,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[AI-720]** Assistant workspace step 3: display tools and rich blocks (post preview, publication list, calendar extract, performance chart, choices), safe Markdown, evaluated with free models (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-27`
 
 - [x] **[RELEASE-721]** Audit alpha.10 release notes and public product surfaces `Priority: 🟠` `Complexity: M` `Completed: 2026-11-27` [Worklog](../../worklogs/2026-11-27-RELEASE-721.md)
+- [x] **[RELEASE-722]** Publish 0.1.0-alpha.10 and point installs at its digest `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28` [Worklog](../../worklogs/2026-11-28-RELEASE-722.md)
