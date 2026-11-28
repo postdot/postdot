@@ -111,9 +111,9 @@ describe('transcription settings', () => {
         expect(
             service.candidate({ ...speaches, baseUrl: 'http://other-host:8000/v1' }).apiKey
         ).toBeUndefined()
-        expect(
-            service.candidate({ ...speaches, baseUrl: 'http://speaches:8000/v2' }).apiKey
-        ).toBe('sk-speaches-1')
+        expect(service.candidate({ ...speaches, baseUrl: 'http://speaches:8000/v2' }).apiKey).toBe(
+            'sk-speaches-1'
+        )
         await service.save({ ...speaches, apiKey: null })
         expect(service.view().hasApiKey).toBe(false)
         expect(changes).toBe(4)

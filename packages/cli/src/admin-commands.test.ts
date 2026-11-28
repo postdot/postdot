@@ -651,13 +651,7 @@ test('settings assistant uses --server-url without colliding with global --base-
                     limits: { maxTurns: 8 },
                 })
                 await captureStdout(() =>
-                    run([
-                        'settings',
-                        'assistant',
-                        'set',
-                        '--server-url',
-                        'http://vllm:8000/v1',
-                    ])
+                    run(['settings', 'assistant', 'set', '--server-url', 'http://vllm:8000/v1'])
                 )
                 expect(bodies[1]).toMatchObject({ baseUrl: 'http://vllm:8000/v1' })
             }

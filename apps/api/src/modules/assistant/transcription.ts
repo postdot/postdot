@@ -350,7 +350,9 @@ export async function transcribe(
             validateBaseUrl(config.baseUrl)
         } catch (error) {
             throw new TranscriptionError(
-                error instanceof Error ? error.message : 'The transcription server address is invalid'
+                error instanceof Error
+                    ? error.message
+                    : 'The transcription server address is invalid'
             )
         }
     }

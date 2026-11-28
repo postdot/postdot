@@ -340,19 +340,17 @@ export function AssistantConversation({
                                                 reference.kind !== 'media' ||
                                                 reference.projectId !== projectId
                                         ),
-                                        ...selections.map(
-                                            (selection): AssistantReference => ({
-                                                kind: 'media',
-                                                projectId,
-                                                id: selection.assetId,
-                                                title:
-                                                    mediaNames.current.get(selection.assetId) ??
-                                                    attachments.find(
-                                                        item => item.id === selection.assetId
-                                                    )?.title ??
-                                                    m.assistant_reference_media(),
-                                            })
-                                        ),
+                                        ...selections.map((selection): AssistantReference => ({
+                                            kind: 'media',
+                                            projectId,
+                                            id: selection.assetId,
+                                            title:
+                                                mediaNames.current.get(selection.assetId) ??
+                                                attachments.find(
+                                                    item => item.id === selection.assetId
+                                                )?.title ??
+                                                m.assistant_reference_media(),
+                                        })),
                                     ])
                                 }
                                 showAccessibilityText={false}
