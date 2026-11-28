@@ -24,6 +24,7 @@ export async function guardRequestBody(context: { request: Request }) {
     // These handlers enforce their own bounds while reading the original body.
     if (
         (method === 'PUT' && /^\/api\/projects\/[^/]+\/media\/uploads\/[^/]+\/?$/.test(path)) ||
+        (method === 'POST' && /^\/api\/assistant\/transcriptions\/?$/.test(path)) ||
         (method === 'POST' &&
             /^\/api\/(?:account\/avatar|workspaces\/[^/]+\/image|projects\/[^/]+(?:\/channels\/[^/]+)?\/image)\/?$/.test(
                 path

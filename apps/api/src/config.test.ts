@@ -115,6 +115,29 @@ describe('Postdot configuration', () => {
         })
     })
 
+    it('seeds dictation from the environment only when a model is named', () => {
+        const base = {
+            BETTER_AUTH_SECRET: secret,
+            POSTDOT_MEDIA_PUBLIC_URL_SECRET: mediaPublicUrlSecret,
+            POSTDOT_PUBLISHER_ENCRYPTION_KEY: publisherEncryptionKey,
+        }
+        expect(createPostdotConfig(base).assistant.transcription).toBeUndefined()
+        expect(
+            createPostdotConfig({
+                ...base,
+                POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL: 'http://speaches:8000/v1',
+                POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL: 'whisper-small',
+            }).assistant.transcription
+        ).toEqual({
+            provider: 'openai-compatible',
+            baseUrl: 'http://speaches:8000/v1',
+            model: 'whisper-small',
+        })
+        expect(() =>
+            createPostdotConfig({ ...base, POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL: 'whisper-1' })
+        ).toThrow('POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL needs')
+    })
+
     it('disables only Studio asset serving explicitly and rejects malformed flags', () => {
         const base = {
             NODE_ENV: 'production',
