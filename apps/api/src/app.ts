@@ -111,6 +111,7 @@ import { createHttpPolicy } from './plugins/http-policy'
 import { createPostdotLogger, createRequestLogger } from './plugins/logger'
 import { validateThreadReceipt } from './providers/registry'
 import { recoveryBlocksRequest, type RecoveryService } from './recovery'
+import { guardRequestBody } from './request-body'
 import { readTelemetryStatus, type TelemetryStatusSummary } from './telemetry'
 import { createHttpTracingPlugin } from './telemetry-instrumentation'
 
@@ -373,6 +374,7 @@ function createDomainApp({
                     { status: 503 }
                 )
         })
+        .request(guardRequestBody)
         .get(
             '/api/recovery/status',
             {

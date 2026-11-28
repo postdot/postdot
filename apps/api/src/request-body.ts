@@ -1,8 +1,57 @@
+import { inheritServingRequest } from './serving'
+
+/** Wire limit for normal API and Better Auth requests, including post composition. */
+export const apiRequestBodyMaxBytes = 16 * 1024 * 1024
+
+/** Preserve room for a base64 identity image and its JSON-RPC envelope. */
+export const mcpRequestBodyMaxBytes = Math.ceil((2 * 1024 * 1024) / 3) * 4 + 64 * 1024
+
+export const payloadTooLarge = {
+    error: { code: 'payload_too_large', message: 'The request body exceeds the size limit.' },
+}
+
+export async function guardRequestBody(context: { request: Request; path: string }) {
+    const { request, path } = context
+    const { method } = request
+    const limit =
+        method === 'POST' && /^\/mcp\/?$/.test(path)
+            ? mcpRequestBodyMaxBytes
+            : apiRequestBodyMaxBytes
+
+    // These handlers enforce their own bounds while reading the original body.
+    if (
+        (method === 'PUT' && /^\/api\/projects\/[^/]+\/media\/uploads\/[^/]+\/?$/.test(path)) ||
+        (method === 'POST' &&
+            /^\/api\/(?:account\/avatar|workspaces\/[^/]+\/image|projects\/[^/]+(?:\/channels\/[^/]+)?\/image)\/?$/.test(
+                path
+            ))
+    )
+        return
+
+    if (request.body === null && !request.headers.has('content-length')) return
+
+    const result = await readBoundedRequestBytes(request, limit)
+    if (!result.ok && result.reason === 'too_large') {
+        return Response.json(payloadTooLarge, { status: 413 })
+    }
+    if (request.body === null) return
+
+    context.request = inheritServingRequest(
+        request,
+        new Request(request.url, {
+            method,
+            headers: request.headers,
+            signal: request.signal,
+            body: result.ok ? result.bytes : new Uint8Array(0),
+        })
+    )
+}
+
 export async function readBoundedRequestBytes(
     request: Request,
     maxBytes: number
 ): Promise<
-    | { readonly ok: true; readonly bytes: Uint8Array }
+    | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer> }
     | { readonly ok: false; readonly reason: 'empty' | 'too_large' }
 > {
     const contentLengthHeader = request.headers.get('content-length')
@@ -24,7 +73,7 @@ export async function readBoundedRequestBytes(
             if (next.done) break
             total += next.value.byteLength
             if (total > maxBytes) {
-                await reader.cancel()
+                void reader.cancel().catch(() => {})
                 return { ok: false, reason: 'too_large' }
             }
             chunks.push(next.value)
