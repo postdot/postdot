@@ -1,5 +1,12 @@
 # @postdot/n8n-nodes-postdot
 
+## 0.1.0-alpha.5
+
+### Minor Changes
+
+- 79c3e35: Add Postdot Trigger. Start workflows from signed project events using a webhook that
+  the node creates on activation and removes on deactivation. Requires Postdot alpha.10 or later.
+
 ## 0.1.0-alpha.4
 
 ### Patch Changes
