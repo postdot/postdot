@@ -294,3 +294,13 @@
 - Impact: speech-control users say what they see and the control does not respond.
 - Desired outcome: fix each control (drop the `aria-label` when the visible text is the name, or include it), add a guard where possible, upgrade `@axe-core/playwright` to 4.14 or later and keep the suite green.
 - Source: dependency upgrade for alpha.10.
+
+## [ISSUE-231] A PostgreSQL serialization failure escaped the transaction retry
+
+- Type: problem
+- Status: open
+- Evidence: main CI after PR #59, 2026-11-28, job "Unit tests on PostgreSQL": `apps/api/src/modules/workflow/worker-concurrency.test.ts` "a publication backlog in concurrent projects cannot starve replies or first comments" failed with `could not serialize access due to read/write dependencies among transactions` (40001, "Canceled on identification as a pivot, during write", raised from `OnConflict_CheckForSerializationFailure`). `packages/db/src/sql/postgres-adapter.ts` retries 40001 and 40P01 up to 8 times inside transactions; the same run passed on PR CI, locally and on rerun.
+- Rule: every write that can lose a serialization race runs inside the retrying transaction path, or its caller retries.
+- Impact: on PostgreSQL, a busy installation can fail a worker step instead of retrying it.
+- Desired outcome: find the statement that ran outside the retry (or exhausted it), cover it, and add a stress test that repeats the scenario on PostgreSQL.
+- Source: alpha.10 release.

@@ -18,7 +18,7 @@ on:
             previous_image:
                 description: Published image digest to upgrade from and restore with
                 required: true
-                default: ghcr.io/postdot/postdot@sha256:cdcbbbe2eeb1a211255542e2ce18f309094d44863fe7ea633006e0e05cd11230
+                default: ghcr.io/postdot/postdot@sha256:0200e6c5ce76d9df6455cb12451bd8764cc1d198821c5ccbf6a6b18f447445f7
                 type: string
             public_visibility_acknowledged:
                 description: Confirm public visibility is approved; a public GHCR package cannot be made private again
