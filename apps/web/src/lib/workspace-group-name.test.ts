@@ -1,7 +1,13 @@
-import { describe, expect, test } from 'bun:test'
+import { beforeAll, describe, expect, test } from 'bun:test'
 
 import fr from '../../messages/fr.json'
+import { loadLocale } from './i18n-store'
 import { workspaceGroupName } from './workspace-group-name'
+
+// French messages load on demand (ISSUE-193); load them so the result does not depend on test order.
+beforeAll(async () => {
+    await loadLocale('fr')
+})
 
 describe('workspace group display names', () => {
     test.each([

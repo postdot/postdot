@@ -197,7 +197,10 @@ describe('createDiagnosticsChecksService', () => {
             { host: 'social.example.net', port: 8443 },
         ])
 
-        expect(findCheck(result.checks, 'clock').status).toBe('skipped')
+        // The clock check runs only on PostgreSQL, which the PostgreSQL CI job uses for test databases.
+        expect(findCheck(result.checks, 'clock').status).toBe(
+            database.sql.dialect === 'postgres' ? 'ok' : 'skipped'
+        )
         expect(findCheck(result.checks, 'disk_space').status).toBe('ok')
 
         // Ensure secrets and private hosts are not echoed in any check output.
@@ -225,7 +228,10 @@ describe('createDiagnosticsChecksService', () => {
         expect(findCheck(result.checks, 'email').status).toBe('skipped')
         expect(findCheck(result.checks, 'single_sign_on').status).toBe('skipped')
         expect(findCheck(result.checks, 'platforms').status).toBe('skipped')
-        expect(findCheck(result.checks, 'clock').status).toBe('skipped')
+        // The clock check runs only on PostgreSQL, which the PostgreSQL CI job uses for test databases.
+        expect(findCheck(result.checks, 'clock').status).toBe(
+            database.sql.dialect === 'postgres' ? 'ok' : 'skipped'
+        )
         expect(findCheck(result.checks, 'disk_space').status).toBe('skipped')
         expect(findCheck(result.checks, 'telemetry').status).toBe('skipped')
     })

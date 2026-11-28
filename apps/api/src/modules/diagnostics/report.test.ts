@@ -283,7 +283,7 @@ describe('createDiagnosticsReportService', () => {
         expect(report.text).toContain(
             'Image digest: sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'
         )
-        expect(report.text).toContain('Database: sqlite')
+        expect(report.text).toContain(`Database: ${database.sql.dialect}`)
         expect(report.text).toContain('Media storage: local')
         expect(report.text).toContain('E-mail: on')
         expect(report.text).toContain('Single sign-on: on')
