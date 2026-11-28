@@ -1043,11 +1043,7 @@ describe('analytics store', () => {
                 fixture.manualChannel.id,
                 'manual'
             )
-            const undoneAfter = await createPublication(
-                fixture,
-                fixture.manualChannel.id,
-                'manual'
-            )
+            const undoneAfter = await createPublication(fixture, fixture.manualChannel.id, 'manual')
             let sequence = 0
             const fact = (
                 name: string,
