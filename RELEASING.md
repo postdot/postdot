@@ -15,7 +15,7 @@ tested before the next one replaces it. A security fix is the exception.
 Some checks cannot be scripted well: whether a screenshot still shows today's Studio, whether
 the CLI still covers what the API can do, whether a sentence in `AGENT.md` was overturned
 three weeks ago. An agent walks this review the way a person would, on the milestone branch,
-after its last feature is merged and before the release pull request. Everything it changes
+after its last feature is merged and before the release pull request leaves draft. Everything it changes
 ships in the same release; nothing is fixed afterwards. Each step ends with commits, or with
 an issue that names what was deferred and why.
 
@@ -42,13 +42,14 @@ an issue that names what was deferred and why.
    worklogs that are now history, bring `ISSUES.md`, `TASKS.md` and worklogs back within
    their size budgets, mark specs and decisions with their real status, and close or move
    tasks that the release made obsolete.
-6. **Checks CI will run.** Before opening the release pull request, run the whole browser
-   suite with `bun run test:e2e:parallel` (CI's production mode in four local shards, about ten
-   minutes), then what the integration branch never ran: the PostgreSQL suites (a disposable `postgres:18` container,
-   `POSTDOT_TEST_ENGINE=postgres`, `POSTDOT_TEST_POSTGRES_URL`; packages/db, packages/auth,
-   apps/api, packages/client and `scripts/postgres-*.test.ts`) and the production Studio
-   budget (`bun run build` in apps/web, then `POSTDOT_E2E_PRODUCTION_WEB=true` on
-   `e2e/anonymous-loading.spec.ts`).
+6. **Let CI run the long checks.** Push the integration branch and open the release pull
+   request as a draft as soon as the scope is settled, so CI runs what is slow on one machine
+   while the other steps go on: the whole browser suite in production mode (five shards, about
+   eight minutes, including the anonymous sign-in budget), the editor lab, password reset,
+   the PostgreSQL suites and production image backup and restore. Locally, run only the specs
+   and packages a step touched; `bun run test:e2e:parallel` remains for a full local run when
+   CI is unavailable. Splitting shards onto a second, smaller machine was measured slower than
+   four local shards, so it is not part of the procedure.
 7. **Record.** The release worklog lists what each step checked, what it changed and what it
    deferred, with issue numbers.
 
