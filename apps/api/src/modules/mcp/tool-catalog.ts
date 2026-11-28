@@ -114,6 +114,19 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: 'Sends one short request to the provider with these settings; saves nothing.',
     },
     { operationId: 'listAssistantModels' },
+    { operationId: 'getTranscriptionSettings' },
+    {
+        operationId: 'saveTranscriptionSettings',
+        confirm: true,
+        guidance:
+            'Updates dictation in the Studio assistant: transcription provider (OpenAI or an OpenAI-compatible server), model, API key and the longest recording in seconds. Off by default; omit apiKey to keep the stored key. Postdot keeps no audio.',
+    },
+    {
+        operationId: 'testTranscriptionSettings',
+        readOnly: true,
+        openWorld: true,
+        guidance: 'Sends one second of silence to the transcription model; saves nothing.',
+    },
     { operationId: 'getSingleSignOnSettings' },
     {
         operationId: 'saveSingleSignOnSettings',

@@ -1,4 +1,10 @@
-import { assistantDisplayToolNames, displayAssistantReferences } from '@postdot/core'
+import {
+    assistantDisplayToolNames,
+    displayAssistantReferences,
+    splitAssistantAttachments,
+    withAssistantAttachments,
+    type AssistantReference,
+} from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Select,
@@ -7,13 +13,16 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
+import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import Markdown from 'react-markdown'
 
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
+import { AssistantDictation } from '@/components/assistant-dictation'
 import { AssistantMentionComposer } from '@/components/assistant-mention-composer'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { api } from '@/lib/api'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import type { EntryView } from '@/lib/assistant-conversation'
@@ -30,6 +39,7 @@ const actionLabels: Record<string, () => string> = {
     read_publication: m.assistant_action_read_publication,
     search: m.assistant_action_search,
     create_draft: m.assistant_action_create_draft,
+    attach_media: m.assistant_action_attach_media,
     schedule_publications: m.assistant_action_schedule_publications,
     cancel_publications: m.assistant_action_cancel_publications,
     mark_published: m.assistant_action_mark_published,
@@ -77,8 +87,17 @@ export function AssistantConversation({
         models,
         defaultModel,
         active,
+        transcription,
     } = workspace
     const [sendError, setSendError] = useState<string>()
+    const [dictationError, setDictationError] = useState<string>()
+    const [mediaToolbar, setMediaToolbar] = useState<HTMLDivElement | null>(null)
+    const insertDictation = useRef<((text: string) => void) | null>(null)
+    const mediaNames = useRef(new Map<string, string>())
+    // Attachments belong to the project they were picked in; another project's stay unsent.
+    const attachments = workspace.attachments.filter(
+        reference => reference.kind === 'media' && reference.projectId === projectId
+    )
     const [changingModel, setChangingModel] = useState(false)
     const disabledModel = !!active && !models.some(model => model.id === active.model)
     const scoped = (path: string, id = conversationId) =>
@@ -114,7 +133,8 @@ export function AssistantConversation({
 
     async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
         event?.preventDefault()
-        const text = choice?.option ?? draft.trim()
+        const sentAttachments = workspace.attachments
+        const text = choice?.option ?? withAssistantAttachments(draft.trim(), attachments)
         if (text.length === 0 || state.running || disabledModel || sendingRef.current) return
         setSendError(undefined)
         sendingRef.current = true
@@ -129,7 +149,7 @@ export function AssistantConversation({
             if (response.ok) {
                 readingPosition.current = Infinity
                 if (choice) setAcceptedChoice({ conversationId: id, ...choice })
-                else workspace.clearDraft(id, draft)
+                else workspace.clearDraft(id, draft, sentAttachments)
                 void workspace.refreshHistory()
             } else {
                 setSendError(
@@ -278,6 +298,7 @@ export function AssistantConversation({
 
             <div className="border-t">
                 <form
+                    data-assistant-composer
                     className="mx-auto max-w-[46rem] p-3 sm:px-6"
                     onSubmit={event => void send(event)}>
                     {disabledModel ? (
@@ -297,18 +318,63 @@ export function AssistantConversation({
                             ) : null}
                         </div>
                     ) : null}
+                    {projectId === null ? null : (
+                        <div data-assistant-attachments className="[&_[data-media-picker]]:p-0">
+                            <MediaAttachmentPicker
+                                variant="publication-new-inline"
+                                scopeId={`assistant:${conversationId ?? 'new'}`}
+                                triggerContainer={mediaToolbar}
+                                attachmentShortcut={false}
+                                projectId={projectId}
+                                value={attachments.map(reference => ({ assetId: reference.id }))}
+                                onAssetsChange={assets => {
+                                    for (const item of assets)
+                                        mediaNames.current.set(
+                                            item.asset.id,
+                                            item.asset.originalFilename
+                                        )
+                                }}
+                                onChange={selections =>
+                                    workspace.setAttachments(
+                                        selections.map((selection): AssistantReference => ({
+                                            kind: 'media',
+                                            projectId,
+                                            id: selection.assetId,
+                                            title:
+                                                mediaNames.current.get(selection.assetId) ??
+                                                attachments.find(
+                                                    item => item.id === selection.assetId
+                                                )?.title ??
+                                                m.assistant_reference_media(),
+                                        }))
+                                    )
+                                }
+                                showAccessibilityText={false}
+                            />
+                        </div>
+                    )}
                     <AssistantMentionComposer
                         value={draft}
                         onChange={setDraft}
                         onSend={() => void send()}
+                        insertRef={insertDictation}
                     />
-                    {sendError ? (
+                    {sendError || dictationError ? (
                         <p role="alert" className="mt-2 text-sm text-destructive">
-                            {sendError}
+                            {dictationError ?? sendError}
                         </p>
                     ) : null}
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2">
+                    <div className="mt-2 flex items-end justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1">
+                            <div ref={setMediaToolbar} className="flex items-center" />
+                            {transcription ? (
+                                <AssistantDictation
+                                    maxSeconds={transcription.maxSeconds}
+                                    disabled={sending}
+                                    onError={setDictationError}
+                                    onText={text => insertDictation.current?.(text)}
+                                />
+                            ) : null}
                             {models.length > 0 && !disabledModel ? (
                                 <Select
                                     value={active?.model ?? defaultModel ?? null}
@@ -361,7 +427,7 @@ export function AssistantConversation({
                                         sending ||
                                         disabledModel ||
                                         changingModel ||
-                                        draft.trim().length === 0
+                                        (draft.trim().length === 0 && attachments.length === 0)
                                     }
                                     size="sm"
                                     type="submit">
@@ -424,12 +490,32 @@ function EntryRow({
                 />
             </li>
         )
-    if (entry.role === 'user')
+    if (entry.role === 'user') {
+        const { text, attachments } = splitAssistantAttachments(entry.text)
         return (
-            <li className="ml-8 self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">
-                {displayAssistantReferences(entry.text)}
+            <li className="ml-8 flex flex-col items-end gap-1.5 self-end">
+                {text === '' ? null : (
+                    <span className="rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">
+                        {displayAssistantReferences(text)}
+                    </span>
+                )}
+                {attachments.length === 0 ? null : (
+                    <ul
+                        aria-label={m.assistant_attachments()}
+                        className="flex flex-wrap justify-end gap-1.5">
+                        {attachments.map(item => (
+                            <li
+                                key={item.id}
+                                className="flex max-w-56 items-center gap-1.5 rounded-md border bg-surface-raised px-2 py-1 text-xs">
+                                <GalleryIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                                <span className="truncate">{item.title}</span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </li>
         )
+    }
     if (entry.role === 'tool')
         return entry.isError === true ? (
             <li className="text-xs text-destructive">

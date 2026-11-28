@@ -3,7 +3,7 @@ title: Assistant
 description: Ask Postdot in your own words to find, draft, reschedule or cancel posts, with your approval before anything changes what gets published.
 ---
 
-{/* cspell:ignore Ollama openrouter qwen */}
+{/* cspell:ignore Ollama openrouter qwen Speaches LocalAI */}
 
 Available from `0.1.0-alpha.10`. Off until an administrator configures it in System or the deployment supplies a model.
 
@@ -53,6 +53,34 @@ Type **@** and search for a project, post, publication or channel. Use the arrow
 Enter to insert a reference, or Escape to close the list. The assistant resolves the referenced
 item through your Postdot access.
 
+## Attach media
+
+From `0.1.0-alpha.11`, choose **Add media** beside the composer to pick files from the project's
+media library, or upload new ones into the library from the same window. The attachments appear
+above the message; remove one with its close button. They are sent with your message as
+references, like an **@** mention, and appear under it in the conversation.
+
+The assistant does not see the files themselves, only their names and descriptions. Ask it to
+create a draft with them, or to add them to an existing post, and it attaches them to the post's
+shared content. Channel versions of an existing post keep their own content until you apply the
+change on the post page, so nothing scheduled changes. Attachments stay with the project you
+picked them in.
+
+## Dictate a message
+
+From `0.1.0-alpha.11`, when an administrator has enabled dictation, a **Dictate** button appears
+beside the composer. Choose it and allow the microphone when the browser asks. While you speak,
+the composer shows **Recording** and the time left. Choose **Stop recording** to transcribe what
+you said, or **Cancel** (or Escape) to discard it. The text is inserted where the cursor was, so
+you can correct it before you send it. Recording stops on its own at the length the
+administrator set.
+
+Postdot sends the recording to the transcription model your administrator chose and keeps no
+audio: the recording only exists in memory while that one request runs, and is discarded as
+soon as the text comes back. It is never written to disk, to the conversation or to the logs.
+The transcription provider receives the audio under its own terms. Studio never uses the
+browser's built-in speech recognition, which sends audio to a third party.
+
 ## What it can do
 
 | Without asking                                                 | After your approval                                             |
@@ -62,6 +90,7 @@ item through your Postdot access.
 | Search posts, channels and media                               | Record a by-hand publication as published                       |
 | List what you must publish by hand, now and in the next 7 days | Try a failed publication again                                  |
 | Create a post as drafts on the channels you name               | Delete a draft                                                  |
+| Attach library media to a new draft or an existing post        |                                                                 |
 
 Times are read and written in the project's time zone, so "tomorrow at 10" means 10:00 where
 the project is. When a schedule goes past a channel's posting limit, the assistant tells you and
@@ -135,6 +164,23 @@ The API key is stored encrypted and never shown again; leave the field empty to 
     for local use.
 </Callout>
 
+## Set up dictation
+
+Dictation is off by default and needs a transcription model with an OpenAI-compatible
+`/audio/transcriptions` endpoint: OpenAI itself, or a server you run such as Speaches or LocalAI.
+
+1. Open **Settings**, then **System**, and find **Dictation**.
+2. Turn on **Offer dictation**.
+3. Choose the **Provider**: **OpenAI** with an API key, or **OpenAI-compatible server** with its
+   **Server address**, such as `http://speaches:8000/v1`.
+4. Enter the **Model**, such as `gpt-4o-mini-transcribe` or `Systran/faster-whisper-small`.
+5. Set the **Longest recording**, from 10 to 600 seconds (120 by default). Postdot also refuses
+   a recording larger than this length allows.
+6. Choose **Test the connection**. Postdot sends one second of silence and says how long the
+   model took to answer. Then choose **Save**.
+
+The **Dictate** button appears only while both the assistant and dictation are on.
+
 ## Limits
 
 | Setting                   | Default     | Effect                                                                                                           |
@@ -172,6 +218,17 @@ postdot settings assistant set --enable --provider openrouter \
 postdot settings assistant test
 ```
 
+Dictation has its own settings: `GET` and `PUT /api/settings/assistant/transcription`,
+`POST /api/settings/assistant/transcription/test`, the MCP tools
+`get_transcription_settings`, `save_transcription_settings` and `test_transcription_settings`,
+and the CLI:
+
+```sh
+postdot settings assistant transcription set --enable --provider openai-compatible \
+    --server-url http://speaches:8000/v1 --model Systran/faster-whisper-small --max-seconds 120
+postdot settings assistant transcription test
+```
+
 With an installation administrator’s API key, grant `instance:admin` and keep the key
 unrestricted by project to use these commands, HTTP endpoints or MCP tools.
 
@@ -179,7 +236,10 @@ The deployment can provide the initial provider and model with environment varia
 `POSTDOT_ASSISTANT_PROVIDER`, `POSTDOT_ASSISTANT_BASE_URL`, `POSTDOT_ASSISTANT_MODEL`,
 `POSTDOT_ASSISTANT_API_KEY` and `POSTDOT_ASSISTANT_CONTEXT_WINDOW`. With only a base URL,
 the provider is an OpenAI-compatible server. Studio then says the settings come from the
-deployment, and saving them in Studio replaces them.
+deployment, and saving them in Studio replaces them. Dictation works the same way with
+`POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER` (`openai` or `openai-compatible`),
+`POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL`, `POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL` and
+`POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY`.
 
 Conversations themselves are part of Studio: an agent outside Postdot uses the
 [MCP endpoint](/docs/mcp/) with its own API key instead.

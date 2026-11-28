@@ -246,8 +246,20 @@ describe('MCP endpoint', () => {
                 'list_webhook_deliveries',
                 'test_webhook',
                 'redeliver_webhook_event',
+                'get_transcription_settings',
+                'save_transcription_settings',
+                'test_transcription_settings',
             ])
                 expect(names).toContain(adminTool)
+            const dictation = tools.find(tool => tool.name === 'save_transcription_settings')
+            expect(dictation?.requiresConfirmation({})).toBe(true)
+            expect(dictation?.inputSchema).toMatchObject({
+                properties: { model: { type: 'string' }, maxSeconds: { type: 'integer' } },
+            })
+            expect(
+                tools.find(tool => tool.name === 'test_transcription_settings')?.annotations
+                    .readOnlyHint
+            ).toBe(true)
             const listPresetsTool = tools.find(tool => tool.name === 'list_channel_profile_presets')
             expect(listPresetsTool?.capability).toBe('project:read')
             expect(listPresetsTool?.annotations.readOnlyHint).toBe(true)

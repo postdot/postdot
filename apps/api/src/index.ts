@@ -10,6 +10,7 @@ import {
     createInstallationEmailSettingsStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
+    createInstallationTranscriptionSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
     createSecretCipher,
@@ -47,6 +48,7 @@ import {
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
 import type { AssistantRuntime } from './modules/assistant/runtime'
 import { createAssistantSettingsService } from './modules/assistant/settings'
+import { createTranscriptionSettingsService } from './modules/assistant/transcription'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
@@ -321,6 +323,21 @@ async function startServerWithRuntimeLock(
         ),
         ...(config.assistant.initial === undefined ? {} : { initial: config.assistant.initial }),
         // Every instance rereads the settings; open conversations switch to the new model.
+        onChange: () => coordination.publish({ kind: 'assistant-settings' }),
+    })
+    const transcriptionSettings = await createTranscriptionSettingsService({
+        store: createInstallationTranscriptionSettingsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-transcription',
+                keyId: config.security.publisherEncryptionKeyId,
+                key: decodeHexKey(config.security.publisherEncryptionKey),
+            })
+        ),
+        ...(config.assistant.transcription === undefined
+            ? {}
+            : { initial: config.assistant.transcription }),
+        // Same signal as the assistant settings: every instance rereads both.
         onChange: () => coordination.publish({ kind: 'assistant-settings' }),
     })
     const assistantPeople = createAssistantPeopleStore(
@@ -665,6 +682,7 @@ async function startServerWithRuntimeLock(
         mcp: { enabled: config.mcp.enabled },
         assistant: {
             settings: assistantSettings,
+            transcription: transcriptionSettings,
             people: assistantPeople,
             directory: config.assistant.directory,
             origin: config.auth.baseURL,
@@ -774,8 +792,7 @@ async function startServerWithRuntimeLock(
                         })
                     break
                 case 'assistant-settings':
-                    void assistantSettings
-                        .reload()
+                    void Promise.all([assistantSettings.reload(), transcriptionSettings.reload()])
                         .then(() => assistantRuntime?.reconfigure())
                         .catch(error =>
                             console.error('[postdot-assistant] settings reload failed', error)
@@ -806,6 +823,7 @@ async function startServerWithRuntimeLock(
             const work: Promise<unknown>[] = [
                 oidcSettings.reload().then(rebuildAuth),
                 assistantSettings.reload(),
+                transcriptionSettings.reload(),
                 emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
                         return emailRuntime?.replan()

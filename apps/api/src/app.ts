@@ -70,6 +70,7 @@ import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
 import type { AssistantSettingsService } from './modules/assistant/settings'
+import type { TranscriptionSettingsService } from './modules/assistant/transcription'
 import {
     createDiagnosticsChecksService,
     type DiagnosticsChecksService,
@@ -129,6 +130,8 @@ export interface PostdotAppOptions {
     /** The Studio assistant (ADR-104): settings always; conversations on a single server only. */
     readonly assistant?: {
         readonly settings: AssistantSettingsService
+        /** Dictation in the composer (SPEC-019); absent in tests that do not need it. */
+        readonly transcription?: TranscriptionSettingsService
         readonly people: AssistantPeopleStore
         readonly directory: string
         /** The API's public origin, for in-process tool requests. */
@@ -176,6 +179,7 @@ export interface PostdotAppOptions {
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
+    readonly transcriptionSettings?: TranscriptionSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -234,6 +238,7 @@ function createDomainApp({
     emailSettings,
     oidcSettings,
     assistantSettings,
+    transcriptionSettings,
     recovery,
     analytics,
     providerAnalytics,
@@ -500,6 +505,7 @@ function createDomainApp({
                 emailSettings,
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
+                ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
                 recovery,
                 manualStore,
                 publisher,
@@ -645,6 +651,9 @@ export function createApp({
         emailSettings,
         oidcSettings,
         ...(assistant === undefined ? {} : { assistantSettings: assistant.settings }),
+        ...(assistant?.transcription === undefined
+            ? {}
+            : { transcriptionSettings: assistant.transcription }),
         recovery,
         analytics,
         providerAnalytics,
@@ -694,5 +703,13 @@ export function createApp({
                 allowedOrigins: accountOrigins ?? [],
             })
         )
-        .use(createAssistantRoutes({ auth, runtime: assistantRuntime }))
+        .use(
+            createAssistantRoutes({
+                auth,
+                runtime: assistantRuntime,
+                ...(assistant?.transcription === undefined
+                    ? {}
+                    : { transcription: assistant.transcription }),
+            })
+        )
 }

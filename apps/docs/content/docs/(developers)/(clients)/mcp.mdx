@@ -148,3 +148,9 @@ current settings. Use `save_assistant_settings` with `models` (an array of objec
 provider catalog for the selected provider. Call `test_assistant_settings` to check the
 connection without saving. Pass `confirm: true` when saving. Conversations are available
 in Studio. See [Assistant setup](/docs/assistant/#set-it-up).
+
+Dictation in the assistant composer has its own tools from alpha.11:
+`get_transcription_settings`, `save_transcription_settings` (with `enabled`, `provider`,
+`baseUrl`, `model`, `maxSeconds` and an optional `apiKey`, plus `confirm: true`) and
+`test_transcription_settings`, which sends one second of silence without saving. Postdot keeps
+no audio. See [Set up dictation](/docs/assistant/#set-up-dictation).

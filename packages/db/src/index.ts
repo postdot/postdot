@@ -402,6 +402,7 @@ export {
 } from './notification-email-store'
 export {
     createInstallationAssistantSettingsStore,
+    createInstallationTranscriptionSettingsStore,
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
 } from './installation-email-settings-store'

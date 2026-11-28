@@ -53,6 +53,7 @@ describe('database migrations', () => {
                     'installation_problems',
                     'assistant_conversations',
                     'assistant_model_preferences',
+                    'installation_transcription_settings',
                 ])
             )
             expect(

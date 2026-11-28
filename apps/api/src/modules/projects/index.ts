@@ -35,6 +35,7 @@ import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentica
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
+import type { TranscriptionSettingsService } from '../assistant/transcription'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
@@ -111,6 +112,7 @@ export interface ProjectModuleOptions {
     readonly emailSettings?: EmailSettingsService
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
+    readonly transcriptionSettings?: TranscriptionSettingsService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -216,7 +218,8 @@ export function createProjectModule(options: ProjectModuleOptions) {
             }
         ),
         options.access,
-        options.assistantSettings
+        options.assistantSettings,
+        options.transcriptionSettings
     )
     const accessRoutes = registerAccessRoutes(
         securitySettingsRoutes,

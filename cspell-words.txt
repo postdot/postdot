@@ -161,3 +161,7 @@ wireframes
 workspace
 workstream
 workstreams
+Speaches
+speaches
+LocalAI
+Systran

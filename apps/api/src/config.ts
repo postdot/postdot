@@ -120,6 +120,11 @@ const environmentDefinitions = {
     POSTDOT_ASSISTANT_MODEL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_API_KEY: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_CONTEXT_WINDOW: env.optionalInteger({ minimum: 4_000 }),
+    // Initial dictation model; Studio, the API, MCP and the CLI replace it once saved.
+    POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER: env.optionalEnum(['openai-compatible', 'openai']),
+    POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY: env.optionalString({ minLength: 1 }),
     // Where each person's conversation file lives; next to the SQLite database by default.
     POSTDOT_ASSISTANT_DIRECTORY: env.optionalString({ minLength: 1 }),
     POSTDOT_METRICS_TOKEN: env.optionalString(),
@@ -283,6 +288,13 @@ export interface PostdotConfig {
             readonly apiKey?: string
             readonly contextWindow?: number
         }
+        /** Initial dictation model from the environment; saved settings replace it. */
+        readonly transcription?: {
+            readonly provider: 'openai-compatible' | 'openai'
+            readonly baseUrl?: string
+            readonly model: string
+            readonly apiKey?: string
+        }
     }
     readonly web: {
         readonly enabled: boolean
@@ -401,8 +413,9 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
     const directory =
         environment.POSTDOT_ASSISTANT_DIRECTORY ??
         join(dirname(environment.DB_FILE_NAME), 'assistant')
+    const transcription = createTranscriptionConfig(environment)
     const model = environment.POSTDOT_ASSISTANT_MODEL
-    if (model === undefined) return { directory }
+    if (model === undefined) return { directory, ...transcription }
     const provider =
         environment.POSTDOT_ASSISTANT_PROVIDER ??
         (environment.POSTDOT_ASSISTANT_BASE_URL === undefined ? undefined : 'openai-compatible')
@@ -412,6 +425,7 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
         )
     return {
         directory,
+        ...transcription,
         initial: {
             provider,
             model,
@@ -424,6 +438,30 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
             ...(environment.POSTDOT_ASSISTANT_CONTEXT_WINDOW === undefined
                 ? {}
                 : { contextWindow: environment.POSTDOT_ASSISTANT_CONTEXT_WINDOW }),
+        },
+    }
+}
+
+function createTranscriptionConfig(
+    environment: PostdotEnvironment
+): Pick<PostdotConfig['assistant'], 'transcription'> {
+    const model = environment.POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL
+    if (model === undefined) return {}
+    const baseUrl = environment.POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL
+    const provider =
+        environment.POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER ??
+        (baseUrl === undefined ? undefined : 'openai-compatible')
+    if (provider === undefined)
+        throw new Error(
+            'POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL needs POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER, or POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL for an OpenAI-compatible server'
+        )
+    const apiKey = environment.POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY
+    return {
+        transcription: {
+            provider,
+            model,
+            ...(baseUrl === undefined ? {} : { baseUrl }),
+            ...(apiKey === undefined ? {} : { apiKey }),
         },
     }
 }
