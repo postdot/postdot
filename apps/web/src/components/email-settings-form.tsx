@@ -133,10 +133,7 @@ function EmailSettingsFields({
             }
             id="smtp-title"
             title={m.smtp_title()}>
-            <form
-                id="email-settings-form"
-                className="space-y-4"
-                onSubmit={save}>
+            <form id="email-settings-form" className="space-y-4" onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending !== null}>
                         <SettingsRow
@@ -304,7 +301,9 @@ function EmailSettingsFields({
                 <DialogContent className="bg-surface-raised sm:max-w-md">
                     <DialogHeader className="pr-8">
                         <DialogTitle>{m.smtp_disable_confirm_title()}</DialogTitle>
-                        <DialogDescription>{m.smtp_disable_confirm_description()}</DialogDescription>
+                        <DialogDescription>
+                            {m.smtp_disable_confirm_description()}
+                        </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                         <Button

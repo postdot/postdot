@@ -131,7 +131,9 @@ test('requiring two-factor confirms first, lets the admin enrol first, and never
         // Starting "Set up yours first" and cancelling mid-flow still leaves the policy off.
         await toggle.click()
         await expect(dialog).toBeVisible()
-        await dialog.getByRole('button', { name: en.security_policy_setup_first, exact: true }).click()
+        await dialog
+            .getByRole('button', { name: en.security_policy_setup_first, exact: true })
+            .click()
         await expect(dialog).toContainText(en.security_policy_setup_first_title)
         await dialog.getByRole('button', { name: en.common_cancel, exact: true }).click()
         await expect(dialog).toContainText(en.security_policy_require_confirm_title)
@@ -145,7 +147,9 @@ test('requiring two-factor confirms first, lets the admin enrol first, and never
         // Completing setup first enrols the admin and enables the policy cleanly.
         await toggle.click()
         await expect(dialog).toBeVisible()
-        await dialog.getByRole('button', { name: en.security_policy_setup_first, exact: true }).click()
+        await dialog
+            .getByRole('button', { name: en.security_policy_setup_first, exact: true })
+            .click()
         await completeTwoFactorSetup(dialog, password, en, en.security_policy_setup_done_require)
 
         await expect(dialog).toHaveCount(0)
@@ -196,7 +200,9 @@ test('requiring two-factor immediately without enrolment leads to enforced setup
             .click()
         const dialog = page.locator(DIALOG_SELECTOR)
         await expect(dialog).toBeVisible()
-        await dialog.getByRole('button', { name: en.security_policy_require_now, exact: true }).click()
+        await dialog
+            .getByRole('button', { name: en.security_policy_require_now, exact: true })
+            .click()
         await expect(page).toHaveURL(/\/two-factor-setup$/u)
         await expect(
             page.getByRole('button', { name: en.two_factor_required_sign_out, exact: true })
@@ -260,7 +266,9 @@ test('disabling own two-factor explains what is removed and how to turn it on ag
     ).toBeVisible()
 })
 
-test('turning off single sign-on and disabling a member confirm before saving', async ({ page }) => {
+test('turning off single sign-on and disabling a member confirm before saving', async ({
+    page,
+}) => {
     test.setTimeout(90_000)
     const provider = await startFakeOidcProvider()
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
@@ -401,7 +409,7 @@ test('renders confirmation dialogs in French', async ({ page }) => {
                 await page.request.post('/api/access/members', {
                     data: {
                         email: memberEmail,
-                        name: 'Camille Membre',
+                        name: 'Camille Member',
                         password: 'member-password-123',
                         role: 'member',
                     },

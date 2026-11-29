@@ -130,10 +130,7 @@ function SingleSignOnFields({
             }
             id="sso-title"
             title={m.sso_title()}>
-            <form
-                id="single-sign-on-settings-form"
-                className="space-y-4"
-                onSubmit={save}>
+            <form id="single-sign-on-settings-form" className="space-y-4" onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending}>
                         <SettingsRow

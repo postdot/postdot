@@ -414,104 +414,201 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
 
     return (
         <>
-        <Dialog
-            open={activeForm !== null}
-            onOpenChange={open => {
-                if (!open && pendingAction === null) setActiveForm(null)
-            }}>
-            <SettingsPage
-                title={m.access_workspace_title()}
-                action={
-                    canManage ? (
-                        <DialogTrigger
-                            onClick={() => {
-                                setError(null)
-                                setActiveForm(showingGroups ? 'group' : 'invite')
-                            }}
-                            render={<Button disabled={pendingAction !== null} />}>
-                            {showingGroups ? (
-                                <>
-                                    <AddIcon aria-hidden="true" />
-                                    {m.access_workspace_group_create()}
-                                </>
-                            ) : (
-                                <>
-                                    <UserPlusRoundedIcon aria-hidden="true" />
-                                    {m.access_project_invite_button()}
-                                </>
-                            )}
-                        </DialogTrigger>
-                    ) : undefined
-                }>
-                {error && activeForm === null ? (
-                    <Alert variant="destructive">
-                        <AlertTitle>{m.access_workspace_groups_action_failed()}</AlertTitle>
-                        <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                ) : null}
-                {notice ? (
-                    <p className="flex items-center gap-2 text-sm text-state-success" role="status">
-                        <CheckIcon aria-hidden="true" className="size-4" />
-                        {notice}
-                    </p>
-                ) : null}
+            <Dialog
+                open={activeForm !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setActiveForm(null)
+                }}>
+                <SettingsPage
+                    title={m.access_workspace_title()}
+                    action={
+                        canManage ? (
+                            <DialogTrigger
+                                onClick={() => {
+                                    setError(null)
+                                    setActiveForm(showingGroups ? 'group' : 'invite')
+                                }}
+                                render={<Button disabled={pendingAction !== null} />}>
+                                {showingGroups ? (
+                                    <>
+                                        <AddIcon aria-hidden="true" />
+                                        {m.access_workspace_group_create()}
+                                    </>
+                                ) : (
+                                    <>
+                                        <UserPlusRoundedIcon aria-hidden="true" />
+                                        {m.access_project_invite_button()}
+                                    </>
+                                )}
+                            </DialogTrigger>
+                        ) : undefined
+                    }>
+                    {error && activeForm === null ? (
+                        <Alert variant="destructive">
+                            <AlertTitle>{m.access_workspace_groups_action_failed()}</AlertTitle>
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    ) : null}
+                    {notice ? (
+                        <p
+                            className="flex items-center gap-2 text-sm text-state-success"
+                            role="status">
+                            <CheckIcon aria-hidden="true" className="size-4" />
+                            {notice}
+                        </p>
+                    ) : null}
 
-                <Tabs value={view} onValueChange={value => setView(String(value))}>
-                    <TabsList variant="line">
-                        <TabsTrigger value="members">
-                            {m.access_workspace_members_title()}
-                        </TabsTrigger>
-                        <TabsTrigger value="groups">
-                            {m.access_workspace_groups_title()}
-                        </TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="members" className="space-y-8">
-                        <SettingsCard>
-                            <ul
-                                className="divide-y divide-border"
-                                aria-label={m.access_workspace_members_title()}>
-                                {workspace.members.map(member => {
-                                    const isCurrent = member.userId === session.user.id
-                                    const isOwner = hasWorkspaceMemberRole(member.role, 'owner')
-                                    const pendingMemberAction =
-                                        pendingAction === `workspace-member:${member.id}` ||
-                                        pendingAction === `remove-workspace-member:${member.id}`
+                    <Tabs value={view} onValueChange={value => setView(String(value))}>
+                        <TabsList variant="line">
+                            <TabsTrigger value="members">
+                                {m.access_workspace_members_title()}
+                            </TabsTrigger>
+                            <TabsTrigger value="groups">
+                                {m.access_workspace_groups_title()}
+                            </TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="members" className="space-y-8">
+                            <SettingsCard>
+                                <ul
+                                    className="divide-y divide-border"
+                                    aria-label={m.access_workspace_members_title()}>
+                                    {workspace.members.map(member => {
+                                        const isCurrent = member.userId === session.user.id
+                                        const isOwner = hasWorkspaceMemberRole(member.role, 'owner')
+                                        const pendingMemberAction =
+                                            pendingAction === `workspace-member:${member.id}` ||
+                                            pendingAction === `remove-workspace-member:${member.id}`
 
-                                    return (
-                                        <li key={member.id} aria-busy={pendingMemberAction}>
-                                            <SettingsRow
-                                                icon={
-                                                    <UserAvatar
-                                                        imageUrl={member.image}
-                                                        name={member.name}
-                                                        seed={member.userId}
-                                                        size="sm"
-                                                    />
-                                                }
-                                                title={member.name}
-                                                description={member.email}
-                                                control={
-                                                    <div className="flex items-center gap-3">
-                                                        <span className="text-sm text-muted-foreground">
-                                                            {isOwner
-                                                                ? m.access_project_role_owner()
-                                                                : hasWorkspaceMemberRole(
-                                                                        member.role,
-                                                                        'admin'
-                                                                    )
-                                                                  ? m.access_role_admin()
-                                                                  : m.access_role_member()}
-                                                        </span>
-                                                        {canManage && !isOwner && !isCurrent ? (
+                                        return (
+                                            <li key={member.id} aria-busy={pendingMemberAction}>
+                                                <SettingsRow
+                                                    icon={
+                                                        <UserAvatar
+                                                            imageUrl={member.image}
+                                                            name={member.name}
+                                                            seed={member.userId}
+                                                            size="sm"
+                                                        />
+                                                    }
+                                                    title={member.name}
+                                                    description={member.email}
+                                                    control={
+                                                        <div className="flex items-center gap-3">
+                                                            <span className="text-sm text-muted-foreground">
+                                                                {isOwner
+                                                                    ? m.access_project_role_owner()
+                                                                    : hasWorkspaceMemberRole(
+                                                                            member.role,
+                                                                            'admin'
+                                                                        )
+                                                                      ? m.access_role_admin()
+                                                                      : m.access_role_member()}
+                                                            </span>
+                                                            {canManage && !isOwner && !isCurrent ? (
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger
+                                                                        render={
+                                                                            <IconButton
+                                                                                size="icon"
+                                                                                variant="ghost"
+                                                                                label={m.people_actions(
+                                                                                    {
+                                                                                        name: member.name,
+                                                                                    }
+                                                                                )}
+                                                                                disabled={
+                                                                                    pendingAction !==
+                                                                                    null
+                                                                                }
+                                                                            />
+                                                                        }>
+                                                                        <MenuDotsIcon aria-hidden="true" />
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent align="end">
+                                                                        {(
+                                                                            [
+                                                                                'admin',
+                                                                                'member',
+                                                                            ] as const
+                                                                        )
+                                                                            .filter(role =>
+                                                                                role === 'admin'
+                                                                                    ? !hasWorkspaceMemberRole(
+                                                                                          member.role,
+                                                                                          'admin'
+                                                                                      )
+                                                                                    : hasWorkspaceMemberRole(
+                                                                                          member.role,
+                                                                                          'admin'
+                                                                                      )
+                                                                            )
+                                                                            .map(role => (
+                                                                                <DropdownMenuItem
+                                                                                    key={role}
+                                                                                    onClick={() =>
+                                                                                        void handleUpdateWorkspaceMember(
+                                                                                            member.id,
+                                                                                            role
+                                                                                        )
+                                                                                    }>
+                                                                                    {m.people_change_role(
+                                                                                        {
+                                                                                            role:
+                                                                                                role ===
+                                                                                                'admin'
+                                                                                                    ? m.access_role_admin()
+                                                                                                    : m.access_role_member(),
+                                                                                        }
+                                                                                    )}
+                                                                                </DropdownMenuItem>
+                                                                            ))}
+                                                                        <DropdownMenuItem
+                                                                            variant="destructive"
+                                                                            onClick={() =>
+                                                                                setMemberToRemove(
+                                                                                    member
+                                                                                )
+                                                                            }>
+                                                                            {m.access_workspace_member_remove()}
+                                                                        </DropdownMenuItem>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                            ) : null}
+                                                        </div>
+                                                    }
+                                                />
+                                            </li>
+                                        )
+                                    })}
+                                </ul>
+                            </SettingsCard>
+
+                            {canManage && invitations.length > 0 ? (
+                                <SettingsSection
+                                    id="workspace-invite-title"
+                                    title={m.access_project_invitations_title()}>
+                                    <SettingsCard>
+                                        <ul className="divide-y divide-border">
+                                            {invitations.map(invitation => (
+                                                <li key={invitation.id}>
+                                                    <SettingsRow
+                                                        title={invitation.email}
+                                                        description={
+                                                            invitation.teamId === undefined
+                                                                ? m.access_workspace_invite_no_group()
+                                                                : (groupNames[invitation.teamId] ??
+                                                                  m.access_workspace_invite_no_group())
+                                                        }
+                                                        control={
                                                             <DropdownMenu>
                                                                 <DropdownMenuTrigger
                                                                     render={
                                                                         <IconButton
-                                                                            size="icon"
                                                                             variant="ghost"
+                                                                            size="icon-sm"
                                                                             label={m.people_actions(
                                                                                 {
-                                                                                    name: member.name,
+                                                                                    name: invitation.email,
                                                                                 }
                                                                             )}
                                                                             disabled={
@@ -523,532 +620,461 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                                                                     <MenuDotsIcon aria-hidden="true" />
                                                                 </DropdownMenuTrigger>
                                                                 <DropdownMenuContent align="end">
-                                                                    {(['admin', 'member'] as const)
-                                                                        .filter(role =>
-                                                                            role === 'admin'
-                                                                                ? !hasWorkspaceMemberRole(
-                                                                                      member.role,
-                                                                                      'admin'
-                                                                                  )
-                                                                                : hasWorkspaceMemberRole(
-                                                                                      member.role,
-                                                                                      'admin'
-                                                                                  )
-                                                                        )
-                                                                        .map(role => (
-                                                                            <DropdownMenuItem
-                                                                                key={role}
-                                                                                onClick={() =>
-                                                                                    void handleUpdateWorkspaceMember(
-                                                                                        member.id,
-                                                                                        role
-                                                                                    )
-                                                                                }>
-                                                                                {m.people_change_role(
-                                                                                    {
-                                                                                        role:
-                                                                                            role ===
-                                                                                            'admin'
-                                                                                                ? m.access_role_admin()
-                                                                                                : m.access_role_member(),
-                                                                                    }
-                                                                                )}
-                                                                            </DropdownMenuItem>
-                                                                        ))}
                                                                     <DropdownMenuItem
-                                                                        variant="destructive"
-                                                                        onClick={() =>
-                                                                            setMemberToRemove(
-                                                                                member
-                                                                            )
-                                                                        }>
-                                                                        {m.access_workspace_member_remove()}
-                                                                    </DropdownMenuItem>
-                                                                </DropdownMenuContent>
-                                                            </DropdownMenu>
-                                                        ) : null}
-                                                    </div>
-                                                }
-                                            />
-                                        </li>
-                                    )
-                                })}
-                            </ul>
-                        </SettingsCard>
-
-                        {canManage && invitations.length > 0 ? (
-                            <SettingsSection
-                                id="workspace-invite-title"
-                                title={m.access_project_invitations_title()}>
-                                <SettingsCard>
-                                    <ul className="divide-y divide-border">
-                                        {invitations.map(invitation => (
-                                            <li key={invitation.id}>
-                                                <SettingsRow
-                                                    title={invitation.email}
-                                                    description={
-                                                        invitation.teamId === undefined
-                                                            ? m.access_workspace_invite_no_group()
-                                                            : (groupNames[invitation.teamId] ??
-                                                              m.access_workspace_invite_no_group())
-                                                    }
-                                                    control={
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger
-                                                                render={
-                                                                    <IconButton
-                                                                        variant="ghost"
-                                                                        size="icon-sm"
-                                                                        label={m.people_actions({
-                                                                            name: invitation.email,
-                                                                        })}
+                                                                        aria-label={m.access_workspace_invite_revoke_label(
+                                                                            {
+                                                                                email: invitation.email,
+                                                                            }
+                                                                        )}
                                                                         disabled={
                                                                             pendingAction !== null
                                                                         }
-                                                                    />
+                                                                        onClick={() =>
+                                                                            void handleRevokeInvitation(
+                                                                                invitation.id
+                                                                            )
+                                                                        }>
+                                                                        {m.access_workspace_invite_revoke()}
+                                                                    </DropdownMenuItem>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                        }
+                                                    />
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </SettingsCard>
+                                </SettingsSection>
+                            ) : null}
+                        </TabsContent>
+                        <TabsContent value="groups" className="space-y-4">
+                            {workspace.teams.every(team => team.isDefault) ? (
+                                <EmptyState
+                                    icon={<UsersGroupTwoRoundedIcon aria-hidden="true" />}
+                                    layout="compact"
+                                    title={m.access_workspace_groups_empty()}
+                                />
+                            ) : null}
+                            {workspace.teams.map(team => {
+                                const name = groupNames[team.id] ?? team.name
+                                const members = teamMembers[team.id] ?? []
+                                const projects = teamProjects[team.id] ?? []
+                                const memberIds = new Set(members.map(member => member.userId))
+                                const availableMembers = workspace.members.filter(
+                                    member => !memberIds.has(member.userId)
+                                )
+                                const isRenaming = editingTeamId === team.id
+                                const isAdding = addingToTeam === team.id
+                                const selectedMember = selectedMemberByTeam[team.id] ?? ''
+
+                                return (
+                                    <article key={team.id} aria-labelledby={`group-${team.id}`}>
+                                        <SettingsCard>
+                                            <SettingsRow
+                                                icon={<UsersGroupTwoRoundedIcon />}
+                                                title={
+                                                    <span
+                                                        aria-level={2}
+                                                        className="wrap-anywhere"
+                                                        id={`group-${team.id}`}
+                                                        role="heading">
+                                                        {name}
+                                                    </span>
+                                                }
+                                                description={
+                                                    team.isDefault
+                                                        ? m.access_workspace_group_default()
+                                                        : undefined
+                                                }
+                                                control={
+                                                    canManage && !isRenaming ? (
+                                                        <GroupIconButton
+                                                            disabled={pendingAction !== null}
+                                                            label={m.access_workspace_group_rename_label(
+                                                                { name }
+                                                            )}
+                                                            onClick={() =>
+                                                                beginRename(team.id, team.name)
+                                                            }>
+                                                            <PenIcon aria-hidden="true" />
+                                                        </GroupIconButton>
+                                                    ) : undefined
+                                                }
+                                            />
+                                            {isRenaming ? (
+                                                <form
+                                                    className="flex flex-wrap items-center gap-2 px-4 py-3"
+                                                    onSubmit={event =>
+                                                        void handleRenameTeam(event, team.id)
+                                                    }>
+                                                    <Input
+                                                        aria-label={m.access_workspace_group_new_name()}
+                                                        autoFocus
+                                                        className="min-w-0 flex-1 basis-36"
+                                                        maxLength={80}
+                                                        value={editingTeamName}
+                                                        onChange={event =>
+                                                            setEditingTeamName(event.target.value)
+                                                        }
+                                                        onKeyDown={event => {
+                                                            if (event.key === 'Escape')
+                                                                cancelRename()
+                                                        }}
+                                                    />
+                                                    <Button
+                                                        disabled={
+                                                            pendingAction !== null ||
+                                                            editingTeamName.trim() === ''
+                                                        }
+                                                        size="sm"
+                                                        type="submit">
+                                                        {m.common_save()}
+                                                    </Button>
+                                                    <Button
+                                                        disabled={pendingAction !== null}
+                                                        onClick={cancelRename}
+                                                        size="sm"
+                                                        type="button"
+                                                        variant="ghost">
+                                                        {m.common_cancel()}
+                                                    </Button>
+                                                </form>
+                                            ) : null}
+                                            {members.length > 0 ? (
+                                                <ul
+                                                    className="divide-y divide-border"
+                                                    aria-label={name}>
+                                                    {members.map(teamMember => {
+                                                        const member = workspaceMembersById.get(
+                                                            teamMember.userId
+                                                        )
+                                                        const displayName =
+                                                            member?.name ?? teamMember.userId
+                                                        return (
+                                                            <li key={teamMember.id}>
+                                                                <SettingsRow
+                                                                    media={
+                                                                        <UserAvatar
+                                                                            imageUrl={
+                                                                                member?.image ??
+                                                                                null
+                                                                            }
+                                                                            name={displayName}
+                                                                            seed={teamMember.userId}
+                                                                            size="sm"
+                                                                        />
+                                                                    }
+                                                                    title={
+                                                                        <span className="wrap-anywhere">
+                                                                            {displayName}
+                                                                        </span>
+                                                                    }
+                                                                    description={
+                                                                        <span className="wrap-anywhere">
+                                                                            {member?.email ??
+                                                                                teamMember.userId}
+                                                                        </span>
+                                                                    }
+                                                                    control={
+                                                                        canManage ? (
+                                                                            <GroupIconButton
+                                                                                disabled={
+                                                                                    pendingAction !==
+                                                                                    null
+                                                                                }
+                                                                                label={m.access_workspace_group_remove_member_label(
+                                                                                    {
+                                                                                        name: displayName,
+                                                                                    }
+                                                                                )}
+                                                                                onClick={() =>
+                                                                                    void handleRemoveMember(
+                                                                                        team.id,
+                                                                                        teamMember.userId
+                                                                                    )
+                                                                                }>
+                                                                                <UserCrossRoundedIcon aria-hidden="true" />
+                                                                            </GroupIconButton>
+                                                                        ) : undefined
+                                                                    }
+                                                                />
+                                                            </li>
+                                                        )
+                                                    })}
+                                                </ul>
+                                            ) : null}
+                                            {canManage ? (
+                                                <SettingsRow
+                                                    title={m.access_workspace_group_project_access()}
+                                                    description={
+                                                        projects.length === 0
+                                                            ? m.access_workspace_group_no_projects()
+                                                            : projects.map(project => (
+                                                                  <span
+                                                                      key={project.id}
+                                                                      className="block wrap-anywhere">
+                                                                      {project.name}{' '}
+                                                                      <span>
+                                                                          (
+                                                                          {project.role === 'editor'
+                                                                              ? m.access_project_role_editor()
+                                                                              : m.access_project_role_viewer()}
+                                                                          )
+                                                                      </span>
+                                                                  </span>
+                                                              ))
+                                                    }
+                                                />
+                                            ) : null}
+                                            {canManage && availableMembers.length > 0 ? (
+                                                <div className="space-y-2 px-4 py-3">
+                                                    <Button
+                                                        aria-expanded={isAdding}
+                                                        onClick={() =>
+                                                            setAddingToTeam(
+                                                                isAdding ? null : team.id
+                                                            )
+                                                        }
+                                                        size="sm"
+                                                        type="button"
+                                                        variant="ghost">
+                                                        <UserPlusRoundedIcon aria-hidden="true" />
+                                                        {m.access_workspace_invite_title()}
+                                                    </Button>
+                                                    {isAdding ? (
+                                                        <div className="flex flex-col gap-2 sm:flex-row">
+                                                            <Select
+                                                                items={Object.fromEntries(
+                                                                    availableMembers.map(member => [
+                                                                        member.userId,
+                                                                        member.name,
+                                                                    ])
+                                                                )}
+                                                                value={selectedMember}
+                                                                onValueChange={value =>
+                                                                    setSelectedMemberByTeam(
+                                                                        current => ({
+                                                                            ...current,
+                                                                            [team.id]: value ?? '',
+                                                                        })
+                                                                    )
                                                                 }>
-                                                                <MenuDotsIcon aria-hidden="true" />
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuItem
-                                                                    aria-label={m.access_workspace_invite_revoke_label(
-                                                                        {
-                                                                            email: invitation.email,
-                                                                        }
-                                                                    )}
+                                                                <SelectTrigger
+                                                                    aria-label={m.access_workspace_group_add_member()}
+                                                                    className="min-w-0 flex-1"
                                                                     disabled={
                                                                         pendingAction !== null
                                                                     }
-                                                                    onClick={() =>
-                                                                        void handleRevokeInvitation(
-                                                                            invitation.id
-                                                                        )
-                                                                    }>
-                                                                    {m.access_workspace_invite_revoke()}
-                                                                </DropdownMenuItem>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                    }
-                                                />
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </SettingsCard>
-                            </SettingsSection>
-                        ) : null}
-                    </TabsContent>
-                    <TabsContent value="groups" className="space-y-4">
-                        {workspace.teams.every(team => team.isDefault) ? (
-                            <EmptyState
-                                icon={<UsersGroupTwoRoundedIcon aria-hidden="true" />}
-                                layout="compact"
-                                title={m.access_workspace_groups_empty()}
-                            />
-                        ) : null}
-                        {workspace.teams.map(team => {
-                            const name = groupNames[team.id] ?? team.name
-                            const members = teamMembers[team.id] ?? []
-                            const projects = teamProjects[team.id] ?? []
-                            const memberIds = new Set(members.map(member => member.userId))
-                            const availableMembers = workspace.members.filter(
-                                member => !memberIds.has(member.userId)
-                            )
-                            const isRenaming = editingTeamId === team.id
-                            const isAdding = addingToTeam === team.id
-                            const selectedMember = selectedMemberByTeam[team.id] ?? ''
-
-                            return (
-                                <article key={team.id} aria-labelledby={`group-${team.id}`}>
-                                    <SettingsCard>
-                                        <SettingsRow
-                                            icon={<UsersGroupTwoRoundedIcon />}
-                                            title={
-                                                <span
-                                                    aria-level={2}
-                                                    className="wrap-anywhere"
-                                                    id={`group-${team.id}`}
-                                                    role="heading">
-                                                    {name}
-                                                </span>
-                                            }
-                                            description={
-                                                team.isDefault
-                                                    ? m.access_workspace_group_default()
-                                                    : undefined
-                                            }
-                                            control={
-                                                canManage && !isRenaming ? (
-                                                    <GroupIconButton
-                                                        disabled={pendingAction !== null}
-                                                        label={m.access_workspace_group_rename_label(
-                                                            { name }
-                                                        )}
-                                                        onClick={() =>
-                                                            beginRename(team.id, team.name)
-                                                        }>
-                                                        <PenIcon aria-hidden="true" />
-                                                    </GroupIconButton>
-                                                ) : undefined
-                                            }
-                                        />
-                                        {isRenaming ? (
-                                            <form
-                                                className="flex flex-wrap items-center gap-2 px-4 py-3"
-                                                onSubmit={event =>
-                                                    void handleRenameTeam(event, team.id)
-                                                }>
-                                                <Input
-                                                    aria-label={m.access_workspace_group_new_name()}
-                                                    autoFocus
-                                                    className="min-w-0 flex-1 basis-36"
-                                                    maxLength={80}
-                                                    value={editingTeamName}
-                                                    onChange={event =>
-                                                        setEditingTeamName(event.target.value)
-                                                    }
-                                                    onKeyDown={event => {
-                                                        if (event.key === 'Escape') cancelRename()
-                                                    }}
-                                                />
-                                                <Button
-                                                    disabled={
-                                                        pendingAction !== null ||
-                                                        editingTeamName.trim() === ''
-                                                    }
-                                                    size="sm"
-                                                    type="submit">
-                                                    {m.common_save()}
-                                                </Button>
-                                                <Button
-                                                    disabled={pendingAction !== null}
-                                                    onClick={cancelRename}
-                                                    size="sm"
-                                                    type="button"
-                                                    variant="ghost">
-                                                    {m.common_cancel()}
-                                                </Button>
-                                            </form>
-                                        ) : null}
-                                        {members.length > 0 ? (
-                                            <ul
-                                                className="divide-y divide-border"
-                                                aria-label={name}>
-                                                {members.map(teamMember => {
-                                                    const member = workspaceMembersById.get(
-                                                        teamMember.userId
-                                                    )
-                                                    const displayName =
-                                                        member?.name ?? teamMember.userId
-                                                    return (
-                                                        <li key={teamMember.id}>
-                                                            <SettingsRow
-                                                                media={
-                                                                    <UserAvatar
-                                                                        imageUrl={
-                                                                            member?.image ?? null
-                                                                        }
-                                                                        name={displayName}
-                                                                        seed={teamMember.userId}
-                                                                        size="sm"
+                                                                    size="sm">
+                                                                    <SelectValue
+                                                                        placeholder={m.access_workspace_group_member_placeholder()}
                                                                     />
+                                                                </SelectTrigger>
+                                                                <SelectContent align="start">
+                                                                    {availableMembers.map(
+                                                                        member => (
+                                                                            <SelectItem
+                                                                                key={member.userId}
+                                                                                value={
+                                                                                    member.userId
+                                                                                }>
+                                                                                {member.name}
+                                                                            </SelectItem>
+                                                                        )
+                                                                    )}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            <Button
+                                                                disabled={
+                                                                    pendingAction !== null ||
+                                                                    selectedMember === ''
                                                                 }
-                                                                title={
-                                                                    <span className="wrap-anywhere">
-                                                                        {displayName}
-                                                                    </span>
+                                                                onClick={() =>
+                                                                    void handleAddMember(team.id)
                                                                 }
-                                                                description={
-                                                                    <span className="wrap-anywhere">
-                                                                        {member?.email ??
-                                                                            teamMember.userId}
-                                                                    </span>
-                                                                }
-                                                                control={
-                                                                    canManage ? (
-                                                                        <GroupIconButton
-                                                                            disabled={
-                                                                                pendingAction !==
-                                                                                null
-                                                                            }
-                                                                            label={m.access_workspace_group_remove_member_label(
-                                                                                {
-                                                                                    name: displayName,
-                                                                                }
-                                                                            )}
-                                                                            onClick={() =>
-                                                                                void handleRemoveMember(
-                                                                                    team.id,
-                                                                                    teamMember.userId
-                                                                                )
-                                                                            }>
-                                                                            <UserCrossRoundedIcon aria-hidden="true" />
-                                                                        </GroupIconButton>
-                                                                    ) : undefined
-                                                                }
-                                                            />
-                                                        </li>
-                                                    )
-                                                })}
-                                            </ul>
-                                        ) : null}
-                                        {canManage ? (
-                                            <SettingsRow
-                                                title={m.access_workspace_group_project_access()}
-                                                description={
-                                                    projects.length === 0
-                                                        ? m.access_workspace_group_no_projects()
-                                                        : projects.map(project => (
-                                                              <span
-                                                                  key={project.id}
-                                                                  className="block wrap-anywhere">
-                                                                  {project.name}{' '}
-                                                                  <span>
-                                                                      (
-                                                                      {project.role === 'editor'
-                                                                          ? m.access_project_role_editor()
-                                                                          : m.access_project_role_viewer()}
-                                                                      )
-                                                                  </span>
-                                                              </span>
-                                                          ))
-                                                }
+                                                                size="sm"
+                                                                type="button">
+                                                                {m.access_workspace_group_add_button()}
+                                                            </Button>
+                                                        </div>
+                                                    ) : null}
+                                                </div>
+                                            ) : null}
+                                        </SettingsCard>
+                                    </article>
+                                )
+                            })}
+                        </TabsContent>
+                    </Tabs>
+                </SettingsPage>
+                <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+                    <DialogHeader>
+                        <DialogTitle>
+                            {activeForm === 'invite'
+                                ? m.access_invite_to_scope({ name: workspace.workspace.name })
+                                : m.access_workspace_group_create()}
+                        </DialogTitle>
+                    </DialogHeader>
+                    {error ? (
+                        <Alert variant="destructive">
+                            <AlertTitle>{m.access_workspace_groups_action_failed()}</AlertTitle>
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    ) : null}
+                    {activeForm === 'invite' ? (
+                        <form
+                            className="grid gap-4"
+                            onSubmit={event => void handleCreateInvitation(event)}>
+                            <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                                <Field className="min-w-0 gap-2">
+                                    <FieldLabel htmlFor="workspace-invite-email">
+                                        {m.access_workspace_invite_email()}
+                                    </FieldLabel>
+                                    <Input
+                                        disabled={pendingAction !== null}
+                                        id="workspace-invite-email"
+                                        placeholder={m.access_workspace_invite_email_placeholder()}
+                                        required
+                                        type="email"
+                                        value={inviteEmail}
+                                        onChange={event => setInviteEmail(event.target.value)}
+                                    />
+                                </Field>
+                                <Field className="min-w-0 gap-2">
+                                    <FieldLabel htmlFor="workspace-invite-group">
+                                        {m.access_workspace_invite_group()}
+                                    </FieldLabel>
+                                    <Select
+                                        items={groupNames}
+                                        value={inviteTeamId}
+                                        onValueChange={value => setInviteTeamId(value ?? '')}>
+                                        <SelectTrigger
+                                            aria-label={m.access_workspace_invite_group()}
+                                            className="w-full"
+                                            disabled={pendingAction !== null}
+                                            id="workspace-invite-group">
+                                            <SelectValue
+                                                placeholder={m.access_workspace_invite_group_placeholder()}
                                             />
-                                        ) : null}
-                                        {canManage && availableMembers.length > 0 ? (
-                                            <div className="space-y-2 px-4 py-3">
-                                                <Button
-                                                    aria-expanded={isAdding}
-                                                    onClick={() =>
-                                                        setAddingToTeam(isAdding ? null : team.id)
-                                                    }
-                                                    size="sm"
-                                                    type="button"
-                                                    variant="ghost">
-                                                    <UserPlusRoundedIcon aria-hidden="true" />
-                                                    {m.access_workspace_invite_title()}
-                                                </Button>
-                                                {isAdding ? (
-                                                    <div className="flex flex-col gap-2 sm:flex-row">
-                                                        <Select
-                                                            items={Object.fromEntries(
-                                                                availableMembers.map(member => [
-                                                                    member.userId,
-                                                                    member.name,
-                                                                ])
-                                                            )}
-                                                            value={selectedMember}
-                                                            onValueChange={value =>
-                                                                setSelectedMemberByTeam(
-                                                                    current => ({
-                                                                        ...current,
-                                                                        [team.id]: value ?? '',
-                                                                    })
-                                                                )
-                                                            }>
-                                                            <SelectTrigger
-                                                                aria-label={m.access_workspace_group_add_member()}
-                                                                className="min-w-0 flex-1"
-                                                                disabled={pendingAction !== null}
-                                                                size="sm">
-                                                                <SelectValue
-                                                                    placeholder={m.access_workspace_group_member_placeholder()}
-                                                                />
-                                                            </SelectTrigger>
-                                                            <SelectContent align="start">
-                                                                {availableMembers.map(member => (
-                                                                    <SelectItem
-                                                                        key={member.userId}
-                                                                        value={member.userId}>
-                                                                        {member.name}
-                                                                    </SelectItem>
-                                                                ))}
-                                                            </SelectContent>
-                                                        </Select>
-                                                        <Button
-                                                            disabled={
-                                                                pendingAction !== null ||
-                                                                selectedMember === ''
-                                                            }
-                                                            onClick={() =>
-                                                                void handleAddMember(team.id)
-                                                            }
-                                                            size="sm"
-                                                            type="button">
-                                                            {m.access_workspace_group_add_button()}
-                                                        </Button>
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        ) : null}
-                                    </SettingsCard>
-                                </article>
-                            )
-                        })}
-                    </TabsContent>
-                </Tabs>
-            </SettingsPage>
-            <DialogContent className="sm:max-w-lg" showCloseButton={false}>
-                <DialogHeader>
-                    <DialogTitle>
-                        {activeForm === 'invite'
-                            ? m.access_invite_to_scope({ name: workspace.workspace.name })
-                            : m.access_workspace_group_create()}
-                    </DialogTitle>
-                </DialogHeader>
-                {error ? (
-                    <Alert variant="destructive">
-                        <AlertTitle>{m.access_workspace_groups_action_failed()}</AlertTitle>
-                        <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                ) : null}
-                {activeForm === 'invite' ? (
-                    <form
-                        className="grid gap-4"
-                        onSubmit={event => void handleCreateInvitation(event)}>
-                        <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-                            <Field className="min-w-0 gap-2">
-                                <FieldLabel htmlFor="workspace-invite-email">
-                                    {m.access_workspace_invite_email()}
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            {workspace.teams.map(team => (
+                                                <SelectItem key={team.id} value={team.id}>
+                                                    {groupNames[team.id]}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                            </div>
+                            <DialogFooter>
+                                <DialogClose
+                                    render={
+                                        <Button
+                                            variant="outline"
+                                            disabled={pendingAction !== null}
+                                        />
+                                    }>
+                                    {m.common_cancel()}
+                                </DialogClose>
+                                <Button
+                                    disabled={
+                                        pendingAction !== null ||
+                                        inviteEmail.trim() === '' ||
+                                        inviteTeamId === ''
+                                    }
+                                    type="submit">
+                                    <UserPlusRoundedIcon aria-hidden="true" />
+                                    {m.access_workspace_invite_button()}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    ) : (
+                        <form className="grid gap-4" onSubmit={handleCreateTeam}>
+                            <Field className="min-w-0 flex-1 gap-2">
+                                <FieldLabel htmlFor="workspace-group-name">
+                                    {m.access_workspace_group_new_name()}
                                 </FieldLabel>
                                 <Input
                                     disabled={pendingAction !== null}
-                                    id="workspace-invite-email"
-                                    placeholder={m.access_workspace_invite_email_placeholder()}
-                                    required
-                                    type="email"
-                                    value={inviteEmail}
-                                    onChange={event => setInviteEmail(event.target.value)}
+                                    id="workspace-group-name"
+                                    maxLength={80}
+                                    placeholder={m.access_workspace_group_new_name_placeholder()}
+                                    value={newTeamName}
+                                    onChange={event => setNewTeamName(event.target.value)}
                                 />
                             </Field>
-                            <Field className="min-w-0 gap-2">
-                                <FieldLabel htmlFor="workspace-invite-group">
-                                    {m.access_workspace_invite_group()}
-                                </FieldLabel>
-                                <Select
-                                    items={groupNames}
-                                    value={inviteTeamId}
-                                    onValueChange={value => setInviteTeamId(value ?? '')}>
-                                    <SelectTrigger
-                                        aria-label={m.access_workspace_invite_group()}
-                                        className="w-full"
-                                        disabled={pendingAction !== null}
-                                        id="workspace-invite-group">
-                                        <SelectValue
-                                            placeholder={m.access_workspace_invite_group_placeholder()}
+                            <DialogFooter>
+                                <DialogClose
+                                    render={
+                                        <Button
+                                            variant="outline"
+                                            disabled={pendingAction !== null}
                                         />
-                                    </SelectTrigger>
-                                    <SelectContent align="start">
-                                        {workspace.teams.map(team => (
-                                            <SelectItem key={team.id} value={team.id}>
-                                                {groupNames[team.id]}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </Field>
-                        </div>
-                        <DialogFooter>
-                            <DialogClose
-                                render={
-                                    <Button variant="outline" disabled={pendingAction !== null} />
-                                }>
-                                {m.common_cancel()}
-                            </DialogClose>
-                            <Button
-                                disabled={
-                                    pendingAction !== null ||
-                                    inviteEmail.trim() === '' ||
-                                    inviteTeamId === ''
-                                }
-                                type="submit">
-                                <UserPlusRoundedIcon aria-hidden="true" />
-                                {m.access_workspace_invite_button()}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                ) : (
-                    <form className="grid gap-4" onSubmit={handleCreateTeam}>
-                        <Field className="min-w-0 flex-1 gap-2">
-                            <FieldLabel htmlFor="workspace-group-name">
-                                {m.access_workspace_group_new_name()}
-                            </FieldLabel>
-                            <Input
-                                disabled={pendingAction !== null}
-                                id="workspace-group-name"
-                                maxLength={80}
-                                placeholder={m.access_workspace_group_new_name_placeholder()}
-                                value={newTeamName}
-                                onChange={event => setNewTeamName(event.target.value)}
-                            />
-                        </Field>
-                        <DialogFooter>
-                            <DialogClose
-                                render={
-                                    <Button variant="outline" disabled={pendingAction !== null} />
-                                }>
-                                {m.common_cancel()}
-                            </DialogClose>
-                            <Button
-                                disabled={pendingAction !== null || newTeamName.trim() === ''}
-                                type="submit">
-                                <AddIcon aria-hidden="true" />
-                                {m.access_workspace_group_create()}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                )}
-            </DialogContent>
-        </Dialog>
-        <Dialog
-            open={memberToRemove !== null}
-            onOpenChange={open => {
-                if (!open && pendingAction === null) setMemberToRemove(null)
-            }}>
-            <DialogContent
-                className="bg-surface-raised sm:max-w-md"
-                showCloseButton={pendingAction === null}>
-                <DialogHeader className="pr-8">
-                    <DialogTitle>
-                        {memberToRemove
-                            ? m.access_workspace_member_remove_title({
-                                  name: memberToRemove.name,
-                              })
-                            : ''}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {memberToRemove
-                            ? m.access_workspace_member_remove_description({
-                                  email: memberToRemove.email,
-                              })
-                            : ''}
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                    <Button
-                        disabled={pendingAction !== null}
-                        onClick={() => setMemberToRemove(null)}
-                        size="sm"
-                        type="button"
-                        variant="outline">
-                        {m.common_cancel()}
-                    </Button>
-                    <Button
-                        disabled={pendingAction !== null}
-                        onClick={() => {
-                            if (memberToRemove === null) return
-                            const targetId = memberToRemove.id
-                            void handleRemoveWorkspaceMember(targetId).finally(() =>
-                                setMemberToRemove(null)
-                            )
-                        }}
-                        size="sm"
-                        type="button"
-                        variant="destructive">
-                        {m.access_workspace_member_remove()}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                                    }>
+                                    {m.common_cancel()}
+                                </DialogClose>
+                                <Button
+                                    disabled={pendingAction !== null || newTeamName.trim() === ''}
+                                    type="submit">
+                                    <AddIcon aria-hidden="true" />
+                                    {m.access_workspace_group_create()}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    )}
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={memberToRemove !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setMemberToRemove(null)
+                }}>
+                <DialogContent
+                    className="bg-surface-raised sm:max-w-md"
+                    showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pr-8">
+                        <DialogTitle>
+                            {memberToRemove
+                                ? m.access_workspace_member_remove_title({
+                                      name: memberToRemove.name,
+                                  })
+                                : ''}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {memberToRemove
+                                ? m.access_workspace_member_remove_description({
+                                      email: memberToRemove.email,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => setMemberToRemove(null)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (memberToRemove === null) return
+                                const targetId = memberToRemove.id
+                                void handleRemoveWorkspaceMember(targetId).finally(() =>
+                                    setMemberToRemove(null)
+                                )
+                            }}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.access_workspace_member_remove()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     )
 }
