@@ -68,6 +68,9 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'transcription',
     ])
     expect(
+        completionCandidates(program, ['postdot', 'settings', 'provider-applications', ''], 3)
+    ).toEqual(['create', 'help', 'list', 'update', 'usage'])
+    expect(
         completionCandidates(program, ['postdot', 'settings', 'assistant', 'set', '--server'], 4)
     ).toEqual(['--server-url'])
     expect(

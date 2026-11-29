@@ -101,6 +101,9 @@ export type ProviderApplicationInput = Readonly<
 export type ProviderApplicationUpdateInput = Readonly<
     NonNullable<Parameters<ReturnType<ProviderApplicationsRoute>['patch']>[0]>
 >
+export type ProviderApplicationUsage = NonNullable<
+    Awaited<ReturnType<ReturnType<ProviderApplicationsRoute>['usage']['get']>>['data']
+>['usage']
 
 export type UserApiKey = NonNullable<
     Awaited<ReturnType<PostdotClient['api']['api-keys']['get']>>['data']
