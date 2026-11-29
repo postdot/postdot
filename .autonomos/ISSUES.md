@@ -284,7 +284,7 @@
 ## [ISSUE-235] Installation settings put most configuration in one System page
 
 - Type: proposal
-- Status: open
+- Status: resolved
 - Evidence: Owner (2026-11-29): Settings, Installation, System holds email, sign-in and
   security, assistant models, dictation and more, so important features look hidden and
   "advanced".
@@ -292,6 +292,10 @@
   settings navigation (for example General, Sign-in and security, Email, Assistant with models
   and dictation, Platforms, Diagnostics), each with its own save bar; search and the command
   palette reach them; docs, CLI and MCP names follow the same grouping.
+- Resolution (2026-11-29): General, Sign-in and security, Email, and Assistant are
+  separate destinations. The former System route preserves section links and context.
+  Playwright covered navigation, aliases, the phone drawer and existing form workflows.
+  [Validation and captures](worklogs/2026-11-29-UX-730.md).
 
 ## [ISSUE-236] The Assistant supports one provider at a time and models are chosen in settings
 
