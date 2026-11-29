@@ -268,17 +268,18 @@ export function isAssistantReasoningLevel(value: unknown): value is AssistantRea
 }
 
 function isMetadataHost(hostname: string): boolean {
-    const host = hostname.replace(/^\[|\]$/g, '').toLowerCase()
+    const host = hostname
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.+$/, '')
+        .toLowerCase()
     return (
-        host === '169.254.169.254' ||
-        host === '169.254.170.2' ||
+        host.startsWith('169.254.') ||
+        host.startsWith('::ffff:169.254.') ||
+        host.startsWith('::ffff:a9fe:') ||
+        /^fe[89ab][0-9a-f]:/.test(host) ||
         host === '100.100.100.200' ||
         host === 'fd00:ec2::254' ||
         host === 'fd00:ec2::253' ||
-        host === '::ffff:169.254.169.254' ||
-        host === '::ffff:a9fe:a9fe' ||
-        host === '::ffff:169.254.170.2' ||
-        host === '::ffff:a9fe:aa02' ||
         host === '::ffff:100.100.100.200' ||
         host === '::ffff:6464:64c8' ||
         host === 'metadata.google.internal' ||

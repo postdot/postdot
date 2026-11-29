@@ -457,6 +457,24 @@ describe('assistant settings', () => {
             expect(await reason({ ...ollama, baseUrl: 'http://169.254.169.254/v1' })).toBe(
                 'invalid_base_url'
             )
+            expect(await reason({ ...ollama, baseUrl: 'http://169.254.1.2/v1' })).toBe(
+                'invalid_base_url'
+            )
+            expect(await reason({ ...ollama, baseUrl: 'http://[::ffff:169.254.1.2]/v1' })).toBe(
+                'invalid_base_url'
+            )
+            expect(await reason({ ...ollama, baseUrl: 'http://[fe80::1]/v1' })).toBe(
+                'invalid_base_url'
+            )
+            expect(await reason({ ...ollama, baseUrl: 'http://[febf::1]/v1' })).toBe(
+                'invalid_base_url'
+            )
+            expect(await reason({ ...ollama, baseUrl: 'http://metadata.google.internal./v1' })).toBe(
+                'invalid_base_url'
+            )
+            expect(await reason({ ...ollama, baseUrl: 'http://metadata.goog./v1' })).toBe(
+                'invalid_base_url'
+            )
             expect(await reason({ ...ollama, provider: 'openai', model: 'gpt-5' })).toBe(
                 'missing_api_key'
             )
