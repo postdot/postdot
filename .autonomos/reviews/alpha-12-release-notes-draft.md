@@ -55,9 +55,9 @@
   `delete_assistant_connection`, `test_assistant_connection`) and `@postdot/cli`
   (`postdot settings assistant connections list|add|update|test|remove`, plus `--default-connection`
   and `--default-model` on `postdot settings assistant set`).
-- `GET /api/settings/assistant/models` and `postdot settings assistant models` now report supported
-  `reasoningLevels` per catalog model. `PATCH /api/assistant/conversations/:id` accepts
-  `connectionId`, `model` and `reasoningLevel`.
+- `GET /api/settings/assistant/models`, MCP `list_assistant_models` and
+  `postdot settings assistant models` now report the supported `reasoningLevels` of each catalog
+  model.
 - `PUT /api/settings/assistant` and `POST /api/settings/assistant/test` remain thin aliases for the
   default connection for one release so existing scripts continue to work.
 - Check which connected channels and projects use a platform application before disabling it via
