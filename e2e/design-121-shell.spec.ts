@@ -237,7 +237,7 @@ for (const width of [1440, 390]) {
             ['overview?view=month', 'Overview'],
             ['queue', 'Queue'],
             ['settings', 'Project settings'],
-        ]) {
+        ] as const) {
             await test.step(heading, async () => {
                 await page.goto(`/dashboard/projects/${projectId}/${route}`)
                 await expect(
