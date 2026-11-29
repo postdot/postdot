@@ -40,14 +40,7 @@ it('isolates history, searches literal titles, and expires conversations by thei
         await store.activity('ada', 'older', 175)
         await store.activity('ada', 'older', 140)
         expect(await store.expired(150)).toEqual([])
-        await store.choose('ada', 'large', 'conn-b', 'high')
         await store.remove('ada', 'older')
-        expect(await store.lastChoice('ada')).toBe('large')
-        expect(await store.lastSelection('ada')).toEqual({
-            connectionId: 'conn-b',
-            model: 'large',
-            reasoningLevel: 'high',
-        })
         expect(await store.read('bo', 'older')).not.toBeNull()
     } finally {
         await closeTestDatabase(database)

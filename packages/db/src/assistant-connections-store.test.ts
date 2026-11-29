@@ -147,7 +147,11 @@ describe('assistant connections store', () => {
                 })
             )
             await conversations.create('ada', 'legacy-conv', 'anthropic/claude-sonnet-4-5', 100)
-            await conversations.choose('ada', 'anthropic/claude-sonnet-4-5')
+            await database.sql
+                .statement(
+                    "insert into assistant_model_preferences (user_id, connection_id, model, reasoning_level) values ('ada', '', 'anthropic/claude-sonnet-4-5', null)"
+                )
+                .run()
 
             const migrated = await store.migrateLegacy({
                 config: {
@@ -206,7 +210,17 @@ describe('assistant connections store', () => {
                 model: 'anthropic/claude-sonnet-4-5',
                 reasoningLevel: null,
             })
-            expect(await conversations.lastSelection('ada')).toEqual({
+            expect(
+                await database.sql
+                    .statement<{
+                        connectionId: string
+                        model: string
+                        reasoningLevel: string | null
+                    }>(
+                        'select connection_id as "connectionId", model, reasoning_level as "reasoningLevel" from assistant_model_preferences where user_id = \'ada\''
+                    )
+                    .get()
+            ).toEqual({
                 connectionId: 'default',
                 model: 'anthropic/claude-sonnet-4-5',
                 reasoningLevel: null,

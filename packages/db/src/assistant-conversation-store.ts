@@ -36,21 +36,6 @@ export function createAssistantConversationStore({ sql }: DatabaseHandle) {
     const remove = sql.statement<void, [string, string]>(
         'delete from assistant_conversations where user_id = ?1 and id = ?2'
     )
-    const preferences = sql.statement<
-        { connectionId: string; model: string; reasoningLevel: string | null },
-        [string]
-    >(
-        `select connection_id as "connectionId", model, reasoning_level as "reasoningLevel"
-         from assistant_model_preferences where user_id = ?1`
-    )
-    const choose = sql.statement<void, [string, string, string, string | null]>(
-        `insert into assistant_model_preferences (user_id, connection_id, model, reasoning_level)
-         values (?1, ?2, ?3, ?4)
-         on conflict (user_id) do update set
-             connection_id = excluded.connection_id,
-             model = excluded.model,
-             reasoning_level = excluded.reasoning_level`
-    )
     const patch = sql.statement<
         void,
         [
@@ -100,18 +85,6 @@ export function createAssistantConversationStore({ sql }: DatabaseHandle) {
             reasoningLevel: string | null = null
         ) => insert.run(userId, id, connectionId, model, reasoningLevel, now),
         remove: (userId: string, id: string) => remove.run(userId, id),
-        async lastChoice(userId: string) {
-            return (await preferences.get(userId))?.model
-        },
-        async lastSelection(userId: string) {
-            return (await preferences.get(userId)) ?? undefined
-        },
-        choose: (
-            userId: string,
-            model: string,
-            connectionId = '',
-            reasoningLevel: string | null = null
-        ) => choose.run(userId, connectionId, model, reasoningLevel),
         patch: (
             userId: string,
             id: string,
