@@ -359,6 +359,37 @@ export const api = {
         return unwrap(await client.api.settings.assistant.test.post(input))
     },
 
+    async listAssistantConnections() {
+        return unwrap(await client.api.settings.assistant.connections.get())
+    },
+
+    async createAssistantConnection(
+        input: Parameters<(typeof client.api.settings)['assistant']['connections']['post']>[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.connections.post(input))
+    },
+
+    async updateAssistantConnection(
+        id: string,
+        input: Parameters<
+            ReturnType<(typeof client.api.settings)['assistant']['connections']>['put']
+        >[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.connections({ id }).put(input))
+    },
+
+    async deleteAssistantConnection(id: string) {
+        return unwrap(await client.api.settings.assistant.connections({ id }).delete())
+    },
+
+    async testAssistantConnection(
+        input: Parameters<
+            (typeof client.api.settings)['assistant']['connections']['test']['post']
+        >[0]
+    ) {
+        return unwrap(await client.api.settings.assistant.connections.test.post(input))
+    },
+
     async listAssistantModels(
         provider: 'openai-compatible' | 'openai' | 'anthropic' | 'google' | 'openrouter'
     ) {
@@ -478,6 +509,12 @@ export const api = {
     async updateProviderApplication(applicationId: string, input: ProviderApplicationUpdateInput) {
         return unwrap(
             await client.api.settings['provider-applications']({ applicationId }).patch(input)
+        )
+    },
+
+    async getProviderApplicationUsage(applicationId: string) {
+        return unwrap(
+            await client.api.settings['provider-applications']({ applicationId }).usage.get()
         )
     },
 
@@ -1825,6 +1862,7 @@ export type {
     ProviderApplicationOAuthMode,
     ProviderApplicationInput,
     ProviderApplicationUpdateInput,
+    ProviderApplicationUsage,
     UserApiKey,
     UserApiKeyCapability,
     InstanceSetupStatus,

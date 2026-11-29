@@ -35,6 +35,7 @@ import {
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { installationSettings } from '@/lib/installation-settings'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
 import { useActionError } from '@/lib/use-action-error'
 import * as m from '@/paraglide/messages.js'
@@ -62,7 +63,11 @@ export const Route = createFileRoute('/dashboard')({
     loader: async ({ location, deps }) => {
         const session = await api.getSession()
         if (session === null) {
-            const continuation = createLoginContinuation(location.pathname, location.search)
+            const continuation = createLoginContinuation(
+                location.pathname,
+                location.search,
+                location.hash
+            )
             throw redirect({
                 to: '/login',
                 search: { continue: continuation },
@@ -133,7 +138,8 @@ export const Route = createFileRoute('/dashboard')({
                 search.set('workspaceId', scope.workspaceId)
             if (deps.projectId === undefined) search.set('projectId', scope.projectId ?? 'none')
             if (search.toString() !== new URLSearchParams(location.searchStr).toString()) {
-                throw redirect({ href: `${location.pathname}?${search}`, replace: true })
+                const hash = location.hash ? `#${location.hash}` : ''
+                throw redirect({ href: `${location.pathname}?${search}${hash}`, replace: true })
             }
         }
         const firstProject =
@@ -397,7 +403,8 @@ function isSettingsPath(pathname: string) {
 
 function isInstanceAdminSettingsPath(pathname: string) {
     return (
-        pathname === '/dashboard/settings' ||
+        pathname.replace(/\/$/, '') === '/dashboard/settings' ||
+        installationSettings.some(page => page.path === pathname.replace(/\/$/, '')) ||
         pathname.startsWith('/dashboard/settings/access') ||
         pathname.startsWith('/dashboard/settings/provider-applications') ||
         pathname.startsWith('/dashboard/settings/diagnostics')
@@ -416,7 +423,7 @@ function readProjectContextId(search: unknown) {
     return readSearchString(search, 'projectId')
 }
 
-function createLoginContinuation(pathname: string, search: unknown) {
+function createLoginContinuation(pathname: string, search: unknown, hash: string) {
     if (pathname !== '/dashboard' && !pathname.startsWith('/dashboard/')) return undefined
 
     const params = new URLSearchParams()
@@ -432,7 +439,7 @@ function createLoginContinuation(pathname: string, search: unknown) {
     }
 
     const query = params.toString()
-    return `${pathname}${query === '' ? '' : `?${query}`}`
+    return `${pathname}${query === '' ? '' : `?${query}`}${hash === '' ? '' : `#${hash}`}`
 }
 
 function readSearchString(search: unknown, key: string) {

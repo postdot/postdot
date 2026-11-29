@@ -81,7 +81,8 @@ installed release rather than assuming the repository's latest branch applies.
 
 Studio offers two-factor authentication, passkeys and single sign-on with the
 user's OpenID Connect provider. These are runtime settings: an administrator sets
-them in Studio (System), the API, MCP or `postdot settings security|single-sign-on`.
+them in Studio (**Settings → Installation → Sign-in and security**), the API, MCP or
+`postdot settings security|single-sign-on`.
 `POSTDOT_OIDC_*` variables in the environment file only seed single sign-on; leave
 them unset unless the user asks, and never put a client secret on a shared command
 line. Passkeys need the HTTPS domain set in `POSTDOT_WEB_ORIGIN`. Register

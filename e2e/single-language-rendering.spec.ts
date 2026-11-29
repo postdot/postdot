@@ -149,8 +149,8 @@ for (const scenario of [
             ).toBeVisible()
             await expect(page.getByRole('main')).toContainText(scenario.expectedDateToken)
 
-            // 4. Settings › System
-            await page.goto('/dashboard/settings')
+            // 4. Settings › General
+            await page.goto('/dashboard/settings/general')
             await expect(
                 page.getByRole('heading', { name: scenario.messages.release_title, exact: true })
             ).toBeVisible()
@@ -196,7 +196,7 @@ for (const scenario of [
     })
 }
 
-test('fresh es session renders Settings › System without English flash', async ({
+test('fresh es session renders Settings › General without English flash', async ({
     browser,
     baseURL,
 }) => {
@@ -218,7 +218,7 @@ test('fresh es session renders Settings › System without English flash', async
         expect(signup.status()).toBe(200)
         await installEnglishFlashObserver(page)
 
-        await page.goto('/dashboard/settings')
+        await page.goto('/dashboard/settings/general')
         await expect(
             page.getByRole('heading', { name: es.release_title, exact: true })
         ).toBeVisible()

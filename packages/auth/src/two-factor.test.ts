@@ -398,7 +398,23 @@ describe('Two-factor authentication', () => {
             expect(regeneratedBody.backupCodes).toHaveLength(10)
             expect(regeneratedBody.backupCodes).not.toEqual(enabled.backupCodes)
 
-            // Disable two-factor with password removes the two_factor row and allows plain sign-in.
+            // Seed a trusted device from another browser before disabling two-factor.
+            const otherDeviceId = 'trust-device-other-browser-123'
+            await database.sql
+                .statement<void, [string, string, string, number, number, number]>(
+                    'insert into verification (id, identifier, value, expires_at, created_at, updated_at) values (?1, ?2, ?3, ?4, ?5, ?6)'
+                )
+                .run(
+                    'ver-other-device',
+                    otherDeviceId,
+                    user.id,
+                    Date.now() + 30 * 24 * 60 * 60 * 1000,
+                    Date.now(),
+                    Date.now()
+                )
+
+            // Disable two-factor with password removes the two_factor row, clears all trusted
+            // devices for this account, and allows plain sign-in.
             const disableResponse = await auth.handler(
                 new Request(`${baseURL}/api/auth/two-factor/disable`, {
                     method: 'POST',
@@ -417,6 +433,13 @@ describe('Two-factor authentication', () => {
                 .statement('select id from two_factor where user_id = ?1')
                 .get(user.id)
             expect(remainingRow).toBeNull()
+
+            const remainingTrustedDevices = await database.sql
+                .statement<{ id: string }, [string]>(
+                    "select id from verification where identifier like 'trust-device-%' and value = ?1"
+                )
+                .all(user.id)
+            expect(remainingTrustedDevices).toHaveLength(0)
 
             const plainSignIn = await auth.handler(
                 new Request(`${baseURL}/api/auth/sign-in/email`, {

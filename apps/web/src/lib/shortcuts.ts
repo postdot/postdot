@@ -35,7 +35,8 @@ export function getModifierKey(): string {
 /** Check if search query intends to view shortcuts */
 export function isShortcutsQuery(query: string): boolean {
     const q = query.trim().toLowerCase()
-    if (!q) return false
+    // AI opens Assistant settings and also happens to prefix the French word for help.
+    if (!q || q === 'ai') return false
     return (
         q === '?' ||
         q === '/?' ||

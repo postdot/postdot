@@ -153,16 +153,13 @@ test('catches up missed draft signals on visibility return and SSE reconnect', a
     const pair = await createDraftPair(page)
     const context = await browser.newContext({ storageState: await page.context().storageState() })
     const other = await context.newPage()
-    const editorUrl = `/publications/${pair.first}/editor`
-    const reads = observeProjectReads(other, editorUrl)
+    const reads = observeEditorReads(other, pair.id, pair.first)
     try {
         await other.goto(pair.pageUrl(pair.first))
         await expect.poll(() => reads.count).toBeGreaterThanOrEqual(1)
         const text = await postText(other)
         await expect(text).toHaveText('Initial common source')
-        // The project stream replays journal events on connect and every replayed event
-        // fans out project reads, so wait for that fan-out to become observably idle
-        // before hiding. A fixed sleep no longer covers the replay retries.
+        // Let editor refreshes from the project stream's startup replay settle before hiding.
         await reads.waitForQuiescence()
         reads.reset()
         await other.evaluate(() => {
@@ -236,28 +233,21 @@ async function postText(page: Page) {
     return openAllChannels(page)
 }
 
-/** Reads the post editor's local copy of this post, whatever its key. */
-function observeProjectReads(page: Page, editorUrlSuffix: string) {
+function observeEditorReads(page: Page, projectId: string, publicationId: string) {
     let count = 0
     let lastActivityAt = Date.now()
     let streamSeen = false
     const pending = new Set<Request>()
-    const pathOf = (request: Request) => new URL(request.url()).pathname
-    const isProjectRead = (request: Request) => {
-        if (request.method() !== 'GET') return false
-        const path = pathOf(request)
-        return path.startsWith('/api/projects/') && !path.endsWith('/events')
-    }
-    const isProjectStream = (request: Request) => {
-        if (request.method() !== 'GET') return false
-        const path = pathOf(request)
-        return path.startsWith('/api/projects/') && path.endsWith('/events')
-    }
+    const projectPath = `/api/projects/${projectId}`
+    const editorPath = `${projectPath}/publications/${publicationId}/editor`
+    const streamPath = `${projectPath}/events`
     const onRequest = (request: Request) => {
-        if (request.url().endsWith(editorUrlSuffix)) count += 1
-        if (isProjectRead(request)) pending.add(request)
-        // Include stream startup in the observed activity before measuring idle time.
-        else if (isProjectStream(request)) {
+        if (request.method() !== 'GET') return
+        const path = new URL(request.url()).pathname
+        if (path === editorPath) {
+            count += 1
+            pending.add(request)
+        } else if (path === streamPath) {
             streamSeen = true
             lastActivityAt = Date.now()
         }
@@ -288,7 +278,7 @@ function observeProjectReads(page: Page, editorUrlSuffix: string) {
                 await new Promise(resolve => setTimeout(resolve, 50))
             }
             throw new Error(
-                `Project reads did not settle within ${timeoutMs}ms (stream connected: ${streamSeen}, in flight: ${pending.size})`
+                `GET ${editorPath} did not settle within ${timeoutMs}ms (stream seen: ${streamSeen}, in flight: ${pending.size})`
             )
         },
         dispose() {
@@ -937,10 +927,9 @@ test('shows review skeletons and retries a failed comparison read', async ({ pag
             })
         ).ok()
     ).toBe(true)
-    const reads = observeProjectReads(page, `/publications/${pair.first}/editor`)
+    const reads = observeEditorReads(page, pair.id, pair.second)
     await page.goto(pair.pageUrl(pair.first))
-    // The post editor reads every channel when it opens, and the project stream replays
-    // events on connect; let those reads settle so the failure hits the review's own read.
+    // Let opening and replay refreshes of the intercepted editor settle before injecting the failure.
     const review = page.getByRole('button', { name: 'Review and update', exact: true })
     await expect(review).toBeEnabled()
     await reads.waitForQuiescence()

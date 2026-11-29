@@ -30,4 +30,6 @@ history. Use the original worklog basename when following an old literal path.
   worklogs from 2026-11-08 through `RELEASE-722` (2026-11-28).
 - [Milestone 0.1.0-alpha.11](alpha-11/README.md): 7 closed feature and fix worklogs merged into
   `milestone/alpha-11` on 2026-11-28.
+- [Milestone 0.1.0-alpha.12](alpha-12/README.md): 7 closed feature and fix worklogs merged into
+  `milestone/alpha-12` on 2026-11-29.
 - `worklogs-format-1/` — 475 files written before artifact format 2, moved on 2026-11-08. Historical evidence only; not a model for new worklogs.

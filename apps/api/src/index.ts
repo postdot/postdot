@@ -8,6 +8,7 @@ import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
+    createAssistantConnectionsStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
@@ -312,17 +313,16 @@ async function startServerWithRuntimeLock(
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
     let assistantRuntime: AssistantRuntime | undefined
+    const assistantCipher = createSecretCipher({
+        domain: 'postdot.installation-assistant',
+        keyId: config.security.publisherEncryptionKeyId,
+        key: decodeHexKey(config.security.publisherEncryptionKey),
+    })
     const assistantSettings = await createAssistantSettingsService({
-        store: createInstallationAssistantSettingsStore(
-            database,
-            createSecretCipher({
-                domain: 'postdot.installation-assistant',
-                keyId: config.security.publisherEncryptionKeyId,
-                key: decodeHexKey(config.security.publisherEncryptionKey),
-            })
-        ),
+        connectionsStore: createAssistantConnectionsStore(database, assistantCipher),
+        legacyStore: createInstallationAssistantSettingsStore(database, assistantCipher),
         ...(config.assistant.initial === undefined ? {} : { initial: config.assistant.initial }),
-        // Every instance rereads the settings; open conversations switch to the new model.
+        // Every server rereads the settings; open conversations switch to the new model.
         onChange: () => coordination.publish({ kind: 'assistant-settings' }),
     })
     const transcriptionSettings = await createTranscriptionSettingsService({

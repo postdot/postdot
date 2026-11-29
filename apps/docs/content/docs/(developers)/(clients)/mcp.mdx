@@ -125,7 +125,8 @@ image keeps the website and restores the monogram.
   images support bounded base64 uploads as described above.
 - Interactive third-party OAuth browser connections (such as LinkedIn, Bluesky, X,
   Facebook, Instagram, or Mastodon) stay in Studio. MCP can configure runtime
-  OAuth application credentials (`create_provider_application_configuration`) and
+  OAuth application credentials (`create_provider_application_configuration`),
+  check which channels depend on one (`get_provider_application_usage`), and
   connect non-OAuth credential channels (`custom-http`, `devto`, `discord`,
   `telegram`).
 - The audit log (`GET /api/audit`) and session-only browser routes (password
@@ -142,12 +143,14 @@ responses beyond 100,000 characters, are bounded.
 
 ## Configure Studio's assistant models
 
-With an administrator's `instance:admin` key, call `get_assistant_settings` to read the
-current settings. Use `save_assistant_settings` with `models` (an array of objects with
-`id` and optional `note`) and `model` (the default ID). `list_assistant_models` lists the
-provider catalog for the selected provider. Call `test_assistant_settings` to check the
-connection without saving. Pass `confirm: true` when saving. Conversations are available
-in Studio. See [Assistant setup](/docs/assistant/#set-it-up).
+With an administrator's `instance:admin` key, call `list_assistant_connections`,
+`create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection` and
+`test_assistant_connection` to manage provider connections and their enabled models. Call
+`get_assistant_settings` and `save_assistant_settings` to inspect or change whether the assistant
+is offered, its `defaultConnectionId` and `defaultModel`, and its limits. `list_assistant_models`
+lists known catalog models with their context windows and supported reasoning levels. Pass
+`confirm: true` on writes and removals. Conversations are available in Studio. See
+[Assistant setup](/docs/assistant/#set-it-up).
 
 Dictation in the assistant composer has its own tools from alpha.11:
 `get_transcription_settings`, `save_transcription_settings` (with `enabled`, `provider`,

@@ -105,13 +105,40 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'saveAssistantSettings',
         confirm: true,
         guidance:
-            'Updates the Studio assistant: model provider, enabled models with optional notes, default model, API key, context budget and limits (conversations at once, tool rounds, answer time, retention days). Omit apiKey to keep the stored key. Takes effect at once.',
+            'Updates installation-wide Studio assistant settings: enabled toggle, defaultConnectionId, defaultModel and limits (conversations at once, tool rounds, answer time, retention days). Takes effect at once.',
     },
     {
         operationId: 'testAssistantSettings',
         readOnly: true,
         openWorld: true,
-        guidance: 'Sends one short request to the provider with these settings; saves nothing.',
+        guidance: 'Sends one short request to the default provider connection; saves nothing.',
+    },
+    { operationId: 'listAssistantConnections' },
+    {
+        operationId: 'createAssistantConnection',
+        confirm: true,
+        guidance:
+            'Adds a model provider connection for the Studio assistant with its encrypted API key and enabled models. Pass defaultModel to make one of its models the installation default.',
+    },
+    {
+        operationId: 'updateAssistantConnection',
+        confirm: true,
+        guidance:
+            'Updates an assistant provider connection (provider, label, server address, enabled flag, models, contextWindow, optional apiKey). Omit apiKey to keep the stored key while provider and origin stay unchanged; pass null to remove it.',
+    },
+    {
+        operationId: 'deleteAssistantConnection',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Removes an assistant provider connection and its stored API key. Conversations that used it keep their history and ask to pick another model.',
+    },
+    {
+        operationId: 'testAssistantConnection',
+        readOnly: true,
+        openWorld: true,
+        guidance:
+            'Sends one short request to check a provider connection and model without saving. Pass connectionId and omit apiKey to test using that connection’s stored key while provider and origin match.',
     },
     { operationId: 'listAssistantModels' },
     { operationId: 'getTranscriptionSettings' },
@@ -169,6 +196,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'updateProviderApplicationConfiguration',
         confirm: true,
         guidance: 'Updates or disables OAuth client credentials for a provider.',
+    },
+    {
+        operationId: 'getProviderApplicationUsage',
+        guidance:
+            'Reports how many connected channels and projects depend on a runtime provider application before disabling it.',
     },
 
     // Search, retirements, and categories

@@ -67,8 +67,7 @@ test('keeps navigation entries aligned with their route and context', async ({ p
 
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/overview$`))
-    await page.getByRole('button', { name: /, account menu$/ }).click()
-    await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'Settings', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?.*)?$/)
     await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
     expect(new URL(page.url()).searchParams.get('projectId')).toBe(projectId)
@@ -90,9 +89,9 @@ test('keeps navigation entries aligned with their route and context', async ({ p
             .first()
     ).toHaveAttribute('aria-current', 'page')
 
-    await page.goto(`/dashboard/settings?projectId=${projectId}`)
-    await expect(page).toHaveURL(/\/dashboard\/settings(?:\?.*)?$/)
-    await expect(page.getByRole('heading', { name: 'System', exact: true })).toBeVisible()
+    await page.goto(`/dashboard/settings/general?projectId=${projectId}`)
+    await expect(page).toHaveURL(/\/dashboard\/settings\/general(?:\?.*)?$/)
+    await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
     await expect(
         page.getByRole('navigation', { name: 'Installation administration', exact: true })
     ).toBeVisible()
@@ -105,13 +104,13 @@ test('keeps navigation entries aligned with their route and context', async ({ p
     await expect(
         page
             .getByRole('navigation', { name: 'Installation administration', exact: true })
-            .getByRole('link', { name: 'System', exact: true })
+            .getByRole('link', { name: 'General', exact: true })
     ).toHaveAttribute('aria-current', 'page')
 
-    await page.getByRole('link', { name: 'Platform setup', exact: true }).click()
+    await page.getByRole('link', { name: 'Platforms', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/settings\/provider-applications(?:\?.*)?$/)
-    await expect(page.getByRole('heading', { name: 'Platform setup', exact: true })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Platform setup', exact: true })).toHaveAttribute(
+    await expect(page.getByRole('heading', { name: 'Platforms', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Platforms', exact: true })).toHaveAttribute(
         'aria-current',
         'page'
     )
@@ -132,8 +131,7 @@ test('keeps navigation entries aligned with their route and context', async ({ p
     ).toHaveAttribute('aria-current', 'page')
 
     await page.goto(`/dashboard/projects/${projectId}/overview`)
-    await page.getByRole('button', { name: /, account menu$/ }).click()
-    await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'Settings', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?.*)?$/)
     await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
     expect(new URL(page.url()).searchParams.get('projectId')).toBe(projectId)
@@ -141,10 +139,12 @@ test('keeps navigation entries aligned with their route and context', async ({ p
         `E2E navigation project ${suffix}`
     )
     await expect(page.getByRole('navigation', { name: 'Personal', exact: true })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'General', exact: true })).toHaveAttribute(
-        'aria-current',
-        'page'
-    )
+    await expect(
+        page.getByRole('navigation', { name: 'Personal', exact: true }).getByRole('link', {
+            name: 'General',
+            exact: true,
+        })
+    ).toHaveAttribute('aria-current', 'page')
     await expect(
         page.getByRole('navigation', { name: 'Work navigation', exact: true })
     ).toHaveCount(0)

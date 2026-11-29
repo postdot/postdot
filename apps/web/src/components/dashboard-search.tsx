@@ -26,7 +26,6 @@ import { KeyboardIcon } from '@solar-icons/react/linear/keyboard'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { ListIcon } from '@solar-icons/react/linear/list'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
-import { ServerIcon } from '@solar-icons/react/linear/server'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
 import { TagIcon } from '@solar-icons/react/linear/tag'
@@ -40,6 +39,7 @@ import { useEffect, useState } from 'react'
 import { EmptyIllustration } from '@/components/empty-state'
 import { api } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { installationSettings } from '@/lib/installation-settings'
 import {
     getAppShortcuts,
     getShortcutCategoryTitle,
@@ -198,11 +198,12 @@ export function DashboardSearch({
               },
               ...(isInstanceAdmin
                   ? [
-                        {
-                            title: m.nav_instance(),
-                            href: `/dashboard/settings?${context}`,
-                            keywords: m.search_aliases_installation(),
-                        },
+                        ...installationSettings.map(({ title, path, keywords }) => ({
+                            title: title(),
+                            scopeLabel: m.nav_installation(),
+                            href: `${path}?${context}`,
+                            keywords: keywords(),
+                        })),
                         {
                             title: m.nav_instance_access(),
                             scopeLabel: m.nav_installation(),
@@ -690,7 +691,8 @@ function pageIcon(href: string) {
     if (path.endsWith('/settings/help')) return BookIcon
     if (path.endsWith('/preferences/account')) return UserCircleIcon
     if (path.endsWith('/preferences/api-keys')) return KeyMinimalisticIcon
-    if (path === '/dashboard/settings') return ServerIcon
+    const installationPage = installationSettings.find(page => page.path === path)
+    if (installationPage) return installationPage.icon
     if (path.endsWith('/settings/access')) return UserPlusRoundedIcon
     if (path.endsWith('/provider-applications')) return LinkIcon
     if (path.endsWith('/settings/diagnostics')) return HeartPulseIcon

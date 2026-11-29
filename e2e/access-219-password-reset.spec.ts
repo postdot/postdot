@@ -250,6 +250,7 @@ test('configures SMTP in administration and sends a real test without exposing c
     page,
 }, testInfo) => {
     const email = `smtp-admin-${randomUUID().slice(0, 8)}@postdot.local`
+    const sender = `sender-${email}`
     const signup = await page.request.post('/api/auth/sign-up/email', {
         data: { email, name: 'SMTP administrator', password: 'smtp-administrator-password' },
     })
@@ -257,14 +258,22 @@ test('configures SMTP in administration and sends a real test without exposing c
     await page.goto('/dashboard/preferences')
     await page
         .getByRole('navigation', { name: 'Installation administration', exact: true })
-        .getByRole('link', { name: 'System', exact: true })
+        .getByRole('link', { name: 'Email', exact: true })
         .click()
-    await expect(page).toHaveURL(/\/dashboard\/settings/)
+    await expect(page).toHaveURL(/\/dashboard\/settings\/email\?/)
     await expect(page.getByRole('heading', { name: 'Email delivery', exact: true })).toBeVisible()
-    await expect(
-        page.getByText('Current settings come from the deployment. Saving here replaces them.')
-    ).toBeVisible()
-    await page.getByLabel('Sender address', { exact: true }).fill('postdot-test@postdot.local')
+    const original = await page.request.get('/api/settings/email')
+    expect(original.ok()).toBe(true)
+    const settings = await original.json()
+    if (settings.source === 'deployment') {
+        await expect(
+            page.getByText('Current settings come from the deployment. Saving here replaces them.')
+        ).toBeVisible()
+    }
+    if (!settings.enabled) {
+        await page.getByRole('switch', { name: 'Enable email delivery', exact: true }).click()
+    }
+    await page.getByLabel('Sender address', { exact: true }).fill(sender)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(
         page.getByRole('status').filter({ hasText: 'Email settings saved.' })
@@ -275,7 +284,7 @@ test('configures SMTP in administration and sends a real test without exposing c
         source: 'database',
         enabled: true,
         hasPassword: false,
-        from: 'postdot-test@postdot.local',
+        from: sender,
     })
     await page.getByRole('button', { name: 'Send me a test email', exact: true }).click()
     await expect(
@@ -317,6 +326,10 @@ test('configures SMTP in administration and sends a real test without exposing c
     await page.getByRole('switch', { name: 'Enable email delivery', exact: true }).click()
     await expect(page.getByLabel('SMTP server', { exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page
+        .getByRole('dialog', { name: 'Turn off email delivery?', exact: true })
+        .getByRole('button', { name: 'Turn off email delivery', exact: true })
+        .click()
     await expect(
         page.getByRole('status').filter({ hasText: 'Email settings saved.' })
     ).toBeVisible()
@@ -333,9 +346,7 @@ test('configures SMTP in administration and sends a real test without exposing c
     await expect(page.getByLabel('SMTP server', { exact: true })).toHaveCount(0)
     await page.getByRole('switch', { name: 'Enable email delivery', exact: true }).click()
     await expect(page.getByLabel('SMTP server', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('Sender address', { exact: true })).toHaveValue(
-        'postdot-test@postdot.local'
-    )
+    await expect(page.getByLabel('Sender address', { exact: true })).toHaveValue(sender)
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)

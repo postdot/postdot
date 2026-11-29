@@ -54,9 +54,9 @@ for (const [locale, messages] of [
                 unavailable ? { status: 503, json: { error: 'Unavailable' } } : { json: api }
             )
         })
-        await page.goto('/dashboard/settings')
+        await page.goto('/dashboard/settings/general')
         await expect(
-            page.getByRole('heading', { name: messages.nav_instance, exact: true })
+            page.getByRole('heading', { name: messages.installation_general_title, exact: true })
         ).toBeVisible()
         const section = page.getByRole('region', { name: messages.release_title })
         // Studio shows each build as "version · short commit", or "Unversioned build".

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { createAuth } from '@postdot/auth'
 import type { ChannelProfileDefinition } from '@postdot/core'
 import {
+    createAssistantConnectionsStore,
     createInstallationEmailSettingsStore,
     createSecretCipher,
     createAccessStore,
@@ -183,7 +184,16 @@ async function createFixture(
             ? {}
             : {
                   assistant: {
-                      settings: await createAssistantSettingsService({ store: memoryStore() }),
+                      settings: await createAssistantSettingsService({
+                          connectionsStore: createAssistantConnectionsStore(
+                              database,
+                              createSecretCipher({
+                                  domain: 'postdot.installation-assistant',
+                                  keyId: 'test-v1',
+                                  key: new Uint8Array(32).fill(7),
+                              })
+                          ),
+                      }),
                       transcription: options.transcription,
                       people: {} as AssistantPeopleStore,
                       directory: 'assistant',
@@ -202,6 +212,9 @@ function memoryStore() {
         read: async () => value,
         write: async (payload: string) => {
             value = payload
+        },
+        remove: async () => {
+            value = null
         },
     }
 }
@@ -860,6 +873,27 @@ describe('Postdot API', () => {
                     instagramCallbackUri: `${baseURL}/api/oauth/instagram/callback`,
                 })
 
+                const usageResponse = await jsonRequest(
+                    app,
+                    `/api/settings/provider-applications/${created.application.id}/usage`,
+                    cookie
+                )
+                expect(usageResponse.status).toBe(200)
+                expect(await usageResponse.json()).toEqual({
+                    usage: {
+                        connectedChannelCount: 0,
+                        projectCount: 0,
+                        projectNames: [],
+                    },
+                })
+
+                const missingUsageResponse = await jsonRequest(
+                    app,
+                    '/api/settings/provider-applications/missing-application-id/usage',
+                    cookie
+                )
+                expect(missingUsageResponse.status).toBe(404)
+
                 const disableResponse = await jsonRequest(
                     app,
                     `/api/settings/provider-applications/${created.application.id}`,
@@ -1204,6 +1238,9 @@ describe('Postdot API', () => {
                 '/api/diagnostics/report',
                 '/api/settings/assistant',
                 '/api/settings/assistant/test',
+                '/api/settings/assistant/connections',
+                '/api/settings/assistant/connections/{id}',
+                '/api/settings/assistant/connections/test',
                 '/api/settings/assistant/models',
                 '/api/settings/assistant/transcription',
                 '/api/settings/assistant/transcription/test',
@@ -1234,6 +1271,7 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
                 '/api/settings/provider-applications',
                 '/api/settings/provider-applications/{applicationId}',
+                '/api/settings/provider-applications/{applicationId}/usage',
                 '/api/channel-profile-presets',
                 '/api/resource-removals',
                 '/api/projects/{projectId}/lifecycle/state',
@@ -6445,6 +6483,103 @@ it('lets administrators configure dictation through the API without exposing the
                 })
             ).status
         ).toBe(403)
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('rejects members and non-admin API keys with 403 on all five assistant connection routes', async () => {
+    const transcription = await createTranscriptionSettingsService({ store: memoryStore() })
+    const { app, access, database } = await createFixture({
+        transcription,
+        allowAdditionalSignups: true,
+    })
+    try {
+        const adminCookie = await signUp(app, 'conn-admin@postdot.local')
+        const createdResponse = await jsonRequest(
+            app,
+            '/api/settings/assistant/connections',
+            adminCookie,
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    provider: 'openai-compatible',
+                    label: 'Local Ollama',
+                    baseUrl: 'http://ollama:11434/v1',
+                    models: [{ id: 'qwen3:8b' }],
+                }),
+            }
+        )
+        expect(createdResponse.status).toBe(201)
+        const createdBody = (await createdResponse.json()) as { connection: { id: string } }
+        const connectionId = createdBody.connection.id
+
+        const memberCookie = await signUpFixtureAdditionalUser(app, 'conn-member@postdot.local')
+        const memberId = (await access.listInstanceMemberships()).find(
+            member => member.email === 'conn-member@postdot.local'
+        )!.userId
+        const demotion = await jsonRequest(app, `/api/access/members/${memberId}`, adminCookie, {
+            method: 'PATCH',
+            body: JSON.stringify({ role: 'member' }),
+        })
+        expect(demotion.status).toBe(200)
+
+        const nonAdminKeyResponse = await jsonRequest(app, '/api/api-keys', adminCookie, {
+            method: 'POST',
+            body: JSON.stringify({
+                name: 'Non-admin key',
+                actionAccess: ['project:read'],
+            }),
+        })
+        expect(nonAdminKeyResponse.status).toBe(201)
+        const nonAdminToken = ((await nonAdminKeyResponse.json()) as { token: string }).token
+
+        const createPayload = JSON.stringify({
+            provider: 'openai-compatible',
+            baseUrl: 'http://ollama:11434/v1',
+            models: [{ id: 'qwen3:8b' }],
+        })
+        const updatePayload = JSON.stringify({
+            provider: 'openai-compatible',
+            baseUrl: 'http://ollama:11434/v1',
+            enabled: true,
+            models: [{ id: 'qwen3:8b' }],
+        })
+        const testPayload = JSON.stringify({
+            provider: 'openai-compatible',
+            baseUrl: 'http://ollama:11434/v1',
+            model: 'qwen3:8b',
+        })
+
+        const routes: ReadonlyArray<{
+            readonly method: string
+            readonly path: string
+            readonly body?: string
+        }> = [
+            { method: 'GET', path: '/api/settings/assistant/connections' },
+            { method: 'POST', path: '/api/settings/assistant/connections', body: createPayload },
+            {
+                method: 'PUT',
+                path: `/api/settings/assistant/connections/${connectionId}`,
+                body: updatePayload,
+            },
+            { method: 'DELETE', path: `/api/settings/assistant/connections/${connectionId}` },
+            { method: 'POST', path: '/api/settings/assistant/connections/test', body: testPayload },
+        ]
+
+        for (const route of routes) {
+            const memberResponse = await jsonRequest(app, route.path, memberCookie, {
+                method: route.method,
+                ...(route.body === undefined ? {} : { body: route.body }),
+            })
+            expect(memberResponse.status).toBe(403)
+
+            const apiKeyResponse = await bearerRequest(app, route.path, nonAdminToken, {
+                method: route.method,
+                ...(route.body === undefined ? {} : { body: route.body }),
+            })
+            expect(apiKeyResponse.status).toBe(403)
+        }
     } finally {
         await closeTestDatabase(database)
     }

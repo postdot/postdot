@@ -15,8 +15,20 @@ import {
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
 import { formatLocalTime } from './local-time'
-import { createModelAccess, nameConversation } from './provider'
-import { enabledModels, selectAssistantModel, type AssistantProviderConfig } from './settings'
+import {
+    createModelAccess,
+    getCatalogModelInfo,
+    getModelReasoningLevels,
+    nameConversation,
+} from './provider'
+import {
+    isAssistantReasoningLevel,
+    resolveAssistantSelection,
+    type AssistantActiveConfig,
+    type AssistantProviderConfig,
+    type AssistantProviderKind,
+    type AssistantReasoningLevel,
+} from './settings'
 import {
     AssistantFrameTracker,
     latestAssistantMessageTime,
@@ -33,7 +45,7 @@ import {
  * pi is loaded on first use: an installation that never uses the assistant never imports it.
  */
 export interface AssistantRuntimeOptions {
-    readonly settings: { current(): AssistantProviderConfig | undefined }
+    readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly conversations: AssistantConversationStore
     readonly credentials: AssistantCredentials
     readonly directory: string
@@ -115,7 +127,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     let pi: Promise<Pi> | undefined
     const loadedPi = () => (pi ??= loadPi())
 
-    function config(): AssistantProviderConfig {
+    function config(): AssistantActiveConfig {
         const current = options.settings.current()
         if (current === undefined) throw new AssistantOffError('The assistant is not configured')
         return current
@@ -134,7 +146,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return null
         })
         if (file === null || (await index.read(userId, 'legacy'))) return
-        await index.create(userId, 'legacy', config().model, Math.floor(file.mtimeMs))
+        const current = config()
+        await index.create(
+            userId,
+            'legacy',
+            current.defaultModel,
+            Math.floor(file.mtimeMs),
+            current.defaultConnectionId,
+            null
+        )
     }
 
     async function row(userId: string, id: string): Promise<AssistantConversationRow> {
@@ -144,10 +164,17 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     }
 
     async function openConversation(record: AssistantConversationRow): Promise<OpenConversation> {
-        const { userId, id, model } = record
+        const { userId, id, connectionId, model, reasoningLevel } = record
         const current = config()
-        const settings = { ...current, model }
-        const enabled = selectAssistantModel(current, model) === model
+        const selected = resolveAssistantSelection(current, connectionId, model)
+        const enabled = selected !== undefined
+        const settings: AssistantProviderConfig = selected ?? {
+            provider: 'openai-compatible',
+            baseUrl: 'http://127.0.0.1:0/v1',
+            model: model || 'unavailable',
+            contextWindow: null,
+            limits: current.limits,
+        }
         const lib = await loadedPi()
         const access = await createModelAccess(settings)
         const byName = new Map(assistantTools.map(tool => [tool.name, tool]))
@@ -267,9 +294,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             },
             lib.chord.BACKGROUND_CONTEXT
         )
+        const thinkingLevel: AssistantReasoningLevel =
+            reasoningLevel !== null &&
+            isAssistantReasoningLevel(reasoningLevel) &&
+            access.reasoningLevels.includes(reasoningLevel)
+                ? reasoningLevel
+                : 'off'
         const agent = {
             model: { provider: access.model.provider, modelId: access.model.id },
             maxTurns: settings.limits.maxTurns,
+            thinkingLevel,
         }
         const conversation = await harness.root(lib.chord.BACKGROUND_CONTEXT, { agent })
         // An existing conversation follows the current model and limits.
@@ -461,12 +495,54 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     sweep.unref?.()
 
     return {
-        /** Whether the assistant can answer; Studio hides it otherwise. */
-        status() {
+        /** Whether the assistant is enabled on this installation. */
+        enabled(): boolean {
+            return options.settings.current() !== undefined
+        },
+
+        /** Enabled connections, models and reasoning capabilities for the Studio picker. */
+        async status() {
             const current = options.settings.current()
-            return current === undefined
-                ? { enabled: false as const }
-                : { enabled: true as const, model: current.model, models: enabledModels(current) }
+            if (current === undefined) return { enabled: false as const }
+            const connections = await Promise.all(
+                current.connections.map(async connection => {
+                    const models = await Promise.all(
+                        connection.models.map(async model => {
+                            const info = await getCatalogModelInfo(connection.provider, model.id)
+                            return {
+                                id: model.id,
+                                ...(info && info.name !== model.id ? { name: info.name } : {}),
+                                ...(model.note ? { note: model.note } : {}),
+                                ...(info && info.reasoningLevels.length > 0
+                                    ? { reasoningLevels: [...info.reasoningLevels] }
+                                    : {}),
+                            }
+                        })
+                    )
+                    return {
+                        id: connection.id,
+                        provider: connection.provider as AssistantProviderKind,
+                        label: connection.label,
+                        models,
+                    }
+                })
+            )
+            const models = connections.flatMap(connection =>
+                connection.models.map(model => ({
+                    id: model.id,
+                    connectionId: connection.id,
+                    ...(model.name ? { name: model.name } : {}),
+                    ...(model.note ? { note: model.note } : {}),
+                    ...(model.reasoningLevels ? { reasoningLevels: model.reasoningLevels } : {}),
+                }))
+            )
+            return {
+                enabled: true as const,
+                defaultConnectionId: current.defaultConnectionId,
+                model: current.defaultModel,
+                connections,
+                models,
+            }
         },
 
         async reconfigure(): Promise<void> {
@@ -490,11 +566,50 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return index.list(userId, title)
         },
 
-        async create(userId: string): Promise<AssistantConversationRow> {
+        async create(
+            userId: string,
+            selection?: {
+                readonly connectionId?: string
+                readonly model?: string
+                readonly reasoningLevel?: AssistantReasoningLevel | null
+            }
+        ): Promise<AssistantConversationRow> {
             return serialize(async () => {
+                const current = config()
+                let connectionId = current.defaultConnectionId
+                let model = current.defaultModel
+                let reasoningLevel: AssistantReasoningLevel | null = null
+                if (selection?.model !== undefined || selection?.connectionId !== undefined) {
+                    const targetConnection = selection.connectionId ?? current.defaultConnectionId
+                    const targetModel = selection.model ?? current.defaultModel
+                    const resolved = resolveAssistantSelection(
+                        current,
+                        targetConnection,
+                        targetModel
+                    )
+                    if (resolved === undefined)
+                        throw new AssistantModelError(
+                            'This model is unavailable. Choose an enabled model.'
+                        )
+                    connectionId = resolved.connectionId ?? targetConnection
+                    model = resolved.model
+                    if (
+                        selection.reasoningLevel !== undefined &&
+                        selection.reasoningLevel !== null
+                    ) {
+                        const supported = await getModelReasoningLevels(
+                            resolved.provider,
+                            resolved.model
+                        )
+                        if (!supported.includes(selection.reasoningLevel))
+                            throw new AssistantModelError(
+                                'This reasoning level is not supported by the selected model.'
+                            )
+                        reasoningLevel = selection.reasoningLevel
+                    }
+                }
                 const id = randomUUID()
-                const model = selectAssistantModel(config(), await index.lastChoice(userId))
-                await index.create(userId, id, model, now())
+                await index.create(userId, id, model, now(), connectionId, reasoningLevel)
                 return row(userId, id)
             })
         },
@@ -502,17 +617,83 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         async update(
             userId: string,
             id: string,
-            values: { title?: string; pinned?: boolean; model?: string }
+            values: {
+                title?: string
+                pinned?: boolean
+                connectionId?: string
+                model?: string
+                reasoningLevel?: AssistantReasoningLevel | null
+            }
         ): Promise<AssistantConversationRow> {
             return serialize(async () => {
                 const current = config()
                 const record = await row(userId, id)
-                if (values.model !== undefined) {
-                    if (selectAssistantModel(current, values.model) !== values.model)
+                const patch: {
+                    title?: string
+                    pinned?: boolean
+                    connectionId?: string
+                    model?: string
+                    reasoningLevel?: string | null
+                } = {
+                    ...(values.title === undefined ? {} : { title: values.title }),
+                    ...(values.pinned === undefined ? {} : { pinned: values.pinned }),
+                }
+                const changingSelection =
+                    values.connectionId !== undefined ||
+                    values.model !== undefined ||
+                    values.reasoningLevel !== undefined
+                if (changingSelection) {
+                    const targetModel = values.model ?? record.model
+                    let targetConnectionId = values.connectionId
+                    if (targetConnectionId === undefined) {
+                        const sameConnection = resolveAssistantSelection(
+                            current,
+                            record.connectionId,
+                            targetModel
+                        )
+                        if (sameConnection?.connectionId !== undefined) {
+                            targetConnectionId = sameConnection.connectionId
+                        } else {
+                            const matches = current.connections.filter(item =>
+                                item.models.some(candidate => candidate.id === targetModel)
+                            )
+                            if (matches.length === 1) targetConnectionId = matches[0]!.id
+                            else targetConnectionId = record.connectionId
+                        }
+                    }
+                    const resolved = resolveAssistantSelection(
+                        current,
+                        targetConnectionId,
+                        targetModel
+                    )
+                    if (resolved === undefined || resolved.connectionId === undefined)
                         throw new AssistantModelError(
                             'This model is unavailable. Choose an enabled model.'
                         )
-                    if (record.model !== values.model) {
+                    const supported = await getModelReasoningLevels(
+                        resolved.provider,
+                        resolved.model
+                    )
+                    let nextReasoning: string | null | undefined = values.reasoningLevel
+                    if (nextReasoning !== undefined && nextReasoning !== null) {
+                        if (!supported.includes(nextReasoning as AssistantReasoningLevel))
+                            throw new AssistantModelError(
+                                'This reasoning level is not supported by the selected model.'
+                            )
+                    } else if (
+                        nextReasoning === undefined &&
+                        (resolved.connectionId !== record.connectionId ||
+                            resolved.model !== record.model) &&
+                        record.reasoningLevel !== null &&
+                        !supported.includes(record.reasoningLevel as AssistantReasoningLevel)
+                    ) {
+                        nextReasoning = null
+                    }
+                    const modelChanged =
+                        resolved.connectionId !== record.connectionId ||
+                        resolved.model !== record.model ||
+                        (nextReasoning !== undefined && nextReasoning !== record.reasoningLevel)
+                    if (modelChanged) {
                         const assistant = await openConversations.get(keyFor(userId, id))
                         if (assistant && (await isRunning(assistant)))
                             throw new AssistantBusyError(
@@ -520,9 +701,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             )
                         await close(keyFor(userId, id))
                     }
-                    await index.choose(userId, values.model)
+                    patch.connectionId = resolved.connectionId
+                    patch.model = resolved.model
+                    if (nextReasoning !== undefined) patch.reasoningLevel = nextReasoning
                 }
-                await index.patch(userId, id, values)
+                await index.patch(userId, id, patch)
                 return row(userId, id)
             })
         },
@@ -541,7 +724,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return serialize(async () => {
                 const settings = config()
                 const record = await row(userId, id)
-                if (selectAssistantModel(settings, record.model) !== record.model)
+                if (
+                    resolveAssistantSelection(settings, record.connectionId, record.model) ===
+                    undefined
+                )
                     throw new AssistantModelError(
                         'This model was disabled. Choose an enabled model to continue.'
                     )
@@ -607,7 +793,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return serialize(async () => {
                 const settings = config()
                 const record = await row(userId, id)
-                if (selectAssistantModel(settings, record.model) !== record.model)
+                if (
+                    resolveAssistantSelection(settings, record.connectionId, record.model) ===
+                    undefined
+                )
                     throw new AssistantModelError(
                         'Confirm a model before continuing this conversation.'
                     )

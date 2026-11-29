@@ -5,7 +5,10 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
+
+- [/] **[RELEASE-739]** Readiness review and publication of 0.1.0-alpha.12 `Priority: 🟠` `Complexity: M` [Worklog](worklogs/2026-11-29-RELEASE-739.md)
 
 ## Current direction
 

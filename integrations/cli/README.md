@@ -272,22 +272,24 @@ script themselves.
 ## Configure Studio's assistant
 
 Use a key owned by an installation administrator with `instance:admin` and no
-project restriction. With an alpha.10 server and a CLI release that includes
-`postdot settings assistant --help`, you can read settings, list provider models,
-set the available models and test the saved configuration.
+project restriction. With `postdot settings assistant --help`, you can manage
+multiple model provider connections, list provider models with their supported
+reasoning levels, set the installation default and test connections without
+saving.
 
 ```sh
 postdot settings assistant get
 postdot settings assistant models --provider openai
-postdot settings assistant set --enable --provider openai \
-  --model gpt-4.1-mini --models '[{"id":"gpt-4.1-mini","note":"Drafting"}]' \
+postdot settings assistant connections add --provider openai --label "OpenAI" \
+  --models '[{"id":"gpt-4.1-mini","note":"Drafting"}]' --default-model gpt-4.1-mini \
   --api-key-file ./model-provider-key
-postdot settings assistant test
+postdot settings assistant set --enable
+postdot settings assistant connections test CONNECTION_ID
 ```
 
 For an OpenAI-compatible model server, pass `--server-url` (`--base-url` always selects the
-Postdot server). On an alpha.11 server, configure dictation with
-`postdot settings assistant transcription get`, `set` and `test`:
+Postdot server). Configure dictation with `postdot settings assistant transcription get`, `set`
+and `test`:
 
 ```sh
 postdot settings assistant transcription set --enable --provider openai-compatible \

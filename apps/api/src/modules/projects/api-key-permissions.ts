@@ -196,6 +196,26 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             if (
                 segments.length === 4 &&
+                segments[3] === 'connections' &&
+                (normalizedMethod === 'GET' || normalizedMethod === 'POST')
+            )
+                return 'instance:admin'
+            if (
+                segments.length === 5 &&
+                segments[3] === 'connections' &&
+                segments[4] === 'test' &&
+                normalizedMethod === 'POST'
+            )
+                return 'instance:admin'
+            if (
+                segments.length === 5 &&
+                segments[3] === 'connections' &&
+                segments[4] !== 'test' &&
+                (normalizedMethod === 'PUT' || normalizedMethod === 'DELETE')
+            )
+                return 'instance:admin'
+            if (
+                segments.length === 4 &&
                 segments[3] === 'transcription' &&
                 (normalizedMethod === 'GET' || normalizedMethod === 'PUT')
             )
@@ -232,6 +252,8 @@ export function requiredApiKeyCapability(
             )
                 return 'instance:admin'
             if (segments.length === 4 && normalizedMethod === 'PATCH') return 'instance:admin'
+            if (segments.length === 5 && segments[4] === 'usage' && normalizedMethod === 'GET')
+                return 'instance:admin'
             return null
         }
         return null

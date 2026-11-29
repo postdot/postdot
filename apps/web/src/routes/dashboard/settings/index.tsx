@@ -1,26 +1,21 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { ConfigurationSettingsPage } from '@/components/configuration-settings-page'
-
-export interface ConfigurationSettingsSearch {
-    projectId?: string
-    workspaceId?: string
-}
+import { validateConfigurationSettingsSearch } from '@/lib/configuration-settings-search'
 
 export const Route = createFileRoute('/dashboard/settings/')({
-    validateSearch: (search: Record<string, unknown>): ConfigurationSettingsSearch => {
-        const validated: ConfigurationSettingsSearch = {}
-        if (typeof search.projectId === 'string' && search.projectId.length > 0) {
-            validated.projectId = search.projectId
+    validateSearch: validateConfigurationSettingsSearch,
+    beforeLoad: ({ location, search }) => {
+        const hash = location.hash
+        let to:
+            | '/dashboard/settings/general'
+            | '/dashboard/settings/security'
+            | '/dashboard/settings/email'
+            | '/dashboard/settings/assistant' = '/dashboard/settings/general'
+        if (/^(assistant|transcription)(-|$)/.test(hash)) to = '/dashboard/settings/assistant'
+        if (/^(smtp|email)(-|$)/.test(hash)) to = '/dashboard/settings/email'
+        if (/^(instance-security|security|sso|single-sign-on)(-|$)/.test(hash)) {
+            to = '/dashboard/settings/security'
         }
-        if (typeof search.workspaceId === 'string' && search.workspaceId.length > 0) {
-            validated.workspaceId = search.workspaceId
-        }
-        return validated
+        throw redirect({ to, search, hash, replace: true })
     },
-    component: ConfigurationSettingsRoute,
 })
-
-function ConfigurationSettingsRoute() {
-    return <ConfigurationSettingsPage />
-}

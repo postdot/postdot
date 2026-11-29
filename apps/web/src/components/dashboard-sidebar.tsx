@@ -21,7 +21,6 @@ import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { ListIcon } from '@solar-icons/react/linear/list'
-import { ServerIcon } from '@solar-icons/react/linear/server'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
 import { TagIcon } from '@solar-icons/react/linear/tag'
@@ -48,6 +47,11 @@ import type {
     WorkspaceListItem,
 } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import {
+    installationSettings,
+    isInstallationSettingsSection,
+    type InstallationSettingsSection,
+} from '@/lib/installation-settings'
 import * as m from '@/paraglide/messages.js'
 
 export type DashboardSection =
@@ -68,7 +72,7 @@ export type DashboardSection =
     | 'settings-diagnostics'
     | 'settings-workspace'
     | 'settings-workspace-settings'
-    | 'settings'
+    | InstallationSettingsSection
     | 'preferences'
     | 'preferences-api-keys'
     | 'preferences-account'
@@ -109,7 +113,7 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
-    const { assistant, phonePage } = useAssistantWorkspace()
+    const { assistant, enabled, phonePage } = useAssistantWorkspace()
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
     // personal, workspace and installation settings use the settings list (ADR-103 §4).
@@ -122,11 +126,10 @@ export function DashboardSidebar({
     return (
         <Sidebar
             collapsible="icon"
-            className="!border-0 !bg-surface-raised md:!bg-transparent !shadow-surface md:!shadow-none md:p-0! [&_[data-slot=sidebar-inner]]:!bg-surface-canvas [&_[data-slot=sidebar-inner]]:!shadow-none"
+            className="bg-surface-raised md:bg-transparent [&_[data-slot=sidebar-inner]]:bg-surface-canvas"
             mobileCloseLabel={m.common_close()}
             mobileTitle={m.nav_aria_label()}
-            mobileDescription={null}
-            variant="inset">
+            mobileDescription={null}>
             <SidebarHeader className="gap-4 p-3 group-data-[collapsible=icon]:h-14 group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0">
                 <div className="flex items-center gap-2 group-data-[collapsible=icon]:h-14 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:justify-center">
                     {isSettingsShell || selectedProjectId === null ? (
@@ -157,7 +160,7 @@ export function DashboardSidebar({
                 <AssistantModeSwitch />
                 <CollapsedAssistantModeSwitch />
             </div>
-            {assistant && !phonePage ? <AssistantHistory /> : null}
+            {assistant && enabled && !phonePage ? <AssistantHistory /> : null}
 
             {!isSettingsShell && (!assistant || phonePage) ? (
                 <div className="mx-3 mb-2 group-data-[collapsible=icon]:hidden">
@@ -314,14 +317,19 @@ export function DashboardSidebar({
                                 <SidebarGroupContent>
                                     <nav aria-label={m.nav_instance_navigation()}>
                                         <SidebarMenu>
-                                            <WorkspaceMenuItem
-                                                active={activeSection === 'settings'}
-                                                destination="settings"
-                                                icon={<ServerIcon aria-hidden="true" />}
-                                                label={m.nav_instance_configuration()}
-                                                projectId={selectedProjectId}
-                                                workspaceId={selectedWorkspaceId}
-                                            />
+                                            {installationSettings.map(
+                                                ({ section, title, icon: Icon }) => (
+                                                    <WorkspaceMenuItem
+                                                        key={section}
+                                                        active={activeSection === section}
+                                                        destination={section}
+                                                        icon={<Icon aria-hidden="true" />}
+                                                        label={title()}
+                                                        projectId={selectedProjectId}
+                                                        workspaceId={selectedWorkspaceId}
+                                                    />
+                                                )
+                                            )}
                                             <WorkspaceMenuItem
                                                 active={activeSection === 'settings-access'}
                                                 destination="settings-access"
@@ -534,7 +542,10 @@ export function workspaceSection(pathname: string): DashboardSection {
     if (pathname.includes('/settings/provider-applications')) {
         return 'settings-provider-applications'
     }
-    if (pathname.includes('/settings')) return 'settings'
+    const installationPage = installationSettings.find(
+        page => page.path === pathname.replace(/\/$/, '')
+    )
+    if (installationPage) return installationPage.section
     if (pathname.includes('/publications/new')) return 'new-publication'
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
     if (pathname.includes('/performance')) return 'performance'
@@ -563,7 +574,8 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'settings-diagnostics') return m.nav_instance_diagnostics()
     if (section === 'settings-workspace-settings') return m.nav_workspace_settings()
     if (section === 'settings-workspace') return m.nav_workspace_administration()
-    if (section === 'settings') return m.nav_instance_configuration()
+    const installationPage = installationSettings.find(page => page.section === section)
+    if (installationPage) return installationPage.title()
     if (section === 'preferences') return m.nav_preferences_general()
     if (section === 'preferences-account') return m.nav_preferences_account()
     if (section === 'preferences-api-keys') return m.nav_preferences_api_keys()
@@ -634,10 +646,11 @@ function workspaceLink(
     ariaLabel?: string,
     active = false
 ) {
-    if (destination === 'settings') {
+    if (isInstallationSettingsSection(destination)) {
+        const installationPage = installationSettings.find(page => page.section === destination)!
         return (
             <Link
-                to="/dashboard/settings"
+                to={installationPage.path}
                 search={{
                     workspaceId: workspaceId ?? undefined,
                     projectId: projectId ?? 'none',

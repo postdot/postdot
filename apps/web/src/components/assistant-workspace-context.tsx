@@ -8,6 +8,8 @@ import {
     assistantRequest,
     type AssistantHistoryRow,
     type AssistantModel,
+    type AssistantPickerConnection,
+    type AssistantReasoningLevel,
 } from '@/lib/assistant-history'
 import {
     readPanePreferences,
@@ -19,24 +21,56 @@ function useWorkspace(userId: string) {
     const router = useRouter()
     const client = useQueryClient()
     const historyKey = ['assistant-history', userId] as const
+    const statusKey = ['assistant-status', userId] as const
     const status = useQuery({
-        queryKey: ['assistant-status', userId],
+        queryKey: statusKey,
         queryFn: async ({ signal }) => {
             const response = await fetch('/api/assistant', { signal })
-            if (!response.ok) return { enabled: false, hasConversation: false }
+            if (!response.ok) throw new Error('Assistant status is unavailable')
             return (await response.json()) as {
                 enabled: boolean
                 hasConversation?: boolean
+                defaultConnectionId?: string
                 model?: string
+                connections?: AssistantPickerConnection[]
                 models?: AssistantModel[]
                 /** Present when the administrator enabled dictation. */
                 transcription?: { maxSeconds: number }
             }
         },
         staleTime: 5_000,
-        refetchInterval: query => (query.state.data?.enabled ? 5_000 : false),
+        retry: 1,
+        refetchInterval: query =>
+            query.state.data?.enabled || query.state.status === 'error' ? 5_000 : false,
     })
-    const enabled = status.data?.enabled === true
+    const statusConnections: readonly AssistantPickerConnection[] =
+        status.data?.connections ??
+        (status.data?.models && status.data.models.length > 0
+            ? [
+                  {
+                      id: status.data.defaultConnectionId ?? '',
+                      provider: 'openai-compatible',
+                      label: '',
+                      models: status.data.models,
+                  },
+              ]
+            : [])
+    const hasEnabledModels =
+        status.data?.connections !== undefined
+            ? status.data.connections.some(connection => connection.models.length > 0)
+            : status.data?.models !== undefined
+              ? status.data.models.length > 0
+              : true
+    const availability = status.isError
+        ? 'unreachable'
+        : status.data === undefined
+          ? 'loading'
+          : !status.data.enabled
+            ? 'unconfigured'
+            : !hasEnabledModels
+              ? 'no-model'
+              : 'ready'
+    const enabled = availability === 'ready'
     const [mode, setMode] = useState<'studio' | 'assistant'>('studio')
     const [mobile, setMobile] = useState(() => window.matchMedia('(width < 768px)').matches)
     useEffect(() => {
@@ -101,9 +135,19 @@ function useWorkspace(userId: string) {
         readingPosition.current = Infinity
         setSelected(id)
     }
-    async function createConversation() {
+    async function createConversation(selection?: {
+        readonly connectionId?: string
+        readonly model?: string
+        readonly reasoningLevel?: AssistantReasoningLevel | null
+    }) {
         const created = await assistantRequest<AssistantHistoryRow>('/conversations', {
             method: 'POST',
+            ...(selection === undefined
+                ? {}
+                : {
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify(selection),
+                  }),
         })
         client.setQueryData<{ conversations: AssistantHistoryRow[] }>(historyKey, current => ({
             conversations: [created, ...(current?.conversations ?? [])],
@@ -123,7 +167,13 @@ function useWorkspace(userId: string) {
     }
     async function updateConversation(
         id: string,
-        values: { model?: string; title?: string; pinned?: boolean }
+        values: {
+            connectionId?: string
+            model?: string
+            reasoningLevel?: AssistantReasoningLevel | null
+            title?: string
+            pinned?: boolean
+        }
     ) {
         await assistantRequest(`/conversations/${encodeURIComponent(id)}`, {
             method: 'PATCH',
@@ -140,10 +190,10 @@ function useWorkspace(userId: string) {
     const [stream, setStream] = useState({ id: conversationId, state: emptyState })
     const state = stream.id === conversationId ? stream.state : emptyState
     const [visited, setVisited] = useState(false)
-    const assistant = enabled && mode === 'assistant'
-    const split = assistant && beside && !mobile
+    const assistant = mode === 'assistant'
+    const split = assistant && enabled && beside && !mobile
     const phonePage = assistant && beside && mobile
-    const showConversation = enabled && (assistant ? !phonePage : paneOpen && !mobile)
+    const showConversation = assistant ? !phonePage : enabled && paneOpen && !mobile
     const boundedPage = split || (enabled && !assistant && paneOpen && !mobile)
 
     const legacyStream = !status.data?.models && status.data?.hasConversation === true
@@ -192,7 +242,7 @@ function useWorkspace(userId: string) {
         }
         if (assistant) return
         const previous = pagePosition()
-        if (besidePage.current.href && !mobile) {
+        if (enabled && besidePage.current.href && !mobile) {
             if (!(await navigate(besidePage.current.href))) return
             restoreScroll.current = besidePage.current.scroll
             setBeside(true)
@@ -202,11 +252,11 @@ function useWorkspace(userId: string) {
         setMode('assistant')
     }
 
-    async function showStudio() {
+    async function showStudio(href?: string) {
         if (!assistant || phonePage) return
         if (beside) besidePage.current = pagePosition()
-        if (!(await navigate(studio.current.href))) return
-        restoreScroll.current = studio.current.scroll
+        if (!(await navigate(href ?? studio.current.href))) return
+        restoreScroll.current = href === undefined ? studio.current.scroll : 0
         setBeside(false)
         setMode('studio')
     }
@@ -234,6 +284,7 @@ function useWorkspace(userId: string) {
     }
 
     return {
+        availability,
         enabled,
         assistant,
         split,
@@ -279,12 +330,15 @@ function useWorkspace(userId: string) {
             savePanePreferences(userId, next)
         },
         refreshStatus: status.refetch,
+        invalidateStatus: () => client.invalidateQueries({ queryKey: statusKey, exact: true }),
         history: historySearch ? (results.data?.conversations ?? []) : conversations,
         historyError: history.isError || (historySearch !== '' && results.isError),
         historySearch,
         setHistorySearch,
         active,
+        connections: statusConnections,
         models: status.data?.models ?? [],
+        defaultConnectionId: status.data?.defaultConnectionId ?? '',
         defaultModel: status.data?.model,
         hasHistory: conversations.length > 0 || status.data?.hasConversation === true,
         conversationId,

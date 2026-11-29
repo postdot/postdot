@@ -17,7 +17,8 @@ Postdot's own actions, chosen and shaped for this product.
 ## Constraints
 
 1. **One process, optional.** Nothing to deploy beside Postdot. Without a configured model the
-   assistant does not exist: no route, no memory, no cost.
+   assistant cannot run conversations or incur model costs. Studio still offers the Assistant
+   workspace with setup guidance (ISSUE-232).
 2. **Packages over our own layer.** Providers, models, logins, the tool loop, durable
    conversations, compaction and resume come from maintained packages; Postdot writes the tools,
    permissions, approvals, settings and panel.

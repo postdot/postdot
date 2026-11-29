@@ -11,6 +11,7 @@ import {
     AssistantOffError,
     type AssistantRuntime,
 } from './runtime'
+import { isAssistantReasoningLevel, type AssistantReasoningLevel } from './settings'
 import {
     TranscriptionError,
     transcribe,
@@ -63,7 +64,7 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
     /** One recording per person at a time: each holds its audio in memory until answered. */
     const transcribing = new Set<string>()
     const dictation = () =>
-        runtime?.status().enabled === true ? options.transcription?.current() : undefined
+        runtime?.enabled() === true ? options.transcription?.current() : undefined
 
     async function guarded(
         request: Request,
@@ -105,8 +106,8 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         .get('/api/assistant', hidden, async ({ request }) => {
             const userId = await userOf(auth, request)
             if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
-            const status = runtime?.status()
             if (!runtime) return { enabled: false }
+            const status = await runtime.status()
             const transcription = dictation()
             return {
                 ...status,
@@ -125,16 +126,49 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
             }))
         )
         .post('/api/assistant/conversations', hidden, ({ request }) =>
-            guarded(request, (userId, service) => service.create(userId))
+            guarded(request, async (userId, service) => {
+                const body = await readJson(request)
+                if (body === null) return service.create(userId)
+                const connectionId =
+                    typeof body.connectionId === 'string' ? body.connectionId : undefined
+                const model = typeof body.model === 'string' ? body.model : undefined
+                const reasoningLevel =
+                    body.reasoningLevel === null
+                        ? null
+                        : isAssistantReasoningLevel(body.reasoningLevel)
+                          ? body.reasoningLevel
+                          : undefined
+                if (
+                    (body.connectionId !== undefined && connectionId === undefined) ||
+                    (body.model !== undefined && model === undefined) ||
+                    (body.reasoningLevel !== undefined && reasoningLevel === undefined)
+                )
+                    return problem(
+                        400,
+                        'invalid_conversation',
+                        'Choose an available model and reasoning level.'
+                    )
+                return service.create(userId, {
+                    ...(connectionId === undefined ? {} : { connectionId }),
+                    ...(model === undefined ? {} : { model }),
+                    ...(reasoningLevel === undefined ? {} : { reasoningLevel }),
+                })
+            })
         )
         .patch('/api/assistant/conversations/:id', hidden, ({ request, params }) =>
             guarded(request, async (userId, service) => {
                 const body = await readJson(request)
                 const title = typeof body?.title === 'string' ? body.title.trim() : undefined
+                const reasoningValid =
+                    body?.reasoningLevel === undefined ||
+                    body.reasoningLevel === null ||
+                    isAssistantReasoningLevel(body.reasoningLevel)
                 if (
                     body === null ||
                     (body.title !== undefined && (!title || title.length > 120)) ||
+                    (body.connectionId !== undefined && typeof body.connectionId !== 'string') ||
                     (body.model !== undefined && typeof body.model !== 'string') ||
+                    !reasoningValid ||
                     (body.pinned !== undefined && typeof body.pinned !== 'boolean')
                 )
                     return problem(
@@ -144,7 +178,15 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                     )
                 return service.update(userId, params.id, {
                     ...(title === undefined ? {} : { title }),
+                    ...(typeof body.connectionId === 'string'
+                        ? { connectionId: body.connectionId }
+                        : {}),
                     ...(typeof body.model === 'string' ? { model: body.model } : {}),
+                    ...(body.reasoningLevel === undefined
+                        ? {}
+                        : {
+                              reasoningLevel: body.reasoningLevel as AssistantReasoningLevel | null,
+                          }),
                     ...(typeof body.pinned === 'boolean' ? { pinned: body.pinned } : {}),
                 })
             })
@@ -266,7 +308,7 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         })
         .get('/api/assistant/stream', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
-                if (!runtime.status().enabled) return off()
+                if (!runtime.enabled()) return off()
                 const id = await conversationId(request, userId, runtime)
                 // A model can think longer than the server's idle timeout between two frames.
                 keepResponseAliveBeyondIdleTimeout(request)

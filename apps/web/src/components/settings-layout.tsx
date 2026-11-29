@@ -19,15 +19,22 @@ import { PageColumn } from '@/components/page-column'
 export function SettingsPage({
     action,
     children,
+    description,
     title,
 }: {
     readonly action?: ReactNode
     readonly children: ReactNode
+    readonly description?: string
     readonly title: string
 }) {
     return (
         <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-            <DashboardPageHeader action={action} column="reading" title={title} />
+            <DashboardPageHeader
+                action={action}
+                column="reading"
+                description={description}
+                title={title}
+            />
             <PageColumn className="space-y-10" variant="reading">
                 {children}
             </PageColumn>

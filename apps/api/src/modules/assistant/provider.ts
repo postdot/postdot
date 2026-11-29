@@ -1,6 +1,10 @@
 import type { Api, Model, Models, Provider } from '@earendil-works/pi-ai'
 
-import type { AssistantProviderConfig, AssistantProviderKind } from './settings'
+import type {
+    AssistantProviderConfig,
+    AssistantProviderKind,
+    AssistantReasoningLevel,
+} from './settings'
 
 /**
  * Builds pi-ai model access from the assistant settings. Every import of pi happens here, on
@@ -11,6 +15,13 @@ import type { AssistantProviderConfig, AssistantProviderKind } from './settings'
 const customProviderId = 'postdot-assistant'
 const closedAuth = { env: async () => undefined, fileExists: async () => false }
 const identity = { userAgent: { custom: 'Postdot' }, attribution: null } as const
+
+export interface AssistantCatalogModel {
+    readonly id: string
+    readonly name: string
+    readonly contextWindow: number
+    readonly reasoningLevels: readonly AssistantReasoningLevel[]
+}
 
 async function catalogProvider(kind: Exclude<AssistantProviderKind, 'openai-compatible'>) {
     switch (kind) {
@@ -25,11 +36,63 @@ async function catalogProvider(kind: Exclude<AssistantProviderKind, 'openai-comp
     }
 }
 
+const catalogCache = new Map<
+    Exclude<AssistantProviderKind, 'openai-compatible'>,
+    Promise<ReadonlyMap<string, AssistantCatalogModel>>
+>()
+
+async function catalogMap(
+    kind: Exclude<AssistantProviderKind, 'openai-compatible'>
+): Promise<ReadonlyMap<string, AssistantCatalogModel>> {
+    let cached = catalogCache.get(kind)
+    if (cached === undefined) {
+        cached = (async () => {
+            const ai = await import('@earendil-works/pi-ai')
+            const models = ai.createModels({ authContext: closedAuth })
+            const provider = await catalogProvider(kind)
+            models.setProvider(provider)
+            const map = new Map<string, AssistantCatalogModel>()
+            for (const model of models.getModels(provider.id)) {
+                const supported = model.reasoning ? ai.getSupportedThinkingLevels(model) : []
+                const reasoningLevels =
+                    supported.length > 1 ? (supported as AssistantReasoningLevel[]) : []
+                map.set(model.id, {
+                    id: model.id,
+                    name: model.name,
+                    contextWindow: model.contextWindow,
+                    reasoningLevels,
+                })
+            }
+            return map
+        })()
+        catalogCache.set(kind, cached)
+    }
+    return cached
+}
+
+/** Supported reasoning levels for a provider and model; empty when reasoning is not selectable. */
+export async function getCatalogModelInfo(
+    kind: AssistantProviderKind,
+    modelId: string
+): Promise<AssistantCatalogModel | undefined> {
+    if (kind === 'openai-compatible') return undefined
+    return (await catalogMap(kind)).get(modelId)
+}
+
+export async function getModelReasoningLevels(
+    kind: AssistantProviderKind,
+    modelId: string
+): Promise<readonly AssistantReasoningLevel[]> {
+    return (await getCatalogModelInfo(kind, modelId))?.reasoningLevels ?? []
+}
+
 export interface AssistantModelAccess {
     readonly models: Models
     readonly model: Model<Api>
     /** The context budget the conversation is kept under. */
     readonly contextWindow: number
+    /** Selectable reasoning levels supported by this model; empty when unsupported. */
+    readonly reasoningLevels: readonly AssistantReasoningLevel[]
 }
 
 export async function createModelAccess(
@@ -72,7 +135,7 @@ export async function createModelAccess(
                 api: openAICompletionsApi(),
             })
         )
-        return { models, model, contextWindow }
+        return { models, model, contextWindow, reasoningLevels: [] }
     }
 
     // The catalog providers differ only in their wire protocol, which the model carries.
@@ -91,9 +154,12 @@ export async function createModelAccess(
         ...template,
         id: config.model,
         name: known?.name ?? config.model,
+        reasoning: known?.reasoning ?? false,
         contextWindow,
         maxTokens: Math.min(template.maxTokens, Math.floor(contextWindow / 4)),
     }
+    const supported = known?.reasoning ? ai.getSupportedThinkingLevels(known) : []
+    const reasoningLevels = supported.length > 1 ? (supported as AssistantReasoningLevel[]) : []
     if (known === undefined || contextWindow !== known.contextWindow)
         models.setProvider(
             ai.createProvider({
@@ -108,24 +174,17 @@ export async function createModelAccess(
                 },
             })
         )
-    return { models, model, contextWindow }
+    return { models, model, contextWindow, reasoningLevels }
 }
 
 /** The models the bundled catalog knows for a provider, for suggestions in the settings form. */
 export async function listCatalogModels(
     kind: AssistantProviderKind
-): Promise<
-    readonly { readonly id: string; readonly name: string; readonly contextWindow: number }[]
-> {
+): Promise<readonly AssistantCatalogModel[]> {
     if (kind === 'openai-compatible') return []
-    const ai = await import('@earendil-works/pi-ai')
-    const models = ai.createModels({ authContext: closedAuth })
-    const provider = await catalogProvider(kind)
-    models.setProvider(provider)
-    return models
-        .getModels(provider.id)
-        .map(model => ({ id: model.id, name: model.name, contextWindow: model.contextWindow }))
-        .toSorted((left, right) => left.id.localeCompare(right.id))
+    return [...(await catalogMap(kind)).values()].toSorted((left, right) =>
+        left.id.localeCompare(right.id)
+    )
 }
 
 /** Provider error text without the key, in case a provider echoes it. */

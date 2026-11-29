@@ -29,7 +29,7 @@
         [data-navigation-destination='overview'],
         [data-navigation-destination='projects'],
         [data-navigation-destination='preferences'],
-        [data-navigation-destination='settings']
+        [data-navigation-destination='settings-general']
     )
     > svg {
     color: var(--navigation-neutral);
@@ -48,7 +48,8 @@
 :is(
         [data-navigation-destination='queue'],
         [data-navigation-destination='access'],
-        [data-navigation-destination='preferences-api-keys']
+        [data-navigation-destination='preferences-api-keys'],
+        [data-navigation-destination='settings-security']
     )
     > svg {
     color: var(--navigation-amber);
@@ -65,13 +66,15 @@
 :is(
         [data-navigation-destination='media'],
         [data-navigation-destination='settings-provider-applications'],
-        [data-navigation-destination='settings-diagnostics']
+        [data-navigation-destination='settings-diagnostics'],
+        [data-navigation-destination='settings-email']
     )
     > svg {
     color: var(--navigation-violet);
 }
 
-[data-navigation-destination='tags'] > svg {
+:is([data-navigation-destination='tags'], [data-navigation-destination='settings-assistant'])
+    > svg {
     color: var(--navigation-rose);
 }
 
@@ -84,7 +87,7 @@
 }
 
 /* The window scrolls the dashboard (ISSUE-224). */
-html:has(.postdot-dashboard) {
+html:has([data-dashboard-header]) {
     background: var(--surface-canvas);
     /* A popup placed past the edge must not widen the page, or it repositions endlessly. */
     overflow-x: clip;

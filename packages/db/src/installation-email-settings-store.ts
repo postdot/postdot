@@ -99,6 +99,9 @@ function createEncryptedSettingsStore(
             ciphertext = excluded.ciphertext,
             updated_at = excluded.updated_at
     `)
+    const deleteStatement = sql.statement<void, []>(
+        `delete from ${options.table} where id = 'default'`
+    )
 
     return {
         async read(): Promise<string | null> {
@@ -120,6 +123,9 @@ function createEncryptedSettingsStore(
                 Buffer.from(encrypted.ciphertext),
                 Date.now()
             )
+        },
+        async remove() {
+            await deleteStatement.run()
         },
     }
 }

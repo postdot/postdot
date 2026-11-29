@@ -711,6 +711,24 @@ export function createAuth(
                         })
                     },
                 },
+                update: {
+                    after: async (user, context) => {
+                        if (
+                            context?.path === '/two-factor/disable' &&
+                            (user as { readonly twoFactorEnabled?: boolean | null })
+                                .twoFactorEnabled !== true
+                        ) {
+                            // Better Auth expires only the current browser's trust-device cookie.
+                            // Remove every stored trusted device for this account so turning
+                            // two-factor off clears all of them consistently.
+                            await database.sql
+                                .statement<void, [userId: string]>(
+                                    "delete from verification where identifier like 'trust-device-%' and value = ?1"
+                                )
+                                .run(user.id)
+                        }
+                    },
+                },
             },
             account: {
                 create: {

@@ -6,13 +6,6 @@ import {
     type AssistantReference,
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@postdot/ui/components/select'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
@@ -21,11 +14,13 @@ import Markdown from 'react-markdown'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
 import { AssistantDictation } from '@/components/assistant-dictation'
 import { AssistantMentionComposer } from '@/components/assistant-mention-composer'
+import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { api } from '@/lib/api'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import type { EntryView } from '@/lib/assistant-conversation'
+import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -84,7 +79,8 @@ export function AssistantConversation({
         setDraft,
         readingPosition,
         conversationId,
-        models,
+        connections,
+        defaultConnectionId,
         defaultModel,
         active,
         transcription,
@@ -99,15 +95,48 @@ export function AssistantConversation({
         reference => reference.kind === 'media' && reference.projectId === projectId
     )
     const [changingModel, setChangingModel] = useState(false)
-    const disabledModel = !!active && !models.some(model => model.id === active.model)
+    const activeConnectionId = active?.connectionId ?? defaultConnectionId
+    const activeModelId = active?.model ?? defaultModel
+    const activeReasoningLevel = active?.reasoningLevel ?? null
+    const disabledModel =
+        !!active &&
+        !connections.some(
+            connection =>
+                (active.connectionId === undefined ||
+                    active.connectionId === '' ||
+                    connection.id === active.connectionId) &&
+                connection.models.some(model => model.id === active.model)
+        )
     const scoped = (path: string, id = conversationId) =>
         id ? `${path}?conversationId=${encodeURIComponent(id)}` : path
-    async function pickModel(model: string) {
+    async function pickModel(selection: { readonly connectionId: string; readonly model: string }) {
         setSendError(undefined)
         setChangingModel(true)
         try {
-            const id = conversationId ?? (await workspace.createConversation())
-            await workspace.updateConversation(id, { model })
+            if (conversationId) {
+                await workspace.updateConversation(conversationId, selection)
+            } else {
+                await workspace.createConversation(selection)
+            }
+        } catch {
+            setSendError(m.assistant_history_error())
+        } finally {
+            setChangingModel(false)
+        }
+    }
+    async function pickReasoning(reasoningLevel: AssistantReasoningLevel | null) {
+        setSendError(undefined)
+        setChangingModel(true)
+        try {
+            if (conversationId) {
+                await workspace.updateConversation(conversationId, { reasoningLevel })
+            } else if (defaultModel) {
+                await workspace.createConversation({
+                    connectionId: defaultConnectionId,
+                    model: defaultModel,
+                    reasoningLevel,
+                })
+            }
         } catch {
             setSendError(m.assistant_history_error())
         } finally {
@@ -303,7 +332,8 @@ export function AssistantConversation({
                     {disabledModel ? (
                         <div className="mb-2 flex flex-wrap items-center gap-2">
                             <p className="text-sm">
-                                {m.assistant_model_disabled({ model: active.model })}
+                                {m.assistant_model_disabled({ model: active.model })}{' '}
+                                {m.assistant_model_disabled_choose()}
                             </p>
                             {defaultModel ? (
                                 <Button
@@ -311,7 +341,12 @@ export function AssistantConversation({
                                     size="sm"
                                     variant="outline"
                                     disabled={changingModel}
-                                    onClick={() => void pickModel(defaultModel)}>
+                                    onClick={() =>
+                                        void pickModel({
+                                            connectionId: defaultConnectionId,
+                                            model: defaultModel,
+                                        })
+                                    }>
                                     {m.assistant_use_default({ model: defaultModel })}
                                 </Button>
                             ) : null}
@@ -379,38 +414,16 @@ export function AssistantConversation({
                                     onText={text => insertDictation.current?.(text)}
                                 />
                             ) : null}
-                            {models.length > 0 && !disabledModel ? (
-                                <Select
-                                    value={active?.model ?? defaultModel ?? null}
+                            {connections.length > 0 ? (
+                                <AssistantModelPicker
+                                    connections={connections}
+                                    connectionId={activeConnectionId}
+                                    modelId={activeModelId}
+                                    reasoningLevel={activeReasoningLevel}
                                     disabled={state.running || changingModel || sending}
-                                    onValueChange={model => {
-                                        if (model) void pickModel(model)
-                                    }}>
-                                    <SelectTrigger
-                                        size="sm"
-                                        aria-label={m.assistant_pick_model()}
-                                        className="w-auto max-w-44">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent
-                                        side="top"
-                                        align="start"
-                                        alignItemWithTrigger={false}>
-                                        {models.map(model => (
-                                            <SelectItem
-                                                key={model.id}
-                                                value={model.id}
-                                                label={model.id}>
-                                                <span>{model.id}</span>
-                                                {model.note ? (
-                                                    <span className="ml-2 text-xs text-muted-foreground">
-                                                        {model.note}
-                                                    </span>
-                                                ) : null}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                    onSelectModel={selection => void pickModel(selection)}
+                                    onSelectReasoning={level => void pickReasoning(level)}
+                                />
                             ) : null}
                             <span className="text-xs text-muted-foreground">
                                 {state.running ? m.assistant_working() : null}

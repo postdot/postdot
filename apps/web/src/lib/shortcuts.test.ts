@@ -23,6 +23,7 @@ describe('shortcuts helper', () => {
         expect(isShortcutsQuery('hilfe')).toBe(true)
         expect(isShortcutsQuery('tastatur')).toBe(true)
         expect(isShortcutsQuery('posts')).toBe(false)
+        expect(isShortcutsQuery('AI')).toBe(false)
         expect(isShortcutsQuery('')).toBe(false)
     })
 

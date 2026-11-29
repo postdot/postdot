@@ -11,16 +11,22 @@ public callback or a public client document.
 Before configuring a developer application, compare
 [connection setup effort](/docs/providers/setup-effort/). Application creation,
 API product access and account authorization are separate steps; some product
-access requires provider approval or usage charges even on a self-hosted instance.
+access requires provider approval or usage charges even on a self-hosted installation.
 
 ## Common Postdot requirements
 
 - Keep the database, `BETTER_AUTH_SECRET`, media signing secret, and publisher
   encryption key in the deployment environment.
 - Keep provider application settings and connected account credentials separate.
-  Provider applications are instance-level; connected accounts and channels
+  Provider applications are installation-wide; connected accounts and channels
   belong to a workspace from `0.1.0-alpha.3`, with explicit project use and
   management rights; earlier images use project ownership. See [shared channels](/docs/shared-channels/).
+- Administrators can also store provider applications in Studio (**Settings → Installation →
+  Platforms**). From `0.1.0-alpha.12`, **Disable** on an active application first shows how
+  many connected channels and projects use it, since publishing and reconnecting through it
+  may stop while it is off; turning it on again restores them. The same count is available
+  through `GET /api/settings/provider-applications/:applicationId/usage`, the MCP tool
+  `get_provider_application_usage` and `postdot settings provider-applications usage`.
 - In production, use a stable canonical origin for the API and dashboard and
   serve the authenticated application over HTTPS.
 - Do not expose client secrets, access tokens, refresh tokens, or provider
@@ -33,8 +39,8 @@ requires a public web client or callback.
 ## Optional single sign-on
 
 Postdot can let people sign in through the operator's OpenID Connect identity provider.
-Administrators configure it in Studio (Settings, System), and it takes effect without a
-restart; see [Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
+Administrators configure it in Studio (**Settings → Installation → Sign-in and security**),
+and it takes effect without a restart; see [Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
 To provide the first settings from the deployment instead, set `POSTDOT_OIDC_ISSUER` and
 `POSTDOT_OIDC_CLIENT_ID`, plus `POSTDOT_OIDC_CLIENT_SECRET` for a confidential client,
 `POSTDOT_OIDC_LABEL` for the button and `POSTDOT_OIDC_AUTO_CREATE=true` to create accounts
@@ -59,8 +65,8 @@ copyable one-use links. Enable
 mail transport. SMTP submission is asynchronous and best-effort; delivery
 guarantees, retries, bounces, and provider webhooks are outside this boundary.
 
-Administrators can also set SMTP in Studio (Settings, System) and send themselves a
-test email. When the test fails, Studio names the step: server name not found,
+Administrators can also set SMTP in Studio (**Settings → Installation → Email**) and send
+themselves a test email. When the test fails, Studio names the step: server name not found,
 connection refused, no answer, secure connection, login refused, or sender or
 recipient refused, with the server's reply when it sent one. "No answer" usually
 means the port is blocked between the container and the mail server: check egress
@@ -156,7 +162,7 @@ POSTDOT_INSTAGRAM_CONFIG_ID=your_meta_configuration_id
 4. Register the deployment callback under **Facebook Login for Business** ->
    **Settings** -> **Valid OAuth Redirect URIs**:
    `https://<postdot-domain>/api/oauth/instagram/callback`.
-5. In Postdot's **OAuth applications**, record the Meta **App ID** (Client ID)
+5. In Postdot's **Settings → Installation → Platforms**, record the Meta **App ID** (Client ID)
    and **App Secret** (Client Secret).
 
 ## Other providers
