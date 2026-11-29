@@ -49,7 +49,7 @@ marker or retry ambiguous posts to make the system appear healthy.
 
 ## Replacement and upgrades
 
-Upgrade from `0.1.0-alpha.11` to `0.1.0-alpha.12` and restoration of its pre-update
+Upgrade from `0.1.0-alpha.12` to `0.1.0-alpha.13` and restoration of its pre-update
 backup were validated on native AMD64 and ARM64 with recorded connections, queued work,
 projects, channels, drafts and local media. Read the target release's evidence before each upgrade; a
 restart alone does not prove migration or rollback safety. Back up data and
@@ -73,7 +73,7 @@ pre-upgrade backup and deployment secrets.
 
 On releases through `0.1.0-alpha.12`, use the SQLite or PostgreSQL with local-media
 profile for [Assistant](https://postdot.app/docs/assistant/) conversations.
-On later releases, the elected server hosts conversations in PostgreSQL and S3
+From `0.1.0-alpha.13`, the elected server hosts conversations in PostgreSQL and S3
 installations. One replica needs no additional relay configuration. With several
 replicas, use a peer-reachable private address for each server. Override the detected
 address with `POSTDOT_ASSISTANT_INTERNAL_URL` when necessary.

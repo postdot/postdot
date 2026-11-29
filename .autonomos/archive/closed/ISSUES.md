@@ -2415,3 +2415,21 @@ posture` is an exact patch duplicate of `aa889111`, and
   bottom border, content flowing under it in the window scroll; no floating frame or edge
   overlay. Same for settings, the post page, the Assistant split view and phones.
 - Rule: one scroll container per page and no decoration layered above sticky navigation.
+
+## [ISSUE-239] Configured Assistant appears disabled
+
+- Type: problem
+- Status: resolved
+- Resolution (2026-11-29): Elected PostgreSQL leader hosts Assistant conversations once
+  configured, peer servers verify sessions and relay `/api/assistant*` to the leader over
+  HMAC-signed requests, Studio distinguishes missing setup from server-side outages and points
+  administrators to Diagnostics, and CLI/MCP diagnostics include the Assistant runtime check
+  (PR #70, `0.1.0-alpha.13`, migration 0016). See [worklog](../alpha-13/worklogs/2026-11-29-ISSUE-239.md).
+- Evidence: A PostgreSQL and S3 deployment with one Kubernetes replica had an enabled
+  Assistant, two OpenRouter connections and a default model. `GET /api/assistant`
+  returned `{"enabled":false}` because the server omitted its conversation runtime.
+- Impact: People cannot open conversations and administrators are sent back to complete settings.
+- Desired outcome: Serve conversations through the elected server. When a feature is blocked by
+  the server, distinguish that from missing configuration and direct administrators to Diagnostics.
+- Source: Owner production report, 2026-11-29.
+- Tasks: ISSUE-239.

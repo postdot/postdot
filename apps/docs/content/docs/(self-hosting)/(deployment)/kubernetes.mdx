@@ -100,8 +100,8 @@ spec:
             containers:
                 - name: postdot
                   # For reproducible pinning, use:
-                  # ghcr.io/postdot/postdot@sha256:22c207f75793158f79f9b43c7819d2f7729ea1fcd1a025958c30e88717838d66
-                  image: ghcr.io/postdot/postdot:0.1.0-alpha.12
+                  # ghcr.io/postdot/postdot@sha256:2c5acfaa93a3ae0e80c88e882389aebc88dfff9fdecd028cb5cc819f6b8913ac
+                  image: ghcr.io/postdot/postdot:0.1.0-alpha.13
                   imagePullPolicy: IfNotPresent
                   env:
                       - name: NODE_ENV
@@ -310,13 +310,13 @@ kubectl wait --for=delete pod -l app.kubernetes.io/name=postdot -n postdot --tim
 
 # Run the bootstrap command in a one-off pod mounting the PVC
 kubectl run postdot-bootstrap -n postdot --rm -i --restart=Never \
-  --image=ghcr.io/postdot/postdot:0.1.0-alpha.12 \
+  --image=ghcr.io/postdot/postdot:0.1.0-alpha.13 \
   --overrides='{
     "spec": {
       "volumes": [{"name": "data", "persistentVolumeClaim": {"claimName": "postdot-data"}}],
       "containers": [{
         "name": "bootstrap",
-        "image": "ghcr.io/postdot/postdot:0.1.0-alpha.12",
+        "image": "ghcr.io/postdot/postdot:0.1.0-alpha.13",
         "command": ["bun", "/app/postdot.js", "account", "bootstrap", "--database", "/data/postdot.sqlite"],
         "stdin": true,
         "volumeMounts": [{"name": "data", "mountPath": "/data"}]
@@ -353,7 +353,7 @@ Keep `/data/assistant` on the persistent data volume, or mount persistent storag
 at `POSTDOT_ASSISTANT_DIRECTORY` if you override that location. One replica needs
 no relay configuration.
 
-With PostgreSQL and S3 media on a release after `0.1.0-alpha.12`, pods relay
+With PostgreSQL and S3 media from `0.1.0-alpha.13`, pods relay
 Assistant requests to the elected pod. Allow pod-to-pod traffic on the Postdot port
 in your NetworkPolicy. Postdot advertises a local pod address by default. On pods
 with several network interfaces you can set the address from the Downward API:

@@ -10,14 +10,13 @@
 
 ## Current direction
 
-The current published image is `0.1.0-alpha.12` (`a5e26a143`, `RELEASE-739`), with native
-AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.11`. It added multi-provider
-assistant connections and the composer model/reasoning picker (`ISSUE-236`, `AI-731`), an
-always-reachable Assistant entry point (`ISSUE-232`), classic Studio shell layout
-(`ISSUE-238`), split installation settings (`ISSUE-235`, `UX-730`), security and lifecycle
-confirmations (`ISSUE-234`), platform application usage checks (`ISSUE-237`), and `rem`-scaled
-switch controls (`ISSUE-233`), alongside `@postdot/cli` `0.1.0-alpha.8`. Distribution notices
-remain packaged; release policy follows ADR-093 and `RELEASING.md`.
+The current published image is `0.1.0-alpha.13` (`baf8f110b`, `RELEASE-741`), with native
+AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.12`. It enabled Assistant
+conversations on PostgreSQL and S3 installations by hosting conversations on the elected
+PostgreSQL leader and relaying `/api/assistant*` from peer servers (`ISSUE-239`, migration
+0016), surfaced server-side unavailability in Studio and Diagnostics, and added the Assistant
+runtime check to CLI and MCP diagnostics, alongside `@postdot/cli` `0.1.0-alpha.9`.
+Distribution notices remain packaged; release policy follows ADR-093 and `RELEASING.md`.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),

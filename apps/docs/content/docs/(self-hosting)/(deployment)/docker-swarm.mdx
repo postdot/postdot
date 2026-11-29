@@ -50,8 +50,8 @@ version: '3.8'
 services:
     postdot:
         # For reproducible pinning, use:
-        # ghcr.io/postdot/postdot@sha256:22c207f75793158f79f9b43c7819d2f7729ea1fcd1a025958c30e88717838d66
-        image: ghcr.io/postdot/postdot:0.1.0-alpha.12
+        # ghcr.io/postdot/postdot@sha256:2c5acfaa93a3ae0e80c88e882389aebc88dfff9fdecd028cb5cc819f6b8913ac
+        image: ghcr.io/postdot/postdot:0.1.0-alpha.13
         environment:
             - NODE_ENV=production
             - PORT=3000
@@ -214,7 +214,7 @@ EOF
 # Run one-off bootstrap container mounting the volume
 docker run --rm -i \
   -v postdot-data:/data \
-  ghcr.io/postdot/postdot:0.1.0-alpha.12 \
+  ghcr.io/postdot/postdot:0.1.0-alpha.13 \
   account bootstrap --database /data/postdot.sqlite --input /dev/stdin < bootstrap.json
 
 rm -f bootstrap.json
@@ -254,7 +254,7 @@ Keep `/data/assistant` on the persistent data volume, or mount persistent storag
 at `POSTDOT_ASSISTANT_DIRECTORY` if you override that location. One replica needs
 no relay configuration.
 
-With PostgreSQL and S3 media on a release after `0.1.0-alpha.12`, connect the tasks
+With PostgreSQL and S3 media from `0.1.0-alpha.13`, connect the tasks
 to a private overlay network so they can reach the elected task on its Postdot port.
 Use an encrypted overlay or a private network you trust, since relay requests carry
 browser sessions. If the default address selects the wrong interface, provide a
