@@ -38,6 +38,12 @@ function totp(secret: string, at = Date.now()): string {
 async function maybeScreenshot(page: Page, filename: string) {
     const directory = process.env.POSTDOT_DIALOG_SCREENSHOT_DIR
     if (!directory) return
+    const dialog = page.locator(DIALOG_SELECTOR).first()
+    if ((await dialog.count()) > 0) {
+        await dialog.evaluate(element =>
+            Promise.all(element.getAnimations().map(animation => animation.finished))
+        )
+    }
     mkdirSync(directory, { recursive: true })
     await page.screenshot({ path: join(directory, filename) })
 }
@@ -104,7 +110,10 @@ test('requiring two-factor confirms first, lets the admin enrol first, and never
         await expect(dialog).toBeVisible()
         await expect(dialog).toContainText(en.security_policy_require_confirm_admin_not_enrolled)
         await expect(dialog).toContainText(en.security_policy_require_confirm_undo)
-        await expect(toggle).not.toBeChecked()
+        await expect(page.locator('#security-require-two-factor')).toHaveAttribute(
+            'aria-checked',
+            'false'
+        )
         await maybeScreenshot(page, 'require-2fa-unenrolled-en.png')
 
         const beforeConfirm = await page.request.get('/api/settings/security', {

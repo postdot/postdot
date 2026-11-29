@@ -568,7 +568,7 @@ export function InstanceAccessSettingsPage({
                                     <DialogContent
                                         className="bg-surface-raised sm:max-w-md"
                                         showCloseButton={pendingAction === null}>
-                                        <DialogHeader>
+                                        <DialogHeader className="pr-8">
                                             <DialogTitle>
                                                 {memberToDisable
                                                     ? m.access_member_disable_title({

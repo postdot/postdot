@@ -170,7 +170,7 @@ function SecuritySettingsFields({
                     ) : null}
                     {confirmStep === 'setup' ? (
                         <>
-                            <DialogHeader className="shrink-0">
+                            <DialogHeader className="shrink-0 pr-8">
                                 <DialogTitle>{m.security_policy_setup_first_title()}</DialogTitle>
                                 <DialogDescription>
                                     {m.security_policy_setup_first_hint()}
@@ -197,7 +197,7 @@ function SecuritySettingsFields({
                         </>
                     ) : (
                         <>
-                            <DialogHeader className="shrink-0">
+                            <DialogHeader className="shrink-0 pr-8">
                                 <DialogTitle>
                                     {m.security_policy_require_confirm_title()}
                                 </DialogTitle>

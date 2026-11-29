@@ -1007,7 +1007,7 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
             <DialogContent
                 className="bg-surface-raised sm:max-w-md"
                 showCloseButton={pendingAction === null}>
-                <DialogHeader>
+                <DialogHeader className="pr-8">
                     <DialogTitle>
                         {memberToRemove
                             ? m.access_workspace_member_remove_title({
