@@ -294,6 +294,10 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   secondary action should use the same shared control geometry as its peers;
   media-library actions use a padded, rounded region rather than a border-only
   strip.
+- Control geometry: express related dimensions and offsets in the same units,
+  or derive offsets from the rendered sizes. Use rem for parts that scale
+  together. Keep fixed pixels for hairlines and use measured pixels for
+  pointer coordinates and layout calculations.
 - Desktop density: prioritize the current authoring or review task and keep
   secondary management surfaces compact. Reduce explanatory repetition before
   reducing readable input space; mobile may stack the same information when

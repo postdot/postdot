@@ -232,7 +232,7 @@
 ## [ISSUE-233] Switch thumb touches the track edge when checked
 
 - Type: bug
-- Status: open
+- Status: resolved (2026-11-29)
 - Evidence: Owner screenshot (2026-11-29, also reported earlier): the checked thumb sits flush
   against the right edge. `packages/ui/src/components/switch.tsx` sizes the track and thumb in
   rem (`w-10`, `size-4`) but positions the thumb in px (`translate-x-[3px]`,
@@ -243,6 +243,9 @@
 - Rule and sweep: a component's geometry never mixes rem sizes with px offsets; sweep
   `packages/ui` (checkbox, radio, slider, toggle groups, progress, tabs indicator) and Studio
   components with absolute offsets.
+- Resolution: Switch geometry scales with the root font size. Playwright passed all nine runs
+  across 14, 16 and 20 px. The 16 px captures matched pixel for pixel in both themes.
+  [Worklog and sweep](worklogs/2026-11-29-ISSUE-233.md).
 
 ## [ISSUE-234] Requiring two-factor authentication starts an unannounced one-way setup
 
