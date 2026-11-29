@@ -277,7 +277,10 @@ describe('transcription route', () => {
             transcription: { maxSeconds: 10 },
         })
         expect(await status(app(undefined, fetcher))).not.toHaveProperty('transcription')
-        expect(await status(app(config, fetcher, null))).toEqual({ enabled: false })
+        expect(await status(app(config, fetcher, null))).toEqual({
+            enabled: false,
+            reason: 'not_configured',
+        })
         expect((await send(app(undefined, fetcher), new Uint8Array([1]))).status).toBe(404)
         // Unauthenticated requests always get 401 rather than leaking whether dictation is on.
         expect(

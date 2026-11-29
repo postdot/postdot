@@ -92,6 +92,21 @@ export interface PostgresCoordinationOptions {
     readonly onError?: (error: unknown) => void
 }
 
+export interface PostgresCoordination extends InstanceCoordination {
+    readonly mode: 'multiple'
+    publishAssistantAddress(address: string): Promise<boolean>
+    readAssistantAddress(signal: AbortSignal): Promise<string | null>
+}
+
+const runtimeLeader = `
+    select activity.pid, extract(epoch from activity.backend_start)::text as started_at
+    from pg_locks as lock
+    join pg_stat_activity as activity on activity.pid = lock.pid
+    where lock.locktype = 'advisory' and lock.granted and lock.objsubid = 2
+      and lock.database = (select oid from pg_database where datname = current_database())
+      and lock.classid = $1 and lock.objid = $2
+`
+
 /**
  * Several server processes share one PostgreSQL database: signals travel by
  * `LISTEN/NOTIFY`, and leadership is a session advisory lock held on a
@@ -101,7 +116,7 @@ export interface PostgresCoordinationOptions {
 export function createPostgresCoordination(
     url: string,
     options: PostgresCoordinationOptions = {}
-): InstanceCoordination {
+): PostgresCoordination {
     const retryMs = options.retryMs ?? 2_000
     const heartbeatMs = options.heartbeatMs ?? 5_000
     const report = options.onError ?? (error => console.error('[postdot-coordination]', error))
@@ -112,6 +127,13 @@ export function createPostgresCoordination(
     let session: Awaited<ReturnType<SQL['reserve']>> | undefined
     let subscription: { unlisten(): Promise<void> } | undefined
     let recovery: ReturnType<typeof createCoordinationRecovery> | undefined
+    let leadershipWork: Promise<void> | undefined
+
+    function schedule(run: () => Promise<void>, delay: number) {
+        timer = setTimeout(() => {
+            leadershipWork = run()
+        }, delay)
+    }
 
     function payloads(signal: CoordinationSignal): string[] {
         if (signal.kind !== 'projects') return [JSON.stringify(signal)]
@@ -143,10 +165,11 @@ export function createPostgresCoordination(
             const [row] = (await session.unsafe('select pg_try_advisory_lock($1, $2) as held', [
                 ...postgresLeaderLock,
             ])) as { held: boolean }[]
+            if (closed) return
             if (row?.held === true) {
                 leader = true
                 handlers.acquired()
-                timer = setTimeout(() => void heartbeat(handlers), heartbeatMs)
+                schedule(() => heartbeat(handlers), heartbeatMs)
                 return
             }
         } catch (error) {
@@ -154,7 +177,7 @@ export function createPostgresCoordination(
             await session?.release()
             session = undefined
         }
-        if (!closed) timer = setTimeout(() => void attempt(handlers), retryMs)
+        if (!closed) schedule(() => attempt(handlers), retryMs)
     }
 
     async function heartbeat(handlers: LeadershipHandlers): Promise<void> {
@@ -179,7 +202,7 @@ export function createPostgresCoordination(
             handlers.lost()
             return
         }
-        timer = setTimeout(() => void heartbeat(handlers), heartbeatMs)
+        schedule(() => heartbeat(handlers), heartbeatMs)
     }
 
     return {
@@ -216,14 +239,48 @@ export function createPostgresCoordination(
             )
         },
         lead(handlers) {
-            void attempt(handlers)
+            leadershipWork = attempt(handlers)
         },
         isLeader: () => leader,
+        async publishAssistantAddress(address) {
+            if (closed || !leader || session === undefined) return false
+            const rows = await session.unsafe(
+                `insert into assistant_leader (id, address, backend_pid, backend_started_at)
+                 select 'default', $3, pid, started_at from (${runtimeLeader}) as leader
+                 where pid = pg_backend_pid()
+                 on conflict (id) do update set address = excluded.address,
+                     backend_pid = excluded.backend_pid, backend_started_at = excluded.backend_started_at
+                 returning id`,
+                [...postgresLeaderLock, address]
+            )
+            return rows.length !== 0
+        },
+        async readAssistantAddress(signal) {
+            if (closed) return null
+            signal.throwIfAborted()
+            const query = client.unsafe<{ address: string }[]>(
+                `select endpoint.address from assistant_leader as endpoint
+                 join (${runtimeLeader}) as leader on leader.pid = endpoint.backend_pid
+                     and leader.started_at = endpoint.backend_started_at
+                 where endpoint.id = 'default'`,
+                [...postgresLeaderLock]
+            )
+            const cancel = () => {
+                void query.cancel()
+            }
+            signal.addEventListener('abort', cancel, { once: true })
+            try {
+                return (await query)[0]?.address ?? null
+            } finally {
+                signal.removeEventListener('abort', cancel)
+            }
+        },
         async close() {
             closed = true
             leader = false
-            await recovery?.close()
             if (timer !== undefined) clearTimeout(timer)
+            await leadershipWork
+            await recovery?.close()
             await subscription?.unlisten().catch(report)
             if (session !== undefined) {
                 await session.unsafe('select pg_advisory_unlock_all()').catch(report)

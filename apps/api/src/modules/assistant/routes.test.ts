@@ -11,6 +11,25 @@ import { createAssistantRoutes } from './routes'
 import { createAssistantRuntime } from './runtime'
 import { defaultAssistantLimits, type AssistantActiveConfig } from './settings'
 
+it('distinguishes missing settings from a configured but unavailable runtime', async () => {
+    const auth = {
+        api: { getSession: async () => ({ user: { id: 'ada' } }) },
+    } as unknown as PostdotAuth
+    let configured = false
+    const app = createAssistantRoutes({ auth, runtime: undefined, configured: () => configured })
+    const status = () => app.handle(new Request('http://localhost/api/assistant'))
+    const off = await status()
+    expect(off.status).toBe(200)
+    expect(await off.json()).toEqual({ enabled: false, reason: 'not_configured' })
+    configured = true
+    const unavailable = await status()
+    expect(unavailable.status).toBe(503)
+    expect(await unavailable.json()).toMatchObject({
+        enabled: false,
+        reason: 'runtime_unavailable',
+    })
+})
+
 it('serves multi-provider conversations, reasoning levels and requires a confirmed model change', async () => {
     const { database } = await openTestDatabase()
     const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-'))
@@ -339,6 +358,7 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
         expect((await call('GET', '/conversations')).status).toBe(404)
         expect(await (await call('GET')).json()).toMatchObject({
             enabled: false,
+            reason: 'not_configured',
             hasConversation: true,
         })
         expect((await call('DELETE', '/history')).status).toBe(200)

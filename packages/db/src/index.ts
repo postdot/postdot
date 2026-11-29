@@ -54,6 +54,7 @@ export type {
     CoordinationSignal,
     InstanceCoordination,
     LeadershipHandlers,
+    PostgresCoordination,
 } from './coordination'
 export type { RuntimeQuiescenceLock, RuntimeQuiescenceOwner } from './runtime-quiescence'
 export { defaultMigrationsFolder, runMigrations } from './migrations'

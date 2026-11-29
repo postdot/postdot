@@ -176,7 +176,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         readOnly: true,
         openWorld: true,
         guidance:
-            'Runs live read-only checks for database, workers, media storage, SMTP greeting, single sign-on discovery, platform API reachability, clock skew, and disk space. Sends no e-mail and changes no data.',
+            'Runs live checks for the database, workers, Assistant conversation leader, media storage, SMTP greeting, single sign-on discovery, platform API reachability, clock skew, and disk space. Sends no e-mail.',
     },
     { operationId: 'listDiagnosticProblems' },
     {
