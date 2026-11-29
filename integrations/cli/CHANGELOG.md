@@ -1,5 +1,13 @@
 # @postdot/cli
 
+## 0.1.0-alpha.9
+
+### Patch Changes
+
+- f0d74ee: Document the Assistant conversation runtime in `postdot diagnostics checks`. With a
+  server that supports this check, live checks and reports show where conversations
+  run and the last runtime or relay error.
+
 ## 0.1.0-alpha.8
 
 ### Minor Changes
