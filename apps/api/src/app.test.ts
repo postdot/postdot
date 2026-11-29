@@ -6463,6 +6463,103 @@ it('lets administrators configure dictation through the API without exposing the
     }
 })
 
+it('rejects members and non-admin API keys with 403 on all five assistant connection routes', async () => {
+    const transcription = await createTranscriptionSettingsService({ store: memoryStore() })
+    const { app, access, database } = await createFixture({
+        transcription,
+        allowAdditionalSignups: true,
+    })
+    try {
+        const adminCookie = await signUp(app, 'conn-admin@postdot.local')
+        const createdResponse = await jsonRequest(
+            app,
+            '/api/settings/assistant/connections',
+            adminCookie,
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    provider: 'openai-compatible',
+                    label: 'Local Ollama',
+                    baseUrl: 'http://ollama:11434/v1',
+                    models: [{ id: 'qwen3:8b' }],
+                }),
+            }
+        )
+        expect(createdResponse.status).toBe(201)
+        const createdBody = (await createdResponse.json()) as { connection: { id: string } }
+        const connectionId = createdBody.connection.id
+
+        const memberCookie = await signUpFixtureAdditionalUser(app, 'conn-member@postdot.local')
+        const memberId = (await access.listInstanceMemberships()).find(
+            member => member.email === 'conn-member@postdot.local'
+        )!.userId
+        const demotion = await jsonRequest(app, `/api/access/members/${memberId}`, adminCookie, {
+            method: 'PATCH',
+            body: JSON.stringify({ role: 'member' }),
+        })
+        expect(demotion.status).toBe(200)
+
+        const nonAdminKeyResponse = await jsonRequest(app, '/api/api-keys', adminCookie, {
+            method: 'POST',
+            body: JSON.stringify({
+                name: 'Non-admin key',
+                actionAccess: ['project:read'],
+            }),
+        })
+        expect(nonAdminKeyResponse.status).toBe(201)
+        const nonAdminToken = ((await nonAdminKeyResponse.json()) as { token: string }).token
+
+        const createPayload = JSON.stringify({
+            provider: 'openai-compatible',
+            baseUrl: 'http://ollama:11434/v1',
+            models: [{ id: 'qwen3:8b' }],
+        })
+        const updatePayload = JSON.stringify({
+            provider: 'openai-compatible',
+            baseUrl: 'http://ollama:11434/v1',
+            enabled: true,
+            models: [{ id: 'qwen3:8b' }],
+        })
+        const testPayload = JSON.stringify({
+            provider: 'openai-compatible',
+            baseUrl: 'http://ollama:11434/v1',
+            model: 'qwen3:8b',
+        })
+
+        const routes: ReadonlyArray<{
+            readonly method: string
+            readonly path: string
+            readonly body?: string
+        }> = [
+            { method: 'GET', path: '/api/settings/assistant/connections' },
+            { method: 'POST', path: '/api/settings/assistant/connections', body: createPayload },
+            {
+                method: 'PUT',
+                path: `/api/settings/assistant/connections/${connectionId}`,
+                body: updatePayload,
+            },
+            { method: 'DELETE', path: `/api/settings/assistant/connections/${connectionId}` },
+            { method: 'POST', path: '/api/settings/assistant/connections/test', body: testPayload },
+        ]
+
+        for (const route of routes) {
+            const memberResponse = await jsonRequest(app, route.path, memberCookie, {
+                method: route.method,
+                ...(route.body === undefined ? {} : { body: route.body }),
+            })
+            expect(memberResponse.status).toBe(403)
+
+            const apiKeyResponse = await bearerRequest(app, route.path, nonAdminToken, {
+                method: route.method,
+                ...(route.body === undefined ? {} : { body: route.body }),
+            })
+            expect(apiKeyResponse.status).toBe(403)
+        }
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
 it('keeps recovery inspection accessible, blocks writes and requires administrator acknowledgement', async () => {
     let held = false
     let resumes = 0

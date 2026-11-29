@@ -513,6 +513,216 @@ describe('assistant settings', () => {
         }
     })
 
+    test('legacy candidate() alias binds stored keys to provider and origin including fallbacks', async () => {
+        const { database, service } = await openService()
+        try {
+            const local = await service.createConnection({
+                provider: 'openai-compatible',
+                label: 'Local Ollama',
+                baseUrl: 'http://ollama:11434/v1',
+                models: [{ id: 'qwen3:8b' }],
+                apiKey: 'sk-local',
+                defaultModel: 'qwen3:8b',
+            })
+            const hosted = await service.createConnection({
+                provider: 'openai',
+                label: 'OpenAI',
+                models: [{ id: 'gpt-5' }],
+                apiKey: 'sk-openai',
+            })
+            await service.save({
+                enabled: true,
+                defaultConnectionId: local.connection.id,
+                defaultModel: 'qwen3:8b',
+                limits: defaultAssistantLimits,
+            })
+
+            // Omitting provider/baseUrl/model falls back to the default connection and keeps its key.
+            expect(
+                service.candidate({
+                    enabled: true,
+                    limits: defaultAssistantLimits,
+                })
+            ).toMatchObject({
+                connectionId: local.connection.id,
+                provider: 'openai-compatible',
+                baseUrl: 'http://ollama:11434/v1',
+                model: 'qwen3:8b',
+                apiKey: 'sk-local',
+            })
+
+            // Same provider and same origin (different path) keeps the stored key.
+            expect(
+                service.candidate({
+                    enabled: true,
+                    provider: 'openai-compatible',
+                    baseUrl: 'http://ollama:11434/v1/chat',
+                    model: 'qwen3:8b',
+                    limits: defaultAssistantLimits,
+                }).apiKey
+            ).toBe('sk-local')
+
+            // Different origin drops the stored key.
+            expect(
+                service.candidate({
+                    enabled: true,
+                    provider: 'openai-compatible',
+                    baseUrl: 'http://other-host:11434/v1',
+                    model: 'qwen3:8b',
+                    limits: defaultAssistantLimits,
+                }).apiKey
+            ).toBeUndefined()
+
+            // Changing provider drops the stored key (hosted provider requires a key).
+            expect(() =>
+                service.candidate({
+                    enabled: true,
+                    provider: 'openai',
+                    model: 'gpt-5',
+                    limits: defaultAssistantLimits,
+                })
+            ).toThrow(AssistantSettingsError)
+
+            // Targeting a specific connection by defaultConnectionId binds to that connection's key.
+            expect(
+                service.candidate({
+                    enabled: true,
+                    defaultConnectionId: hosted.connection.id,
+                    provider: 'openai',
+                    model: 'gpt-5',
+                    limits: defaultAssistantLimits,
+                }).apiKey
+            ).toBe('sk-openai')
+            expect(() =>
+                service.candidate({
+                    enabled: true,
+                    defaultConnectionId: hosted.connection.id,
+                    provider: 'anthropic',
+                    model: 'claude-sonnet-4-5',
+                    limits: defaultAssistantLimits,
+                })
+            ).toThrow(AssistantSettingsError)
+
+            // When no defaultConnectionId is set, candidate() falls back to the first connection
+            // and still enforces same-provider and same-origin binding.
+            await service.updateConnection(local.connection.id, {
+                provider: 'openai-compatible',
+                label: 'Local Ollama',
+                baseUrl: 'http://ollama:11434/v1',
+                enabled: false,
+                models: [{ id: 'qwen3:8b' }],
+            })
+            await service.updateConnection(hosted.connection.id, {
+                provider: 'openai',
+                label: 'OpenAI',
+                enabled: false,
+                models: [{ id: 'gpt-5' }],
+            })
+            expect(
+                service.candidate({
+                    enabled: true,
+                    model: 'qwen3:8b',
+                    limits: defaultAssistantLimits,
+                })
+            ).toMatchObject({
+                connectionId: local.connection.id,
+                apiKey: 'sk-local',
+            })
+            expect(
+                service.candidate({
+                    enabled: true,
+                    baseUrl: 'http://evil-host:11434/v1',
+                    model: 'qwen3:8b',
+                    limits: defaultAssistantLimits,
+                }).apiKey
+            ).toBeUndefined()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('legacy PUT alias drops the stored key when the provider changes', async () => {
+        const { database, service } = await openService()
+        try {
+            await service.save({
+                enabled: true,
+                provider: 'openai',
+                model: 'gpt-5',
+                apiKey: 'sk-openai-initial',
+                limits: defaultAssistantLimits,
+            })
+            expect(service.current()?.connections[0]?.apiKey).toBe('sk-openai-initial')
+
+            // Switching to another hosted provider without a new key must not carry over the old key.
+            let caught: unknown
+            try {
+                await service.save({
+                    enabled: true,
+                    provider: 'anthropic',
+                    model: 'claude-sonnet-4-5',
+                    limits: defaultAssistantLimits,
+                })
+            } catch (error) {
+                caught = error
+            }
+            expect(caught).toBeInstanceOf(AssistantSettingsError)
+            expect((caught as AssistantSettingsError).reason).toBe('missing_api_key')
+
+            // Switching to openai-compatible without apiKey drops the stored OpenAI key.
+            const updated = await service.save({
+                enabled: true,
+                provider: 'openai-compatible',
+                baseUrl: 'http://ollama:11434/v1',
+                model: 'qwen3:8b',
+                limits: defaultAssistantLimits,
+            })
+            expect(updated.hasApiKey).toBe(false)
+            expect(service.current()?.connections[0]?.apiKey).toBeUndefined()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('concurrent legacy migration from two services leaves one connection and one key', async () => {
+        const { database } = await openTestDatabase()
+        try {
+            const cipher = testCipher()
+            const connectionsStore = createAssistantConnectionsStore(database, cipher)
+            const legacyStore = createInstallationAssistantSettingsStore(database, cipher)
+            await legacyStore.write(
+                JSON.stringify({
+                    enabled: true,
+                    provider: 'anthropic',
+                    baseUrl: '',
+                    model: 'claude-sonnet-4-5',
+                    models: [{ id: 'claude-sonnet-4-5' }],
+                    contextWindow: 128_000,
+                    limits: defaultAssistantLimits,
+                    apiKey: 'sk-ant-concurrent',
+                })
+            )
+
+            const [serviceA, serviceB] = await Promise.all([
+                createAssistantSettingsService({ connectionsStore, legacyStore }),
+                createAssistantSettingsService({ connectionsStore, legacyStore }),
+            ])
+
+            const stored = await connectionsStore.listConnections()
+            expect(stored).toHaveLength(1)
+            expect(stored[0]).toMatchObject({
+                id: 'default',
+                provider: 'anthropic',
+                apiKey: 'sk-ant-concurrent',
+            })
+            expect((await serviceA.listConnections()).connections).toHaveLength(1)
+            expect((await serviceB.listConnections()).connections).toHaveLength(1)
+            expect(serviceA.current()?.connections[0]?.apiKey).toBe('sk-ant-concurrent')
+            expect(serviceB.current()?.connections[0]?.apiKey).toBe('sk-ant-concurrent')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     test('validates server addresses and required fields on connections and legacy saves', async () => {
         const { database, service } = await openService()
         try {
