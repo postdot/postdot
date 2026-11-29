@@ -28,6 +28,7 @@ async function openService(
     options: {
         readonly initial?: Parameters<typeof createAssistantSettingsService>[0]['initial']
         readonly onChange?: () => void
+        readonly now?: () => number
         readonly seedLegacy?: object
     } = {}
 ) {
@@ -44,6 +45,7 @@ async function openService(
         legacyStore,
         ...(options.initial === undefined ? {} : { initial: options.initial }),
         ...(options.onChange === undefined ? {} : { onChange: options.onChange }),
+        ...(options.now === undefined ? {} : { now: options.now }),
     })
     return { database, cipher, connectionsStore, legacyStore, conversations, service }
 }
@@ -514,7 +516,9 @@ describe('assistant settings', () => {
     })
 
     test('legacy candidate() alias binds stored keys to provider and origin including fallbacks', async () => {
-        const { database, service } = await openService()
+        // Give each connection a distinct creation time so the local connection sorts first.
+        let timestamp = 0
+        const { database, service } = await openService({ now: () => ++timestamp })
         try {
             const local = await service.createConnection({
                 provider: 'openai-compatible',
