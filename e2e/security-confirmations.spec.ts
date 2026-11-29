@@ -110,10 +110,7 @@ test('requiring two-factor confirms first, lets the admin enrol first, and never
         await expect(dialog).toBeVisible()
         await expect(dialog).toContainText(en.security_policy_require_confirm_admin_not_enrolled)
         await expect(dialog).toContainText(en.security_policy_require_confirm_undo)
-        await expect(page.locator('#security-require-two-factor')).toHaveAttribute(
-            'aria-checked',
-            'false'
-        )
+        await expect(page.locator('#security-require-two-factor')).not.toBeChecked()
         await maybeScreenshot(page, 'require-2fa-unenrolled-en.png')
 
         const beforeConfirm = await page.request.get('/api/settings/security', {
