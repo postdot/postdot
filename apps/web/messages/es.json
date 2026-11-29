@@ -306,7 +306,7 @@
     "nav_settings": "Configuración",
     "installation_general_title": "General",
     "installation_general_description": "Consulta la versión instalada y el estado de la recuperación.",
-    "installation_security_title": "Inicio de sesión y seguridad",
+    "installation_security_title": "Acceso y seguridad",
     "installation_security_description": "Gestiona la autenticación en dos pasos y el inicio de sesión único.",
     "installation_email_title": "Correo",
     "installation_email_description": "Configura el envío de correos de esta instalación.",
