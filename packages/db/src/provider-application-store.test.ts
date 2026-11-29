@@ -386,3 +386,142 @@ it('keeps Instagram defaults, secret preservation and disabling independent per 
         await closeTestDatabase(database)
     }
 })
+
+it('reports active connected channel and project usage for a provider application', async () => {
+    const { database, store } = await createFixture()
+
+    try {
+        expect(await store.getProviderApplicationUsage('missing-app')).toBeNull()
+
+        const appOne = await store.createProviderApplication({
+            providerId: 'linkedin',
+            name: 'LinkedIn Primary',
+            clientId: 'linkedin-1',
+            clientSecret: 'secret-1',
+            createdByUserId: 'user-1',
+        })
+        const appTwo = await store.createProviderApplication({
+            providerId: 'linkedin',
+            name: 'LinkedIn Secondary',
+            clientId: 'linkedin-2',
+            clientSecret: 'secret-2',
+            createdByUserId: 'user-1',
+        })
+        expect(appOne.kind).toBe('created')
+        expect(appTwo.kind).toBe('created')
+        if (appOne.kind !== 'created' || appTwo.kind !== 'created') return
+
+        expect(await store.getProviderApplicationUsage(appOne.configuration.id)).toEqual({
+            connectedChannelCount: 0,
+            projectCount: 0,
+            projectNames: [],
+        })
+
+        // Seed workspace, projects, actors, profile version, channels, publishers, credentials, connections.
+        await database.sql
+            .statement(
+                `insert into organization (id, name, slug, created_at)
+                 values ('org-1', 'Main org', 'main-org', ?1)`
+            )
+            .run(now)
+        await database.sql
+            .statement(
+                `insert into workspaces (id, organization_id, name, slug, created_at, updated_at)
+                 values ('ws-1', 'org-1', 'Main workspace', 'main-workspace', ?1, ?1)`
+            )
+            .run(now)
+        await database.sql
+            .statement(
+                `insert into projects (id, name, time_zone, workspace_id, created_at, updated_at)
+                 values
+                   ('proj-b', 'Beta Launch', 'UTC', 'ws-1', ?1, ?1),
+                   ('proj-a', 'Alpha Docs', 'UTC', 'ws-1', ?1, ?1),
+                   ('proj-detached', 'Detached Project', 'UTC', 'ws-1', ?1, ?1)`
+            )
+            .run(now)
+        await database.sql
+            .statement(
+                `insert into actors (id, project_id, workspace_id, kind, subject_id, display_name, created_at, updated_at)
+                 values ('actor-1', null, 'ws-1', 'human', 'user-1', 'Operator', ?1, ?1)`
+            )
+            .run(now)
+        await database.sql
+            .statement(
+                `insert into channels (id, workspace_id, name, profile_version_id, state, archived_at, created_at, updated_at)
+                 values
+                   ('ch-active-1', 'ws-1', 'Active 1', 'pv-1', 'active', null, ?1, ?1),
+                   ('ch-reconnect', 'ws-1', 'Reconnect 2', 'pv-1', 'active', null, ?1, ?1),
+                   ('ch-revoked', 'ws-1', 'Revoked 3', 'pv-1', 'active', null, ?1, ?1),
+                   ('ch-archived', 'ws-1', 'Archived 4', 'pv-1', 'archived', ?1, ?1, ?1),
+                   ('ch-other-app', 'ws-1', 'Other App 5', 'pv-1', 'active', null, ?1, ?1)`
+            )
+            .run(now)
+        await database.sql
+            .statement(
+                `insert into project_channel_attachments (project_id, channel_id, workspace_id, state, origin, attached_by_actor_id, attached_at, detached_at)
+                 values
+                   ('proj-b', 'ch-active-1', 'ws-1', 'active', 'explicit', 'actor-1', ?1, null),
+                   ('proj-a', 'ch-active-1', 'ws-1', 'active', 'explicit', 'actor-1', ?1, null),
+                   ('proj-detached', 'ch-active-1', 'ws-1', 'detached', 'explicit', 'actor-1', ?1, ?1),
+                   ('proj-a', 'ch-reconnect', 'ws-1', 'active', 'explicit', 'actor-1', ?1, null),
+                   ('proj-a', 'ch-revoked', 'ws-1', 'active', 'explicit', 'actor-1', ?1, null),
+                   ('proj-a', 'ch-archived', 'ws-1', 'active', 'explicit', 'actor-1', ?1, null),
+                   ('proj-b', 'ch-other-app', 'ws-1', 'active', 'explicit', 'actor-1', ?1, null)`
+            )
+            .run(now)
+        await database.sql
+            .statement(
+                `insert into publishers (id, workspace_id, channel_id, kind, created_at, updated_at)
+                 values
+                   ('pub-1', 'ws-1', 'ch-active-1', 'linkedin', ?1, ?1),
+                   ('pub-2', 'ws-1', 'ch-reconnect', 'linkedin', ?1, ?1),
+                   ('pub-3', 'ws-1', 'ch-revoked', 'linkedin', ?1, ?1),
+                   ('pub-4', 'ws-1', 'ch-archived', 'linkedin', ?1, ?1),
+                   ('pub-5', 'ws-1', 'ch-other-app', 'linkedin', ?1, ?1)`
+            )
+            .run(now)
+        const ciphertext = new Uint8Array(24).fill(1)
+        const nonce = new Uint8Array(12).fill(5)
+        await database.sql
+            .statement(
+                `insert into publisher_credentials (
+                    id, workspace_id, provider_id, external_account_id, scopes, state,
+                    connected_by_actor_id, provider_application_id,
+                    encryption_version, encryption_key_id, access_token_ciphertext, access_token_nonce,
+                    created_at, updated_at
+                 ) values
+                   ('cred-1', 'ws-1', 'linkedin', 'acct-1', '[]', 'active', 'actor-1', ?1, 1, 'primary', ?4, ?5, ?3, ?3),
+                   ('cred-2', 'ws-1', 'linkedin', 'acct-2', '[]', 'reconnect_required', 'actor-1', ?1, 1, 'primary', ?4, ?5, ?3, ?3),
+                   ('cred-3', 'ws-1', 'linkedin', 'acct-3', '[]', 'revoked', 'actor-1', ?1, null, null, null, null, ?3, ?3),
+                   ('cred-4', 'ws-1', 'linkedin', 'acct-4', '[]', 'active', 'actor-1', ?1, 1, 'primary', ?4, ?5, ?3, ?3),
+                   ('cred-5', 'ws-1', 'linkedin', 'acct-5', '[]', 'active', 'actor-1', ?2, 1, 'primary', ?4, ?5, ?3, ?3)`
+            )
+            .run(appOne.configuration.id, appTwo.configuration.id, now, ciphertext, nonce)
+        await database.sql
+            .statement(
+                `insert into publisher_connections (id, workspace_id, publisher_id, credential_id, connected_by_actor_id, created_at, updated_at)
+                 values
+                   ('conn-1', 'ws-1', 'pub-1', 'cred-1', 'actor-1', ?1, ?1),
+                   ('conn-2', 'ws-1', 'pub-2', 'cred-2', 'actor-1', ?1, ?1),
+                   ('conn-3', 'ws-1', 'pub-3', 'cred-3', 'actor-1', ?1, ?1),
+                   ('conn-4', 'ws-1', 'pub-4', 'cred-4', 'actor-1', ?1, ?1),
+                   ('conn-5', 'ws-1', 'pub-5', 'cred-5', 'actor-1', ?1, ?1)`
+            )
+            .run(now)
+
+        // appOne has ch-active-1 (shared by proj-a and proj-b, detached from proj-detached)
+        // and ch-reconnect (proj-a). ch-revoked and ch-archived are excluded.
+        expect(await store.getProviderApplicationUsage(appOne.configuration.id)).toEqual({
+            connectedChannelCount: 2,
+            projectCount: 2,
+            projectNames: ['Alpha Docs', 'Beta Launch'],
+        })
+        expect(await store.getProviderApplicationUsage(appTwo.configuration.id)).toEqual({
+            connectedChannelCount: 1,
+            projectCount: 1,
+            projectNames: ['Beta Launch'],
+        })
+    } finally {
+        await closeTestDatabase(database)
+    }
+})

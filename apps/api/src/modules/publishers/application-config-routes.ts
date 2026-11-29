@@ -71,6 +71,12 @@ const applicationListSchema = Type.Object({
     instagramCallbackUri: Type.String({ minLength: 1 }),
 })
 const applicationResponseSchema = Type.Object({ application: applicationSchema })
+const applicationUsageSchema = Type.Object({
+    connectedChannelCount: Type.Integer({ minimum: 0 }),
+    projectCount: Type.Integer({ minimum: 0 }),
+    projectNames: Type.Array(Type.String({ minLength: 1 })),
+})
+const applicationUsageResponseSchema = Type.Object({ usage: applicationUsageSchema })
 
 /**
  * Provider applications are instance-level configuration, not project data.
@@ -235,6 +241,48 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                         },
                     })
                 }
+            }
+        )
+        .get(
+            '/api/settings/provider-applications/:applicationId/usage',
+            {
+                auth: true,
+                params: Type.Object({ applicationId: Type.String({ minLength: 1 }) }),
+                response: {
+                    200: applicationUsageResponseSchema,
+                    401: errorSchema,
+                    403: errorSchema,
+                    404: errorSchema,
+                },
+                detail: {
+                    operationId: 'getProviderApplicationUsage',
+                    summary: 'Read connected channel usage for a runtime provider application',
+                    tags: ['Settings'],
+                },
+            },
+            async ({ params, status, user }) => {
+                if (!(await access.isInstanceAdmin(user.id))) {
+                    return status(403, {
+                        error: {
+                            code: 'forbidden',
+                            message:
+                                'An instance administrator role is required to manage provider applications',
+                        },
+                    })
+                }
+                const usage =
+                    await publisher.providerApplicationStore.getProviderApplicationUsage(
+                        params.applicationId
+                    )
+                if (usage === null) {
+                    return status(404, {
+                        error: {
+                            code: 'not_found',
+                            message: 'Provider application configuration not found',
+                        },
+                    })
+                }
+                return { usage }
             }
         )
 }

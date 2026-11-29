@@ -210,6 +210,7 @@ export type {
     ProviderApplicationState,
     ProviderApplicationStore,
     ProviderApplicationStoreOptions,
+    ProviderApplicationUsage,
     ResolvedProviderApplication,
     UpdateProviderApplicationInput,
     UpdateProviderApplicationResult,

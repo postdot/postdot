@@ -135,6 +135,7 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/settings/provider-applications', 'instance:admin'],
         ['POST', '/api/settings/provider-applications', 'instance:admin'],
         ['PATCH', '/api/settings/provider-applications/app-1', 'instance:admin'],
+        ['GET', '/api/settings/provider-applications/app-1/usage', 'instance:admin'],
         ['POST', '/api/workspaces', 'workspace:manage'],
         ['GET', '/api/workspaces/workspace-1', 'project:read'],
         ['GET', '/api/workspaces/workspace-1/lifecycle', 'project:read'],
