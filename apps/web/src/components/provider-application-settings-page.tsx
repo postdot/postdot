@@ -5,6 +5,7 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
@@ -22,6 +23,7 @@ import * as m from '@/paraglide/messages.js'
 
 export function ProviderApplicationSettingsPage() {
     useLanguage()
+    const queryClient = useQueryClient()
     const [applications, setApplications] = useState<ProviderApplication[] | null>(null)
     const [facebookCallbackUri, setFacebookCallbackUri] = useState('')
     const [instagramCallbackUri, setInstagramCallbackUri] = useState('')
@@ -146,6 +148,7 @@ export function ProviderApplicationSettingsPage() {
     }
 
     async function reloadApplications() {
+        void queryClient.invalidateQueries({ queryKey: ['provider-applications'], exact: true })
         const response = await api.listProviderApplications()
         setApplications(response.applications)
         setXCallbackUri(response.xCallbackUri)

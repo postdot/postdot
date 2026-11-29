@@ -35,7 +35,10 @@ export function EmailSettingsForm() {
     return (
         <EmailSettingsFields
             initial={query.data}
-            onSaved={value => client.setQueryData(['installation-email-settings'], value)}
+            onSaved={value => {
+                client.setQueryData(['installation-email-settings'], value)
+                void client.invalidateQueries({ queryKey: ['email-alerts'] })
+            }}
         />
     )
 }
