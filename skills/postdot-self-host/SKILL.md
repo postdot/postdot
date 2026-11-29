@@ -37,6 +37,9 @@ bundled preparation script only in a new dedicated deployment directory. Resolve
   private-network arrangement; host loopback is not reachable from that container.
 - Check `/health`, `/ready` and the actual authenticated Studio workflow. Readiness
   alone does not establish working OAuth, SMTP, social delivery or recovery resume.
+- If Assistant is configured but unavailable, run the Assistant check in
+  Diagnostics. For PostgreSQL and S3, match the conversation requirements to the
+  installed version in [operations](references/operations.md#assistant-conversations).
 - The first account becomes administrator. Complete that setup over a protected
   connection before exposing an unclaimed instance. Ask the user to complete
   identity/provider sign-in when the agent lacks an authorized session.

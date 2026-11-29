@@ -246,10 +246,21 @@ docker stack deploy -c stack.yaml postdot
 Swarm's `order: stop-first` directive will drain and stop the running container, release
 the `.runtime.lock`, and start the new image with existing data intact.
 
-## Enable Assistant on a single server
+## Enable Assistant
 
 Starting in alpha.10, you can enable [Assistant](/docs/assistant/#set-it-up) in
 Studio or supply its initial model through [environment variables](/docs/assistant/#configure-it-from-scripts).
-Run one Postdot replica to offer conversations. Keep `/data/assistant` on the
-persistent data volume, or mount persistent storage at `POSTDOT_ASSISTANT_DIRECTORY`
-if you override that location.
+Keep `/data/assistant` on the persistent data volume, or mount persistent storage
+at `POSTDOT_ASSISTANT_DIRECTORY` if you override that location. One replica needs
+no relay configuration.
+
+With PostgreSQL and S3 media on a release after `0.1.0-alpha.12`, connect the tasks
+to a private overlay network so they can reach the elected task on its Postdot port.
+Use an encrypted overlay or a private network you trust, since relay requests carry
+browser sessions. If the default address selects the wrong interface, provide a
+separate [internal origin](/docs/provider-configuration/#assistant-deployment-settings)
+for each task. The service's virtual IP load-balances and cannot select the leader.
+
+Use a shared volume with cross-host file locking and durable writes to retain
+transcripts when the leader moves to another node. Swarm's local volume driver keeps
+transcripts on the node where they were written.

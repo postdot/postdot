@@ -36,6 +36,24 @@ These requirements do not mean that every provider needs a public HTTPS
 endpoint. They only become mandatory when the provider's authorization model
 requires a public web client or callback.
 
+## Assistant deployment settings
+
+Manage models, limits and dictation in Studio, the API, MCP or the CLI.
+The model and dictation environment variables supply initial values until you save
+settings. See [Assistant configuration](/docs/assistant/#configure-it-from-scripts).
+
+| Variable                         | Default                                                                                                                                                     | Purpose                                                                                                                                     |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTDOT_ASSISTANT_DIRECTORY`    | `assistant` beside `DB_FILE_NAME` (`/data/assistant` in Compose)                                                                                            | Persistent conversation files. Mount the same directory on each candidate leader for continuity across servers.                             |
+| `POSTDOT_ASSISTANT_INTERNAL_URL` | An HTTP origin using the server's first non-loopback IPv4 address and `PORT`. Falls back to a non-loopback IPv6 address without a scope, then the hostname. | Optional per-server origin for the PostgreSQL and S3 relay. Use an HTTP or HTTPS origin without credentials, a path, a query or a fragment. |
+
+Give each server an origin that its peers can reach directly. Keep
+`BETTER_AUTH_SECRET` the same across the installation so the elected server can
+verify relay requests and the browser session. Use the same PostgreSQL role so
+each server can look up the leadership session. Relay traffic carries the session
+cookie and conversation data. Keep it on a trusted private network or use an
+internal HTTPS endpoint that routes directly to that server.
+
 ## Optional single sign-on
 
 Postdot can let people sign in through the operator's OpenID Connect identity provider.
