@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
+import { openLanguageMenu } from './locale'
 
 const destinations = [
     ['general', 'release_title', ['version']],
@@ -68,9 +69,7 @@ test('opens each installation settings page from search and preserves older link
             await search.click()
             await dialog.getByRole('combobox').fill(query)
             await dialog
-                .getByRole('option')
-                .filter({ has: dialog.getByText(title, { exact: true }) })
-                .filter({ has: dialog.getByText(en.nav_installation, { exact: true }) })
+                .getByRole('option', { name: `${title} ${en.nav_installation}`, exact: true })
                 .click()
             await expect(page).toHaveURL(url => url.pathname === `/dashboard/settings/${route}`)
             await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
@@ -85,6 +84,24 @@ test('opens each installation settings page from search and preserves older link
             ).toBeVisible()
         }
     }
+})
+
+test('updates the settings title and form when changing language in place', async ({ page }) => {
+    await signUp(page)
+    await page.goto('/dashboard/settings/security')
+    await expect(
+        page.getByRole('switch', { name: en.security_policy_require_two_factor })
+    ).toBeVisible()
+    const url = page.url()
+    await openLanguageMenu(page)
+    await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
+    await expect(
+        page.getByRole('heading', { name: fr.installation_security_title, level: 1 })
+    ).toBeVisible()
+    await expect(
+        page.getByRole('switch', { name: fr.security_policy_require_two_factor })
+    ).toBeVisible()
+    await expect(page).toHaveURL(url)
 })
 
 test('keeps the installation navigation usable on a phone', async ({ page }) => {

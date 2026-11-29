@@ -4,6 +4,7 @@ import { AssistantSettingsForm } from '@/components/assistant-settings-form'
 import { InstallationSettingsPage } from '@/components/installation-settings-page'
 import { TranscriptionSettingsForm } from '@/components/transcription-settings-form'
 import { validateConfigurationSettingsSearch } from '@/lib/configuration-settings-search'
+import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
 export const Route = createFileRoute('/dashboard/settings/assistant')({
@@ -12,10 +13,12 @@ export const Route = createFileRoute('/dashboard/settings/assistant')({
 })
 
 function AssistantSettingsRoute() {
+    useLanguage()
+
     return (
         <InstallationSettingsPage
-            title={m.installation_assistant_title}
-            description={m.installation_assistant_description}>
+            title={m.installation_assistant_title()}
+            description={m.installation_assistant_description()}>
             <AssistantSettingsForm />
             <TranscriptionSettingsForm />
         </InstallationSettingsPage>
