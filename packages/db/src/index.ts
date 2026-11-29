@@ -552,3 +552,12 @@ export {
     type AssistantConversationRow,
     type AssistantConversationStore,
 } from './assistant-conversation-store'
+
+export {
+    createAssistantConnectionsStore,
+    type AssistantConnectionRecord,
+    type AssistantConnectionsStore,
+    type AssistantConnectionWriteInput,
+    type AssistantInstallationConfigRecord,
+    type AssistantInstallationConfigWriteInput,
+} from './assistant-connections-store'
