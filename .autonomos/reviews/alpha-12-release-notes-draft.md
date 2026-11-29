@@ -44,7 +44,7 @@
 - Disabling your own two-factor authentication now clears all trusted devices across browsers and
   explains that turning it back on requires scanning a new QR code and saving new backup codes.
   Regenerating backup codes and removing a passkey also say what is lost before they apply, and
-  The required two-factor setup page still offers **Sign out**.
+  the required two-factor setup page still offers **Sign out**.
 
 ## API, MCP and CLI
 

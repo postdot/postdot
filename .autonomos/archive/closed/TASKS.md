@@ -744,6 +744,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 ## Closed 2026-11-29
 
-- [x] **[ISSUE-233]** Scale switch geometry with the root font size `Priority: 🔵` `Complexity: S` `Completed: 2026-11-29` — [Evidence](../../worklogs/2026-11-29-ISSUE-233.md).
-- [x] **[ISSUE-232]** Make the Assistant reachable before setup `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../../worklogs/2026-11-29-ISSUE-232.md)
-- [x] **[UX-730]** Split installation settings into named pages (ISSUE-235) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29`
+- [x] **[ISSUE-233]** Scale switch geometry with the root font size `Priority: 🔵` `Complexity: S` `Completed: 2026-11-29` — [Evidence](../alpha-12/worklogs/2026-11-29-ISSUE-233.md).
+- [x] **[ISSUE-232]** Make the Assistant reachable before setup `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-ISSUE-232.md)
+- [x] **[UX-730]** Split installation settings into named pages (ISSUE-235) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-UX-730.md)
+- [x] **[ISSUE-238]** Keep Studio content below sticky navigation `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-ISSUE-238.md)

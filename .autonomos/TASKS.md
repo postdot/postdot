@@ -8,7 +8,7 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[ISSUE-238]** Keep Studio content below sticky navigation `Priority: 🟠` `Complexity: M`
+- [/] **[RELEASE-739]** Readiness review and publication of 0.1.0-alpha.12 `Priority: 🟠` `Complexity: M` [Worklog](worklogs/2026-11-29-RELEASE-739.md)
 
 ## Current direction
 
