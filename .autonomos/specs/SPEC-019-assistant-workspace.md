@@ -114,3 +114,126 @@ is configured, it shows setup guidance in place of the composer.
 
 Documentation tools and installation context (later, without sensitive data), image generation,
 event-started runs (SPEC-018 step 3), sharing conversations between people, message search.
+
+## Amendment: Multiple provider connections and reasoning levels (2026-11-29, ISSUE-236)
+
+### Motivation
+
+People often hold several AI providers at once (OpenRouter, Anthropic, OpenAI, Google Gemini,
+and local OpenAI-compatible servers) and expect to switch provider, model and reasoning level
+from the conversation composer without changing installation settings.
+
+### Data model
+
+1. **`assistant_provider_connections`** stores one row per configured provider connection:
+   `id` (text primary key), `provider` (`openai-compatible`, `openai`, `anthropic`, `google`,
+   `openrouter`), `label` (optional display name, up to 80 characters), `base_url` (for
+   `openai-compatible` only), `enabled` (0 or 1), `models_json` (JSON array of up to 50
+   `{ id, note? }` entries with unique nonempty IDs per connection), `context_window` (nullable
+   integer), per-connection encrypted API key (`encryption_version`, `encryption_key_id`,
+   `api_key_nonce`, `api_key_ciphertext`), `created_at` and `updated_at`.
+   Each API key is encrypted with `SecretCipher` using AAD bound to the connection ID
+   (`{ recordId: id, purpose: ['assistant-provider-connection'] }`).
+2. **`installation_assistant_config`** stores singleton installation-level settings (`id = 'default'`):
+   `enabled` (0 or 1), `default_connection_id`, `default_model`, `max_running`, `max_turns`,
+   `answer_timeout_seconds`, `retention_days` and `updated_at`. It holds no secrets.
+3. **`assistant_conversations`** and **`assistant_model_preferences`** gain two nullable/defaulted
+   columns: `connection_id` (text, default `''`) and `reasoning_level` (nullable text, one of
+   `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`). A composite `(connection_id, model)`
+   identifies a model unambiguously even when two connections enable the same model ID.
+
+### Migration and rollback safety
+
+- Portable migration **`0015_assistant_connections.sql`** (`-- postdot:common`) is strictly
+  expand-only: it creates `assistant_provider_connections` and `installation_assistant_config`,
+  adds `connection_id` and `reasoning_level` to `assistant_conversations` and
+  `assistant_model_preferences`, and indexes `assistant_conversations (connection_id)`.
+  The previous `installation_assistant_settings` table is neither modified nor dropped so a
+  rollback to `0.1.0-alpha.11` keeps the earlier record readable.
+- On startup, when `installation_assistant_config` has no row and `installation_assistant_settings`
+  has a saved record, Postdot decrypts the legacy record inside one transaction, inserts a
+  connection with ID `'default'` (when a provider/model or credential was configured), writes
+  `installation_assistant_config` with `default_connection_id = 'default'`, and backfills
+  existing `assistant_conversations` and `assistant_model_preferences` rows where
+  `connection_id = ''` to `'default'`. The step is idempotent across concurrent replicas.
+- Environment variables (`POSTDOT_ASSISTANT_*`) continue to seed an in-memory `'deployment'`
+  connection only while `installation_assistant_config` has no row. The first runtime write
+  persists settings to the database and ends environment seeding.
+
+### Security rules
+
+- API keys are encrypted at rest per connection and are never returned by any API, MCP or CLI
+  response; admin responses return `hasApiKey: boolean`, and `GET /api/assistant` omits key
+  and server address fields altogether.
+- Per-connection key and origin binding (AI-725 rule): when updating or testing an existing
+  connection with `apiKey` omitted, its stored key carries over only while `provider` and
+  (for `openai-compatible`) the `baseUrl` origin stay identical. Changing provider or origin
+  drops the stored key. Testing a new connection without a `connectionId` never reuses any
+  stored key.
+- Server addresses for `openai-compatible` must be absolute `http` or `https` URLs without
+  embedded credentials, query strings, fragments or infrastructure metadata hosts.
+
+### API, MCP and CLI surface
+
+- **Admin endpoints** (`instance:admin`):
+  - `GET /api/settings/assistant` (`getAssistantSettings`): returns `enabled`,
+    `defaultConnectionId`, `defaultModel`, `limits`, `connections` (each with `hasApiKey` and
+    `conversationCount`), `source`, plus backward-compatible top-level fields (`provider`,
+    `baseUrl`, `model`, `models`, `contextWindow`, `hasApiKey`) derived from the default
+    connection.
+  - `PUT /api/settings/assistant` (`saveAssistantSettings`): updates `enabled`,
+    `defaultConnectionId`, `defaultModel` and `limits`. For one release, passing the legacy
+    single-provider fields (`provider`, `baseUrl`, `model`, `models`, `contextWindow`, `apiKey`)
+    acts as a thin alias that updates or creates the default connection while preserving other
+    connections.
+  - `POST /api/settings/assistant/test` (`testAssistantSettings`): kept as a thin alias testing
+    the default connection with the same key/origin binding.
+  - `GET /api/settings/assistant/connections` (`listAssistantConnections`): lists connections
+    and the installation default.
+  - `POST /api/settings/assistant/connections` (`createAssistantConnection`): creates a
+    connection and optionally sets its model as the default.
+  - `PUT /api/settings/assistant/connections/:id` (`updateAssistantConnection`): updates a
+    connection with per-connection key/origin binding.
+  - `DELETE /api/settings/assistant/connections/:id` (`deleteAssistantConnection`): deletes a
+    connection, reports `affectedConversations`, and reassigns the default if needed.
+  - `POST /api/settings/assistant/connections/test` (`testAssistantConnection`): tests an
+    unsaved or existing connection (`connectionId` optional) without saving.
+  - `GET /api/settings/assistant/models` (`listAssistantModels`): adds `reasoningLevels` to
+    each catalog model entry when supported.
+- **Session endpoints** (Studio):
+  - `GET /api/assistant`: returns `enabled`, `hasConversation`, `defaultConnectionId`, `model`,
+    `connections` (enabled connections with enabled models, optional friendly `name`, `note`
+    and `reasoningLevels` when supported by provider and model), backward-compatible `models`,
+    and optional `transcription`.
+  - `POST /api/assistant/conversations`: starts a new conversation with the installation default
+    (`defaultConnectionId`, `defaultModel`, `reasoningLevel: null`), or an explicit enabled
+    selection when supplied in the body. This supersedes the earlier "person's last choice"
+    rule so new conversations start predictably on the administrator's default.
+  - `PATCH /api/assistant/conversations/:id`: accepts `connectionId`, `model` and
+    `reasoningLevel` (`null` for model default, or a level supported by that model), in addition
+    to `title` and `pinned`.
+- **MCP**: exposes `list_assistant_connections`, `create_assistant_connection`,
+  `update_assistant_connection`, `delete_assistant_connection` and `test_assistant_connection`
+  alongside the existing settings tools.
+- **CLI** (`@postdot/cli`): adds `postdot settings assistant connections list | add | update | test | remove`
+  and `--default-connection` / `--default-model` on `postdot settings assistant set`.
+
+### Settings and composer picker behaviour
+
+- **Assistant settings (`/dashboard/settings/assistant`)**: administrators toggle the
+  assistant, choose the installation default model across all enabled connections, manage the
+  list of provider connections (add, edit, test before saving, enable/disable, remove), and
+  adjust limits. Page-level changes use the shared Save and Discard bar; connection forms open
+  in a dialog with one Save and inline Test the connection. Disabling or removing a connection
+  used by existing conversations shows a confirmation dialog naming the affected conversation
+  count and explaining that those conversations keep their history and ask to pick another
+  model.
+- **Composer picker**: a compact button displays the active model (and active reasoning level
+  when set). Opening the popover shows enabled connections as a side rail on desktop (or filter
+  chips on narrow viewports) alongside a searchable, keyboard-navigable model list (`ArrowUp`,
+  `ArrowDown`, `Enter`, `Escape`). When the active model supports reasoning levels (derived
+  from the provider catalog), a compact reasoning selector appears inside the popover footer
+  and updates the conversation immediately. Only administrator-enabled models appear. If a
+  conversation's connection or model was removed or disabled, Studio shows `assistant_model_disabled`,
+  offers one-click fallback to the installation default when available, and keeps the picker
+  open to choose any other available model.
