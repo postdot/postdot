@@ -318,7 +318,7 @@ function RemovePasskeyDialog({
                 </DialogHeader>
                 {error ? <p className="text-sm text-state-failed">{error}</p> : null}
                 <DialogFooter>
-                    <Button type="button" variant="ghost" onClick={onClose}>
+                    <Button type="button" variant="outline" onClick={onClose}>
                         {m.common_cancel()}
                     </Button>
                     <Button

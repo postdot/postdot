@@ -486,7 +486,7 @@ function RegenerateBackupCodesDialog() {
                         <CloseIcon aria-hidden="true" />
                     </DialogClose>
                 ) : null}
-                <DialogHeader>
+                <DialogHeader className="pr-8">
                     <DialogTitle>
                         {codes ? m.two_factor_backup_codes_title() : m.two_factor_new_codes_title()}
                     </DialogTitle>
@@ -579,7 +579,9 @@ function DisableTwoFactorDialog({
             <DialogTrigger render={<Button size="sm" variant="outline" />}>
                 {m.two_factor_turn_off()}
             </DialogTrigger>
-            <DialogContent className="bg-surface-raised" showCloseButton={false}>
+            <DialogContent
+                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-md"
+                showCloseButton={false}>
                 {!pending ? (
                     <DialogClose
                         render={
@@ -594,16 +596,17 @@ function DisableTwoFactorDialog({
                         <CloseIcon aria-hidden="true" />
                     </DialogClose>
                 ) : null}
-                <DialogHeader>
+                <DialogHeader className="shrink-0 pr-8">
                     <DialogTitle>{m.two_factor_disable_title()}</DialogTitle>
                     <DialogDescription>{m.two_factor_disable_description()}</DialogDescription>
                 </DialogHeader>
                 <form
                     aria-busy={pending}
-                    className="grid gap-4"
+                    className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain"
+                    id="two-factor-disable-form"
                     onSubmit={event => void submit(event)}>
                     {requiredByPolicy ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="rounded-md border border-border bg-muted/60 px-3 py-2.5 text-sm text-foreground">
                             {m.two_factor_disable_required_note()}
                         </p>
                     ) : null}
@@ -620,19 +623,20 @@ function DisableTwoFactorDialog({
                             {error}
                         </p>
                     ) : null}
-                    <DialogFooter>
-                        <DialogClose render={<Button size="sm" type="button" variant="outline" />}>
-                            {m.common_cancel()}
-                        </DialogClose>
-                        <Button
-                            disabled={pending || password.length === 0}
-                            size="sm"
-                            type="submit"
-                            variant="destructive">
-                            {m.two_factor_turn_off()}
-                        </Button>
-                    </DialogFooter>
                 </form>
+                <DialogFooter className="shrink-0">
+                    <DialogClose render={<Button size="sm" type="button" variant="outline" />}>
+                        {m.common_cancel()}
+                    </DialogClose>
+                    <Button
+                        disabled={pending || password.length === 0}
+                        form="two-factor-disable-form"
+                        size="sm"
+                        type="submit"
+                        variant="destructive">
+                        {m.two_factor_turn_off()}
+                    </Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     )
