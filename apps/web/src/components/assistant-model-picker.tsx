@@ -256,7 +256,7 @@ export function AssistantModelPicker({
                 className={cn(
                     'flex flex-col',
                     showProviderRail
-                        ? 'w-[min(28rem,calc(100vw-1.5rem))]'
+                        ? 'w-[min(30rem,calc(100vw-1.5rem))]'
                         : 'w-[min(22rem,calc(100vw-1.5rem))]'
                 )}>
                 <div className={cn('flex min-h-0 flex-col', showProviderRail && 'sm:flex-row')}>
@@ -309,7 +309,7 @@ export function AssistantModelPicker({
                                 role="tablist"
                                 aria-orientation="vertical"
                                 aria-label={m.assistant_connections_title()}
-                                className="hidden w-40 shrink-0 flex-col gap-0.5 border-r border-border bg-surface-inset/40 p-1.5 sm:flex">
+                                className="hidden w-44 shrink-0 flex-col gap-0.5 border-r border-border bg-surface-inset/40 p-1.5 sm:flex">
                                 <button
                                     type="button"
                                     role="tab"

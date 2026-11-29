@@ -378,7 +378,10 @@ function AssistantFields({
                                     compatibleLabel
                                 )
                                 const metaParts = [
-                                    connection.label.trim() !== '' ? providerName : null,
+                                    connection.label.trim() !== '' &&
+                                    connection.provider !== 'openai-compatible'
+                                        ? providerName
+                                        : null,
                                     connection.provider === 'openai-compatible' &&
                                     connection.baseUrl
                                         ? connection.baseUrl
@@ -391,73 +394,78 @@ function AssistantFields({
                                         : null,
                                 ].filter(Boolean)
                                 return (
-                                    <SettingsRow
+                                    <div
                                         key={connection.id}
-                                        icon={
-                                            connection.provider === 'openai-compatible' ? (
-                                                <ServerIcon />
-                                            ) : (
-                                                <StarsIcon />
-                                            )
-                                        }
-                                        title={
-                                            <span className="flex flex-wrap items-center gap-2">
-                                                <span>{displayName}</span>
-                                                {isDefault ? (
-                                                    <span className="text-xs font-normal text-muted-foreground">
-                                                        {m.assistant_connection_default_badge()}
-                                                    </span>
-                                                ) : null}
-                                                {!connection.enabled ? (
-                                                    <span className="text-xs font-normal text-muted-foreground">
-                                                        {m.assistant_connection_disabled_badge()}
-                                                    </span>
-                                                ) : null}
+                                        className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-6">
+                                        <span className="flex min-w-0 flex-1 items-center gap-3">
+                                            <span
+                                                aria-hidden="true"
+                                                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inset text-muted-foreground [&_svg]:size-[18px]">
+                                                {connection.provider === 'openai-compatible' ? (
+                                                    <ServerIcon />
+                                                ) : (
+                                                    <StarsIcon />
+                                                )}
                                             </span>
-                                        }
-                                        description={metaParts.join(' · ')}
-                                        control={
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <Switch
-                                                    aria-label={m.assistant_connection_toggle({
-                                                        name: displayName,
-                                                    })}
-                                                    checked={connection.enabled}
-                                                    disabled={pending || confirmPending}
-                                                    onCheckedChange={nextEnabled =>
-                                                        void toggleConnectionEnabled(
-                                                            connection,
-                                                            nextEnabled
-                                                        )
-                                                    }
-                                                />
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={pending || confirmPending}
-                                                    onClick={() => {
-                                                        setEditingConnection(connection)
-                                                        setDialogOpen(true)
-                                                    }}>
-                                                    {m.common_edit()}
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    disabled={pending || confirmPending}
-                                                    onClick={() =>
-                                                        setConfirmAction({
-                                                            kind: 'remove',
-                                                            connection,
-                                                        })
-                                                    }>
-                                                    {m.assistant_connection_remove()}
-                                                </Button>
-                                            </div>
-                                        }
-                                    />
+                                            <span className="min-w-0">
+                                                <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                                                    <span className="truncate">{displayName}</span>
+                                                    {isDefault ? (
+                                                        <span className="text-xs font-normal text-muted-foreground">
+                                                            {m.assistant_connection_default_badge()}
+                                                        </span>
+                                                    ) : null}
+                                                    {!connection.enabled ? (
+                                                        <span className="text-xs font-normal text-muted-foreground">
+                                                            {m.assistant_connection_disabled_badge()}
+                                                        </span>
+                                                    ) : null}
+                                                </span>
+                                                <span className="mt-0.5 block break-words text-xs text-muted-foreground">
+                                                    {metaParts.join(' · ')}
+                                                </span>
+                                            </span>
+                                        </span>
+                                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                                            <Switch
+                                                aria-label={m.assistant_connection_toggle({
+                                                    name: displayName,
+                                                })}
+                                                checked={connection.enabled}
+                                                disabled={pending || confirmPending}
+                                                onCheckedChange={nextEnabled =>
+                                                    void toggleConnectionEnabled(
+                                                        connection,
+                                                        nextEnabled
+                                                    )
+                                                }
+                                            />
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={pending || confirmPending}
+                                                onClick={() => {
+                                                    setEditingConnection(connection)
+                                                    setDialogOpen(true)
+                                                }}>
+                                                {m.common_edit()}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                disabled={pending || confirmPending}
+                                                onClick={() =>
+                                                    setConfirmAction({
+                                                        kind: 'remove',
+                                                        connection,
+                                                    })
+                                                }>
+                                                {m.assistant_connection_remove()}
+                                            </Button>
+                                        </div>
+                                    </div>
                                 )
                             })
                         )}
