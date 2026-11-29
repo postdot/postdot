@@ -2875,7 +2875,7 @@
     "two_factor_enabled_notice": "Zwei-Faktor-Authentifizierung ist jetzt aktiviert.",
     "two_factor_disabled_notice": "Zwei-Faktor-Authentifizierung ist jetzt deaktiviert.",
     "two_factor_new_codes_title": "Neue Backup-Codes erzeugen",
-    "two_factor_new_codes_description": "Geben Sie Ihr Passwort ein, um Ihre bestehenden Backup-Codes durch 10 neue zu ersetzen. Ihre bisherigen Codes verlieren sofort ihre Gültigkeit; speichern Sie die neuen, sobald sie erscheinen.",
+    "two_factor_new_codes_description": "Geben Sie Ihr Passwort ein, um Ihre bestehenden Backup-Codes durch 10 neue zu ersetzen. Ihre bisherigen Codes verlieren sofort ihre Gültigkeit. Speichern Sie die neuen, sobald sie erscheinen.",
     "two_factor_new_codes_submit": "Codes erzeugen",
     "two_factor_disable_title": "Zwei-Faktor-Authentifizierung deaktivieren",
     "two_factor_disable_description": "Geben Sie Ihr Passwort ein, um die Zwei-Faktor-Authentifizierung zu deaktivieren. Dadurch werden Ihr Authentifizierungs-Geheimnis, Ihre Backup-Codes und alle vertrauenswürdigen Geräte entfernt. Um sie später wieder einzuschalten, müssen Sie einen neuen QR-Code scannen und neue Backup-Codes speichern.",
