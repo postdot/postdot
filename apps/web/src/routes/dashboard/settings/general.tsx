@@ -1,0 +1,23 @@
+import { createFileRoute } from '@tanstack/react-router'
+
+import { InstallationSettingsPage } from '@/components/installation-settings-page'
+import { RecoverySettings } from '@/components/recovery-settings'
+import { ReleaseSettings } from '@/components/release-settings'
+import { validateConfigurationSettingsSearch } from '@/lib/configuration-settings-search'
+import * as m from '@/paraglide/messages.js'
+
+export const Route = createFileRoute('/dashboard/settings/general')({
+    validateSearch: validateConfigurationSettingsSearch,
+    component: GeneralSettingsRoute,
+})
+
+function GeneralSettingsRoute() {
+    return (
+        <InstallationSettingsPage
+            title={m.installation_general_title}
+            description={m.installation_general_description}>
+            <RecoverySettings />
+            <ReleaseSettings />
+        </InstallationSettingsPage>
+    )
+}

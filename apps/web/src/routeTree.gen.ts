@@ -27,9 +27,13 @@ import { Route as DashboardProjectsProjectIdRouteImport } from './routes/dashboa
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsAccessRouteImport } from './routes/dashboard/settings/access'
 import { Route as DashboardSettingsArchivesRouteImport } from './routes/dashboard/settings/archives'
+import { Route as DashboardSettingsAssistantRouteImport } from './routes/dashboard/settings/assistant'
 import { Route as DashboardSettingsDiagnosticsRouteImport } from './routes/dashboard/settings/diagnostics'
+import { Route as DashboardSettingsEmailRouteImport } from './routes/dashboard/settings/email'
+import { Route as DashboardSettingsGeneralRouteImport } from './routes/dashboard/settings/general'
 import { Route as DashboardSettingsHelpRouteImport } from './routes/dashboard/settings/help'
 import { Route as DashboardSettingsProviderApplicationsRouteImport } from './routes/dashboard/settings/provider-applications'
+import { Route as DashboardSettingsSecurityRouteImport } from './routes/dashboard/settings/security'
 import { Route as DashboardSettingsWorkspaceRouteImport } from './routes/dashboard/settings/workspace'
 import { Route as DashboardWorkspaceChannelsRouteImport } from './routes/dashboard/workspace/channels'
 import { Route as DashboardProjectsProjectIdAccessRouteImport } from './routes/dashboard/projects/$projectId/access'
@@ -143,10 +147,27 @@ const DashboardSettingsArchivesRoute =
     path: '/settings/archives',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardSettingsAssistantRoute =
+  DashboardSettingsAssistantRouteImport.update({
+    id: '/settings/assistant',
+    path: '/settings/assistant',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardSettingsDiagnosticsRoute =
   DashboardSettingsDiagnosticsRouteImport.update({
     id: '/settings/diagnostics',
     path: '/settings/diagnostics',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardSettingsEmailRoute = DashboardSettingsEmailRouteImport.update({
+  id: '/settings/email',
+  path: '/settings/email',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardSettingsGeneralRoute =
+  DashboardSettingsGeneralRouteImport.update({
+    id: '/settings/general',
+    path: '/settings/general',
     getParentRoute: () => DashboardRoute,
   } as any)
 const DashboardSettingsHelpRoute = DashboardSettingsHelpRouteImport.update({
@@ -158,6 +179,12 @@ const DashboardSettingsProviderApplicationsRoute =
   DashboardSettingsProviderApplicationsRouteImport.update({
     id: '/settings/provider-applications',
     path: '/settings/provider-applications',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardSettingsSecurityRoute =
+  DashboardSettingsSecurityRouteImport.update({
+    id: '/settings/security',
+    path: '/settings/security',
     getParentRoute: () => DashboardRoute,
   } as any)
 const DashboardSettingsWorkspaceRoute =
@@ -280,9 +307,13 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/assistant': typeof DashboardSettingsAssistantRoute
   '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
+  '/dashboard/settings/email': typeof DashboardSettingsEmailRoute
+  '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
+  '/dashboard/settings/security': typeof DashboardSettingsSecurityRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRouteWithChildren
   '/dashboard/workspace/channels': typeof DashboardWorkspaceChannelsRoute
   '/dashboard/preferences/': typeof DashboardPreferencesIndexRoute
@@ -319,9 +350,13 @@ export interface FileRoutesByTo {
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/assistant': typeof DashboardSettingsAssistantRoute
   '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
+  '/dashboard/settings/email': typeof DashboardSettingsEmailRoute
+  '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
+  '/dashboard/settings/security': typeof DashboardSettingsSecurityRoute
   '/dashboard/workspace/channels': typeof DashboardWorkspaceChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
@@ -359,9 +394,13 @@ export interface FileRoutesById {
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
+  '/dashboard/settings/assistant': typeof DashboardSettingsAssistantRoute
   '/dashboard/settings/diagnostics': typeof DashboardSettingsDiagnosticsRoute
+  '/dashboard/settings/email': typeof DashboardSettingsEmailRoute
+  '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/help': typeof DashboardSettingsHelpRoute
   '/dashboard/settings/provider-applications': typeof DashboardSettingsProviderApplicationsRoute
+  '/dashboard/settings/security': typeof DashboardSettingsSecurityRoute
   '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRouteWithChildren
   '/dashboard/workspace/channels': typeof DashboardWorkspaceChannelsRoute
   '/dashboard/preferences/': typeof DashboardPreferencesIndexRoute
@@ -401,9 +440,13 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/assistant'
     | '/dashboard/settings/diagnostics'
+    | '/dashboard/settings/email'
+    | '/dashboard/settings/general'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
+    | '/dashboard/settings/security'
     | '/dashboard/settings/workspace'
     | '/dashboard/workspace/channels'
     | '/dashboard/preferences/'
@@ -440,9 +483,13 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/assistant'
     | '/dashboard/settings/diagnostics'
+    | '/dashboard/settings/email'
+    | '/dashboard/settings/general'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
+    | '/dashboard/settings/security'
     | '/dashboard/workspace/channels'
     | '/dashboard/preferences'
     | '/dashboard/settings'
@@ -479,9 +526,13 @@ export interface FileRouteTypes {
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
+    | '/dashboard/settings/assistant'
     | '/dashboard/settings/diagnostics'
+    | '/dashboard/settings/email'
+    | '/dashboard/settings/general'
     | '/dashboard/settings/help'
     | '/dashboard/settings/provider-applications'
+    | '/dashboard/settings/security'
     | '/dashboard/settings/workspace'
     | '/dashboard/workspace/channels'
     | '/dashboard/preferences/'
@@ -643,11 +694,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsArchivesRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/settings/assistant': {
+      id: '/dashboard/settings/assistant'
+      path: '/settings/assistant'
+      fullPath: '/dashboard/settings/assistant'
+      preLoaderRoute: typeof DashboardSettingsAssistantRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/settings/diagnostics': {
       id: '/dashboard/settings/diagnostics'
       path: '/settings/diagnostics'
       fullPath: '/dashboard/settings/diagnostics'
       preLoaderRoute: typeof DashboardSettingsDiagnosticsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/settings/email': {
+      id: '/dashboard/settings/email'
+      path: '/settings/email'
+      fullPath: '/dashboard/settings/email'
+      preLoaderRoute: typeof DashboardSettingsEmailRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/settings/general': {
+      id: '/dashboard/settings/general'
+      path: '/settings/general'
+      fullPath: '/dashboard/settings/general'
+      preLoaderRoute: typeof DashboardSettingsGeneralRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/settings/help': {
@@ -662,6 +734,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/provider-applications'
       fullPath: '/dashboard/settings/provider-applications'
       preLoaderRoute: typeof DashboardSettingsProviderApplicationsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/settings/security': {
+      id: '/dashboard/settings/security'
+      path: '/settings/security'
+      fullPath: '/dashboard/settings/security'
+      preLoaderRoute: typeof DashboardSettingsSecurityRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/settings/workspace': {
@@ -872,9 +951,13 @@ interface DashboardRouteChildren {
   DashboardProjectsProjectIdRoute: typeof DashboardProjectsProjectIdRouteWithChildren
   DashboardSettingsAccessRoute: typeof DashboardSettingsAccessRoute
   DashboardSettingsArchivesRoute: typeof DashboardSettingsArchivesRoute
+  DashboardSettingsAssistantRoute: typeof DashboardSettingsAssistantRoute
   DashboardSettingsDiagnosticsRoute: typeof DashboardSettingsDiagnosticsRoute
+  DashboardSettingsEmailRoute: typeof DashboardSettingsEmailRoute
+  DashboardSettingsGeneralRoute: typeof DashboardSettingsGeneralRoute
   DashboardSettingsHelpRoute: typeof DashboardSettingsHelpRoute
   DashboardSettingsProviderApplicationsRoute: typeof DashboardSettingsProviderApplicationsRoute
+  DashboardSettingsSecurityRoute: typeof DashboardSettingsSecurityRoute
   DashboardSettingsWorkspaceRoute: typeof DashboardSettingsWorkspaceRouteWithChildren
   DashboardWorkspaceChannelsRoute: typeof DashboardWorkspaceChannelsRoute
   DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
@@ -886,10 +969,14 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProjectsProjectIdRoute: DashboardProjectsProjectIdRouteWithChildren,
   DashboardSettingsAccessRoute: DashboardSettingsAccessRoute,
   DashboardSettingsArchivesRoute: DashboardSettingsArchivesRoute,
+  DashboardSettingsAssistantRoute: DashboardSettingsAssistantRoute,
   DashboardSettingsDiagnosticsRoute: DashboardSettingsDiagnosticsRoute,
+  DashboardSettingsEmailRoute: DashboardSettingsEmailRoute,
+  DashboardSettingsGeneralRoute: DashboardSettingsGeneralRoute,
   DashboardSettingsHelpRoute: DashboardSettingsHelpRoute,
   DashboardSettingsProviderApplicationsRoute:
     DashboardSettingsProviderApplicationsRoute,
+  DashboardSettingsSecurityRoute: DashboardSettingsSecurityRoute,
   DashboardSettingsWorkspaceRoute: DashboardSettingsWorkspaceRouteWithChildren,
   DashboardWorkspaceChannelsRoute: DashboardWorkspaceChannelsRoute,
   DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,

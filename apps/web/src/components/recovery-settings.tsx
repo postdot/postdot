@@ -20,7 +20,7 @@ export function RecoveryNotice() {
     return (
         <div role="status" className="border-b border-border bg-muted px-6 py-3 text-sm">
             {m.recovery_notice()}{' '}
-            <Link to="/dashboard/settings" className="underline">
+            <Link to="/dashboard/settings/general" className="underline">
                 {m.recovery_settings_link()}
             </Link>
         </div>

@@ -88,8 +88,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'media_source_url_hint',
             'media_source_webcam',
             'nav_channel_tooltip',
+            'installation_assistant_title', // Assistant is also the French noun.
             'nav_installation',
-            'nav_instance',
             'release_api', // Protocol acronym, identical in every supported locale.
             'nav_instance_settings',
             'nav_publications',
@@ -155,6 +155,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'media_source_url_hint',
             'nav_channel_tooltip',
             'nav_personal_settings',
+            'installation_general_title', // General is also the Spanish adjective.
             'nav_preferences_general',
             'performance_boosts',
             'post_title',
@@ -192,8 +193,6 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_mastodon_profile',
             'channel_telegram_profile',
             'channel_x_profile',
-            'nav_instance',
-            'nav_instance_configuration',
             'nav_new_project',
             'nav_new_workspace',
             'project_tags_title',

@@ -58,8 +58,8 @@ new ones.
 ## Require it for everyone
 
 An administrator can require two-factor authentication for every person on the
-installation: open **System** and turn on **Require two-factor for everyone**. It is off
-by default.
+installation. Open **Settings → Installation → Sign-in and security** and turn on
+**Require two-factor for everyone**. It is off by default.
 
 When it is on, a person who has not set up an authenticator app is asked to do it right
 after signing in, before reaching Studio. People who already use two-factor authentication
@@ -79,15 +79,13 @@ working next to it. One provider can be configured per installation.
 
 ### Set it up
 
-1. In Postdot, open **System** and turn on **Sign in with an identity provider** in
-   **Single sign-on**. Copy the **Redirect URL** it shows.
+1. In Postdot, open **Settings → Installation → Sign-in and security** and turn on
+   **Sign in with an identity provider** in **Single sign-on**. Copy the **Redirect URL** it shows.
 2. In your provider, create an OpenID Connect application (a confidential client using the
    authorization code flow) with that redirect URL and the scopes `openid`, `email` and
    `profile`.
 3. Back in Postdot, enter the provider's **Issuer URL**, the **Client ID**, the **Client
    secret** and the **Button label**, then choose **Save** in the bottom bar.
-   On System, changed email, single sign-on, Assistant and Dictation fields share one **Save**
-   and one **Discard changes**.
 
 Postdot checks that it can read the provider's OpenID configuration before saving, and the
 button appears on the sign-in page at once, without a restart. The client secret is stored

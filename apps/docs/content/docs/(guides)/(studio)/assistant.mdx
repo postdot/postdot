@@ -5,7 +5,8 @@ description: Ask Postdot in your own words to find, draft, reschedule or cancel 
 
 {/* cspell:ignore Ollama openrouter qwen Speaches LocalAI */}
 
-Available from `0.1.0-alpha.10`. Off until an administrator configures it in System or the deployment supplies a model.
+Available from `0.1.0-alpha.10`. The assistant starts off. An administrator can set it up in
+**Settings → Installation → Assistant**, or the deployment can supply a model.
 
 The assistant is a conversation in Studio. Ask it what is scheduled this week, to draft a post
 from a few notes, or to cancel a publication, in the language you write in. It reads and acts
@@ -139,7 +140,7 @@ your own server to keep everything in your infrastructure.
 
 You need the installation administrator role.
 
-1. Open **Settings**, then **System**, and find **Assistant**.
+1. Open **Settings → Installation → Assistant** and find **Models and providers**.
 2. Turn on **Offer the assistant**.
 3. Choose the **Provider**:
     - **OpenAI-compatible server** for Ollama, LM Studio, vLLM or a gateway. Enter its
@@ -169,7 +170,7 @@ The API key is stored encrypted and never shown again; leave the field empty to 
 Dictation is off by default and needs a transcription model with an OpenAI-compatible
 `/audio/transcriptions` endpoint: OpenAI itself, or a server you run such as Speaches or LocalAI.
 
-1. Open **Settings**, then **System**, and find **Dictation**.
+1. Open **Settings → Installation → Assistant** and find **Dictation**.
 2. Turn on **Offer dictation**.
 3. Choose the **Provider**: **OpenAI** with an API key, or **OpenAI-compatible server** with its
    **Server address**, such as `http://speaches:8000/v1`.

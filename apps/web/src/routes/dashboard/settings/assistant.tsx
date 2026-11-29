@@ -1,0 +1,23 @@
+import { createFileRoute } from '@tanstack/react-router'
+
+import { AssistantSettingsForm } from '@/components/assistant-settings-form'
+import { InstallationSettingsPage } from '@/components/installation-settings-page'
+import { TranscriptionSettingsForm } from '@/components/transcription-settings-form'
+import { validateConfigurationSettingsSearch } from '@/lib/configuration-settings-search'
+import * as m from '@/paraglide/messages.js'
+
+export const Route = createFileRoute('/dashboard/settings/assistant')({
+    validateSearch: validateConfigurationSettingsSearch,
+    component: AssistantSettingsRoute,
+})
+
+function AssistantSettingsRoute() {
+    return (
+        <InstallationSettingsPage
+            title={m.installation_assistant_title}
+            description={m.installation_assistant_description}>
+            <AssistantSettingsForm />
+            <TranscriptionSettingsForm />
+        </InstallationSettingsPage>
+    )
+}
