@@ -270,10 +270,9 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                         },
                     })
                 }
-                const usage =
-                    await publisher.providerApplicationStore.getProviderApplicationUsage(
-                        params.applicationId
-                    )
+                const usage = await publisher.providerApplicationStore.getProviderApplicationUsage(
+                    params.applicationId
+                )
                 if (usage === null) {
                     return status(404, {
                         error: {
@@ -282,7 +281,13 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                         },
                     })
                 }
-                return { usage }
+                return {
+                    usage: {
+                        connectedChannelCount: usage.connectedChannelCount,
+                        projectCount: usage.projectCount,
+                        projectNames: [...usage.projectNames],
+                    },
+                }
             }
         )
 }

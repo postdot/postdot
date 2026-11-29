@@ -246,7 +246,9 @@ test('confirms before disabling an active platform application and shows channel
     await expect(dialog).toContainText(en.provider_apps_disable_confirm_unused)
 
     // Nothing is saved until confirmed.
-    const beforeConfirm = await (await page.request.get('/api/settings/provider-applications')).json()
+    const beforeConfirm = await (
+        await page.request.get('/api/settings/provider-applications')
+    ).json()
     expect(
         beforeConfirm.applications.find((item: { id: string }) => item.id === application.id)?.state
     ).toBe('active')
@@ -323,7 +325,17 @@ test('confirms before disabling an active platform application and shows channel
     await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
     await row.getByRole('button', { name: fr.provider_apps_disable, exact: true }).click()
     await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('2 canaux utilisent cette application dans Launch et Docs.')
+    await expect(dialog).toContainText(
+        fr.provider_apps_disable_impact_other_named
+            .replace('{count}', '2')
+            .replace(
+                '{projects}',
+                new Intl.ListFormat('fr', { style: 'long', type: 'conjunction' }).format([
+                    'Launch',
+                    'Docs',
+                ])
+            )
+    )
     await expect(dialog).toContainText(fr.provider_apps_disable_confirm_consequence)
     await expect(dialog).toContainText(fr.provider_apps_disable_confirm_undo)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
@@ -334,7 +346,9 @@ test('confirms before disabling an active platform application and shows channel
     await expect(dialog).toHaveCount(0)
     await expect(row).toContainText(fr.provider_apps_disabled)
 
-    const afterConfirm = await (await page.request.get('/api/settings/provider-applications')).json()
+    const afterConfirm = await (
+        await page.request.get('/api/settings/provider-applications')
+    ).json()
     expect(
         afterConfirm.applications.find((item: { id: string }) => item.id === application.id)?.state
     ).toBe('disabled')
