@@ -8,6 +8,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
 
@@ -248,12 +249,123 @@ async function capture(page: Page, surface: string, locator?: Locator) {
     await page.emulateMedia({ colorScheme: 'light' })
 }
 
+async function captureUnconfigured(page: Page, administrator: boolean) {
+    if (!screenshots) return
+    await capture(page, 'assistant-unconfigured-en')
+    await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
+    await page.reload()
+    await page.getByRole('button', { name: fr.assistant_title, exact: true }).click()
+    await expect(
+        page.getByText(
+            administrator ? fr.assistant_unconfigured_admin : fr.assistant_unconfigured_member
+        )
+    ).toBeVisible()
+    await capture(page, 'assistant-unconfigured-fr')
+    await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+    await page.reload()
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+}
+
 // The installation is shared by the whole suite: a model left enabled here shows the assistant on
 // every later page and changes what their accessibility checks see.
 let restoreSettings: (() => Promise<unknown>) | undefined
 test.afterEach(async () => {
     await restoreSettings?.()
     restoreSettings = undefined
+})
+
+test('opens the unconfigured assistant and enables it without reloading', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    const mode = page.getByRole('button', { name: en.assistant_title, exact: true })
+    await expect(mode).toBeVisible()
+    await page.getByRole('button', { name: en.nav_hide_menu, exact: true }).click()
+    await expect(mode).toBeVisible()
+    await mode.click()
+    await expect(page.getByText(en.assistant_unconfigured_admin)).toBeVisible()
+    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
+    await captureUnconfigured(page, true)
+    const documentRequests: string[] = []
+    page.on('request', request => {
+        if (request.isNavigationRequest()) documentRequests.push(request.url())
+    })
+    await page.getByRole('link', { name: en.assistant_open_settings }).click()
+    await expect(page).toHaveURL(/#assistant-settings-title$/)
+    const section = page.locator('section[aria-labelledby="assistant-settings-title"]')
+    await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
+    await section
+        .getByLabel(en.assistant_settings_base_url, { exact: true })
+        .fill('http://127.0.0.1:1/v1')
+    await section
+        .getByRole('combobox', { name: en.assistant_settings_model, exact: true })
+        .fill('editorial')
+    const settingsPath = '/api/settings/assistant'
+    restoreSettings = async () => {
+        const { provider, baseUrl, model, models, contextWindow, limits } = await (
+            await page.request.get(settingsPath)
+        ).json()
+        const restored = await page.request.put(settingsPath, {
+            data: { enabled: false, provider, baseUrl, model, models, contextWindow, limits },
+        })
+        expect(restored.ok()).toBe(true)
+    }
+    await page.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(section.getByRole('status')).toHaveText(en.assistant_settings_saved_on)
+    await page.locator('[data-settings-return]').click()
+    await expect(page).toHaveURL(`${base}/overview`)
+    await mode.click()
+    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeEditable()
+    expect(documentRequests).toEqual([])
+})
+
+test('opens the unconfigured assistant for a member on a phone', async ({ page, browser }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const base = await prepare(page, null)
+    const access = await (await page.request.get('/api/access')).json()
+    const administrator = await browser.newContext()
+    try {
+        const adminPage = await administrator.newPage()
+        await prepare(adminPage, null)
+        const demote = await adminPage.request.patch(
+            `/api/access/members/${access.membership.userId}`,
+            {
+                data: { role: 'member' },
+            }
+        )
+        expect(demote.ok()).toBe(true)
+    } finally {
+        await administrator.close()
+    }
+    await page.goto(`${base}/overview`)
+    expect((await (await page.request.get('/api/access')).json()).isAdmin).toBe(false)
+    const mode = page.getByRole('button', { name: en.assistant_title, exact: true })
+    await expect(mode).toBeVisible()
+    await mode.click()
+    await expect(page.getByText(en.assistant_unconfigured_member)).toBeVisible()
+    await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeHidden()
+    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
+    await captureUnconfigured(page, false)
+})
+
+test('distinguishes an unreachable assistant from a configuration without available models', async ({
+    page,
+}) => {
+    const base = await prepare(page, null)
+    let unreachable = true
+    await page.route('**/api/assistant', route =>
+        unreachable
+            ? route.fulfill({ status: 503 })
+            : route.fulfill({ json: { enabled: true, models: [] } })
+    )
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(page.getByText(en.assistant_temporarily_unreachable)).toBeVisible()
+    await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeHidden()
+    unreachable = false
+    await page.getByRole('button', { name: en.common_retry, exact: true }).click()
+    await expect(page.getByText(en.assistant_no_model_admin)).toBeVisible()
+    await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeVisible()
+    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
 })
 
 test('manages history and models and inserts references from the keyboard', async ({ page }) => {
@@ -513,12 +625,6 @@ test('opens the page on a phone and returns to the conversation with its draft',
     await capture(page, 'studio-page')
     await page.getByRole('button', { name: en.assistant_back_to_conversation, exact: true }).click()
     await expect(draft).toHaveValue('A follow-up')
-})
-
-test('hides the assistant when no model is configured', async ({ page }) => {
-    await prepare(page, false)
-    await expect(page.getByRole('button', { name: en.assistant_title, exact: true })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: en.assistant_open, exact: true })).toHaveCount(0)
 })
 
 for (const width of [1440, 390]) {
@@ -819,8 +925,14 @@ for (const width of [1440, 390]) {
             await maxSecondsInput.fill('45')
             const actions = page.locator('[data-unsaved-changes-bar]')
             await expect(actions).toHaveCount(1)
+            const refreshed = page.waitForResponse(async response => {
+                if (!response.url().endsWith('/api/assistant') || !response.ok()) return false
+                const status = await response.json()
+                return status.transcription?.maxSeconds === 45
+            })
             await actions.getByRole('button', { name: en.common_save, exact: true }).click()
             await expect(section.getByRole('status')).toHaveText(en.transcription_settings_saved_on)
+            await refreshed
             await expect(actions).toHaveCount(0)
             await expect
                 .poll(async () => (await (await page.request.get(dictationPath)).json()).maxSeconds)
