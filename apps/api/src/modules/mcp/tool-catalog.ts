@@ -197,6 +197,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         guidance: 'Updates or disables OAuth client credentials for a provider.',
     },
+    {
+        operationId: 'getProviderApplicationUsage',
+        guidance:
+            'Reports how many connected channels and projects depend on a runtime provider application before disabling it.',
+    },
 
     // Search, retirements, and categories
     { operationId: 'searchPostdot' },

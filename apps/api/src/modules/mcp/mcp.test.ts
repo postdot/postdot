@@ -196,6 +196,12 @@ describe('MCP endpoint', () => {
                     '/api/projects/{projectId}/webhooks/{webhookId}/rotate-secret',
                     true,
                 ],
+                [
+                    'get_provider_application_usage',
+                    'GET',
+                    '/api/settings/provider-applications/{applicationId}/usage',
+                    false,
+                ],
             ] as const
             for (const [name, method, path, confirmation] of cases) {
                 const tool = tools.find(candidate => candidate.name === name)

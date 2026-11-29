@@ -58,7 +58,8 @@
 - `PUT /api/settings/assistant` and `POST /api/settings/assistant/test` remain thin aliases for the
   default connection for one release so existing scripts continue to work.
 - Check which connected channels and projects use a platform application before disabling it via
-  `GET /api/settings/provider-applications/:applicationId/usage` (`instance:admin`) and
+  `GET /api/settings/provider-applications/:applicationId/usage` (`instance:admin`), MCP
+  (`get_provider_application_usage`) and
   `postdot settings provider-applications usage --application <id>`.
 
 ## Self-hosting
