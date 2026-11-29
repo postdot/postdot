@@ -943,12 +943,15 @@ export async function createAssistantSettingsService(options: {
                                   state.config?.defaultModel ?? ''
                               )
 
+                    const isUpdatingStored = storedConfig !== null && existing !== undefined
                     const connectionsToWrite = [
                         ...materializedSeedConnections(connectionId),
-                        ...(nextConnection ? [toWriteInput(nextConnection)] : []),
+                        ...(!isUpdatingStored && nextConnection
+                            ? [toWriteInput(nextConnection)]
+                            : []),
                     ]
                     const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
-                    await options.connectionsStore.saveSnapshot({
+                    const applied = await options.connectionsStore.saveSnapshot({
                         config: {
                             enabled: input.enabled,
                             defaultConnectionId: nextDefault.defaultConnectionId,
@@ -959,8 +962,18 @@ export async function createAssistantSettingsService(options: {
                             retentionDays: input.limits.retentionDays,
                         },
                         connections: connectionsToWrite,
+                        ...(isUpdatingStored && nextConnection
+                            ? { updateConnections: [toWriteInput(nextConnection)] }
+                            : {}),
                         ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
                     })
+                    if (!applied) {
+                        await loadFromStore()
+                        throw new AssistantSettingsError(
+                            'connection_missing',
+                            'This provider connection was not found'
+                        )
+                    }
                     await loadFromStore()
                     await syncLegacyStore()
                     options.onChange?.()
@@ -1166,9 +1179,12 @@ export async function createAssistantSettingsService(options: {
                 )
                 const limits = limitsOf(state.config)
 
-                const connectionsToWrite = [...materializedSeedConnections(id), toWriteInput(updated)]
+                const isUpdatingStored = storedConfig !== null
+                const connectionsToWrite = isUpdatingStored
+                    ? materializedSeedConnections(id)
+                    : [...materializedSeedConnections(id), toWriteInput(updated)]
                 const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
-                await options.connectionsStore.saveSnapshot({
+                const applied = await options.connectionsStore.saveSnapshot({
                     config: {
                         enabled: state.config?.enabled ?? false,
                         defaultConnectionId: nextDefault.defaultConnectionId,
@@ -1179,8 +1195,16 @@ export async function createAssistantSettingsService(options: {
                         retentionDays: limits.retentionDays,
                     },
                     connections: connectionsToWrite,
+                    ...(isUpdatingStored ? { updateConnections: [toWriteInput(updated)] } : {}),
                     ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
                 })
+                if (!applied) {
+                    await loadFromStore()
+                    throw new AssistantSettingsError(
+                        'connection_missing',
+                        'This provider connection was not found'
+                    )
+                }
                 await loadFromStore()
                 await syncLegacyStore()
                 options.onChange?.()

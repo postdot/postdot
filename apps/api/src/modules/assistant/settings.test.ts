@@ -476,6 +476,43 @@ describe('assistant settings', () => {
         }
     })
 
+    test('stale cache cannot resurrect a connection deleted by another server', async () => {
+        const { database, connectionsStore, legacyStore, service: serverA } = await openService()
+        try {
+            const created = await serverA.createConnection({
+                provider: 'openai',
+                label: 'OpenAI',
+                models: [{ id: 'gpt-5' }],
+                apiKey: 'sk-openai',
+            })
+            const serverB = await createAssistantSettingsService({
+                connectionsStore,
+                legacyStore,
+            })
+
+            await serverA.deleteConnection(created.connection.id)
+
+            // serverB still has the deleted connection cached; updating it must fail and not re-insert it.
+            let caught: unknown
+            try {
+                await serverB.updateConnection(created.connection.id, {
+                    provider: 'openai',
+                    label: 'Resurrected',
+                    enabled: true,
+                    models: [{ id: 'gpt-5' }],
+                })
+            } catch (error) {
+                caught = error
+            }
+            expect(caught).toBeInstanceOf(AssistantSettingsError)
+            expect((caught as AssistantSettingsError).reason).toBe('connection_missing')
+            expect(await connectionsStore.readConnection(created.connection.id)).toBeNull()
+            expect((await serverB.listConnections()).connections).toHaveLength(0)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     test('validates server addresses and required fields on connections and legacy saves', async () => {
         const { database, service } = await openService()
         try {

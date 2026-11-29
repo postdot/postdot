@@ -204,6 +204,38 @@ export function createAssistantConnectionsStore(
         'delete from assistant_provider_connections where id = ?1'
     )
 
+    const updateConnectionStatement = sql.statement<
+        void,
+        [
+            string,
+            string,
+            string,
+            string,
+            number,
+            string,
+            number | null,
+            number | null,
+            string | null,
+            Uint8Array | null,
+            Uint8Array | null,
+            number,
+        ]
+    >(`
+        update assistant_provider_connections
+        set provider = ?2,
+            label = ?3,
+            base_url = ?4,
+            enabled = ?5,
+            models_json = ?6,
+            context_window = ?7,
+            encryption_version = ?8,
+            encryption_key_id = ?9,
+            api_key_nonce = ?10,
+            api_key_ciphertext = ?11,
+            updated_at = ?12
+        where id = ?1
+    `)
+
     const countConversationsStatement = sql.statement<
         { readonly connectionId: string; readonly count: number },
         []
@@ -287,6 +319,31 @@ export function createAssistantConnectionsStore(
             input.createdAt ?? timestamp,
             timestamp
         )
+    }
+
+    async function runUpdateConnection(
+        input: AssistantConnectionWriteInput,
+        timestamp: number
+    ): Promise<boolean> {
+        const encrypted =
+            input.apiKey === undefined
+                ? null
+                : await cipher.encrypt(keyContext(input.id), input.apiKey)
+        const result = await updateConnectionStatement.run(
+            input.id,
+            input.provider,
+            input.label,
+            input.baseUrl,
+            input.enabled ? 1 : 0,
+            input.modelsJson,
+            input.contextWindow,
+            encrypted === null ? null : encrypted.version,
+            encrypted === null ? null : encrypted.keyId,
+            encrypted === null ? null : Buffer.from(encrypted.nonce),
+            encrypted === null ? null : Buffer.from(encrypted.ciphertext),
+            timestamp
+        )
+        return result.changes > 0
     }
 
     async function runUpsertConfig(
@@ -377,27 +434,44 @@ export function createAssistantConnectionsStore(
             }, 'immediate')
         },
 
-        /** Writes config and any new/updated connections in one transaction. */
+        /**
+         * Writes config and any new/updated connections in one transaction.
+         * Entries in `updateConnections` require the row to already exist; if any row is missing
+         * (for example deleted by another server), the transaction rolls back and returns `false`.
+         */
         async saveSnapshot(input: {
             readonly config: AssistantInstallationConfigWriteInput
             readonly connections?: readonly AssistantConnectionWriteInput[]
+            readonly updateConnections?: readonly AssistantConnectionWriteInput[]
             readonly deleteConnectionIds?: readonly string[]
             readonly backfillConnectionId?: string
-        }): Promise<void> {
+        }): Promise<boolean> {
             const timestamp = now()
-            await sql.transaction(async () => {
-                for (const id of input.deleteConnectionIds ?? []) {
-                    await deleteConnectionStatement.run(id)
-                }
-                for (const connection of input.connections ?? []) {
-                    await runUpsertConnection(connection, timestamp)
-                }
-                await runUpsertConfig(input.config, timestamp)
-                if (input.backfillConnectionId !== undefined) {
-                    await backfillConversationsStatement.run(input.backfillConnectionId)
-                    await backfillPreferencesStatement.run(input.backfillConnectionId)
-                }
-            }, 'immediate')
+            const missingConnection = Symbol('missing-connection')
+            try {
+                await sql.transaction(async () => {
+                    for (const connection of input.updateConnections ?? []) {
+                        if (!(await runUpdateConnection(connection, timestamp))) {
+                            throw missingConnection
+                        }
+                    }
+                    for (const id of input.deleteConnectionIds ?? []) {
+                        await deleteConnectionStatement.run(id)
+                    }
+                    for (const connection of input.connections ?? []) {
+                        await runUpsertConnection(connection, timestamp)
+                    }
+                    await runUpsertConfig(input.config, timestamp)
+                    if (input.backfillConnectionId !== undefined) {
+                        await backfillConversationsStatement.run(input.backfillConnectionId)
+                        await backfillPreferencesStatement.run(input.backfillConnectionId)
+                    }
+                }, 'immediate')
+                return true
+            } catch (error) {
+                if (error === missingConnection) return false
+                throw error
+            }
         },
     }
 }
