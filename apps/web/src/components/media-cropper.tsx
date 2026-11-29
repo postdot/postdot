@@ -106,7 +106,8 @@ export function CropperDial({ className, ...props }: Styled<Omit<DialProps, 'chi
                 className
             )}
             data-slot="cropper-dial">
-            <div className="absolute inset-x-0 top-[11px]">
+            {/* Keep the dial's fixed-pixel markings aligned as the wrapper scales. */}
+            <div className="absolute inset-x-0 top-[calc(50%-9px)]">
                 <CropperPrimitive.Dial
                     aria-label={m.media_editor_straighten()}
                     className="w-full outline-none"
@@ -192,7 +193,7 @@ export function CropperAspect({ className, ...props }: Styled<AspectGroupProps>)
         <CropperPrimitive.AspectGroup
             aria-label={m.media_editor_aspect()}
             className={cn(
-                'inline-flex h-8 w-fit max-w-full items-center overflow-x-auto rounded-lg bg-surface-raised p-[3px] text-muted-foreground',
+                'inline-flex h-8 w-fit max-w-full items-center overflow-x-auto rounded-lg bg-surface-raised p-0.75 text-muted-foreground',
                 className
             )}
             data-slot="cropper-aspect"
