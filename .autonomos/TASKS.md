@@ -9,6 +9,8 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [/] **[ISSUE-238]** Keep Studio content below sticky navigation `Priority: 🟠` `Complexity: M`
+
 ## Current direction
 
 The current published image is `0.1.0-alpha.11` (`48155bb1f`, `RELEASE-726`), with native

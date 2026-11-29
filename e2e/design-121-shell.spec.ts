@@ -208,6 +208,64 @@ test('keeps the explicit no-project context on the project picker', async ({ pag
     await expect(projectCard.locator('[data-project-channels]')).toContainText('+1')
 })
 
+for (const width of [1440, 390]) {
+    test(`keeps sticky navigation above window-scrolled pages at ${width}px`, async ({ page }) => {
+        await createAccountAndProject(page, randomUUID().slice(0, 8))
+        const projectId = new URL(page.url()).pathname.split('/')[3]
+        const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+            data: { name: 'Editorial updates' },
+        })
+        expect(channel.status()).toBe(201)
+        const { id: channelId } = (await channel.json()).channel
+        for (let index = 0; index < 12; index++) {
+            const post = await page.request.post(`/api/projects/${projectId}/posts`, {
+                data: {
+                    sourceContent: {
+                        body: { format: 'plain_text', text: `Editorial update ${index + 1}` },
+                        media: [],
+                    },
+                    publications: [{ channelId, deliveryMode: 'manual' }],
+                },
+            })
+            expect(post.status()).toBe(201)
+        }
+
+        await page.setViewportSize({ width, height: 420 })
+        // Make the old decorative overlay participate in hit testing so it cannot
+        // pass this check just because it lets clicks through.
+        for (const [route, heading] of [
+            ['overview?view=month', 'Overview'],
+            ['queue', 'Queue'],
+            ['settings', 'Project settings'],
+        ]) {
+            await test.step(heading, async () => {
+                await page.goto(`/dashboard/projects/${projectId}/${route}`)
+                await expect(
+                    page.getByRole('heading', { name: heading, exact: true })
+                ).toBeVisible()
+                await page.addStyleTag({
+                    content: '[data-dashboard-frame-edge] { pointer-events: auto !important }',
+                })
+                const header = page.locator('[data-dashboard-header]')
+                await page.evaluate(() => window.scrollTo(0, 32))
+                await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(32)
+                const coverage = await header.evaluate(element => {
+                    const { left, right, top, bottom, width } = element.getBoundingClientRect()
+                    const points = [
+                        [left + 1, bottom - 3],
+                        [left + width / 2, (top + bottom) / 2],
+                        [right - 3, bottom - 3],
+                    ] as const
+                    return points.map(([x, y]) => element.contains(document.elementFromPoint(x, y)))
+                })
+                expect.soft(coverage).toEqual([true, true, true])
+                await expect.soft(header).toHaveCSS('backdrop-filter', 'none')
+                expect((await header.boundingBox())?.y).toBe(0)
+            })
+        }
+    })
+}
+
 test('keeps a fixed page edge, readable menus and transient action feedback', async ({
     page,
 }, info) => {
