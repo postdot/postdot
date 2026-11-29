@@ -1,8 +1,9 @@
-import { expect, it } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { expect, it, spyOn } from 'bun:test'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { Harness } from '@earendil-works/pi-durable'
 import type { PostdotAuth } from '@postdot/auth'
 import { createAssistantConversationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
@@ -10,6 +11,28 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createAssistantRoutes } from './routes'
 import { createAssistantRuntime } from './runtime'
 import { defaultAssistantLimits, type AssistantActiveConfig } from './settings'
+
+it('distinguishes missing settings from a configured but unavailable runtime', async () => {
+    const auth = {
+        api: { getSession: async () => ({ user: { id: 'ada' } }) },
+    } as unknown as PostdotAuth
+    let configured = false
+    const app = createAssistantRoutes({ auth, runtime: undefined, configured: () => configured })
+    const status = () =>
+        app.handle(
+            new Request('http://localhost/api/assistant', { headers: { cookie: 'session=test' } })
+        )
+    const off = await status()
+    expect(off.status).toBe(200)
+    expect(await off.json()).toEqual({ enabled: false, reason: 'not_configured' })
+    configured = true
+    const unavailable = await status()
+    expect(unavailable.status).toBe(503)
+    expect(await unavailable.json()).toMatchObject({
+        enabled: false,
+        reason: 'runtime_unavailable',
+    })
+})
 
 it('serves multi-provider conversations, reasoning levels and requires a confirmed model change', async () => {
     const { database } = await openTestDatabase()
@@ -70,7 +93,11 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
             app.handle(
                 new Request(`http://localhost/api/assistant${path}`, {
                     method,
-                    headers: { 'content-type': 'application/json', 'x-test-user': user },
+                    headers: {
+                        'content-type': 'application/json',
+                        'x-test-user': user,
+                        cookie: 'session=test',
+                    },
                     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 })
             )
@@ -251,6 +278,7 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                     settings.connections[1]!,
                 ],
             }
+            await runtime.reconfigure()
             const created = (await (await call('POST', '/conversations')).json()) as { id: string }
             const query = `?conversationId=${created.id}`
             const streams = await Promise.all([
@@ -263,6 +291,7 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                     (await call('POST', `/messages${query}`, { text: 'Find the answer.' })).status
                 ).toBe(200)
                 await started.promise
+                await runtime.reconfigure()
                 const busy = await call('POST', `/messages${query}`, { text: 'Send twice.' })
                 expect(busy.status).toBe(429)
                 expect(await busy.json()).toMatchObject({ error: { code: 'assistant_busy' } })
@@ -339,9 +368,13 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
         expect((await call('GET', '/conversations')).status).toBe(404)
         expect(await (await call('GET')).json()).toMatchObject({
             enabled: false,
+            reason: 'not_configured',
             hasConversation: true,
         })
+        const journal = join(directory, 'ada.sqlite-journal')
+        await writeFile(journal, '')
         expect((await call('DELETE', '/history')).status).toBe(200)
+        expect(await Bun.file(journal).exists()).toBe(false)
         expect(await (await call('GET')).json()).toMatchObject({
             enabled: false,
             hasConversation: false,
@@ -352,3 +385,137 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
         await closeTestDatabase(database)
     }
 })
+
+it('drains replay and watcher stop before closing a conversation, and reports a failed close', async () => {
+    const { database } = await openTestDatabase()
+    const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-drain-'))
+    const replayStarted = Promise.withResolvers<void>()
+    const finishReplay = Promise.withResolvers<void>()
+    const watchStopStarted = Promise.withResolvers<void>()
+    const finishWatchStop = Promise.withResolvers<void>()
+    const disconnected = Promise.withResolvers<void>()
+    const storageError = new Error('Fixture conversation close error')
+    const open = Harness.open
+    const events: string[] = []
+    const openSpy = spyOn(Harness, 'open').mockImplementation(async (...args) => {
+        const harness = await open(...args)
+        const root = harness.root.bind(harness)
+        const close = harness.close.bind(harness)
+        spyOn(harness, 'close').mockImplementation(async context => {
+            events.push('close')
+            await close(context)
+            throw storageError
+        })
+        spyOn(harness, 'root').mockImplementation(async (...rootArgs) => {
+            const conversation = await root(...rootArgs)
+            const watch = conversation.watch.bind(conversation)
+            let indexing = true
+            spyOn(conversation, 'watch').mockImplementation(async (...watchArgs) => {
+                const subscription = await watch(...watchArgs)
+                if (indexing) {
+                    indexing = false
+                    return subscription
+                }
+                const stop = subscription.stop.bind(subscription)
+                return {
+                    ...subscription,
+                    value: {
+                        ...subscription.value,
+                        before: 1 as NonNullable<typeof subscription.value.before>,
+                    },
+                    start: subscription.start.bind(subscription),
+                    async stop() {
+                        events.push('stop')
+                        watchStopStarted.resolve()
+                        await finishWatchStop.promise
+                        return stop()
+                    },
+                }
+            })
+            spyOn(conversation, 'entries').mockImplementation(async () => {
+                replayStarted.resolve()
+                await finishReplay.promise
+                events.push('replay')
+                return { items: [] }
+            })
+            return conversation
+        })
+        return harness
+    })
+    const runtime = createAssistantRuntime({
+        settings: {
+            current: () => ({
+                defaultConnectionId: 'local',
+                defaultModel: 'fast',
+                connections: [
+                    {
+                        id: 'local',
+                        provider: 'openai-compatible',
+                        label: 'Local server',
+                        baseUrl: 'http://127.0.0.1:1/v1',
+                        models: [{ id: 'fast' }],
+                        contextWindow: null,
+                    },
+                ],
+                limits: defaultAssistantLimits,
+            }),
+        },
+        conversations: createAssistantConversationStore(database),
+        directory,
+        origin: 'http://localhost',
+        dispatch: async () => new Response(null, { status: 404 }),
+        credentials: {
+            ensure: async () => 'fixture-key',
+            stored: async () => 'fixture-key',
+            invalidate: async () => {},
+            remove: async () => {},
+            inactiveSince: async () => [],
+        },
+    })
+    try {
+        await database.sql
+            .statement(
+                'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?1, ?2, 1, 100, 100)'
+            )
+            .run('ada', 'ada@postdot.test')
+        const record = await runtime.create('ada')
+        const controller = new AbortController()
+        const replay = runtime.watch(
+            'ada',
+            record.id,
+            () => {},
+            controller.signal,
+            disconnected.resolve
+        )
+        await Promise.race([
+            replayStarted.promise,
+            replay.then(() => {
+                throw new Error('Replay completed before test gate')
+            }),
+        ])
+        controller.abort()
+        await disconnected.promise
+        const remove = runtime.remove('ada', record.id)
+        const failed = remove.catch((error: unknown) => error)
+        await Bun.sleep(0)
+        expect(events).toEqual([])
+        finishReplay.resolve()
+        await watchStopStarted.promise
+        expect(events).toEqual(['replay', 'stop'])
+        expect(runtime.healthy()).toBe(true)
+        finishWatchStop.resolve()
+        await replay
+        expect(await failed).toBe(storageError)
+        expect(events).toEqual(['replay', 'stop', 'close'])
+        expect(runtime.healthy()).toBe(false)
+        await expect(runtime.status()).rejects.toThrow()
+        await expect(runtime.close()).rejects.toThrow('Could not close all Assistant conversations')
+    } finally {
+        finishReplay.resolve()
+        finishWatchStop.resolve()
+        await runtime.close().catch(() => {})
+        openSpy.mockRestore()
+        await rm(directory, { recursive: true, force: true })
+        await closeTestDatabase(database)
+    }
+}, 5_000)

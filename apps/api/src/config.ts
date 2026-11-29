@@ -127,6 +127,7 @@ const environmentDefinitions = {
     POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY: env.optionalString({ minLength: 1 }),
     // Where each person's conversation file lives; next to the SQLite database by default.
     POSTDOT_ASSISTANT_DIRECTORY: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_INTERNAL_URL: env.optionalString({ minLength: 1 }),
     POSTDOT_METRICS_TOKEN: env.optionalString(),
     POSTDOT_BOOTSTRAP_MODE: env.optionalEnum(['open', 'token_required']),
     POSTDOT_BOOTSTRAP_TOKEN: env.optionalString({ minLength: 16 }),
@@ -275,6 +276,8 @@ export interface PostdotConfig {
     readonly assistant: {
         /** Each person's conversation file lives here. */
         readonly directory: string
+        /** Origin peers can use to reach this server directly. */
+        readonly internalUrl?: string
         /** Initial provider from the environment; saved settings replace it. */
         readonly initial?: {
             readonly provider:
@@ -414,8 +417,25 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
         environment.POSTDOT_ASSISTANT_DIRECTORY ??
         join(dirname(environment.DB_FILE_NAME), 'assistant')
     const transcription = createTranscriptionConfig(environment)
+    const rawInternalUrl = environment.POSTDOT_ASSISTANT_INTERNAL_URL
+    const internalUrl = rawInternalUrl === undefined ? undefined : URL.parse(rawInternalUrl)
+    if (
+        internalUrl === null ||
+        (internalUrl !== undefined &&
+            (!['http:', 'https:'].includes(internalUrl.protocol) ||
+                internalUrl.username ||
+                internalUrl.password ||
+                internalUrl.pathname !== '/' ||
+                internalUrl.search ||
+                internalUrl.hash))
+    )
+        throw new Error('POSTDOT_ASSISTANT_INTERNAL_URL must be an HTTP or HTTPS origin')
+    const deployment = {
+        directory,
+        ...(internalUrl === undefined ? {} : { internalUrl: internalUrl.origin }),
+    }
     const model = environment.POSTDOT_ASSISTANT_MODEL
-    if (model === undefined) return { directory, ...transcription }
+    if (model === undefined) return { ...deployment, ...transcription }
     const provider =
         environment.POSTDOT_ASSISTANT_PROVIDER ??
         (environment.POSTDOT_ASSISTANT_BASE_URL === undefined ? undefined : 'openai-compatible')
@@ -424,7 +444,7 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
             'POSTDOT_ASSISTANT_MODEL needs POSTDOT_ASSISTANT_PROVIDER, or POSTDOT_ASSISTANT_BASE_URL for an OpenAI-compatible server'
         )
     return {
-        directory,
+        ...deployment,
         ...transcription,
         initial: {
             provider,

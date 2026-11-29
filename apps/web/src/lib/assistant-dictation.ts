@@ -24,6 +24,8 @@ export function dictationErrorMessage(status: number): string {
             return m.assistant_dictation_busy()
         case 404:
             return m.assistant_dictation_off()
+        case 503:
+            return m.assistant_dictation_unavailable()
         default:
             return m.assistant_dictation_failed()
     }

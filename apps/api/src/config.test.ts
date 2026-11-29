@@ -12,6 +12,32 @@ const mediaPublicUrlSecret = 'postdot-media-public-url-secret-with-at-least-32-c
 const publisherEncryptionKey = '0123456789abcdef'.repeat(4)
 
 describe('Postdot configuration', () => {
+    it('accepts a private origin for the Assistant relay and rejects URL credentials and paths', () => {
+        const env = {
+            NODE_ENV: 'test',
+            BETTER_AUTH_SECRET: secret,
+            POSTDOT_MEDIA_PUBLIC_URL_SECRET: mediaPublicUrlSecret,
+            POSTDOT_PUBLISHER_ENCRYPTION_KEY: publisherEncryptionKey,
+        }
+        expect(createPostdotConfig(env).assistant.internalUrl).toBeUndefined()
+        expect(
+            createPostdotConfig({
+                ...env,
+                POSTDOT_ASSISTANT_INTERNAL_URL: 'http://[fd00::4]:3000/',
+            }).assistant.internalUrl
+        ).toBe('http://[fd00::4]:3000')
+        for (const origin of [
+            'ftp://postdot',
+            'http://user:pass@postdot',
+            'http://postdot/api',
+            'postdot',
+        ]) {
+            expect(() =>
+                createPostdotConfig({ ...env, POSTDOT_ASSISTANT_INTERNAL_URL: origin })
+            ).toThrow('POSTDOT_ASSISTANT_INTERNAL_URL must be an HTTP or HTTPS origin')
+        }
+    })
+
     it('parses environment variables into one normalized configuration', () => {
         expect(
             createPostdotConfig({

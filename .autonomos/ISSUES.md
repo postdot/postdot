@@ -2,6 +2,19 @@
 
 # Project Issues
 
+## [ISSUE-239] Configured Assistant appears disabled
+
+- Type: problem
+- Status: accepted
+- Evidence: A PostgreSQL and S3 deployment with one Kubernetes replica had an enabled
+  Assistant, two OpenRouter connections and a default model. `GET /api/assistant`
+  returned `{"enabled":false}` because the server omitted its conversation runtime.
+- Impact: People cannot open conversations and administrators are sent back to complete settings.
+- Desired outcome: Serve conversations through the elected server. When a feature is blocked by
+  the server, distinguish that from missing configuration and direct administrators to Diagnostics.
+- Source: Owner production report, 2026-11-29.
+- Tasks: ISSUE-239. [Worklog](worklogs/2026-11-29-ISSUE-239.md)
+
 ## [ISSUE-021] Validate the central publication loop through real use
 
 - Type: proposal

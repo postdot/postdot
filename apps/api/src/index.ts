@@ -20,6 +20,7 @@ import {
     createLocalCoordination,
     createPostgresCoordination,
     type InstanceCoordination,
+    type PostgresCoordination,
     acquirePostgresInstanceLock,
     closeDatabase,
     closePostgresDatabase,
@@ -47,6 +48,8 @@ import {
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
+import type { AssistantLeadership } from './modules/assistant/leadership'
+import { defaultAssistantInternalUrl } from './modules/assistant/relay'
 import type { AssistantRuntime } from './modules/assistant/runtime'
 import { createAssistantSettingsService } from './modules/assistant/settings'
 import { createTranscriptionSettingsService } from './modules/assistant/transcription'
@@ -222,6 +225,7 @@ async function startServer(config = createPostdotConfig()) {
     try {
         await startServerWithRuntimeLock(config, dependencies, () => shutdownRequested, {
             coordination,
+            assistantCoordination: coordination,
             topology: { engine: 'postgres', media, instances: 'multiple' },
             lose,
             closeTopology: () => coordination.close(),
@@ -234,6 +238,7 @@ async function startServer(config = createPostdotConfig()) {
 
 interface ServerTopology {
     readonly coordination: InstanceCoordination
+    readonly assistantCoordination?: PostgresCoordination
     readonly topology: Omit<InstanceTopology, 'role'>
     readonly lose: (what: string) => void
     /** Ends the topology lock or coordination after the database pool closes. */
@@ -313,6 +318,7 @@ async function startServerWithRuntimeLock(
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
     let assistantRuntime: AssistantRuntime | undefined
+    let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
         domain: 'postdot.installation-assistant',
         keyId: config.security.publisherEncryptionKeyId,
@@ -658,11 +664,15 @@ async function startServerWithRuntimeLock(
     })
     metrics?.bindScheduler(worker.scheduler)
     dependencies.stopWorker = async () => {
+        await assistantLeadership?.stop()
+        await assistantRuntime?.close()
         await worker.stop()
         await emailRuntime?.stop()
         await webhookRuntime?.stop()
-        await assistantRuntime?.close()
     }
+    const assistantCoordination = server.assistantCoordination
+    const assistantInternalUrl = () =>
+        config.assistant.internalUrl ?? defaultAssistantInternalUrl(config.server.port)
     const baseApp = createApp({
         trustedProxies: config.network.trustedProxies,
         webhookPrivateDestinations: config.network.privateDestinations,
@@ -686,12 +696,24 @@ async function startServerWithRuntimeLock(
             people: assistantPeople,
             directory: config.assistant.directory,
             origin: config.auth.baseURL,
-            // Each conversation is a file written by one process at a time.
-            conversations: coordination.mode === 'single',
+            ...(assistantCoordination === undefined
+                ? {}
+                : {
+                      cluster: {
+                          authSecret: config.auth.secret,
+                          isLeader: assistantCoordination.isLeader,
+                          publishAddress: () =>
+                              assistantCoordination.publishAssistantAddress(assistantInternalUrl()),
+                          findAddress: assistantCoordination.readAssistantAddress,
+                          onLeadership: (leadership: AssistantLeadership) => {
+                              assistantLeadership = leadership
+                          },
+                      },
+                  }),
             onRuntime: runtime => {
                 assistantRuntime = runtime
             },
-            onError: error => console.error('[postdot-assistant] background work failed', error),
+            onError: () => console.error('[postdot-assistant] conversation runtime error'),
         },
         mediaUrlImporter,
         mediaPublicDelivery,
@@ -765,6 +787,12 @@ async function startServerWithRuntimeLock(
             emailRuntime?.start(),
         ])
     }
+    const reloadAssistantSettings = async () => {
+        await Promise.all([assistantSettings.reload(), transcriptionSettings.reload()])
+        if (shutdownRequested()) return
+        assistantLeadership?.acquired()
+        await (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure()
+    }
     await coordination.subscribe({
         signal: signal => {
             const leader = coordination.isLeader()
@@ -792,11 +820,10 @@ async function startServerWithRuntimeLock(
                         })
                     break
                 case 'assistant-settings':
-                    void Promise.all([assistantSettings.reload(), transcriptionSettings.reload()])
-                        .then(() => assistantRuntime?.reconfigure())
-                        .catch(error =>
-                            console.error('[postdot-assistant] settings reload failed', error)
-                        )
+                    void reloadAssistantSettings().catch(() => {
+                        assistantLeadership?.recordError()
+                        console.error('[postdot-assistant] settings reload failed')
+                    })
                     break
                 case 'sign-in-settings':
                     void oidcSettings
@@ -822,8 +849,7 @@ async function startServerWithRuntimeLock(
             realtime.wakeAll()
             const work: Promise<unknown>[] = [
                 oidcSettings.reload().then(rebuildAuth),
-                assistantSettings.reload(),
-                transcriptionSettings.reload(),
+                reloadAssistantSettings(),
                 emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
                         return emailRuntime?.replan()
@@ -866,6 +892,7 @@ async function startServerWithRuntimeLock(
         coordination.lead({
             acquired: () => {
                 console.info('[postdot-topology] this instance now leads the background runtimes')
+                assistantLeadership?.acquired()
                 void (async () => {
                     if (shutdownRequested()) return
                     await reconcileAtStart()

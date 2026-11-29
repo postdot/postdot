@@ -42,6 +42,9 @@ as your setup changes. The dashboard, API, scheduler and publication worker run
 in one service; [coordinated Postdot servers](https://postdot.app/docs/postgresql/) are
 available with PostgreSQL and S3.
 
+Keep [Assistant transcripts](https://postdot.app/docs/assistant/#where-conversations-are-stored)
+on persistent storage and back them up separately.
+
 Start with the [Docker Compose guide](https://postdot.app/docs/installation/)
 and check the [account requirements](https://postdot.app/docs/provider-configuration/)
 for the platforms you want to connect. When something fails, Studio's

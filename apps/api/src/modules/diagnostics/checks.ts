@@ -10,6 +10,7 @@ import type { MediaStore } from '@postdot/media'
 import { createTransport } from 'nodemailer'
 
 import type { TelemetryStatusSummary } from '../../telemetry'
+import { assistantHostErrors, type AssistantHostState } from '../assistant/leadership'
 import type { PostdotSmtpConfig } from '../email/delivery'
 import type { EmailSettingsService } from '../email/settings'
 import { computeReadinessChecks, type HealthRuntime, type ReadinessChecks } from '../health/routes'
@@ -87,6 +88,7 @@ export interface DiagnosticsChecksServiceOptions {
     readonly diskPaths?: DiagnosticsDiskPaths
     readonly emailSettings?: Pick<EmailSettingsService, 'current'>
     readonly oidcSettings?: Pick<OidcSettingsService, 'current' | 'checkDiscovery'>
+    readonly assistantState?: () => Promise<AssistantDiagnosticsState>
     /** OpenTelemetry export state read from the standard OTEL_* variables. */
     readonly telemetry?: TelemetryStatusSummary
     readonly listConfiguredApplicationProviders?: () => Promise<readonly string[]>
@@ -96,6 +98,33 @@ export interface DiagnosticsChecksServiceOptions {
     readonly now?: () => number
     readonly createProbeId?: () => string
     readonly timeouts?: DiagnosticsChecksTimeouts
+}
+
+export interface AssistantDiagnosticsState extends AssistantHostState {
+    readonly configured: boolean
+    readonly host: 'local' | 'remote' | 'none'
+    readonly address?: string | null | undefined
+}
+
+function summarizeAssistant(state: AssistantDiagnosticsState): DiagnosticCheckResult {
+    const host = {
+        local: 'Conversations are assigned to this server.',
+        remote: 'Conversations are assigned to another server.',
+        none: 'No Assistant leader is known.',
+    }[state.host]
+    const lastError =
+        state.lastError === undefined ? 'none recorded.' : assistantHostErrors[state.lastError]
+    return {
+        id: 'assistant',
+        status: !state.configured ? 'skipped' : state.ready ? 'ok' : 'failed',
+        summary: !state.configured
+            ? 'The Assistant is not configured.'
+            : state.ready
+              ? 'The Assistant conversation runtime is ready.'
+              : 'The Assistant conversation runtime is unavailable.',
+        detail: `${host} Last error: ${lastError}`,
+        ...(state.address ? { target: state.address } : {}),
+    }
 }
 
 export interface DiagnosticsChecksService {
@@ -1050,6 +1079,7 @@ export function createDiagnosticsChecksService(
                 platforms,
                 clock,
                 diskSpace,
+                assistant,
             ] = await Promise.all([
                 runDatabaseCheck(),
                 runRuntimesCheck(),
@@ -1060,6 +1090,15 @@ export function createDiagnosticsChecksService(
                 runPlatformChecks(),
                 runClockCheck(),
                 runDiskSpaceCheck(),
+                options.assistantState === undefined
+                    ? undefined
+                    : withTimeout(options.assistantState, remainingBudget(runtimesTimeoutMs))
+                          .then(summarizeAssistant)
+                          .catch((): DiagnosticCheckResult => ({
+                              id: 'assistant',
+                              status: 'failed',
+                              summary: 'The Assistant runtime could not be checked.',
+                          })),
             ])
 
             return {
@@ -1071,6 +1110,7 @@ export function createDiagnosticsChecksService(
                     mediaStorage,
                     email,
                     singleSignOn,
+                    ...(assistant === undefined ? [] : [assistant]),
                     ...platforms,
                     clock,
                     diskSpace,

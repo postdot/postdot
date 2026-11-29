@@ -5,6 +5,28 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu } from './locale'
 
+test('directs administrators to Diagnostics if platform readiness cannot be checked', async ({
+    page,
+}) => {
+    const projectId = await createAccountAndProject(page, randomUUID().slice(0, 8))
+    await page.route('**/api/settings/provider-applications', route =>
+        route.fulfill({
+            status: 503,
+            json: { error: { code: 'unavailable', message: 'Unavailable' } },
+        })
+    )
+    await page.goto(`/dashboard/projects/${projectId}/channels`)
+    await page.getByRole('button', { name: en.channel_add, exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('radio', { name: en.channel_x_profile, exact: true }).click()
+    await expect(dialog.getByText(en.channel_platform_setup_unavailable)).toBeVisible()
+    await expect(dialog.getByRole('link', { name: en.diagnostics_title })).toHaveAttribute(
+        'href',
+        /\/dashboard\/settings\/diagnostics/
+    )
+    await expect(dialog.getByText(en.channel_platform_setup_missing)).toBeHidden()
+})
+
 test('refuses malformed custom channel definitions and derives fingerprints on the server', async ({
     page,
 }) => {

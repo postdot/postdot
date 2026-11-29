@@ -98,6 +98,8 @@ function checkTitle(id: string): string {
             return m.diagnostics_check_database()
         case 'runtimes':
             return m.diagnostics_check_runtimes()
+        case 'assistant':
+            return m.assistant_title()
         case 'recovery_hold':
             return m.diagnostics_check_recovery()
         case 'media_storage':

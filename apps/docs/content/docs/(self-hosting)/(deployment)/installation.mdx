@@ -171,7 +171,9 @@ settings, Diagnostics and Assistant storage.
 From alpha.10, configure an [assistant model in Studio](/docs/assistant/#set-it-up)
 or seed it with the commented `POSTDOT_ASSISTANT_*` settings in `compose.env.example`.
 The service can use a hosted provider or a reachable OpenAI-compatible model server.
-Conversations require a single Postdot server.
+One Compose service can host conversations with either storage profile. With PostgreSQL
+and S3 media, the elected server hosts conversations and the others relay to it. This
+requires a release after `0.1.0-alpha.12`.
 
 From alpha.11, [dictation](/docs/assistant/#set-up-dictation) is a separate, optional
 transcription model, off by default. Seed it with the commented
@@ -183,6 +185,12 @@ Compose stores transcripts in `/data/assistant` by default. If you set
 `POSTDOT_ASSISTANT_DIRECTORY`, keep it on a writable persistent volume. The Postdot
 backup command covers the application database and can include media. Copy the transcript directory
 separately with Postdot stopped if you need to retain conversations.
+
+For several Compose containers on a private network, the relay uses each container's
+network address and `PORT` by default. If the default route between containers is
+unreachable, set [`POSTDOT_ASSISTANT_INTERNAL_URL`](/docs/provider-configuration/#assistant-deployment-settings)
+to a separate internal origin for each container. Mount the same persistent transcript
+directory on all eligible servers to retain conversations when the leader changes.
 
 ### Check and control the container
 

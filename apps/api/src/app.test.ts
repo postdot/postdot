@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import { createHash } from 'node:crypto'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { createAuth } from '@postdot/auth'
 import type { ChannelProfileDefinition } from '@postdot/core'
@@ -22,7 +25,11 @@ import type { OAuthAuthorizationServer } from '@postdot/oauth'
 import type { Registry } from '@prometheus-io/client'
 
 import { createApp } from './app'
-import { createAssistantSettingsService } from './modules/assistant/settings'
+import type { AssistantLeadership } from './modules/assistant/leadership'
+import {
+    createAssistantSettingsService,
+    defaultAssistantLimits,
+} from './modules/assistant/settings'
 import {
     createTranscriptionSettingsService,
     type TranscriptionSettingsService,
@@ -142,6 +149,7 @@ async function createFixture(
         }
         readonly allowAdditionalSignups?: boolean
         readonly transcription?: TranscriptionSettingsService
+        readonly assistant?: Parameters<typeof createApp>[0]['assistant']
     } = {}
 ) {
     const database = (await openTestDatabase()).database
@@ -180,6 +188,7 @@ async function createFixture(
             options.emailAlerts === undefined
                 ? undefined
                 : { store: createNotificationEmailStore(database), available: options.emailAlerts },
+        ...(options.assistant === undefined ? {} : { assistant: options.assistant }),
         ...(options.transcription === undefined
             ? {}
             : {
@@ -239,6 +248,102 @@ async function signUp(app: ReturnType<typeof createApp>, email = 'operator@postd
     expect(cookie).toBeDefined()
     return cookie ?? ''
 }
+
+it('checks the session and body limit before Assistant discovery and serves unconfigured status locally', async () => {
+    const temp = await mkdtemp(join(tmpdir(), 'postdot-assistant-relay-'))
+    const directory = join(temp, 'unwritable')
+    await writeFile(directory, '')
+    let leader = false
+    let configured = false
+    let discovery = 0
+    let publication = 0
+    let leadership: AssistantLeadership | undefined
+    const { app, database } = await createFixture({
+        assistant: {
+            settings: {
+                current: () =>
+                    configured
+                        ? {
+                              connections: [],
+                              defaultConnectionId: 'fixture',
+                              defaultModel: 'fixture',
+                              limits: defaultAssistantLimits,
+                          }
+                        : undefined,
+            } as Awaited<ReturnType<typeof createAssistantSettingsService>>,
+            people: {} as AssistantPeopleStore,
+            directory,
+            origin: baseURL,
+            cluster: {
+                authSecret: secret,
+                isLeader: () => leader,
+                publishAddress: async () => {
+                    publication++
+                    return true
+                },
+                findAddress: async () => {
+                    discovery++
+                    throw new Error('Leader network unavailable')
+                },
+                onLeadership: owner => {
+                    leadership = owner
+                },
+            },
+        },
+    })
+    const status = (headers?: Record<string, string>) =>
+        app.handle(new Request(baseURL + '/api/assistant', { headers }))
+    try {
+        const cookie = await signUp(app)
+        expect(await (await status({ cookie })).json()).toEqual({
+            enabled: false,
+            reason: 'not_configured',
+        })
+        leader = true
+        leadership?.acquired()
+        expect(await (await status({ cookie })).json()).toEqual({
+            enabled: false,
+            reason: 'not_configured',
+        })
+        expect(publication).toBe(0)
+        leader = false
+        configured = true
+        for (const isLeader of [false, true]) {
+            leader = isLeader
+            const attempts: Record<string, string>[] = [
+                {},
+                { cookie: 'better-auth.session_token=invalid' },
+                { cookie, authorization: 'Bearer invalid' },
+                { cookie, 'x-api-key': 'invalid' },
+            ]
+            for (const headers of attempts) {
+                const response = await status(headers)
+                expect(response.status).toBe(401)
+                expect(await response.json()).toEqual({
+                    error: { code: 'unauthorized', message: 'Sign in to use the assistant' },
+                })
+            }
+        }
+        leader = false
+        const oversized = await app.handle(
+            new Request(baseURL + '/api/assistant/messages', {
+                method: 'POST',
+                headers: { cookie, origin: baseURL, 'content-type': 'application/json' },
+                body: new Uint8Array(apiRequestBodyMaxBytes + 1),
+            })
+        )
+        expect(oversized.status).toBe(413)
+        expect(discovery).toBe(0)
+        const unavailable = await status({ cookie })
+        expect(unavailable.status).toBe(503)
+        expect(await unavailable.json()).toMatchObject({ reason: 'leader_unreachable' })
+        expect(discovery).toBe(1)
+    } finally {
+        await leadership?.stop()
+        await closeTestDatabase(database)
+        await rm(temp, { recursive: true, force: true })
+    }
+})
 
 /**
  * Test-only helper for a second user. The fixture must opt into the explicit

@@ -57,7 +57,7 @@ export function registerDiagnosticsCommands(program: Command) {
 
     diagnostics
         .command('checks')
-        .description('Run live diagnostic checks on the installation.')
+        .description('Run live installation checks, including the Assistant conversation runtime.')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const client = connection(options)

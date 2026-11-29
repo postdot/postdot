@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { isDeepStrictEqual } from 'node:util'
 
 import type { Harness } from '@earendil-works/pi-durable'
 // Type-only: erased at build time, so pi is not loaded until first use.
@@ -49,6 +51,8 @@ export interface AssistantRuntimeOptions {
     readonly conversations: AssistantConversationStore
     readonly credentials: AssistantCredentials
     readonly directory: string
+    /** On a shared volume, use rollback journaling so a successor can run on another host. */
+    readonly sharedDirectory?: boolean
     /** The API's own origin, for in-process requests. */
     readonly origin: string
     readonly dispatch: (request: Request) => Promise<Response>
@@ -62,6 +66,8 @@ export class AssistantNotFoundError extends Error {}
 export class AssistantModelError extends Error {}
 export class AssistantChoiceError extends Error {}
 export class AssistantOffError extends Error {}
+export class AssistantStoppingError extends Error {}
+export class AssistantRuntimeUnavailableError extends Error {}
 
 const dayMs = 24 * 60 * 60 * 1000
 
@@ -87,7 +93,7 @@ interface OpenConversation {
     readonly conversation: Awaited<ReturnType<Harness['root']>>
     lastUsed: number
     watchers: number
-    readonly disconnect: Set<() => void>
+    readonly disconnect: Set<() => Promise<void>>
     stopIndexing?: () => Promise<unknown>
 }
 
@@ -117,8 +123,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const idleCloseMs = options.idleCloseMs ?? 10 * 60_000
     const index = options.conversations
     let tail: Promise<unknown> = Promise.resolve()
+    let closing: Promise<void> | undefined
+    let storageCloseFailed = false
+    let appliedSettings = options.settings.current()
     function serialize<T>(run: () => Promise<T>): Promise<T> {
-        const operation = tail.then(run)
+        if (closing !== undefined) return Promise.reject(new AssistantStoppingError())
+        const operation = tail.then(() => {
+            if (storageCloseFailed) throw new AssistantRuntimeUnavailableError()
+            return run()
+        })
         tail = operation.catch(() => undefined)
         return operation
     }
@@ -126,6 +139,31 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const openConversations = new Map<string, Promise<OpenConversation>>()
     let pi: Promise<Pi> | undefined
     const loadedPi = () => (pi ??= loadPi())
+
+    async function closeStorage(close: () => Promise<void>) {
+        try {
+            await close()
+        } catch (error) {
+            storageCloseFailed = true
+            report(error)
+            throw error
+        }
+    }
+
+    async function openStorage(lib: Pi, file: string) {
+        if (!options.sharedDirectory) return lib.sqlite.openNodeSqliteStorage(file)
+        const { SqliteStorage } = await import('@earendil-works/pi-durable/storage/sqlite')
+        const database = new lib.sqlite.NodeSqliteDatabase(
+            new DatabaseSync(file, { timeout: 5_000 })
+        )
+        try {
+            await database.exec('PRAGMA journal_mode = DELETE; PRAGMA synchronous = FULL')
+            return await SqliteStorage.open(database)
+        } catch (error) {
+            await closeStorage(() => database.close())
+            throw error
+        }
+    }
 
     function config(): AssistantActiveConfig {
         const current = options.settings.current()
@@ -272,7 +310,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         registry.install(approvals)
 
         await mkdir(join(options.directory, userId), { recursive: true })
-        const storage = await lib.sqlite.openNodeSqliteStorage(storageFile(userId, id))
+        const storage = await openStorage(lib, storageFile(userId, id))
         const window = access.contextWindow
         const reserve = Math.min(16_384, Math.floor(window / 4))
         const harness = await lib.durable.Harness.open(
@@ -293,73 +331,93 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 },
             },
             lib.chord.BACKGROUND_CONTEXT
-        )
-        const thinkingLevel: AssistantReasoningLevel =
-            reasoningLevel !== null &&
-            isAssistantReasoningLevel(reasoningLevel) &&
-            access.reasoningLevels.includes(reasoningLevel)
-                ? reasoningLevel
-                : 'off'
-        const agent = {
-            model: { provider: access.model.provider, modelId: access.model.id },
-            maxTurns: settings.limits.maxTurns,
-            thinkingLevel,
-        }
-        const conversation = await harness.root(lib.chord.BACKGROUND_CONTEXT, { agent })
-        // An existing conversation follows the current model and limits.
-        if (enabled) {
-            await conversation.configure(agent, lib.chord.BACKGROUND_CONTEXT)
-            harness.resume()
-        }
-        const assistant: OpenConversation = {
-            harness,
-            conversation,
-            lastUsed: now(),
-            watchers: 0,
-            disconnect: new Set(),
-        }
-        const tracker = new AssistantFrameTracker(
-            new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
-        )
-        const watch = await conversation.watch(lib.chord.BACKGROUND_CONTEXT, { min: 40, max: 80 })
-        let question = ''
-        let titled = record.named !== 0
-        const observe = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
-            const frame = tracker.next(value)
-            if (frame === null) return
-            if (frame.approvals !== undefined)
-                await index.approval(userId, id, frame.approvals.length !== 0)
-            const entries = frame.entries ?? []
-            if (entries.some(entry => entry.role === 'user' || entry.role === 'assistant')) {
-                const last = latestAssistantMessageTime(value.entries)
-                if (last > 0) await index.activity(userId, id, last)
-            }
-            question ||= entries.find(entry => entry.role === 'user')?.text ?? ''
-            const answer = entries.find(
-                entry =>
-                    entry.role === 'assistant' &&
-                    !entry.isError &&
-                    !entry.toolCalls?.length &&
-                    entry.text
-            )
-            if (answer && question && !titled) {
-                titled = true
-                void (
-                    enabled
-                        ? nameConversation(settings, question, answer.text)
-                        : Promise.resolve(conversationTitle(question))
-                )
-                    .then(title => index.name(userId, id, title))
-                    .catch(report)
-            }
-        }
-        await observe(watch.value as Parameters<typeof observe>[0])
-        watch.start(async call => {
-            if (call.kind === 'value')
-                await observe(call.value as Parameters<typeof observe>[0]).catch(report)
+        ).catch(async error => {
+            await closeStorage(() => storage.close(lib.chord.BACKGROUND_CONTEXT))
+            throw error
         })
-        assistant.stopIndexing = () => watch.stop()
-        return assistant
+        try {
+            return await initializeConversation(harness)
+        } catch (error) {
+            await closeStorage(() => harness.close(lib.chord.BACKGROUND_CONTEXT))
+            throw error
+        }
+
+        async function initializeConversation(harness: Harness) {
+            const thinkingLevel: AssistantReasoningLevel =
+                reasoningLevel !== null &&
+                isAssistantReasoningLevel(reasoningLevel) &&
+                access.reasoningLevels.includes(reasoningLevel)
+                    ? reasoningLevel
+                    : 'off'
+            const agent = {
+                model: { provider: access.model.provider, modelId: access.model.id },
+                maxTurns: settings.limits.maxTurns,
+                thinkingLevel,
+            }
+            const conversation = await harness.root(lib.chord.BACKGROUND_CONTEXT, { agent })
+            // An existing conversation follows the current model and limits.
+            if (enabled) {
+                await conversation.configure(agent, lib.chord.BACKGROUND_CONTEXT)
+                harness.resume()
+            }
+            const assistant: OpenConversation = {
+                harness,
+                conversation,
+                lastUsed: now(),
+                watchers: 0,
+                disconnect: new Set(),
+            }
+            const tracker = new AssistantFrameTracker(
+                new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
+            )
+            const watch = await conversation.watch(lib.chord.BACKGROUND_CONTEXT, {
+                min: 40,
+                max: 80,
+            })
+            let question = ''
+            let titled = record.named !== 0
+            const observe = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
+                const frame = tracker.next(value)
+                if (frame === null) return
+                if (frame.approvals !== undefined)
+                    await index.approval(userId, id, frame.approvals.length !== 0)
+                const entries = frame.entries ?? []
+                if (entries.some(entry => entry.role === 'user' || entry.role === 'assistant')) {
+                    const last = latestAssistantMessageTime(value.entries)
+                    if (last > 0) await index.activity(userId, id, last)
+                }
+                question ||= entries.find(entry => entry.role === 'user')?.text ?? ''
+                const answer = entries.find(
+                    entry =>
+                        entry.role === 'assistant' &&
+                        !entry.isError &&
+                        !entry.toolCalls?.length &&
+                        entry.text
+                )
+                if (answer && question && !titled) {
+                    titled = true
+                    void (
+                        enabled
+                            ? nameConversation(settings, question, answer.text)
+                            : Promise.resolve(conversationTitle(question))
+                    )
+                        .then(title => index.name(userId, id, title))
+                        .catch(report)
+                }
+            }
+            try {
+                await observe(watch.value as Parameters<typeof observe>[0])
+                watch.start(async call => {
+                    if (call.kind === 'value')
+                        await observe(call.value as Parameters<typeof observe>[0]).catch(report)
+                })
+            } catch (error) {
+                await watch.stop().catch(report)
+                throw error
+            }
+            assistant.stopIndexing = () => watch.stop()
+            return assistant
+        }
     }
 
     /** What the model needs to read "tomorrow at 10": the project, its zone and the local time. */
@@ -402,9 +460,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         openConversations.delete(key)
         const assistant = await opened?.catch(() => undefined)
         if (assistant !== undefined) {
-            for (const disconnect of assistant.disconnect) disconnect()
-            await assistant.stopIndexing?.()
-            await assistant.harness.close((await loadedPi()).chord.BACKGROUND_CONTEXT)
+            try {
+                await Promise.all([...assistant.disconnect].map(disconnect => disconnect()))
+                await assistant.stopIndexing?.()
+            } finally {
+                const context = (await loadedPi()).chord.BACKGROUND_CONTEXT
+                await closeStorage(() => assistant.harness.close(context))
+            }
         }
     }
 
@@ -435,7 +497,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         await row(userId, id)
         await close(keyFor(userId, id))
         const file = storageFile(userId, id)
-        await Promise.all(['', '-wal', '-shm'].map(suffix => rm(file + suffix, { force: true })))
+        await Promise.all(
+            ['', '-wal', '-shm', '-journal'].map(suffix => rm(file + suffix, { force: true }))
+        )
         await index.remove(userId, id)
     }
 
@@ -444,7 +508,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             for (const record of await index.list(userId)) await remove(userId, record.id)
             const file = storageFile(userId, 'legacy')
             await Promise.all(
-                ['', '-wal', '-shm'].map(suffix => rm(file + suffix, { force: true }))
+                ['', '-wal', '-shm', '-journal'].map(suffix => rm(file + suffix, { force: true }))
             )
             await options.credentials.remove(userId)
         })
@@ -462,21 +526,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     let minutes = 0
     const sweep = setInterval(() => {
         for (const [userId, opened] of openConversations) {
-            void opened
-                .then(async assistant => {
-                    if (assistant.watchers > 0 || now() - assistant.lastUsed < idleCloseMs) return
-                    if (await isRunning(assistant)) return
-                    await serialize(async () => {
-                        if (
-                            openConversations.get(userId) === opened &&
-                            assistant.watchers === 0 &&
-                            now() - assistant.lastUsed >= idleCloseMs &&
-                            !(await isRunning(assistant))
-                        )
-                            await close(userId)
-                    })
-                })
-                .catch(report)
+            void serialize(async () => {
+                if (openConversations.get(userId) !== opened) return
+                const assistant = await opened
+                if (
+                    assistant.watchers === 0 &&
+                    now() - assistant.lastUsed >= idleCloseMs &&
+                    !(await isRunning(assistant))
+                )
+                    await close(userId)
+            }).catch(report)
         }
         if (minutes++ % 60 !== 0) return
         const retentionDays = options.settings.current()?.limits.retentionDays
@@ -500,10 +559,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return options.settings.current() !== undefined
         },
 
+        healthy(): boolean {
+            return !storageCloseFailed
+        },
+
         /** Enabled connections, models and reasoning capabilities for the Studio picker. */
         async status() {
+            if (storageCloseFailed) throw new AssistantRuntimeUnavailableError()
             const current = options.settings.current()
-            if (current === undefined) return { enabled: false as const }
+            if (current === undefined)
+                return { enabled: false as const, reason: 'not_configured' as const }
             const connections = await Promise.all(
                 current.connections.map(async connection => {
                     const models = await Promise.all(
@@ -547,7 +612,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
         async reconfigure(): Promise<void> {
             await serialize(async () => {
-                await Promise.all([...openConversations.keys()].map(key => close(key)))
+                const next = options.settings.current()
+                // A coordination rescan can find a missed settings change.
+                // Leave live streams open when the effective settings match.
+                if (isDeepStrictEqual(appliedSettings, next)) return
+                const results = await Promise.allSettled([...openConversations.keys()].map(close))
+                const failed = results.find(result => result.status === 'rejected')
+                if (failed !== undefined) throw failed.reason
+                appliedSettings = next
             })
         },
 
@@ -852,70 +924,99 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     min: 40,
                     max: 80,
                 })
-                assistant.disconnect.add(onClose)
-                assistant.watchers++
+                let stopping: Promise<void> | undefined
+                const stopped = () => signal.aborted || stopping !== undefined
+                // Register replay and the stop operation before releasing the serialized slot.
+                const replay = Promise.resolve().then(replayFrames)
                 const stop = () => {
-                    assistant.disconnect.delete(onClose)
+                    if (stopping !== undefined) return stopping
+                    signal.removeEventListener('abort', onAbort)
                     assistant.watchers--
                     assistant.lastUsed = now()
-                    void watch.stop().catch(report)
+                    stopping = replay
+                        .catch(() => undefined)
+                        .then(() => watch.stop())
+                        .then(() => undefined, report)
+                        .finally(() => {
+                            assistant.disconnect.delete(stop)
+                        })
+                    try {
+                        onClose()
+                    } catch (error) {
+                        report(error)
+                    }
+                    return stopping
                 }
-                if (signal.aborted) {
-                    stop()
-                    return undefined
+                const onAbort = () => {
+                    void stop()
                 }
-                signal.addEventListener('abort', stop, { once: true })
-                return { assistant, watch }
-            })
-            if (subscription === undefined) return
-            const { assistant, watch } = subscription
-            const tracker = new AssistantFrameTracker(
-                new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
-            )
-            const send = (value: Parameters<AssistantFrameTracker['next']>[0]) => {
-                try {
-                    const frame = tracker.next(value)
-                    if (frame !== null) onFrame(frame)
-                } catch (error) {
-                    report(error)
-                }
-            }
-            const initial = watch.value
+                assistant.disconnect.add(stop)
+                assistant.watchers++
+                if (signal.aborted) onAbort()
+                else signal.addEventListener('abort', onAbort, { once: true })
+                return { replay, stop }
 
-            if (initial.before !== undefined) {
-                const query = { order: 'ascending', maxEntryId: initial.before } as const
-                let page = await assistant.conversation.entries(
-                    query,
-                    80,
-                    undefined,
-                    lib.chord.BACKGROUND_CONTEXT
-                )
-                while (!signal.aborted) {
-                    const entries = page.items.flatMap(entry => {
-                        const rendered = renderEntry({ ...entry, id: String(entry.id) })
-                        return rendered ? [rendered] : []
-                    })
-                    if (entries.length) onFrame({ entries })
-                    if (page.next === undefined) break
-                    page = await assistant.conversation.entries(
-                        query,
-                        80,
-                        page.next,
-                        lib.chord.BACKGROUND_CONTEXT
+                async function replayFrames() {
+                    const tracker = new AssistantFrameTracker(
+                        new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
                     )
+                    const send = (value: Parameters<AssistantFrameTracker['next']>[0]) => {
+                        try {
+                            const frame = tracker.next(value)
+                            if (frame !== null) onFrame(frame)
+                        } catch (error) {
+                            report(error)
+                        }
+                    }
+                    if (stopped()) return
+                    const initial = watch.value
+
+                    if (initial.before !== undefined) {
+                        const query = { order: 'ascending', maxEntryId: initial.before } as const
+                        let page = await assistant.conversation.entries(
+                            query,
+                            80,
+                            undefined,
+                            lib.chord.BACKGROUND_CONTEXT
+                        )
+                        while (!stopped()) {
+                            const entries = page.items.flatMap(entry => {
+                                const rendered = renderEntry({ ...entry, id: String(entry.id) })
+                                return rendered ? [rendered] : []
+                            })
+                            if (entries.length) onFrame({ entries })
+                            if (page.next === undefined) break
+                            page = await assistant.conversation.entries(
+                                query,
+                                80,
+                                page.next,
+                                lib.chord.BACKGROUND_CONTEXT
+                            )
+                        }
+                    }
+                    if (stopped()) return
+                    send(initial)
+                    watch.start(async call => {
+                        if (call.kind === 'value' && !stopped()) send(call.value)
+                    })
                 }
-            }
-            if (signal.aborted) return
-            send(initial)
-            watch.start(async call => {
-                if (call.kind === 'value') send(call.value)
             })
+            try {
+                await subscription?.replay
+            } catch (error) {
+                await subscription?.stop()
+                throw error
+            }
         },
 
-        async close() {
+        close() {
             clearInterval(sweep)
-            if (pi === undefined) return
-            await Promise.all([...openConversations.keys()].map(userId => close(userId)))
+            closing ??= tail.then(async () => {
+                const results = await Promise.allSettled([...openConversations.keys()].map(close))
+                if (storageCloseFailed || results.some(result => result.status === 'rejected'))
+                    throw new Error('Could not close all Assistant conversations')
+            })
+            return closing
         },
     }
 }

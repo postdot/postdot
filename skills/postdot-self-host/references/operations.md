@@ -67,7 +67,19 @@ writes an audit entry. Steps: https://postdot.app/docs/operations/#reset-two-fac
 ## Alpha.10 upgrade
 
 The new image applies migrations 0005 through 0013 at startup. Preserve your
-pre-upgrade backup and deployment secrets. If you enable [Assistant](https://postdot.app/docs/assistant/),
-run a single Postdot server. Treat its transcript directory as a separate backup
-source. Stop the server before copying it. The default Compose directory is
-`/data/assistant`; `POSTDOT_ASSISTANT_DIRECTORY` can override it.
+pre-upgrade backup and deployment secrets.
+
+## Assistant conversations
+
+On releases through `0.1.0-alpha.12`, use the SQLite or PostgreSQL with local-media
+profile for [Assistant](https://postdot.app/docs/assistant/) conversations.
+On later releases, the elected server hosts conversations in PostgreSQL and S3
+installations. One replica needs no additional relay configuration. With several
+replicas, use a peer-reachable private address for each server. Override the detected
+address with `POSTDOT_ASSISTANT_INTERNAL_URL` when necessary.
+
+Mount the entire conversation directory on shared storage with cross-host locks and
+durable writes if transcripts must follow the elected server. With distinct volumes,
+each server only sees its own transcripts. Stop Postdot before backing up or restoring
+this directory separately. The default is `/data/assistant` in Compose and
+`POSTDOT_ASSISTANT_DIRECTORY` can override it.

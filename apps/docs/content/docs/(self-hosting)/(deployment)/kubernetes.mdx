@@ -345,10 +345,35 @@ kubectl cp "postdot/$POD_NAME:/data/backups/manual-backup.bundle" ./manual-backu
 
 Store backup bundles securely outside the Kubernetes cluster.
 
-## Enable Assistant on a single server
+## Enable Assistant
 
 Starting in alpha.10, you can enable [Assistant](/docs/assistant/#set-it-up) in
 Studio or supply its initial model through [environment variables](/docs/assistant/#configure-it-from-scripts).
-Run one Postdot replica to offer conversations. Keep `/data/assistant` on the
-persistent data volume, or mount persistent storage at `POSTDOT_ASSISTANT_DIRECTORY`
-if you override that location.
+Keep `/data/assistant` on the persistent data volume, or mount persistent storage
+at `POSTDOT_ASSISTANT_DIRECTORY` if you override that location. One replica needs
+no relay configuration.
+
+With PostgreSQL and S3 media on a release after `0.1.0-alpha.12`, pods relay
+Assistant requests to the elected pod. Allow pod-to-pod traffic on the Postdot port
+in your NetworkPolicy. Postdot advertises a local pod address by default. On pods
+with several network interfaces you can set the address from the Downward API:
+
+```yaml
+env:
+    - name: POSTDOT_POD_IP
+      valueFrom:
+          fieldRef:
+              fieldPath: status.podIP
+    - name: POSTDOT_ASSISTANT_INTERNAL_URL
+      value: 'http://$(POSTDOT_POD_IP):3000'
+```
+
+This example uses an IPv4 pod address and the default port. For IPv6, put brackets
+around the address in the URL. Use a pod-specific origin and keep the same
+`BETTER_AUTH_SECRET` on every pod. A Service that load-balances among pods cannot
+route a relay request to the elected pod.
+
+If a different pod may lead, use a shared `ReadWriteMany` volume with cross-host file
+locking and durable writes for the entire transcript directory. With per-pod volumes,
+transcripts stay on the volume where they were written. Use
+[Diagnostics](/docs/diagnostics/) to check handover and reachability.

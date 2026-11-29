@@ -2,12 +2,14 @@ import { describe, expect, test } from 'bun:test'
 
 import { SQL } from 'bun'
 
+import { closePostgresDatabase, createPostgresDatabase } from './client'
 import {
     createLocalCoordination,
     createPostgresCoordination,
     type CoordinationSignal,
     type InstanceCoordination,
 } from './coordination'
+import { runMigrations } from './migrations'
 import { postgresTestUrl } from './sql/test-engines'
 
 async function waitFor(condition: () => boolean, timeoutMs = 5_000): Promise<void> {
@@ -37,9 +39,13 @@ describe.skipIf(postgresTestUrl === undefined)(
     'PostgreSQL coordination (several instances)',
     () => {
         test('elects one leader, hands leadership over and signals every instance', async () => {
+            const admin = new SQL(postgresTestUrl!, { max: 1 })
+            const name = `postdot_coordination_${crypto.randomUUID().replaceAll('-', '')}`
+            const url = new URL(postgresTestUrl!)
+            url.pathname = `/${name}`
             const instances: InstanceCoordination[] = []
             const open = () => {
-                const coordination = createPostgresCoordination(postgresTestUrl!, {
+                const coordination = createPostgresCoordination(url.toString(), {
                     retryMs: 50,
                     heartbeatMs: 50,
                 })
@@ -47,8 +53,16 @@ describe.skipIf(postgresTestUrl === undefined)(
                 return coordination
             }
             try {
+                await admin.unsafe(`create database ${name}`)
+                const database = createPostgresDatabase(url.toString())
+                try {
+                    await runMigrations(database)
+                } finally {
+                    await closePostgresDatabase(database)
+                }
                 const first = open()
                 const second = open()
+                const readAddress = () => second.readAssistantAddress(AbortSignal.timeout(2_000))
                 const received = new Map<InstanceCoordination, CoordinationSignal[]>()
                 for (const instance of [first, second]) {
                     received.set(instance, [])
@@ -63,6 +77,10 @@ describe.skipIf(postgresTestUrl === undefined)(
                 second.lead({ acquired: () => {}, lost: () => lost.push('second') })
                 await Bun.sleep(200)
                 expect(second.isLeader()).toBe(false)
+                expect(await readAddress()).toBeNull()
+                expect(await second.publishAssistantAddress('http://follower.test')).toBe(false)
+                expect(await first.publishAssistantAddress('http://first.test')).toBe(true)
+                expect(await readAddress()).toBe('http://first.test')
 
                 // Large project lists are split under the NOTIFY payload limit.
                 const projectIds = Array.from(
@@ -88,21 +106,24 @@ describe.skipIf(postgresTestUrl === undefined)(
                 instances.shift()
                 await waitFor(() => second.isLeader())
                 expect(lost).toEqual([])
+                expect(await readAddress()).toBeNull()
+                expect(await second.publishAssistantAddress('http://second.test')).toBe(true)
+                expect(await readAddress()).toBe('http://second.test')
 
                 // A leader whose session is cut learns it lost leadership.
-                const admin = new SQL(postgresTestUrl!, { max: 1 })
-                try {
-                    await admin.unsafe(
-                        `select pg_terminate_backend(pid) from pg_locks
-                         where locktype = 'advisory' and classid = 731020162 and objsubid = 2`
-                    )
-                } finally {
-                    await admin.close()
-                }
+                await admin.unsafe(
+                    `select pg_terminate_backend(pid, 1000) from pg_locks
+                     where locktype = 'advisory' and classid = 731020162 and objsubid = 2
+                        and database = (select oid from pg_database where datname = $1)`,
+                    [name]
+                )
+                expect(await readAddress()).toBeNull()
                 await waitFor(() => lost.includes('second'))
                 expect(second.isLeader()).toBe(false)
             } finally {
                 for (const instance of instances) await instance.close()
+                await admin.unsafe(`drop database if exists ${name} with (force)`)
+                await admin.close()
             }
         })
     }

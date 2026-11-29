@@ -1,7 +1,11 @@
 export const assistantSettingsAnchor = 'assistant-settings-title'
 
-export function assistantSettingsHref(projectId: string | null, workspaceId: string | null) {
+export function assistantSettingsHref(
+    projectId: string | null,
+    workspaceId: string | null,
+    page: 'assistant' | 'diagnostics' = 'assistant'
+) {
     const search = new URLSearchParams({ projectId: projectId ?? 'none' })
     if (workspaceId !== null) search.set('workspaceId', workspaceId)
-    return `/dashboard/settings/assistant?${search}`
+    return `/dashboard/settings/${page}?${search}`
 }

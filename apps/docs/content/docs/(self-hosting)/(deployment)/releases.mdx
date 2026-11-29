@@ -12,6 +12,15 @@ See [separate Studio hosting](/docs/studio-hosting/#use-a-release-archive) for
 verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
 through `0.1.0-alpha.7` were published before that addition and do not include it.
 
+## Next release
+
+When upgrading from `0.1.0-alpha.12`, migration 0016 adds the Assistant leader address
+record. A PostgreSQL and S3 installation with one replica can use its configured
+Assistant without deployment changes. With more than one replica, the Assistant
+becomes available once an upgraded server holds leadership. Keep the existing
+transcript directory and back it up separately before upgrading. For continuity
+across replicas, configure [shared transcript storage and private relay access](/docs/assistant/#where-conversations-are-stored).
+
 ## 0.1.0-alpha.12
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.12)

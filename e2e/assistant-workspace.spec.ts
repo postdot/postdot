@@ -196,6 +196,7 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
             route.fulfill({
                 json: {
                     enabled,
+                    ...(enabled ? {} : { reason: 'not_configured' }),
                     hasConversation: enabled,
                     ...(rich ? { models: [{ id: 'fixture' }], model: 'fixture' } : {}),
                 },
@@ -369,25 +370,75 @@ test('opens the unconfigured assistant for a member on a phone', async ({ page, 
     await captureUnconfigured(page, false)
 })
 
-test('distinguishes an unreachable assistant from a configuration without available models', async ({
+test('distinguishes Assistant outages from missing models and links administrators to Diagnostics', async ({
     page,
 }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
     const base = await prepare(page, null)
-    let unreachable = true
+    let state:
+        | 'unreachable'
+        | 'handover'
+        | 'leader_unreachable'
+        | 'runtime_unavailable'
+        | 'no-model' = 'unreachable'
     await page.route('**/api/assistant', route =>
-        unreachable
+        state === 'unreachable'
             ? route.fulfill({ status: 503 })
-            : route.fulfill({ json: { enabled: true, models: [] } })
+            : state === 'no-model'
+              ? route.fulfill({ json: { enabled: true, models: [] } })
+              : route.fulfill({ status: 503, json: { enabled: false, reason: state } })
     )
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await expect(page.getByText(en.assistant_temporarily_unreachable)).toBeVisible()
     await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeHidden()
-    unreachable = false
-    await page.getByRole('button', { name: en.common_retry, exact: true }).click()
+    const retry = page.getByRole('button', { name: en.common_retry, exact: true })
+    const diagnostics = page.getByRole('link', { name: en.diagnostics_title, exact: true })
+    for (const [reason, message] of [
+        ['handover', en.assistant_handover],
+        ['leader_unreachable', en.assistant_leader_unreachable],
+        ['runtime_unavailable', en.assistant_runtime_unavailable],
+    ] as const) {
+        state = reason
+        await retry.click()
+        await expect(page.getByText(message)).toBeVisible()
+        await expect(diagnostics).toHaveAttribute('href', /\/dashboard\/settings\/diagnostics\?/)
+        await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeHidden()
+        if (screenshots && reason === 'handover') {
+            await capture(page, 'assistant-handover')
+            await page.setViewportSize({ width: 390, height: 844 })
+            await capture(page, 'assistant-handover')
+            await page.setViewportSize({ width: 1440, height: 900 })
+        }
+    }
+    state = 'no-model'
+    await retry.click()
     await expect(page.getByText(en.assistant_no_model_admin)).toBeVisible()
     await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeVisible()
+    await expect(diagnostics).toBeHidden()
     await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
+})
+
+test('reopens an Assistant stream after a handover response', async ({ page }) => {
+    const base = await prepare(page, null)
+    await page.route('**/api/assistant', route =>
+        route.fulfill({ json: { enabled: true, hasConversation: true } })
+    )
+    let attempts = 0
+    await page.route('**/api/assistant/stream', route => {
+        attempts++
+        if (attempts === 1) return route.fulfill({ status: 503 })
+        return route.fulfill({
+            contentType: 'text/event-stream',
+            body: `event: frame\ndata: ${JSON.stringify({
+                entries: [{ id: '1', role: 'assistant', text: 'The conversation resumed.' }],
+            })}\n\n`,
+        })
+    })
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(page.getByText('The conversation resumed.')).toBeVisible()
+    expect(attempts).toBeGreaterThan(1)
 })
 
 test('manages history and models and inserts references from the keyboard', async ({ page }) => {

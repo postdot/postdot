@@ -25,6 +25,9 @@ test('runs the checks and previews a report without personal data', async ({ pag
     const database = checks.locator('[data-diagnostic-check="database"]')
     await expect(database).toContainText(en.diagnostics_check_database, { timeout: 30_000 })
     await expect(database).toContainText(en.diagnostics_status_ok)
+    await expect(checks.locator('[data-diagnostic-check="assistant"]')).toContainText(
+        en.assistant_title
+    )
     await expect(checks.getByRole('status')).toBeVisible()
 
     await expect(page.locator('section[aria-labelledby="diagnostics-problems"]')).toBeVisible()
@@ -36,6 +39,7 @@ test('runs the checks and previews a report without personal data', async ({ pag
     const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
     const report = dialog.getByLabel(en.diagnostics_report_title, { exact: true })
     await expect(report).toContainText('Postdot', { timeout: 30_000 })
+    await expect(report).toContainText('Last error: none recorded.')
     await expect(report).not.toContainText(email)
     await expect(dialog.getByRole('button', { name: en.diagnostics_report_download })).toBeEnabled()
 })

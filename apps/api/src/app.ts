@@ -67,12 +67,15 @@ import {
 import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import { createAssistantCredentials } from './modules/assistant/credentials'
+import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
+import { createAssistantRelay, type AssistantRelay } from './modules/assistant/relay'
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
 import type { AssistantSettingsService } from './modules/assistant/settings'
 import type { TranscriptionSettingsService } from './modules/assistant/transcription'
 import {
     createDiagnosticsChecksService,
+    type AssistantDiagnosticsState,
     type DiagnosticsChecksService,
     type DiagnosticsDiskPaths,
 } from './modules/diagnostics/checks'
@@ -127,7 +130,7 @@ export interface PostdotAppOptions {
     readonly accountOrigins?: readonly string[]
     /** The agent endpoint (ADR-096); enabled unless a deployment turns it off. */
     readonly mcp?: { readonly enabled: boolean }
-    /** The Studio assistant (ADR-104): settings always; conversations on a single server only. */
+    /** The Studio assistant (ADR-104). */
     readonly assistant?: {
         readonly settings: AssistantSettingsService
         /** Dictation in the composer (SPEC-019); absent in tests that do not need it. */
@@ -136,8 +139,15 @@ export interface PostdotAppOptions {
         readonly directory: string
         /** The API's public origin, for in-process tool requests. */
         readonly origin: string
-        /** False when several servers share the database: conversations are then unavailable. */
-        readonly conversations: boolean
+        /** Allows embeddings that expose settings only. */
+        readonly conversations?: boolean
+        readonly cluster?: {
+            readonly authSecret: string
+            readonly isLeader: () => boolean
+            readonly publishAddress: () => Promise<boolean>
+            readonly findAddress: (signal: AbortSignal) => Promise<string | null>
+            readonly onLeadership: (leadership: AssistantLeadership) => void
+        }
         readonly onRuntime?: (runtime: AssistantRuntime) => void
         readonly onError?: (error: unknown) => void
     }
@@ -233,6 +243,8 @@ function createDomainApp({
     diskPaths,
     diagnosticsChecks,
     diagnosticsReport,
+    assistantState,
+    assistantRelay,
     notifications,
     emailAlerts,
     emailSettings,
@@ -261,7 +273,10 @@ function createDomainApp({
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
-}: PostdotAppOptions) {
+}: PostdotAppOptions & {
+    assistantState?: () => Promise<AssistantDiagnosticsState>
+    assistantRelay?: AssistantRelay
+}) {
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
     // the bundle only, so those namespaces are wired statically here: the
@@ -295,6 +310,7 @@ function createDomainApp({
             diskPaths,
             emailSettings,
             oidcSettings,
+            assistantState,
             telemetry: telemetryStatus,
             listConfiguredApplicationProviders: () =>
                 publisher.listConfiguredApplicationProviders(),
@@ -380,6 +396,7 @@ function createDomainApp({
                 )
         })
         .request(guardRequestBody)
+        .request(({ request }) => assistantRelay?.intercept(request))
         .get(
             '/api/recovery/status',
             {
@@ -618,6 +635,71 @@ export function createApp({
     telegramFetcher,
     devtoFetcher,
 }: PostdotAppOptions) {
+    function startAssistant(
+        settings: NonNullable<PostdotAppOptions['assistant']>
+    ): AssistantRuntime {
+        return createAssistantRuntime({
+            conversations: createAssistantConversationStore(database),
+            settings: settings.settings,
+            credentials: createAssistantCredentials({
+                auth,
+                people: settings.people,
+                capabilities: async () => assistantKeyCapabilities,
+            }),
+            directory: settings.directory,
+            sharedDirectory: settings.cluster !== undefined,
+            origin: settings.origin,
+            dispatch: (request): Promise<Response> => app.handle(request),
+            onError(error) {
+                leadership?.recordError()
+                localAssistantHadError = true
+                settings.onError?.(error)
+            },
+        })
+    }
+
+    const configured = () => assistant?.settings.current() !== undefined
+    const cluster = assistant?.cluster
+    let localAssistant: AssistantRuntime | undefined
+    let localAssistantHadError = false
+    const leadership =
+        assistant && cluster
+            ? createAssistantLeadership({
+                  directory: assistant.directory,
+                  configured,
+                  isLeader: cluster.isLeader,
+                  publishAddress: cluster.publishAddress,
+                  createRuntime: () => startAssistant(assistant),
+              })
+            : undefined
+    const relay =
+        cluster && leadership
+            ? createAssistantRelay({
+                  auth,
+                  configured,
+                  authSecret: cluster.authSecret,
+                  isLeader: cluster.isLeader,
+                  state: leadership.state,
+                  findAddress: cluster.findAddress,
+              })
+            : undefined
+    const assistantState = async (): Promise<AssistantDiagnosticsState> => {
+        if (!configured()) return { configured: false, ready: false, host: 'none' }
+        if (relay) return { ...(await relay.diagnostics()), configured: true }
+        const ready = localAssistant?.healthy() ?? false
+        return {
+            configured: true,
+            ready,
+            ...(!ready ? { reason: 'runtime_unavailable' as const } : {}),
+            host: localAssistant === undefined ? 'none' : 'local',
+            lastError:
+                localAssistant !== undefined && !ready
+                    ? 'close'
+                    : localAssistantHadError
+                      ? 'runtime'
+                      : undefined,
+        }
+    }
     const app = createDomainApp({
         trustedProxies,
         auth,
@@ -646,6 +728,8 @@ export function createApp({
         diskPaths,
         diagnosticsChecks,
         diagnosticsReport,
+        assistantRelay: relay,
+        assistantState,
         notifications,
         emailAlerts,
         emailSettings,
@@ -677,22 +761,10 @@ export function createApp({
         telegramFetcher,
         devtoFetcher,
     }).use(createAuthRoutes(auth))
-    let assistantRuntime: AssistantRuntime | undefined
-    if (assistant !== undefined && assistant.conversations) {
-        assistantRuntime = createAssistantRuntime({
-            conversations: createAssistantConversationStore(database),
-            settings: assistant.settings,
-            credentials: createAssistantCredentials({
-                auth,
-                people: assistant.people,
-                capabilities: async () => assistantKeyCapabilities,
-            }),
-            directory: assistant.directory,
-            origin: assistant.origin,
-            dispatch: request => app.handle(request),
-            ...(assistant.onError === undefined ? {} : { onError: assistant.onError }),
-        })
-        assistant.onRuntime?.(assistantRuntime)
+    if (leadership !== undefined) cluster?.onLeadership(leadership)
+    else if (assistant !== undefined && assistant.conversations !== false) {
+        localAssistant = startAssistant(assistant)
+        assistant.onRuntime?.(localAssistant)
     }
     return app
         .use(
@@ -706,7 +778,8 @@ export function createApp({
         .use(
             createAssistantRoutes({
                 auth,
-                runtime: assistantRuntime,
+                runtime: () => leadership?.current() ?? localAssistant,
+                configured,
                 ...(assistant?.transcription === undefined
                     ? {}
                     : { transcription: assistant.transcription }),

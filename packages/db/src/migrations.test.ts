@@ -55,6 +55,7 @@ describe('database migrations', () => {
                     'assistant_model_preferences',
                     'assistant_provider_connections',
                     'installation_assistant_config',
+                    'assistant_leader',
                     'installation_transcription_settings',
                 ])
             )
