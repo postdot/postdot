@@ -1,4 +1,12 @@
 import { Button } from '@postdot/ui/components/button'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
@@ -64,6 +72,7 @@ function SingleSignOnFields({
     const [notice, setNotice] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [copied, setCopied] = useState(false)
+    const [disableConfirmOpen, setDisableConfirmOpen] = useState(false)
 
     function update(patch: Partial<typeof form>) {
         setForm(previous => ({ ...previous, ...patch }))
@@ -72,8 +81,16 @@ function SingleSignOnFields({
         setError(null)
     }
 
-    async function save(event: FormEvent) {
+    function save(event: FormEvent) {
         event.preventDefault()
+        if (saved.enabled && !form.enabled) {
+            setDisableConfirmOpen(true)
+            return
+        }
+        void commitSave()
+    }
+
+    async function commitSave() {
         setPending(true)
         setError(null)
         setNotice(null)
@@ -87,8 +104,10 @@ function SingleSignOnFields({
             onSaved(value)
             setForm(previous => ({ ...previous, clientSecret: undefined }))
             setDirty(false)
+            setDisableConfirmOpen(false)
             setNotice(value.enabled ? m.sso_saved_enabled() : m.sso_saved_disabled())
         } catch (caught) {
+            setDisableConfirmOpen(false)
             setError(saveFailure(caught))
         } finally {
             setPending(false)
@@ -114,7 +133,7 @@ function SingleSignOnFields({
             <form
                 id="single-sign-on-settings-form"
                 className="space-y-4"
-                onSubmit={event => void save(event)}>
+                onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending}>
                         <SettingsRow
@@ -287,6 +306,36 @@ function SingleSignOnFields({
                     }}
                 />
             ) : null}
+            <Dialog
+                open={disableConfirmOpen}
+                onOpenChange={open => {
+                    if (!open && !pending) setDisableConfirmOpen(false)
+                }}>
+                <DialogContent className="bg-surface-raised sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{m.sso_disable_confirm_title()}</DialogTitle>
+                        <DialogDescription>{m.sso_disable_confirm_description()}</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pending}
+                            onClick={() => setDisableConfirmOpen(false)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pending}
+                            onClick={() => void commitSave()}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.sso_disable_confirm_submit()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </SettingsSection>
     )
 }

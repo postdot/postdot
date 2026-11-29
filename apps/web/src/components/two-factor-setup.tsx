@@ -579,7 +579,9 @@ function DisableTwoFactorDialog({
             <DialogTrigger render={<Button size="sm" variant="outline" />}>
                 {m.two_factor_turn_off()}
             </DialogTrigger>
-            <DialogContent className="bg-surface-raised" showCloseButton={false}>
+            <DialogContent
+                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-md"
+                showCloseButton={false}>
                 {!pending ? (
                     <DialogClose
                         render={
@@ -594,16 +596,16 @@ function DisableTwoFactorDialog({
                         <CloseIcon aria-hidden="true" />
                     </DialogClose>
                 ) : null}
-                <DialogHeader>
+                <DialogHeader className="shrink-0">
                     <DialogTitle>{m.two_factor_disable_title()}</DialogTitle>
                     <DialogDescription>{m.two_factor_disable_description()}</DialogDescription>
                 </DialogHeader>
                 <form
                     aria-busy={pending}
-                    className="grid gap-4"
+                    className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain"
                     onSubmit={event => void submit(event)}>
                     {requiredByPolicy ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="rounded-md border border-border bg-muted/60 px-3 py-2.5 text-sm text-foreground">
                             {m.two_factor_disable_required_note()}
                         </p>
                     ) : null}
