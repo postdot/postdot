@@ -554,6 +554,11 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
         page.getByRole('heading', { name: en.project_timezone_title, exact: true })
     ).toBeVisible()
     const separator = page.getByRole('separator', { name: en.assistant_resize_page })
+    await expect(column).toHaveCSS('overflow-y', 'auto')
+    const windowScrollRange = await page.evaluate(
+        () => document.documentElement.scrollHeight - document.documentElement.clientHeight
+    )
+    expect(windowScrollRange).toBe(0)
     const initial = Number(await separator.getAttribute('aria-valuenow'))
     await separator.focus()
     await separator.press('ArrowLeft')
@@ -620,6 +625,7 @@ test('opens the page on a phone and returns to the conversation with its draft',
     await expect(
         page.getByRole('heading', { name: en.project_timezone_title, exact: true })
     ).toBeVisible()
+    await expect(page.locator('[data-dashboard-scroll]')).toHaveCSS('overflow-y', 'visible')
     await expect(page.getByRole('separator', { name: en.assistant_resize_page })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Open the assistant/ })).toHaveCount(0)
     await capture(page, 'studio-page')

@@ -336,7 +336,8 @@
 ## [ISSUE-238] The page frame scrolls over the sticky header
 
 - Type: bug
-- Status: open
+- Status: resolved
+- Resolution: classic layout without floating frame; [worklog](worklogs/2026-11-29-ISSUE-238.md).
 - Evidence: Owner screenshot on 0.1.0-alpha.11 (2026-11-29): while the window scrolls, the
   rounded frame of the page body passes over the header. `dashboard-shell.tsx` keeps window
   scrolling (ISSUE-224, owner choice) but draws an inset frame whose edge overlay

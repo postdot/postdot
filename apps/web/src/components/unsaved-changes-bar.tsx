@@ -171,9 +171,9 @@ function FixedChangesBar({ children, message }: ChangesBarProps) {
         }
         const observer = new ResizeObserver(measure)
         observer.observe(element)
-        const frame = element.closest('[data-dashboard-frame]')
+        const panes = element.closest('[data-dashboard-panes]')
         const layout = new MutationObserver(measure)
-        if (frame) layout.observe(frame, { attributes: true, attributeFilter: ['data-pane-side'] })
+        if (panes) layout.observe(panes, { attributes: true, attributeFilter: ['data-pane-side'] })
         window.addEventListener('resize', measure)
         measure()
         return () => {

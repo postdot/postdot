@@ -147,7 +147,7 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
     const calendar = page.locator('[data-calendar="reui"]')
     await expect(calendar).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Add channel', exact: true })).toBeVisible()
-    await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-variant', 'inset')
+    await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-variant', 'sidebar')
     await expect(page.locator('[data-slot="sidebar-inset"]')).toBeVisible()
 
     await openLanguageMenu(page)
@@ -208,7 +208,70 @@ test('keeps the explicit no-project context on the project picker', async ({ pag
     await expect(projectCard.locator('[data-project-channels]')).toContainText('+1')
 })
 
-test('keeps a fixed page edge, readable menus and transient action feedback', async ({
+for (const width of [1440, 390]) {
+    test(`keeps sticky navigation above window-scrolled pages at ${width}px`, async ({ page }) => {
+        await createAccountAndProject(page, randomUUID().slice(0, 8))
+        const projectId = new URL(page.url()).pathname.split('/')[3]
+        const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+            data: { name: 'Editorial updates' },
+        })
+        expect(channel.status()).toBe(201)
+        const { id: channelId } = (await channel.json()).channel
+        for (let index = 0; index < 12; index++) {
+            const post = await page.request.post(`/api/projects/${projectId}/posts`, {
+                data: {
+                    sourceContent: {
+                        body: { format: 'plain_text', text: `Editorial update ${index + 1}` },
+                        media: [],
+                    },
+                    publications: [{ channelId, deliveryMode: 'manual' }],
+                },
+            })
+            expect(post.status()).toBe(201)
+        }
+
+        await page.setViewportSize({ width, height: 420 })
+        // Make the old decorative overlay participate in hit testing so it cannot
+        // pass this check just because it lets clicks through.
+        for (const [route, heading] of [
+            ['overview?view=month', 'Overview'],
+            ['queue', 'Queue'],
+            ['settings', 'Project settings'],
+        ]) {
+            await test.step(heading, async () => {
+                await page.goto(`/dashboard/projects/${projectId}/${route}`)
+                await expect(
+                    page.getByRole('heading', { name: heading, exact: true })
+                ).toBeVisible()
+                await page.addStyleTag({
+                    content: '[data-dashboard-frame-edge] { pointer-events: auto !important }',
+                })
+                const header = page.locator('[data-dashboard-header]')
+                await page.evaluate(() => window.scrollTo(0, 32))
+                await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(32)
+                const coverage = await header.evaluate(element => {
+                    const { left, right, top, bottom, width } = element.getBoundingClientRect()
+                    const points = [
+                        [left + 1, bottom - 3],
+                        [left + width / 2, (top + bottom) / 2],
+                        [right - 3, bottom - 3],
+                    ] as const
+                    return points.map(([x, y]) => element.contains(document.elementFromPoint(x, y)))
+                })
+                expect.soft(coverage).toEqual([true, true, true])
+                const surface = await header.evaluate(element => ({
+                    header: getComputedStyle(element).backgroundColor,
+                    page: getComputedStyle(element.parentElement!).backgroundColor,
+                }))
+                expect.soft(surface.header).toBe(surface.page)
+                await expect.soft(header).toHaveCSS('backdrop-filter', 'none')
+                expect((await header.boundingBox())?.y).toBe(0)
+            })
+        }
+    })
+}
+
+test('keeps sticky navigation, readable menus and transient action feedback', async ({
     page,
 }, info) => {
     test.setTimeout(60_000)
@@ -226,8 +289,6 @@ test('keeps a fixed page edge, readable menus and transient action feedback', as
     }
     await page.goto(`/dashboard/projects/${projectId}/channels`)
     await expect(page.getByRole('heading', { name: 'Channels', exact: true })).toBeVisible()
-    const frame = page.locator('[data-dashboard-frame]')
-    const edge = page.locator('[data-dashboard-frame-edge]')
     const header = page.locator('[data-dashboard-header]')
     // The browser window scrolls (ISSUE-224): no inner pane, the header stays at the top.
     await page.setViewportSize({ width: 1280, height: 420 })
@@ -241,9 +302,8 @@ test('keeps a fixed page edge, readable menus and transient action feedback', as
             return style.overflowY === 'auto' || style.overflowY === 'scroll'
         })
     ).toBe(false)
-    await expect(frame).toHaveCSS('overflow', 'clip')
-    await expect(edge).toHaveCSS('pointer-events', 'none')
-    await expect(edge).not.toHaveCSS('box-shadow', 'none')
+    await expect(header).toHaveCSS('border-bottom-width', '1px')
+    await expect(page.locator('[data-dashboard-frame-edge]')).toHaveCount(0)
     await page.screenshot({ path: info.outputPath('window-scrolled.png') })
     await page.setViewportSize({ width: 1280, height: 720 })
 
