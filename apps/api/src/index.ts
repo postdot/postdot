@@ -787,6 +787,11 @@ async function startServerWithRuntimeLock(
             emailRuntime?.start(),
         ])
     }
+    const reloadAssistantSettings = async () => {
+        await Promise.all([assistantSettings.reload(), transcriptionSettings.reload()])
+        if (!shutdownRequested())
+            await (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure()
+    }
     await coordination.subscribe({
         signal: signal => {
             const leader = coordination.isLeader()
@@ -814,14 +819,10 @@ async function startServerWithRuntimeLock(
                         })
                     break
                 case 'assistant-settings':
-                    void Promise.all([assistantSettings.reload(), transcriptionSettings.reload()])
-                        .then(() =>
-                            (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure()
-                        )
-                        .catch(() => {
-                            assistantLeadership?.recordError()
-                            console.error('[postdot-assistant] settings reload failed')
-                        })
+                    void reloadAssistantSettings().catch(() => {
+                        assistantLeadership?.recordError()
+                        console.error('[postdot-assistant] settings reload failed')
+                    })
                     break
                 case 'sign-in-settings':
                     void oidcSettings
@@ -847,8 +848,7 @@ async function startServerWithRuntimeLock(
             realtime.wakeAll()
             const work: Promise<unknown>[] = [
                 oidcSettings.reload().then(rebuildAuth),
-                assistantSettings.reload(),
-                transcriptionSettings.reload(),
+                reloadAssistantSettings(),
                 emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
                         return emailRuntime?.replan()

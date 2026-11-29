@@ -270,6 +270,7 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                     settings.connections[1]!,
                 ],
             }
+            await runtime.reconfigure()
             const created = (await (await call('POST', '/conversations')).json()) as { id: string }
             const query = `?conversationId=${created.id}`
             const streams = await Promise.all([
@@ -282,6 +283,7 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                     (await call('POST', `/messages${query}`, { text: 'Find the answer.' })).status
                 ).toBe(200)
                 await started.promise
+                await runtime.reconfigure()
                 const busy = await call('POST', `/messages${query}`, { text: 'Send twice.' })
                 expect(busy.status).toBe(429)
                 expect(await busy.json()).toMatchObject({ error: { code: 'assistant_busy' } })

@@ -20,5 +20,8 @@ describe('assistant dictation', () => {
         expect(dictationErrorMessage(502)).toBe(
             'The recording could not be transcribed. Try again.'
         )
+        expect(dictationErrorMessage(503)).toBe(
+            'Dictation is temporarily unavailable. Try again in a moment.'
+        )
     })
 })

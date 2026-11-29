@@ -15,6 +15,7 @@ export function AssistantAvailability({
     readonly workspaceId: string | null
 }) {
     const { availability, refreshStatus, showStudio } = useAssistantWorkspace()
+    if (availability === 'ready') return null
     if (availability === 'loading') {
         return (
             <p className="p-4 text-sm" role="status">
@@ -23,18 +24,20 @@ export function AssistantAvailability({
         )
     }
 
-    const unreachable = availability === 'unreachable'
-    const noModel = availability === 'no-model'
-    const description = unreachable
-        ? m.assistant_temporarily_unreachable()
-        : noModel
-          ? isAdmin
-              ? m.assistant_no_model_admin()
-              : m.assistant_no_model_member()
-          : isAdmin
-            ? m.assistant_unconfigured_admin()
-            : m.assistant_unconfigured_member()
-    const href = assistantSettingsHref(projectId, workspaceId)
+    const setup = availability === 'not_configured' || availability === 'no-model'
+    const description = {
+        handover: m.assistant_handover,
+        leader_unreachable: m.assistant_leader_unreachable,
+        runtime_unavailable: m.assistant_runtime_unavailable,
+        unreachable: m.assistant_temporarily_unreachable,
+        'no-model': isAdmin ? m.assistant_no_model_admin : m.assistant_no_model_member,
+        not_configured: isAdmin ? m.assistant_unconfigured_admin : m.assistant_unconfigured_member,
+    }[availability]()
+    const destination = assistantSettingsHref(
+        projectId,
+        workspaceId,
+        setup ? 'assistant' : 'diagnostics'
+    )
 
     return (
         <div className="flex min-w-0 flex-1 items-center justify-center">
@@ -42,27 +45,36 @@ export function AssistantAvailability({
                 title={m.assistant_title()}
                 description={description}
                 action={
-                    unreachable ? (
-                        <Button onClick={() => void refreshStatus()}>{m.common_retry()}</Button>
-                    ) : isAdmin ? (
-                        <a
-                            className={buttonVariants()}
-                            href={href}
-                            onClick={event => {
-                                if (
-                                    event.button ||
-                                    event.metaKey ||
-                                    event.ctrlKey ||
-                                    event.shiftKey ||
-                                    event.altKey
-                                )
-                                    return
-                                event.preventDefault()
-                                void showStudio(href)
-                            }}>
-                            {m.assistant_open_settings()}
-                        </a>
-                    ) : undefined
+                    (!setup || isAdmin) && (
+                        <>
+                            {isAdmin ? (
+                                <a
+                                    className={buttonVariants()}
+                                    href={destination}
+                                    onClick={event => {
+                                        if (
+                                            event.button ||
+                                            event.metaKey ||
+                                            event.ctrlKey ||
+                                            event.shiftKey ||
+                                            event.altKey
+                                        )
+                                            return
+                                        event.preventDefault()
+                                        void showStudio(destination)
+                                    }}>
+                                    {setup ? m.assistant_open_settings() : m.diagnostics_title()}
+                                </a>
+                            ) : null}
+                            {!setup ? (
+                                <Button
+                                    variant={isAdmin ? 'ghost' : 'default'}
+                                    onClick={() => void refreshStatus()}>
+                                    {m.common_retry()}
+                                </Button>
+                            ) : null}
+                        </>
+                    )
                 }
             />
         </div>

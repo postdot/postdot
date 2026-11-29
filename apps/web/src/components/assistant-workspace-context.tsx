@@ -17,6 +17,18 @@ import {
     type PanePreferences,
 } from '@/lib/assistant-layout'
 
+type AssistantStatusReason =
+    | 'not_configured'
+    | 'handover'
+    | 'leader_unreachable'
+    | 'runtime_unavailable'
+type AssistantAvailability =
+    | AssistantStatusReason
+    | 'loading'
+    | 'unreachable'
+    | 'no-model'
+    | 'ready'
+
 function useWorkspace(userId: string) {
     const router = useRouter()
     const client = useQueryClient()
@@ -26,9 +38,9 @@ function useWorkspace(userId: string) {
         queryKey: statusKey,
         queryFn: async ({ signal }) => {
             const response = await fetch('/api/assistant', { signal })
-            if (!response.ok) throw new Error('Assistant status is unavailable')
-            return (await response.json()) as {
+            const data = (await response.json()) as {
                 enabled: boolean
+                reason?: AssistantStatusReason
                 hasConversation?: boolean
                 defaultConnectionId?: string
                 model?: string
@@ -37,11 +49,21 @@ function useWorkspace(userId: string) {
                 /** Present when the administrator enabled dictation. */
                 transcription?: { maxSeconds: number }
             }
+            const reason = data?.reason
+            const outage =
+                reason === 'handover' ||
+                reason === 'leader_unreachable' ||
+                reason === 'runtime_unavailable'
+            if (
+                typeof data?.enabled !== 'boolean' ||
+                (!response.ok && !(response.status === 503 && !data.enabled && outage))
+            )
+                throw new Error('Assistant status is unavailable')
+            return { ...data, reason: outage || reason === 'not_configured' ? reason : undefined }
         },
         staleTime: 5_000,
         retry: 1,
-        refetchInterval: query =>
-            query.state.data?.enabled || query.state.status === 'error' ? 5_000 : false,
+        refetchInterval: query => (query.state.data?.reason !== 'not_configured' ? 5_000 : false),
     })
     const statusConnections: readonly AssistantPickerConnection[] =
         status.data?.connections ??
@@ -61,12 +83,12 @@ function useWorkspace(userId: string) {
             : status.data?.models !== undefined
               ? status.data.models.length > 0
               : true
-    const availability = status.isError
+    const availability: AssistantAvailability = status.isError
         ? 'unreachable'
         : status.data === undefined
           ? 'loading'
           : !status.data.enabled
-            ? 'unconfigured'
+            ? (status.data.reason ?? 'unreachable')
             : !hasEnabledModels
               ? 'no-model'
               : 'ready'
@@ -201,20 +223,38 @@ function useWorkspace(userId: string) {
     useEffect(() => {
         if (!watchConversation) return
         const suffix = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : ''
-        const source = new EventSource(`/api/assistant/stream${suffix}`)
-        source.onopen = () => setStream({ id: conversationId, state: emptyState })
-        source.addEventListener('frame', event => {
-            const frame = JSON.parse((event as MessageEvent<string>).data) as Frame
-            setStream(current => ({
-                id: conversationId,
-                state: applyFrame(
-                    current.id === conversationId ? current.state : emptyState,
-                    frame
-                ),
-            }))
-        })
-        return () => source.close()
-    }, [watchConversation, conversationId])
+        let source: EventSource | undefined
+        let retry: ReturnType<typeof setTimeout> | undefined
+        function connect() {
+            const stream = new EventSource(`/api/assistant/stream${suffix}`)
+            source = stream
+            stream.onopen = () => setStream({ id: conversationId, state: emptyState })
+            stream.addEventListener('frame', event => {
+                const frame = JSON.parse((event as MessageEvent<string>).data) as Frame
+                setStream(current => ({
+                    id: conversationId,
+                    state: applyFrame(
+                        current.id === conversationId ? current.state : emptyState,
+                        frame
+                    ),
+                }))
+            })
+            stream.onerror = () => {
+                // A handover may return 503, which ends native EventSource reconnects.
+                if (stream.readyState !== EventSource.CLOSED) return
+                void client.invalidateQueries({
+                    queryKey: ['assistant-status', userId],
+                    exact: true,
+                })
+                retry = setTimeout(connect, 2_000)
+            }
+        }
+        connect()
+        return () => {
+            clearTimeout(retry)
+            source?.close()
+        }
+    }, [client, watchConversation, conversationId, userId])
 
     function currentHref() {
         return router.state.location.href

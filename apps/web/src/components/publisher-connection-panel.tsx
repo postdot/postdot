@@ -202,6 +202,11 @@ export function PublisherConnectionPanel({
                     isProviderApplicationProvider(channel.execution.contractId)
                         ? channel.execution.contractId
                         : undefined
+                const readinessUnavailable =
+                    canConnect &&
+                    provider !== undefined &&
+                    oauthReadiness[provider] === 'unavailable' &&
+                    applicationsFor(provider).length === 0
                 const status = channelStatus({
                     archived,
                     connectionState: connection?.state ?? 'none',
@@ -211,15 +216,17 @@ export function PublisherConnectionPanel({
                 const details = manual || archived ? [] : connectionDetails(connection)
                 const note = archived
                     ? null
-                    : needsSetup && !isInstanceAdmin
-                      ? m.channel_setup_waiting({ platform })
-                      : channel.execution.kind === 'built_in' &&
-                          definition === undefined &&
-                          connection === undefined
-                        ? m.publisher_unsupported_contract()
-                        : connection !== undefined && connection.state !== 'active'
-                          ? m.publisher_reconnection_required()
-                          : null
+                    : readinessUnavailable
+                      ? m.channel_platform_setup_unavailable()
+                      : needsSetup && !isInstanceAdmin
+                        ? m.channel_setup_waiting({ platform })
+                        : channel.execution.kind === 'built_in' &&
+                            definition === undefined &&
+                            connection === undefined
+                          ? m.publisher_unsupported_contract()
+                          : connection !== undefined && connection.state !== 'active'
+                            ? m.publisher_reconnection_required()
+                            : null
                 const manageable = !readOnly && canManageChannel && !archived
                 // A newer shipped version of this channel's rules (GH #48).
                 const rulesUpdate = manageable && channel.profileUpgradeAvailable === true
@@ -274,12 +281,27 @@ export function PublisherConnectionPanel({
                               oauthReadiness[provider] !== 'ready' &&
                               applicationsFor(provider).length === 0 ? (
                                 oauthReadiness[provider] === 'unavailable' ? (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => setReadinessAttempt(value => value + 1)}>
-                                        {m.common_retry()}
-                                    </Button>
+                                    isInstanceAdmin ? (
+                                        <Link
+                                            className={buttonVariants({
+                                                size: 'sm',
+                                                variant: 'outline',
+                                            })}
+                                            to="/dashboard/settings/diagnostics"
+                                            search={{
+                                                projectId: readinessProjectId,
+                                                workspaceId: undefined,
+                                            }}>
+                                            {m.diagnostics_title()}
+                                        </Link>
+                                    ) : (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => setReadinessAttempt(value => value + 1)}>
+                                            {m.common_retry()}
+                                        </Button>
+                                    )
                                 ) : (
                                     <p role="status" className="text-xs text-muted-foreground">
                                         {m.common_loading()}

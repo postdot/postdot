@@ -549,6 +549,7 @@ function PlatformReadiness({ profile }: { readonly profile: string }) {
         queryFn: () => api.listProviderApplications(),
         queryKey: ['provider-applications'],
         staleTime: 30_000,
+        retry: 1,
     })
     if (applicationProvider === undefined) {
         return (
@@ -559,6 +560,19 @@ function PlatformReadiness({ profile }: { readonly profile: string }) {
         application =>
             application.providerId === applicationProvider && application.state === 'active'
     )
+    if (isInstanceAdmin && applications.isError) {
+        return (
+            <p className="text-sm text-state-attention">
+                {m.channel_platform_setup_unavailable()}{' '}
+                <Link
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                    search={{ projectId: undefined, workspaceId: undefined }}
+                    to="/dashboard/settings/diagnostics">
+                    {m.diagnostics_title()}
+                </Link>
+            </p>
+        )
+    }
     if (!isInstanceAdmin || applications.data === undefined) {
         return (
             <p className="text-sm text-muted-foreground">{m.channel_provider_application_help()}</p>

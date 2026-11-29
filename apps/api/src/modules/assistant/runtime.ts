@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { isDeepStrictEqual } from 'node:util'
 
 import type { Harness } from '@earendil-works/pi-durable'
 // Type-only: erased at build time, so pi is not loaded until first use.
@@ -124,6 +125,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     let tail: Promise<unknown> = Promise.resolve()
     let closing: Promise<void> | undefined
     let storageCloseFailed = false
+    let appliedSettings = options.settings.current()
     function serialize<T>(run: () => Promise<T>): Promise<T> {
         if (closing !== undefined) return Promise.reject(new AssistantStoppingError())
         const operation = tail.then(() => {
@@ -599,7 +601,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
         async reconfigure(): Promise<void> {
             await serialize(async () => {
+                const next = options.settings.current()
+                // A coordination rescan can find a missed settings change.
+                // Leave live streams open when the effective settings match.
+                if (isDeepStrictEqual(appliedSettings, next)) return
                 await Promise.all([...openConversations.keys()].map(key => close(key)))
+                appliedSettings = next
             })
         },
 
