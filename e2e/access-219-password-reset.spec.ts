@@ -326,6 +326,10 @@ test('configures SMTP in administration and sends a real test without exposing c
     await page.getByRole('switch', { name: 'Enable email delivery', exact: true }).click()
     await expect(page.getByLabel('SMTP server', { exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page
+        .getByRole('dialog', { name: 'Turn off email delivery?', exact: true })
+        .getByRole('button', { name: 'Turn off email delivery', exact: true })
+        .click()
     await expect(
         page.getByRole('status').filter({ hasText: 'Email settings saved.' })
     ).toBeVisible()

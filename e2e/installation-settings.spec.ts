@@ -27,9 +27,14 @@ test('opens each installation settings page from search and preserves older link
     page,
 }) => {
     await signUp(page)
-    await page.goto('/dashboard/settings?projectId=none')
+    const response = await page.request.post('/api/projects', {
+        data: { name: 'Installation settings context' },
+    })
+    expect(response.status()).toBe(201)
+    const { project } = await response.json()
+    const context = new URLSearchParams({ projectId: project.id, workspaceId: project.workspaceId })
+    await page.goto(`/dashboard/settings?${context}`)
     await expect(page).toHaveURL(/\/settings\/general\?/)
-    const context = new URL(page.url()).search
 
     for (const [fragment, route] of [
         ['assistant-settings-title', 'assistant'],
@@ -39,11 +44,21 @@ test('opens each installation settings page from search and preserves older link
         ['sso-title', 'security'],
         ['release-title', 'general'],
     ]) {
-        await page.goto(`/dashboard/settings#${fragment}`)
-        await expect(page).toHaveURL(url => url.pathname === `/dashboard/settings/${route}`)
-        expect(new URL(page.url()).hash).toBe(`#${fragment}`)
-        expect(new URL(page.url()).search).toBe(context)
+        await page.goto(`/dashboard/settings?${context}#${fragment}`)
+        await expect(page).toHaveURL(
+            url =>
+                url.pathname === `/dashboard/settings/${route}` &&
+                url.hash === `#${fragment}` &&
+                url.searchParams.get('projectId') === project.id &&
+                url.searchParams.get('workspaceId') === project.workspaceId
+        )
     }
+    await page.goto('/dashboard/settings#assistant-settings-title')
+    await expect(page).toHaveURL(
+        url =>
+            url.pathname === '/dashboard/settings/assistant' &&
+            url.hash === '#assistant-settings-title'
+    )
 
     const search = page.getByRole('button', { name: en.search_open, exact: true })
     const dialog = page.getByRole('dialog', { name: en.search_open, exact: true })

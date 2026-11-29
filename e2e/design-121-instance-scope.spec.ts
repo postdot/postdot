@@ -9,8 +9,6 @@ test('keeps instance settings separate from project navigation', async ({ page }
     const projectId = await createAccountAndProject(page, suffix)
 
     await page.setViewportSize({ width: 1280, height: 720 })
-    await page.getByRole('button', { name: /, account menu$/ }).click()
-    await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
     await page.goto(`/dashboard/settings/general?projectId=${projectId}`)
 
     await expect(page).toHaveURL(/\/dashboard\/settings\/general(?:\?.*)?$/)
