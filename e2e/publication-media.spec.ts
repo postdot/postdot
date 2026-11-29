@@ -214,14 +214,14 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
             ownerDocument: { defaultView: LayoutView }
         }
         const header = shell.querySelector('[data-dashboard-header]')
-        const frame = shell.querySelector('[data-dashboard-frame]')
+        const panes = shell.querySelector('[data-dashboard-panes]')
         const scrollRegion = shell.querySelector('[data-dashboard-scroll]')
         const headerRectangle = header?.getBoundingClientRect()
         const scrollRectangle = scrollRegion?.getBoundingClientRect()
         return {
-            headerIsSiblingToFrame:
-                header?.parentElement !== null && header?.parentElement === frame?.parentElement,
-            scrollIsInsideFrame: frame !== null && scrollRegion?.parentElement === frame,
+            headerIsSiblingToPanes:
+                header?.parentElement !== null && header?.parentElement === panes?.parentElement,
+            scrollIsInsidePanes: panes !== null && scrollRegion?.parentElement === panes,
             headerPosition:
                 header === null
                     ? null
@@ -231,8 +231,8 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         }
     })
     expect(shellLayout).toMatchObject({
-        headerIsSiblingToFrame: true,
-        scrollIsInsideFrame: true,
+        headerIsSiblingToPanes: true,
+        scrollIsInsidePanes: true,
         headerPosition: 'sticky',
     })
     expect(shellLayout.scrollTop).toBeGreaterThan(shellLayout.headerTop ?? 0)

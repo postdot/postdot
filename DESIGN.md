@@ -143,9 +143,8 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   shadcn/Base UI Sidebar primitive for project context, workspace navigation,
   channels, account actions, and a mobile drawer. Its default width, collapse
   behavior, and final information density remain subject to rendered review.
-  The browser window scrolls while the app header and sidebar stay in place, without
-  a decorative bottom rule under the header. A restrained shared surface shadow
-  establishes its layer over the canvas (see Page scrolling below).
+  The sidebar meets an opaque sticky header with a hairline bottom border.
+  The page fills the remaining width and scrolls with the browser window.
 - Workspace routing: the authenticated shell is shared, with project-scoped
   routes for Overview, Compose, Queue, Channels, and Media. Overview owns the
   calendar as its primary time-planning surface; there is no separate Calendar
@@ -630,13 +629,17 @@ sit above it, its outcome, comments and activity below. How changes are saved fo
 pending-changes and local-copy rule. A locked channel shows its content once, as the channel shows
 it. Content languages are picked by name; the BCP 47 tag stays out of sight.
 
-## Page scrolling (owner decision, 2026-11-20, ISSUE-224)
+## Page scrolling and sticky navigation (ISSUE-224, ISSUE-238)
 
-The browser window scrolls, not an inner pane: the header and the sidebar stay in place, the
-page content scrolls under them, so the window scrollbar, scroll position, find in page and the
-phone's collapsing address bar all work. Inner scrolling is kept only for bounded content with
-its own frame (a dialog body, a list inside a card, a side panel). An action that matters never
-depends on scrolling to be seen.
+Each page has one scrolling container. In Studio and settings, the browser window
+scrolls the page beneath a sticky header. The header uses an opaque page surface
+and a hairline bottom border, and its left edge meets the sidebar on desktop.
+Page content flows on the same surface. Keep decoration below sticky navigation.
+
+Bounded surfaces, such as a dialog body or the panes in the desktop Assistant
+split view, can scroll independently. In the split view, the page pane is the
+page's sole scrolling container. On phones, opening a page from Assistant uses
+window scrolling. Keep important actions visible while the page scrolls.
 
 ## Editing an existing post (owner decision, 2026-11-20, ISSUE-221)
 

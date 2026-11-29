@@ -147,7 +147,7 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
     const calendar = page.locator('[data-calendar="reui"]')
     await expect(calendar).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Add channel', exact: true })).toBeVisible()
-    await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-variant', 'inset')
+    await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-variant', 'sidebar')
     await expect(page.locator('[data-slot="sidebar-inset"]')).toBeVisible()
 
     await openLanguageMenu(page)
@@ -259,6 +259,11 @@ for (const width of [1440, 390]) {
                     return points.map(([x, y]) => element.contains(document.elementFromPoint(x, y)))
                 })
                 expect.soft(coverage).toEqual([true, true, true])
+                const surface = await header.evaluate(element => ({
+                    header: getComputedStyle(element).backgroundColor,
+                    page: getComputedStyle(element.parentElement!).backgroundColor,
+                }))
+                expect.soft(surface.header).toBe(surface.page)
                 await expect.soft(header).toHaveCSS('backdrop-filter', 'none')
                 expect((await header.boundingBox())?.y).toBe(0)
             })
@@ -266,7 +271,7 @@ for (const width of [1440, 390]) {
     })
 }
 
-test('keeps a fixed page edge, readable menus and transient action feedback', async ({
+test('keeps sticky navigation, readable menus and transient action feedback', async ({
     page,
 }, info) => {
     test.setTimeout(60_000)
@@ -284,8 +289,6 @@ test('keeps a fixed page edge, readable menus and transient action feedback', as
     }
     await page.goto(`/dashboard/projects/${projectId}/channels`)
     await expect(page.getByRole('heading', { name: 'Channels', exact: true })).toBeVisible()
-    const frame = page.locator('[data-dashboard-frame]')
-    const edge = page.locator('[data-dashboard-frame-edge]')
     const header = page.locator('[data-dashboard-header]')
     // The browser window scrolls (ISSUE-224): no inner pane, the header stays at the top.
     await page.setViewportSize({ width: 1280, height: 420 })
@@ -299,9 +302,8 @@ test('keeps a fixed page edge, readable menus and transient action feedback', as
             return style.overflowY === 'auto' || style.overflowY === 'scroll'
         })
     ).toBe(false)
-    await expect(frame).toHaveCSS('overflow', 'clip')
-    await expect(edge).toHaveCSS('pointer-events', 'none')
-    await expect(edge).not.toHaveCSS('box-shadow', 'none')
+    await expect(header).toHaveCSS('border-bottom-width', '1px')
+    await expect(page.locator('[data-dashboard-frame-edge]')).toHaveCount(0)
     await page.screenshot({ path: info.outputPath('window-scrolled.png') })
     await page.setViewportSize({ width: 1280, height: 720 })
 

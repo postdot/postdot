@@ -126,11 +126,10 @@ export function DashboardSidebar({
     return (
         <Sidebar
             collapsible="icon"
-            className="!border-0 !bg-surface-raised md:!bg-transparent !shadow-surface md:!shadow-none md:p-0! [&_[data-slot=sidebar-inner]]:!bg-surface-canvas [&_[data-slot=sidebar-inner]]:!shadow-none"
+            className="bg-surface-raised md:bg-transparent [&_[data-slot=sidebar-inner]]:bg-surface-canvas"
             mobileCloseLabel={m.common_close()}
             mobileTitle={m.nav_aria_label()}
-            mobileDescription={null}
-            variant="inset">
+            mobileDescription={null}>
             <SidebarHeader className="gap-4 p-3 group-data-[collapsible=icon]:h-14 group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0">
                 <div className="flex items-center gap-2 group-data-[collapsible=icon]:h-14 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:justify-center">
                     {isSettingsShell || selectedProjectId === null ? (

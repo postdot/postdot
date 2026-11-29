@@ -87,7 +87,7 @@
 }
 
 /* The window scrolls the dashboard (ISSUE-224). */
-html:has(.postdot-dashboard) {
+html:has([data-dashboard-header]) {
     background: var(--surface-canvas);
     /* A popup placed past the edge must not widen the page, or it repositions endlessly. */
     overflow-x: clip;
