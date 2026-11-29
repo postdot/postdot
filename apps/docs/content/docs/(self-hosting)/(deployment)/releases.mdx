@@ -12,14 +12,45 @@ See [separate Studio hosting](/docs/studio-hosting/#use-a-release-archive) for
 verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
 through `0.1.0-alpha.7` were published before that addition and do not include it.
 
-## Next release
+## 0.1.0-alpha.13
 
-When upgrading from `0.1.0-alpha.12`, migration 0016 adds the Assistant leader address
-record. A PostgreSQL and S3 installation with one replica can use its configured
-Assistant without deployment changes. With more than one replica, the Assistant
-becomes available once an upgraded server holds leadership. Keep the existing
-transcript directory and back it up separately before upgrading. For continuity
-across replicas, configure [shared transcript storage and private relay access](/docs/assistant/#where-conversations-are-stored).
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.13)
+
+- Image: `ghcr.io/postdot/postdot:0.1.0-alpha.13`
+- Manifest digest: `sha256:2c5acfaa93a3ae0e80c88e882389aebc88dfff9fdecd028cb5cc819f6b8913ac`
+- Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
+- Studio archive: `postdot-studio-0.1.0-alpha.13.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/baf8f110beda706ac8340d6c3ab4a0ee049abc13).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/46312379132).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/46311566324).
+
+### Changes
+
+- [Assistant](/docs/assistant/) now works on PostgreSQL and S3 installations, including
+  single-replica deployments where it previously appeared disabled. Once configured, the
+  elected PostgreSQL leader hosts conversations, and other servers verify the browser
+  session and relay `/api/assistant*` requests to it with HMAC-signed requests that the
+  leader re-verifies. `POSTDOT_ASSISTANT_INTERNAL_URL` overrides the detected internal
+  address when peers cannot use the default interface.
+- `GET /api/assistant` reports why the Assistant is unavailable, and Studio distinguishes
+  missing setup from a leader handover or server-side failure, directing administrators to
+  [Diagnostics](/docs/diagnostics/), which shows where conversations run and the last
+  runtime or relay error.
+- Dictation and platform setup explain server-side outages instead of sending
+  administrators back to configuration, and CLI (`@postdot/cli`) and MCP diagnostics
+  include the Assistant runtime check.
+
+### Upgrade from 0.1.0-alpha.12
+
+Back up the database and media and preserve deployment secrets before updating. Native checks
+on Linux AMD64 and ARM64 upgraded an alpha.12 data set and restored its pre-update backup with
+the alpha.12 executable. Expand-only migration 0016 applies automatically at startup to add
+the Assistant leader address record. A PostgreSQL and S3 installation with one replica can use
+its configured Assistant without deployment changes. With more than one replica, the Assistant
+becomes available once an upgraded server holds leadership. Keep the existing transcript
+directory and back it up separately before upgrading; for continuity across leader changes on
+several replicas, configure
+[shared transcript storage with reliable cross-host file locking and private relay access](/docs/assistant/#where-conversations-are-stored).
 
 ## 0.1.0-alpha.12
 
