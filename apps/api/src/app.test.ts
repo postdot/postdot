@@ -1271,6 +1271,7 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
                 '/api/settings/provider-applications',
                 '/api/settings/provider-applications/{applicationId}',
+                '/api/settings/provider-applications/{applicationId}/usage',
                 '/api/channel-profile-presets',
                 '/api/resource-removals',
                 '/api/projects/{projectId}/lifecycle/state',
