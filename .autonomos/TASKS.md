@@ -5,7 +5,6 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [ ] **[AI-731]** Several assistant providers and a provider/model picker in the conversation (ISSUE-236) `Priority: 🟠` `Complexity: L`
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
