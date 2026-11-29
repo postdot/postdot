@@ -1104,7 +1104,10 @@ export async function createAssistantSettingsService(options: {
                           )
                 const limits = limitsOf(state.config)
 
-                const connectionsToWrite = [...materializedSeedConnections(), toWriteInput(connection)]
+                const connectionsToWrite = [
+                    ...materializedSeedConnections(),
+                    toWriteInput(connection),
+                ]
                 const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
                 await options.connectionsStore.saveSnapshot({
                     config: {
