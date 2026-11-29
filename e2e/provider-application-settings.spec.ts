@@ -1,11 +1,28 @@
 import { randomUUID } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu, switchTheme } from './locale'
+
+const DIALOG_SELECTOR = '[role="alertdialog"], [role="dialog"]:not([data-slot="toast"])'
+
+async function maybeScreenshot(page: Page, filename: string) {
+    const directory = process.env.POSTDOT_DIALOG_SCREENSHOT_DIR
+    if (!directory) return
+    const dialog = page.locator(DIALOG_SELECTOR).first()
+    if ((await dialog.count()) > 0) {
+        await dialog.evaluate(element =>
+            Promise.all(element.getAnimations().map(animation => animation.finished))
+        )
+    }
+    mkdirSync(directory, { recursive: true })
+    await page.screenshot({ path: join(directory, filename) })
+}
 
 test('configures an Instagram application with distinct credentials and retains its encrypted secret', async ({
     page,
@@ -186,4 +203,141 @@ test('keeps publisher application configuration in a focused and recoverable for
     await expect(dialog.getByLabel(fr.provider_apps_client_secret, { exact: true })).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.screenshot({ path: testInfo.outputPath('oauth-form-fr-mobile.png') })
+})
+
+test('confirms before disabling an active platform application and shows channel impact', async ({
+    page,
+}) => {
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+    await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'Platform disable operator',
+            email: `platform-disable-${randomUUID()}@postdot.local`,
+            password: 'platform-disable-password',
+        },
+    })
+    const created = await page.request.post('/api/settings/provider-applications', {
+        data: {
+            providerId: 'linkedin',
+            name: 'LinkedIn production',
+            clientId: 'linkedin-client-id',
+            clientSecret: 'linkedin-client-secret',
+        },
+    })
+    expect(created.status()).toBe(201)
+    const { application } = (await created.json()) as {
+        application: { id: string; state: string }
+    }
+
+    await page.goto('/dashboard/settings/provider-applications?projectId=none')
+    const row = page
+        .getByRole('article')
+        .filter({ has: page.getByRole('heading', { name: 'LinkedIn production', exact: true }) })
+    await expect(row).toBeVisible()
+
+    // Case 1: no connected channels (real API usage endpoint)
+    await row.getByRole('button', { name: en.provider_apps_disable, exact: true }).click()
+    const dialog = page.locator(DIALOG_SELECTOR)
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('LinkedIn production')
+    await expect(dialog).toContainText(en.provider_apps_disable_confirm_unused)
+
+    // Nothing is saved until confirmed.
+    const beforeConfirm = await (await page.request.get('/api/settings/provider-applications')).json()
+    expect(
+        beforeConfirm.applications.find((item: { id: string }) => item.id === application.id)?.state
+    ).toBe('active')
+
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await maybeScreenshot(page, 'provider-app-disable-unused-en.png')
+    await dialog.getByRole('button', { name: en.common_cancel, exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+
+    const afterCancel = await (await page.request.get('/api/settings/provider-applications')).json()
+    expect(
+        afterCancel.applications.find((item: { id: string }) => item.id === application.id)?.state
+    ).toBe('active')
+
+    // Case 2: connected channels with short project names
+    const usageUrl = `**/api/settings/provider-applications/${application.id}/usage`
+    await page.route(usageUrl, route =>
+        route.fulfill({
+            status: 200,
+            json: {
+                usage: {
+                    connectedChannelCount: 2,
+                    projectCount: 2,
+                    projectNames: ['Launch', 'Docs'],
+                },
+            },
+        })
+    )
+    await row.getByRole('button', { name: en.provider_apps_disable, exact: true }).click()
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('2 channels use this application in Launch and Docs.')
+    await expect(dialog).toContainText(en.provider_apps_disable_confirm_consequence)
+    await expect(dialog).toContainText(en.provider_apps_disable_confirm_undo)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await maybeScreenshot(page, 'provider-app-disable-affected-en.png')
+    await dialog.getByRole('button', { name: en.common_cancel, exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+
+    // Case 3: many projects falls back to a project count
+    await page.unroute(usageUrl)
+    await page.route(usageUrl, route =>
+        route.fulfill({
+            status: 200,
+            json: {
+                usage: {
+                    connectedChannelCount: 5,
+                    projectCount: 4,
+                    projectNames: ['Launch', 'Docs', 'Community', 'Changelog'],
+                },
+            },
+        })
+    )
+    await row.getByRole('button', { name: en.provider_apps_disable, exact: true }).click()
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('5 channels use this application across 4 projects.')
+    await dialog.getByRole('button', { name: en.common_cancel, exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+
+    // Case 4: French copy with connected channels
+    await page.unroute(usageUrl)
+    await page.route(usageUrl, route =>
+        route.fulfill({
+            status: 200,
+            json: {
+                usage: {
+                    connectedChannelCount: 2,
+                    projectCount: 2,
+                    projectNames: ['Launch', 'Docs'],
+                },
+            },
+        })
+    )
+    await openLanguageMenu(page)
+    await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
+    await row.getByRole('button', { name: fr.provider_apps_disable, exact: true }).click()
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('2 canaux utilisent cette application dans Launch et Docs.')
+    await expect(dialog).toContainText(fr.provider_apps_disable_confirm_consequence)
+    await expect(dialog).toContainText(fr.provider_apps_disable_confirm_undo)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await maybeScreenshot(page, 'provider-app-disable-affected-fr.png')
+
+    // Confirm disable saves the change.
+    await dialog.getByRole('button', { name: fr.provider_apps_disable, exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(row).toContainText(fr.provider_apps_disabled)
+
+    const afterConfirm = await (await page.request.get('/api/settings/provider-applications')).json()
+    expect(
+        afterConfirm.applications.find((item: { id: string }) => item.id === application.id)?.state
+    ).toBe('disabled')
+
+    // Re-enabling works directly without confirmation.
+    await row.getByRole('button', { name: fr.provider_apps_enable, exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(row).toContainText(fr.provider_apps_active)
 })

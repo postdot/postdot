@@ -3222,5 +3222,20 @@
     "transcription_settings_saved_off": "Saved. Dictation is hidden from the assistant.",
     "transcription_settings_error_model": "Enter the transcription model.",
     "transcription_settings_error_base_url": "Enter the full server address, such as http://speaches:8000/v1.",
-    "transcription_settings_provider_compatible": "OpenAI-compatible server (Speaches, LocalAI…)"
+    "transcription_settings_provider_compatible": "OpenAI-compatible server (Speaches, LocalAI…)",
+    "provider_apps_disable_confirm_title": "Disable {name}?",
+    "provider_apps_disable_loading": "Checking connected channels…",
+    "provider_apps_disable_usage_failed": "Couldn’t check which channels use this application.",
+    "provider_apps_disable_confirm_unused": "No channel uses this application, so nothing is affected right now. New connections will not be able to use it until you turn it on again.",
+    "provider_apps_disable_impact_one": "1 channel uses this application.",
+    "provider_apps_disable_impact_other": "{count} channels use this application.",
+    "provider_apps_disable_impact_one_named": "1 channel uses this application in {projects}.",
+    "provider_apps_disable_impact_other_named": "{count} channels use this application in {projects}.",
+    "provider_apps_disable_impact_one_project_one": "1 channel uses this application in 1 project.",
+    "provider_apps_disable_impact_other_project_one": "{count} channels use this application in 1 project.",
+    "provider_apps_disable_impact_one_projects": "1 channel uses this application across {projectCount} projects.",
+    "provider_apps_disable_impact_other_projects": "{count} channels use this application across {projectCount} projects.",
+    "provider_apps_disable_confirm_consequence_one": "That channel may stop publishing and will not be able to reconnect while it is off.",
+    "provider_apps_disable_confirm_consequence": "Those channels may stop publishing and will not be able to reconnect while it is off.",
+    "provider_apps_disable_confirm_undo": "Turn it on again here to restore publishing and reconnecting."
 }

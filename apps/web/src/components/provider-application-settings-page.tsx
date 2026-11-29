@@ -1,6 +1,14 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@postdot/ui/components/dialog'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@postdot/ui/components/dialog'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
@@ -17,12 +25,56 @@ import {
 import type { ProviderApplicationFormState } from '@/components/provider-application-form'
 import { ProviderApplicationRow } from '@/components/provider-application-row'
 import { SettingsPage, SettingsSection, SettingsCard } from '@/components/settings-layout'
-import { api, formatApiError, type ProviderApplication } from '@/lib/api'
+import {
+    api,
+    formatApiError,
+    type ProviderApplication,
+    type ProviderApplicationUsage,
+} from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
+const MAX_PROJECT_LIST_LENGTH = 60
+
+function formatDisableImpact(usage: ProviderApplicationUsage, locale: string): string {
+    const count = usage.connectedChannelCount
+    const one = count === 1
+    if (usage.projectCount === 0) {
+        return one
+            ? m.provider_apps_disable_impact_one()
+            : m.provider_apps_disable_impact_other({ count: String(count) })
+    }
+    const list =
+        usage.projectCount <= 3 && usage.projectNames.length === usage.projectCount
+            ? new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
+                  usage.projectNames
+              )
+            : null
+    if (list !== null && list.length <= MAX_PROJECT_LIST_LENGTH) {
+        return one
+            ? m.provider_apps_disable_impact_one_named({ projects: list })
+            : m.provider_apps_disable_impact_other_named({
+                  count: String(count),
+                  projects: list,
+              })
+    }
+    if (usage.projectCount === 1) {
+        return one
+            ? m.provider_apps_disable_impact_one_project_one()
+            : m.provider_apps_disable_impact_other_project_one({ count: String(count) })
+    }
+    return one
+        ? m.provider_apps_disable_impact_one_projects({
+              projectCount: String(usage.projectCount),
+          })
+        : m.provider_apps_disable_impact_other_projects({
+              count: String(count),
+              projectCount: String(usage.projectCount),
+          })
+}
+
 export function ProviderApplicationSettingsPage() {
-    useLanguage()
+    const { locale } = useLanguage()
     const queryClient = useQueryClient()
     const [applications, setApplications] = useState<ProviderApplication[] | null>(null)
     const [facebookCallbackUri, setFacebookCallbackUri] = useState('')
@@ -31,6 +83,11 @@ export function ProviderApplicationSettingsPage() {
     const [editingId, setEditingId] = useState<string | null>(null)
     const [form, setForm] = useState<ProviderApplicationFormState>(newProviderApplicationForm)
     const [formOpen, setFormOpen] = useState(false)
+    const [disableTarget, setDisableTarget] = useState<ProviderApplication | null>(null)
+    const [disableUsage, setDisableUsage] = useState<ProviderApplicationUsage | null>(null)
+    const [disableUsageError, setDisableUsageError] = useState<string | null>(null)
+    const [disableUsageReload, setDisableUsageReload] = useState(0)
+    const [disableError, setDisableError] = useState<string | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -60,6 +117,27 @@ export function ProviderApplicationSettingsPage() {
             cancelled = true
         }
     }, [reloadVersion])
+
+    useEffect(() => {
+        if (disableTarget === null) return
+        let cancelled = false
+        setDisableUsage(null)
+        setDisableUsageError(null)
+        setDisableError(null)
+
+        void api
+            .getProviderApplicationUsage(disableTarget.id)
+            .then(response => {
+                if (!cancelled) setDisableUsage(response.usage)
+            })
+            .catch(caughtError => {
+                if (!cancelled) setDisableUsageError(formatApiError(caughtError))
+            })
+
+        return () => {
+            cancelled = true
+        }
+    }, [disableTarget, disableUsageReload])
 
     const editingApplication =
         editingId === null
@@ -137,14 +215,44 @@ export function ProviderApplicationSettingsPage() {
     }
 
     async function toggleState(application: ProviderApplication) {
+        if (application.state === 'active') {
+            setDisableTarget(application)
+            return
+        }
         await runAction(async () => {
             await api.updateProviderApplication(application.id, {
-                state: application.state === 'active' ? 'disabled' : 'active',
-                isDefault: application.state === 'active' ? false : application.isDefault,
+                state: 'active',
+                isDefault: application.isDefault,
             })
             await reloadApplications()
             setNotice(m.provider_apps_updated())
         })
+    }
+
+    function closeDisableDialog() {
+        setDisableTarget(null)
+        setDisableUsage(null)
+        setDisableUsageError(null)
+        setDisableError(null)
+    }
+
+    async function confirmDisable() {
+        if (disableTarget === null || disableUsage === null || pending) return
+        setDisableError(null)
+        setPending(true)
+        try {
+            await api.updateProviderApplication(disableTarget.id, {
+                state: 'disabled',
+                isDefault: false,
+            })
+            await reloadApplications()
+            closeDisableDialog()
+            setNotice(m.provider_apps_updated())
+        } catch (caughtError) {
+            setDisableError(formatApiError(caughtError))
+        } finally {
+            setPending(false)
+        }
     }
 
     async function reloadApplications() {
@@ -261,6 +369,87 @@ export function ProviderApplicationSettingsPage() {
                     pending={pending}
                 />
             </DialogContent>
+            <Dialog
+                open={disableTarget !== null}
+                onOpenChange={open => {
+                    if (!open && !pending) closeDisableDialog()
+                }}>
+                <DialogContent
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-md"
+                    showCloseButton={!pending}>
+                    <DialogHeader className="shrink-0 pr-8">
+                        <DialogTitle>
+                            {disableTarget
+                                ? m.provider_apps_disable_confirm_title({
+                                      name: disableTarget.name,
+                                  })
+                                : ''}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {disableUsage === null && disableUsageError === null
+                                ? m.provider_apps_disable_loading()
+                                : disableUsage === null
+                                  ? m.provider_apps_disable_usage_failed()
+                                  : disableUsage.connectedChannelCount === 0
+                                    ? m.provider_apps_disable_confirm_unused()
+                                    : formatDisableImpact(disableUsage, locale)}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain">
+                        {disableUsageError !== null ? (
+                            <Alert variant="destructive">
+                                <AlertDescription className="flex flex-wrap items-center gap-2">
+                                    <span>{disableUsageError}</span>
+                                    <Button
+                                        size="sm"
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() =>
+                                            setDisableUsageReload(current => current + 1)
+                                        }>
+                                        <RefreshIcon aria-hidden="true" />
+                                        {m.common_retry()}
+                                    </Button>
+                                </AlertDescription>
+                            </Alert>
+                        ) : disableUsage !== null && disableUsage.connectedChannelCount > 0 ? (
+                            <>
+                                <p className="rounded-md border border-border bg-muted/60 px-3 py-2.5 text-sm text-foreground">
+                                    {disableUsage.connectedChannelCount === 1
+                                        ? m.provider_apps_disable_confirm_consequence_one()
+                                        : m.provider_apps_disable_confirm_consequence()}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {m.provider_apps_disable_confirm_undo()}
+                                </p>
+                            </>
+                        ) : null}
+                        {disableError ? (
+                            <p className="text-sm text-state-failed" role="alert">
+                                {disableError}
+                            </p>
+                        ) : null}
+                    </div>
+                    <DialogFooter className="shrink-0 flex-wrap">
+                        <Button
+                            disabled={pending}
+                            onClick={closeDisableDialog}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pending || disableUsage === null}
+                            onClick={() => void confirmDisable()}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.provider_apps_disable()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </Dialog>
     )
 }
