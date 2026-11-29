@@ -32,8 +32,9 @@
 - Installation settings are split into named pages in the settings sidebar: **General**,
   **Sign-in and security**, **Email** and **Assistant** now appear before **People**,
   **Platforms** and **Diagnostics**, each with its own save bar. Search and the command palette
-  reach every page (including searching for "AI" in all languages). The former `/dashboard/settings`
-  System URL redirects to **General**, and known section fragments route to their new page.
+  reach every page, and searching for "AI" finds the Assistant page in every language. The
+  former **System** address (`/dashboard/settings`) opens **General**, keeps the selected
+  workspace and project, and sends links to a former section to its new page.
 - Confirmation dialogs that state consequences and the way back now guard security and lifecycle
   changes: requiring two-factor authentication for everyone (with an inline **Set up yours first**
   flow for administrators who have not enrolled yet), turning off active single sign-on, turning
@@ -42,6 +43,8 @@
   depend on it).
 - Disabling your own two-factor authentication now clears all trusted devices across browsers and
   explains that turning it back on requires scanning a new QR code and saving new backup codes.
+  Regenerating backup codes and removing a passkey also say what is lost before they apply, and
+  The required two-factor setup page still offers **Sign out**.
 
 ## API, MCP and CLI
 
@@ -85,8 +88,8 @@
 - Switch controls now scale track, thumb and travel in one unit system (`rem`) so the thumb gap
   stays even at every browser font size and zoom level, alongside matching unit fixes in tabs,
   field choices, tooltips and crop controls.
-- Saving email delivery or platform setup settings refreshes notification preferences and
-  channel-creation readiness right away, and switching Studio languages refreshes installation
+- Saving email delivery or **Platforms** settings refreshes notification preferences and
+  channel creation readiness right away, and switching Studio languages refreshes installation
   settings forms cleanly.
 - Two-factor authentication prompts in German now use formal address consistently.
 - Updating assistant connections checks that the connection still exists so a stale cache cannot
@@ -95,8 +98,9 @@
 
 ## Documentation and release process
 
-- Updated `RELEASING.md` so CI runs the long browser, PostgreSQL and container upgrade checks on a
-  draft release pull request while readiness review runs locally.
+- Updated `RELEASING.md` so CI runs the long browser, PostgreSQL and production image backup and
+  restore checks on a draft release pull request while the readiness review runs locally, and so
+  the review closes the open GitHub issues the release fixes.
 - Refreshed product screenshots, documentation guides, client references and skills for the classic
   shell layout, split installation settings and multi-provider assistant.
 - Recorded an exploratory study on UI SDK patterns for an agent-driven Studio.

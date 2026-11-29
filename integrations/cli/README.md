@@ -284,7 +284,7 @@ postdot settings assistant connections add --provider openai --label "OpenAI" \
   --models '[{"id":"gpt-4.1-mini","note":"Drafting"}]' --default-model gpt-4.1-mini \
   --api-key-file ./model-provider-key
 postdot settings assistant set --enable
-postdot settings assistant connections test --id CONNECTION_ID
+postdot settings assistant connections test CONNECTION_ID
 ```
 
 For an OpenAI-compatible model server, pass `--server-url` (`--base-url` always selects the
