@@ -3,11 +3,18 @@ import { describe, expect, it } from 'bun:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createAuth } from '@postdot/auth'
-import { createAccessStore, createNotificationStore } from '@postdot/db'
+import {
+    createAccessStore,
+    createAssistantConnectionsStore,
+    createNotificationStore,
+    createSecretCipher,
+    type AssistantPeopleStore,
+} from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { devtoArticleV1ChannelProfile } from '@postdot/devto'
 
 import { createApp } from '../../app'
+import { createAssistantSettingsService } from '../assistant/settings'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { buildMcpTools } from './openapi-tools'
 
@@ -25,6 +32,16 @@ async function createFixture(options: { mcp?: { enabled: boolean } } = {}) {
     })
     const access = createAccessStore(database, { now: () => now })
     const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const assistantSettings = await createAssistantSettingsService({
+        connectionsStore: createAssistantConnectionsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-assistant',
+                keyId: 'test-v1',
+                key: new Uint8Array(32).fill(7),
+            })
+        ),
+    })
     const app = createApp({
         auth,
         access,
@@ -34,6 +51,13 @@ async function createFixture(options: { mcp?: { enabled: boolean } } = {}) {
         notifications: createNotificationStore(database, { now: () => now + 1_000 }),
         accountOrigins: ['http://localhost:5173'],
         webhookResolveHostname: async () => [{ address: '93.184.216.34', family: 4 }],
+        assistant: {
+            settings: assistantSettings,
+            people: {} as AssistantPeopleStore,
+            directory: 'assistant',
+            origin: baseURL,
+            conversations: false,
+        },
         ...options,
     })
     return { app, database }
@@ -938,6 +962,108 @@ it('uploads identity image bytes through MCP using the same API normalization an
         })
         expect(removed.isError).toBe(false)
     } finally {
+        await client.close()
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('manages assistant provider connections through MCP without exposing secrets', async () => {
+    const f = await setup()
+    const token = await f.apiKey({
+        name: 'Installation admin',
+        capabilities: ['instance:admin'],
+    })
+    const { client } = await connect(f.app, token)
+    const provider = Bun.serve({
+        port: 0,
+        hostname: '127.0.0.1',
+        fetch() {
+            return new Response(
+                `data: ${JSON.stringify({
+                    id: 'test-ok',
+                    object: 'chat.completion.chunk',
+                    model: 'qwen3:8b',
+                    created: 1,
+                    choices: [{ index: 0, delta: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }],
+                })}\n\ndata: [DONE]\n\n`,
+                { headers: { 'content-type': 'text/event-stream' } }
+            )
+        },
+    })
+    try {
+        const created = await client.callTool({
+            name: 'create_assistant_connection',
+            arguments: {
+                confirm: true,
+                provider: 'openai-compatible',
+                label: 'Local Ollama',
+                baseUrl: `${provider.url}v1`,
+                models: [{ id: 'qwen3:8b', note: 'Local' }],
+                apiKey: 'secret-local-token',
+                defaultModel: 'qwen3:8b',
+            },
+        })
+        expect(created.isError).toBe(false)
+        const createdPayload = JSON.parse(textOf(created)) as {
+            connection: { id: string; hasApiKey: boolean; label: string }
+        }
+        expect(createdPayload.connection).toMatchObject({
+            label: 'Local Ollama',
+            hasApiKey: true,
+        })
+        expect(textOf(created)).not.toContain('secret-local-token')
+
+        const listed = await client.callTool({
+            name: 'list_assistant_connections',
+            arguments: {},
+        })
+        expect(listed.isError).toBe(false)
+        expect(JSON.parse(textOf(listed))).toMatchObject({
+            defaultConnectionId: createdPayload.connection.id,
+            defaultModel: 'qwen3:8b',
+            connections: [{ id: createdPayload.connection.id, hasApiKey: true }],
+        })
+
+        const tested = await client.callTool({
+            name: 'test_assistant_connection',
+            arguments: {
+                connectionId: createdPayload.connection.id,
+                provider: 'openai-compatible',
+                baseUrl: `${provider.url}v1`,
+                model: 'qwen3:8b',
+            },
+        })
+        expect(tested.isError).toBe(false)
+        expect(JSON.parse(textOf(tested))).toMatchObject({ ok: true, model: 'qwen3:8b' })
+
+        const updated = await client.callTool({
+            name: 'update_assistant_connection',
+            arguments: {
+                confirm: true,
+                id: createdPayload.connection.id,
+                provider: 'openai-compatible',
+                label: 'Updated Ollama',
+                baseUrl: `${provider.url}v1`,
+                enabled: true,
+                models: [{ id: 'qwen3:8b' }, { id: 'llama3.3' }],
+            },
+        })
+        expect(updated.isError).toBe(false)
+        expect(JSON.parse(textOf(updated))).toMatchObject({
+            connection: { label: 'Updated Ollama', hasApiKey: true },
+        })
+
+        const deleted = await client.callTool({
+            name: 'delete_assistant_connection',
+            arguments: { confirm: true, id: createdPayload.connection.id },
+        })
+        expect(deleted.isError).toBe(false)
+        expect(JSON.parse(textOf(deleted))).toMatchObject({
+            deletedId: createdPayload.connection.id,
+            affectedConversations: 0,
+        })
+    } finally {
+        await provider.stop(true)
         await client.close()
         await closeTestDatabase(f.database)
     }

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { createAuth } from '@postdot/auth'
 import type { ChannelProfileDefinition } from '@postdot/core'
 import {
+    createAssistantConnectionsStore,
     createInstallationEmailSettingsStore,
     createSecretCipher,
     createAccessStore,
@@ -183,7 +184,16 @@ async function createFixture(
             ? {}
             : {
                   assistant: {
-                      settings: await createAssistantSettingsService({ store: memoryStore() }),
+                      settings: await createAssistantSettingsService({
+                          connectionsStore: createAssistantConnectionsStore(
+                              database,
+                              createSecretCipher({
+                                  domain: 'postdot.installation-assistant',
+                                  keyId: 'test-v1',
+                                  key: new Uint8Array(32).fill(7),
+                              })
+                          ),
+                      }),
                       transcription: options.transcription,
                       people: {} as AssistantPeopleStore,
                       directory: 'assistant',
@@ -1204,6 +1214,9 @@ describe('Postdot API', () => {
                 '/api/diagnostics/report',
                 '/api/settings/assistant',
                 '/api/settings/assistant/test',
+                '/api/settings/assistant/connections',
+                '/api/settings/assistant/connections/{id}',
+                '/api/settings/assistant/connections/test',
                 '/api/settings/assistant/models',
                 '/api/settings/assistant/transcription',
                 '/api/settings/assistant/transcription/test',

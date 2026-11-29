@@ -1,12 +1,21 @@
-import type { createInstallationAssistantSettingsStore } from '@postdot/db'
+import { randomUUID } from 'node:crypto'
+
+import type {
+    AssistantConnectionRecord,
+    AssistantConnectionsStore,
+    AssistantConnectionWriteInput,
+    AssistantInstallationConfigRecord,
+    AssistantInstallationConfigWriteInput,
+    createInstallationAssistantSettingsStore,
+} from '@postdot/db'
 import { Type, type Static } from 'typebox'
 import { Value } from 'typebox/value'
 
 /**
- * Assistant settings (SPEC-018, ADR-104): the model provider and the limits that bound what the
- * assistant may use on this installation. Edited in Studio, the API, MCP or the CLI while Postdot
- * runs; environment variables only provide the initial provider. Importing this module never
- * loads the model libraries.
+ * Assistant settings (SPEC-018, SPEC-019 amendment, ADR-104): provider connections, enabled
+ * models, installation default and runtime limits. Edited in Studio, the API, MCP or the CLI
+ * while Postdot runs; environment variables only seed the initial configuration. Importing this
+ * module never loads the model libraries.
  */
 export const assistantProviderKinds = [
     'openai-compatible',
@@ -16,6 +25,27 @@ export const assistantProviderKinds = [
     'openrouter',
 ] as const
 export type AssistantProviderKind = (typeof assistantProviderKinds)[number]
+
+export const assistantReasoningLevels = [
+    'off',
+    'minimal',
+    'low',
+    'medium',
+    'high',
+    'xhigh',
+    'max',
+] as const
+export type AssistantReasoningLevel = (typeof assistantReasoningLevels)[number]
+
+export const assistantReasoningLevelSchema = Type.Union([
+    Type.Literal('off'),
+    Type.Literal('minimal'),
+    Type.Literal('low'),
+    Type.Literal('medium'),
+    Type.Literal('high'),
+    Type.Literal('xhigh'),
+    Type.Literal('max'),
+])
 
 export const assistantLimitsSchema = Type.Object({
     /** Conversations answering at the same time; a run waiting for approval does not count. */
@@ -36,6 +66,8 @@ export const defaultAssistantLimits: AssistantLimits = {
     retentionDays: 90,
 }
 
+export const maxAssistantConnections = 20
+
 export const assistantProviderKindSchema = Type.Union([
     Type.Literal('openai-compatible'),
     Type.Literal('openai'),
@@ -43,66 +75,161 @@ export const assistantProviderKindSchema = Type.Union([
     Type.Literal('google'),
     Type.Literal('openrouter'),
 ])
+
 export const assistantModelSchema = Type.Object({
     id: Type.String({ minLength: 1, maxLength: 200 }),
     note: Type.Optional(Type.String({ maxLength: 120 })),
 })
 export type AssistantModel = Static<typeof assistantModelSchema>
+
 const modelList = Type.Array(assistantModelSchema, {
     maxItems: 50,
     description:
         'Enabled models on this provider connection. Each model has an ID and an optional short note.',
 })
-const sharedFields = {
-    enabled: Type.Boolean(),
+
+const contextWindowSchema = Type.Union([
+    Type.Integer({ minimum: 4_000, maximum: 2_000_000 }),
+    Type.Null(),
+])
+
+const apiKeyInputSchema = Type.Union([Type.String({ minLength: 1, maxLength: 4096 }), Type.Null()])
+
+export const assistantConnectionViewSchema = Type.Object({
+    id: Type.String(),
     provider: assistantProviderKindSchema,
-    /** Required for an OpenAI-compatible server (Ollama, LM Studio, vLLM, a gateway). */
+    label: Type.String({ maxLength: 80 }),
     baseUrl: Type.String({ maxLength: 2048 }),
-    model: Type.String({ maxLength: 200, description: 'ID of the default enabled model.' }),
-    /**
-     * The context budget in tokens. Long conversations are summarized to stay under it. `null`
-     * uses the model's own window when Postdot knows it.
-     */
-    contextWindow: Type.Union([Type.Integer({ minimum: 4_000, maximum: 2_000_000 }), Type.Null()]),
-    limits: assistantLimitsSchema,
-}
+    enabled: Type.Boolean(),
+    models: modelList,
+    contextWindow: contextWindowSchema,
+    hasApiKey: Type.Boolean(),
+    conversationCount: Type.Integer({ minimum: 0 }),
+    createdAt: Type.Integer(),
+    updatedAt: Type.Integer(),
+})
+export type AssistantConnectionView = Static<typeof assistantConnectionViewSchema>
+
+export const assistantConnectionCreateInputSchema = Type.Object({
+    provider: assistantProviderKindSchema,
+    label: Type.Optional(Type.String({ maxLength: 80 })),
+    baseUrl: Type.Optional(Type.String({ maxLength: 2048 })),
+    enabled: Type.Optional(Type.Boolean()),
+    models: modelList,
+    contextWindow: Type.Optional(contextWindowSchema),
+    apiKey: Type.Optional(apiKeyInputSchema),
+    /** Optional model ID on this connection to set as the installation default. */
+    defaultModel: Type.Optional(Type.String({ maxLength: 200 })),
+})
+export type AssistantConnectionCreateInput = Static<typeof assistantConnectionCreateInputSchema>
+
+export const assistantConnectionUpdateInputSchema = Type.Object({
+    provider: assistantProviderKindSchema,
+    label: Type.Optional(Type.String({ maxLength: 80 })),
+    baseUrl: Type.Optional(Type.String({ maxLength: 2048 })),
+    enabled: Type.Boolean(),
+    models: modelList,
+    contextWindow: Type.Optional(contextWindowSchema),
+    /** Omitted keeps the stored key while provider and server origin stay identical; `null` removes it. */
+    apiKey: Type.Optional(apiKeyInputSchema),
+})
+export type AssistantConnectionUpdateInput = Static<typeof assistantConnectionUpdateInputSchema>
+
+export const assistantConnectionTestInputSchema = Type.Object({
+    /** Existing connection ID when testing edits without re-entering its stored key. */
+    connectionId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
+    provider: assistantProviderKindSchema,
+    baseUrl: Type.Optional(Type.String({ maxLength: 2048 })),
+    model: Type.String({ maxLength: 200 }),
+    contextWindow: Type.Optional(contextWindowSchema),
+    apiKey: Type.Optional(apiKeyInputSchema),
+})
+export type AssistantConnectionTestInput = Static<typeof assistantConnectionTestInputSchema>
+
+export const assistantConnectionsListSchema = Type.Object({
+    connections: Type.Array(assistantConnectionViewSchema),
+    defaultConnectionId: Type.String(),
+    defaultModel: Type.String(),
+})
+export type AssistantConnectionsListView = Static<typeof assistantConnectionsListSchema>
 
 export const assistantSettingsInputSchema = Type.Object({
-    ...sharedFields,
+    enabled: Type.Boolean(),
+    defaultConnectionId: Type.Optional(Type.String({ maxLength: 100 })),
+    defaultModel: Type.Optional(Type.String({ maxLength: 200 })),
+    limits: assistantLimitsSchema,
+    // Legacy single-provider fields (thin alias of the default connection for one release).
+    provider: Type.Optional(assistantProviderKindSchema),
+    baseUrl: Type.Optional(Type.String({ maxLength: 2048 })),
+    model: Type.Optional(Type.String({ maxLength: 200 })),
     models: Type.Optional(modelList),
-    /** Omitted keeps the stored key, `null` removes it. */
-    apiKey: Type.Optional(
-        Type.Union([Type.String({ minLength: 1, maxLength: 4096 }), Type.Null()])
-    ),
+    contextWindow: Type.Optional(contextWindowSchema),
+    apiKey: Type.Optional(apiKeyInputSchema),
 })
+export type AssistantSettingsInput = Static<typeof assistantSettingsInputSchema>
+
 export const assistantSettingsSchema = Type.Object({
-    ...sharedFields,
-    models: modelList,
-    hasApiKey: Type.Boolean(),
+    enabled: Type.Boolean(),
+    defaultConnectionId: Type.String(),
+    defaultModel: Type.String(),
+    limits: assistantLimitsSchema,
+    connections: Type.Array(assistantConnectionViewSchema),
     source: Type.Union([
         Type.Literal('database'),
         Type.Literal('deployment'),
         Type.Literal('none'),
     ]),
+    // Backward-compatible fields derived from the default (or first) connection.
+    provider: assistantProviderKindSchema,
+    baseUrl: Type.String({ maxLength: 2048 }),
+    model: Type.String({ maxLength: 200 }),
+    models: modelList,
+    contextWindow: contextWindowSchema,
+    hasApiKey: Type.Boolean(),
 })
-export type AssistantSettingsInput = Static<typeof assistantSettingsInputSchema>
 export type AssistantSettingsView = Static<typeof assistantSettingsSchema>
 
-const storedSchema = Type.Object({
-    ...sharedFields,
+const legacyStoredSchema = Type.Object({
+    enabled: Type.Boolean(),
+    provider: assistantProviderKindSchema,
+    baseUrl: Type.String({ maxLength: 2048 }),
+    model: Type.String({ maxLength: 200 }),
     models: Type.Optional(modelList),
+    contextWindow: contextWindowSchema,
+    limits: assistantLimitsSchema,
     apiKey: Type.Optional(Type.String({ minLength: 1 })),
 })
-type StoredAssistantSettings = Static<typeof storedSchema>
+type LegacyStoredAssistantSettings = Static<typeof legacyStoredSchema>
 
-/** What the assistant runs with; present only while the assistant is enabled. */
+/** One resolved provider connection and model, used by `createModelAccess` and `testConnection`. */
 export interface AssistantProviderConfig {
+    readonly connectionId?: string
     readonly provider: AssistantProviderKind
+    readonly label?: string
     readonly baseUrl?: string
     readonly model: string
     readonly models?: readonly AssistantModel[]
     readonly apiKey?: string
     readonly contextWindow: number | null
+    readonly limits: AssistantLimits
+}
+
+/** One enabled provider connection held in the active runtime configuration. */
+export interface AssistantConnectionConfig {
+    readonly id: string
+    readonly provider: AssistantProviderKind
+    readonly label: string
+    readonly baseUrl?: string
+    readonly models: readonly AssistantModel[]
+    readonly apiKey?: string
+    readonly contextWindow: number | null
+}
+
+/** Active assistant configuration returned by `current()` while the assistant is enabled. */
+export interface AssistantActiveConfig {
+    readonly defaultConnectionId: string
+    readonly defaultModel: string
+    readonly connections: readonly AssistantConnectionConfig[]
     readonly limits: AssistantLimits
 }
 
@@ -116,7 +243,12 @@ export interface AssistantInitialSettings {
 
 export class AssistantSettingsError extends Error {
     constructor(
-        readonly reason: 'missing_fields' | 'invalid_base_url' | 'missing_api_key',
+        readonly reason:
+            | 'missing_fields'
+            | 'invalid_base_url'
+            | 'missing_api_key'
+            | 'connection_missing'
+            | 'too_many_connections',
         message: string
     ) {
         super(message)
@@ -127,6 +259,12 @@ export class AssistantSettingsError extends Error {
 /** Providers reached through their own catalog; only an OpenAI-compatible server needs an address. */
 export function providerNeedsBaseUrl(provider: AssistantProviderKind): boolean {
     return provider === 'openai-compatible'
+}
+
+export function isAssistantReasoningLevel(value: unknown): value is AssistantReasoningLevel {
+    return (
+        typeof value === 'string' && (assistantReasoningLevels as readonly string[]).includes(value)
+    )
 }
 
 function isMetadataHost(hostname: string): boolean {
@@ -148,7 +286,7 @@ function isMetadataHost(hostname: string): boolean {
     )
 }
 
-function sameOrigin(left: string, right: string): boolean {
+export function sameOrigin(left: string, right: string): boolean {
     try {
         return new URL(left).origin === new URL(right).origin
     } catch {
@@ -156,191 +294,896 @@ function sameOrigin(left: string, right: string): boolean {
     }
 }
 
-function validate(settings: StoredAssistantSettings): void {
-    const models = enabledModels(settings)
+function validateBaseUrl(baseUrl: string): void {
+    let parsed: URL
+    try {
+        parsed = new URL(baseUrl)
+    } catch {
+        throw new AssistantSettingsError(
+            'invalid_base_url',
+            'The server address must be absolute, such as http://ollama:11434/v1'
+        )
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+        throw new AssistantSettingsError(
+            'invalid_base_url',
+            'The server address must use http or https'
+        )
+    if (parsed.username !== '' || parsed.password !== '')
+        throw new AssistantSettingsError(
+            'invalid_base_url',
+            'The server address must not contain credentials; use the API key field instead'
+        )
+    if (parsed.search !== '' || parsed.hash !== '')
+        throw new AssistantSettingsError(
+            'invalid_base_url',
+            'The server address must not contain a query string or fragment'
+        )
+    if (isMetadataHost(parsed.hostname))
+        throw new AssistantSettingsError(
+            'invalid_base_url',
+            'The server address cannot target an infrastructure metadata endpoint'
+        )
+}
+
+function normalizeModels(models: readonly AssistantModel[]): AssistantModel[] {
+    const normalized = models.map(model => ({
+        id: model.id.trim(),
+        ...(model.note?.trim() ? { note: model.note.trim() } : {}),
+    }))
     if (
-        models.some(model => !model.id.trim()) ||
-        new Set(models.map(model => model.id)).size !== models.length
+        normalized.some(model => !model.id) ||
+        new Set(normalized.map(model => model.id)).size !== normalized.length
     )
         throw new AssistantSettingsError(
             'missing_fields',
             'Model names must be nonempty and unique'
         )
-    if (!settings.enabled) return
-    if (!models.some(model => model.id === settings.model))
-        throw new AssistantSettingsError(
-            'missing_fields',
-            'Choose a default from the enabled models'
-        )
-    if (settings.model.trim() === '')
-        throw new AssistantSettingsError('missing_fields', 'Choose the model the assistant uses')
-    if (providerNeedsBaseUrl(settings.provider)) {
-        let parsed: URL
-        try {
-            parsed = new URL(settings.baseUrl)
-        } catch {
-            throw new AssistantSettingsError(
-                'invalid_base_url',
-                'The server address must be absolute, such as http://ollama:11434/v1'
-            )
-        }
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
-            throw new AssistantSettingsError(
-                'invalid_base_url',
-                'The server address must use http or https'
-            )
-        if (parsed.username !== '' || parsed.password !== '')
-            throw new AssistantSettingsError(
-                'invalid_base_url',
-                'The server address must not contain credentials; use the API key field instead'
-            )
-        if (parsed.search !== '' || parsed.hash !== '')
-            throw new AssistantSettingsError(
-                'invalid_base_url',
-                'The server address must not contain a query string or fragment'
-            )
-        if (isMetadataHost(parsed.hostname))
-            throw new AssistantSettingsError(
-                'invalid_base_url',
-                'The server address cannot target an infrastructure metadata endpoint'
-            )
-    } else if (settings.apiKey === undefined) {
+    return normalized
+}
+
+function decodeModelsJson(raw: string): AssistantModel[] {
+    try {
+        const parsed: unknown = JSON.parse(raw)
+        if (!Value.Check(modelList, parsed)) return []
+        return parsed
+    } catch {
+        return []
+    }
+}
+
+interface InternalConnection {
+    readonly id: string
+    readonly provider: AssistantProviderKind
+    readonly label: string
+    readonly baseUrl: string
+    readonly enabled: boolean
+    readonly models: readonly AssistantModel[]
+    readonly contextWindow: number | null
+    readonly apiKey?: string
+    readonly createdAt: number
+    readonly updatedAt: number
+}
+
+function toInternalConnection(record: AssistantConnectionRecord): InternalConnection {
+    return {
+        id: record.id,
+        provider: record.provider as AssistantProviderKind,
+        label: record.label,
+        baseUrl: record.baseUrl,
+        enabled: record.enabled,
+        models: decodeModelsJson(record.modelsJson),
+        contextWindow: record.contextWindow,
+        ...(record.apiKey === undefined ? {} : { apiKey: record.apiKey }),
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+    }
+}
+
+function toWriteInput(connection: InternalConnection): AssistantConnectionWriteInput {
+    return {
+        id: connection.id,
+        provider: connection.provider,
+        label: connection.label,
+        baseUrl: connection.baseUrl,
+        enabled: connection.enabled,
+        modelsJson: JSON.stringify(connection.models),
+        contextWindow: connection.contextWindow,
+        ...(connection.apiKey === undefined ? {} : { apiKey: connection.apiKey }),
+        createdAt: connection.createdAt,
+    }
+}
+
+function validateConnection(
+    connection: Pick<InternalConnection, 'provider' | 'baseUrl' | 'enabled' | 'models' | 'apiKey'>,
+    options: { readonly requireModel?: boolean } = {}
+): void {
+    normalizeModels(connection.models)
+    if (providerNeedsBaseUrl(connection.provider)) {
+        if (connection.enabled || connection.baseUrl !== '') validateBaseUrl(connection.baseUrl)
+    } else if (connection.enabled && connection.apiKey === undefined) {
         throw new AssistantSettingsError('missing_api_key', 'This provider needs an API key')
     }
+    if ((connection.enabled || options.requireModel) && connection.models.length === 0) {
+        throw new AssistantSettingsError(
+            'missing_fields',
+            'Choose at least one model for this provider'
+        )
+    }
+}
+
+function resolveApiKey(
+    inputApiKey: string | null | undefined,
+    existing: InternalConnection | undefined,
+    nextProvider: AssistantProviderKind,
+    nextBaseUrl: string
+): string | undefined {
+    if (inputApiKey !== undefined) return inputApiKey ?? undefined
+    if (existing === undefined) return undefined
+    const sameDestination =
+        existing.provider === nextProvider &&
+        (!providerNeedsBaseUrl(nextProvider) || sameOrigin(existing.baseUrl, nextBaseUrl))
+    return sameDestination ? existing.apiKey : undefined
 }
 
 export function enabledModels(settings: { model: string; models?: readonly AssistantModel[] }) {
     return settings.models ?? (settings.model ? [{ id: settings.model }] : [])
 }
 
-export function selectAssistantModel(
-    settings: AssistantProviderConfig,
-    preferred?: string
-): string {
-    return enabledModels(settings).find(model => model.id === preferred)?.id ?? settings.model
+export function resolveAssistantSelection(
+    active: AssistantActiveConfig,
+    connectionId: string,
+    model: string
+): AssistantProviderConfig | undefined {
+    const connection =
+        active.connections.find(item => item.id === connectionId) ??
+        (connectionId === ''
+            ? (active.connections.find(item => item.id === 'default') ??
+              (() => {
+                  const matches = active.connections.filter(item =>
+                      item.models.some(candidate => candidate.id === model)
+                  )
+                  return matches.length === 1 ? matches[0] : undefined
+              })())
+            : undefined)
+    if (connection === undefined) return undefined
+    if (!connection.models.some(candidate => candidate.id === model)) return undefined
+    return {
+        connectionId: connection.id,
+        provider: connection.provider,
+        label: connection.label,
+        ...(connection.baseUrl === undefined ? {} : { baseUrl: connection.baseUrl }),
+        model,
+        models: connection.models,
+        ...(connection.apiKey === undefined ? {} : { apiKey: connection.apiKey }),
+        contextWindow: connection.contextWindow,
+        limits: active.limits,
+    }
+}
+
+function firstAvailableSelection(
+    connections: readonly InternalConnection[]
+): { readonly connectionId: string; readonly model: string } | undefined {
+    for (const connection of connections) {
+        if (!connection.enabled) continue
+        const first = connection.models[0]
+        if (first) return { connectionId: connection.id, model: first.id }
+    }
+    return undefined
+}
+
+function hasEnabledModel(
+    connections: readonly InternalConnection[],
+    connectionId: string,
+    model: string
+): boolean {
+    const connection = connections.find(item => item.id === connectionId && item.enabled)
+    return connection !== undefined && connection.models.some(item => item.id === model)
+}
+
+function resolveDefaultAfterChange(
+    connections: readonly InternalConnection[],
+    preferredConnectionId: string,
+    preferredModel: string
+): { readonly defaultConnectionId: string; readonly defaultModel: string } {
+    if (
+        preferredConnectionId !== '' &&
+        preferredModel !== '' &&
+        hasEnabledModel(connections, preferredConnectionId, preferredModel)
+    ) {
+        return { defaultConnectionId: preferredConnectionId, defaultModel: preferredModel }
+    }
+    const fallback = firstAvailableSelection(connections)
+    return fallback
+        ? { defaultConnectionId: fallback.connectionId, defaultModel: fallback.model }
+        : { defaultConnectionId: '', defaultModel: '' }
 }
 
 export async function createAssistantSettingsService(options: {
-    readonly store: ReturnType<typeof createInstallationAssistantSettingsStore>
+    readonly connectionsStore: AssistantConnectionsStore
+    readonly legacyStore?: ReturnType<typeof createInstallationAssistantSettingsStore>
     readonly initial?: AssistantInitialSettings
     readonly onChange?: () => void
+    readonly now?: () => number
+    readonly createId?: () => string
 }) {
-    const read = async (): Promise<StoredAssistantSettings | null> => {
-        const persisted = await options.store.read()
-        if (persisted === null) return null
-        const decoded: unknown = JSON.parse(persisted)
-        if (!Value.Check(storedSchema, decoded))
+    const now = options.now ?? Date.now
+    const createId = options.createId ?? randomUUID
+
+    async function migrateFromLegacyIfNeeded(): Promise<void> {
+        if (options.legacyStore === undefined) return
+        if ((await options.connectionsStore.readConfig()) !== null) return
+        const raw = await options.legacyStore.read()
+        if (raw === null) return
+        const decoded: unknown = JSON.parse(raw)
+        if (!Value.Check(legacyStoredSchema, decoded))
             throw new Error('Stored assistant configuration is invalid')
-        return decoded
-    }
-    let stored = await read()
-    const initial = (): StoredAssistantSettings | undefined =>
-        options.initial === undefined
-            ? undefined
-            : {
-                  enabled: true,
-                  provider: options.initial.provider,
-                  baseUrl: options.initial.baseUrl ?? '',
-                  model: options.initial.model,
-                  contextWindow: options.initial.contextWindow ?? null,
-                  limits: defaultAssistantLimits,
-                  ...(options.initial.apiKey === undefined
-                      ? {}
-                      : { apiKey: options.initial.apiKey }),
-              }
-    const configured = () => stored ?? initial()
-
-    const view = (): AssistantSettingsView => {
-        const settings = configured()
-        return {
-            enabled: settings?.enabled ?? false,
-            provider: settings?.provider ?? 'openai-compatible',
-            baseUrl: settings?.baseUrl ?? '',
-            model: settings?.model ?? '',
-            models: settings ? [...enabledModels(settings)] : [],
-            contextWindow: settings?.contextWindow ?? null,
-            limits: settings?.limits ?? defaultAssistantLimits,
-            hasApiKey: settings?.apiKey !== undefined,
-            source: stored !== null ? 'database' : options.initial ? 'deployment' : 'none',
-        }
-    }
-
-    /** Merges an input with the stored key and checks it, without saving. */
-    const resolve = (input: AssistantSettingsInput): StoredAssistantSettings => {
-        const baseUrl = providerNeedsBaseUrl(input.provider) ? input.baseUrl.trim() : ''
-        const previous = configured()
-        const sameDestination =
-            previous !== undefined &&
-            previous.provider === input.provider &&
-            (!providerNeedsBaseUrl(input.provider) || sameOrigin(previous.baseUrl, baseUrl))
-        const apiKey =
-            input.apiKey === undefined
-                ? sameDestination
-                    ? previous?.apiKey
-                    : undefined
-                : (input.apiKey ?? undefined)
-        const next: StoredAssistantSettings = {
-            enabled: input.enabled,
-            provider: input.provider,
-            baseUrl,
-            model: input.model.trim(),
-            contextWindow: input.contextWindow,
-            limits: input.limits,
-            ...(apiKey === undefined ? {} : { apiKey }),
-        }
-        const models =
-            input.models ??
-            (previous?.provider === input.provider &&
-            previous.baseUrl === next.baseUrl &&
-            enabledModels(previous).some(model => model.id === next.model)
-                ? previous.models
-                : undefined)
-        if (models !== undefined)
-            next.models = models.map(model => ({
-                id: model.id.trim(),
-                ...(model.note?.trim() ? { note: model.note.trim() } : {}),
+        const legacy: LegacyStoredAssistantSettings = decoded
+        const models = enabledModels(legacy)
+            .map(item => ({
+                id: item.id.trim(),
+                ...(item.note?.trim() ? { note: item.note.trim() } : {}),
             }))
-        validate(next)
-        return next
+            .filter(item => item.id !== '')
+        const baseUrl = providerNeedsBaseUrl(legacy.provider) ? legacy.baseUrl.trim() : ''
+        const hasConnection =
+            models.length > 0 || legacy.apiKey !== undefined || baseUrl !== '' || legacy.enabled
+        const defaultModel = legacy.model.trim() || models[0]?.id || ''
+        const config: AssistantInstallationConfigWriteInput = {
+            enabled: legacy.enabled,
+            defaultConnectionId: hasConnection ? 'default' : '',
+            defaultModel: hasConnection ? defaultModel : '',
+            maxRunning: legacy.limits.maxRunning,
+            maxTurns: legacy.limits.maxTurns,
+            answerTimeoutSeconds: legacy.limits.answerTimeoutSeconds,
+            retentionDays: legacy.limits.retentionDays,
+        }
+        await options.connectionsStore.migrateLegacy({
+            config,
+            ...(hasConnection
+                ? {
+                      connection: {
+                          id: 'default',
+                          provider: legacy.provider,
+                          label: '',
+                          baseUrl,
+                          enabled: true,
+                          modelsJson: JSON.stringify(models),
+                          contextWindow: legacy.contextWindow,
+                          ...(legacy.apiKey === undefined ? {} : { apiKey: legacy.apiKey }),
+                      },
+                      backfillConnectionId: 'default',
+                  }
+                : {}),
+        })
     }
 
-    const toConfig = (settings: StoredAssistantSettings): AssistantProviderConfig => ({
-        provider: settings.provider,
-        ...(settings.baseUrl === '' ? {} : { baseUrl: settings.baseUrl }),
-        model: settings.model,
-        models: enabledModels(settings),
-        ...(settings.apiKey === undefined ? {} : { apiKey: settings.apiKey }),
-        contextWindow: settings.contextWindow,
-        limits: settings.limits,
-    })
+    let storedConfig: AssistantInstallationConfigRecord | null = null
+    let storedConnections: InternalConnection[] = []
+
+    async function loadFromStore(): Promise<void> {
+        await migrateFromLegacyIfNeeded()
+        storedConfig = await options.connectionsStore.readConfig()
+        storedConnections = (await options.connectionsStore.listConnections()).map(
+            toInternalConnection
+        )
+    }
+    await loadFromStore()
+
+    function deploymentState():
+        | {
+              readonly config: AssistantInstallationConfigRecord
+              readonly connections: readonly InternalConnection[]
+          }
+        | undefined {
+        if (options.initial === undefined) return undefined
+        const timestamp = now()
+        const baseUrl = providerNeedsBaseUrl(options.initial.provider)
+            ? (options.initial.baseUrl ?? '').trim()
+            : ''
+        const connection: InternalConnection = {
+            id: 'deployment',
+            provider: options.initial.provider,
+            label: '',
+            baseUrl,
+            enabled: true,
+            models: [{ id: options.initial.model }],
+            contextWindow: options.initial.contextWindow ?? null,
+            ...(options.initial.apiKey === undefined ? {} : { apiKey: options.initial.apiKey }),
+            createdAt: timestamp,
+            updatedAt: timestamp,
+        }
+        return {
+            config: {
+                enabled: true,
+                defaultConnectionId: 'deployment',
+                defaultModel: options.initial.model,
+                maxRunning: defaultAssistantLimits.maxRunning,
+                maxTurns: defaultAssistantLimits.maxTurns,
+                answerTimeoutSeconds: defaultAssistantLimits.answerTimeoutSeconds,
+                retentionDays: defaultAssistantLimits.retentionDays,
+                updatedAt: timestamp,
+            },
+            connections: [connection],
+        }
+    }
+
+    function effectiveState(): {
+        readonly source: 'database' | 'deployment' | 'none'
+        readonly config: AssistantInstallationConfigRecord | undefined
+        readonly connections: readonly InternalConnection[]
+    } {
+        if (storedConfig !== null) {
+            return {
+                source: 'database',
+                config: storedConfig,
+                connections: storedConnections,
+            }
+        }
+        const seed = deploymentState()
+        if (seed !== undefined) {
+            return {
+                source: 'deployment',
+                config: seed.config,
+                connections: seed.connections,
+            }
+        }
+        return { source: 'none', config: undefined, connections: [] }
+    }
+
+    function limitsOf(config: AssistantInstallationConfigRecord | undefined): AssistantLimits {
+        if (config === undefined) return defaultAssistantLimits
+        return {
+            maxRunning: config.maxRunning,
+            maxTurns: config.maxTurns,
+            answerTimeoutSeconds: config.answerTimeoutSeconds,
+            retentionDays: config.retentionDays,
+        }
+    }
+
+    function toConnectionView(
+        connection: InternalConnection,
+        counts: Record<string, number>
+    ): AssistantConnectionView {
+        return {
+            id: connection.id,
+            provider: connection.provider,
+            label: connection.label,
+            baseUrl: connection.baseUrl,
+            enabled: connection.enabled,
+            models: [...connection.models],
+            contextWindow: connection.contextWindow,
+            hasApiKey: connection.apiKey !== undefined,
+            conversationCount: counts[connection.id] ?? 0,
+            createdAt: connection.createdAt,
+            updatedAt: connection.updatedAt,
+        }
+    }
+
+    async function view(): Promise<AssistantSettingsView> {
+        const state = effectiveState()
+        const counts = await options.connectionsStore.countConversationsByConnection()
+        const connections = state.connections.map(item => toConnectionView(item, counts))
+        const defaultConnectionId = state.config?.defaultConnectionId ?? ''
+        const defaultModel = state.config?.defaultModel ?? ''
+        const primary =
+            state.connections.find(item => item.id === defaultConnectionId) ?? state.connections[0]
+        return {
+            enabled: state.config?.enabled ?? false,
+            defaultConnectionId,
+            defaultModel,
+            limits: limitsOf(state.config),
+            connections,
+            source: state.source,
+            // Backward-compatible summary derived from the default (or first) connection.
+            provider: primary?.provider ?? 'openai-compatible',
+            baseUrl: primary?.baseUrl ?? '',
+            model: defaultModel || primary?.models[0]?.id || '',
+            models: primary ? [...primary.models] : [],
+            contextWindow: primary?.contextWindow ?? null,
+            hasApiKey: primary?.apiKey !== undefined,
+        }
+    }
+
+    async function listConnections(): Promise<AssistantConnectionsListView> {
+        const state = effectiveState()
+        const counts = await options.connectionsStore.countConversationsByConnection()
+        return {
+            connections: state.connections.map(item => toConnectionView(item, counts)),
+            defaultConnectionId: state.config?.defaultConnectionId ?? '',
+            defaultModel: state.config?.defaultModel ?? '',
+        }
+    }
+
+    function current(): AssistantActiveConfig | undefined {
+        const state = effectiveState()
+        if (state.config?.enabled !== true) return undefined
+        const enabledConnections: AssistantConnectionConfig[] = state.connections
+            .filter(item => item.enabled && item.models.length > 0)
+            .map(item => ({
+                id: item.id,
+                provider: item.provider,
+                label: item.label,
+                ...(item.baseUrl === '' ? {} : { baseUrl: item.baseUrl }),
+                models: [...item.models],
+                ...(item.apiKey === undefined ? {} : { apiKey: item.apiKey }),
+                contextWindow: item.contextWindow,
+            }))
+        const resolvedDefault = resolveDefaultAfterChange(
+            state.connections,
+            state.config.defaultConnectionId,
+            state.config.defaultModel
+        )
+        return {
+            defaultConnectionId: resolvedDefault.defaultConnectionId,
+            defaultModel: resolvedDefault.defaultModel,
+            connections: enabledConnections,
+            limits: limitsOf(state.config),
+        }
+    }
+
+    function candidateConnection(input: AssistantConnectionTestInput): AssistantProviderConfig {
+        const state = effectiveState()
+        const model = input.model.trim()
+        if (model === '')
+            throw new AssistantSettingsError('missing_fields', 'Choose a model to test')
+        const baseUrl = providerNeedsBaseUrl(input.provider) ? (input.baseUrl ?? '').trim() : ''
+        const existing =
+            input.connectionId === undefined
+                ? undefined
+                : state.connections.find(item => item.id === input.connectionId)
+        if (input.connectionId !== undefined && existing === undefined) {
+            throw new AssistantSettingsError(
+                'connection_missing',
+                'This provider connection was not found'
+            )
+        }
+        const apiKey = resolveApiKey(input.apiKey, existing, input.provider, baseUrl)
+        validateConnection(
+            {
+                provider: input.provider,
+                baseUrl,
+                enabled: true,
+                models: [{ id: model }],
+                ...(apiKey === undefined ? {} : { apiKey }),
+            },
+            { requireModel: true }
+        )
+        return {
+            ...(existing === undefined ? {} : { connectionId: existing.id, label: existing.label }),
+            provider: input.provider,
+            ...(baseUrl === '' ? {} : { baseUrl }),
+            model,
+            models: [{ id: model }],
+            ...(apiKey === undefined ? {} : { apiKey }),
+            contextWindow: input.contextWindow ?? existing?.contextWindow ?? null,
+            limits: limitsOf(state.config),
+        }
+    }
+
+    function candidate(input: AssistantSettingsInput): AssistantProviderConfig {
+        const state = effectiveState()
+        const primary =
+            state.connections.find(item => item.id === state.config?.defaultConnectionId) ??
+            state.connections[0]
+        const provider = input.provider ?? primary?.provider ?? 'openai-compatible'
+        const model = (input.model ?? input.defaultModel ?? state.config?.defaultModel ?? '').trim()
+        const baseUrl = input.baseUrl ?? primary?.baseUrl ?? ''
+        const connectionId = input.defaultConnectionId ?? primary?.id
+        return candidateConnection({
+            ...(connectionId === undefined ? {} : { connectionId }),
+            provider,
+            baseUrl,
+            model,
+            contextWindow: input.contextWindow ?? primary?.contextWindow ?? null,
+            ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey }),
+        })
+    }
 
     let tail: Promise<unknown> = Promise.resolve()
+    function serialize<T>(run: () => Promise<T>): Promise<T> {
+        const operation = tail.then(run)
+        tail = operation.catch(() => undefined)
+        return operation
+    }
+
+    /** Seeds connections to write if the installation is currently running on environment defaults. */
+    function materializedSeedConnections(
+        excludeId?: string
+    ): readonly AssistantConnectionWriteInput[] {
+        if (storedConfig !== null) return []
+        const seed = deploymentState()
+        if (seed === undefined) return []
+        return seed.connections.filter(item => item.id !== excludeId).map(toWriteInput)
+    }
+
     return {
         view,
-        /** The provider the assistant runs with, or nothing when it is off. */
-        current(): AssistantProviderConfig | undefined {
-            const settings = configured()
-            return settings?.enabled === true ? toConfig(settings) : undefined
-        },
-        /** The configuration an unsaved form would produce, for a connection test. */
-        candidate(input: AssistantSettingsInput): AssistantProviderConfig {
-            return toConfig(resolve({ ...input, enabled: true }))
-        },
-        /** Rereads the stored settings after another instance changed them. */
+        listConnections,
+        current,
+        candidate,
+        candidateConnection,
+
         async reload() {
-            stored = await read()
+            await loadFromStore()
         },
+
         async save(input: AssistantSettingsInput): Promise<AssistantSettingsView> {
-            const operation = tail.then(async () => {
-                const next = resolve(input)
-                await options.store.write(JSON.stringify(next))
-                stored = next
+            await serialize(async () => {
+                const state = effectiveState()
+                const isLegacyPayload = input.provider !== undefined
+
+                if (isLegacyPayload) {
+                    const provider = input.provider!
+                    const baseUrl = providerNeedsBaseUrl(provider)
+                        ? (input.baseUrl ?? '').trim()
+                        : ''
+                    const model = (input.model ?? '').trim()
+                    const existing =
+                        state.connections.find(
+                            item => item.id === state.config?.defaultConnectionId
+                        ) ?? state.connections[0]
+                    const connectionId = existing?.id ?? 'default'
+                    const apiKey = resolveApiKey(input.apiKey, existing, provider, baseUrl)
+                    const models =
+                        input.models !== undefined
+                            ? normalizeModels(input.models)
+                            : existing !== undefined &&
+                                existing.provider === provider &&
+                                existing.baseUrl === baseUrl &&
+                                existing.models.some(item => item.id === model)
+                              ? [...existing.models]
+                              : model !== ''
+                                ? [{ id: model }]
+                                : []
+
+                    if (input.enabled) {
+                        if (model === '')
+                            throw new AssistantSettingsError(
+                                'missing_fields',
+                                'Choose the model the assistant uses'
+                            )
+                        if (!models.some(item => item.id === model))
+                            throw new AssistantSettingsError(
+                                'missing_fields',
+                                'Choose a default from the enabled models'
+                            )
+                        validateConnection(
+                            {
+                                provider,
+                                baseUrl,
+                                enabled: true,
+                                models,
+                                ...(apiKey === undefined ? {} : { apiKey }),
+                            },
+                            { requireModel: true }
+                        )
+                    } else {
+                        validateConnection({
+                            provider,
+                            baseUrl,
+                            enabled: false,
+                            models,
+                            ...(apiKey === undefined ? {} : { apiKey }),
+                        })
+                    }
+
+                    const shouldPersistConnection =
+                        existing !== undefined ||
+                        input.enabled ||
+                        models.length > 0 ||
+                        apiKey !== undefined ||
+                        baseUrl !== ''
+                    const timestamp = now()
+                    const nextConnection: InternalConnection | undefined = shouldPersistConnection
+                        ? {
+                              id: connectionId,
+                              provider,
+                              label: existing?.label ?? '',
+                              baseUrl,
+                              enabled: input.enabled ? true : (existing?.enabled ?? true),
+                              models,
+                              contextWindow: input.contextWindow ?? existing?.contextWindow ?? null,
+                              ...(apiKey === undefined ? {} : { apiKey }),
+                              createdAt: existing?.createdAt ?? timestamp,
+                              updatedAt: timestamp,
+                          }
+                        : undefined
+
+                    const nextConnections = nextConnection
+                        ? [
+                              ...state.connections.filter(item => item.id !== connectionId),
+                              nextConnection,
+                          ]
+                        : state.connections
+                    const nextDefault =
+                        nextConnection && hasEnabledModel(nextConnections, connectionId, model)
+                            ? { defaultConnectionId: connectionId, defaultModel: model }
+                            : resolveDefaultAfterChange(
+                                  nextConnections,
+                                  state.config?.defaultConnectionId ?? '',
+                                  state.config?.defaultModel ?? ''
+                              )
+
+                    await options.connectionsStore.saveSnapshot({
+                        config: {
+                            enabled: input.enabled,
+                            defaultConnectionId: nextDefault.defaultConnectionId,
+                            defaultModel: nextDefault.defaultModel,
+                            maxRunning: input.limits.maxRunning,
+                            maxTurns: input.limits.maxTurns,
+                            answerTimeoutSeconds: input.limits.answerTimeoutSeconds,
+                            retentionDays: input.limits.retentionDays,
+                        },
+                        connections: [
+                            ...materializedSeedConnections(connectionId),
+                            ...(nextConnection ? [toWriteInput(nextConnection)] : []),
+                        ],
+                    })
+                    await loadFromStore()
+                    options.onChange?.()
+                    return
+                }
+
+                // General settings update (enabled, defaultConnectionId, defaultModel, limits).
+                const connections = state.connections
+                const requestedConnectionId =
+                    input.defaultConnectionId ?? state.config?.defaultConnectionId ?? ''
+                const requestedModel =
+                    input.defaultModel ?? input.model ?? state.config?.defaultModel ?? ''
+
+                let defaultConnectionId = requestedConnectionId
+                let defaultModel = requestedModel
+
+                if (
+                    input.defaultConnectionId !== undefined ||
+                    input.defaultModel !== undefined ||
+                    input.model !== undefined
+                ) {
+                    if (defaultConnectionId !== '' || defaultModel !== '') {
+                        if (!hasEnabledModel(connections, defaultConnectionId, defaultModel)) {
+                            throw new AssistantSettingsError(
+                                'missing_fields',
+                                'Choose a default from an enabled provider and model'
+                            )
+                        }
+                    }
+                } else {
+                    const resolved = resolveDefaultAfterChange(
+                        connections,
+                        defaultConnectionId,
+                        defaultModel
+                    )
+                    defaultConnectionId = resolved.defaultConnectionId
+                    defaultModel = resolved.defaultModel
+                }
+
+                if (input.enabled && (defaultConnectionId === '' || defaultModel === '')) {
+                    const fallback = firstAvailableSelection(connections)
+                    if (fallback === undefined) {
+                        throw new AssistantSettingsError(
+                            'missing_fields',
+                            'Add at least one enabled provider with a model before enabling the assistant'
+                        )
+                    }
+                    defaultConnectionId = fallback.connectionId
+                    defaultModel = fallback.model
+                }
+
+                await options.connectionsStore.saveSnapshot({
+                    config: {
+                        enabled: input.enabled,
+                        defaultConnectionId,
+                        defaultModel,
+                        maxRunning: input.limits.maxRunning,
+                        maxTurns: input.limits.maxTurns,
+                        answerTimeoutSeconds: input.limits.answerTimeoutSeconds,
+                        retentionDays: input.limits.retentionDays,
+                    },
+                    connections: materializedSeedConnections(),
+                })
+                await loadFromStore()
                 options.onChange?.()
             })
-            tail = operation.catch(() => {})
-            await operation
             return view()
+        },
+
+        async createConnection(input: AssistantConnectionCreateInput): Promise<{
+            readonly connection: AssistantConnectionView
+            readonly settings: AssistantSettingsView
+        }> {
+            const id = createId()
+            await serialize(async () => {
+                const state = effectiveState()
+                if (state.connections.length >= maxAssistantConnections) {
+                    throw new AssistantSettingsError(
+                        'too_many_connections',
+                        `At most ${maxAssistantConnections} provider connections can be configured`
+                    )
+                }
+                const enabled = input.enabled ?? true
+                const baseUrl = providerNeedsBaseUrl(input.provider)
+                    ? (input.baseUrl ?? '').trim()
+                    : ''
+                const models = normalizeModels(input.models)
+                const apiKey = input.apiKey ?? undefined
+                const timestamp = now()
+                const connection: InternalConnection = {
+                    id,
+                    provider: input.provider,
+                    label: (input.label ?? '').trim(),
+                    baseUrl,
+                    enabled,
+                    models,
+                    contextWindow: input.contextWindow ?? null,
+                    ...(apiKey === undefined ? {} : { apiKey }),
+                    createdAt: timestamp,
+                    updatedAt: timestamp,
+                }
+                validateConnection(connection)
+
+                const nextConnections = [...state.connections, connection]
+                const requestedDefaultModel = input.defaultModel?.trim()
+                if (
+                    requestedDefaultModel !== undefined &&
+                    requestedDefaultModel !== '' &&
+                    (!enabled || !models.some(item => item.id === requestedDefaultModel))
+                ) {
+                    throw new AssistantSettingsError(
+                        'missing_fields',
+                        'Choose a default from the enabled models'
+                    )
+                }
+
+                const nextDefault =
+                    requestedDefaultModel && requestedDefaultModel !== ''
+                        ? { defaultConnectionId: id, defaultModel: requestedDefaultModel }
+                        : resolveDefaultAfterChange(
+                              nextConnections,
+                              state.config?.defaultConnectionId ?? '',
+                              state.config?.defaultModel ?? ''
+                          )
+                const limits = limitsOf(state.config)
+
+                await options.connectionsStore.saveSnapshot({
+                    config: {
+                        enabled: state.config?.enabled ?? false,
+                        defaultConnectionId: nextDefault.defaultConnectionId,
+                        defaultModel: nextDefault.defaultModel,
+                        maxRunning: limits.maxRunning,
+                        maxTurns: limits.maxTurns,
+                        answerTimeoutSeconds: limits.answerTimeoutSeconds,
+                        retentionDays: limits.retentionDays,
+                    },
+                    connections: [...materializedSeedConnections(), toWriteInput(connection)],
+                })
+                await loadFromStore()
+                options.onChange?.()
+            })
+            const settings = await view()
+            const connection = settings.connections.find(item => item.id === id)
+            if (connection === undefined)
+                throw new Error('Created assistant provider connection could not be read')
+            return { connection, settings }
+        },
+
+        async updateConnection(
+            id: string,
+            input: AssistantConnectionUpdateInput
+        ): Promise<{
+            readonly connection: AssistantConnectionView
+            readonly settings: AssistantSettingsView
+        }> {
+            await serialize(async () => {
+                const state = effectiveState()
+                const existing = state.connections.find(item => item.id === id)
+                if (existing === undefined) {
+                    throw new AssistantSettingsError(
+                        'connection_missing',
+                        'This provider connection was not found'
+                    )
+                }
+                const baseUrl = providerNeedsBaseUrl(input.provider)
+                    ? (input.baseUrl ?? '').trim()
+                    : ''
+                const models = normalizeModels(input.models)
+                const apiKey = resolveApiKey(input.apiKey, existing, input.provider, baseUrl)
+                const timestamp = now()
+                const updated: InternalConnection = {
+                    id: existing.id,
+                    provider: input.provider,
+                    label:
+                        input.label === undefined ? existing.label : input.label.trim(),
+                    baseUrl,
+                    enabled: input.enabled,
+                    models,
+                    contextWindow:
+                        input.contextWindow === undefined
+                            ? existing.contextWindow
+                            : input.contextWindow,
+                    ...(apiKey === undefined ? {} : { apiKey }),
+                    createdAt: existing.createdAt,
+                    updatedAt: timestamp,
+                }
+                validateConnection(updated)
+
+                const nextConnections = state.connections.map(item =>
+                    item.id === id ? updated : item
+                )
+                const nextDefault = resolveDefaultAfterChange(
+                    nextConnections,
+                    state.config?.defaultConnectionId ?? '',
+                    state.config?.defaultModel ?? ''
+                )
+                const limits = limitsOf(state.config)
+
+                await options.connectionsStore.saveSnapshot({
+                    config: {
+                        enabled: state.config?.enabled ?? false,
+                        defaultConnectionId: nextDefault.defaultConnectionId,
+                        defaultModel: nextDefault.defaultModel,
+                        maxRunning: limits.maxRunning,
+                        maxTurns: limits.maxTurns,
+                        answerTimeoutSeconds: limits.answerTimeoutSeconds,
+                        retentionDays: limits.retentionDays,
+                    },
+                    connections: [...materializedSeedConnections(id), toWriteInput(updated)],
+                })
+                await loadFromStore()
+                options.onChange?.()
+            })
+            const settings = await view()
+            const connection = settings.connections.find(item => item.id === id)
+            if (connection === undefined)
+                throw new Error('Updated assistant provider connection could not be read')
+            return { connection, settings }
+        },
+
+        async deleteConnection(id: string): Promise<{
+            readonly deletedId: string
+            readonly affectedConversations: number
+            readonly settings: AssistantSettingsView
+        }> {
+            let affectedConversations = 0
+            await serialize(async () => {
+                const state = effectiveState()
+                const existing = state.connections.find(item => item.id === id)
+                if (existing === undefined) {
+                    throw new AssistantSettingsError(
+                        'connection_missing',
+                        'This provider connection was not found'
+                    )
+                }
+                const counts = await options.connectionsStore.countConversationsByConnection()
+                affectedConversations = counts[id] ?? 0
+
+                const remaining = state.connections.filter(item => item.id !== id)
+                const nextDefault = resolveDefaultAfterChange(
+                    remaining,
+                    state.config?.defaultConnectionId ?? '',
+                    state.config?.defaultModel ?? ''
+                )
+                const limits = limitsOf(state.config)
+
+                await options.connectionsStore.saveSnapshot({
+                    config: {
+                        enabled: state.config?.enabled ?? false,
+                        defaultConnectionId: nextDefault.defaultConnectionId,
+                        defaultModel: nextDefault.defaultModel,
+                        maxRunning: limits.maxRunning,
+                        maxTurns: limits.maxTurns,
+                        answerTimeoutSeconds: limits.answerTimeoutSeconds,
+                        retentionDays: limits.retentionDays,
+                    },
+                    connections: materializedSeedConnections(id),
+                    deleteConnectionIds: storedConfig !== null ? [id] : [],
+                })
+                await loadFromStore()
+                options.onChange?.()
+            })
+            return { deletedId: id, affectedConversations, settings: await view() }
         },
     }
 }
+
 export type AssistantSettingsService = Awaited<ReturnType<typeof createAssistantSettingsService>>

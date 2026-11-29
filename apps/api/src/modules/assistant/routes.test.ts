@@ -9,16 +9,32 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createAssistantRoutes } from './routes'
 import { createAssistantRuntime } from './runtime'
-import { defaultAssistantLimits, type AssistantProviderConfig } from './settings'
+import { defaultAssistantLimits, type AssistantActiveConfig } from './settings'
 
-it('serves scoped conversations and requires a confirmed model change', async () => {
+it('serves multi-provider conversations, reasoning levels and requires a confirmed model change', async () => {
     const { database } = await openTestDatabase()
     const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-'))
-    let settings: AssistantProviderConfig | undefined = {
-        provider: 'openai-compatible',
-        model: 'fast',
-        models: [{ id: 'fast', note: 'Low latency' }, { id: 'long' }],
-        contextWindow: null,
+    let settings: AssistantActiveConfig | undefined = {
+        defaultConnectionId: 'local',
+        defaultModel: 'fast',
+        connections: [
+            {
+                id: 'local',
+                provider: 'openai-compatible',
+                label: 'Local server',
+                baseUrl: 'http://127.0.0.1:1/v1',
+                models: [{ id: 'fast', note: 'Low latency' }, { id: 'long' }],
+                contextWindow: null,
+            },
+            {
+                id: 'hosted',
+                provider: 'openai',
+                label: 'OpenAI',
+                models: [{ id: 'gpt-5', note: 'Reasoning' }, { id: 'fast' }],
+                apiKey: 'sk-never-exposed',
+                contextWindow: null,
+            },
+        ],
         limits: defaultAssistantLimits,
     }
     const runtime = createAssistantRuntime({
@@ -58,28 +74,113 @@ it('serves scoped conversations and requires a confirmed model change', async ()
                     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 })
             )
-        expect(await (await call('GET')).json()).toMatchObject({
+
+        const statusBody = await (await call('GET')).json()
+        expect(JSON.stringify(statusBody)).not.toContain('sk-never-exposed')
+        expect(JSON.stringify(statusBody)).not.toContain('127.0.0.1')
+        expect(statusBody).toMatchObject({
             enabled: true,
+            defaultConnectionId: 'local',
             model: 'fast',
-            models: settings.models,
+            connections: [
+                {
+                    id: 'local',
+                    provider: 'openai-compatible',
+                    label: 'Local server',
+                    models: [{ id: 'fast', note: 'Low latency' }, { id: 'long' }],
+                },
+                {
+                    id: 'hosted',
+                    provider: 'openai',
+                    label: 'OpenAI',
+                    models: [
+                        {
+                            id: 'gpt-5',
+                            note: 'Reasoning',
+                            reasoningLevels: ['minimal', 'low', 'medium', 'high'],
+                        },
+                        { id: 'fast' },
+                    ],
+                },
+            ],
         })
-        const { id } = (await (await call('POST', '/conversations')).json()) as { id: string }
-        const path = `/conversations/${id}`
+
+        const created1 = (await (await call('POST', '/conversations')).json()) as {
+            id: string
+            connectionId: string
+            model: string
+            reasoningLevel: string | null
+        }
+        expect(created1).toMatchObject({
+            connectionId: 'local',
+            model: 'fast',
+            reasoningLevel: null,
+        })
+        const path = `/conversations/${created1.id}`
+
+        // Switch to hosted connection + reasoning model + high reasoning level.
+        const patched = await call('PATCH', path, {
+            connectionId: 'hosted',
+            model: 'gpt-5',
+            reasoningLevel: 'high',
+            title: 'Launch plan',
+            pinned: true,
+        })
+        expect(patched.status).toBe(200)
+        expect(await patched.json()).toMatchObject({
+            connectionId: 'hosted',
+            model: 'gpt-5',
+            reasoningLevel: 'high',
+            title: 'Launch plan',
+            pinned: 1,
+        })
+
+        // Unsupported reasoning level is rejected.
         expect(
-            (await call('PATCH', path, { model: 'long', title: 'Launch plan', pinned: true }))
+            (await call('PATCH', path, { connectionId: 'local', model: 'long', reasoningLevel: 'high' }))
                 .status
-        ).toBe(200)
+        ).toBe(409)
+
+        // Switching to a model without reasoning resets reasoningLevel to null automatically.
+        const resetReasoning = await call('PATCH', path, { connectionId: 'local', model: 'long' })
+        expect(resetReasoning.status).toBe(200)
+        expect(await resetReasoning.json()).toMatchObject({
+            connectionId: 'local',
+            model: 'long',
+            reasoningLevel: null,
+        })
+
+        // Another user cannot touch Ada's conversation.
         expect((await call('PATCH', path, { title: 'Private' }, 'bo')).status).toBe(404)
         expect(await (await call('GET', '/conversations?q=launch')).json()).toMatchObject({
-            conversations: [{ id, title: 'Launch plan', pinned: 1, model: 'long' }],
+            conversations: [{ id: created1.id, title: 'Launch plan', pinned: 1, model: 'long' }],
         })
-        expect(await (await call('POST', '/conversations')).json()).toMatchObject({ model: 'long' })
-        settings = { ...settings, models: [{ id: 'fast' }] }
+
+        // A new conversation starts with the installation default.
+        expect(await (await call('POST', '/conversations')).json()).toMatchObject({
+            connectionId: 'local',
+            model: 'fast',
+            reasoningLevel: null,
+        })
+
+        // Removing the model from the connection requires choosing another before sending.
+        settings = {
+            ...settings,
+            connections: [
+                { ...settings.connections[0]!, models: [{ id: 'fast' }] },
+                settings.connections[1]!,
+            ],
+        }
         expect(
-            (await call('POST', `/messages?conversationId=${id}`, { text: 'Hello' })).status
+            (await call('POST', `/messages?conversationId=${created1.id}`, { text: 'Hello' }))
+                .status
         ).toBe(409)
-        expect((await call('PATCH', path, { model: 'fast' })).status).toBe(200)
+        expect((await call('PATCH', path, { connectionId: 'local', model: 'fast' })).status).toBe(
+            200
+        )
         expect((await call('DELETE', path)).status).toBe(200)
+
+        // Streamed conversation with mocked OpenAI-compatible server.
         const started = Promise.withResolvers<void>()
         const release = Promise.withResolvers<void>()
         const provider = Bun.serve({
@@ -138,7 +239,13 @@ it('serves scoped conversations and requires a confirmed model change', async ()
             },
         })
         try {
-            settings = { ...settings, baseUrl: `${provider.url}v1` }
+            settings = {
+                ...settings,
+                connections: [
+                    { ...settings.connections[0]!, baseUrl: `${provider.url}v1` },
+                    settings.connections[1]!,
+                ],
+            }
             const created = (await (await call('POST', '/conversations')).json()) as { id: string }
             const query = `?conversationId=${created.id}`
             const streams = await Promise.all([
