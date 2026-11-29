@@ -332,3 +332,18 @@
   PostgreSQL 18 (193 + 3 unit tests, 6 CLI tests), Playwright `--repeat-each=3` (9 passed), EN/FR
   screenshots, and `bun run check:quick`. See `.autonomos/worklogs/2026-11-29-ISSUE-237.md`.
 - Related: ISSUE-234.
+
+## [ISSUE-238] The page frame scrolls over the sticky header
+
+- Type: bug
+- Status: open
+- Evidence: Owner screenshot on 0.1.0-alpha.11 (2026-11-29): while the window scrolls, the
+  rounded frame of the page body passes over the header. `dashboard-shell.tsx` keeps window
+  scrolling (ISSUE-224, owner choice) but draws an inset frame whose edge overlay
+  (`data-dashboard-frame-edge`, `z-30`) sits above the sticky header (`z-20`) and moves with
+  the page. Window scrolling and a floating inset frame fight each other; earlier fixes patched
+  symptoms.
+- Desired outcome: a classic layout that cannot overlap: sidebar, sticky opaque header with a
+  bottom border, content flowing under it in the window scroll; no floating frame or edge
+  overlay. Same for settings, the post page, the Assistant split view and phones.
+- Rule: one scroll container per page and no decoration layered above sticky navigation.
