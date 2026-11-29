@@ -382,6 +382,7 @@ export function createAssistantConnectionsStore(
             readonly config: AssistantInstallationConfigWriteInput
             readonly connections?: readonly AssistantConnectionWriteInput[]
             readonly deleteConnectionIds?: readonly string[]
+            readonly backfillConnectionId?: string
         }): Promise<void> {
             const timestamp = now()
             await sql.transaction(async () => {
@@ -392,6 +393,10 @@ export function createAssistantConnectionsStore(
                     await runUpsertConnection(connection, timestamp)
                 }
                 await runUpsertConfig(input.config, timestamp)
+                if (input.backfillConnectionId !== undefined) {
+                    await backfillConversationsStatement.run(input.backfillConnectionId)
+                    await backfillPreferencesStatement.run(input.backfillConnectionId)
+                }
             }, 'immediate')
         },
     }

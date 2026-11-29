@@ -12,6 +12,7 @@ import {
     AssistantSettingsError,
     createAssistantSettingsService,
     defaultAssistantLimits,
+    resolveAssistantSelection,
     type AssistantSettingsInput,
 } from './settings'
 
@@ -102,6 +103,64 @@ describe('assistant settings', () => {
             await service.save({ ...ollama, enabled: false })
             expect((await service.view()).source).toBe('database')
             expect(service.current()).toBeUndefined()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('backfills legacy conversations and preferences when materializing the deployment seed', async () => {
+        const { database, conversations, service } = await openService({
+            initial: {
+                provider: 'openrouter',
+                model: 'gpt-5',
+                apiKey: 'sk-or-env',
+            },
+        })
+        try {
+            await database.sql
+                .statement(
+                    'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?1, ?2, 1, 100, 100)'
+                )
+                .run('ada', 'ada@postdot.test')
+            await conversations.create('ada', 'env-conv', 'gpt-5', 100)
+            await database.sql
+                .statement(
+                    "insert into assistant_model_preferences (user_id, connection_id, model, reasoning_level) values ('ada', '', 'gpt-5', null)"
+                )
+                .run()
+
+            // First write materializes 'deployment' alongside a second connection offering the same model ID.
+            await service.createConnection({
+                provider: 'openai',
+                label: 'OpenAI',
+                models: [{ id: 'gpt-5' }],
+                apiKey: 'sk-openai',
+            })
+
+            const updatedConv = await conversations.read('ada', 'env-conv')
+            expect(updatedConv?.connectionId).toBe('deployment')
+
+            const pref = await database.sql
+                .statement<{ connectionId: string }>(
+                    'select connection_id as "connectionId" from assistant_model_preferences where user_id = \'ada\''
+                )
+                .get()
+            expect(pref?.connectionId).toBe('deployment')
+
+            const listed = await service.listConnections()
+            expect(
+                listed.connections.find(item => item.id === 'deployment')?.conversationCount
+            ).toBe(1)
+
+            const resolved = resolveAssistantSelection(
+                service.current()!,
+                updatedConv!.connectionId,
+                updatedConv!.model
+            )
+            expect(resolved?.connectionId).toBe('deployment')
+
+            const removed = await service.deleteConnection('deployment')
+            expect(removed.affectedConversations).toBe(1)
         } finally {
             await closeTestDatabase(database)
         }

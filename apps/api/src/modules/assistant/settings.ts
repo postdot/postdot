@@ -797,6 +797,14 @@ export async function createAssistantSettingsService(options: {
         return seed.connections.filter(item => item.id !== excludeId).map(toWriteInput)
     }
 
+    /** Backfills legacy empty `connection_id` rows when first persisting the `'deployment'` seed. */
+    function deploymentBackfillId(
+        connectionsToWrite: readonly AssistantConnectionWriteInput[]
+    ): string | undefined {
+        if (storedConfig !== null || options.initial === undefined) return undefined
+        return connectionsToWrite.some(item => item.id === 'deployment') ? 'deployment' : undefined
+    }
+
     /**
      * Mirrors the `'default'` connection into the legacy `installation_assistant_settings` row
      * and deletes that row once `'default'` is gone so rotated or removed keys never linger in
@@ -934,6 +942,11 @@ export async function createAssistantSettingsService(options: {
                                   state.config?.defaultModel ?? ''
                               )
 
+                    const connectionsToWrite = [
+                        ...materializedSeedConnections(connectionId),
+                        ...(nextConnection ? [toWriteInput(nextConnection)] : []),
+                    ]
+                    const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
                     await options.connectionsStore.saveSnapshot({
                         config: {
                             enabled: input.enabled,
@@ -944,10 +957,8 @@ export async function createAssistantSettingsService(options: {
                             answerTimeoutSeconds: input.limits.answerTimeoutSeconds,
                             retentionDays: input.limits.retentionDays,
                         },
-                        connections: [
-                            ...materializedSeedConnections(connectionId),
-                            ...(nextConnection ? [toWriteInput(nextConnection)] : []),
-                        ],
+                        connections: connectionsToWrite,
+                        ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
                     })
                     await loadFromStore()
                     await syncLegacyStore()
@@ -1000,6 +1011,8 @@ export async function createAssistantSettingsService(options: {
                     defaultModel = fallback.model
                 }
 
+                const connectionsToWrite = materializedSeedConnections()
+                const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
                 await options.connectionsStore.saveSnapshot({
                     config: {
                         enabled: input.enabled,
@@ -1010,7 +1023,8 @@ export async function createAssistantSettingsService(options: {
                         answerTimeoutSeconds: input.limits.answerTimeoutSeconds,
                         retentionDays: input.limits.retentionDays,
                     },
-                    connections: materializedSeedConnections(),
+                    connections: connectionsToWrite,
+                    ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
                 })
                 await loadFromStore()
                 await syncLegacyStore()
@@ -1076,6 +1090,8 @@ export async function createAssistantSettingsService(options: {
                           )
                 const limits = limitsOf(state.config)
 
+                const connectionsToWrite = [...materializedSeedConnections(), toWriteInput(connection)]
+                const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
                 await options.connectionsStore.saveSnapshot({
                     config: {
                         enabled: state.config?.enabled ?? false,
@@ -1086,7 +1102,8 @@ export async function createAssistantSettingsService(options: {
                         answerTimeoutSeconds: limits.answerTimeoutSeconds,
                         retentionDays: limits.retentionDays,
                     },
-                    connections: [...materializedSeedConnections(), toWriteInput(connection)],
+                    connections: connectionsToWrite,
+                    ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
                 })
                 await loadFromStore()
                 await syncLegacyStore()
@@ -1148,6 +1165,8 @@ export async function createAssistantSettingsService(options: {
                 )
                 const limits = limitsOf(state.config)
 
+                const connectionsToWrite = [...materializedSeedConnections(id), toWriteInput(updated)]
+                const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
                 await options.connectionsStore.saveSnapshot({
                     config: {
                         enabled: state.config?.enabled ?? false,
@@ -1158,7 +1177,8 @@ export async function createAssistantSettingsService(options: {
                         answerTimeoutSeconds: limits.answerTimeoutSeconds,
                         retentionDays: limits.retentionDays,
                     },
-                    connections: [...materializedSeedConnections(id), toWriteInput(updated)],
+                    connections: connectionsToWrite,
+                    ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
                 })
                 await loadFromStore()
                 await syncLegacyStore()
