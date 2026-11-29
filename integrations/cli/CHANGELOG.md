@@ -1,5 +1,16 @@
 # @postdot/cli
 
+## 0.1.0-alpha.8
+
+### Minor Changes
+
+- 75aceb0: Manage multiple Studio assistant provider connections with `postdot settings assistant connections`
+  (`list`, `add`, `update`, `test` and `remove`), choose the installation default with
+  `--default-connection` and `--default-model` on `postdot settings assistant set`, and display
+  supported reasoning levels in `postdot settings assistant models`.
+- See which channels and projects use a platform application before turning it off with
+  `postdot settings provider-applications usage --application <id>`.
+
 ## 0.1.0-alpha.7
 
 ### Minor Changes
