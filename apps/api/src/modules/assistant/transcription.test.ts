@@ -231,6 +231,7 @@ describe('transcription route', () => {
         },
     } as unknown as PostdotAuth
     const runtime = {
+        enabled: () => true,
         status: () => ({ enabled: true, model: 'fast', models: [{ id: 'fast' }] }),
         hasHistory: async () => false,
     } as unknown as AssistantRuntime
