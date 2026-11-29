@@ -40,7 +40,7 @@ test('requires explicit recovery acknowledgement and keeps a refused resumption 
         return route.fulfill({ json: { held: false, hold: null } })
     })
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/dashboard/settings')
+    await page.goto('/dashboard/settings/general')
     await expect(page.getByRole('status').filter({ hasText: en.recovery_notice })).toBeVisible()
     await expect(page.getByRole('heading', { name: en.recovery_title, exact: true })).toBeVisible()
     const resume = page.getByRole('button', { name: en.recovery_resume, exact: true })

@@ -290,7 +290,7 @@ test('opens the unconfigured assistant and enables it without reloading', async 
         if (request.isNavigationRequest()) documentRequests.push(request.url())
     })
     await page.getByRole('link', { name: en.assistant_open_settings }).click()
-    await expect(page).toHaveURL(/#assistant-settings-title$/)
+    await expect(page).toHaveURL(/\/dashboard\/settings\/assistant\?/)
     const section = page.locator('section[aria-labelledby="assistant-settings-title"]')
     await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
     await section
@@ -476,7 +476,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await dialog.getByRole('button', { name: en.common_delete }).click()
     await expect(actions('Channel review')).toBeHidden()
 
-    await page.goto('/dashboard/settings?projectId=none')
+    await page.goto('/dashboard/settings/assistant?projectId=none')
     const modelSection = page.getByRole('group', { name: en.assistant_enabled_models })
     await expect(
         modelSection.getByRole('combobox', { name: en.assistant_settings_model, exact: true })
@@ -905,7 +905,7 @@ for (const width of [1440, 390]) {
         )
 
         if (width === 1440) {
-            await page.goto('/dashboard/settings?projectId=none')
+            await page.goto('/dashboard/settings/assistant?projectId=none')
             const section = page.locator('section[aria-labelledby="transcription-settings-title"]')
             await expect(
                 section.getByRole('textbox', { name: en.assistant_settings_model, exact: true })

@@ -25,7 +25,7 @@ test('configures single sign-on in Studio and signs in through the provider', as
         ).toBe(200)
         provider.setUser({ sub: `sub-${email}`, email, name: 'SSO admin' })
 
-        await page.goto('/dashboard/settings')
+        await page.goto('/dashboard/settings/security')
         const section = page.locator('section[aria-labelledby="sso-title"]')
         await section.getByRole('switch', { name: en.sso_enabled }).click()
         await expect(section.getByLabel(en.sso_callback_url, { exact: true })).toHaveValue(

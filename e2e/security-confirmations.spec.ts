@@ -96,7 +96,7 @@ test('requiring two-factor confirms first, lets the admin enrol first, and never
     const authHeaders = { authorization: `Bearer ${adminApiKey}` }
 
     try {
-        await page.goto('/dashboard/settings')
+        await page.goto('/dashboard/settings/security')
         const section = page.locator('section[aria-labelledby="instance-security"]')
         const toggle = section.getByRole('switch', {
             name: en.security_policy_require_two_factor,
@@ -193,7 +193,7 @@ test('requiring two-factor immediately without enrolment leads to enforced setup
     const authHeaders = { authorization: `Bearer ${adminApiKey}` }
 
     try {
-        await page.goto('/dashboard/settings')
+        await page.goto('/dashboard/settings/security')
         const section = page.locator('section[aria-labelledby="instance-security"]')
         await section
             .getByRole('switch', { name: en.security_policy_require_two_factor, exact: true })
@@ -288,7 +288,7 @@ test('turning off single sign-on and disabling a member confirm before saving', 
         })
         expect(enableSso.status()).toBe(200)
 
-        await page.goto('/dashboard/settings')
+        await page.goto('/dashboard/settings/security')
         const ssoSection = page.locator('section[aria-labelledby="sso-title"]')
         await ssoSection.getByRole('switch', { name: en.sso_enabled, exact: true }).click()
         const bar = page.locator('[data-unsaved-changes-bar]')
@@ -361,7 +361,7 @@ test('renders confirmation dialogs in French', async ({ page }) => {
 
     try {
         // 1. Require 2FA dialog (fr)
-        await page.goto('/dashboard/settings')
+        await page.goto('/dashboard/settings/security')
         await page
             .locator('section[aria-labelledby="instance-security"]')
             .getByRole('switch', { name: fr.security_policy_require_two_factor, exact: true })

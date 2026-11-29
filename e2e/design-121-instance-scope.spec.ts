@@ -11,10 +11,10 @@ test('keeps instance settings separate from project navigation', async ({ page }
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.getByRole('button', { name: /, account menu$/ }).click()
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
-    await page.goto(`/dashboard/settings?projectId=${projectId}`)
+    await page.goto(`/dashboard/settings/general?projectId=${projectId}`)
 
-    await expect(page).toHaveURL(/\/dashboard\/settings(?:\?.*)?$/)
-    await expect(page.getByRole('heading', { name: 'System', exact: true })).toBeVisible()
+    await expect(page).toHaveURL(/\/dashboard\/settings\/general(?:\?.*)?$/)
+    await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
     await expect(
         page.getByRole('navigation', { name: 'Installation administration', exact: true })
     ).toBeVisible()
@@ -24,14 +24,14 @@ test('keeps instance settings separate from project navigation', async ({ page }
     await expect(
         page.getByRole('navigation', { name: 'Project management navigation', exact: true })
     ).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Platform setup', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Platforms', exact: true })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Platform setup', exact: true }).click()
+    await page.getByRole('link', { name: 'Platforms', exact: true }).click()
 
     await page.goto('/dashboard/settings/provider-applications')
 
     await expect(page).toHaveURL(/\/dashboard\/settings\/provider-applications(?:\?.*)?$/)
-    await expect(page.getByRole('heading', { name: 'Platform setup', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Platforms', exact: true })).toBeVisible()
     await expect(
         page.getByRole('navigation', { name: 'Installation administration', exact: true })
     ).toBeVisible()

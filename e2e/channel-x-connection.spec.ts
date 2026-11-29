@@ -76,7 +76,7 @@ test('connects and recovers an X channel from the web workflow', async ({ page }
 
     const projectId = await createAccountAndProject(page, suffix)
     await page.goto('/dashboard/settings/provider-applications')
-    await expect(page.getByRole('heading', { name: 'Platform setup', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Platforms', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await expect(page.getByLabel('OAuth 2.0 redirect URI', { exact: true })).toHaveValue(
         callbackUri

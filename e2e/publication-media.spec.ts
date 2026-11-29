@@ -320,7 +320,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     )
     await page.goto('/dashboard/settings/provider-applications')
     await expect(page).toHaveURL(/\/dashboard\/settings\/provider-applications(?:\?.*)?$/)
-    await expect(page.getByRole('heading', { name: 'Platform setup', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Platforms', level: 1 })).toBeVisible()
     await expect(page.getByText('No platform set up yet', { exact: true })).toBeVisible()
     await page.unroute('**/api/settings/provider-applications')
 
