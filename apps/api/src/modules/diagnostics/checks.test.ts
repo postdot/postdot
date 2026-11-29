@@ -305,6 +305,26 @@ describe('createDiagnosticsChecksService', () => {
         expect(findCheck(failedResult.checks, 'runtimes').status).toBe('failed')
     })
 
+    test('reports a conversation close failure for a configured Assistant', async () => {
+        const database = await createTestDb()
+        const service = createDiagnosticsChecksService({
+            database,
+            assistantState: async () => ({
+                configured: true,
+                ready: false,
+                reason: 'runtime_unavailable',
+                host: 'local',
+                lastError: 'close',
+            }),
+            listConfiguredApplicationProviders: async () => [],
+        })
+        const assistant = findCheck((await service.runChecks()).checks, 'assistant')
+        expect(assistant.status).toBe('failed')
+        expect(assistant.detail).toContain(
+            'A conversation database failed to close. Restart this server to restore the Assistant.'
+        )
+    })
+
     test('reports media storage probe failures across write, verify, and delete steps', async () => {
         const database = await createTestDb()
 

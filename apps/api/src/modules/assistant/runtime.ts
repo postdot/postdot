@@ -93,7 +93,7 @@ interface OpenConversation {
     readonly conversation: Awaited<ReturnType<Harness['root']>>
     lastUsed: number
     watchers: number
-    readonly disconnect: Set<() => void>
+    readonly disconnect: Set<() => Promise<void>>
     stopIndexing?: () => Promise<unknown>
 }
 
@@ -405,11 +405,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         .catch(report)
                 }
             }
-            await observe(watch.value as Parameters<typeof observe>[0])
-            watch.start(async call => {
-                if (call.kind === 'value')
-                    await observe(call.value as Parameters<typeof observe>[0]).catch(report)
-            })
+            try {
+                await observe(watch.value as Parameters<typeof observe>[0])
+                watch.start(async call => {
+                    if (call.kind === 'value')
+                        await observe(call.value as Parameters<typeof observe>[0]).catch(report)
+                })
+            } catch (error) {
+                await watch.stop().catch(report)
+                throw error
+            }
             assistant.stopIndexing = () => watch.stop()
             return assistant
         }
@@ -456,7 +461,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const assistant = await opened?.catch(() => undefined)
         if (assistant !== undefined) {
             try {
-                for (const disconnect of assistant.disconnect) disconnect()
+                await Promise.all([...assistant.disconnect].map(disconnect => disconnect()))
                 await assistant.stopIndexing?.()
             } finally {
                 const context = (await loadedPi()).chord.BACKGROUND_CONTEXT
@@ -492,7 +497,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         await row(userId, id)
         await close(keyFor(userId, id))
         const file = storageFile(userId, id)
-        await Promise.all(['', '-wal', '-shm'].map(suffix => rm(file + suffix, { force: true })))
+        await Promise.all(
+            ['', '-wal', '-shm', '-journal'].map(suffix => rm(file + suffix, { force: true }))
+        )
         await index.remove(userId, id)
     }
 
@@ -501,7 +508,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             for (const record of await index.list(userId)) await remove(userId, record.id)
             const file = storageFile(userId, 'legacy')
             await Promise.all(
-                ['', '-wal', '-shm'].map(suffix => rm(file + suffix, { force: true }))
+                ['', '-wal', '-shm', '-journal'].map(suffix => rm(file + suffix, { force: true }))
             )
             await options.credentials.remove(userId)
         })
@@ -550,6 +557,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         /** Whether the assistant is enabled on this installation. */
         enabled(): boolean {
             return options.settings.current() !== undefined
+        },
+
+        healthy(): boolean {
+            return !storageCloseFailed
         },
 
         /** Enabled connections, models and reasoning capabilities for the Studio picker. */
@@ -605,7 +616,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 // A coordination rescan can find a missed settings change.
                 // Leave live streams open when the effective settings match.
                 if (isDeepStrictEqual(appliedSettings, next)) return
-                await Promise.all([...openConversations.keys()].map(key => close(key)))
+                const results = await Promise.allSettled([...openConversations.keys()].map(close))
+                const failed = results.find(result => result.status === 'rejected')
+                if (failed !== undefined) throw failed.reason
                 appliedSettings = next
             })
         },
@@ -911,64 +924,89 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     min: 40,
                     max: 80,
                 })
-                assistant.disconnect.add(onClose)
-                assistant.watchers++
+                let stopping: Promise<void> | undefined
+                const stopped = () => signal.aborted || stopping !== undefined
+                // Register replay and the stop operation before releasing the serialized slot.
+                const replay = Promise.resolve().then(replayFrames)
                 const stop = () => {
-                    assistant.disconnect.delete(onClose)
+                    if (stopping !== undefined) return stopping
+                    signal.removeEventListener('abort', onAbort)
                     assistant.watchers--
                     assistant.lastUsed = now()
-                    void watch.stop().catch(report)
+                    stopping = replay
+                        .catch(() => undefined)
+                        .then(() => watch.stop())
+                        .then(() => undefined, report)
+                        .finally(() => {
+                            assistant.disconnect.delete(stop)
+                        })
+                    try {
+                        onClose()
+                    } catch (error) {
+                        report(error)
+                    }
+                    return stopping
                 }
-                if (signal.aborted) {
-                    stop()
-                    return undefined
+                const onAbort = () => {
+                    void stop()
                 }
-                signal.addEventListener('abort', stop, { once: true })
-                return { assistant, watch }
-            })
-            if (subscription === undefined) return
-            const { assistant, watch } = subscription
-            const tracker = new AssistantFrameTracker(
-                new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
-            )
-            const send = (value: Parameters<AssistantFrameTracker['next']>[0]) => {
-                try {
-                    const frame = tracker.next(value)
-                    if (frame !== null) onFrame(frame)
-                } catch (error) {
-                    report(error)
-                }
-            }
-            const initial = watch.value
+                assistant.disconnect.add(stop)
+                assistant.watchers++
+                if (signal.aborted) onAbort()
+                else signal.addEventListener('abort', onAbort, { once: true })
+                return { replay, stop }
 
-            if (initial.before !== undefined) {
-                const query = { order: 'ascending', maxEntryId: initial.before } as const
-                let page = await assistant.conversation.entries(
-                    query,
-                    80,
-                    undefined,
-                    lib.chord.BACKGROUND_CONTEXT
-                )
-                while (!signal.aborted) {
-                    const entries = page.items.flatMap(entry => {
-                        const rendered = renderEntry({ ...entry, id: String(entry.id) })
-                        return rendered ? [rendered] : []
-                    })
-                    if (entries.length) onFrame({ entries })
-                    if (page.next === undefined) break
-                    page = await assistant.conversation.entries(
-                        query,
-                        80,
-                        page.next,
-                        lib.chord.BACKGROUND_CONTEXT
+                async function replayFrames() {
+                    const tracker = new AssistantFrameTracker(
+                        new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
                     )
+                    const send = (value: Parameters<AssistantFrameTracker['next']>[0]) => {
+                        try {
+                            const frame = tracker.next(value)
+                            if (frame !== null) onFrame(frame)
+                        } catch (error) {
+                            report(error)
+                        }
+                    }
+                    if (stopped()) return
+                    const initial = watch.value
+
+                    if (initial.before !== undefined) {
+                        const query = { order: 'ascending', maxEntryId: initial.before } as const
+                        let page = await assistant.conversation.entries(
+                            query,
+                            80,
+                            undefined,
+                            lib.chord.BACKGROUND_CONTEXT
+                        )
+                        while (!stopped()) {
+                            const entries = page.items.flatMap(entry => {
+                                const rendered = renderEntry({ ...entry, id: String(entry.id) })
+                                return rendered ? [rendered] : []
+                            })
+                            if (entries.length) onFrame({ entries })
+                            if (page.next === undefined) break
+                            page = await assistant.conversation.entries(
+                                query,
+                                80,
+                                page.next,
+                                lib.chord.BACKGROUND_CONTEXT
+                            )
+                        }
+                    }
+                    if (stopped()) return
+                    send(initial)
+                    watch.start(async call => {
+                        if (call.kind === 'value' && !stopped()) send(call.value)
+                    })
                 }
-            }
-            if (signal.aborted) return
-            send(initial)
-            watch.start(async call => {
-                if (call.kind === 'value') send(call.value)
             })
+            try {
+                await subscription?.replay
+            } catch (error) {
+                await subscription?.stop()
+                throw error
+            }
         },
 
         close() {

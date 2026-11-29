@@ -14,6 +14,7 @@ import {
     AssistantStoppingError,
     type AssistantRuntime,
 } from './runtime'
+import { assistantUnauthorized, assistantUserId } from './session'
 import { isAssistantReasoningLevel, type AssistantReasoningLevel } from './settings'
 import {
     TranscriptionError,
@@ -44,12 +45,6 @@ const problem = (status: number, code: string, message: string) =>
     Response.json({ error: { code, message } }, { status })
 const off = () => problem(404, 'assistant_off', 'The assistant is not configured')
 
-async function userOf(auth: PostdotAuth, request: Request): Promise<string | null> {
-    if (request.headers.has('authorization') || request.headers.has('x-api-key')) return null
-    const session = await auth.api.getSession({ headers: request.headers })
-    return session?.user.id ?? null
-}
-
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
     try {
         const value: unknown = await request.json()
@@ -77,10 +72,11 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         request: Request,
         run: (userId: string, runtime: AssistantRuntime) => Promise<Response | object>
     ): Promise<Response | object> {
-        const userId = await userOf(auth, request)
-        if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
+        const userId = await assistantUserId(auth, request)
+        if (userId === null) return assistantUnauthorized()
         const runtime = current()
         if (runtime === undefined) return unavailable()
+        if (!runtime.healthy()) return assistantUnavailable('runtime_unavailable')
         try {
             return await run(userId, runtime)
         } catch (error) {
@@ -115,13 +111,15 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
 
     return new Elysia({ name: 'postdot-assistant' })
         .get('/api/assistant', hidden, async ({ request }) => {
-            const userId = await userOf(auth, request)
-            if (userId === null) return problem(401, 'unauthorized', 'Sign in to use the assistant')
+            const userId = await assistantUserId(auth, request)
+            if (userId === null) return assistantUnauthorized()
             const runtime = current()
             if (runtime === undefined)
                 return options.configured?.()
                     ? assistantUnavailable('runtime_unavailable', true)
                     : { enabled: false, reason: 'not_configured' }
+            if (!runtime.healthy() && options.configured?.() === false)
+                return { enabled: false, reason: 'not_configured' }
             try {
                 const status = await runtime.status()
                 const transcription = dictation(runtime)

@@ -395,8 +395,8 @@ function createDomainApp({
                     { status: 503 }
                 )
         })
-        .request(({ request }) => assistantRelay?.intercept(request))
         .request(guardRequestBody)
+        .request(({ request }) => assistantRelay?.intercept(request))
         .get(
             '/api/recovery/status',
             {
@@ -658,6 +658,7 @@ export function createApp({
         })
     }
 
+    const configured = () => assistant?.settings.current() !== undefined
     const cluster = assistant?.cluster
     let localAssistant: AssistantRuntime | undefined
     let localAssistantHadError = false
@@ -665,6 +666,7 @@ export function createApp({
         assistant && cluster
             ? createAssistantLeadership({
                   directory: assistant.directory,
+                  configured,
                   isLeader: cluster.isLeader,
                   publishAddress: cluster.publishAddress,
                   createRuntime: () => startAssistant(assistant),
@@ -673,6 +675,8 @@ export function createApp({
     const relay =
         cluster && leadership
             ? createAssistantRelay({
+                  auth,
+                  configured,
                   authSecret: cluster.authSecret,
                   isLeader: cluster.isLeader,
                   state: leadership.state,
@@ -680,13 +684,20 @@ export function createApp({
               })
             : undefined
     const assistantState = async (): Promise<AssistantDiagnosticsState> => {
-        const configured = assistant?.settings.current() !== undefined
-        if (relay) return { ...(await relay.diagnostics()), configured }
+        if (!configured()) return { configured: false, ready: false, host: 'none' }
+        if (relay) return { ...(await relay.diagnostics()), configured: true }
+        const ready = localAssistant?.healthy() ?? false
         return {
-            configured,
-            ready: localAssistant !== undefined,
+            configured: true,
+            ready,
+            ...(!ready ? { reason: 'runtime_unavailable' as const } : {}),
             host: localAssistant === undefined ? 'none' : 'local',
-            lastError: localAssistantHadError ? 'runtime' : undefined,
+            lastError:
+                localAssistant !== undefined && !ready
+                    ? 'close'
+                    : localAssistantHadError
+                      ? 'runtime'
+                      : undefined,
         }
     }
     const app = createDomainApp({
@@ -768,7 +779,7 @@ export function createApp({
             createAssistantRoutes({
                 auth,
                 runtime: () => leadership?.current() ?? localAssistant,
-                configured: () => assistant?.settings.current() !== undefined,
+                configured,
                 ...(assistant?.transcription === undefined
                     ? {}
                     : { transcription: assistant.transcription }),

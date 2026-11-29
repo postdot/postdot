@@ -11,6 +11,7 @@ export const assistantHostErrors = {
     locked: 'The conversation directory is locked by another server.',
     directory: 'Could not open the Assistant conversation directory.',
     runtime: 'The Assistant reported a conversation runtime error.',
+    close: 'A conversation database failed to close. Restart this server to restore the Assistant.',
     relay: 'This server could not reach the Assistant leader.',
 } as const
 
@@ -38,6 +39,7 @@ async function lockAssistantDirectory(directory: string): Promise<(() => void) |
 }
 
 interface AssistantLeadershipOptions {
+    readonly configured: () => boolean
     readonly directory: string
     readonly isLeader: () => boolean
     readonly createRuntime: () => AssistantRuntime
@@ -58,8 +60,10 @@ export function createAssistantLeadership(options: AssistantLeadershipOptions) {
 
     const canLead = () => !stopping && options.isLeader()
 
+    const canStart = () => canLead() && options.configured()
+
     async function start() {
-        if (!canLead() || runtime !== undefined) return
+        if (!canStart() || runtime !== undefined) return
         try {
             if (!published) {
                 if (!(await options.publishAddress())) return
@@ -70,7 +74,7 @@ export function createAssistantLeadership(options: AssistantLeadershipOptions) {
             lastError = 'address'
             return
         }
-        if (!canLead()) return
+        if (!canStart()) return
         try {
             const unlock = await lockAssistantDirectory(options.directory)
             if (unlock === null) {
@@ -78,7 +82,7 @@ export function createAssistantLeadership(options: AssistantLeadershipOptions) {
                 lastError = 'locked'
                 return
             }
-            if (!canLead()) {
+            if (!canStart()) {
                 unlock()
                 return
             }
@@ -93,10 +97,11 @@ export function createAssistantLeadership(options: AssistantLeadershipOptions) {
     }
 
     function acquired() {
-        if (!canLead() || startWork !== undefined || runtime !== undefined) return
+        if (!canStart() || startWork !== undefined || runtime !== undefined) return
+        clearTimeout(retry)
         startWork = start().finally(() => {
             startWork = undefined
-            if (canLead() && runtime === undefined)
+            if (canStart() && runtime === undefined)
                 retry = setTimeout(acquired, options.retryMs ?? 2_000)
         })
     }
@@ -122,13 +127,11 @@ export function createAssistantLeadership(options: AssistantLeadershipOptions) {
         stop,
         current: () => (canLead() ? runtime : undefined),
         state(): AssistantHostState {
-            return {
-                ready: canLead() && runtime !== undefined,
-                ...(!canLead() || runtime === undefined
-                    ? { reason: canLead() ? reason : ('handover' as const) }
-                    : {}),
-                ...(lastError === undefined ? {} : { lastError }),
-            }
+            if (!canLead()) return { ready: false, reason: 'handover', lastError }
+            if (runtime === undefined) return { ready: false, reason, lastError }
+            if (!runtime.healthy())
+                return { ready: false, reason: 'runtime_unavailable', lastError: 'close' }
+            return { ready: true, lastError }
         },
         recordError() {
             lastError = 'runtime'

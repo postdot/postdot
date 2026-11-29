@@ -1,12 +1,15 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { hostname, networkInterfaces } from 'node:os'
 
+import type { PostdotAuth } from '@postdot/auth'
+
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
 import {
     assistantHostErrors,
     type AssistantHostState,
     type AssistantUnavailableReason,
 } from './leadership'
+import { assistantUnauthorized, assistantUserId } from './session'
 
 const relayHeader = 'x-postdot-assistant-relay'
 const signatureWindowMs = 30_000
@@ -43,12 +46,16 @@ export function defaultAssistantInternalUrl(port: number): string {
     const peers = Object.values(networkInterfaces())
         .flatMap(addresses => addresses ?? [])
         .filter(address => !address.internal)
-    const ip = peers.find(address => address.family === 'IPv4')?.address
+    const ip = peers.find(
+        address => address.family === 'IPv4' && !address.address.startsWith('169.254.')
+    )?.address
     const ipv6 = peers.find(address => address.family === 'IPv6' && address.scopeid === 0)
     return new URL(`http://${ip ?? (ipv6 ? `[${ipv6.address}]` : hostname())}:${port}`).origin
 }
 
 interface AssistantRelayOptions {
+    readonly auth: PostdotAuth
+    readonly configured: () => boolean
     readonly authSecret: string
     readonly isLeader: () => boolean
     readonly state: () => AssistantHostState
@@ -187,8 +194,17 @@ export function createAssistantRelay(options: AssistantRelayOptions) {
 
             const responseHeaders = new Headers(response.headers)
             for (const name of [
+                ...(response.headers
+                    .get('connection')
+                    ?.split(',')
+                    .map(name => name.trim())
+                    .filter(Boolean) ?? []),
                 'connection',
                 'keep-alive',
+                'proxy-authenticate',
+                'proxy-authorization',
+                'te',
+                'trailer',
                 'transfer-encoding',
                 'upgrade',
                 relayHeader,
@@ -251,33 +267,35 @@ export function createAssistantRelay(options: AssistantRelayOptions) {
             const path = pathname + search
             const statusRequest = request.method === 'GET' && isAssistantRoot(pathname)
             const forwarded = request.headers.get(relayHeader)
-            if (forwarded !== null) {
-                const mode = verify(request, path, forwarded)
-                if (mode === null)
-                    return new Response(null, {
-                        status: 401,
-                        headers: { [relayHeader]: 'rejected' },
-                    })
+            const mode = forwarded === null ? undefined : verify(request, path, forwarded)
+            if (mode === null) {
+                const rejection = assistantUnauthorized()
+                rejection.headers.set(relayHeader, 'rejected')
+                return rejection
+            }
+            if (mode === 'probe') {
                 if (!options.isLeader()) return assistantUnavailable('handover', statusRequest)
-                const state = options.state()
-                if (mode === 'probe')
-                    return Response.json(state, { headers: { 'cache-control': 'no-store' } })
-                if (!state.ready)
-                    return assistantUnavailable(state.reason ?? 'handover', statusRequest)
-                return
+                return Response.json(options.state(), { headers: { 'cache-control': 'no-store' } })
             }
-            if (options.isLeader()) {
-                const state = options.state()
-                if (!state.ready)
-                    return assistantUnavailable(state.reason ?? 'handover', statusRequest)
-                return
+            // The local routes authenticate requests they can serve themselves.
+            if (!options.configured()) return
+            const localState = options.isLeader() ? options.state() : undefined
+            if (localState?.ready) return
+
+            return authenticateAndRelay()
+
+            async function authenticateAndRelay() {
+                if ((await assistantUserId(options.auth, request)) === null)
+                    return assistantUnauthorized()
+                if (localState !== undefined || mode === 'request')
+                    return assistantUnavailable(localState?.reason ?? 'handover', statusRequest)
+                return forward(
+                    request,
+                    path,
+                    statusRequest,
+                    pathname.replace(/\/$/, '') === '/api/assistant/stream'
+                )
             }
-            return forward(
-                request,
-                path,
-                statusRequest,
-                pathname.replace(/\/$/, '') === '/api/assistant/stream'
-            )
         },
 
         async diagnostics() {
@@ -301,7 +319,10 @@ export function createAssistantRelay(options: AssistantRelayOptions) {
                     signal: timeout,
                     redirect: 'error',
                 })
-                if (!response.ok) throw new Error('Assistant leader probe failed')
+                if (!response.ok) {
+                    void response.body?.cancel().catch(() => {})
+                    throw new Error('Assistant leader probe failed')
+                }
                 const state = (await response.json()) as AssistantHostState
                 if (typeof state?.ready !== 'boolean') throw new Error('Invalid Assistant state')
                 const remoteError =

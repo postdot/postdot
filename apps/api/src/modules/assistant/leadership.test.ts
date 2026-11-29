@@ -23,6 +23,7 @@ test('takes ownership only after the former leader drains and closes its convers
     const open = (name: string) =>
         createAssistantLeadership({
             directory,
+            configured: () => true,
             isLeader: () => leader === name,
             publishAddress: async () => true,
             retryMs: 10,
@@ -73,6 +74,7 @@ test('does not start a runtime if it loses leadership while publishing its addre
     let starts = 0
     const leadership = createAssistantLeadership({
         directory,
+        configured: () => true,
         isLeader: () => elected,
         publishAddress: () => publication.promise,
         createRuntime() {
@@ -89,5 +91,42 @@ test('does not start a runtime if it loses leadership while publishing its addre
         expect(starts).toBe(0)
     } finally {
         await rm(directory, { recursive: true, force: true })
+    }
+})
+
+test('starts only when configured and reports a failed conversation close', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'postdot-assistant-owner-'))
+    const directory = join(root, 'conversations')
+    let configured = false
+    let healthy = true
+    let published = 0
+    const leadership = createAssistantLeadership({
+        directory,
+        configured: () => configured,
+        isLeader: () => true,
+        publishAddress: async () => {
+            published++
+            return true
+        },
+        createRuntime: () =>
+            ({ healthy: () => healthy, close: async () => {} }) as AssistantRuntime,
+    })
+    try {
+        leadership.acquired()
+        expect(await Bun.file(join(directory, '.leader.sqlite')).exists()).toBe(false)
+        expect(published).toBe(0)
+        configured = true
+        leadership.acquired()
+        await until(() => leadership.state().ready)
+        expect(await Bun.file(join(directory, '.leader.sqlite')).exists()).toBe(true)
+        healthy = false
+        expect(leadership.state()).toEqual({
+            ready: false,
+            reason: 'runtime_unavailable',
+            lastError: 'close',
+        })
+    } finally {
+        await leadership.stop()
+        await rm(root, { recursive: true, force: true })
     }
 })

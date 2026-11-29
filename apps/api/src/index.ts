@@ -789,8 +789,9 @@ async function startServerWithRuntimeLock(
     }
     const reloadAssistantSettings = async () => {
         await Promise.all([assistantSettings.reload(), transcriptionSettings.reload()])
-        if (!shutdownRequested())
-            await (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure()
+        if (shutdownRequested()) return
+        assistantLeadership?.acquired()
+        await (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure()
     }
     await coordination.subscribe({
         signal: signal => {

@@ -232,6 +232,7 @@ describe('transcription route', () => {
     } as unknown as PostdotAuth
     const runtime = {
         enabled: () => true,
+        healthy: () => true,
         status: () => ({ enabled: true, model: 'fast', models: [{ id: 'fast' }] }),
         hasHistory: async () => false,
     } as unknown as AssistantRuntime
@@ -257,7 +258,10 @@ describe('transcription route', () => {
         routes.handle(
             new Request('http://localhost/api/assistant/transcriptions', {
                 method: 'POST',
-                headers: { 'content-type': type, ...(user ? { 'x-test-user': user } : {}) },
+                headers: {
+                    'content-type': type,
+                    ...(user ? { 'x-test-user': user, cookie: 'session=test' } : {}),
+                },
                 body,
             })
         )
@@ -268,7 +272,7 @@ describe('transcription route', () => {
             (await routes
                 .handle(
                     new Request('http://localhost/api/assistant', {
-                        headers: { 'x-test-user': 'ada' },
+                        headers: { 'x-test-user': 'ada', cookie: 'session=test' },
                     })
                 )
                 .then(response => response.json())) as Record<string, unknown>
@@ -302,7 +306,11 @@ describe('transcription route', () => {
         const pending = routes.handle(
             new Request('http://localhost/api/assistant/transcriptions', {
                 method: 'POST',
-                headers: { 'content-type': 'audio/webm', 'x-test-user': 'ada' },
+                headers: {
+                    'content-type': 'audio/webm',
+                    'x-test-user': 'ada',
+                    cookie: 'session=test',
+                },
                 body: new Uint8Array(128),
                 signal: controller.signal,
             })
