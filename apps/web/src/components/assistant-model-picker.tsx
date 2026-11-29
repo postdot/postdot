@@ -236,10 +236,10 @@ export function AssistantModelPicker({
                         variant="outline"
                         size="sm"
                         disabled={disabled}
-                        aria-label={m.assistant_pick_model()}
                         className="h-8 max-w-56 gap-1.5 px-2.5 text-xs font-medium"
                     />
                 }>
+                <span className="sr-only">{m.assistant_pick_model()}: </span>
                 <span className="min-w-0 truncate">{triggerModelLabel}</span>
                 {activeReasoningSuffix ? (
                     <span className="shrink-0 text-muted-foreground">· {activeReasoningSuffix}</span>

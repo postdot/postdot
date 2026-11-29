@@ -431,7 +431,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     }
     await create.click()
     await rename(en.assistant_untitled_conversation, 'December editorial planning')
-    const picker = page.getByRole('button', { name: en.assistant_pick_model })
+    const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
     await picker.click()
     await expect(page.getByRole('option', { name: /quick/ })).toContainText('Fast')
     await capture(page, 'model-picker')
@@ -495,7 +495,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await page.getByRole('button', { name: en.nav_show_menu }).click()
     await actions('Channel review').click()
     await page.getByRole('menuitem', { name: en.common_delete }).click()
-    const dialog = page.locator(modalLocator)
+    const dialog = page.locator(modalLocator).filter({ hasText: en.assistant_delete_conversation })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: en.common_delete }).click()
     await expect(actions('Channel review')).toBeHidden()
@@ -600,7 +600,7 @@ test('configures two provider connections, switches models and reasoning across 
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
 
-    const picker = page.getByRole('button', { name: en.assistant_pick_model })
+    const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
     await expect(picker).toContainText('qwen3:8b')
     await picker.click()
 
@@ -638,7 +638,7 @@ test('configures two provider connections, switches models and reasoning across 
         await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
         await page.reload()
         await page.getByRole('button', { name: fr.assistant_title, exact: true }).click()
-        const frPicker = page.getByRole('button', { name: fr.assistant_pick_model })
+        const frPicker = page.getByRole('button', { name: new RegExp(fr.assistant_pick_model) })
         await frPicker.click()
         await expect(page.getByRole('group', { name: fr.assistant_reasoning_level })).toBeVisible()
         await capture(page, 'multi-provider-picker-fr')

@@ -251,7 +251,7 @@ export function AssistantConnectionDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
-                <DialogHeader className="border-b border-border px-5 py-4">
+                <DialogHeader className="shrink-0 border-b border-border px-5 py-4">
                     <DialogTitle>
                         {editing === null
                             ? m.assistant_connection_add()
@@ -260,11 +260,10 @@ export function AssistantConnectionDialog({
                 </DialogHeader>
                 <form
                     id={`${idPrefix}-form`}
-                    className="flex min-h-0 flex-1 flex-col"
+                    className="flex min-h-0 flex-1 flex-col overflow-hidden"
                     onSubmit={event => void handleSave(event)}>
-                    <fieldset
-                        disabled={pending !== null}
-                        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                    <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+                        <fieldset disabled={pending !== null} className="space-y-4">
                         <Field>
                             <FieldLabel htmlFor={`${idPrefix}-provider`}>
                                 {m.assistant_settings_provider()}
@@ -548,9 +547,10 @@ export function AssistantConnectionDialog({
                                 {notice}
                             </p>
                         ) : null}
-                    </fieldset>
+                        </fieldset>
+                    </div>
 
-                    <DialogFooter className="m-0 border-t border-border px-5 py-3 sm:items-center sm:justify-between">
+                    <DialogFooter className="mx-0 mb-0 shrink-0 border-t border-border bg-popover px-5 py-3 sm:items-center sm:justify-between">
                         <Button
                             type="button"
                             variant="outline"
