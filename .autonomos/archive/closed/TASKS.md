@@ -741,3 +741,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[AI-725]** Assistant workspace step 4: library media and uploads as references in the composer, dictation through an administrator-enabled transcription model (SPEC-019) `Priority: 🔵` `Complexity: L` `Completed: 2026-11-28`
 - [x] **[RELEASE-726]** Readiness review and publication of 0.1.0-alpha.11 `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28` [Worklog](../alpha-11/worklogs/2026-11-28-RELEASE-726.md)
 - [/] **[SITE-626]** Publish and verify public documentation updates `Priority: 🟠` `Complexity: S` `Abandoned: 2026-11-28` — superseded by alpha.8 through alpha.10 main-branch publications
+
+## Closed 2026-11-29
+
+- [x] **[ISSUE-232]** Make the Assistant reachable before setup `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../../worklogs/2026-11-29-ISSUE-232.md)
