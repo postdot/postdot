@@ -461,7 +461,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     sweep.unref?.()
 
     return {
-        /** Whether the assistant can answer; Studio hides it otherwise. */
+        /** Whether the assistant has a configured model. */
         status() {
             const current = options.settings.current()
             return current === undefined

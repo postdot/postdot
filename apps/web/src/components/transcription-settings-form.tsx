@@ -48,7 +48,7 @@ const providers = Object.keys(providerLabels) as Provider[]
 /** Dictation for the assistant composer (SPEC-019): off until a transcription model is set. */
 export function TranscriptionSettingsForm() {
     const client = useQueryClient()
-    const { refreshStatus } = useAssistantWorkspace()
+    const { invalidateStatus } = useAssistantWorkspace()
     const query = useQuery({ queryKey, queryFn: api.getTranscriptionSettings })
     if (query.isPending) return <SettingsLoadingState label={m.common_loading()} />
     if (query.isError)
@@ -64,7 +64,7 @@ export function TranscriptionSettingsForm() {
             initial={query.data}
             onSaved={value => {
                 client.setQueryData(queryKey, value)
-                void refreshStatus()
+                void invalidateStatus()
             }}
         />
     )
