@@ -247,7 +247,7 @@
 ## [ISSUE-234] Requiring two-factor authentication starts an unannounced one-way setup
 
 - Type: bug, proposal
-- Status: open
+- Status: resolved
 - Evidence: Owner (2026-11-29): turning on "Require two-factor authentication for everyone"
   saves at once and immediately sends the administrator into a password confirmation and QR
   enrolment; signing out and back in leads to the same screen, so it cannot be abandoned.
@@ -264,6 +264,16 @@
 - Rule and sweep: any setting that can sign people out, lock them out or start a mandatory flow
   asks for confirmation that states its consequences and the way back; sweep security, sign-in,
   email, access and lifecycle settings.
+- Resolution (2026-11-29): Added confirmation dialogs stating consequences and the way back for
+  requiring two-factor (with inline "Set up yours first" enrolment for un-enrolled
+  administrators), turning off single sign-on, disabling installation members, removing
+  workspace members, and turning off email delivery; updated disabling personal two-factor
+  (and cleared all trusted devices on disable in `packages/auth`), regenerating backup codes,
+  and removing passkeys; kept Sign out (no bypass) on `/two-factor-setup`; filed ISSUE-237 for
+  platform-application disable impact confirmation. Verified with unit tests (14 passed),
+  Playwright `--repeat-each=3` on `two-factor`, `passkeys`, `single-sign-on`, and
+  `security-confirmations` (24 passed across runs), EN/FR dialog screenshots, and
+  `bun run check:quick`. See `.autonomos/worklogs/2026-11-29-ISSUE-234.md`.
 
 ## [ISSUE-235] Installation settings put most configuration in one System page
 
