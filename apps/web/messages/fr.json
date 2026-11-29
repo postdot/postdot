@@ -3231,5 +3231,20 @@
     "transcription_settings_saved_off": "Enregistré. La dictée est masquée dans l’assistant.",
     "transcription_settings_error_model": "Indiquez le modèle de transcription.",
     "transcription_settings_error_base_url": "Saisissez l’adresse complète du serveur, par exemple http://speaches:8000/v1.",
-    "transcription_settings_provider_compatible": "Serveur compatible OpenAI (Speaches, LocalAI…)"
+    "transcription_settings_provider_compatible": "Serveur compatible OpenAI (Speaches, LocalAI…)",
+    "provider_apps_disable_confirm_title": "Désactiver {name} ?",
+    "provider_apps_disable_loading": "Vérification des canaux connectés…",
+    "provider_apps_disable_usage_failed": "Impossible de vérifier quels canaux utilisent cette application.",
+    "provider_apps_disable_confirm_unused": "Aucun canal n’utilise cette application, rien n’est donc affecté pour le moment. Les nouvelles connexions ne pourront plus l’utiliser tant que vous ne l’aurez pas réactivée.",
+    "provider_apps_disable_impact_one": "1 canal utilise cette application.",
+    "provider_apps_disable_impact_other": "{count} canaux utilisent cette application.",
+    "provider_apps_disable_impact_one_named": "1 canal utilise cette application dans {projects}.",
+    "provider_apps_disable_impact_other_named": "{count} canaux utilisent cette application dans {projects}.",
+    "provider_apps_disable_impact_one_project_one": "1 canal utilise cette application dans 1 projet.",
+    "provider_apps_disable_impact_other_project_one": "{count} canaux utilisent cette application dans 1 projet.",
+    "provider_apps_disable_impact_one_projects": "1 canal utilise cette application dans {projectCount} projets.",
+    "provider_apps_disable_impact_other_projects": "{count} canaux utilisent cette application dans {projectCount} projets.",
+    "provider_apps_disable_confirm_consequence_one": "Ce canal peut cesser de publier et ne pourra plus se reconnecter tant qu’elle est désactivée.",
+    "provider_apps_disable_confirm_consequence": "Ces canaux peuvent cesser de publier et ne pourront plus se reconnecter tant qu’elle est désactivée.",
+    "provider_apps_disable_confirm_undo": "Réactivez-la ici pour rétablir la publication et la reconnexion."
 }

@@ -314,7 +314,7 @@
 ## [ISSUE-237] Disabling a platform application applies immediately without channel-impact confirmation
 
 - Type: proposal
-- Status: open
+- Status: resolved (2026-11-29)
 - Evidence: Sweep under ISSUE-234 (2026-11-29): in Settings, Installation, Platform setup
   (`apps/web/src/components/provider-application-settings-page.tsx`), clicking "Disable" on an
   active platform application calls `PATCH /api/provider-applications/:id` at once with no
@@ -324,4 +324,11 @@
 - Desired outcome: Before disabling an active platform application, Studio checks and displays
   how many connected channels use it, explains the effect on existing and new connections and
   the way back (enabling it again), and asks for confirmation before saving.
+- Resolution (2026-11-29): Added `GET /api/settings/provider-applications/:applicationId/usage`
+  (`instance:admin`), client/CLI support (`settings provider-applications usage`), OpenAPI sync,
+  and a confirmation dialog in `provider-application-settings-page.tsx` (en/fr/es/de) that shows
+  connected channel count (with short project names or project count), publishing/reconnecting
+  impact (or that nothing is affected when unused), and the way back. Verified on SQLite and
+  PostgreSQL 18 (193 + 3 unit tests, 6 CLI tests), Playwright `--repeat-each=3` (9 passed), EN/FR
+  screenshots, and `bun run check:quick`. See `.autonomos/worklogs/2026-11-29-ISSUE-237.md`.
 - Related: ISSUE-234.

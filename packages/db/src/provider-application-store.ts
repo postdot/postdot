@@ -40,6 +40,12 @@ export interface ResolvedProviderApplication<
     readonly clientSecret: string | null
 }
 
+export interface ProviderApplicationUsage {
+    readonly connectedChannelCount: number
+    readonly projectCount: number
+    readonly projectNames: readonly string[]
+}
+
 export interface CreateProviderApplicationInput<Id extends string = string> {
     readonly providerId: Id
     readonly name: string
@@ -296,6 +302,52 @@ export function createProviderApplicationStore<const Id extends string>(
             limit 1
         )
     `)
+    const countUsageChannelsStatement = sql.statement<
+        { readonly count: number | string },
+        [applicationId: string]
+    >(`
+        select count(distinct channels.id) as count
+        from publisher_credentials
+        join publisher_connections
+          on publisher_connections.workspace_id = publisher_credentials.workspace_id
+         and publisher_connections.credential_id = publisher_credentials.id
+        join publishers
+          on publishers.workspace_id = publisher_connections.workspace_id
+         and publishers.id = publisher_connections.publisher_id
+        join channels
+          on channels.workspace_id = publishers.workspace_id
+         and channels.id = publishers.channel_id
+        where publisher_credentials.provider_application_id = ?1
+          and publisher_credentials.state != 'revoked'
+          and channels.state = 'active'
+    `)
+    const listUsageProjectsStatement = sql.statement<
+        { readonly projectId: string; readonly projectName: string },
+        [applicationId: string]
+    >(`
+        select distinct projects.id as projectId, projects.name as projectName
+        from publisher_credentials
+        join publisher_connections
+          on publisher_connections.workspace_id = publisher_credentials.workspace_id
+         and publisher_connections.credential_id = publisher_credentials.id
+        join publishers
+          on publishers.workspace_id = publisher_connections.workspace_id
+         and publishers.id = publisher_connections.publisher_id
+        join channels
+          on channels.workspace_id = publishers.workspace_id
+         and channels.id = publishers.channel_id
+        join project_channel_attachments
+          on project_channel_attachments.workspace_id = channels.workspace_id
+         and project_channel_attachments.channel_id = channels.id
+        join projects
+          on projects.workspace_id = project_channel_attachments.workspace_id
+         and projects.id = project_channel_attachments.project_id
+        where publisher_credentials.provider_application_id = ?1
+          and publisher_credentials.state != 'revoked'
+          and channels.state = 'active'
+          and project_channel_attachments.state = 'active'
+        order by projects.name, projects.id
+    `)
 
     async function load(id: string): Promise<ProviderApplicationRow | null> {
         return await loadByIdStatement.get(requireNonBlank(id, 'id'))
@@ -339,6 +391,21 @@ export function createProviderApplicationStore<const Id extends string>(
         ): Promise<ProviderApplicationConfiguration<Id> | null> {
             const row = await load(id)
             return row === null ? null : toConfiguration(row)
+        },
+
+        async getProviderApplicationUsage(id: string): Promise<ProviderApplicationUsage | null> {
+            const applicationId = requireNonBlank(id, 'id')
+            return database.sql.transaction(async () => {
+                const existing = await load(applicationId)
+                if (existing === null) return null
+                const channelCountRow = await countUsageChannelsStatement.get(applicationId)
+                const projectRows = await listUsageProjectsStatement.all(applicationId)
+                return {
+                    connectedChannelCount: Number(channelCountRow?.count ?? 0),
+                    projectCount: projectRows.length,
+                    projectNames: projectRows.slice(0, 20).map(row => row.projectName),
+                }
+            }, 'deferred')
         },
 
         async hasProviderApplication(providerId: Id): Promise<boolean> {

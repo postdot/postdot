@@ -232,6 +232,8 @@ export function requiredApiKeyCapability(
             )
                 return 'instance:admin'
             if (segments.length === 4 && normalizedMethod === 'PATCH') return 'instance:admin'
+            if (segments.length === 5 && segments[4] === 'usage' && normalizedMethod === 'GET')
+                return 'instance:admin'
             return null
         }
         return null

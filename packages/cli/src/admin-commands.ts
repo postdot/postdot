@@ -1417,4 +1417,17 @@ export function registerAdminCommands(program: Command) {
             const body = await result(route.patch(input))
             output(body, `Updated provider application ${body.application.id}.`, options)
         })
+    providerApps
+        .command('usage')
+        .description('Show connected channel usage for an OAuth provider application.')
+        .requiredOption('--application <id>', 'Provider application identifier')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { application: string }>()
+            const body = await result(
+                connection(options)
+                    .api.settings['provider-applications']({ applicationId: options.application })
+                    .usage.get()
+            )
+            output(body, JSON.stringify(body, null, 2), options)
+        })
 }

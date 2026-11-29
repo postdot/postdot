@@ -3231,5 +3231,20 @@
     "transcription_settings_saved_off": "Guardado. El dictado está oculto en el asistente.",
     "transcription_settings_error_model": "Indica el modelo de transcripción.",
     "transcription_settings_error_base_url": "Escribe la dirección completa del servidor, por ejemplo http://speaches:8000/v1.",
-    "transcription_settings_provider_compatible": "Servidor compatible con OpenAI (Speaches, LocalAI…)"
+    "transcription_settings_provider_compatible": "Servidor compatible con OpenAI (Speaches, LocalAI…)",
+    "provider_apps_disable_confirm_title": "¿Desactivar {name}?",
+    "provider_apps_disable_loading": "Comprobando los canales conectados…",
+    "provider_apps_disable_usage_failed": "No se pudo comprobar qué canales usan esta aplicación.",
+    "provider_apps_disable_confirm_unused": "Ningún canal usa esta aplicación, así que nada se ve afectado ahora mismo. Las nuevas conexiones no podrán usarla hasta que la actives de nuevo.",
+    "provider_apps_disable_impact_one": "1 canal usa esta aplicación.",
+    "provider_apps_disable_impact_other": "{count} canales usan esta aplicación.",
+    "provider_apps_disable_impact_one_named": "1 canal usa esta aplicación en {projects}.",
+    "provider_apps_disable_impact_other_named": "{count} canales usan esta aplicación en {projects}.",
+    "provider_apps_disable_impact_one_project_one": "1 canal usa esta aplicación en 1 proyecto.",
+    "provider_apps_disable_impact_other_project_one": "{count} canales usan esta aplicación en 1 proyecto.",
+    "provider_apps_disable_impact_one_projects": "1 canal usa esta aplicación en {projectCount} proyectos.",
+    "provider_apps_disable_impact_other_projects": "{count} canales usan esta aplicación en {projectCount} proyectos.",
+    "provider_apps_disable_confirm_consequence_one": "Ese canal puede dejar de publicar y no podrá reconectarse mientras esté desactivada.",
+    "provider_apps_disable_confirm_consequence": "Estos canales pueden dejar de publicar y no podrán reconectarse mientras esté desactivada.",
+    "provider_apps_disable_confirm_undo": "Actívala de nuevo aquí para restablecer la publicación y la reconexión."
 }

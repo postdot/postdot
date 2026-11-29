@@ -481,6 +481,12 @@ export const api = {
         )
     },
 
+    async getProviderApplicationUsage(applicationId: string) {
+        return unwrap(
+            await client.api.settings['provider-applications']({ applicationId }).usage.get()
+        )
+    },
+
     async listResourceRetirements() {
         return unwrap(await client.api['resource-removals'].get())
     },
@@ -1825,6 +1831,7 @@ export type {
     ProviderApplicationOAuthMode,
     ProviderApplicationInput,
     ProviderApplicationUpdateInput,
+    ProviderApplicationUsage,
     UserApiKey,
     UserApiKeyCapability,
     InstanceSetupStatus,

@@ -860,6 +860,27 @@ describe('Postdot API', () => {
                     instagramCallbackUri: `${baseURL}/api/oauth/instagram/callback`,
                 })
 
+                const usageResponse = await jsonRequest(
+                    app,
+                    `/api/settings/provider-applications/${created.application.id}/usage`,
+                    cookie
+                )
+                expect(usageResponse.status).toBe(200)
+                expect(await usageResponse.json()).toEqual({
+                    usage: {
+                        connectedChannelCount: 0,
+                        projectCount: 0,
+                        projectNames: [],
+                    },
+                })
+
+                const missingUsageResponse = await jsonRequest(
+                    app,
+                    '/api/settings/provider-applications/missing-application-id/usage',
+                    cookie
+                )
+                expect(missingUsageResponse.status).toBe(404)
+
                 const disableResponse = await jsonRequest(
                     app,
                     `/api/settings/provider-applications/${created.application.id}`,

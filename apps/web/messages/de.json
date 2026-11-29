@@ -3231,5 +3231,20 @@
     "transcription_settings_saved_off": "Gespeichert. Das Diktat ist im Assistenten ausgeblendet.",
     "transcription_settings_error_model": "Geben Sie das Transkriptionsmodell an.",
     "transcription_settings_error_base_url": "Geben Sie die vollständige Serveradresse ein, zum Beispiel http://speaches:8000/v1.",
-    "transcription_settings_provider_compatible": "OpenAI-kompatibler Server (Speaches, LocalAI…)"
+    "transcription_settings_provider_compatible": "OpenAI-kompatibler Server (Speaches, LocalAI…)",
+    "provider_apps_disable_confirm_title": "{name} deaktivieren?",
+    "provider_apps_disable_loading": "Verbundene Kanäle werden geprüft…",
+    "provider_apps_disable_usage_failed": "Es konnte nicht geprüft werden, welche Kanäle diese Anwendung nutzen.",
+    "provider_apps_disable_confirm_unused": "Kein Kanal nutzt diese Anwendung, daher ist derzeit nichts betroffen. Neue Verbindungen können sie erst wieder nutzen, wenn Sie sie erneut aktivieren.",
+    "provider_apps_disable_impact_one": "1 Kanal nutzt diese Anwendung.",
+    "provider_apps_disable_impact_other": "{count} Kanäle nutzen diese Anwendung.",
+    "provider_apps_disable_impact_one_named": "1 Kanal nutzt diese Anwendung in {projects}.",
+    "provider_apps_disable_impact_other_named": "{count} Kanäle nutzen diese Anwendung in {projects}.",
+    "provider_apps_disable_impact_one_project_one": "1 Kanal nutzt diese Anwendung in 1 Projekt.",
+    "provider_apps_disable_impact_other_project_one": "{count} Kanäle nutzen diese Anwendung in 1 Projekt.",
+    "provider_apps_disable_impact_one_projects": "1 Kanal nutzt diese Anwendung in {projectCount} Projekten.",
+    "provider_apps_disable_impact_other_projects": "{count} Kanäle nutzen diese Anwendung in {projectCount} Projekten.",
+    "provider_apps_disable_confirm_consequence_one": "Dieser Kanal kann das Veröffentlichen einstellen und sich nicht erneut verbinden, solange sie deaktiviert ist.",
+    "provider_apps_disable_confirm_consequence": "Diese Kanäle können das Veröffentlichen einstellen und sich nicht erneut verbinden, solange sie deaktiviert ist.",
+    "provider_apps_disable_confirm_undo": "Aktivieren Sie sie hier erneut, um das Veröffentlichen und erneute Verbinden wiederherzustellen."
 }
