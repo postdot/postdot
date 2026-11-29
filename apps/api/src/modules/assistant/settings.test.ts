@@ -313,6 +313,66 @@ describe('assistant settings', () => {
         }
     })
 
+    test('keeps the legacy settings row in sync with default and removes it on deletion', async () => {
+        const { database, legacyStore, service } = await openService({
+            seedLegacy: {
+                enabled: true,
+                provider: 'anthropic',
+                baseUrl: '',
+                model: 'claude-sonnet-4-5',
+                models: [{ id: 'claude-sonnet-4-5' }],
+                contextWindow: 128_000,
+                limits: defaultAssistantLimits,
+                apiKey: 'sk-ant-old',
+            },
+        })
+        try {
+            // Rotating the key on default replaces the old key in the legacy row.
+            await service.updateConnection('default', {
+                provider: 'openai',
+                label: 'Primary',
+                enabled: true,
+                models: [{ id: 'gpt-5' }],
+                contextWindow: 64_000,
+                apiKey: 'sk-openai-rotated',
+            })
+            const afterRotate = await legacyStore.read()
+            expect(afterRotate).not.toBeNull()
+            expect(afterRotate).not.toContain('sk-ant-old')
+            expect(JSON.parse(afterRotate!)).toMatchObject({
+                provider: 'openai',
+                model: 'gpt-5',
+                contextWindow: 64_000,
+                apiKey: 'sk-openai-rotated',
+            })
+
+            // Removing the key from default clears it from the legacy row.
+            await service.updateConnection('default', {
+                provider: 'openai-compatible',
+                label: 'Local',
+                baseUrl: 'http://ollama:11434/v1',
+                enabled: true,
+                models: [{ id: 'qwen3:8b' }],
+                apiKey: null,
+            })
+            const afterClear = await legacyStore.read()
+            expect(afterClear).not.toBeNull()
+            expect(afterClear).not.toContain('sk-openai-rotated')
+            expect(JSON.parse(afterClear!)).toMatchObject({
+                provider: 'openai-compatible',
+                baseUrl: 'http://ollama:11434/v1',
+                model: 'qwen3:8b',
+            })
+            expect(JSON.parse(afterClear!).apiKey).toBeUndefined()
+
+            // Deleting default removes the legacy row completely.
+            await service.deleteConnection('default')
+            expect(await legacyStore.read()).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     test('validates server addresses and required fields on connections and legacy saves', async () => {
         const { database, service } = await openService()
         try {

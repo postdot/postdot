@@ -148,8 +148,12 @@ from the conversation composer without changing installation settings.
   expand-only: it creates `assistant_provider_connections` and `installation_assistant_config`,
   adds `connection_id` and `reasoning_level` to `assistant_conversations` and
   `assistant_model_preferences`, and indexes `assistant_conversations (connection_id)`.
-  The previous `installation_assistant_settings` table is neither modified nor dropped so a
-  rollback to `0.1.0-alpha.11` keeps the earlier record readable.
+  The previous `installation_assistant_settings` table is neither modified nor dropped by the
+  migration. Subsequent edits to the `'default'` connection keep the legacy row in sync
+  (provider, server, model, limits and key), and deleting `'default'` or clearing its key removes
+  the legacy row or clears its key so rotated or revoked keys are never retained in backups,
+  transfers or rollbacks. A rollback to `0.1.0-alpha.11` restores the configuration mirrored in
+  the legacy row.
 - On startup, when `installation_assistant_config` has no row and `installation_assistant_settings`
   has a saved record, Postdot decrypts the legacy record inside one transaction, inserts a
   connection with ID `'default'` (when a provider/model or credential was configured), writes

@@ -797,6 +797,35 @@ export async function createAssistantSettingsService(options: {
         return seed.connections.filter(item => item.id !== excludeId).map(toWriteInput)
     }
 
+    /**
+     * Mirrors the `'default'` connection into the legacy `installation_assistant_settings` row
+     * and deletes that row once `'default'` is gone so rotated or removed keys never linger in
+     * backups, transfers or a rollback to `0.1.0-alpha.11`.
+     */
+    async function syncLegacyStore(): Promise<void> {
+        if (options.legacyStore === undefined || storedConfig === null) return
+        const defaultConnection = storedConnections.find(item => item.id === 'default')
+        if (defaultConnection === undefined) {
+            await options.legacyStore.remove()
+            return
+        }
+        const model =
+            storedConfig.defaultConnectionId === 'default' && storedConfig.defaultModel !== ''
+                ? storedConfig.defaultModel
+                : (defaultConnection.models[0]?.id ?? '')
+        const legacyPayload: LegacyStoredAssistantSettings = {
+            enabled: storedConfig.enabled && defaultConnection.enabled,
+            provider: defaultConnection.provider,
+            baseUrl: defaultConnection.baseUrl,
+            model,
+            models: [...defaultConnection.models],
+            contextWindow: defaultConnection.contextWindow,
+            limits: limitsOf(storedConfig),
+            ...(defaultConnection.apiKey === undefined ? {} : { apiKey: defaultConnection.apiKey }),
+        }
+        await options.legacyStore.write(JSON.stringify(legacyPayload))
+    }
+
     return {
         view,
         listConnections,
@@ -921,6 +950,7 @@ export async function createAssistantSettingsService(options: {
                         ],
                     })
                     await loadFromStore()
+                    await syncLegacyStore()
                     options.onChange?.()
                     return
                 }
@@ -983,6 +1013,7 @@ export async function createAssistantSettingsService(options: {
                     connections: materializedSeedConnections(),
                 })
                 await loadFromStore()
+                await syncLegacyStore()
                 options.onChange?.()
             })
             return view()
@@ -1058,6 +1089,7 @@ export async function createAssistantSettingsService(options: {
                     connections: [...materializedSeedConnections(), toWriteInput(connection)],
                 })
                 await loadFromStore()
+                await syncLegacyStore()
                 options.onChange?.()
             })
             const settings = await view()
@@ -1129,6 +1161,7 @@ export async function createAssistantSettingsService(options: {
                     connections: [...materializedSeedConnections(id), toWriteInput(updated)],
                 })
                 await loadFromStore()
+                await syncLegacyStore()
                 options.onChange?.()
             })
             const settings = await view()
@@ -1178,6 +1211,7 @@ export async function createAssistantSettingsService(options: {
                     deleteConnectionIds: storedConfig !== null ? [id] : [],
                 })
                 await loadFromStore()
+                await syncLegacyStore()
                 options.onChange?.()
             })
             return { deletedId: id, affectedConversations, settings: await view() }
