@@ -290,3 +290,18 @@
   (with reasoning level where the model supports it), remembered per conversation. Keys stay
   bound to their provider and origin (AI-725 rule). API, MCP and CLI manage the list.
 - Related: SPEC-018, SPEC-019, ISSUE-232.
+
+## [ISSUE-237] Disabling a platform application applies immediately without channel-impact confirmation
+
+- Type: proposal
+- Status: open
+- Evidence: Sweep under ISSUE-234 (2026-11-29): in Settings, Installation, Platform setup
+  (`apps/web/src/components/provider-application-settings-page.tsx`), clicking "Disable" on an
+  active platform application calls `PATCH /api/provider-applications/:id` at once with no
+  confirmation and without reporting how many connected channels depend on that application.
+- Impact: An administrator can break new connections or token refreshes for active channels by
+  clicking one button without knowing which channels are affected or how to undo the change.
+- Desired outcome: Before disabling an active platform application, Studio checks and displays
+  how many connected channels use it, explains the effect on existing and new connections and
+  the way back (enabling it again), and asks for confirmation before saving.
+- Related: ISSUE-234.

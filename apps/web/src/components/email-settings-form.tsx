@@ -1,4 +1,12 @@
 import { Button } from '@postdot/ui/components/button'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
@@ -60,14 +68,22 @@ function EmailSettingsFields({
     const [pending, setPending] = useState<'save' | 'test' | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
+    const [disableConfirmOpen, setDisableConfirmOpen] = useState(false)
     function update(patch: Partial<EmailSettingsInput>) {
         setForm(previous => ({ ...previous, ...patch }))
         setDirty(true)
         setNotice(null)
         setError(null)
     }
-    async function save(event: FormEvent) {
+    function save(event: FormEvent) {
         event.preventDefault()
+        if (saved.enabled && !form.enabled) {
+            setDisableConfirmOpen(true)
+            return
+        }
+        void commitSave()
+    }
+    async function commitSave() {
         setPending('save')
         setError(null)
         setNotice(null)
@@ -77,8 +93,10 @@ function EmailSettingsFields({
             onSaved(value)
             setForm(previous => ({ ...previous, password: undefined }))
             setDirty(false)
+            setDisableConfirmOpen(false)
             setNotice(m.smtp_saved())
         } catch {
+            setDisableConfirmOpen(false)
             setError(m.smtp_save_failed())
         } finally {
             setPending(null)
@@ -118,7 +136,7 @@ function EmailSettingsFields({
             <form
                 id="email-settings-form"
                 className="space-y-4"
-                onSubmit={event => void save(event)}>
+                onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending !== null}>
                         <SettingsRow
@@ -278,6 +296,36 @@ function EmailSettingsFields({
                     }}
                 />
             ) : null}
+            <Dialog
+                open={disableConfirmOpen}
+                onOpenChange={open => {
+                    if (!open && pending === null) setDisableConfirmOpen(false)
+                }}>
+                <DialogContent className="bg-surface-raised sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{m.smtp_disable_confirm_title()}</DialogTitle>
+                        <DialogDescription>{m.smtp_disable_confirm_description()}</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pending !== null}
+                            onClick={() => setDisableConfirmOpen(false)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pending !== null}
+                            onClick={() => void commitSave()}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.smtp_disable_confirm_submit()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </SettingsSection>
     )
 }

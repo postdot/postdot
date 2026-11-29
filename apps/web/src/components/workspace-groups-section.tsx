@@ -4,6 +4,7 @@ import {
     Dialog,
     DialogClose,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -89,6 +90,9 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
     const [inviteEmail, setInviteEmail] = useState('')
     const [inviteTeamId, setInviteTeamId] = useState('')
     const [pendingAction, setPendingAction] = useState<string | null>(null)
+    const [memberToRemove, setMemberToRemove] = useState<
+        WorkspaceSummary['members'][number] | null
+    >(null)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
@@ -409,6 +413,7 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
     const showingGroups = view === 'groups'
 
     return (
+        <>
         <Dialog
             open={activeForm !== null}
             onOpenChange={open => {
@@ -553,8 +558,8 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                                                                     <DropdownMenuItem
                                                                         variant="destructive"
                                                                         onClick={() =>
-                                                                            void handleRemoveWorkspaceMember(
-                                                                                member.id
+                                                                            setMemberToRemove(
+                                                                                member
                                                                             )
                                                                         }>
                                                                         {m.access_workspace_member_remove()}
@@ -994,6 +999,57 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                 )}
             </DialogContent>
         </Dialog>
+        <Dialog
+            open={memberToRemove !== null}
+            onOpenChange={open => {
+                if (!open && pendingAction === null) setMemberToRemove(null)
+            }}>
+            <DialogContent
+                className="bg-surface-raised sm:max-w-md"
+                showCloseButton={pendingAction === null}>
+                <DialogHeader>
+                    <DialogTitle>
+                        {memberToRemove
+                            ? m.access_workspace_member_remove_title({
+                                  name: memberToRemove.name,
+                              })
+                            : ''}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {memberToRemove
+                            ? m.access_workspace_member_remove_description({
+                                  email: memberToRemove.email,
+                              })
+                            : ''}
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button
+                        disabled={pendingAction !== null}
+                        onClick={() => setMemberToRemove(null)}
+                        size="sm"
+                        type="button"
+                        variant="outline">
+                        {m.common_cancel()}
+                    </Button>
+                    <Button
+                        disabled={pendingAction !== null}
+                        onClick={() => {
+                            if (memberToRemove === null) return
+                            const targetId = memberToRemove.id
+                            void handleRemoveWorkspaceMember(targetId).finally(() =>
+                                setMemberToRemove(null)
+                            )
+                        }}
+                        size="sm"
+                        type="button"
+                        variant="destructive">
+                        {m.access_workspace_member_remove()}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+        </>
     )
 }
 

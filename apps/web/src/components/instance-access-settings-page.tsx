@@ -1,6 +1,13 @@
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@postdot/ui/components/dialog'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -75,6 +82,7 @@ export function InstanceAccessSettingsPage({
     const [notice, setNotice] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
     const [inviteOpen, setInviteOpen] = useState(false)
+    const [memberToDisable, setMemberToDisable] = useState<AccessInstanceMembership | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
 
     useEffect(() => {
@@ -464,18 +472,29 @@ export function InstanceAccessSettingsPage({
                                                                                     </DropdownMenuItem>
                                                                                 ))}
                                                                                 <DropdownMenuItem
-                                                                                    onClick={() =>
+                                                                                    variant={
+                                                                                        member.state ===
+                                                                                        'enabled'
+                                                                                            ? 'destructive'
+                                                                                            : 'default'
+                                                                                    }
+                                                                                    onClick={() => {
+                                                                                        if (
+                                                                                            member.state ===
+                                                                                            'enabled'
+                                                                                        ) {
+                                                                                            setMemberToDisable(
+                                                                                                member
+                                                                                            )
+                                                                                            return
+                                                                                        }
                                                                                         void handleUpdateMember(
                                                                                             member.userId,
                                                                                             {
-                                                                                                state:
-                                                                                                    member.state ===
-                                                                                                    'enabled'
-                                                                                                        ? 'disabled'
-                                                                                                        : 'enabled',
+                                                                                                state: 'enabled',
                                                                                             }
                                                                                         )
-                                                                                    }>
+                                                                                    }}>
                                                                                     {member.state ===
                                                                                     'enabled'
                                                                                         ? m.access_state_disabled()
@@ -537,6 +556,58 @@ export function InstanceAccessSettingsPage({
                                                 {m.access_invite_button()}
                                             </Button>
                                         </form>
+                                    </DialogContent>
+                                </Dialog>
+                                <Dialog
+                                    open={memberToDisable !== null}
+                                    onOpenChange={open => {
+                                        if (!open && pendingAction === null) {
+                                            setMemberToDisable(null)
+                                        }
+                                    }}>
+                                    <DialogContent
+                                        className="bg-surface-raised sm:max-w-md"
+                                        showCloseButton={pendingAction === null}>
+                                        <DialogHeader>
+                                            <DialogTitle>
+                                                {memberToDisable
+                                                    ? m.access_member_disable_title({
+                                                          name: memberToDisable.name,
+                                                      })
+                                                    : ''}
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                {memberToDisable
+                                                    ? m.access_member_disable_description({
+                                                          email: memberToDisable.email,
+                                                      })
+                                                    : ''}
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter>
+                                            <Button
+                                                disabled={pendingAction !== null}
+                                                onClick={() => setMemberToDisable(null)}
+                                                size="sm"
+                                                type="button"
+                                                variant="outline">
+                                                {m.common_cancel()}
+                                            </Button>
+                                            <Button
+                                                disabled={pendingAction !== null}
+                                                onClick={() => {
+                                                    if (memberToDisable === null) return
+                                                    const targetUserId = memberToDisable.userId
+                                                    void handleUpdateMember(targetUserId, {
+                                                        state: 'disabled',
+                                                    }).finally(() => setMemberToDisable(null))
+                                                }}
+                                                size="sm"
+                                                type="button"
+                                                variant="destructive">
+                                                {m.access_member_disable_confirm()}
+                                            </Button>
+                                        </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
                             </SettingsSection>
