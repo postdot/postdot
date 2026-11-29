@@ -750,3 +750,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[ISSUE-238]** Keep Studio content below sticky navigation `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-ISSUE-238.md)
 - [x] **[E2E-1200]** Scope concurrent editing quiescence to the observed editor read `Priority: 🟠` `Complexity: S` `Completed: 2026-11-29` [Worklog](../../worklogs/2026-11-29-E2E-1200.md)
 - [x] **[AI-740]** Stabilize the legacy assistant candidate fallback test `Priority: 🟠` `Complexity: S` `Completed: 2026-11-29`
+- [x] **[RELEASE-739]** Readiness review and publication of 0.1.0-alpha.12 `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-RELEASE-739.md)

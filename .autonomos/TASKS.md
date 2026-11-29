@@ -8,17 +8,16 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[RELEASE-739]** Readiness review and publication of 0.1.0-alpha.12 `Priority: 🟠` `Complexity: M` [Worklog](worklogs/2026-11-29-RELEASE-739.md)
-
 ## Current direction
 
-The current published image is `0.1.0-alpha.11` (`48155bb1f`, `RELEASE-726`), with native
-AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.10`. It added the 16 MiB
-API request body limit (`ISSUE-229`), accessible name alignment (`ISSUE-230`), CLI and MCP parity (`CLI-723`), scripted product
-screenshots (`DOC-724`), delivery analytics undo reversal (`ISSUE-227`), PostgreSQL retry
-hardening (`ISSUE-231`), and assistant workspace step 4 (media references and optional
-dictation, `AI-725`). Distribution notices remain packaged; release policy follows ADR-093 and
-`RELEASING.md`.
+The current published image is `0.1.0-alpha.12` (`a5e26a143`, `RELEASE-739`), with native
+AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.11`. It added multi-provider
+assistant connections and the composer model/reasoning picker (`ISSUE-236`, `AI-731`), an
+always-reachable Assistant entry point (`ISSUE-232`), classic Studio shell layout
+(`ISSUE-238`), split installation settings (`ISSUE-235`, `UX-730`), security and lifecycle
+confirmations (`ISSUE-234`), platform application usage checks (`ISSUE-237`), and `rem`-scaled
+switch controls (`ISSUE-233`), alongside `@postdot/cli` `0.1.0-alpha.8`. Distribution notices
+remain packaged; release policy follows ADR-093 and `RELEASING.md`.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),

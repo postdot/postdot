@@ -12,6 +12,54 @@ See [separate Studio hosting](/docs/studio-hosting/#use-a-release-archive) for
 verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
 through `0.1.0-alpha.7` were published before that addition and do not include it.
 
+## 0.1.0-alpha.12
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.12)
+
+- Image: `ghcr.io/postdot/postdot:0.1.0-alpha.12`
+- Manifest digest: `sha256:22c207f75793158f79f9b43c7819d2f7729ea1fcd1a025958c30e88717838d66`
+- Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
+- Studio archive: `postdot-studio-0.1.0-alpha.12.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/a5e26a143d85cec723dd61824f002152a82b5f16).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/46285831615).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/46284925425).
+
+### Changes
+
+- Configure several [assistant](/docs/assistant/) provider connections (OpenAI, Anthropic,
+  Google Gemini, OpenRouter and OpenAI-compatible servers), each with its own encrypted API
+  key, server address, enabled models and limits, and switch provider, model and supported
+  reasoning level per conversation from the composer picker.
+- The Assistant is always reachable from the sidebar even before a model is configured, with
+  a clear setup empty state, and saving assistant or dictation settings refreshes the shell
+  immediately.
+- Studio uses a classic shell layout without the floating inset frame, scrolling beneath an
+  opaque sticky header across every page and on phones.
+- Installation settings are split into **General**, **Sign-in and security**, **Email** and
+  **Assistant** before **People**, **Platforms** and **Diagnostics**, each with its own save
+  bar.
+- Confirmation dialogs that explain consequences and recovery now guard security and lifecycle
+  changes (requiring two-factor authentication, disabling SSO, email delivery, members or active
+  platform applications, and disabling your own two-factor authentication, which also clears
+  trusted devices).
+- The API, MCP and `@postdot/cli` add multi-provider assistant connection management, model
+  `reasoningLevels`, and platform application usage checks
+  (`GET /api/settings/provider-applications/:applicationId/usage`). Legacy single-provider
+  assistant write routes remain as aliases of the default connection for one release.
+- Security hardening binds saved per-connection keys to their provider and server origin and
+  blocks link-local ranges (`169.254.0.0/16` and `fe80::/10`) in addition to cloud metadata
+  hosts. Switch controls scale in `rem`, and German two-factor prompts use formal address
+  consistently.
+
+### Upgrade from 0.1.0-alpha.11
+
+Back up the database and media and preserve deployment secrets before updating. Native checks
+on Linux AMD64 and ARM64 upgraded an alpha.11 data set and restored its pre-update backup with
+the alpha.11 executable. Expand-only migration 0015 applies automatically at startup, migrating
+any saved single-provider assistant configuration into the `default` connection and keeping
+the legacy `installation_assistant_settings` row in sync so a rollback to `0.1.0-alpha.11`
+restores that configuration without retaining deleted or rotated keys.
+
 ## 0.1.0-alpha.11
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.11)
