@@ -3231,5 +3231,70 @@
     "transcription_settings_saved_off": "Enregistré. La dictée est masquée dans l’assistant.",
     "transcription_settings_error_model": "Indiquez le modèle de transcription.",
     "transcription_settings_error_base_url": "Saisissez l’adresse complète du serveur, par exemple http://speaches:8000/v1.",
-    "transcription_settings_provider_compatible": "Serveur compatible OpenAI (Speaches, LocalAI…)"
+    "transcription_settings_provider_compatible": "Serveur compatible OpenAI (Speaches, LocalAI…)",
+    "assistant_connections_title": "Connexions fournisseurs",
+    "assistant_connections_empty": "Aucun fournisseur n’est encore connecté. Ajoutez un fournisseur pour proposer des modèles dans Studio.",
+    "assistant_connection_add": "Ajouter un fournisseur",
+    "assistant_connection_edit": "Modifier le fournisseur",
+    "assistant_connection_label": "Nom (facultatif)",
+    "assistant_connection_label_placeholder": "Par exemple, OpenAI équipe ou Ollama local",
+    "assistant_connection_enabled": "Activer ce fournisseur",
+    "assistant_connection_disabled_badge": "Désactivé",
+    "assistant_connection_default_badge": "Par défaut",
+    "assistant_connection_api_key_stored": "Clé API enregistrée",
+    "assistant_connection_models_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} modèle",
+                "countPlural=other": "{count} modèles"
+            }
+        }
+    ],
+    "assistant_connection_toggle": "Activer {name}",
+    "assistant_connection_remove": "Retirer",
+    "assistant_connection_remove_title": "Retirer {name} ?",
+    "assistant_connection_remove_confirm_unused": "Cette action supprime la connexion au fournisseur et sa clé API enregistrée.",
+    "assistant_connection_remove_confirm_used": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} conversation utilise ce fournisseur. Elle garde son historique et demande de choisir un autre modèle avant de continuer. La clé API enregistrée sera supprimée.",
+                "countPlural=other": "{count} conversations utilisent ce fournisseur. Elles gardent leur historique et demandent de choisir un autre modèle avant de continuer. La clé API enregistrée sera supprimée."
+            }
+        }
+    ],
+    "assistant_connection_disable_title": "Désactiver {name} ?",
+    "assistant_connection_disable_confirm": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} conversation utilise ce fournisseur. Elle demandera de choisir un autre modèle avant de continuer. Réactivez ce fournisseur pour le rétablir.",
+                "countPlural=other": "{count} conversations utilisent ce fournisseur. Elles demanderont de choisir un autre modèle avant de continuer. Réactivez ce fournisseur pour le rétablir."
+            }
+        }
+    ],
+    "assistant_connection_disable_action": "Désactiver le fournisseur",
+    "assistant_connection_saved": "Fournisseur enregistré.",
+    "assistant_connection_removed": "Fournisseur retiré.",
+    "assistant_connection_error_too_many": "Vous pouvez configurer au maximum 20 connexions fournisseurs.",
+    "assistant_catalog_search": "Parcourir les modèles connus",
+    "assistant_catalog_add": "Ajouter",
+    "assistant_catalog_added": "Ajouté",
+    "assistant_all_providers": "Tous les fournisseurs",
+    "assistant_search_models": "Rechercher un modèle",
+    "assistant_models_no_results": "Aucun modèle correspondant",
+    "assistant_reasoning_level": "Raisonnement",
+    "assistant_reasoning_default": "Par défaut",
+    "assistant_reasoning_off": "Désactivé",
+    "assistant_reasoning_minimal": "Minimal",
+    "assistant_reasoning_low": "Faible",
+    "assistant_reasoning_medium": "Moyen",
+    "assistant_reasoning_high": "Élevé",
+    "assistant_reasoning_xhigh": "Très élevé",
+    "assistant_reasoning_max": "Maximum",
+    "assistant_model_disabled_choose": "Choisissez un autre modèle pour continuer."
 }

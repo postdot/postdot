@@ -1,4 +1,12 @@
 import { Button } from '@postdot/ui/components/button'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import {
@@ -9,11 +17,19 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { Switch } from '@postdot/ui/components/switch'
+import { AddIcon } from '@solar-icons/react/linear/add'
+import { ServerIcon } from '@solar-icons/react/linear/server'
 import { StarsIcon } from '@solar-icons/react/linear/stars'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
+import {
+    AssistantConnectionDialog,
+    connectionFailure,
+    type AssistantConnection,
+    type AssistantSettings,
+} from '@/components/assistant-connection-dialog'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
     SettingsCard,
@@ -23,33 +39,30 @@ import {
     SettingsSection,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import {
+    assistantConnectionDisplayName,
+    assistantProviderDisplayName,
+} from '@/lib/assistant-history'
 import { assistantSettingsAnchor } from '@/lib/assistant-settings-location'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
-type AssistantSettings = Awaited<ReturnType<typeof api.getAssistantSettings>>
-type Provider = AssistantSettings['provider']
 type Limits = AssistantSettings['limits']
 
 const queryKey = ['installation-assistant'] as const
 
-function sameOrigin(left: string, right: string): boolean {
-    try {
-        return new URL(left.trim()).origin === new URL(right.trim()).origin
-    } catch {
-        return false
+const defaultChoiceValue = (connectionId: string, model: string) =>
+    connectionId && model ? `${connectionId}\0${model}` : ''
+
+function parseDefaultChoice(value: string): { connectionId: string; model: string } {
+    const separator = value.indexOf('\0')
+    if (separator < 0) return { connectionId: '', model: '' }
+    return {
+        connectionId: value.slice(0, separator),
+        model: value.slice(separator + 1),
     }
 }
-
-const providerLabels: Record<Provider, () => string> = {
-    'openai-compatible': m.assistant_settings_provider_compatible,
-    openai: () => 'OpenAI',
-    anthropic: () => 'Anthropic',
-    google: () => 'Google Gemini',
-    openrouter: () => 'OpenRouter',
-}
-const providers = Object.keys(providerLabels) as Provider[]
 
 export function AssistantSettingsForm() {
     const client = useQueryClient()
@@ -90,28 +103,50 @@ function AssistantFields({
             document.getElementById(assistantSettingsAnchor)?.scrollIntoView({ block: 'center' })
         }
     }, [assistant, hash])
-    const modelListId = useId()
+
+    const [saved, setSaved] = useState(initial)
     const [form, setForm] = useState(() => ({
         enabled: initial.enabled,
-        provider: initial.provider,
-        baseUrl: initial.baseUrl,
-        model: initial.model,
-        models: initial.models.length ? initial.models : [{ id: '', note: '' }],
-        contextWindow: initial.contextWindow,
+        defaultConnectionId: initial.defaultConnectionId,
+        defaultModel: initial.defaultModel,
         limits: initial.limits,
-        apiKey: undefined as string | null | undefined,
     }))
-    const [saved, setSaved] = useState(initial)
     const [dirty, setDirty] = useState(false)
-    const [pending, setPending] = useState<'save' | 'test' | null>(null)
+    const [pending, setPending] = useState(false)
     const [notice, setNotice] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const catalog = useQuery({
-        queryKey: ['assistant-models', form.provider],
-        queryFn: () => api.listAssistantModels(form.provider),
-        enabled: form.enabled && form.provider !== 'openai-compatible',
-        staleTime: 60 * 60_000,
-    })
+
+    const [dialogOpen, setDialogOpen] = useState(false)
+    const [editingConnection, setEditingConnection] = useState<AssistantConnection | null>(null)
+    const [confirmAction, setConfirmAction] = useState<
+        | { readonly kind: 'remove'; readonly connection: AssistantConnection }
+        | { readonly kind: 'disable'; readonly connection: AssistantConnection }
+        | null
+    >(null)
+    const [confirmPending, setConfirmPending] = useState(false)
+
+    const compatibleLabel = m.assistant_settings_provider_compatible()
+
+    const defaultOptions = useMemo(() => {
+        const enabledConnections = saved.connections.filter(
+            connection => connection.enabled && connection.models.length > 0
+        )
+        const multiple = enabledConnections.length > 1
+        return enabledConnections.flatMap(connection => {
+            const name = assistantConnectionDisplayName(connection, compatibleLabel)
+            return connection.models.map(model => ({
+                value: defaultChoiceValue(connection.id, model.id),
+                connectionId: connection.id,
+                model: model.id,
+                label: multiple ? `${model.id} (${name})` : model.id,
+            }))
+        })
+    }, [saved.connections, compatibleLabel])
+
+    const defaultItems = useMemo(
+        () => Object.fromEntries(defaultOptions.map(option => [option.value, option.label])),
+        [defaultOptions]
+    )
 
     function update(patch: Partial<typeof form>) {
         setForm(previous => ({ ...previous, ...patch }))
@@ -119,72 +154,131 @@ function AssistantFields({
         setNotice(null)
         setError(null)
     }
+
     function updateLimit(key: keyof Limits, value: string) {
         const parsed = Number.parseInt(value, 10)
         if (Number.isNaN(parsed)) return
         update({ limits: { ...form.limits, [key]: parsed } })
     }
-    const input = () => {
-        const { apiKey, ...rest } = form
-        return {
-            ...rest,
-            models: rest.models.filter(model => model.id.trim()),
-            ...(apiKey === undefined ? {} : { apiKey }),
-        }
+
+    function applyServerSettings(next: AssistantSettings, statusMessage?: string) {
+        setSaved(next)
+        onSaved(next)
+        setForm(previous => {
+            if (!dirty) {
+                return {
+                    enabled: next.enabled,
+                    defaultConnectionId: next.defaultConnectionId,
+                    defaultModel: next.defaultModel,
+                    limits: next.limits,
+                }
+            }
+            // Keep unsaved page toggles/limits while ensuring the selected default stays valid.
+            const stillValid = next.connections.some(
+                connection =>
+                    connection.enabled &&
+                    connection.id === previous.defaultConnectionId &&
+                    connection.models.some(model => model.id === previous.defaultModel)
+            )
+            return {
+                ...previous,
+                defaultConnectionId: stillValid
+                    ? previous.defaultConnectionId
+                    : next.defaultConnectionId,
+                defaultModel: stillValid ? previous.defaultModel : next.defaultModel,
+            }
+        })
+        setError(null)
+        if (statusMessage) setNotice(statusMessage)
     }
 
     async function save(event: FormEvent) {
         event.preventDefault()
-        setPending('save')
+        setPending(true)
         setError(null)
         setNotice(null)
         try {
-            const value = await api.saveAssistantSettings(input())
+            const value = await api.saveAssistantSettings({
+                enabled: form.enabled,
+                defaultConnectionId: form.defaultConnectionId,
+                defaultModel: form.defaultModel,
+                limits: form.limits,
+            })
             setSaved(value)
             onSaved(value)
-            setForm(previous => ({
-                ...previous,
-                baseUrl: value.baseUrl,
-                model: value.model,
-                models: value.models.length ? value.models : [{ id: '', note: '' }],
-                apiKey: undefined,
-            }))
+            setForm({
+                enabled: value.enabled,
+                defaultConnectionId: value.defaultConnectionId,
+                defaultModel: value.defaultModel,
+                limits: value.limits,
+            })
             setDirty(false)
             setNotice(
                 value.enabled ? m.assistant_settings_saved_on() : m.assistant_settings_saved_off()
             )
         } catch (caught) {
-            setError(failure(caught))
+            setError(connectionFailure(caught))
         } finally {
-            setPending(null)
+            setPending(false)
         }
     }
 
-    async function test() {
-        setPending('test')
+    async function toggleConnectionEnabled(connection: AssistantConnection, nextEnabled: boolean) {
+        if (!nextEnabled && connection.conversationCount > 0) {
+            setConfirmAction({ kind: 'disable', connection })
+            return
+        }
+        setConfirmPending(true)
         setError(null)
         setNotice(null)
         try {
-            const result = await api.testAssistantSettings(input())
-            if (result.ok)
-                setNotice(
-                    m.assistant_settings_test_ok({
-                        seconds: (result.latencyMs / 1000).toFixed(1),
-                    })
-                )
-            else setError(m.assistant_settings_test_failed({ detail: result.message }))
+            const result = await api.updateAssistantConnection(connection.id, {
+                provider: connection.provider,
+                label: connection.label,
+                baseUrl: connection.baseUrl,
+                enabled: nextEnabled,
+                models: connection.models,
+                contextWindow: connection.contextWindow,
+            })
+            applyServerSettings(result.settings, m.assistant_connection_saved())
         } catch (caught) {
-            setError(failure(caught))
+            setError(connectionFailure(caught))
         } finally {
-            setPending(null)
+            setConfirmPending(false)
         }
     }
 
-    const keyKept =
-        saved.hasApiKey &&
-        form.apiKey !== null &&
-        form.provider === saved.provider &&
-        (form.provider !== 'openai-compatible' || sameOrigin(form.baseUrl, saved.baseUrl))
+    async function executeConfirmedAction() {
+        if (confirmAction === null) return
+        setConfirmPending(true)
+        setError(null)
+        setNotice(null)
+        try {
+            if (confirmAction.kind === 'remove') {
+                const result = await api.deleteAssistantConnection(confirmAction.connection.id)
+                applyServerSettings(result.settings, m.assistant_connection_removed())
+            } else {
+                const connection = confirmAction.connection
+                const result = await api.updateAssistantConnection(connection.id, {
+                    provider: connection.provider,
+                    label: connection.label,
+                    baseUrl: connection.baseUrl,
+                    enabled: false,
+                    models: connection.models,
+                    contextWindow: connection.contextWindow,
+                })
+                applyServerSettings(result.settings, m.assistant_connection_saved())
+            }
+            setConfirmAction(null)
+        } catch (caught) {
+            setError(connectionFailure(caught))
+        } finally {
+            setConfirmPending(false)
+        }
+    }
+
+    const selectedDefaultValue = defaultChoiceValue(form.defaultConnectionId, form.defaultModel)
+    const showConnections = form.enabled || saved.connections.length > 0
 
     return (
         <SettingsSection
@@ -200,7 +294,7 @@ function AssistantFields({
                 className="space-y-4"
                 onSubmit={event => void save(event)}>
                 <SettingsCard>
-                    <fieldset disabled={pending !== null}>
+                    <fieldset disabled={pending}>
                         <SettingsRow
                             control={
                                 <Switch
@@ -214,243 +308,165 @@ function AssistantFields({
                             icon={<StarsIcon />}
                             title={m.assistant_settings_enabled()}
                         />
-                        {form.enabled ? (
-                            <div className="space-y-5 border-t border-border p-4">
-                                <Field>
-                                    <FieldLabel htmlFor="assistant-provider">
-                                        {m.assistant_settings_provider()}
-                                    </FieldLabel>
-                                    <Select
-                                        items={Object.fromEntries(
-                                            providers.map(id => [id, providerLabels[id]()])
-                                        )}
-                                        value={form.provider}
-                                        onValueChange={value => {
-                                            if (value !== null)
-                                                update({
-                                                    provider: value as Provider,
-                                                    model: '',
-                                                    models: [{ id: '', note: '' }],
-                                                })
-                                        }}>
-                                        <SelectTrigger id="assistant-provider">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent align="start">
-                                            {providers.map(id => (
-                                                <SelectItem key={id} value={id}>
-                                                    {providerLabels[id]()}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </Field>
-                                {form.provider === 'openai-compatible' ? (
-                                    <Field>
-                                        <FieldLabel htmlFor="assistant-base-url">
-                                            {m.assistant_settings_base_url()}
-                                        </FieldLabel>
-                                        <Input
-                                            id="assistant-base-url"
-                                            type="url"
-                                            required
-                                            value={form.baseUrl}
-                                            onChange={event =>
-                                                update({ baseUrl: event.target.value })
-                                            }
-                                            autoComplete="off"
-                                            placeholder="http://ollama:11434/v1"
-                                        />
-                                        <FieldDescription>
-                                            {m.assistant_settings_base_url_hint()}
-                                        </FieldDescription>
-                                    </Field>
-                                ) : null}
-                                <fieldset className="grid gap-2">
-                                    <legend className="mb-2 text-sm font-medium">
-                                        {m.assistant_enabled_models()}
-                                    </legend>
-                                    <datalist id={modelListId}>
-                                        {(catalog.data?.models ?? []).map(model => (
-                                            <option key={model.id} value={model.id}>
-                                                {model.name}
-                                            </option>
-                                        ))}
-                                    </datalist>
-                                    {form.models.map((model, index) => (
-                                        <div
-                                            key={index}
-                                            className="grid gap-2 rounded-md border p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                                            <Field>
-                                                <FieldLabel
-                                                    htmlFor={`${modelListId}-model-${index}`}>
-                                                    {m.assistant_settings_model()}
-                                                </FieldLabel>
-                                                <Input
-                                                    id={`${modelListId}-model-${index}`}
-                                                    list={modelListId}
-                                                    maxLength={200}
-                                                    value={model.id}
-                                                    onChange={event => {
-                                                        const id = event.target.value
-                                                        update({
-                                                            models: form.models.map(
-                                                                (item, position) =>
-                                                                    position === index
-                                                                        ? { ...item, id }
-                                                                        : item
-                                                            ),
-                                                            model:
-                                                                form.model === model.id
-                                                                    ? id
-                                                                    : form.model,
-                                                        })
-                                                    }}
-                                                />
-                                            </Field>
-                                            <Field>
-                                                <FieldLabel
-                                                    htmlFor={`${modelListId}-note-${index}`}>
-                                                    {m.assistant_model_note()}
-                                                </FieldLabel>
-                                                <Input
-                                                    id={`${modelListId}-note-${index}`}
-                                                    maxLength={120}
-                                                    value={model.note ?? ''}
-                                                    onChange={event =>
-                                                        update({
-                                                            models: form.models.map(
-                                                                (item, position) =>
-                                                                    position === index
-                                                                        ? {
-                                                                              ...item,
-                                                                              note: event.target
-                                                                                  .value,
-                                                                          }
-                                                                        : item
-                                                            ),
-                                                        })
-                                                    }
-                                                />
-                                            </Field>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                className="justify-self-end self-end"
-                                                onClick={() => {
-                                                    const remaining = form.models.filter(
-                                                        (_, position) => position !== index
-                                                    )
-                                                    update({
-                                                        models: remaining,
-                                                        model:
-                                                            form.model === model.id
-                                                                ? (remaining[0]?.id ?? '')
-                                                                : form.model,
-                                                    })
-                                                }}>
-                                                {m.common_delete()}
-                                            </Button>
-                                        </div>
-                                    ))}
-                                    <Button
-                                        type="button"
-                                        className="justify-self-start"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={form.models.length >= 50}
-                                        onClick={() =>
-                                            update({
-                                                models: [...form.models, { id: '', note: '' }],
-                                            })
-                                        }>
-                                        {m.assistant_add_model()}
-                                    </Button>
-                                </fieldset>
+                        {form.enabled && defaultOptions.length > 0 ? (
+                            <div className="border-t border-border p-4">
                                 <Field>
                                     <FieldLabel htmlFor="assistant-default-model">
                                         {m.assistant_default_model()}
                                     </FieldLabel>
                                     <Select
-                                        value={form.model || null}
-                                        onValueChange={model => update({ model: model ?? '' })}>
+                                        items={defaultItems}
+                                        value={selectedDefaultValue || null}
+                                        onValueChange={value => {
+                                            if (value === null) return
+                                            const parsed = parseDefaultChoice(value)
+                                            update({
+                                                defaultConnectionId: parsed.connectionId,
+                                                defaultModel: parsed.model,
+                                            })
+                                        }}>
                                         <SelectTrigger id="assistant-default-model">
                                             <SelectValue />
                                         </SelectTrigger>
-                                        <SelectContent>
-                                            {[
-                                                ...new Set(
-                                                    form.models
-                                                        .map(model => model.id)
-                                                        .filter(id => id.trim())
-                                                ),
-                                            ].map(id => (
-                                                <SelectItem key={id} value={id}>
-                                                    {id}
+                                        <SelectContent align="start">
+                                            {defaultOptions.map(option => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
                                 </Field>
-                                <div>
-                                    <Field>
-                                        <FieldLabel htmlFor="assistant-api-key">
-                                            {m.assistant_settings_api_key()}
-                                        </FieldLabel>
-                                        <Input
-                                            id="assistant-api-key"
-                                            type="password"
-                                            required={
-                                                form.provider !== 'openai-compatible' && !keyKept
-                                            }
-                                            value={form.apiKey ?? ''}
-                                            onChange={event =>
-                                                update({ apiKey: event.target.value || undefined })
-                                            }
-                                            autoComplete="new-password"
-                                            placeholder={
-                                                keyKept
-                                                    ? m.assistant_settings_api_key_saved()
-                                                    : undefined
-                                            }
-                                        />
-                                        <FieldDescription>
-                                            {form.provider === 'openai-compatible'
-                                                ? m.assistant_settings_api_key_hint_server()
-                                                : m.assistant_settings_api_key_hint()}
-                                        </FieldDescription>
-                                    </Field>
-                                </div>
-                                {keyKept ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => update({ apiKey: null })}>
-                                        {m.assistant_settings_api_key_remove()}
-                                    </Button>
-                                ) : null}
-                            </div>
-                        ) : null}
-                        {form.enabled ? (
-                            <div className="border-t border-border px-4 py-3">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={pending !== null || form.model.trim() === ''}
-                                    onClick={() => void test()}>
-                                    {pending === 'test'
-                                        ? m.assistant_settings_testing()
-                                        : m.assistant_settings_test()}
-                                </Button>
                             </div>
                         ) : null}
                     </fieldset>
                 </SettingsCard>
 
+                {showConnections ? (
+                    <SettingsCard>
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                            <p className="text-sm font-medium">{m.assistant_connections_title()}</p>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={pending || confirmPending || saved.connections.length >= 20}
+                                onClick={() => {
+                                    setEditingConnection(null)
+                                    setDialogOpen(true)
+                                }}>
+                                <AddIcon aria-hidden="true" />
+                                {m.assistant_connection_add()}
+                            </Button>
+                        </div>
+
+                        {saved.connections.length === 0 ? (
+                            <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                                {m.assistant_connections_empty()}
+                            </div>
+                        ) : (
+                            saved.connections.map(connection => {
+                                const displayName = assistantConnectionDisplayName(
+                                    connection,
+                                    compatibleLabel
+                                )
+                                const isDefault =
+                                    connection.id === form.defaultConnectionId &&
+                                    form.defaultModel !== ''
+                                const providerName = assistantProviderDisplayName(
+                                    connection.provider,
+                                    compatibleLabel
+                                )
+                                const metaParts = [
+                                    connection.label.trim() !== '' ? providerName : null,
+                                    connection.provider === 'openai-compatible' &&
+                                    connection.baseUrl
+                                        ? connection.baseUrl
+                                        : null,
+                                    m.assistant_connection_models_count({
+                                        count: connection.models.length,
+                                    }),
+                                    connection.hasApiKey
+                                        ? m.assistant_connection_api_key_stored()
+                                        : null,
+                                ].filter(Boolean)
+                                return (
+                                    <SettingsRow
+                                        key={connection.id}
+                                        icon={
+                                            connection.provider === 'openai-compatible' ? (
+                                                <ServerIcon />
+                                            ) : (
+                                                <StarsIcon />
+                                            )
+                                        }
+                                        title={
+                                            <span className="flex flex-wrap items-center gap-2">
+                                                <span>{displayName}</span>
+                                                {isDefault ? (
+                                                    <span className="text-xs font-normal text-muted-foreground">
+                                                        {m.assistant_connection_default_badge()}
+                                                    </span>
+                                                ) : null}
+                                                {!connection.enabled ? (
+                                                    <span className="text-xs font-normal text-muted-foreground">
+                                                        {m.assistant_connection_disabled_badge()}
+                                                    </span>
+                                                ) : null}
+                                            </span>
+                                        }
+                                        description={metaParts.join(' · ')}
+                                        control={
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Switch
+                                                    aria-label={m.assistant_connection_toggle({
+                                                        name: displayName,
+                                                    })}
+                                                    checked={connection.enabled}
+                                                    disabled={pending || confirmPending}
+                                                    onCheckedChange={nextEnabled =>
+                                                        void toggleConnectionEnabled(
+                                                            connection,
+                                                            nextEnabled
+                                                        )
+                                                    }
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={pending || confirmPending}
+                                                    onClick={() => {
+                                                        setEditingConnection(connection)
+                                                        setDialogOpen(true)
+                                                    }}>
+                                                    {m.common_edit()}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    disabled={pending || confirmPending}
+                                                    onClick={() =>
+                                                        setConfirmAction({
+                                                            kind: 'remove',
+                                                            connection,
+                                                        })
+                                                    }>
+                                                    {m.assistant_connection_remove()}
+                                                </Button>
+                                            </div>
+                                        }
+                                    />
+                                )
+                            })
+                        )}
+                    </SettingsCard>
+                ) : null}
+
                 {form.enabled ? (
                     <SettingsCard>
-                        <fieldset className="space-y-4 p-4" disabled={pending !== null}>
+                        <fieldset className="space-y-4 p-4" disabled={pending}>
                             <legend className="sr-only">{m.assistant_settings_limits()}</legend>
                             <p className="text-sm font-medium">{m.assistant_settings_limits()}</p>
                             <div className="grid gap-4 sm:grid-cols-2">
@@ -503,21 +519,18 @@ function AssistantFields({
                     </p>
                 )}
             </form>
+
             {dirty ? (
                 <UnsavedChangesBar
                     message={m.common_unsaved_changes()}
-                    pending={pending !== null}
+                    pending={pending}
                     onSave={() => submitForm('assistant-settings-form')}
                     onDiscard={() => {
                         setForm({
                             enabled: saved.enabled,
-                            provider: saved.provider,
-                            baseUrl: saved.baseUrl,
-                            model: saved.model,
-                            models: saved.models.length ? saved.models : [{ id: '', note: '' }],
-                            contextWindow: saved.contextWindow,
+                            defaultConnectionId: saved.defaultConnectionId,
+                            defaultModel: saved.defaultModel,
                             limits: saved.limits,
-                            apiKey: undefined,
                         })
                         setDirty(false)
                         setError(null)
@@ -525,6 +538,76 @@ function AssistantFields({
                     }}
                 />
             ) : null}
+
+            <AssistantConnectionDialog
+                open={dialogOpen}
+                onOpenChange={setDialogOpen}
+                editing={editingConnection}
+                onSaved={nextSettings =>
+                    applyServerSettings(nextSettings, m.assistant_connection_saved())
+                }
+            />
+
+            <Dialog
+                open={confirmAction !== null}
+                onOpenChange={open => {
+                    if (!open && !confirmPending) setConfirmAction(null)
+                }}>
+                <DialogContent className="sm:max-w-md">
+                    {confirmAction !== null ? (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>
+                                    {confirmAction.kind === 'remove'
+                                        ? m.assistant_connection_remove_title({
+                                              name: assistantConnectionDisplayName(
+                                                  confirmAction.connection,
+                                                  compatibleLabel
+                                              ),
+                                          })
+                                        : m.assistant_connection_disable_title({
+                                              name: assistantConnectionDisplayName(
+                                                  confirmAction.connection,
+                                                  compatibleLabel
+                                              ),
+                                          })}
+                                </DialogTitle>
+                                <DialogDescription>
+                                    {confirmAction.kind === 'remove'
+                                        ? confirmAction.connection.conversationCount > 0
+                                            ? m.assistant_connection_remove_confirm_used({
+                                                  count: confirmAction.connection.conversationCount,
+                                              })
+                                            : m.assistant_connection_remove_confirm_unused()
+                                        : m.assistant_connection_disable_confirm({
+                                              count: confirmAction.connection.conversationCount,
+                                          })}
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    disabled={confirmPending}
+                                    onClick={() => setConfirmAction(null)}>
+                                    {m.common_cancel()}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant={
+                                        confirmAction.kind === 'remove' ? 'destructive' : 'default'
+                                    }
+                                    disabled={confirmPending}
+                                    onClick={() => void executeConfirmedAction()}>
+                                    {confirmAction.kind === 'remove'
+                                        ? m.assistant_connection_remove()
+                                        : m.assistant_connection_disable_action()}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
         </SettingsSection>
     )
 }
@@ -562,18 +645,4 @@ function LimitField({
             <FieldDescription>{hint}</FieldDescription>
         </Field>
     )
-}
-
-function failure(caught: unknown): string {
-    if (caught instanceof ApiError) {
-        switch (caught.code) {
-            case 'assistant_missing_fields':
-                return m.assistant_settings_error_model()
-            case 'assistant_invalid_base_url':
-                return m.assistant_settings_error_base_url()
-            case 'assistant_missing_api_key':
-                return m.assistant_settings_error_api_key()
-        }
-    }
-    return m.assistant_settings_save_failed()
 }

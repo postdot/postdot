@@ -8,6 +8,8 @@ import {
     assistantRequest,
     type AssistantHistoryRow,
     type AssistantModel,
+    type AssistantPickerConnection,
+    type AssistantReasoningLevel,
 } from '@/lib/assistant-history'
 import {
     readPanePreferences,
@@ -28,7 +30,9 @@ function useWorkspace(userId: string) {
             return (await response.json()) as {
                 enabled: boolean
                 hasConversation?: boolean
+                defaultConnectionId?: string
                 model?: string
+                connections?: AssistantPickerConnection[]
                 models?: AssistantModel[]
                 /** Present when the administrator enabled dictation. */
                 transcription?: { maxSeconds: number }
@@ -39,13 +43,31 @@ function useWorkspace(userId: string) {
         refetchInterval: query =>
             query.state.data?.enabled || query.state.status === 'error' ? 5_000 : false,
     })
+    const statusConnections: readonly AssistantPickerConnection[] =
+        status.data?.connections ??
+        (status.data?.models && status.data.models.length > 0
+            ? [
+                  {
+                      id: status.data.defaultConnectionId ?? '',
+                      provider: 'openai-compatible',
+                      label: '',
+                      models: status.data.models,
+                  },
+              ]
+            : [])
+    const hasEnabledModels =
+        status.data?.connections !== undefined
+            ? status.data.connections.some(connection => connection.models.length > 0)
+            : status.data?.models !== undefined
+              ? status.data.models.length > 0
+              : true
     const availability = status.isError
         ? 'unreachable'
         : status.data === undefined
           ? 'loading'
           : !status.data.enabled
             ? 'unconfigured'
-            : status.data.models?.length === 0
+            : !hasEnabledModels
               ? 'no-model'
               : 'ready'
     const enabled = availability === 'ready'
@@ -113,9 +135,19 @@ function useWorkspace(userId: string) {
         readingPosition.current = Infinity
         setSelected(id)
     }
-    async function createConversation() {
+    async function createConversation(selection?: {
+        readonly connectionId?: string
+        readonly model?: string
+        readonly reasoningLevel?: AssistantReasoningLevel | null
+    }) {
         const created = await assistantRequest<AssistantHistoryRow>('/conversations', {
             method: 'POST',
+            ...(selection === undefined
+                ? {}
+                : {
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify(selection),
+                  }),
         })
         client.setQueryData<{ conversations: AssistantHistoryRow[] }>(historyKey, current => ({
             conversations: [created, ...(current?.conversations ?? [])],
@@ -135,7 +167,13 @@ function useWorkspace(userId: string) {
     }
     async function updateConversation(
         id: string,
-        values: { model?: string; title?: string; pinned?: boolean }
+        values: {
+            connectionId?: string
+            model?: string
+            reasoningLevel?: AssistantReasoningLevel | null
+            title?: string
+            pinned?: boolean
+        }
     ) {
         await assistantRequest(`/conversations/${encodeURIComponent(id)}`, {
             method: 'PATCH',
@@ -298,7 +336,9 @@ function useWorkspace(userId: string) {
         historySearch,
         setHistorySearch,
         active,
+        connections: statusConnections,
         models: status.data?.models ?? [],
+        defaultConnectionId: status.data?.defaultConnectionId ?? '',
         defaultModel: status.data?.model,
         hasHistory: conversations.length > 0 || status.data?.hasConversation === true,
         conversationId,

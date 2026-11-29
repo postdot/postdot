@@ -3231,5 +3231,70 @@
     "transcription_settings_saved_off": "Saved. Dictation is hidden from the assistant.",
     "transcription_settings_error_model": "Enter the transcription model.",
     "transcription_settings_error_base_url": "Enter the full server address, such as http://speaches:8000/v1.",
-    "transcription_settings_provider_compatible": "OpenAI-compatible server (Speaches, LocalAI…)"
+    "transcription_settings_provider_compatible": "OpenAI-compatible server (Speaches, LocalAI…)",
+    "assistant_connections_title": "Provider connections",
+    "assistant_connections_empty": "No provider is connected yet. Add a provider to make models available in Studio.",
+    "assistant_connection_add": "Add provider",
+    "assistant_connection_edit": "Edit provider",
+    "assistant_connection_label": "Label (optional)",
+    "assistant_connection_label_placeholder": "For example, Team OpenAI or Local Ollama",
+    "assistant_connection_enabled": "Enable this provider",
+    "assistant_connection_disabled_badge": "Disabled",
+    "assistant_connection_default_badge": "Default",
+    "assistant_connection_api_key_stored": "API key saved",
+    "assistant_connection_models_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} model",
+                "countPlural=other": "{count} models"
+            }
+        }
+    ],
+    "assistant_connection_toggle": "Enable {name}",
+    "assistant_connection_remove": "Remove",
+    "assistant_connection_remove_title": "Remove {name}?",
+    "assistant_connection_remove_confirm_unused": "This removes the provider connection and its stored API key.",
+    "assistant_connection_remove_confirm_used": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} conversation uses this provider. It keeps its history and asks to choose another model before continuing. The stored API key will be deleted.",
+                "countPlural=other": "{count} conversations use this provider. They keep their history and ask to choose another model before continuing. The stored API key will be deleted."
+            }
+        }
+    ],
+    "assistant_connection_disable_title": "Disable {name}?",
+    "assistant_connection_disable_confirm": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} conversation uses this provider. It will ask to choose another model before continuing. Turn this provider back on to restore it.",
+                "countPlural=other": "{count} conversations use this provider. They will ask to choose another model before continuing. Turn this provider back on to restore it."
+            }
+        }
+    ],
+    "assistant_connection_disable_action": "Disable provider",
+    "assistant_connection_saved": "Provider saved.",
+    "assistant_connection_removed": "Provider removed.",
+    "assistant_connection_error_too_many": "You can configure at most 20 provider connections.",
+    "assistant_catalog_search": "Browse known models",
+    "assistant_catalog_add": "Add",
+    "assistant_catalog_added": "Added",
+    "assistant_all_providers": "All providers",
+    "assistant_search_models": "Search models",
+    "assistant_models_no_results": "No matching models",
+    "assistant_reasoning_level": "Reasoning",
+    "assistant_reasoning_default": "Default",
+    "assistant_reasoning_off": "Off",
+    "assistant_reasoning_minimal": "Minimal",
+    "assistant_reasoning_low": "Low",
+    "assistant_reasoning_medium": "Medium",
+    "assistant_reasoning_high": "High",
+    "assistant_reasoning_xhigh": "Extra high",
+    "assistant_reasoning_max": "Max",
+    "assistant_model_disabled_choose": "Choose another model to continue."
 }
