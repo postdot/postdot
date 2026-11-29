@@ -35,3 +35,11 @@ export const installationSettings = [
         icon: MagicWandIcon,
     },
 ] as const
+
+export type InstallationSettingsSection = (typeof installationSettings)[number]['section']
+
+export function isInstallationSettingsSection(
+    section: string
+): section is InstallationSettingsSection {
+    return installationSettings.some(page => page.section === section)
+}

@@ -28,7 +28,7 @@ import type { Channel, Project, ProjectMemberRole, PublisherConnection, Session 
 import { clampPaneWidth } from '@/lib/assistant-layout'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
-import { installationSettings } from '@/lib/installation-settings'
+import { isInstallationSettingsSection } from '@/lib/installation-settings'
 import * as m from '@/paraglide/messages.js'
 
 import { CadenceConfirmationDialog } from './cadence-confirmation-dialog'
@@ -104,7 +104,7 @@ export function DashboardShell({
     const isInstanceSettings =
         activeSection === 'settings-archives' ||
         activeSection === 'settings-help' ||
-        installationSettings.some(page => page.section === activeSection) ||
+        isInstallationSettingsSection(activeSection) ||
         activeSection === 'settings-access' ||
         activeSection === 'settings-provider-applications' ||
         activeSection === 'settings-diagnostics'

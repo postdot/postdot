@@ -47,7 +47,11 @@ import type {
     WorkspaceListItem,
 } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
-import { installationSettings } from '@/lib/installation-settings'
+import {
+    installationSettings,
+    isInstallationSettingsSection,
+    type InstallationSettingsSection,
+} from '@/lib/installation-settings'
 import * as m from '@/paraglide/messages.js'
 
 export type DashboardSection =
@@ -68,7 +72,7 @@ export type DashboardSection =
     | 'settings-diagnostics'
     | 'settings-workspace'
     | 'settings-workspace-settings'
-    | (typeof installationSettings)[number]['section']
+    | InstallationSettingsSection
     | 'preferences'
     | 'preferences-api-keys'
     | 'preferences-account'
@@ -643,8 +647,8 @@ function workspaceLink(
     ariaLabel?: string,
     active = false
 ) {
-    const installationPage = installationSettings.find(page => page.section === destination)
-    if (installationPage) {
+    if (isInstallationSettingsSection(destination)) {
+        const installationPage = installationSettings.find(page => page.section === destination)!
         return (
             <Link
                 to={installationPage.path}
