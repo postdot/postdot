@@ -5,6 +5,12 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[UX-727]** Always-visible Assistant space with setup empty state, shell refresh on save (ISSUE-232) `Priority: 🟠` `Complexity: M`
+- [/] **[UI-728]** Switch geometry in one unit system and rem/px sweep (ISSUE-233) `Priority: 🔵` `Complexity: S`
+- [/] **[AUTH-729]** Confirm two-factor enforcement and removal, consequence-stating confirmations (ISSUE-234) `Priority: 🟠` `Complexity: M`
+- [ ] **[UX-730]** Split installation settings into named pages (ISSUE-235) `Priority: 🟠` `Complexity: M`
+- [ ] **[AI-731]** Several assistant providers and a provider/model picker in the conversation (ISSUE-236) `Priority: 🟠` `Complexity: L`
+
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction
