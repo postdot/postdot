@@ -213,6 +213,9 @@ function memoryStore() {
         write: async (payload: string) => {
             value = payload
         },
+        remove: async () => {
+            value = null
+        },
     }
 }
 
