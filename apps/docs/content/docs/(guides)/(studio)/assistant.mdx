@@ -46,9 +46,12 @@ sidebar, or use a conversation's menu to rename, pin or delete it. A dot marks a
 with an approval waiting. To delete all conversations, open **Settings**, **Account**,
 then choose **Delete all conversations**.
 
-Choose a model beside the composer. A new conversation uses the last model you chose, or the
-installation default. If a model becomes unavailable, choose **Continue with [model]** to
-confirm the switch to the default.
+Choose a model beside the composer. When several providers are connected, filter by provider
+on the side or search models by name. When the chosen provider and model support reasoning
+levels, pick the level at the bottom of the picker. Your choice is remembered per conversation,
+and each new conversation starts with the installation default. If a model or provider is
+removed or disabled later, the conversation says so and asks you to pick another available model
+or choose **Continue with [model]** to switch to the default.
 
 Type **@** and search for a project, post, publication or channel. Use the arrow keys and
 Enter to insert a reference, or Escape to close the list. The assistant resolves the referenced
@@ -142,21 +145,25 @@ You need the installation administrator role.
 
 1. Open **Settings → Installation → Assistant** and find **Models and providers**.
 2. Turn on **Offer the assistant**.
-3. Choose the **Provider**:
+3. Choose **Add provider** to connect one or more providers:
     - **OpenAI-compatible server** for Ollama, LM Studio, vLLM or a gateway. Enter its
       **Server address**, usually ending in `/v1`, such as `http://ollama:11434/v1` when
       Ollama runs in the same Compose project.
     - **OpenAI**, **Anthropic**, **Google Gemini** or **OpenRouter** with an API key from that
       provider.
-4. In **Available models**, enter each model's ID and optionally add a short note. Then choose
-   the **Default model**. For a hosted provider, use the suggestions or type a newer model ID.
-   OpenRouter lists free models, whose IDs end in `:free`.
-5. Choose **Test the connection**. Postdot sends one short request and says how long the
-   model took to answer, or what the provider replied.
-6. Choose **Save**. If Postdot runs on one server, Assistant
-   appears in Studio for everyone signed in.
+4. Give the connection an optional **Label** so people can tell several providers apart, then
+   enable the models they may use under **Available models** (with an optional short note). For a
+   hosted provider, browse known models or type a newer model ID. OpenRouter lists free models,
+   whose IDs end in `:free`.
+5. Choose **Test the connection** to send one short request and check the answer, then choose
+   **Save** to store the connection. Repeat for any additional provider you want to offer.
+6. Choose the **Default model** across your enabled providers and choose **Save** on the bottom
+   bar. If Postdot runs on one server, Assistant appears in Studio for everyone signed in.
 
-The API key is stored encrypted and never shown again; leave the field empty to keep it.
+Each connection's API key is stored encrypted and never shown again. Leave the field empty to keep
+it while the provider type and server origin stay the same; changing either clears the saved key.
+Disabling or removing a connection that conversations use keeps their history and asks people to
+choose another model before continuing.
 
 <Callout title="Model size matters" type="warn">
     Very small models (a few billion parameters) often fail at multi-step requests: they pick the
@@ -206,17 +213,21 @@ PostgreSQL database, the settings stay available and Studio does not offer conve
 
 ## Configure it from scripts
 
-The settings are available through the API (`GET` and `PUT /api/settings/assistant`,
-`POST /api/settings/assistant/test`, `GET /api/settings/assistant/models`), the MCP tools
-`get_assistant_settings`, `save_assistant_settings`, `test_assistant_settings` and
-`list_assistant_models`, and the CLI:
+Provider connections and installation settings are available through the API
+(`GET` and `POST /api/settings/assistant/connections`, `PUT` and
+`DELETE /api/settings/assistant/connections/:id`, `POST /api/settings/assistant/connections/test`,
+`GET` and `PUT /api/settings/assistant`, `GET /api/settings/assistant/models`), the MCP tools
+`list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`,
+`delete_assistant_connection`, `test_assistant_connection`, `get_assistant_settings`,
+`save_assistant_settings` and `list_assistant_models`, and the CLI:
 
 ```sh
-postdot settings assistant set --enable --provider openrouter \
-    --model google/gemma-4-31b-it:free \
+postdot settings assistant connections add --provider openrouter --label "OpenRouter" \
     --models '[{"id":"google/gemma-4-31b-it:free","note":"General drafting"}]' \
+    --default-model google/gemma-4-31b-it:free \
     --api-key-file ./openrouter-key
-postdot settings assistant test
+postdot settings assistant connections list
+postdot settings assistant set --enable
 ```
 
 Dictation has its own settings: `GET` and `PUT /api/settings/assistant/transcription`,

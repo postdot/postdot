@@ -60,6 +60,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'single-sign-on',
     ])
     expect(completionCandidates(program, ['postdot', 'settings', 'assistant', ''], 3)).toEqual([
+        'connections',
         'get',
         'help',
         'models',
@@ -67,6 +68,9 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'test',
         'transcription',
     ])
+    expect(
+        completionCandidates(program, ['postdot', 'settings', 'assistant', 'connections', ''], 4)
+    ).toEqual(['add', 'delete', 'help', 'list', 'remove', 'test', 'update'])
     expect(
         completionCandidates(program, ['postdot', 'settings', 'assistant', 'set', '--server'], 4)
     ).toEqual(['--server-url'])
@@ -654,6 +658,187 @@ test('settings assistant uses --server-url without colliding with global --base-
                     run(['settings', 'assistant', 'set', '--server-url', 'http://vllm:8000/v1'])
                 )
                 expect(bodies[1]).toMatchObject({ baseUrl: 'http://vllm:8000/v1' })
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings assistant connections lists, adds, updates, tests and removes providers', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-assistant-conns-'))
+    const keyFile = join(dir, 'provider-key')
+    writeFileSync(keyFile, 'sk-cli-secret\n')
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const calls: { method: string; path: string; body?: unknown }[] = []
+    let connections = [
+        {
+            id: 'conn-1',
+            provider: 'openai',
+            label: 'Team OpenAI',
+            baseUrl: '',
+            enabled: true,
+            models: [{ id: 'gpt-5', note: 'Reasoning' }],
+            contextWindow: null,
+            hasApiKey: true,
+            conversationCount: 2,
+            createdAt: 100,
+            updatedAt: 100,
+        },
+    ]
+    const settingsPayload = () => ({
+        enabled: true,
+        defaultConnectionId: connections[0]?.id ?? '',
+        defaultModel: connections[0]?.models[0]?.id ?? '',
+        limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
+        connections,
+        source: 'database',
+        provider: connections[0]?.provider ?? 'openai-compatible',
+        baseUrl: connections[0]?.baseUrl ?? '',
+        model: connections[0]?.models[0]?.id ?? '',
+        models: connections[0]?.models ?? [],
+        contextWindow: null,
+        hasApiKey: connections[0]?.hasApiKey ?? false,
+    })
+    try {
+        await withMockServer(
+            async (request, url) => {
+                const body =
+                    request.method === 'GET' || request.method === 'DELETE'
+                        ? undefined
+                        : await request.json()
+                calls.push({ method: request.method, path: url.pathname, body })
+                if (url.pathname === '/api/settings/assistant/connections') {
+                    if (request.method === 'GET') {
+                        return jsonResponse({
+                            connections,
+                            defaultConnectionId: connections[0]?.id ?? '',
+                            defaultModel: connections[0]?.models[0]?.id ?? '',
+                        })
+                    }
+                    if (request.method === 'POST') {
+                        const input = body as Record<string, unknown>
+                        const created = {
+                            id: 'conn-2',
+                            provider: String(input.provider),
+                            label: String(input.label ?? ''),
+                            baseUrl: String(input.baseUrl ?? ''),
+                            enabled: input.enabled !== false,
+                            models: (input.models as { id: string; note?: string }[]) ?? [],
+                            contextWindow: (input.contextWindow as number | null) ?? null,
+                            hasApiKey: typeof input.apiKey === 'string',
+                            conversationCount: 0,
+                            createdAt: 200,
+                            updatedAt: 200,
+                        }
+                        connections = [...connections, created]
+                        return jsonResponse({ connection: created, settings: settingsPayload() }, 201)
+                    }
+                }
+                if (url.pathname === '/api/settings/assistant/connections/test') {
+                    const input = body as Record<string, unknown>
+                    return jsonResponse({ ok: true, model: String(input.model), latencyMs: 42 })
+                }
+                if (url.pathname === '/api/settings/assistant/connections/conn-2') {
+                    if (request.method === 'PUT') {
+                        const input = body as Record<string, unknown>
+                        const updated = {
+                            ...connections.find(item => item.id === 'conn-2')!,
+                            label: String(input.label ?? ''),
+                            enabled: Boolean(input.enabled),
+                            models: (input.models as { id: string; note?: string }[]) ?? [],
+                            updatedAt: 300,
+                        }
+                        connections = connections.map(item => (item.id === 'conn-2' ? updated : item))
+                        return jsonResponse({ connection: updated, settings: settingsPayload() })
+                    }
+                    if (request.method === 'DELETE') {
+                        connections = connections.filter(item => item.id !== 'conn-2')
+                        return jsonResponse({
+                            deletedId: 'conn-2',
+                            affectedConversations: 1,
+                            settings: settingsPayload(),
+                        })
+                    }
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, '--json', ...args],
+                        { from: 'user' }
+                    )
+                const listed = JSON.parse(
+                    await captureStdout(() =>
+                        run(['settings', 'assistant', 'connections', 'list'])
+                    )
+                ) as { connections: { id: string }[] }
+                expect(listed.connections).toHaveLength(1)
+
+                const added = JSON.parse(
+                    await captureStdout(() =>
+                        run([
+                            'settings',
+                            'assistant',
+                            'connections',
+                            'add',
+                            '--provider',
+                            'openai-compatible',
+                            '--label',
+                            'Local Ollama',
+                            '--server-url',
+                            'http://ollama:11434/v1',
+                            '--models',
+                            '[{"id":"qwen3:8b","note":"Local"}]',
+                            '--api-key-file',
+                            keyFile,
+                        ])
+                    )
+                ) as { connection: { id: string; hasApiKey: boolean } }
+                expect(added.connection).toMatchObject({ id: 'conn-2', hasApiKey: true })
+                expect(calls.find(c => c.method === 'POST')?.body).toMatchObject({
+                    provider: 'openai-compatible',
+                    label: 'Local Ollama',
+                    baseUrl: 'http://ollama:11434/v1',
+                    apiKey: 'sk-cli-secret',
+                })
+
+                const tested = JSON.parse(
+                    await captureStdout(() =>
+                        run(['settings', 'assistant', 'connections', 'test', 'conn-2'])
+                    )
+                ) as { ok: boolean; model: string }
+                expect(tested).toMatchObject({ ok: true, model: 'qwen3:8b' })
+
+                const updated = JSON.parse(
+                    await captureStdout(() =>
+                        run([
+                            'settings',
+                            'assistant',
+                            'connections',
+                            'update',
+                            'conn-2',
+                            '--label',
+                            'Renamed Ollama',
+                            '--disable',
+                        ])
+                    )
+                ) as { connection: { label: string; enabled: boolean } }
+                expect(updated.connection).toMatchObject({
+                    label: 'Renamed Ollama',
+                    enabled: false,
+                })
+
+                const removed = JSON.parse(
+                    await captureStdout(() =>
+                        run(['settings', 'assistant', 'connections', 'remove', 'conn-2'])
+                    )
+                ) as { deletedId: string; affectedConversations: number }
+                expect(removed).toMatchObject({ deletedId: 'conn-2', affectedConversations: 1 })
             }
         )
     } finally {

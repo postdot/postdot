@@ -449,7 +449,8 @@ and live roles:
 | `diagnostics checks \| problems \| report [--output <file>]`                                                                 | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                                           |
 | `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                                |
 | `settings single-sign-on get \| set`                                                                                         | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                                |
-| `settings assistant get \| set \| test \| models`                                                                            | Configure the Studio assistant: `--provider`, `--server-url`, `--model`, `--models`, `--api-key-file` / `--api-key-stdin`, `--context-window`, `--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`, `--enable` / `--disable`; `test` checks the provider without saving (`instance:admin`) |
+| `settings assistant get \| set \| test \| models`                                                                            | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`), plus legacy single-provider flags (`instance:admin`)                                                                   |
+| `settings assistant connections list \| add \| update \| test \| remove`                                                     | Manage multiple provider connections: `--provider`, `--label`, `--server-url`, `--model` / `--models`, `--default-model`, `--context-window`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` checks a connection without saving (`instance:admin`)                   |
 | `settings assistant transcription get \| set \| test`                                                                        | Configure dictation: `--provider` (`openai` or `openai-compatible`), `--server-url`, `--model`, `--max-seconds`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` sends one second of silence without saving (`instance:admin`)                                     |
 
 For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file`,
@@ -467,13 +468,15 @@ checks the provider's OpenID configuration and takes effect without a restart; s
 The webhooks, diagnostics and sign-in and assistant settings commands above require
 an alpha.10 server and a CLI release that includes the commands.
 
-Set the enabled models on the provider connection with
-`--models '[{"id":"editorial"},{"id":"quick","note":"Fast"}]'` and choose the default with
-`--model editorial`. Use `settings assistant get` to see the saved list and default.
+Add or update provider connections with `settings assistant connections add` and `update`, setting
+enabled models with `--models '[{"id":"editorial"},{"id":"quick","note":"Fast"}]'` and choosing the
+installation default with `--default-model` or `settings assistant set --default-connection <id>
+--default-model <id>`. Use `settings assistant connections list` or `settings assistant get` to see
+configured connections and conversation counts.
 
 `settings assistant models --provider openrouter` lists the models Postdot knows with their
-context window. Pass provider keys with `--api-key-file` or `--api-key-stdin`.
-See [Assistant](/docs/assistant/#set-it-up).
+context window and supported reasoning levels. Pass provider keys with `--api-key-file` or
+`--api-key-stdin`. See [Assistant](/docs/assistant/#set-it-up).
 
 From alpha.11, the address of an OpenAI-compatible model server is `--server-url`, for the
 assistant and for dictation; `--base-url` always names the Postdot server. Dictation commands
