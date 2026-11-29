@@ -214,7 +214,7 @@
 ## [ISSUE-232] The Assistant has no visible entry point
 
 - Type: bug, proposal
-- Status: open
+- Status: resolved
 - Evidence: Owner on 0.1.0-alpha.11 (2026-11-29): after sign-in nothing offers the Assistant;
   it is configured under Settings, Installation, System, far down the page. After enabling it,
   the home page still showed no Studio/Assistant switch. `AssistantModeSwitch` renders only
@@ -228,6 +228,9 @@
   shell at once.
 - Rule and sweep: a setting that reveals or hides a surface must refresh that surface when
   saved; check every installation and project setting that gates navigation or a panel.
+- Resolution: Assistant is reachable before setup and refreshes after configuration saves.
+  Playwright reproduced the missing switch for both roles and passed 42 Assistant and sidebar
+  cases after the fix. See the [worklog](worklogs/2026-11-29-ISSUE-232.md).
 
 ## [ISSUE-233] Switch thumb touches the track edge when checked
 

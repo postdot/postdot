@@ -14,7 +14,6 @@ const modeClass =
 
 export function AssistantModeSwitch() {
     const workspace = useAssistantWorkspace()
-    if (!workspace.enabled) return null
     const assistantSelected = workspace.assistant && !workspace.phonePage
     const approvals = workspace.state.approvals.length
     return (
@@ -52,7 +51,6 @@ export function AssistantModeSwitch() {
 
 export function CollapsedAssistantModeSwitch() {
     const workspace = useAssistantWorkspace()
-    if (!workspace.enabled) return null
     return (
         <div className="hidden flex-col items-center gap-1 pb-2 group-data-[collapsible=icon]:flex">
             <IconButton

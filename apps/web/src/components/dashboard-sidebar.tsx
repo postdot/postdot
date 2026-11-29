@@ -109,7 +109,7 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
-    const { assistant, phonePage } = useAssistantWorkspace()
+    const { assistant, enabled, phonePage } = useAssistantWorkspace()
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
     // personal, workspace and installation settings use the settings list (ADR-103 §4).
@@ -157,7 +157,7 @@ export function DashboardSidebar({
                 <AssistantModeSwitch />
                 <CollapsedAssistantModeSwitch />
             </div>
-            {assistant && !phonePage ? <AssistantHistory /> : null}
+            {assistant && enabled && !phonePage ? <AssistantHistory /> : null}
 
             {!isSettingsShell && (!assistant || phonePage) ? (
                 <div className="mx-3 mb-2 group-data-[collapsible=icon]:hidden">

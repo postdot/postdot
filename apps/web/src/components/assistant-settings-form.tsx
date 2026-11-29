@@ -11,7 +11,8 @@ import {
 import { Switch } from '@postdot/ui/components/switch'
 import { StarsIcon } from '@solar-icons/react/linear/stars'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type FormEvent } from 'react'
+import { useLocation } from '@tanstack/react-router'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
@@ -23,6 +24,7 @@ import {
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
+import { assistantSettingsAnchor } from '@/lib/assistant-settings-location'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -51,7 +53,7 @@ const providers = Object.keys(providerLabels) as Provider[]
 
 export function AssistantSettingsForm() {
     const client = useQueryClient()
-    const { refreshStatus } = useAssistantWorkspace()
+    const { invalidateStatus } = useAssistantWorkspace()
     const query = useQuery({ queryKey, queryFn: api.getAssistantSettings })
     if (query.isPending) return <SettingsLoadingState label={m.common_loading()} />
     if (query.isError)
@@ -67,7 +69,7 @@ export function AssistantSettingsForm() {
             initial={query.data}
             onSaved={value => {
                 client.setQueryData(queryKey, value)
-                void refreshStatus()
+                void invalidateStatus()
             }}
         />
     )
@@ -81,6 +83,13 @@ function AssistantFields({
     readonly onSaved: (value: AssistantSettings) => void
 }) {
     useLanguage()
+    const { assistant } = useAssistantWorkspace()
+    const hash = useLocation({ select: location => location.hash })
+    useEffect(() => {
+        if (!assistant && hash === assistantSettingsAnchor) {
+            document.getElementById(assistantSettingsAnchor)?.scrollIntoView({ block: 'center' })
+        }
+    }, [assistant, hash])
     const modelListId = useId()
     const [form, setForm] = useState(() => ({
         enabled: initial.enabled,
@@ -184,7 +193,7 @@ function AssistantFields({
                     ? `${m.assistant_settings_description()} ${m.assistant_settings_deployment()}`
                     : m.assistant_settings_description()
             }
-            id="assistant-settings-title"
+            id={assistantSettingsAnchor}
             title={m.assistant_settings_title()}>
             <form
                 id="assistant-settings-form"

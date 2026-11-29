@@ -12,6 +12,7 @@ import {
     type ReactNode,
 } from 'react'
 
+import { AssistantAvailability } from '@/components/assistant-availability'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
     AssistantModeSwitch,
@@ -163,11 +164,9 @@ export function DashboardShell({
                         workspaceName={global.workspaceName}
                         workspaces={global.workspaces}
                     />
-                    {workspace.enabled && (
-                        <div className="px-3 pb-2 md:hidden">
-                            <AssistantModeSwitch />
-                        </div>
-                    )}
+                    <div className="px-3 pb-2 md:hidden">
+                        <AssistantModeSwitch />
+                    </div>
                     {workspace.phonePage && (
                         <div className="bg-surface-background px-3 pt-2">
                             <Button variant="ghost" size="sm" onClick={workspace.closeBeside}>
@@ -251,6 +250,13 @@ export function DashboardShell({
                                     />
                                 </Suspense>
                             </div>
+                        )}
+                        {workspace.assistant && !workspace.phonePage && !workspace.enabled && (
+                            <AssistantAvailability
+                                isAdmin={global.isInstanceAdmin}
+                                projectId={selectedProjectId}
+                                workspaceId={selectedWorkspaceId}
+                            />
                         )}
                         {workspace.enabled &&
                             !workspace.assistant &&

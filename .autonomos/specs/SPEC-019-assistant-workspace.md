@@ -107,7 +107,8 @@ are studied after this set.
    setting.
 
 Each step ships complete: four languages, light and dark, 1440 and 390 px, keyboard and screen
-reader paths, unit and e2e tests, docs. The assistant stays absent when no model is configured.
+reader paths, unit and e2e tests, docs. The Assistant mode is always reachable. When no model
+is configured, it shows setup guidance in place of the composer.
 
 ## Not in scope
 

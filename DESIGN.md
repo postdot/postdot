@@ -381,6 +381,8 @@ building it; the current app contract must not silently decide those choices.
 - Long-content and high-density behavior: preserve source and target content
   distinctions; wrap or truncate with an intentional affordance; never hide a
   state or action only because copy is long.
+- Settings that reveal or hide navigation, a panel, or a sidebar entry refresh
+  the affected surface after a successful save.
 - User feedback and destructive actions: show save, recovery, conflict,
   publish, and failure states with explicit status and reversible paths where
   the domain allows them.
