@@ -395,41 +395,45 @@ export function ProviderApplicationSettingsPage() {
                                     : formatDisableImpact(disableUsage, locale)}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain">
-                        {disableUsageError !== null ? (
-                            <Alert variant="destructive">
-                                <AlertDescription className="flex flex-wrap items-center gap-2">
-                                    <span>{disableUsageError}</span>
-                                    <Button
-                                        size="sm"
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() =>
-                                            setDisableUsageReload(current => current + 1)
-                                        }>
-                                        <RefreshIcon aria-hidden="true" />
-                                        {m.common_retry()}
-                                    </Button>
-                                </AlertDescription>
-                            </Alert>
-                        ) : disableUsage !== null && disableUsage.connectedChannelCount > 0 ? (
-                            <>
-                                <p className="rounded-md border border-border bg-muted/60 px-3 py-2.5 text-sm text-foreground">
-                                    {disableUsage.connectedChannelCount === 1
-                                        ? m.provider_apps_disable_confirm_consequence_one()
-                                        : m.provider_apps_disable_confirm_consequence()}
+                    {disableUsageError !== null ||
+                    (disableUsage !== null && disableUsage.connectedChannelCount > 0) ||
+                    disableError !== null ? (
+                        <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain">
+                            {disableUsageError !== null ? (
+                                <Alert variant="destructive">
+                                    <AlertDescription className="flex flex-wrap items-center gap-2">
+                                        <span>{disableUsageError}</span>
+                                        <Button
+                                            size="sm"
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() =>
+                                                setDisableUsageReload(current => current + 1)
+                                            }>
+                                            <RefreshIcon aria-hidden="true" />
+                                            {m.common_retry()}
+                                        </Button>
+                                    </AlertDescription>
+                                </Alert>
+                            ) : disableUsage !== null && disableUsage.connectedChannelCount > 0 ? (
+                                <>
+                                    <p className="rounded-md border border-border bg-muted/60 px-3 py-2.5 text-sm text-foreground">
+                                        {disableUsage.connectedChannelCount === 1
+                                            ? m.provider_apps_disable_confirm_consequence_one()
+                                            : m.provider_apps_disable_confirm_consequence()}
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                        {m.provider_apps_disable_confirm_undo()}
+                                    </p>
+                                </>
+                            ) : null}
+                            {disableError ? (
+                                <p className="text-sm text-state-failed" role="alert">
+                                    {disableError}
                                 </p>
-                                <p className="text-sm text-muted-foreground">
-                                    {m.provider_apps_disable_confirm_undo()}
-                                </p>
-                            </>
-                        ) : null}
-                        {disableError ? (
-                            <p className="text-sm text-state-failed" role="alert">
-                                {disableError}
-                            </p>
-                        ) : null}
-                    </div>
+                            ) : null}
+                        </div>
+                    ) : null}
                     <DialogFooter className="shrink-0 flex-wrap">
                         <Button
                             disabled={pending}

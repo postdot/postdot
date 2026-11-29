@@ -27,10 +27,13 @@ async function maybeScreenshot(page: Page, filename: string) {
 test('configures an Instagram application with distinct credentials and retains its encrypted secret', async ({
     page,
 }) => {
+    const suffix = randomUUID().slice(0, 8)
+    const initialName = `Instagram settings ${suffix}`
+    const renamedName = `Instagram renamed ${suffix}`
     await page.request.post('/api/auth/sign-up/email', {
         data: {
             name: 'Instagram operator',
-            email: `instagram-${randomUUID()}@postdot.local`,
+            email: `instagram-${suffix}@postdot.local`,
             password: 'instagram-fixture-password',
         },
     })
@@ -39,7 +42,7 @@ test('configures an Instagram application with distinct credentials and retains 
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true }).click()
     await page.getByRole('option', { name: 'Instagram', exact: true }).click()
-    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill('Instagram settings')
+    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(initialName)
     await dialog.getByLabel(en.provider_instagram_app_id, { exact: true }).fill('123456789')
     await dialog
         .getByLabel(en.provider_instagram_app_secret, { exact: true })
@@ -70,19 +73,19 @@ test('configures an Instagram application with distinct credentials and retains 
     await expect(dialog).toHaveCount(0)
     const row = page
         .locator('article')
-        .filter({ has: page.getByRole('heading', { name: 'Instagram settings', exact: true }) })
+        .filter({ has: page.getByRole('heading', { name: initialName, exact: true }) })
     await row.getByRole('button', { name: en.common_edit, exact: true }).click()
     await expect(dialog.getByLabel(en.provider_instagram_app_secret, { exact: true })).toHaveValue(
         ''
     )
     await expect(dialog).toContainText(en.provider_apps_secret_keep)
-    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill('Instagram renamed')
+    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(renamedName)
     await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const retained = await (await page.request.get('/api/settings/provider-applications')).json()
     expect(
         retained.applications.find((item: { id: string }) => item.id === application.id)
-    ).toMatchObject({ name: 'Instagram renamed', hasClientSecret: true })
+    ).toMatchObject({ name: renamedName, hasClientSecret: true })
     expect(JSON.stringify(retained)).not.toContain('synthetic-instagram-secret')
 })
 
@@ -119,7 +122,9 @@ test('keeps publisher application configuration in a focused and recoverable for
     await page
         .getByRole('option', { name: en.provider_apps_provider_linkedin, exact: true })
         .click()
-    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill('Publishing application')
+    const initialName = `Publishing application ${suffix}`
+    const renamedName = `Renamed application ${suffix}`
+    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(initialName)
     await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill('synthetic-client')
     await dialog
         .getByLabel(en.provider_apps_client_secret, { exact: true })
@@ -132,9 +137,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     })
     await dialog.getByRole('button', { name: en.provider_apps_create, exact: true }).click()
     await expect(dialog.getByRole('alert')).toBeVisible()
-    await expect(dialog.getByLabel(en.provider_apps_name, { exact: true })).toHaveValue(
-        'Publishing application'
-    )
+    await expect(dialog.getByLabel(en.provider_apps_name, { exact: true })).toHaveValue(initialName)
     await expect(dialog.getByLabel(en.provider_apps_client_secret, { exact: true })).toHaveValue(
         'synthetic-secret'
     )
@@ -144,14 +147,14 @@ test('keeps publisher application configuration in a focused and recoverable for
     await expect(dialog).toHaveCount(0)
     const row = page
         .getByRole('article')
-        .filter({ has: page.getByRole('heading', { name: 'Publishing application', exact: true }) })
+        .filter({ has: page.getByRole('heading', { name: initialName, exact: true }) })
     await expect(row).toBeVisible()
     await row.getByRole('button', { name: en.provider_apps_edit_action, exact: true }).click()
     await expect(dialog.getByLabel(en.provider_apps_client_secret, { exact: true })).toHaveValue('')
     await expect(
         dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true })
     ).toBeDisabled()
-    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill('Renamed application')
+    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(renamedName)
     await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const response = await page.request.get(endpoint)
@@ -159,7 +162,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     const body = await response.json()
     expect(body.applications).toEqual(
         expect.arrayContaining([
-            expect.objectContaining({ name: 'Renamed application', hasClientSecret: true }),
+            expect.objectContaining({ name: renamedName, hasClientSecret: true }),
         ])
     )
     expect(JSON.stringify(body)).not.toContain('synthetic-secret')
@@ -194,9 +197,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     await expect(page.getByRole('alert')).toBeVisible()
     await page.unroute(endpoint)
     await page.getByRole('button', { name: en.common_retry, exact: true }).click()
-    await expect(
-        page.getByRole('heading', { name: 'Renamed application', exact: true })
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: renamedName, exact: true })).toBeVisible()
     await openLanguageMenu(page)
     await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
     await page.getByRole('button', { name: fr.provider_apps_new, exact: true }).click()
@@ -208,18 +209,20 @@ test('keeps publisher application configuration in a focused and recoverable for
 test('confirms before disabling an active platform application and shows channel impact', async ({
     page,
 }) => {
+    const suffix = randomUUID().slice(0, 8)
+    const appName = `LinkedIn production ${suffix}`
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
     await page.request.post('/api/auth/sign-up/email', {
         data: {
             name: 'Platform disable operator',
-            email: `platform-disable-${randomUUID()}@postdot.local`,
+            email: `platform-disable-${suffix}@postdot.local`,
             password: 'platform-disable-password',
         },
     })
     const created = await page.request.post('/api/settings/provider-applications', {
         data: {
             providerId: 'linkedin',
-            name: 'LinkedIn production',
+            name: appName,
             clientId: 'linkedin-client-id',
             clientSecret: 'linkedin-client-secret',
         },
@@ -232,14 +235,14 @@ test('confirms before disabling an active platform application and shows channel
     await page.goto('/dashboard/settings/provider-applications?projectId=none')
     const row = page
         .getByRole('article')
-        .filter({ has: page.getByRole('heading', { name: 'LinkedIn production', exact: true }) })
+        .filter({ has: page.getByRole('heading', { name: appName, exact: true }) })
     await expect(row).toBeVisible()
 
     // Case 1: no connected channels (real API usage endpoint)
     await row.getByRole('button', { name: en.provider_apps_disable, exact: true }).click()
     const dialog = page.locator(DIALOG_SELECTOR)
     await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('LinkedIn production')
+    await expect(dialog).toContainText(appName)
     await expect(dialog).toContainText(en.provider_apps_disable_confirm_unused)
 
     // Nothing is saved until confirmed.
