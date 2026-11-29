@@ -1158,7 +1158,9 @@ export function registerAdminCommands(program: Command) {
     }
     assistant
         .command('get')
-        .description('Show the assistant providers, default model and limits; API keys are never shown.')
+        .description(
+            'Show the assistant providers, default model and limits; API keys are never shown.'
+        )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.settings.assistant.get())
@@ -1385,8 +1387,7 @@ export function registerAdminCommands(program: Command) {
                 connection(options).api.settings.assistant.connections.get()
             )
             const current = listed.connections.find(item => item.id === id)
-            if (!current)
-                throw new CliError(`Provider connection ${id} not found.`, 'not_found', 1)
+            if (!current) throw new CliError(`Provider connection ${id} not found.`, 'not_found', 1)
             const key = await resolveOptionalSecret(
                 'API key',
                 undefined,

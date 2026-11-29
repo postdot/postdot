@@ -350,7 +350,9 @@ function AssistantFields({
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                disabled={pending || confirmPending || saved.connections.length >= 20}
+                                disabled={
+                                    pending || confirmPending || saved.connections.length >= 20
+                                }
                                 onClick={() => {
                                     setEditingConnection(null)
                                     setDialogOpen(true)

@@ -984,7 +984,13 @@ it('manages assistant provider connections through MCP without exposing secrets'
                     object: 'chat.completion.chunk',
                     model: 'qwen3:8b',
                     created: 1,
-                    choices: [{ index: 0, delta: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }],
+                    choices: [
+                        {
+                            index: 0,
+                            delta: { role: 'assistant', content: 'OK' },
+                            finish_reason: 'stop',
+                        },
+                    ],
                 })}\n\ndata: [DONE]\n\n`,
                 { headers: { 'content-type': 'text/event-stream' } }
             )

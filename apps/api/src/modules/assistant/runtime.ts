@@ -593,7 +593,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         )
                     connectionId = resolved.connectionId ?? targetConnection
                     model = resolved.model
-                    if (selection.reasoningLevel !== undefined && selection.reasoningLevel !== null) {
+                    if (
+                        selection.reasoningLevel !== undefined &&
+                        selection.reasoningLevel !== null
+                    ) {
                         const supported = await getModelReasoningLevels(
                             resolved.provider,
                             resolved.model
@@ -721,7 +724,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return serialize(async () => {
                 const settings = config()
                 const record = await row(userId, id)
-                if (resolveAssistantSelection(settings, record.connectionId, record.model) === undefined)
+                if (
+                    resolveAssistantSelection(settings, record.connectionId, record.model) ===
+                    undefined
+                )
                     throw new AssistantModelError(
                         'This model was disabled. Choose an enabled model to continue.'
                     )

@@ -1092,8 +1092,7 @@ export async function createAssistantSettingsService(options: {
                 const updated: InternalConnection = {
                     id: existing.id,
                     provider: input.provider,
-                    label:
-                        input.label === undefined ? existing.label : input.label.trim(),
+                    label: input.label === undefined ? existing.label : input.label.trim(),
                     baseUrl,
                     enabled: input.enabled,
                     models,

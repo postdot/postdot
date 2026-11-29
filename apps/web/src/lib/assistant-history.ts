@@ -5,7 +5,14 @@ export type AssistantProviderKind =
     | 'google'
     | 'openrouter'
 
-export type AssistantReasoningLevel = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+export type AssistantReasoningLevel =
+    | 'off'
+    | 'minimal'
+    | 'low'
+    | 'medium'
+    | 'high'
+    | 'xhigh'
+    | 'max'
 
 export interface AssistantModel {
     readonly id: string
@@ -52,7 +59,11 @@ export function assistantProviderDisplayName(
 }
 
 export function assistantConnectionDisplayName(
-    connection: { readonly provider: AssistantProviderKind; readonly label: string; readonly baseUrl?: string },
+    connection: {
+        readonly provider: AssistantProviderKind
+        readonly label: string
+        readonly baseUrl?: string
+    },
     compatibleLabel: string
 ): string {
     if (connection.label.trim() !== '') return connection.label.trim()

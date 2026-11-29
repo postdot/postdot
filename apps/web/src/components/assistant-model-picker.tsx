@@ -88,7 +88,8 @@ export function AssistantModelPicker({
         return (
             namedConnections.find(
                 item =>
-                    item.id === connectionId && item.models.some(candidate => candidate.id === modelId)
+                    item.id === connectionId &&
+                    item.models.some(candidate => candidate.id === modelId)
             ) ??
             namedConnections.find(item => item.models.some(candidate => candidate.id === modelId))
         )
@@ -242,7 +243,9 @@ export function AssistantModelPicker({
                 <span className="sr-only">{m.assistant_pick_model()}: </span>
                 <span className="min-w-0 truncate">{triggerModelLabel}</span>
                 {activeReasoningSuffix ? (
-                    <span className="shrink-0 text-muted-foreground">· {activeReasoningSuffix}</span>
+                    <span className="shrink-0 text-muted-foreground">
+                        · {activeReasoningSuffix}
+                    </span>
                 ) : null}
                 <AltArrowDownIcon
                     aria-hidden="true"

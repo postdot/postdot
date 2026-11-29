@@ -61,7 +61,7 @@ describe('assistant connections store', () => {
                     apiKeyCiphertext: Uint8Array | null
                     apiKeyNonce: Uint8Array | null
                 }>(
-                    "select api_key_ciphertext as \"apiKeyCiphertext\", api_key_nonce as \"apiKeyNonce\" from assistant_provider_connections where id = 'conn-openai'"
+                    'select api_key_ciphertext as "apiKeyCiphertext", api_key_nonce as "apiKeyNonce" from assistant_provider_connections where id = \'conn-openai\''
                 )
                 .get()
             expect(raw?.apiKeyCiphertext).not.toBeNull()

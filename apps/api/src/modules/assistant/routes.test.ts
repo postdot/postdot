@@ -137,8 +137,13 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
 
         // Unsupported reasoning level is rejected.
         expect(
-            (await call('PATCH', path, { connectionId: 'local', model: 'long', reasoningLevel: 'high' }))
-                .status
+            (
+                await call('PATCH', path, {
+                    connectionId: 'local',
+                    model: 'long',
+                    reasoningLevel: 'high',
+                })
+            ).status
         ).toBe(409)
 
         // Switching to a model without reasoning resets reasoningLevel to null automatically.

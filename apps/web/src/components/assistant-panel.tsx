@@ -109,10 +109,7 @@ export function AssistantConversation({
         )
     const scoped = (path: string, id = conversationId) =>
         id ? `${path}?conversationId=${encodeURIComponent(id)}` : path
-    async function pickModel(selection: {
-        readonly connectionId: string
-        readonly model: string
-    }) {
+    async function pickModel(selection: { readonly connectionId: string; readonly model: string }) {
         setSendError(undefined)
         setChangingModel(true)
         try {

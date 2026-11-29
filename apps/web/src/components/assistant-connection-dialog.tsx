@@ -20,10 +20,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 
 import { api, ApiError } from '@/lib/api'
-import {
-    assistantProviderDisplayName,
-    type AssistantProviderKind,
-} from '@/lib/assistant-history'
+import { assistantProviderDisplayName, type AssistantProviderKind } from '@/lib/assistant-history'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -73,7 +70,10 @@ function initialFormState(editing: AssistantConnection | null): ConnectionFormSt
         label: editing.label,
         baseUrl: editing.baseUrl,
         enabled: editing.enabled,
-        models: editing.models.length > 0 ? editing.models.map(item => ({ ...item })) : [{ id: '', note: '' }],
+        models:
+            editing.models.length > 0
+                ? editing.models.map(item => ({ ...item }))
+                : [{ id: '', note: '' }],
         contextWindow: editing.contextWindow === null ? '' : String(editing.contextWindow),
         apiKey: undefined,
     }
@@ -137,8 +137,7 @@ export function AssistantConnectionDialog({
         return list
             .filter(
                 item =>
-                    item.id.toLowerCase().includes(query) ||
-                    item.name.toLowerCase().includes(query)
+                    item.id.toLowerCase().includes(query) || item.name.toLowerCase().includes(query)
             )
             .slice(0, 20)
     }, [catalog.data?.models, catalogSearch])
@@ -264,289 +263,300 @@ export function AssistantConnectionDialog({
                     onSubmit={event => void handleSave(event)}>
                     <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                         <fieldset disabled={pending !== null} className="space-y-4">
-                        <Field>
-                            <FieldLabel htmlFor={`${idPrefix}-provider`}>
-                                {m.assistant_settings_provider()}
-                            </FieldLabel>
-                            <Select
-                                items={providerItems}
-                                value={form.provider}
-                                onValueChange={value => {
-                                    if (value === null) return
-                                    const nextProvider = value as AssistantProviderKind
-                                    update({
-                                        provider: nextProvider,
-                                        ...(nextProvider !== form.provider
-                                            ? { models: [{ id: '', note: '' }] }
-                                            : {}),
-                                    })
-                                    setCatalogSearch('')
-                                }}>
-                                <SelectTrigger id={`${idPrefix}-provider`}>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent align="start">
-                                    {providers.map(kind => (
-                                        <SelectItem key={kind} value={kind}>
-                                            {providerItems[kind]}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor={`${idPrefix}-label`}>
-                                {m.assistant_connection_label()}
-                            </FieldLabel>
-                            <Input
-                                id={`${idPrefix}-label`}
-                                maxLength={80}
-                                value={form.label}
-                                onChange={event => update({ label: event.target.value })}
-                                placeholder={m.assistant_connection_label_placeholder()}
-                            />
-                        </Field>
-
-                        {form.provider === 'openai-compatible' ? (
                             <Field>
-                                <FieldLabel htmlFor={`${idPrefix}-base-url`}>
-                                    {m.assistant_settings_base_url()}
+                                <FieldLabel htmlFor={`${idPrefix}-provider`}>
+                                    {m.assistant_settings_provider()}
+                                </FieldLabel>
+                                <Select
+                                    items={providerItems}
+                                    value={form.provider}
+                                    onValueChange={value => {
+                                        if (value === null) return
+                                        const nextProvider = value as AssistantProviderKind
+                                        update({
+                                            provider: nextProvider,
+                                            ...(nextProvider !== form.provider
+                                                ? { models: [{ id: '', note: '' }] }
+                                                : {}),
+                                        })
+                                        setCatalogSearch('')
+                                    }}>
+                                    <SelectTrigger id={`${idPrefix}-provider`}>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent align="start">
+                                        {providers.map(kind => (
+                                            <SelectItem key={kind} value={kind}>
+                                                {providerItems[kind]}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+
+                            <Field>
+                                <FieldLabel htmlFor={`${idPrefix}-label`}>
+                                    {m.assistant_connection_label()}
                                 </FieldLabel>
                                 <Input
-                                    id={`${idPrefix}-base-url`}
-                                    type="url"
-                                    required={form.enabled}
-                                    value={form.baseUrl}
-                                    onChange={event => update({ baseUrl: event.target.value })}
-                                    autoComplete="off"
-                                    placeholder="http://ollama:11434/v1"
+                                    id={`${idPrefix}-label`}
+                                    maxLength={80}
+                                    value={form.label}
+                                    onChange={event => update({ label: event.target.value })}
+                                    placeholder={m.assistant_connection_label_placeholder()}
                                 />
-                                <FieldDescription>
-                                    {m.assistant_settings_base_url_hint()}
-                                </FieldDescription>
                             </Field>
-                        ) : null}
 
-                        <div className="space-y-2">
-                            <Field>
-                                <FieldLabel htmlFor={`${idPrefix}-api-key`}>
-                                    {m.assistant_settings_api_key()}
-                                </FieldLabel>
-                                <Input
-                                    id={`${idPrefix}-api-key`}
-                                    type="password"
-                                    required={
-                                        form.enabled &&
-                                        form.provider !== 'openai-compatible' &&
-                                        !keyKept
-                                    }
-                                    value={form.apiKey ?? ''}
-                                    onChange={event =>
-                                        update({ apiKey: event.target.value || undefined })
-                                    }
-                                    autoComplete="new-password"
-                                    placeholder={
-                                        keyKept ? m.assistant_settings_api_key_saved() : undefined
-                                    }
-                                />
-                                <FieldDescription>
-                                    {form.provider === 'openai-compatible'
-                                        ? m.assistant_settings_api_key_hint_server()
-                                        : m.assistant_settings_api_key_hint()}
-                                </FieldDescription>
-                            </Field>
-                            {keyKept ? (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => update({ apiKey: null })}>
-                                    {m.assistant_settings_api_key_remove()}
-                                </Button>
-                            ) : null}
-                        </div>
-
-                        <fieldset className="space-y-2.5">
-                            <legend className="text-sm font-medium">
-                                {m.assistant_enabled_models()}
-                            </legend>
-                            <datalist id={`${idPrefix}-catalog`}>
-                                {(catalog.data?.models ?? []).map(model => (
-                                    <option key={model.id} value={model.id}>
-                                        {model.name}
-                                    </option>
-                                ))}
-                            </datalist>
-
-                            {form.provider !== 'openai-compatible' &&
-                            (catalog.data?.models.length ?? 0) > 0 ? (
-                                <div className="space-y-2 rounded-md border border-border bg-surface-inset/40 p-2.5">
+                            {form.provider === 'openai-compatible' ? (
+                                <Field>
+                                    <FieldLabel htmlFor={`${idPrefix}-base-url`}>
+                                        {m.assistant_settings_base_url()}
+                                    </FieldLabel>
                                     <Input
-                                        type="search"
-                                        aria-label={m.assistant_catalog_search()}
-                                        placeholder={m.assistant_catalog_search()}
-                                        value={catalogSearch}
-                                        onChange={event => setCatalogSearch(event.target.value)}
+                                        id={`${idPrefix}-base-url`}
+                                        type="url"
+                                        required={form.enabled}
+                                        value={form.baseUrl}
+                                        onChange={event => update({ baseUrl: event.target.value })}
+                                        autoComplete="off"
+                                        placeholder="http://ollama:11434/v1"
                                     />
-                                    <div className="max-h-36 space-y-1 overflow-y-auto">
-                                        {filteredCatalog.map(model => {
-                                            const added = existingModelIds.has(model.id)
-                                            return (
-                                                <div
-                                                    key={model.id}
-                                                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs hover:bg-surface-hover">
-                                                    <span className="min-w-0 flex-1 truncate">
-                                                        <span className="font-medium text-foreground">
-                                                            {model.id}
-                                                        </span>
-                                                        {model.name !== model.id ? (
-                                                            <span className="ml-1.5 text-muted-foreground">
-                                                                {model.name}
-                                                            </span>
-                                                        ) : null}
-                                                    </span>
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="ghost"
-                                                        disabled={added || form.models.length >= 50}
-                                                        onClick={() => addCatalogModel(model.id)}
-                                                        className="h-6 px-2 text-xs">
-                                                        {added
-                                                            ? m.assistant_catalog_added()
-                                                            : m.assistant_catalog_add()}
-                                                    </Button>
-                                                </div>
-                                            )
-                                        })}
-                                    </div>
-                                </div>
+                                    <FieldDescription>
+                                        {m.assistant_settings_base_url_hint()}
+                                    </FieldDescription>
+                                </Field>
                             ) : null}
 
                             <div className="space-y-2">
-                                {form.models.map((model, index) => (
-                                    <div
-                                        key={index}
-                                        className="grid gap-2 rounded-md border border-border p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                                        <Field>
-                                            <FieldLabel htmlFor={`${idPrefix}-model-${index}`}>
-                                                {m.assistant_settings_model()}
-                                            </FieldLabel>
-                                            <Input
-                                                id={`${idPrefix}-model-${index}`}
-                                                list={
-                                                    form.provider === 'openai-compatible'
-                                                        ? undefined
-                                                        : `${idPrefix}-catalog`
-                                                }
-                                                maxLength={200}
-                                                value={model.id}
-                                                onChange={event => {
-                                                    const id = event.target.value
-                                                    update({
-                                                        models: form.models.map((item, position) =>
-                                                            position === index
-                                                                ? { ...item, id }
-                                                                : item
-                                                        ),
-                                                    })
-                                                }}
-                                            />
-                                        </Field>
-                                        <Field>
-                                            <FieldLabel htmlFor={`${idPrefix}-note-${index}`}>
-                                                {m.assistant_model_note()}
-                                            </FieldLabel>
-                                            <Input
-                                                id={`${idPrefix}-note-${index}`}
-                                                maxLength={120}
-                                                value={model.note ?? ''}
-                                                onChange={event =>
-                                                    update({
-                                                        models: form.models.map((item, position) =>
-                                                            position === index
-                                                                ? {
-                                                                      ...item,
-                                                                      note: event.target.value,
-                                                                  }
-                                                                : item
-                                                        ),
-                                                    })
-                                                }
-                                            />
-                                        </Field>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="justify-self-end self-end"
-                                            disabled={form.models.length <= 1}
-                                            onClick={() =>
-                                                update({
-                                                    models: form.models.filter(
-                                                        (_, position) => position !== index
-                                                    ),
-                                                })
-                                            }>
-                                            {m.common_delete()}
-                                        </Button>
-                                    </div>
-                                ))}
+                                <Field>
+                                    <FieldLabel htmlFor={`${idPrefix}-api-key`}>
+                                        {m.assistant_settings_api_key()}
+                                    </FieldLabel>
+                                    <Input
+                                        id={`${idPrefix}-api-key`}
+                                        type="password"
+                                        required={
+                                            form.enabled &&
+                                            form.provider !== 'openai-compatible' &&
+                                            !keyKept
+                                        }
+                                        value={form.apiKey ?? ''}
+                                        onChange={event =>
+                                            update({ apiKey: event.target.value || undefined })
+                                        }
+                                        autoComplete="new-password"
+                                        placeholder={
+                                            keyKept
+                                                ? m.assistant_settings_api_key_saved()
+                                                : undefined
+                                        }
+                                    />
+                                    <FieldDescription>
+                                        {form.provider === 'openai-compatible'
+                                            ? m.assistant_settings_api_key_hint_server()
+                                            : m.assistant_settings_api_key_hint()}
+                                    </FieldDescription>
+                                </Field>
+                                {keyKept ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => update({ apiKey: null })}>
+                                        {m.assistant_settings_api_key_remove()}
+                                    </Button>
+                                ) : null}
                             </div>
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                disabled={form.models.length >= 50}
-                                onClick={() =>
-                                    update({ models: [...form.models, { id: '', note: '' }] })
-                                }>
-                                {m.assistant_add_model()}
-                            </Button>
-                        </fieldset>
 
-                        <Field>
-                            <FieldLabel htmlFor={`${idPrefix}-context`}>
-                                {m.assistant_settings_context()}
-                            </FieldLabel>
-                            <Input
-                                id={`${idPrefix}-context`}
-                                type="number"
-                                inputMode="numeric"
-                                min={4000}
-                                max={2000000}
-                                value={form.contextWindow}
-                                onChange={event => update({ contextWindow: event.target.value })}
-                            />
-                            <FieldDescription>
-                                {m.assistant_settings_context_hint()}
-                            </FieldDescription>
-                        </Field>
+                            <fieldset className="space-y-2.5">
+                                <legend className="text-sm font-medium">
+                                    {m.assistant_enabled_models()}
+                                </legend>
+                                <datalist id={`${idPrefix}-catalog`}>
+                                    {(catalog.data?.models ?? []).map(model => (
+                                        <option key={model.id} value={model.id}>
+                                            {model.name}
+                                        </option>
+                                    ))}
+                                </datalist>
 
-                        <div className="flex items-center justify-between gap-4 rounded-md border border-border px-3 py-2.5">
-                            <label
-                                htmlFor={`${idPrefix}-enabled`}
-                                className="text-sm font-medium">
-                                {m.assistant_connection_enabled()}
-                            </label>
-                            <Switch
-                                id={`${idPrefix}-enabled`}
-                                checked={form.enabled}
-                                onCheckedChange={enabled => update({ enabled })}
-                            />
-                        </div>
+                                {form.provider !== 'openai-compatible' &&
+                                (catalog.data?.models.length ?? 0) > 0 ? (
+                                    <div className="space-y-2 rounded-md border border-border bg-surface-inset/40 p-2.5">
+                                        <Input
+                                            type="search"
+                                            aria-label={m.assistant_catalog_search()}
+                                            placeholder={m.assistant_catalog_search()}
+                                            value={catalogSearch}
+                                            onChange={event => setCatalogSearch(event.target.value)}
+                                        />
+                                        <div className="max-h-36 space-y-1 overflow-y-auto">
+                                            {filteredCatalog.map(model => {
+                                                const added = existingModelIds.has(model.id)
+                                                return (
+                                                    <div
+                                                        key={model.id}
+                                                        className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs hover:bg-surface-hover">
+                                                        <span className="min-w-0 flex-1 truncate">
+                                                            <span className="font-medium text-foreground">
+                                                                {model.id}
+                                                            </span>
+                                                            {model.name !== model.id ? (
+                                                                <span className="ml-1.5 text-muted-foreground">
+                                                                    {model.name}
+                                                                </span>
+                                                            ) : null}
+                                                        </span>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            disabled={
+                                                                added || form.models.length >= 50
+                                                            }
+                                                            onClick={() =>
+                                                                addCatalogModel(model.id)
+                                                            }
+                                                            className="h-6 px-2 text-xs">
+                                                            {added
+                                                                ? m.assistant_catalog_added()
+                                                                : m.assistant_catalog_add()}
+                                                        </Button>
+                                                    </div>
+                                                )
+                                            })}
+                                        </div>
+                                    </div>
+                                ) : null}
 
-                        {error ? (
-                            <p role="alert" className="text-sm text-destructive">
-                                {error}
-                            </p>
-                        ) : null}
-                        {notice ? (
-                            <p role="status" className="text-sm">
-                                {notice}
-                            </p>
-                        ) : null}
+                                <div className="space-y-2">
+                                    {form.models.map((model, index) => (
+                                        <div
+                                            key={index}
+                                            className="grid gap-2 rounded-md border border-border p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                                            <Field>
+                                                <FieldLabel htmlFor={`${idPrefix}-model-${index}`}>
+                                                    {m.assistant_settings_model()}
+                                                </FieldLabel>
+                                                <Input
+                                                    id={`${idPrefix}-model-${index}`}
+                                                    list={
+                                                        form.provider === 'openai-compatible'
+                                                            ? undefined
+                                                            : `${idPrefix}-catalog`
+                                                    }
+                                                    maxLength={200}
+                                                    value={model.id}
+                                                    onChange={event => {
+                                                        const id = event.target.value
+                                                        update({
+                                                            models: form.models.map(
+                                                                (item, position) =>
+                                                                    position === index
+                                                                        ? { ...item, id }
+                                                                        : item
+                                                            ),
+                                                        })
+                                                    }}
+                                                />
+                                            </Field>
+                                            <Field>
+                                                <FieldLabel htmlFor={`${idPrefix}-note-${index}`}>
+                                                    {m.assistant_model_note()}
+                                                </FieldLabel>
+                                                <Input
+                                                    id={`${idPrefix}-note-${index}`}
+                                                    maxLength={120}
+                                                    value={model.note ?? ''}
+                                                    onChange={event =>
+                                                        update({
+                                                            models: form.models.map(
+                                                                (item, position) =>
+                                                                    position === index
+                                                                        ? {
+                                                                              ...item,
+                                                                              note: event.target
+                                                                                  .value,
+                                                                          }
+                                                                        : item
+                                                            ),
+                                                        })
+                                                    }
+                                                />
+                                            </Field>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                className="justify-self-end self-end"
+                                                disabled={form.models.length <= 1}
+                                                onClick={() =>
+                                                    update({
+                                                        models: form.models.filter(
+                                                            (_, position) => position !== index
+                                                        ),
+                                                    })
+                                                }>
+                                                {m.common_delete()}
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={form.models.length >= 50}
+                                    onClick={() =>
+                                        update({ models: [...form.models, { id: '', note: '' }] })
+                                    }>
+                                    {m.assistant_add_model()}
+                                </Button>
+                            </fieldset>
+
+                            <Field>
+                                <FieldLabel htmlFor={`${idPrefix}-context`}>
+                                    {m.assistant_settings_context()}
+                                </FieldLabel>
+                                <Input
+                                    id={`${idPrefix}-context`}
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={4000}
+                                    max={2000000}
+                                    value={form.contextWindow}
+                                    onChange={event =>
+                                        update({ contextWindow: event.target.value })
+                                    }
+                                />
+                                <FieldDescription>
+                                    {m.assistant_settings_context_hint()}
+                                </FieldDescription>
+                            </Field>
+
+                            <div className="flex items-center justify-between gap-4 rounded-md border border-border px-3 py-2.5">
+                                <label
+                                    htmlFor={`${idPrefix}-enabled`}
+                                    className="text-sm font-medium">
+                                    {m.assistant_connection_enabled()}
+                                </label>
+                                <Switch
+                                    id={`${idPrefix}-enabled`}
+                                    checked={form.enabled}
+                                    onCheckedChange={enabled => update({ enabled })}
+                                />
+                            </div>
+
+                            {error ? (
+                                <p role="alert" className="text-sm text-destructive">
+                                    {error}
+                                </p>
+                            ) : null}
+                            {notice ? (
+                                <p role="status" className="text-sm">
+                                    {notice}
+                                </p>
+                            ) : null}
                         </fieldset>
                     </div>
 

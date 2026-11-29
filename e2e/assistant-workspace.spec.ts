@@ -509,14 +509,11 @@ test('manages history and models and inserts references from the keyboard', asyn
     const editDialog = page.locator(modalLocator)
     await expect(editDialog).toBeVisible()
     const modelSection = editDialog.getByRole('group', { name: en.assistant_enabled_models })
-    await expect(
-        modelSection.getByLabel(en.assistant_settings_model, { exact: true })
-    ).toHaveValue('editorial')
+    await expect(modelSection.getByLabel(en.assistant_settings_model, { exact: true })).toHaveValue(
+        'editorial'
+    )
     await modelSection.getByRole('button', { name: en.assistant_add_model }).click()
-    await modelSection
-        .getByLabel(en.assistant_settings_model, { exact: true })
-        .last()
-        .fill('quick')
+    await modelSection.getByLabel(en.assistant_settings_model, { exact: true }).last().fill('quick')
     await modelSection.getByRole('textbox', { name: en.assistant_model_note }).last().fill('Fast')
     await expect(
         editDialog.getByRole('button', { name: en.assistant_settings_test, exact: true })
@@ -621,7 +618,9 @@ test('configures two provider connections, switches models and reasoning across 
     await picker.click()
     const reasoningGroup = page.getByRole('group', { name: en.assistant_reasoning_level })
     await expect(reasoningGroup).toBeVisible()
-    await reasoningGroup.getByRole('button', { name: en.assistant_reasoning_high, exact: true }).click()
+    await reasoningGroup
+        .getByRole('button', { name: en.assistant_reasoning_high, exact: true })
+        .click()
     await expect(
         reasoningGroup.getByRole('button', { name: en.assistant_reasoning_high, exact: true })
     ).toHaveAttribute('aria-pressed', 'true')

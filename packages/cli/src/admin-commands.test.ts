@@ -674,7 +674,19 @@ test('settings assistant connections lists, adds, updates, tests and removes pro
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
     const calls: { method: string; path: string; body?: unknown }[] = []
-    let connections = [
+    let connections: {
+        id: string
+        provider: string
+        label: string
+        baseUrl: string
+        enabled: boolean
+        models: { id: string; note?: string }[]
+        contextWindow: number | null
+        hasApiKey: boolean
+        conversationCount: number
+        createdAt: number
+        updatedAt: number
+    }[] = [
         {
             id: 'conn-1',
             provider: 'openai',
@@ -735,7 +747,10 @@ test('settings assistant connections lists, adds, updates, tests and removes pro
                             updatedAt: 200,
                         }
                         connections = [...connections, created]
-                        return jsonResponse({ connection: created, settings: settingsPayload() }, 201)
+                        return jsonResponse(
+                            { connection: created, settings: settingsPayload() },
+                            201
+                        )
                     }
                 }
                 if (url.pathname === '/api/settings/assistant/connections/test') {
@@ -752,7 +767,9 @@ test('settings assistant connections lists, adds, updates, tests and removes pro
                             models: (input.models as { id: string; note?: string }[]) ?? [],
                             updatedAt: 300,
                         }
-                        connections = connections.map(item => (item.id === 'conn-2' ? updated : item))
+                        connections = connections.map(item =>
+                            item.id === 'conn-2' ? updated : item
+                        )
                         return jsonResponse({ connection: updated, settings: settingsPayload() })
                     }
                     if (request.method === 'DELETE') {
@@ -773,9 +790,7 @@ test('settings assistant connections lists, adds, updates, tests and removes pro
                         { from: 'user' }
                     )
                 const listed = JSON.parse(
-                    await captureStdout(() =>
-                        run(['settings', 'assistant', 'connections', 'list'])
-                    )
+                    await captureStdout(() => run(['settings', 'assistant', 'connections', 'list']))
                 ) as { connections: { id: string }[] }
                 expect(listed.connections).toHaveLength(1)
 

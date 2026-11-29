@@ -47,14 +47,14 @@ async function openService(
     return { database, cipher, connectionsStore, legacyStore, conversations, service }
 }
 
-const ollama: AssistantSettingsInput = {
+const ollama = {
     enabled: true,
-    provider: 'openai-compatible',
+    provider: 'openai-compatible' as const,
     baseUrl: 'http://ollama:11434/v1',
     model: 'qwen3:8b',
     contextWindow: 32_000,
     limits: defaultAssistantLimits,
-}
+} satisfies AssistantSettingsInput
 
 describe('assistant settings', () => {
     test('is off with nothing configured', async () => {
@@ -201,7 +201,8 @@ describe('assistant settings', () => {
                 models: [{ id: 'qwen3:8b' }, { id: 'llama3.3' }],
             })
             expect(
-                service.current()?.connections.find(item => item.id === second.connection.id)?.apiKey
+                service.current()?.connections.find(item => item.id === second.connection.id)
+                    ?.apiKey
             ).toBe('local-token-1')
 
             await service.updateConnection(second.connection.id, {
@@ -212,16 +213,17 @@ describe('assistant settings', () => {
                 models: [{ id: 'qwen3:8b' }],
             })
             expect(
-                service.current()?.connections.find(item => item.id === second.connection.id)?.apiKey
+                service.current()?.connections.find(item => item.id === second.connection.id)
+                    ?.apiKey
             ).toBeUndefined()
 
             // Conversation count is reported per connection and on deletion.
             await conversations.create('ada', 'c1', 'gpt-5', 100, first.connection.id, 'high')
             await conversations.create('ada', 'c2', 'qwen3:8b', 200, second.connection.id, null)
             const listed = await service.listConnections()
-            expect(listed.connections.find(c => c.id === first.connection.id)?.conversationCount).toBe(
-                1
-            )
+            expect(
+                listed.connections.find(c => c.id === first.connection.id)?.conversationCount
+            ).toBe(1)
 
             // Deleting the default connection falls back to the remaining enabled connection.
             const deleted = await service.deleteConnection(first.connection.id)
