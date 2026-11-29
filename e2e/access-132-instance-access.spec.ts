@@ -68,7 +68,7 @@ test('an instance admin can create, copy, revoke, and accept invitations', async
     await page.setViewportSize({ width: 1280, height: 844 })
     const pendingEmail = `pending-${suffix}@postdot.local`
     await page.getByRole('button', { name: 'Invite', exact: true }).click()
-    await page.getByLabel('Email', { exact: true }).fill(pendingEmail)
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(pendingEmail)
     await page.getByRole('button', { name: 'Invite', exact: true }).click()
     await expect(page.getByText(`Invitation for ${pendingEmail}`, { exact: true })).toBeVisible()
 
@@ -87,7 +87,7 @@ test('an instance admin can create, copy, revoke, and accept invitations', async
     await expect(page.locator('code')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Invite', exact: true }).click()
-    await page.getByLabel('Email', { exact: true }).fill(account.email)
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(account.email)
     await page.getByRole('button', { name: 'Invite', exact: true }).click()
     await expect(page.getByText(`Invitation for ${account.email}`, { exact: true })).toBeVisible()
     const selfLink = await readInvitationLink(page)
@@ -158,7 +158,7 @@ async function createAccountAndProject(page: Page, suffix: string) {
     await page.goto('/setup')
     if (page.url().endsWith('/setup')) {
         await page.getByLabel('Name', { exact: true }).fill(`E2E-132 admin ${suffix}`)
-        await page.getByLabel('Email', { exact: true }).fill(email)
+        await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
         await page.getByLabel('Password', { exact: true }).fill('e2e-132-admin-password')
         await Promise.all([
             page.waitForResponse(
