@@ -747,3 +747,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[ISSUE-233]** Scale switch geometry with the root font size `Priority: 🔵` `Complexity: S` `Completed: 2026-11-29` — [Evidence](../../worklogs/2026-11-29-ISSUE-233.md).
 - [x] **[ISSUE-232]** Make the Assistant reachable before setup `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../../worklogs/2026-11-29-ISSUE-232.md)
 - [x] **[UX-730]** Split installation settings into named pages (ISSUE-235) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29`
+- [x] **[E2E-1200]** Scope concurrent editing quiescence to the observed editor read `Priority: 🟠` `Complexity: S` `Completed: 2026-11-29` [Worklog](../../worklogs/2026-11-29-E2E-1200.md)
