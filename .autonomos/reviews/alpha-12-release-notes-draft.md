@@ -8,7 +8,7 @@
   people are told to ask an administrator. Saving assistant or dictation settings refreshes the
   shell right away without reloading the page.
 - Configure several assistant model providers on **Settings**, **Installation**, **Assistant**
-  (OpenAI, Anthropic, OpenRouter and OpenAI-compatible servers), each with its own encrypted API
+  (OpenAI, Anthropic, Google Gemini, OpenRouter and OpenAI-compatible servers), each with its own encrypted API
   key, server address, enabled models and limits. Choose any enabled model as the installation
   default. Disabling or removing a connection used by existing conversations opens a confirmation
   dialog naming how many conversations are affected and explaining that they keep their history and

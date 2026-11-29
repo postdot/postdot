@@ -58,16 +58,32 @@ images, dictation audio (up to 12 MiB) and MCP keep their own bounds.
   Confirm MCP updates and rotations before calling. See
   the [webhook guide](https://postdot.app/docs/webhooks/) for event names.
 - Use an installation administrator’s key with `instance:admin` and no project
-  restriction for sign-in, Diagnostics and assistant model settings. The Assistant
-  API exposes `GET` and `PUT /api/settings/assistant`,
-  `POST /api/settings/assistant/test` and `GET /api/settings/assistant/models`.
+  restriction for sign-in, Diagnostics, platform applications and assistant model
+  settings. The Assistant API exposes `GET` and `PUT /api/settings/assistant`
+  (enabled flag, `defaultConnectionId`, `defaultModel` and limits),
+  `GET /api/settings/assistant/models` (with `reasoningLevels` per model) and, from
+  alpha.12, several model provider connections: `GET` and
+  `POST /api/settings/assistant/connections`, `PUT` and
+  `DELETE /api/settings/assistant/connections/:id` and
+  `POST /api/settings/assistant/connections/test`. The single-provider fields of
+  `PUT /api/settings/assistant` and `POST /api/settings/assistant/test` remain for
+  one release as aliases of the default connection.
 - MCP offers `get_assistant_settings`, `save_assistant_settings`,
-  `test_assistant_settings` and `list_assistant_models`. In a CLI release with
-  assistant support, use `postdot settings assistant get|set|test|models`; set
-  the allowed model IDs with `--models`, the default with `--model`, and an
-  OpenAI-compatible model server address with `--server-url` (from alpha.11;
-  `--base-url` selects the Postdot server). Pass provider credentials through a
-  private file or stdin. Conversations run in Studio.
+  `test_assistant_settings`, `list_assistant_models` and, from alpha.12,
+  `list_assistant_connections`, `create_assistant_connection`,
+  `update_assistant_connection`, `delete_assistant_connection` and
+  `test_assistant_connection`. The CLI uses `postdot settings assistant
+  get|set|test|models` and `postdot settings assistant connections
+  list|add|update|test|remove`; choose the installation default with
+  `--default-connection` and `--default-model`, and an OpenAI-compatible model
+  server address with `--server-url` (`--base-url` selects the Postdot server).
+  Pass provider credentials through a private file or stdin. Conversations run in
+  Studio, where people pick the provider, model and reasoning level.
+- From alpha.12, check which connected channels and projects use a platform
+  application before disabling it: `GET
+  /api/settings/provider-applications/:applicationId/usage`, MCP
+  `get_provider_application_usage`, or `postdot settings provider-applications
+  usage --application <id>`.
 - From alpha.11, dictation settings use `GET` and
   `PUT /api/settings/assistant/transcription` and
   `POST /api/settings/assistant/transcription/test`, MCP tools

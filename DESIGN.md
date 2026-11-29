@@ -405,7 +405,8 @@ building it; the current app contract must not silently decide those choices.
   of rows. A row is an icon, a title, a short description and its control on
   the right, or a chevron (internal) / arrow (external) when it opens
   something. Long forms open inside the card below their switch or in a
-  dialog. Reference pages: General, System, Help and community.
+  dialog. Reference pages: personal General, installation Sign-in and security,
+  Help and community.
 - Patterns to hunt (owner review, 2026-11-15). Each is a defect wherever it
   appears; fix it with the rule above rather than locally:
   1. Content on a fill indistinguishable from the page, or a hover nobody can see.

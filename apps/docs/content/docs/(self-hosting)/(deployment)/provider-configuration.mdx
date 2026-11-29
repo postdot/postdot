@@ -11,16 +11,22 @@ public callback or a public client document.
 Before configuring a developer application, compare
 [connection setup effort](/docs/providers/setup-effort/). Application creation,
 API product access and account authorization are separate steps; some product
-access requires provider approval or usage charges even on a self-hosted instance.
+access requires provider approval or usage charges even on a self-hosted installation.
 
 ## Common Postdot requirements
 
 - Keep the database, `BETTER_AUTH_SECRET`, media signing secret, and publisher
   encryption key in the deployment environment.
 - Keep provider application settings and connected account credentials separate.
-  Provider applications are instance-level; connected accounts and channels
+  Provider applications are installation-wide; connected accounts and channels
   belong to a workspace from `0.1.0-alpha.3`, with explicit project use and
   management rights; earlier images use project ownership. See [shared channels](/docs/shared-channels/).
+- Administrators can also store provider applications in Studio (**Settings → Installation →
+  Platforms**). From `0.1.0-alpha.12`, **Disable** on an active application first shows how
+  many connected channels and projects use it, since publishing and reconnecting through it
+  may stop while it is off; turning it on again restores them. The same count is available
+  through `GET /api/settings/provider-applications/:applicationId/usage`, the MCP tool
+  `get_provider_application_usage` and `postdot settings provider-applications usage`.
 - In production, use a stable canonical origin for the API and dashboard and
   serve the authenticated application over HTTPS.
 - Do not expose client secrets, access tokens, refresh tokens, or provider
