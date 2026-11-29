@@ -125,7 +125,8 @@ image keeps the website and restores the monogram.
   images support bounded base64 uploads as described above.
 - Interactive third-party OAuth browser connections (such as LinkedIn, Bluesky, X,
   Facebook, Instagram, or Mastodon) stay in Studio. MCP can configure runtime
-  OAuth application credentials (`create_provider_application_configuration`) and
+  OAuth application credentials (`create_provider_application_configuration`),
+  check which channels depend on one (`get_provider_application_usage`), and
   connect non-OAuth credential channels (`custom-http`, `devto`, `discord`,
   `telegram`).
 - The audit log (`GET /api/audit`) and session-only browser routes (password

@@ -25,8 +25,10 @@ browser, connect your agent, or build publishing into your own workflows.
   [MCP](https://postdot.app/docs/mcp/), [webhooks](https://postdot.app/docs/webhooks/),
   [agent skills](skills/) and [n8n](integrations/n8n/).
 - **Assistant:** find posts, ask for drafts, attach library media, optionally dictate
-  messages and review schedules in private conversations alongside Studio. Choose from
-  the models your administrator enables. Changes to delivery wait for your approval
+  messages and review schedules in private conversations alongside Studio. Switch
+  between the providers and models your administrator connects (OpenAI, Anthropic,
+  Google Gemini, OpenRouter or your own server) from the conversation. Changes to
+  delivery wait for your approval
   ([guide](https://postdot.app/docs/assistant/)).
 - **Sign-in:** two-factor authentication, passkeys and single sign-on with your own
   identity provider, [configured in Studio](https://postdot.app/docs/sign-in-and-security/).

@@ -34,8 +34,9 @@ replaces all previous codes.
 
 ## Turn it off
 
-In **Account**, choose **Turn off** and enter your password. Your authenticator app and
-backup codes stop working for Postdot.
+In **Account**, choose **Turn off** and enter your password. This removes your authenticator
+secret, your backup codes and every trusted device. To turn it on again later, scan a new QR
+code and save new backup codes.
 
 ## Passkeys
 
@@ -61,8 +62,14 @@ An administrator can require two-factor authentication for every person on the
 installation. Open **Settings → Installation → Sign-in and security** and turn on
 **Require two-factor for everyone**. It is off by default.
 
+Postdot asks you to confirm first and says who is affected: everyone who signs in with a
+Postdot password and has no authenticator app yet. Accounts that sign in only through single
+sign-on, and API keys, are not affected. If your own account has no authenticator app yet,
+choose **Set up yours first**: the requirement stays off until you finish and choose
+**Done and require for everyone**. Turn the setting off at any time to undo it.
+
 When it is on, a person who has not set up an authenticator app is asked to do it right
-after signing in, before reaching Studio. People who already use two-factor authentication
+after signing in, before reaching Studio, or can choose **Sign out**. People who already use two-factor authentication
 see no change. Passkeys do not replace the authenticator app for this requirement, because
 the password still works next to them.
 

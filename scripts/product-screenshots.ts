@@ -26,8 +26,9 @@
  * 4. Encodes each capture to the WebP and AVIF files the site references, at the existing
  *    names (`<view>-<theme>.webp|avif`, `<view>-detail-<theme>.webp|avif`).
  *
- * The Assistant stays off: the installation has no model configured, so the sidebar shows
- * no Studio/Assistant switch. No address, token or person other than the demo names is used.
+ * The Assistant has no model configured; the sidebar still shows the Studio/Assistant switch,
+ * and every picture stays in Studio. No address, token or person other than the demo names is
+ * used.
  *
  * Needs the Chromium of Playwright (`bunx playwright install chromium`), `magick`
  * (ImageMagick, WebP) and `avifenc` (the AVIF encoder) on the PATH.
@@ -579,6 +580,29 @@ async function settle(page: Page): Promise<void> {
     await page.waitForTimeout(800)
 }
 
+/**
+ * The detail crops keep the size the public site lays out (`public-screenshot.tsx`). The
+ * content column grows with the window, so narrow the window until that column is exactly
+ * {@link DETAIL_WIDTH} wide; a fixed clip would cut the right border of the calendar or table.
+ */
+async function narrowToDetail(page: Page): Promise<void> {
+    const main = await page.locator('main').first().boundingBox()
+    if (main === null) throw new Error('The page has no main region')
+    const padding = await page
+        .locator('main')
+        .first()
+        .evaluate(element => {
+            const style = getComputedStyle(element)
+            return Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
+        })
+    const contentWidth = main.width - padding
+    await page.setViewportSize({
+        width: Math.round(FULL.width - (contentWidth - DETAIL_WIDTH)),
+        height: FULL.height,
+    })
+    await settle(page)
+}
+
 async function openView(page: Page, projectId: string, path: string): Promise<void> {
     await page.goto(`/dashboard/projects/${projectId}/${path}`)
     await page.getByRole('link', { name: 'Overview', exact: true }).first().waitFor()
@@ -644,6 +668,7 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
             .waitFor()
         await settle(page)
         await full('calendar')
+        await narrowToDetail(page)
         const box = await page.locator('[data-calendar="reui"]').boundingBox()
         if (box === null) throw new Error('The calendar has no box')
         shots.push({
@@ -659,6 +684,7 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
         await page.locator('a[data-publication-edit-link="true"]').first().waitFor()
         await settle(page)
         await full('queue')
+        await narrowToDetail(page)
         const box = await page.getByRole('tablist').first().boundingBox()
         if (box === null) throw new Error('The queue has no tabs')
         shots.push({
@@ -666,7 +692,7 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
             png: await page.screenshot({
                 type: 'png',
                 animations: 'disabled',
-                clip: { x: 272, y: box.y, width: DETAIL_WIDTH, height: 700 },
+                clip: { x: box.x, y: box.y, width: DETAIL_WIDTH, height: 700 },
             }),
         })
     } else {

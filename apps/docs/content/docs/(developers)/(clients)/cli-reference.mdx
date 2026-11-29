@@ -444,7 +444,7 @@ and live roles:
 | `api-keys list \| create \| update \| revoke`                                                                                | List, mint, update (`--projects` / `--all-projects`, `--actions` / `--all-actions`, `--no-expiry`), and revoke your API keys (`api_key:manage`)                                                                                                                                                |
 | `access summary \| members \| invitations`                                                                                   | Inspect membership, provision user or agent accounts (`members create --issue-api-key`), update roles/state, list/revoke member keys, and manage invitations (`instance:admin`)                                                                                                                |
 | `workspaces list \| show \| create \| impact \| archive \| restore \| delete`                                                | Create, inspect, and retire workspaces (`workspace:manage` with **All projects** scope)                                                                                                                                                                                                        |
-| `settings email \| recovery \| provider-applications`                                                                        | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`instance:admin`)                                                                                                                     |
+| `settings email \| recovery \| provider-applications`                                                                        | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`provider-applications list \| create \| update \| usage`, `instance:admin`)                                                          |
 | `webhooks list \| show \| create \| update \| pause \| resume \| rotate-secret \| delete \| deliveries \| test \| redeliver` | Send a project's events to your tools; `create` and `rotate-secret` print the signing secret once (`webhook:manage`, project owners)                                                                                                                                                           |
 | `diagnostics checks \| problems \| report [--output <file>]`                                                                 | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                            |
 | `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                 |
@@ -468,11 +468,12 @@ checks the provider's OpenID configuration and takes effect without a restart; s
 The webhooks, diagnostics and sign-in and assistant settings commands above require
 an alpha.10 server and a CLI release that includes the commands.
 
-Add or update provider connections with `settings assistant connections add` and `update`, setting
-enabled models with `--models '[{"id":"editorial"},{"id":"quick","note":"Fast"}]'` and choosing the
-installation default with `--default-model` or `settings assistant set --default-connection <id>
---default-model <id>`. Use `settings assistant connections list` or `settings assistant get` to see
-configured connections and conversation counts.
+From alpha.12, `settings assistant connections` and `settings provider-applications usage` require
+an alpha.12 server. Add or update provider connections with `settings assistant connections add` and
+`update`, setting enabled models with `--models '[{"id":"editorial"},{"id":"quick","note":"Fast"}]'`
+and choosing the installation default with `--default-model` or `settings assistant set
+--default-connection <id> --default-model <id>`. Use `settings assistant connections list` or
+`settings assistant get` to see configured connections and conversation counts.
 
 `settings assistant models --provider openrouter` lists the models Postdot knows with their
 context window and supported reasoning levels. Pass provider keys with `--api-key-file` or
