@@ -73,7 +73,8 @@ export function DashboardShell({
     const workspace = useAssistantWorkspace()
     const frame = useRef<HTMLDivElement>(null)
     const column = useRef<HTMLDivElement>(null)
-    const available = useAssistantFrameWidth(frame, workspace.split)
+    const separator = useRef<HTMLDivElement>(null)
+    const available = useAssistantFrameWidth(frame, separator, workspace.split)
     const pageWidth = clampPaneWidth(workspace.preferences.fraction * available, available)
     const showPage = !workspace.assistant || workspace.split || workspace.phonePage
     useLayoutEffect(() => {
@@ -217,7 +218,7 @@ export function DashboardShell({
                             {children}
                         </div>
                         {workspace.split && (
-                            <div className="order-1 flex">
+                            <div ref={separator} className="order-1 flex">
                                 <AssistantSeparator
                                     frame={frame}
                                     available={available}

@@ -18,7 +18,7 @@ export function AssistantModeSwitch() {
     const assistantSelected = workspace.assistant && !workspace.phonePage
     const approvals = workspace.state.approvals.length
     return (
-        <div className="flex gap-0.5 rounded-lg bg-muted p-[3px] group-data-[collapsible=icon]:hidden md:mx-3 md:mb-2">
+        <div className="flex gap-0.5 rounded-lg bg-muted p-0.75 group-data-[collapsible=icon]:hidden md:mx-3 md:mb-2">
             <Button
                 aria-pressed={!assistantSelected}
                 className={modeClass}
@@ -157,18 +157,31 @@ export function AssistantPaneControls() {
     return null
 }
 
-export function useAssistantFrameWidth(frame: RefObject<HTMLDivElement | null>, active: boolean) {
+export function useAssistantFrameWidth(
+    frame: RefObject<HTMLDivElement | null>,
+    separator: RefObject<HTMLDivElement | null>,
+    active: boolean
+) {
     const [width, setWidth] = useState(0)
     useLayoutEffect(() => {
         const element = frame.current
-        if (!element || !active) return
-        const measure = () => setWidth(element.clientWidth)
+        const divider = separator.current
+        if (!active || !element || !divider) return
+        const measure = () => {
+            setWidth(
+                Math.max(
+                    0,
+                    element.getBoundingClientRect().width - divider.getBoundingClientRect().width
+                )
+            )
+        }
         const observer = new ResizeObserver(measure)
         observer.observe(element)
+        observer.observe(divider)
         measure()
         return () => observer.disconnect()
-    }, [frame, active])
-    return Math.max(0, width - 8)
+    }, [frame, separator, active])
+    return width
 }
 
 export function AssistantSeparator({
@@ -224,7 +237,9 @@ export function AssistantSeparator({
                 if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
                 const rect = frame.current?.getBoundingClientRect()
                 if (!rect) return
-                resize((pageOnLeft ? event.clientX - rect.left : rect.right - event.clientX) - 4)
+                const halfDivider = event.currentTarget.getBoundingClientRect().width / 2
+                const distance = pageOnLeft ? event.clientX - rect.left : rect.right - event.clientX
+                resize(distance - halfDivider)
             }}>
             <div className="w-px bg-border group-hover:bg-primary" />
         </div>
