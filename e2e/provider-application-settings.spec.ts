@@ -75,6 +75,8 @@ test('keeps publisher application configuration in a focused and recoverable for
     test.setTimeout(120_000)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const suffix = randomUUID().slice(0, 8)
+    const applicationName = `Publishing application ${suffix}`
+    const renamedApplication = `Renamed application ${suffix}`
     await page.goto('/')
     await page.getByRole('button', { name: en.auth_setup_postdot, exact: true }).click()
     await page.getByLabel('Name').fill(`OAuth settings ${suffix}`)
@@ -102,7 +104,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     await page
         .getByRole('option', { name: en.provider_apps_provider_linkedin, exact: true })
         .click()
-    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill('Publishing application')
+    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(applicationName)
     await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill('synthetic-client')
     await dialog
         .getByLabel(en.provider_apps_client_secret, { exact: true })
@@ -116,7 +118,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     await dialog.getByRole('button', { name: en.provider_apps_create, exact: true }).click()
     await expect(dialog.getByRole('alert')).toBeVisible()
     await expect(dialog.getByLabel(en.provider_apps_name, { exact: true })).toHaveValue(
-        'Publishing application'
+        applicationName
     )
     await expect(dialog.getByLabel(en.provider_apps_client_secret, { exact: true })).toHaveValue(
         'synthetic-secret'
@@ -127,14 +129,14 @@ test('keeps publisher application configuration in a focused and recoverable for
     await expect(dialog).toHaveCount(0)
     const row = page
         .getByRole('article')
-        .filter({ has: page.getByRole('heading', { name: 'Publishing application', exact: true }) })
+        .filter({ has: page.getByRole('heading', { name: applicationName, exact: true }) })
     await expect(row).toBeVisible()
     await row.getByRole('button', { name: en.provider_apps_edit_action, exact: true }).click()
     await expect(dialog.getByLabel(en.provider_apps_client_secret, { exact: true })).toHaveValue('')
     await expect(
         dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true })
     ).toBeDisabled()
-    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill('Renamed application')
+    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(renamedApplication)
     await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const response = await page.request.get(endpoint)
@@ -142,7 +144,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     const body = await response.json()
     expect(body.applications).toEqual(
         expect.arrayContaining([
-            expect.objectContaining({ name: 'Renamed application', hasClientSecret: true }),
+            expect.objectContaining({ name: renamedApplication, hasClientSecret: true }),
         ])
     )
     expect(JSON.stringify(body)).not.toContain('synthetic-secret')
@@ -177,9 +179,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     await expect(page.getByRole('alert')).toBeVisible()
     await page.unroute(endpoint)
     await page.getByRole('button', { name: en.common_retry, exact: true }).click()
-    await expect(
-        page.getByRole('heading', { name: 'Renamed application', exact: true })
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: renamedApplication, exact: true })).toBeVisible()
     await openLanguageMenu(page)
     await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
     await page.getByRole('button', { name: fr.provider_apps_new, exact: true }).click()
