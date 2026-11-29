@@ -432,6 +432,50 @@ describe('assistant settings', () => {
         }
     })
 
+    test('legacy PUT after deleting all connections creates a fresh UUID instead of reusing default', async () => {
+        const { database, conversations, service } = await openService({
+            seedLegacy: {
+                enabled: true,
+                provider: 'anthropic',
+                baseUrl: '',
+                model: 'shared-model',
+                models: [{ id: 'shared-model' }],
+                contextWindow: null,
+                limits: defaultAssistantLimits,
+                apiKey: 'sk-ant',
+            },
+        })
+        try {
+            await database.sql
+                .statement(
+                    'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?1, ?2, 1, 100, 100)'
+                )
+                .run('ada', 'ada@postdot.test')
+            await conversations.create('ada', 'old-conv', 'shared-model', 100, 'default', null)
+
+            await service.deleteConnection('default')
+
+            const view = await service.save({
+                enabled: true,
+                provider: 'openai-compatible',
+                baseUrl: 'http://ollama:11434/v1',
+                model: 'shared-model',
+                limits: defaultAssistantLimits,
+            })
+
+            expect(view.connections).toHaveLength(1)
+            expect(view.defaultConnectionId).not.toBe('default')
+            expect(view.connections[0]?.id).not.toBe('default')
+            expect(view.connections[0]?.conversationCount).toBe(0)
+            // Old conversation bound to 'default' must not silently rebind to the new provider.
+            expect(
+                resolveAssistantSelection(service.current()!, 'default', 'shared-model')
+            ).toBeUndefined()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     test('validates server addresses and required fields on connections and legacy saves', async () => {
         const { database, service } = await openService()
         try {

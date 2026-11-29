@@ -861,7 +861,7 @@ export async function createAssistantSettingsService(options: {
                         state.connections.find(
                             item => item.id === state.config?.defaultConnectionId
                         ) ?? state.connections[0]
-                    const connectionId = existing?.id ?? 'default'
+                    const connectionId = existing?.id ?? createId()
                     const apiKey = resolveApiKey(input.apiKey, existing, provider, baseUrl)
                     const models =
                         input.models !== undefined
