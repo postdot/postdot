@@ -210,3 +210,83 @@
 - Desired outcome: Decide on "identity provider only" with the owner; run each recipe once against a real provider (container) and adjust the docs.
 - Source: AUTH-702 delivery, 2026-11-19.
 - Tasks: none
+
+## [ISSUE-232] The Assistant has no visible entry point
+
+- Type: bug, proposal
+- Status: open
+- Evidence: Owner on 0.1.0-alpha.11 (2026-11-29): after sign-in nothing offers the Assistant;
+  it is configured under Settings, Installation, System, far down the page. After enabling it,
+  the home page still showed no Studio/Assistant switch. `AssistantModeSwitch` renders only
+  when the shell's `assistant-status` query reports `enabled`; that query is not invalidated
+  when assistant settings are saved and does not poll while disabled, so the switch appears
+  only after a reload or window focus.
+- Impact: The product's agent workspace, its main direction, looks absent.
+- Desired outcome: The Assistant space is always reachable from the sidebar. When no model is
+  configured it explains why it cannot answer yet: administrators get a direct link to set it
+  up, other people are told to ask an administrator. Saving assistant settings refreshes the
+  shell at once.
+- Rule and sweep: a setting that reveals or hides a surface must refresh that surface when
+  saved; check every installation and project setting that gates navigation or a panel.
+
+## [ISSUE-233] Switch thumb touches the track edge when checked
+
+- Type: bug
+- Status: open
+- Evidence: Owner screenshot (2026-11-29, also reported earlier): the checked thumb sits flush
+  against the right edge. `packages/ui/src/components/switch.tsx` sizes the track and thumb in
+  rem (`w-10`, `size-4`) but positions the thumb in px (`translate-x-[3px]`,
+  `translate-x-[21px]`, `h-[22px]`). With a browser font size other than 16 px the track
+  shrinks (35 px at 14 px) while the travel stays 21 px, so a 14 px thumb ends at 35 px.
+- Desired outcome: geometry in one unit system so the gap is equal on both sides at every
+  font size and zoom; a visual or computed-geometry test at a non-default root font size.
+- Rule and sweep: a component's geometry never mixes rem sizes with px offsets; sweep
+  `packages/ui` (checkbox, radio, slider, toggle groups, progress, tabs indicator) and Studio
+  components with absolute offsets.
+
+## [ISSUE-234] Requiring two-factor authentication starts an unannounced one-way setup
+
+- Type: bug, proposal
+- Status: open
+- Evidence: Owner (2026-11-29): turning on "Require two-factor authentication for everyone"
+  saves at once and immediately sends the administrator into a password confirmation and QR
+  enrolment; signing out and back in leads to the same screen, so it cannot be abandoned.
+  Turning two-factor authentication off for one's own account is one click with no
+  explanation of what is lost or how to turn it back on.
+- Impact: An administrator can lock themselves into a flow by testing a switch; people cannot
+  tell what disabling deletes (authenticator secret, backup codes, trusted devices).
+- Desired outcome: Requiring two-factor authentication opens a confirmation that says who is
+  affected, that each person (including you) must set it up at next sign-in, and what happens
+  to people without it; the administrator can enrol first, then require. Disabling one's own
+  two-factor authentication confirms and says what is removed and that turning it on again
+  means scanning a new code. Review single sign-on enforcement and passkey removal for the same
+  gaps.
+- Rule and sweep: any setting that can sign people out, lock them out or start a mandatory flow
+  asks for confirmation that states its consequences and the way back; sweep security, sign-in,
+  email, access and lifecycle settings.
+
+## [ISSUE-235] Installation settings put most configuration in one System page
+
+- Type: proposal
+- Status: open
+- Evidence: Owner (2026-11-29): Settings, Installation, System holds email, sign-in and
+  security, assistant models, dictation and more, so important features look hidden and
+  "advanced".
+- Desired outcome: Installation settings split into named pages people can find from the
+  settings navigation (for example General, Sign-in and security, Email, Assistant with models
+  and dictation, Platforms, Diagnostics), each with its own save bar; search and the command
+  palette reach them; docs, CLI and MCP names follow the same grouping.
+
+## [ISSUE-236] The Assistant supports one provider at a time and models are chosen in settings
+
+- Type: proposal
+- Status: open
+- Evidence: Owner (2026-11-29): assistant settings accept one provider; people commonly hold
+  several (OpenRouter, Anthropic, OpenAI, local servers) and expect to switch provider and model
+  from the conversation, as in T3 Code's picker (providers on the side, models with search,
+  reasoning level).
+- Desired outcome: Administrators configure several providers, each with its key, server and
+  allowed models; the conversation composer offers a searchable picker grouped by provider
+  (with reasoning level where the model supports it), remembered per conversation. Keys stay
+  bound to their provider and origin (AI-725 rule). API, MCP and CLI manage the list.
+- Related: SPEC-018, SPEC-019, ISSUE-232.

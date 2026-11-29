@@ -21,7 +21,10 @@ an issue that names what was deferred and why.
 
 1. **Scope.** List what changed since the previous release: `git log --first-parent
 <previous source SHA>..HEAD`, the tasks closed since then, and the specs and decision
-   records added or amended. Every later step works from this list.
+   records added or amended. Every later step works from this list. Check each open GitHub
+   issue against it: close the ones the release fixes with a comment naming the commits, and
+   close reports that could not be reproduced instead of waiting for an answer to our own
+   issue.
 2. **API, CLI and MCP move together.** Compare the OpenAPI document of the previous image with
    the candidate (`/openapi/json` on both, or the route files). For each operation added or
    changed that a person or an agent would use, the CLI has a command and MCP has a tool, both
