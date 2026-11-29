@@ -5,7 +5,6 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[AUTH-729]** Confirm two-factor enforcement and removal, consequence-stating confirmations (ISSUE-234) `Priority: 🟠` `Complexity: M`
 - [ ] **[UX-730]** Split installation settings into named pages (ISSUE-235) `Priority: 🟠` `Complexity: M`
 - [ ] **[AI-731]** Several assistant providers and a provider/model picker in the conversation (ISSUE-236) `Priority: 🟠` `Complexity: L`
 
