@@ -201,6 +201,7 @@
         "worktrees",
         "wrksz",
         "xact",
+        "xhigh",
         "xinfo",
         "xrpc",
         "YYYYMMDDTHHMMSS",

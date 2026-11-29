@@ -300,7 +300,7 @@
 ## [ISSUE-236] The Assistant supports one provider at a time and models are chosen in settings
 
 - Type: proposal
-- Status: open
+- Status: resolved (2026-11-29)
 - Evidence: Owner (2026-11-29): assistant settings accept one provider; people commonly hold
   several (OpenRouter, Anthropic, OpenAI, local servers) and expect to switch provider and model
   from the conversation, as in T3 Code's picker (providers on the side, models with search,
@@ -309,6 +309,15 @@
   allowed models; the conversation composer offers a searchable picker grouped by provider
   (with reasoning level where the model supports it), remembered per conversation. Keys stay
   bound to their provider and origin (AI-725 rule). API, MCP and CLI manage the list.
+- Resolution: Amended SPEC-019, added expand-only migration `0015_assistant_connections.sql`
+  with automatic rollback-safe migration from single-provider settings, per-connection encrypted
+  keys and origin binding, connection CRUD/test routes, MCP tools, `@postdot/cli` connection
+  commands (with minor changeset), updated Assistant/CLI/MCP/API reference docs, multi-provider
+  settings UI with confirmation dialogs, and a searchable composer picker with provider rail and
+  reasoning levels (en, fr, es, de). Validated on SQLite (45 passed), disposable PostgreSQL 18
+  (21 passed including schema parity), Playwright `e2e/assistant-workspace.spec.ts --repeat-each=3`
+  (33 passed), 16 visual captures (1440/390, light/dark, en/fr), and `bun run check:quick`.
+  See [AI-731 worklog](worklogs/2026-11-29-AI-731.md).
 - Related: SPEC-018, SPEC-019, ISSUE-232.
 
 ## [ISSUE-237] Disabling a platform application applies immediately without channel-impact confirmation

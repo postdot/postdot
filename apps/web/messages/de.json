@@ -3246,5 +3246,70 @@
     "provider_apps_disable_impact_other_projects": "{count} Kanäle nutzen diese Anwendung in {projectCount} Projekten.",
     "provider_apps_disable_confirm_consequence_one": "Dieser Kanal kann das Veröffentlichen einstellen und sich nicht erneut verbinden, solange sie deaktiviert ist.",
     "provider_apps_disable_confirm_consequence": "Diese Kanäle können das Veröffentlichen einstellen und sich nicht erneut verbinden, solange sie deaktiviert ist.",
-    "provider_apps_disable_confirm_undo": "Aktivieren Sie sie hier erneut, um das Veröffentlichen und erneute Verbinden wiederherzustellen."
+    "provider_apps_disable_confirm_undo": "Aktivieren Sie sie hier erneut, um das Veröffentlichen und erneute Verbinden wiederherzustellen.",
+    "assistant_connections_title": "Anbieterverbindungen",
+    "assistant_connections_empty": "Es ist noch kein Anbieter verbunden. Fügen Sie einen Anbieter hinzu, um Modelle in Studio anzubieten.",
+    "assistant_connection_add": "Anbieter hinzufügen",
+    "assistant_connection_edit": "Anbieter bearbeiten",
+    "assistant_connection_label": "Bezeichnung (optional)",
+    "assistant_connection_label_placeholder": "Zum Beispiel Team-OpenAI oder Lokales Ollama",
+    "assistant_connection_enabled": "Diesen Anbieter aktivieren",
+    "assistant_connection_disabled_badge": "Deaktiviert",
+    "assistant_connection_default_badge": "Standard",
+    "assistant_connection_api_key_stored": "API-Schlüssel gespeichert",
+    "assistant_connection_models_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Modell",
+                "countPlural=other": "{count} Modelle"
+            }
+        }
+    ],
+    "assistant_connection_toggle": "{name} aktivieren",
+    "assistant_connection_remove": "Entfernen",
+    "assistant_connection_remove_title": "{name} entfernen?",
+    "assistant_connection_remove_confirm_unused": "Dadurch werden die Anbieterverbindung und ihr gespeicherter API-Schlüssel gelöscht.",
+    "assistant_connection_remove_confirm_used": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Unterhaltung nutzt diesen Anbieter. Sie behält ihren Verlauf und bittet vor dem Fortfahren um ein anderes Modell. Der gespeicherte API-Schlüssel wird gelöscht.",
+                "countPlural=other": "{count} Unterhaltungen nutzen diesen Anbieter. Sie behalten ihren Verlauf und bitten vor dem Fortfahren um ein anderes Modell. Der gespeicherte API-Schlüssel wird gelöscht."
+            }
+        }
+    ],
+    "assistant_connection_disable_title": "{name} deaktivieren?",
+    "assistant_connection_disable_confirm": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Unterhaltung nutzt diesen Anbieter. Sie bittet vor dem Fortfahren um ein anderes Modell. Aktivieren Sie diesen Anbieter wieder, um ihn wiederherzustellen.",
+                "countPlural=other": "{count} Unterhaltungen nutzen diesen Anbieter. Sie bitten vor dem Fortfahren um ein anderes Modell. Aktivieren Sie diesen Anbieter wieder, um ihn wiederherzustellen."
+            }
+        }
+    ],
+    "assistant_connection_disable_action": "Anbieter deaktivieren",
+    "assistant_connection_saved": "Anbieter gespeichert.",
+    "assistant_connection_removed": "Anbieter entfernt.",
+    "assistant_connection_error_too_many": "Sie können höchstens 20 Anbieterverbindungen einrichten.",
+    "assistant_catalog_search": "Bekannte Modelle durchsuchen",
+    "assistant_catalog_add": "Hinzufügen",
+    "assistant_catalog_added": "Hinzugefügt",
+    "assistant_all_providers": "Alle Anbieter",
+    "assistant_search_models": "Modelle durchsuchen",
+    "assistant_models_no_results": "Keine passenden Modelle",
+    "assistant_reasoning_level": "Nachdenken",
+    "assistant_reasoning_default": "Standard",
+    "assistant_reasoning_off": "Aus",
+    "assistant_reasoning_minimal": "Minimal",
+    "assistant_reasoning_low": "Niedrig",
+    "assistant_reasoning_medium": "Mittel",
+    "assistant_reasoning_high": "Hoch",
+    "assistant_reasoning_xhigh": "Sehr hoch",
+    "assistant_reasoning_max": "Maximal",
+    "assistant_model_disabled_choose": "Wählen Sie ein anderes Modell, um fortzufahren."
 }

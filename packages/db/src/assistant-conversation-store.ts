@@ -4,7 +4,9 @@ export interface AssistantConversationRow {
     readonly userId: string
     readonly id: string
     readonly title: string
+    readonly connectionId: string
     readonly model: string
+    readonly reasoningLevel: string | null
     readonly createdAt: number
     readonly updatedAt: number
     readonly lastMessageAt: number
@@ -14,7 +16,8 @@ export interface AssistantConversationRow {
 }
 
 export function createAssistantConversationStore({ sql }: DatabaseHandle) {
-    const columns = `user_id as "userId", id, title, model, created_at as "createdAt",
+    const columns = `user_id as "userId", id, title, connection_id as "connectionId", model,
+        reasoning_level as "reasoningLevel", created_at as "createdAt",
         updated_at as "updatedAt", last_message_at as "lastMessageAt", pinned, named, pending`
     const read = sql.statement<AssistantConversationRow, [string, string]>(
         `select ${columns} from assistant_conversations where user_id = ?1 and id = ?2`
@@ -26,27 +29,32 @@ export function createAssistantConversationStore({ sql }: DatabaseHandle) {
     const expired = sql.statement<AssistantConversationRow, [number]>(
         `select ${columns} from assistant_conversations where last_message_at < ?1`
     )
-    const insert = sql.statement<void, [string, string, string, number]>(
-        `insert into assistant_conversations (user_id, id, title, model, created_at, updated_at, last_message_at)
-         values (?1, ?2, '', ?3, ?4, ?4, ?4) on conflict (user_id, id) do nothing`
+    const insert = sql.statement<void, [string, string, string, string, string | null, number]>(
+        `insert into assistant_conversations (user_id, id, title, connection_id, model, reasoning_level, created_at, updated_at, last_message_at)
+         values (?1, ?2, '', ?3, ?4, ?5, ?6, ?6, ?6) on conflict (user_id, id) do nothing`
     )
     const remove = sql.statement<void, [string, string]>(
         'delete from assistant_conversations where user_id = ?1 and id = ?2'
     )
-    const preferences = sql.statement<{ model: string }, [string]>(
-        'select model from assistant_model_preferences where user_id = ?1'
-    )
-    const choose = sql.statement<void, [string, string]>(
-        `insert into assistant_model_preferences (user_id, model) values (?1, ?2)
-         on conflict (user_id) do update set model = excluded.model`
-    )
     const patch = sql.statement<
         void,
-        [string, string, string | null, number | null, string | null]
+        [
+            string,
+            string,
+            string | null,
+            number | null,
+            string | null,
+            string | null,
+            number,
+            string | null,
+        ]
     >(
         `update assistant_conversations
          set title = coalesce(?3, title), named = case when ?3 is null then named else 1 end,
-             pinned = coalesce(?4, pinned), model = coalesce(?5, model)
+             pinned = coalesce(?4, pinned),
+             connection_id = coalesce(?5, connection_id),
+             model = coalesce(?6, model),
+             reasoning_level = case when ?7 = 1 then ?8 else reasoning_level end
          where user_id = ?1 and id = ?2`
     )
     const provisional = sql.statement<void, [string, string, string]>(
@@ -68,24 +76,35 @@ export function createAssistantConversationStore({ sql }: DatabaseHandle) {
         list: (userId: string, title = '') =>
             list.all(userId, `%${title.replace(/[!%_]/g, '!$&')}%`),
         expired: (cutoff: number) => expired.all(cutoff),
-        create: (userId: string, id: string, model: string, now: number) =>
-            insert.run(userId, id, model, now),
+        create: (
+            userId: string,
+            id: string,
+            model: string,
+            now: number,
+            connectionId = '',
+            reasoningLevel: string | null = null
+        ) => insert.run(userId, id, connectionId, model, reasoningLevel, now),
         remove: (userId: string, id: string) => remove.run(userId, id),
-        async lastChoice(userId: string) {
-            return (await preferences.get(userId))?.model
-        },
-        choose: (userId: string, model: string) => choose.run(userId, model),
         patch: (
             userId: string,
             id: string,
-            values: { title?: string; pinned?: boolean; model?: string }
+            values: {
+                title?: string
+                pinned?: boolean
+                connectionId?: string
+                model?: string
+                reasoningLevel?: string | null
+            }
         ) =>
             patch.run(
                 userId,
                 id,
                 values.title ?? null,
                 values.pinned === undefined ? null : Number(values.pinned),
-                values.model ?? null
+                values.connectionId ?? null,
+                values.model ?? null,
+                values.reasoningLevel === undefined ? 0 : 1,
+                values.reasoningLevel ?? null
             ),
         provisionalTitle: (userId: string, id: string, title: string) =>
             provisional.run(userId, id, title),

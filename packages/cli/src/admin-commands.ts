@@ -1046,6 +1046,8 @@ export function registerAdminCommands(program: Command) {
         serverUrl?: string
         model?: string
         models?: string
+        defaultConnection?: string
+        defaultModel?: string
         contextWindow?: number
         defaultContextWindow?: boolean
         apiKeyFile?: string
@@ -1058,6 +1060,17 @@ export function registerAdminCommands(program: Command) {
         enable?: boolean
         disable?: boolean
     }
+    const parseModelsJson = (raw: string): { id: string; note?: string }[] => {
+        let parsed: unknown
+        try {
+            parsed = JSON.parse(raw)
+        } catch {
+            throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
+        }
+        if (!Array.isArray(parsed))
+            throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
+        return parsed as { id: string; note?: string }[]
+    }
     const withAssistantOptions = (target: Command) =>
         target
             .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
@@ -1068,6 +1081,8 @@ export function registerAdminCommands(program: Command) {
                 '--models <json>',
                 'Replace the enabled models with a JSON array of objects with id and optional note'
             )
+            .option('--default-connection <id>', 'ID of the default provider connection')
+            .option('--default-model <name>', 'Default model ID on the default provider connection')
             .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
             .option('--default-context-window', 'Use the model’s own window (or 32,000)')
             .option('--api-key-file <path>', 'Read the provider API key from a file')
@@ -1099,15 +1114,30 @@ export function registerAdminCommands(program: Command) {
         )
         if (key.value !== undefined && options.removeApiKey)
             throw new CliError('Pass an API key or --remove-api-key, not both.', 'invalid_input', 2)
-        let models: { id: string; note?: string }[] | undefined
-        if (options.models !== undefined) {
-            try {
-                models = JSON.parse(options.models)
-            } catch {
-                throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
+        const models = options.models === undefined ? undefined : parseModelsJson(options.models)
+        const limits = {
+            maxRunning: options.maxRunning ?? current.limits.maxRunning,
+            maxTurns: options.maxTurns ?? current.limits.maxTurns,
+            answerTimeoutSeconds: options.answerTimeout ?? current.limits.answerTimeoutSeconds,
+            retentionDays: options.retentionDays ?? current.limits.retentionDays,
+        }
+        const generalOnly =
+            (options.defaultConnection !== undefined || options.defaultModel !== undefined) &&
+            options.provider === undefined &&
+            options.serverUrl === undefined &&
+            options.model === undefined &&
+            models === undefined &&
+            options.contextWindow === undefined &&
+            !options.defaultContextWindow &&
+            key.value === undefined &&
+            !options.removeApiKey
+        if (generalOnly) {
+            return {
+                enabled: options.disable ? false : options.enable ? true : current.enabled,
+                defaultConnectionId: options.defaultConnection ?? current.defaultConnectionId,
+                defaultModel: options.defaultModel ?? current.defaultModel,
+                limits,
             }
-            if (!Array.isArray(models))
-                throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
         }
         return {
             enabled: options.disable ? false : options.enable ? true : current.enabled,
@@ -1118,12 +1148,7 @@ export function registerAdminCommands(program: Command) {
             contextWindow: options.defaultContextWindow
                 ? null
                 : (options.contextWindow ?? current.contextWindow),
-            limits: {
-                maxRunning: options.maxRunning ?? current.limits.maxRunning,
-                maxTurns: options.maxTurns ?? current.limits.maxTurns,
-                answerTimeoutSeconds: options.answerTimeout ?? current.limits.answerTimeoutSeconds,
-                retentionDays: options.retentionDays ?? current.limits.retentionDays,
-            },
+            limits,
             ...(options.removeApiKey
                 ? { apiKey: null }
                 : key.value === undefined
@@ -1133,22 +1158,36 @@ export function registerAdminCommands(program: Command) {
     }
     assistant
         .command('get')
-        .description('Show the assistant provider and limits; the API key is never shown.')
+        .description(
+            'Show the assistant providers, default model and limits; API keys are never shown.'
+        )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.settings.assistant.get())
+            const connectionLines = (body.connections ?? []).flatMap(item => [
+                `  [${item.id}] ${item.label || item.provider} (${item.provider}, ${item.enabled ? 'enabled' : 'disabled'}${item.id === body.defaultConnectionId ? ', default' : ''})`,
+                ...(item.baseUrl ? [`    Server: ${item.baseUrl}`] : []),
+                `    API key: ${item.hasApiKey ? 'stored' : 'none'}`,
+                `    Conversations: ${item.conversationCount}`,
+                ...item.models.map(
+                    model => `    - ${model.id}${model.note ? ` (${model.note})` : ''}`
+                ),
+            ])
             output(
                 body,
                 [
                     `Enabled: ${body.enabled ? 'yes' : 'no'} (${body.source})`,
-                    `Provider: ${body.provider}`,
-                    ...(body.baseUrl ? [`Server: ${body.baseUrl}`] : []),
-                    `Default model: ${body.model || '-'}`,
-                    ...body.models.map(
-                        model => `  ${model.id}${model.note ? ` (${model.note})` : ''}`
-                    ),
-                    `API key: ${body.hasApiKey ? 'stored' : 'none'}`,
-                    `Context budget: ${body.contextWindow ?? 'model default'}`,
+                    `Default model: ${body.defaultModel || body.model || '-'}${body.defaultConnectionId ? ` (${body.defaultConnectionId})` : ''}`,
+                    ...(connectionLines.length > 0
+                        ? ['Connections:', ...connectionLines]
+                        : [
+                              `Provider: ${body.provider}`,
+                              ...(body.baseUrl ? [`Server: ${body.baseUrl}`] : []),
+                              ...body.models.map(
+                                  model => `  ${model.id}${model.note ? ` (${model.note})` : ''}`
+                              ),
+                              `API key: ${body.hasApiKey ? 'stored' : 'none'}`,
+                          ]),
                     `Conversations at once: ${body.limits.maxRunning}`,
                     `Steps per answer: ${body.limits.maxTurns}`,
                     `Answer time limit: ${body.limits.answerTimeoutSeconds} s`,
@@ -1171,7 +1210,7 @@ export function registerAdminCommands(program: Command) {
         output(
             body,
             body.enabled
-                ? `Assistant settings saved: ${body.provider}, ${body.model}.`
+                ? `Assistant settings saved: ${body.defaultModel || body.model}.`
                 : 'Assistant settings saved. The assistant is off.',
             options
         )
@@ -1180,7 +1219,7 @@ export function registerAdminCommands(program: Command) {
         assistant
             .command('test')
             .description(
-                'Check that the provider answers with these settings (current ones by default); saves nothing.'
+                'Check that the default provider answers with these settings; saves nothing.'
             )
     ).action(async (_options, command: Command) => {
         const options = command.optsWithGlobals<AssistantOptions>()
@@ -1210,7 +1249,274 @@ export function registerAdminCommands(program: Command) {
                 body,
                 body.models.length === 0
                     ? 'No catalog for this provider: type the model name your server lists.'
-                    : body.models.map(model => `${model.id}\t${model.contextWindow}`).join('\n'),
+                    : body.models
+                          .map(model =>
+                              model.reasoningLevels && model.reasoningLevels.length > 0
+                                  ? `${model.id}\t${model.contextWindow}\t${model.reasoningLevels.join(',')}`
+                                  : `${model.id}\t${model.contextWindow}`
+                          )
+                          .join('\n'),
+                options
+            )
+        })
+
+    const connections = assistant
+        .command('connections')
+        .description('Manage assistant model provider connections.')
+    type ConnectionCommandOptions = Options & {
+        provider?: AssistantProvider
+        label?: string
+        serverUrl?: string
+        model?: string
+        models?: string
+        defaultModel?: string
+        contextWindow?: number
+        defaultContextWindow?: boolean
+        apiKeyFile?: string
+        apiKeyStdin?: boolean
+        removeApiKey?: boolean
+        enable?: boolean
+        disable?: boolean
+    }
+    connections
+        .command('list')
+        .description('List configured assistant provider connections; API keys are never shown.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.assistant.connections.get())
+            output(
+                body,
+                body.connections.length === 0
+                    ? 'No assistant provider connections configured.'
+                    : body.connections
+                          .map(item =>
+                              [
+                                  `${item.id}\t${item.label || item.provider}\t${item.provider}\t${item.enabled ? 'enabled' : 'disabled'}\t${item.models.length} models\tkey:${item.hasApiKey ? 'stored' : 'none'}\tconversations:${item.conversationCount}${item.id === body.defaultConnectionId ? `\tdefault:${body.defaultModel}` : ''}`,
+                              ].join('')
+                          )
+                          .join('\n'),
+                options
+            )
+        })
+    connections
+        .command('add')
+        .description('Add a new assistant provider connection.')
+        .requiredOption('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
+        .option('--label <name>', 'Optional display label for this connection')
+        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option('--model <name>', 'Single model ID to enable when --models is not passed')
+        .option(
+            '--models <json>',
+            'Enabled models as a JSON array of objects with id and optional note'
+        )
+        .option('--default-model <name>', 'Make this model ID the installation default')
+        .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
+        .option('--api-key-file <path>', 'Read the provider API key from a file')
+        .option('--api-key-stdin', 'Read the provider API key from stdin')
+        .option('--disable', 'Create this connection disabled')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<ConnectionCommandOptions>()
+            const models =
+                options.models !== undefined
+                    ? parseModelsJson(options.models)
+                    : options.model !== undefined
+                      ? [{ id: options.model }]
+                      : []
+            if (models.length === 0 && !options.disable)
+                throw new CliError('Pass --model or --models.', 'invalid_input', 2)
+            const key = await resolveOptionalSecret(
+                'API key',
+                undefined,
+                options.apiKeyStdin,
+                options.apiKeyFile,
+                undefined,
+                undefined
+            )
+            const body = await result(
+                connection(options).api.settings.assistant.connections.post({
+                    provider: options.provider!,
+                    ...(options.label === undefined ? {} : { label: options.label }),
+                    ...(options.serverUrl === undefined ? {} : { baseUrl: options.serverUrl }),
+                    enabled: !options.disable,
+                    models,
+                    ...(options.contextWindow === undefined
+                        ? {}
+                        : { contextWindow: options.contextWindow }),
+                    ...(key.value === undefined ? {} : { apiKey: key.value }),
+                    ...(options.defaultModel === undefined
+                        ? {}
+                        : { defaultModel: options.defaultModel }),
+                })
+            )
+            output(
+                body,
+                `Added provider connection ${body.connection.id} (${body.connection.label || body.connection.provider}).`,
+                options
+            )
+        })
+    connections
+        .command('update <id>')
+        .description(
+            'Update a provider connection; omitted options keep their current value. Key carries over only while provider and server origin stay unchanged.'
+        )
+        .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
+        .option('--label <name>', 'Optional display label for this connection')
+        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option(
+            '--models <json>',
+            'Replace enabled models with a JSON array of objects with id and optional note'
+        )
+        .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
+        .option('--default-context-window', 'Use the model’s own window (or 32,000)')
+        .option('--api-key-file <path>', 'Read a new provider API key from a file')
+        .option('--api-key-stdin', 'Read a new provider API key from stdin')
+        .option('--remove-api-key', 'Remove the stored provider API key')
+        .option('--enable', 'Enable this provider connection')
+        .option('--disable', 'Disable this provider connection')
+        .action(async (id: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<ConnectionCommandOptions>()
+            if (options.enable && options.disable)
+                throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
+            if (options.contextWindow !== undefined && options.defaultContextWindow)
+                throw new CliError(
+                    'Pass --context-window or --default-context-window, not both.',
+                    'invalid_input',
+                    2
+                )
+            const listed = await result(
+                connection(options).api.settings.assistant.connections.get()
+            )
+            const current = listed.connections.find(item => item.id === id)
+            if (!current) throw new CliError(`Provider connection ${id} not found.`, 'not_found', 1)
+            const key = await resolveOptionalSecret(
+                'API key',
+                undefined,
+                options.apiKeyStdin,
+                options.apiKeyFile,
+                undefined,
+                undefined
+            )
+            if (key.value !== undefined && options.removeApiKey)
+                throw new CliError(
+                    'Pass an API key or --remove-api-key, not both.',
+                    'invalid_input',
+                    2
+                )
+            const body = await result(
+                connection(options)
+                    .api.settings.assistant.connections({ id })
+                    .put({
+                        provider: options.provider ?? current.provider,
+                        label: options.label ?? current.label,
+                        baseUrl: options.serverUrl ?? current.baseUrl,
+                        enabled: options.disable ? false : options.enable ? true : current.enabled,
+                        models:
+                            options.models === undefined
+                                ? current.models
+                                : parseModelsJson(options.models),
+                        contextWindow: options.defaultContextWindow
+                            ? null
+                            : (options.contextWindow ?? current.contextWindow),
+                        ...(options.removeApiKey
+                            ? { apiKey: null }
+                            : key.value === undefined
+                              ? {}
+                              : { apiKey: key.value }),
+                    })
+            )
+            output(
+                body,
+                `Updated provider connection ${body.connection.id} (${body.connection.label || body.connection.provider}).`,
+                options
+            )
+        })
+    connections
+        .command('test [id]')
+        .description(
+            'Check that a provider connection answers without saving. Pass an ID to test a saved connection.'
+        )
+        .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
+        .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
+        .option('--model <name>', 'Model ID to test')
+        .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
+        .option('--api-key-file <path>', 'Read the provider API key from a file')
+        .option('--api-key-stdin', 'Read the provider API key from stdin')
+        .option('--remove-api-key', 'Test without any stored API key')
+        .action(async (id: string | undefined, _options, command: Command) => {
+            const options = command.optsWithGlobals<ConnectionCommandOptions>()
+            const key = await resolveOptionalSecret(
+                'API key',
+                undefined,
+                options.apiKeyStdin,
+                options.apiKeyFile,
+                undefined,
+                undefined
+            )
+            if (key.value !== undefined && options.removeApiKey)
+                throw new CliError(
+                    'Pass an API key or --remove-api-key, not both.',
+                    'invalid_input',
+                    2
+                )
+            let existing:
+                | {
+                      provider: AssistantProvider
+                      baseUrl: string
+                      models: { id: string }[]
+                      contextWindow: number | null
+                  }
+                | undefined
+            if (id !== undefined) {
+                const listed = await result(
+                    connection(options).api.settings.assistant.connections.get()
+                )
+                existing = listed.connections.find(item => item.id === id)
+                if (!existing)
+                    throw new CliError(`Provider connection ${id} not found.`, 'not_found', 1)
+            }
+            const provider = options.provider ?? existing?.provider
+            const model = options.model ?? existing?.models[0]?.id
+            if (!provider)
+                throw new CliError('Pass --provider or a connection ID.', 'invalid_input', 2)
+            if (!model) throw new CliError('Pass --model to test.', 'invalid_input', 2)
+            const body = await result(
+                connection(options).api.settings.assistant.connections.test.post({
+                    ...(id === undefined ? {} : { connectionId: id }),
+                    provider,
+                    baseUrl: options.serverUrl ?? existing?.baseUrl ?? '',
+                    model,
+                    ...(options.contextWindow === undefined
+                        ? {}
+                        : { contextWindow: options.contextWindow }),
+                    ...(options.removeApiKey
+                        ? { apiKey: null }
+                        : key.value === undefined
+                          ? {}
+                          : { apiKey: key.value }),
+                })
+            )
+            if (!body.ok)
+                throw new CliError(
+                    `The model did not answer: ${body.message}`,
+                    'assistant_unreachable',
+                    1
+                )
+            output(body, `The model ${body.model} answered in ${body.latencyMs} ms.`, options)
+        })
+    connections
+        .command('remove <id>')
+        .alias('delete')
+        .description('Remove an assistant provider connection and its stored API key.')
+        .action(async (id: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.settings.assistant.connections({ id }).delete()
+            )
+            output(
+                body,
+                body.affectedConversations > 0
+                    ? `Removed provider connection ${body.deletedId}. ${body.affectedConversations} conversation(s) will ask to choose another model.`
+                    : `Removed provider connection ${body.deletedId}.`,
                 options
             )
         })

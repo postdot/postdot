@@ -274,6 +274,32 @@ test.afterEach(async () => {
     restoreSettings = undefined
 })
 
+const modalLocator = '[role="alertdialog"], [role="dialog"]:not([data-slot="toast"])'
+
+async function resetAssistantSettings(page: Page) {
+    const response = await page.request.get('/api/settings/assistant')
+    if (!response.ok()) return
+    const current = (await response.json()) as {
+        connections: { id: string }[]
+        limits: {
+            maxRunning: number
+            maxTurns: number
+            answerTimeoutSeconds: number
+            retentionDays: number
+        }
+    }
+    const disabled = await page.request.put('/api/settings/assistant', {
+        data: { enabled: false, limits: current.limits },
+    })
+    expect(disabled.ok()).toBe(true)
+    for (const connection of current.connections) {
+        const deleted = await page.request.delete(
+            `/api/settings/assistant/connections/${encodeURIComponent(connection.id)}`
+        )
+        expect(deleted.ok()).toBe(true)
+    }
+}
+
 test('opens the unconfigured assistant and enables it without reloading', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const base = await prepare(page, null)
@@ -293,23 +319,19 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     await expect(page).toHaveURL(/\/dashboard\/settings\/assistant\?/)
     const section = page.locator('section[aria-labelledby="assistant-settings-title"]')
     await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
-    await section
+    await section.getByRole('button', { name: en.assistant_connection_add, exact: true }).click()
+    const dialog = page.locator(modalLocator)
+    await expect(dialog).toBeVisible()
+    await dialog
         .getByLabel(en.assistant_settings_base_url, { exact: true })
         .fill('http://127.0.0.1:1/v1')
-    await section
-        .getByRole('combobox', { name: en.assistant_settings_model, exact: true })
-        .fill('editorial')
-    const settingsPath = '/api/settings/assistant'
-    restoreSettings = async () => {
-        const { provider, baseUrl, model, models, contextWindow, limits } = await (
-            await page.request.get(settingsPath)
-        ).json()
-        const restored = await page.request.put(settingsPath, {
-            data: { enabled: false, provider, baseUrl, model, models, contextWindow, limits },
-        })
-        expect(restored.ok()).toBe(true)
-    }
-    await page.getByRole('button', { name: en.common_save, exact: true }).click()
+    await dialog.getByLabel(en.assistant_settings_model, { exact: true }).fill('editorial')
+    restoreSettings = () => resetAssistantSettings(page)
+    await dialog.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(dialog).toBeHidden()
+    const saveBar = page.locator('[data-unsaved-changes-bar]')
+    await expect(saveBar).toHaveCount(1)
+    await saveBar.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(section.getByRole('status')).toHaveText(en.assistant_settings_saved_on)
     await page.locator('[data-settings-return]').click()
     await expect(page).toHaveURL(`${base}/overview`)
@@ -388,8 +410,7 @@ test('manages history and models and inserts references from the keyboard', asyn
         limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
     }
     expect((await page.request.put(settingsPath, { data: settings })).ok()).toBe(true)
-    restoreSettings = () =>
-        page.request.put(settingsPath, { data: { ...settings, enabled: false } })
+    restoreSettings = () => resetAssistantSettings(page)
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
 
@@ -402,21 +423,23 @@ test('manages history and models and inserts references from the keyboard', asyn
     async function rename(previous: string, next: string) {
         await actions(previous).first().click()
         await page.getByRole('menuitem', { name: en.assistant_rename }).click()
-        const dialog = page.getByRole('dialog', { name: en.assistant_rename })
+        const dialog = page.locator(modalLocator)
+        await expect(dialog).toBeVisible()
         await dialog.getByRole('textbox', { name: en.assistant_conversation_title }).fill(next)
         await dialog.getByRole('button', { name: en.common_save }).click()
         await expect(dialog).toBeHidden()
     }
     await create.click()
     await rename(en.assistant_untitled_conversation, 'December editorial planning')
-    const picker = page.getByRole('combobox', { name: en.assistant_pick_model })
+    const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
     await picker.click()
     await expect(page.getByRole('option', { name: /quick/ })).toContainText('Fast')
     await capture(page, 'model-picker')
     await page.getByRole('option', { name: /quick/ }).click()
-    await expect(picker).toHaveText('quick')
+    await expect(picker).toContainText('quick')
+    // A new conversation starts with the installation default.
     await create.click()
-    await expect(picker).toHaveText('quick')
+    await expect(picker).toContainText('editorial')
     await rename(en.assistant_untitled_conversation, 'Channel review')
     await actions('December editorial planning').click()
     await page.getByRole('menuitem', { name: en.assistant_pin }).click()
@@ -466,50 +489,212 @@ test('manages history and models and inserts references from the keyboard', asyn
     ).toBe(true)
     await page.reload()
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
-    await expect(page.getByText('quick is no longer available.')).toBeVisible()
+    await expect(page.getByText(/quick is no longer available\./)).toBeVisible()
     await page.getByRole('button', { name: 'Continue with editorial' }).click()
-    await expect(picker).toHaveText('editorial')
+    await expect(picker).toContainText('editorial')
     await page.getByRole('button', { name: en.nav_show_menu }).click()
     await actions('Channel review').click()
     await page.getByRole('menuitem', { name: en.common_delete }).click()
-    const dialog = page.getByRole('dialog', { name: en.assistant_delete_conversation })
+    const dialog = page.locator(modalLocator).filter({ hasText: en.assistant_delete_conversation })
+    await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: en.common_delete }).click()
     await expect(actions('Channel review')).toBeHidden()
 
     await page.goto('/dashboard/settings/assistant?projectId=none')
-    const modelSection = page.getByRole('group', { name: en.assistant_enabled_models })
-    await expect(
-        modelSection.getByRole('combobox', { name: en.assistant_settings_model, exact: true })
-    ).toHaveValue('editorial')
-    await modelSection.getByRole('button', { name: en.assistant_add_model }).click()
-    await modelSection
-        .getByRole('combobox', { name: en.assistant_settings_model, exact: true })
-        .last()
-        .fill('quick')
-    await modelSection.getByRole('textbox', { name: en.assistant_model_note }).last().fill('Fast')
-    const modelSettings = page.locator('#assistant-settings-title')
-    await modelSettings.scrollIntoViewIfNeeded()
-    await modelSection.evaluate(element => element.scrollIntoView({ block: 'center' }))
-    await capture(page, 'model-settings')
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await modelSection.evaluate(element => element.scrollIntoView({ block: 'center' }))
-    await capture(page, 'model-settings')
     const assistantSection = page.locator('section[aria-labelledby="assistant-settings-title"]')
     await expect(
         assistantSection.getByRole('button', { name: en.common_save, exact: true })
     ).toHaveCount(0)
+    await assistantSection.getByRole('button', { name: en.common_edit, exact: true }).click()
+    const editDialog = page.locator(modalLocator)
+    await expect(editDialog).toBeVisible()
+    const modelSection = editDialog.getByRole('group', { name: en.assistant_enabled_models })
+    await expect(modelSection.getByLabel(en.assistant_settings_model, { exact: true })).toHaveValue(
+        'editorial'
+    )
+    await modelSection.getByRole('button', { name: en.assistant_add_model }).click()
+    await modelSection.getByLabel(en.assistant_settings_model, { exact: true }).last().fill('quick')
+    await modelSection.getByRole('textbox', { name: en.assistant_model_note }).last().fill('Fast')
     await expect(
-        assistantSection
-            .locator('[data-settings-card="true"]')
-            .first()
-            .getByRole('button', { name: en.assistant_settings_test, exact: true })
+        editDialog.getByRole('button', { name: en.assistant_settings_test, exact: true })
     ).toBeVisible()
-    const saveBar = page.locator('[data-unsaved-changes-bar]')
-    await expect(saveBar).toHaveCount(1)
-    await saveBar.getByRole('button', { name: en.common_save, exact: true }).click()
+    await editDialog.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(editDialog).toBeHidden()
     await expect
         .poll(async () => (await (await page.request.get(settingsPath)).json()).models)
         .toEqual(settings.models)
+})
+
+test('configures two provider connections, switches models and reasoning across reload, and confirms removing one in use', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    restoreSettings = () => resetAssistantSettings(page)
+
+    await page.goto('/dashboard/settings/assistant?projectId=none')
+    const section = page.locator('section[aria-labelledby="assistant-settings-title"]')
+    await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
+
+    // Add first connection: Local Ollama (OpenAI-compatible)
+    await section.getByRole('button', { name: en.assistant_connection_add, exact: true }).click()
+    let dialog = page.locator(modalLocator)
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel(en.assistant_connection_label, { exact: true }).fill('Local Ollama')
+    await dialog
+        .getByLabel(en.assistant_settings_base_url, { exact: true })
+        .fill('http://127.0.0.1:1/v1')
+    await dialog.getByLabel(en.assistant_settings_model, { exact: true }).fill('qwen3:8b')
+    await dialog.getByLabel(en.assistant_model_note, { exact: true }).fill('Local fast')
+    await dialog.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(dialog).toBeHidden()
+
+    // Add second connection: OpenAI (with reasoning-capable model gpt-5 and non-reasoning gpt-4.1)
+    await section.getByRole('button', { name: en.assistant_connection_add, exact: true }).click()
+    dialog = page.locator(modalLocator)
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('combobox', { name: en.assistant_settings_provider }).click()
+    await page.getByRole('option', { name: 'OpenAI', exact: true }).click()
+    await dialog.getByLabel(en.assistant_connection_label, { exact: true }).fill('Team OpenAI')
+    await dialog
+        .getByLabel(en.assistant_settings_api_key, { exact: true })
+        .fill('sk-mock-openai-key')
+    await dialog.getByLabel(en.assistant_settings_model, { exact: true }).fill('gpt-5')
+    await dialog.getByLabel(en.assistant_model_note, { exact: true }).fill('Deep reasoning')
+    await dialog.getByRole('button', { name: en.assistant_add_model, exact: true }).click()
+    await dialog.getByLabel(en.assistant_settings_model, { exact: true }).last().fill('gpt-4.1')
+    await dialog.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(dialog).toBeHidden()
+
+    await expect(section.getByText('Local Ollama', { exact: true })).toBeVisible()
+    await expect(section.getByText('Team OpenAI', { exact: true })).toBeVisible()
+
+    // Save enabling the assistant via the shared unsaved changes bar.
+    const saveBar = page.locator('[data-unsaved-changes-bar]')
+    await expect(saveBar).toHaveCount(1)
+    await saveBar.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(section.getByRole('status')).toHaveText(en.assistant_settings_saved_on)
+    await expect(saveBar).toHaveCount(0)
+
+    // Capture settings page with two connections (desktop + phone, light + dark, en + fr).
+    if (screenshots) {
+        await capture(page, 'multi-provider-settings-en')
+        await page.setViewportSize({ width: 390, height: 844 })
+        await capture(page, 'multi-provider-settings-en')
+        await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
+        await page.reload()
+        await expect(page.getByText(fr.assistant_connections_title, { exact: true })).toBeVisible()
+        await capture(page, 'multi-provider-settings-fr')
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await capture(page, 'multi-provider-settings-fr')
+        await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+        await page.reload()
+        await expect(page.getByText(en.assistant_connections_title, { exact: true })).toBeVisible()
+    }
+
+    // Open Assistant mode and verify multi-provider picker, search, keyboard nav and reasoning level.
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+
+    const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
+    await expect(picker).toContainText('qwen3:8b')
+    await picker.click()
+
+    const searchInput = page.getByRole('combobox', { name: en.assistant_search_models })
+    await expect(searchInput).toBeFocused()
+    await expect(page.getByRole('tab', { name: /Local Ollama/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /Team OpenAI/ })).toBeVisible()
+
+    // Filter by provider rail to Team OpenAI and pick gpt-5 using keyboard navigation.
+    await page.getByRole('tab', { name: /Team OpenAI/ }).click()
+    await expect(page.getByRole('option', { name: /gpt-5/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /qwen3:8b/ })).toBeHidden()
+    await searchInput.fill('gpt-5')
+    await searchInput.press('Enter')
+    await expect(picker).toContainText('gpt-5')
+
+    // Reopen picker to choose reasoning level High and capture picker open screenshots.
+    await picker.click()
+    const reasoningGroup = page.getByRole('group', { name: en.assistant_reasoning_level })
+    await expect(reasoningGroup).toBeVisible()
+    await reasoningGroup
+        .getByRole('button', { name: en.assistant_reasoning_high, exact: true })
+        .click()
+    await expect(
+        reasoningGroup.getByRole('button', { name: en.assistant_reasoning_high, exact: true })
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(picker).toContainText(en.assistant_reasoning_high)
+
+    if (screenshots) {
+        await capture(page, 'multi-provider-picker-en')
+        await page.keyboard.press('Escape')
+        await page.setViewportSize({ width: 390, height: 844 })
+        await picker.click()
+        await expect(page.getByRole('group', { name: en.assistant_reasoning_level })).toBeVisible()
+        await capture(page, 'multi-provider-picker-en')
+        await page.keyboard.press('Escape')
+        await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
+        await page.reload()
+        await page.getByRole('button', { name: fr.assistant_title, exact: true }).click()
+        const frPicker = page.getByRole('button', { name: new RegExp(fr.assistant_pick_model) })
+        await frPicker.click()
+        await expect(page.getByRole('group', { name: fr.assistant_reasoning_level })).toBeVisible()
+        await capture(page, 'multi-provider-picker-fr')
+        await page.keyboard.press('Escape')
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await frPicker.click()
+        await expect(page.getByRole('group', { name: fr.assistant_reasoning_level })).toBeVisible()
+        await capture(page, 'multi-provider-picker-fr')
+        await page.keyboard.press('Escape')
+        await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+        await page.reload()
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    } else {
+        await page.keyboard.press('Escape')
+    }
+
+    // Choice persists across full reload.
+    await page.reload()
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(picker).toContainText('gpt-5')
+    await expect(picker).toContainText(en.assistant_reasoning_high)
+
+    // Switch back to Local Ollama's qwen3:8b in a second conversation, then back to first.
+    await page
+        .getByRole('button', { name: en.assistant_new_conversation, exact: true })
+        .first()
+        .click()
+    await expect(picker).toContainText('qwen3:8b')
+
+    // Go back to Assistant settings and remove Team OpenAI while a conversation uses it.
+    await page.goto('/dashboard/settings/assistant?projectId=none')
+    const settingsSection = page.locator('section[aria-labelledby="assistant-settings-title"]')
+    await expect(settingsSection.getByText('Team OpenAI', { exact: true })).toBeVisible()
+    const removeButtons = settingsSection.getByRole('button', {
+        name: en.assistant_connection_remove,
+        exact: true,
+    })
+    await removeButtons.last().click()
+    const confirmDialog = page.locator(modalLocator)
+    await expect(confirmDialog).toBeVisible()
+    await expect(confirmDialog).toContainText('1 conversation uses this provider.')
+    await confirmDialog
+        .getByRole('button', { name: en.assistant_connection_remove, exact: true })
+        .click()
+    await expect(confirmDialog).toBeHidden()
+    await expect(settingsSection.getByText('Team OpenAI', { exact: true })).toBeHidden()
+
+    // Return to the conversation that used gpt-5 and verify it reports unavailability and lets user pick another.
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await page
+        .getByRole('button', { name: en.assistant_untitled_conversation, exact: true })
+        .last()
+        .click()
+    await expect(page.getByText(/gpt-5 is no longer available\./)).toBeVisible()
+    await page.getByRole('button', { name: 'Continue with qwen3:8b' }).click()
+    await expect(picker).toContainText('qwen3:8b')
 })
 
 test('keeps both modes, edits the live split page and collapses to the keyboard-accessible rail', async ({
@@ -834,7 +1019,7 @@ for (const width of [1440, 390]) {
         expect((await page.request.put(assistantPath, { data: settings })).ok()).toBe(true)
         restoreSettings = async () => {
             await page.request.put(dictationPath, { data: { ...dictation, enabled: false } })
-            await page.request.put(assistantPath, { data: { ...settings, enabled: false } })
+            await resetAssistantSettings(page)
             await transcriber.close()
         }
         await page.goto(`${base}/overview`)
