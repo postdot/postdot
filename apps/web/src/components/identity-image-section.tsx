@@ -171,7 +171,7 @@ export function IdentityImageSection({
     }
     return (
         <SettingsSection id={`${id}-title`} title={m.identity_image()}>
-            <SettingsCard>
+            <SettingsCard embedded={embedded}>
                 <SettingsRow
                     title={resource.name}
                     description={description}

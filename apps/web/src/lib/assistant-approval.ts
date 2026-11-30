@@ -1,0 +1,80 @@
+import {
+    parseAssistantPublishedUrl,
+    type AssistantApprovalSnapshot,
+    type AssistantApprovalTarget,
+} from '@postdot/core'
+
+export const approvalPreviewLimit = 3
+
+export interface ApprovalRequest {
+    readonly name: string
+    readonly arguments: Readonly<Record<string, unknown>>
+    readonly snapshot?: AssistantApprovalSnapshot
+}
+
+export interface ApprovalDetails {
+    readonly snapshot: AssistantApprovalSnapshot
+    /** The first targets, always shown. */
+    readonly preview: readonly AssistantApprovalTarget[]
+    /** Every target, listed in a disclosure when there are more than the preview shows. */
+    readonly targets: readonly AssistantApprovalTarget[]
+    readonly hidden: number
+    readonly url?: string
+    readonly canApprove: boolean
+    /** Relative Studio path of the record under review, inside the pinned project. */
+    readonly path: string
+}
+
+const recordId = /^[A-Za-z0-9_-]{1,100}$/
+
+/**
+ * Derives what the approval card shows from the snapshot the server captured before parking the
+ * call (ADR-105). Nothing is resolved from mutable names or client caches; without a snapshot the
+ * action can only be declined.
+ */
+export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails | null {
+    const snapshot = approval.snapshot
+    if (snapshot === undefined || !recordId.test(snapshot.project.id)) return null
+    const targets = snapshot.targets.filter(target => recordId.test(target.id))
+    if (targets.length !== snapshot.targets.length) return null
+    let canApprove = true
+    let url: string | undefined
+    let path: string
+    switch (approval.name) {
+        case 'create_draft':
+            canApprove = (snapshot.channels?.length ?? 0) > 0
+            path = 'posts'
+            break
+        case 'attach_media':
+            canApprove =
+                snapshot.post !== undefined &&
+                recordId.test(snapshot.post.id) &&
+                (snapshot.media?.length ?? 0) > 0
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
+        case 'schedule_publications':
+            canApprove = targets.length > 0 && typeof snapshot.scheduledAt === 'number'
+            path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
+            break
+        case 'mark_published': {
+            // Mirrors the server rule: the requested URL must parse, and match what was pinned.
+            const requested = parseAssistantPublishedUrl(approval.arguments.url)
+            url = snapshot.url
+            canApprove = targets.length === 1 && requested !== null && requested === snapshot.url
+            path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
+            break
+        }
+        default:
+            canApprove = targets.length > 0
+            path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
+    }
+    return {
+        snapshot,
+        preview: targets.slice(0, approvalPreviewLimit),
+        targets,
+        hidden: Math.max(0, targets.length - approvalPreviewLimit),
+        ...(url === undefined ? {} : { url }),
+        canApprove,
+        path,
+    }
+}

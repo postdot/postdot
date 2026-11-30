@@ -2,9 +2,9 @@
 'use client'
 
 import { Toast as ToastPrimitive } from '@base-ui/react/toast'
+import { CloseCircleIcon } from '@solar-icons/react/bold/close-circle'
 import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import * as React from 'react'

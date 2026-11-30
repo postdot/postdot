@@ -70,9 +70,9 @@ export function AssistantHistory() {
 
     return (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 group-data-[collapsible=icon]:hidden">
-            <div className="sticky top-0 z-10 grid gap-2 bg-surface-canvas pb-2">
+            <div className="sticky top-0 z-10 grid gap-2 bg-surface-canvas pb-3">
                 <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     className="justify-start"
                     disabled={pending}

@@ -1,4 +1,8 @@
-import { assistantDisplayToolNames, type AssistantBlock } from '@postdot/core'
+import {
+    assistantDisplayToolNames,
+    type AssistantApprovalSnapshot,
+    type AssistantBlock,
+} from '@postdot/core'
 
 interface ToolCallView {
     readonly id: string
@@ -41,6 +45,8 @@ interface ApprovalView {
     readonly callId: string
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
+    /** Server-captured details the card renders and execution re-verifies (ADR-105). */
+    readonly snapshot?: AssistantApprovalSnapshot
 }
 
 export interface AssistantUsage {

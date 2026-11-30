@@ -13,18 +13,20 @@ import {
 } from '@postdot/ui/components/popover'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
-import { useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
+import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
 import { AssistantDictation } from '@/components/assistant-dictation'
+import {
+    AssistantMarkdownLink,
+    assistantMarkdownOptions,
+} from '@/components/assistant-markdown-link'
 import { AssistantMentionComposer } from '@/components/assistant-mention-composer'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
-import { api } from '@/lib/api'
-import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import {
     assistantTranscriptRows,
     type AssistantUsage,
@@ -286,7 +288,7 @@ export function AssistantConversation({
         <section
             aria-label={m.assistant_title()}
             className="flex h-full min-h-0 min-w-0 flex-col bg-surface-raised">
-            <header className="flex items-center justify-between gap-2 border-b px-4 py-2">
+            <header className="flex items-center justify-between gap-2 bg-surface-raised px-4 py-3">
                 <h1 className="min-w-0 truncate text-sm font-semibold">
                     {active?.title || m.assistant_title()}
                 </h1>
@@ -299,7 +301,7 @@ export function AssistantConversation({
             </header>
             <div
                 ref={transcript}
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface-background"
                 onScroll={event => {
                     const element = event.currentTarget
                     if (visible)
@@ -357,66 +359,20 @@ export function AssistantConversation({
                         )}
                     </ol>
 
-                    {state.approvals.map(approval => {
-                        const ids = approval.arguments.publications
-                        const count = Array.isArray(ids) ? ids.length : null
-                        // The assistant's tools take times as written in the project time zone.
-                        const time =
-                            typeof approval.arguments.time === 'string'
-                                ? approval.arguments.time
-                                : null
-                        const overLimit = approval.arguments.exceedCadence === true
-                        return (
-                            <section
-                                aria-label={m.assistant_approval_title()}
-                                className="mt-4 rounded-md border border-border bg-surface-raised p-3"
-                                key={approval.callId}>
-                                <h3 className="text-sm font-medium">
-                                    {m.assistant_approval_title()}
-                                </h3>
-                                <p className="mt-1 text-sm">{actionLabel(approval.name)}</p>
-                                {count === null ? null : (
-                                    <p className="text-sm text-muted-foreground">
-                                        {m.assistant_publications_count({ count })}
-                                    </p>
-                                )}
-                                {time === null ? null : (
-                                    <p className="text-sm text-muted-foreground">
-                                        {m.assistant_new_time({ time })}
-                                    </p>
-                                )}
-                                {overLimit ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        {m.assistant_over_limit()}
-                                    </p>
-                                ) : null}
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    <Button
-                                        onClick={() =>
-                                            void post(scoped('/api/assistant/approvals'), {
-                                                callId: approval.callId,
-                                                allow: true,
-                                            })
-                                        }
-                                        size="sm">
-                                        {m.assistant_approve()}
-                                    </Button>
-                                    <Button
-                                        onClick={() =>
-                                            void post(scoped('/api/assistant/approvals'), {
-                                                callId: approval.callId,
-                                                allow: false,
-                                            })
-                                        }
-                                        size="sm"
-                                        variant="outline">
-                                        {m.assistant_decline()}
-                                    </Button>
-                                    <ApprovalOpenAction args={approval.arguments} />
-                                </div>
-                            </section>
-                        )
-                    })}
+                    {state.approvals.map(approval => (
+                        <ApprovalCard
+                            key={approval.callId}
+                            approval={approval}
+                            label={actionLabel(approval.name)}
+                            renderOpen={href => <AssistantOpenButton href={href} />}
+                            onDecide={allow =>
+                                void post(scoped('/api/assistant/approvals'), {
+                                    callId: approval.callId,
+                                    allow,
+                                })
+                            }
+                        />
+                    ))}
 
                     {state.failure === null || state.running ? null : (
                         <p className="mt-3 text-sm text-destructive">{m.assistant_failure()}</p>
@@ -424,7 +380,7 @@ export function AssistantConversation({
                 </div>
             </div>
 
-            <div className="border-t">
+            <div className="bg-surface-raised">
                 <form
                     data-assistant-composer
                     className="mx-auto max-w-[46rem] p-3 sm:px-6"
@@ -559,32 +515,6 @@ export function AssistantConversation({
     )
 }
 
-function ApprovalOpenAction({ args }: { readonly args: Readonly<Record<string, unknown>> }) {
-    const project = typeof args.project === 'string' ? args.project.trim() : ''
-    const query = useQuery({
-        queryKey: ['assistant-approval-projects'],
-        queryFn: () => api.listProjects(),
-        enabled: project !== '',
-    })
-    const projects = query.data?.projects ?? []
-    const matches = projects.filter(item => item.name.toLowerCase() === project.toLowerCase())
-    const projectId =
-        projects.find(item => item.id === project)?.id ??
-        (matches.length === 1 ? matches[0]?.id : undefined)
-    const ids = Array.isArray(args.publications) ? args.publications : [args.publication]
-    const id = ids[0]
-    if (!projectId || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) return null
-    const href =
-        ids.length === 1
-            ? assistantProjectPath(projectId, `publications/${encodeURIComponent(id)}`)
-            : assistantProjectPath(projectId, 'queue', { view: 'channels' })
-    return (
-        <div className="ml-auto">
-            <AssistantOpenButton href={href} />
-        </div>
-    )
-}
-
 function EntryRow({
     entry,
     choice,
@@ -701,22 +631,28 @@ function placeAssistantActions(origin: string) {
 }
 
 function AssistantMarkdown({ text }: { readonly text: string }) {
+    const workspace = useAssistantWorkspace()
     return (
         <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:pl-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
             <Markdown
-                skipHtml
-                disallowedElements={['img']}
+                {...assistantMarkdownOptions}
                 rehypePlugins={[[placeAssistantActions, window.location.origin]]}
                 components={{
                     a: ({ href, children, node }) => {
                         if (href && node?.properties.dataAssistantAction)
                             return <AssistantOpenButton href={href} />
-                        return href ? (
-                            <a href={href} className="text-primary underline" rel="noreferrer">
+                        return (
+                            <AssistantMarkdownLink
+                                href={href}
+                                origin={window.location.origin}
+                                onOpenStudio={workspace.openBeside}
+                                openLabel={
+                                    workspace.mobile
+                                        ? m.assistant_open_page()
+                                        : m.assistant_open_beside()
+                                }>
                                 {children}
-                            </a>
-                        ) : (
-                            <span>{children}</span>
+                            </AssistantMarkdownLink>
                         )
                     },
                 }}>
