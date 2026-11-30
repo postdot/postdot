@@ -3337,5 +3337,17 @@
     "assistant_reasoning_high": "Hoch",
     "assistant_reasoning_xhigh": "Sehr hoch",
     "assistant_reasoning_max": "Maximal",
-    "assistant_model_disabled_choose": "Wählen Sie ein anderes Modell, um fortzufahren."
+    "assistant_model_disabled_choose": "Wählen Sie ein anderes Modell, um fortzufahren.",
+    "assistant_thinking": "Denkt nach…",
+    "assistant_thinking_elapsed": "Denkt nach · {duration}",
+    "assistant_reasoning_live": "Überlegt…",
+    "assistant_reasoning_elapsed": "Überlegt · {duration}",
+    "assistant_thought_for": "Hat {duration} nachgedacht",
+    "assistant_reasoning_summary": "Gedankengang",
+    "assistant_reasoning_truncated": "Gedankengang für die Anzeige gekürzt",
+    "assistant_using": "Abrufen: {action}…",
+    "assistant_doing": "Wird ausgeführt: {action}…",
+    "assistant_duration_seconds": "{seconds} s",
+    "assistant_duration_minutes": "{minutes} Min.",
+    "assistant_duration_minutes_seconds": "{minutes} Min. {seconds} s"
 }
