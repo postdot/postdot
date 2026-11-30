@@ -228,3 +228,12 @@
 - Desired outcome: Summarize fetched external content in an isolated model without tools before passing the summary to the Assistant.
 - Source: deferred phase 3 in [ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md). Revisit when web fetch or event-driven runs are planned.
 - Tasks: AI-746
+
+## [ISSUE-242] Assistant memory of preferences
+
+- Type: proposal
+- Status: open
+- Evidence: Each Assistant conversation starts from zero; people repeat project preferences such as language, length and tone, and MCP agents never learn them.
+- Desired outcome: The Assistant proposes preferences the person confirms, scoped to the person or to the person within a project, reviewable in Studio and readable through API, MCP and CLI.
+- Source: owner request, 2026-11-30; [research](reviews/assistant-memory-research.md); proposed [ADR-106](decisions/ADR-106-assistant-memory.md). Awaits the owner's answers to its open questions.
+- Tasks: AI-748 (research, closed)
