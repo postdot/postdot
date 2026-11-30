@@ -1,4 +1,9 @@
-export type PanePreferences = { readonly fraction: number; readonly side: 'left' | 'right' }
+export type PanePreferences = {
+    readonly fraction: number
+    readonly side: 'left' | 'right'
+    /** Width of the conversation beside a Studio page, once the person has resized it. */
+    readonly paneWidth?: number
+}
 
 export const defaultPanePreferences: PanePreferences = { fraction: 0.5, side: 'right' }
 
@@ -9,6 +14,23 @@ export function paneLimits(width: number) {
 
 export function clampPaneWidth(width: number, available: number) {
     const { minimum, maximum } = paneLimits(available)
+    return Math.min(maximum, Math.max(minimum, width))
+}
+
+/**
+ * The conversation beside a Studio page starts at 26 rem: wide enough for answers and approval
+ * cards, narrow enough that the page keeps a usable column. People can resize it within limits
+ * that always leave the page at least 30 rem.
+ */
+export const defaultConversationPaneWidth = 416
+
+export function conversationPaneLimits(frame: number) {
+    const minimum = Math.min(320, Math.floor(frame / 2))
+    return { minimum, maximum: Math.max(minimum, Math.min(640, frame - 480)) }
+}
+
+export function clampConversationPane(width: number, frame: number) {
+    const { minimum, maximum } = conversationPaneLimits(frame)
     return Math.min(maximum, Math.max(minimum, width))
 }
 
@@ -25,7 +47,11 @@ export function readPanePreferences(
             stored.fraction < 1 &&
             (stored.side === 'left' || stored.side === 'right')
         ) {
-            return { fraction: stored.fraction, side: stored.side }
+            const paneWidth =
+                Number.isFinite(stored.paneWidth) && stored.paneWidth > 0
+                    ? { paneWidth: stored.paneWidth as number }
+                    : {}
+            return { fraction: stored.fraction, side: stored.side, ...paneWidth }
         }
     } catch {
         // Storage may be unavailable or contain a value from an older version.

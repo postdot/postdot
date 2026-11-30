@@ -3198,6 +3198,7 @@
     "assistant_close_page": "Close Studio page",
     "assistant_swap_sides": "Swap sides",
     "assistant_resize_page": "Resize Studio page",
+    "assistant_resize_pane": "Resize the assistant",
     "assistant_collapse": "Collapse assistant",
     "assistant_back_to_conversation": "Back to conversation",
     "assistant_pending_approvals": "Approvals waiting: {count}",
