@@ -145,6 +145,31 @@ describe('assistant view', () => {
         })
     })
 
+    test('starts a fresh stream by replacing the text the client kept from before', () => {
+        const live = (text: string, thinking: string) => ({
+            'pi.live': {
+                run: {},
+                generation: {
+                    attempt: 1,
+                    message: {
+                        content: [
+                            { type: 'thinking', thinking },
+                            { type: 'text', text },
+                        ],
+                    },
+                },
+            },
+        })
+        const reconnected = new AssistantFrameTracker(new Set())
+        const first = reconnected.next({ entries: [], docs: live('Hello', 'Plan') })
+        expect(first?.partial).toEqual({ reset: true, append: 'Hello' })
+        expect(first?.reasoningPartial).toEqual({ reset: true, append: 'Plan' })
+        const finished = new AssistantFrameTracker(new Set())
+        const idle = finished.next({ entries: [], docs: { 'pi.live': {} } })
+        expect(idle?.partial).toEqual({ reset: true, append: '' })
+        expect(idle?.reasoningPartial).toEqual({ reset: true, append: '' })
+    })
+
     test('turns a parked call into an approval card with its arguments', () => {
         const tracker = new AssistantFrameTracker(new Set(['cancel_publications']))
         const frame = tracker.next({
@@ -203,7 +228,12 @@ describe('assistant view', () => {
                 {
                     role: 'assistant',
                     content: [
-                        { type: 'thinking', thinking: '', redacted: true },
+                        {
+                            type: 'thinking',
+                            thinking: '[Reasoning redacted]',
+                            thinkingSignature: 'opaque-payload',
+                            redacted: true,
+                        },
                         { type: 'text', text: 'Done.' },
                     ],
                     durationMs: 9_400,

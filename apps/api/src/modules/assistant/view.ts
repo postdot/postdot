@@ -123,7 +123,12 @@ function thinkingOf(content: unknown): {
     for (const part of content) {
         if (!isRecord(part) || part.type !== 'thinking') continue
         present = true
-        if (part.redacted === true) redacted = true
+        if (part.redacted === true) {
+            // pi-ai fills redacted blocks with an English placeholder and keeps the opaque payload
+            // in the signature; neither is reasoning the person can read.
+            redacted = true
+            continue
+        }
         if (typeof part.thinking === 'string' && part.thinking.length > 0) {
             chunks.push(part.thinking)
         } else if (
@@ -242,8 +247,9 @@ export class AssistantFrameTracker {
     private readonly sent = new Set<string>()
     private readonly calls = new Map<string, AssistantToolCallView>()
     private readonly toolResults = new Map<string, boolean>()
-    private partial = ''
-    private reasoningPartial = ''
+    // Undefined until the first frame, so a fresh stream always replaces what the client kept.
+    private partial: string | undefined
+    private reasoningPartial: string | undefined
     private running: boolean | undefined
     private activityKey = 'null'
     private lastTriggerTimestamp: number | undefined
@@ -376,18 +382,21 @@ export class AssistantFrameTracker {
         const message = isRecord(generation.message) ? generation.message : {}
         const partial = textOf(message.content)
         if (partial !== this.partial) {
-            frame.partial = partial.startsWith(this.partial)
-                ? { reset: false, append: partial.slice(this.partial.length) }
-                : { reset: true, append: partial }
+            frame.partial =
+                this.partial !== undefined && partial.startsWith(this.partial)
+                    ? { reset: false, append: partial.slice(this.partial.length) }
+                    : { reset: true, append: partial }
             this.partial = partial
         }
 
         const thinking = thinkingOf(message.content)
         const reasoningPartial = thinking.text
         if (reasoningPartial !== this.reasoningPartial) {
-            frame.reasoningPartial = reasoningPartial.startsWith(this.reasoningPartial)
-                ? { reset: false, append: reasoningPartial.slice(this.reasoningPartial.length) }
-                : { reset: true, append: reasoningPartial }
+            frame.reasoningPartial =
+                this.reasoningPartial !== undefined &&
+                reasoningPartial.startsWith(this.reasoningPartial)
+                    ? { reset: false, append: reasoningPartial.slice(this.reasoningPartial.length) }
+                    : { reset: true, append: reasoningPartial }
             this.reasoningPartial = reasoningPartial
         }
 
