@@ -212,7 +212,9 @@ for scheduling and completion, `media:manage` for uploads/imports, and
 project scope and server rules also apply.
 
 Run `postdot --help` or `postdot publications promote --help` for command-specific
-options. `posts compose` saves post text and channel drafts together, and
+options. `posts compose` saves post text and channel drafts together, `posts cancel`
+cancels every scheduled channel of a post in one step, `posts duplicate` starts a
+new draft post from an existing one, and
 `projects`, `workspaces` and `channels` include website and identity image
 commands. Use `projects create`, `channels create`, and `workspaces channels`
 to set up destinations and share channels. Use `channels upgrade-profile --confirm`

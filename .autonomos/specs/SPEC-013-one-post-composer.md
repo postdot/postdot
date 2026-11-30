@@ -48,7 +48,12 @@ existing post.
   state and actions (mark published, cancel, move, retry), cadence status, outcome, comments,
   first comment and activity. They move; none of them is dropped.
 - A locked channel (publishing, published, cancelled, thread started) shows its tab read-only,
-  with the content as the channel showed it. Post text edits never touch it.
+  with the content as the channel showed it. Post text edits never touch it. When every channel
+  is locked, "All channels" is read-only too; once every channel is published or cancelled the
+  page says so and offers **Duplicate as draft** (a new post with unscheduled drafts). A post
+  with scheduled channels offers **Cancel all**, confirmed with the channels it names (UX-743).
+- An empty post is a normal state while writing: it is kept unsaved and refused inline only when
+  the person saves or schedules, never as a banner while typing (UX-743).
 
 ### Following the post
 

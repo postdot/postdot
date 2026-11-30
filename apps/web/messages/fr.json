@@ -2061,6 +2061,51 @@
     "post_unavailable_title": "Ce post est indisponible",
     "detail_unavailable_description": "Cet élément a peut-être été supprimé, ou vos droits d’accès ont changé.",
     "post_destinations": "Canaux",
+    "post_cancel_all": "Tout annuler",
+    "post_cancel_all_title": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Annuler le canal programmé ?",
+                "countPlural=other": "Annuler les {count} canaux programmés ?"
+            }
+        }
+    ],
+    "post_cancel_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Il ne sera pas publié. Le post et son historique restent, et les brouillons ne changent pas.",
+                "countPlural=other": "Ils ne seront pas publiés. Le post et son historique restent, et les brouillons ne changent pas."
+            }
+        }
+    ],
+    "post_cancel_all_submit": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Annuler {count} canal",
+                "countPlural=other": "Annuler {count} canaux"
+            }
+        }
+    ],
+    "post_cancel_all_keep": "Garder la programmation",
+    "post_cancel_all_done": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} canal annulé.",
+                "countPlural=other": "{count} canaux annulés."
+            }
+        }
+    ],
+    "post_duplicate_as_draft": "Dupliquer en brouillon",
+    "post_all_cancelled_notice": "Ce post a été annulé sur tous les canaux : rien ne sera publié. Pour le réutiliser, dupliquez-le en brouillon.",
+    "post_all_locked_notice": "Chaque canal de ce post est publié ou annulé : son texte ne peut plus changer. Pour le réutiliser, dupliquez-le en brouillon.",
     "post_source_leave": "Quitter sans enregistrer vos modifications du post ?",
     "queue_view_label": "Vue de la file d’attente",
     "queue_view_queue": "Par canal",
@@ -2586,6 +2631,9 @@
     "queue_published": "Publiées",
     "queue_no_published_title": "Rien de publié pour l’instant",
     "queue_no_published_description": "Ce qui est publié reste ici, du plus récent au plus ancien, pour vérifier ou annuler.",
+    "queue_cancelled": "Annulées",
+    "queue_no_cancelled_title": "Rien d’annulé",
+    "queue_no_cancelled_description": "Les publications annulées quittent la file d’attente et restent ici pour mémoire.",
     "publication_post_channels": "Ce post sur",
     "channel_platform_manual": "Publié à la main",
     "channel_setup_platform": "Configurer {platform}",

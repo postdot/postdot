@@ -16,6 +16,7 @@ import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { LanguageCombobox } from '@/components/language-combobox'
+import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostSourceReview } from '@/components/post-source-review'
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
@@ -30,6 +31,7 @@ import {
 import { useDashboardUserId, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { countStaleChannelVersions } from '@/lib/post-source-review'
+import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { shortExcerpt } from '@/lib/publication-identity'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
@@ -102,6 +104,20 @@ function ExistingPostEditor({
     })
     const { composition, data } = session
     const [mediaPending, setMediaPending] = useState(false)
+    const postActions = useProjectPublicationActions()
+    const [cancelAllOpen, setCancelAllOpen] = useState(false)
+    const scheduledEditors = data.editors.filter(editor => editor.publication.state === 'scheduled')
+    // Nothing on "All channels" can reach a channel any more: show the post, offer reuse.
+    const everyChannelLocked =
+        composition.publicationTargets.length > 0 &&
+        composition.publicationTargets.every(target => target.locked)
+    // Reuse is offered once nothing is pending: an uncertain delivery needs its answer first.
+    const everyChannelFinished =
+        data.editors.length > 0 &&
+        data.editors.every(editor => ['published', 'cancelled'].includes(editor.publication.state))
+    const everyChannelCancelled =
+        data.editors.length > 0 &&
+        data.editors.every(editor => editor.publication.state === 'cancelled')
     const activeEditor = data.editors.find(
         editor => editor.publication.id === composition.activeContentScopeId
     )
@@ -219,6 +235,17 @@ function ExistingPostEditor({
     if (access.status === 'denied')
         return <main className="px-4 py-8 page-sm:px-6 page-lg:px-8">{access.notice}</main>
     const pendingCount = session.pendingIds.size
+    const postChangesPending =
+        session.dirty || pendingCount > 0 || mediaPending || session.saving || session.applying
+    async function duplicatePost() {
+        const epoch = access.getAccessEpoch()
+        const postId = await postActions.onDuplicatePost(data.post.id)
+        if (postId === null || epoch !== access.getAccessEpoch()) return
+        await navigate({
+            to: '/dashboard/projects/$projectId/posts/$postId',
+            params: { projectId: project.id, postId },
+        })
+    }
     const draftStatus = session.draftSaving ? m.editor_saving() : m.editor_saved()
     return (
         <main className="min-w-0 px-4 py-6 page-sm:px-6 page-lg:px-8 page-lg:py-7">
@@ -252,7 +279,33 @@ function ExistingPostEditor({
                         shortExcerpt(composition.postContent || composition.postTitle) ||
                         (composition.sourceMedia.length > 0
                             ? m.publication_media_count({ count: composition.sourceMedia.length })
-                            : m.publication_untitled())
+                            : m.search_untitled_post())
+                    }
+                    action={
+                        readOnly ? undefined : (
+                            <>
+                                {everyChannelLocked && everyChannelFinished ? (
+                                    <Button
+                                        variant="secondary"
+                                        data-post-duplicate-action
+                                        disabled={blocked || postActions.pending}
+                                        onClick={() => void duplicatePost()}>
+                                        {m.post_duplicate_as_draft()}
+                                    </Button>
+                                ) : null}
+                                {scheduledEditors.length > 0 ? (
+                                    <Button
+                                        variant="ghost"
+                                        data-post-cancel-all-action
+                                        disabled={
+                                            blocked || postActions.pending || postChangesPending
+                                        }
+                                        onClick={() => setCancelAllOpen(true)}>
+                                        {m.post_cancel_all()}
+                                    </Button>
+                                ) : null}
+                            </>
+                        )
                     }
                     back={
                         <Link
@@ -276,6 +329,37 @@ function ExistingPostEditor({
                                 : m.editor_back_to_queue()}
                         </Link>
                     }
+                />
+                {everyChannelLocked && everyChannelFinished && !readOnly ? (
+                    <p data-post-locked-notice className="mb-3 text-sm text-muted-foreground">
+                        {everyChannelCancelled
+                            ? m.post_all_cancelled_notice()
+                            : m.post_all_locked_notice()}
+                    </p>
+                ) : null}
+                {postActions.error && !cancelAllOpen ? (
+                    <p role="alert" className="mb-3 text-sm text-state-failed">
+                        {postActions.error}
+                    </p>
+                ) : null}
+                <PostCancellationDialog
+                    open={cancelAllOpen}
+                    onOpenChange={setCancelAllOpen}
+                    pending={postActions.pending}
+                    error={postActions.error}
+                    channels={scheduledEditors.map(editor => ({
+                        publicationId: editor.publication.id,
+                        channel: editor.channel,
+                    }))}
+                    onConfirm={async () => {
+                        const epoch = access.getAccessEpoch()
+                        const cancelled = await postActions.onCancelPost(
+                            data.post.id,
+                            scheduledEditors.map(editor => editor.publication.id)
+                        )
+                        if (epoch === access.getAccessEpoch()) await session.reload()
+                        return cancelled
+                    }}
                 />
                 {/* A background update is told after the work it updated, never above it.
                     A conflict is told once, by the card below with its choices. */}
@@ -442,7 +526,11 @@ function ExistingPostEditor({
                     channelPanel={target =>
                         activeEditor ? (
                             <Suspense fallback={<p role="status">{m.common_loading()}</p>}>
-                                {session.applyResults[target.id] ? (
+                                {session.applyResults[target.id] &&
+                                !(
+                                    target.locked &&
+                                    session.applyResults[target.id]!.state === 'applied'
+                                ) ? (
                                     <div
                                         data-channel-apply-result={
                                             session.applyResults[target.id]!.state
@@ -501,6 +589,7 @@ function ExistingPostEditor({
                     pending={session.applying}
                     disabled={access.status !== 'confirmed' || session.sessionEnded !== null}
                     readOnly={readOnly}
+                    sharedReadOnly={everyChannelLocked}
                     mediaDisabled={blocked}
                     mediaReadOnly={readOnly}
                     onMediaPreparationChange={setMediaPending}
@@ -516,58 +605,72 @@ function ExistingPostEditor({
                     }
                     settings={null}
                     sharedPanel={
-                        <details className="mt-4 rounded-lg border border-border px-3">
-                            <summary className="cursor-pointer py-3 text-sm font-medium">
-                                {m.editor_content_options()}
-                            </summary>
-                            <div className="grid gap-4 pb-4 page-sm:grid-cols-2">
-                                <Field>
-                                    <FieldLabel htmlFor="source-format">
-                                        {m.editor_source_format()}
-                                    </FieldLabel>
-                                    <Select
-                                        items={{
-                                            plain_text: m.editor_plain_text(),
-                                            markdown: m.editor_markdown(),
-                                        }}
-                                        value={composition.sourceFormat ?? 'plain_text'}
-                                        onValueChange={value =>
-                                            composition.restoreComposition({
-                                                ...composition,
-                                                sourceFormat: value as 'plain_text' | 'markdown',
-                                            })
-                                        }>
-                                        <SelectTrigger id="source-format" disabled={blocked}>
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="plain_text">
-                                                {m.editor_plain_text()}
-                                            </SelectItem>
-                                            <SelectItem value="markdown">
-                                                {m.editor_markdown()}
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </Field>
-                                <Field>
-                                    <FieldLabel htmlFor="source-language">
-                                        {m.editor_source_language()}
-                                    </FieldLabel>
-                                    <LanguageCombobox
-                                        id="source-language"
-                                        value={composition.sourceLanguage ?? ''}
-                                        onValueChange={value =>
-                                            composition.restoreComposition({
-                                                ...composition,
-                                                sourceLanguage: value,
-                                            })
-                                        }
-                                        disabled={blocked}
-                                    />
-                                </Field>
-                            </div>
-                        </details>
+                        <>
+                            {session.sourceRequired ? (
+                                <p
+                                    role="alert"
+                                    data-post-source-required
+                                    className="mt-2 text-sm text-state-failed">
+                                    {m.publication_new_source_required()}
+                                </p>
+                            ) : null}
+                            <details className="mt-4 rounded-lg border border-border px-3">
+                                <summary className="cursor-pointer py-3 text-sm font-medium">
+                                    {m.editor_content_options()}
+                                </summary>
+                                <div className="grid gap-4 pb-4 page-sm:grid-cols-2">
+                                    <Field>
+                                        <FieldLabel htmlFor="source-format">
+                                            {m.editor_source_format()}
+                                        </FieldLabel>
+                                        <Select
+                                            items={{
+                                                plain_text: m.editor_plain_text(),
+                                                markdown: m.editor_markdown(),
+                                            }}
+                                            value={composition.sourceFormat ?? 'plain_text'}
+                                            onValueChange={value =>
+                                                composition.restoreComposition({
+                                                    ...composition,
+                                                    sourceFormat: value as
+                                                        | 'plain_text'
+                                                        | 'markdown',
+                                                })
+                                            }>
+                                            <SelectTrigger
+                                                id="source-format"
+                                                disabled={blocked || everyChannelLocked}>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="plain_text">
+                                                    {m.editor_plain_text()}
+                                                </SelectItem>
+                                                <SelectItem value="markdown">
+                                                    {m.editor_markdown()}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel htmlFor="source-language">
+                                            {m.editor_source_language()}
+                                        </FieldLabel>
+                                        <LanguageCombobox
+                                            id="source-language"
+                                            value={composition.sourceLanguage ?? ''}
+                                            onValueChange={value =>
+                                                composition.restoreComposition({
+                                                    ...composition,
+                                                    sourceLanguage: value,
+                                                })
+                                            }
+                                            disabled={blocked || everyChannelLocked}
+                                        />
+                                    </Field>
+                                </div>
+                            </details>
+                        </>
                     }
 
                     channelNavigation={
@@ -643,7 +746,12 @@ function ExistingPostEditor({
                 ) : null}
             </div>
             {pendingCount > 0 && !readOnly ? (
-                <UnsavedChangesBar message={m.editor_pending_channels({ count: pendingCount })}>
+                <UnsavedChangesBar
+                    message={
+                        session.sourceRequired
+                            ? m.publication_new_source_required()
+                            : m.editor_pending_channels({ count: pendingCount })
+                    }>
                     <Button
                         variant="ghost"
                         data-publication-discard-action

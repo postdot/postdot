@@ -2061,6 +2061,51 @@
     "post_unavailable_title": "Esta publicación no está disponible",
     "detail_unavailable_description": "Es posible que este elemento se haya eliminado o que tus permisos de acceso hayan cambiado.",
     "post_destinations": "Canales",
+    "post_cancel_all": "Cancelar todo",
+    "post_cancel_all_title": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "¿Cancelar el canal programado?",
+                "countPlural=other": "¿Cancelar los {count} canales programados?"
+            }
+        }
+    ],
+    "post_cancel_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "No se publicará. El post y su historial se conservan, y los borradores no cambian.",
+                "countPlural=other": "No se publicarán. El post y su historial se conservan, y los borradores no cambian."
+            }
+        }
+    ],
+    "post_cancel_all_submit": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Cancelar {count} canal",
+                "countPlural=other": "Cancelar {count} canales"
+            }
+        }
+    ],
+    "post_cancel_all_keep": "Mantener programado",
+    "post_cancel_all_done": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} canal cancelado.",
+                "countPlural=other": "{count} canales cancelados."
+            }
+        }
+    ],
+    "post_duplicate_as_draft": "Duplicar como borrador",
+    "post_all_cancelled_notice": "Este post se canceló en todos los canales, así que no se publicará nada. Para volver a usarlo, duplícalo como borrador.",
+    "post_all_locked_notice": "Cada canal de este post está publicado o cancelado, así que su texto ya no puede cambiar. Para reutilizarlo, duplícalo como borrador.",
     "post_source_leave": "¿Salir sin guardar tus cambios en la publicación?",
     "queue_view_label": "Vista de cola",
     "queue_view_queue": "Por canal",
@@ -2586,6 +2631,9 @@
     "queue_published": "Publicadas",
     "queue_no_published_title": "Aún no hay nada publicado",
     "queue_no_published_description": "Lo publicado se queda aquí, de lo más reciente a lo más antiguo, para revisarlo o deshacerlo.",
+    "queue_cancelled": "Canceladas",
+    "queue_no_cancelled_title": "Nada cancelado",
+    "queue_no_cancelled_description": "Las publicaciones canceladas salen de la cola y se quedan aquí como referencia.",
     "publication_post_channels": "Esta publicación en",
     "channel_platform_manual": "Publicado a mano",
     "channel_setup_platform": "Configurar {platform}",

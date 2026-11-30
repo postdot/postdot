@@ -45,6 +45,21 @@ export interface DuplicateDraftPublicationInput {
     readonly subjectId: string
 }
 
+export interface DuplicatePostInput {
+    readonly projectId: string
+    readonly postId: string
+    readonly subjectId: string
+}
+
+export type DuplicatePostResult =
+    | {
+          readonly kind: 'duplicated'
+          readonly post: CreatedPost['post']
+          readonly publications: readonly Publication[]
+      }
+    | { readonly kind: 'not_found' }
+    | { readonly kind: 'no_channels' }
+
 export type DeleteDraftPublicationResult =
     | {
           readonly kind: 'deleted'
@@ -84,6 +99,16 @@ export function createPublicationDraftLifecycleStore(
         from publications
         where project_id = ?1
           and post_id = ?2
+    `)
+    const listPostPublicationIdsStatement = sql.statement<
+        { readonly id: string },
+        [projectId: string, postId: string]
+    >(`
+        select id
+        from publications
+        where project_id = ?1
+          and post_id = ?2
+        order by created_at, id
     `)
     const deletePostStatement = sql.statement<
         { changes: number },
@@ -174,6 +199,68 @@ export function createPublicationDraftLifecycleStore(
     )
 
     return {
+        /**
+         * Starts a new post from an existing one: the same text and, for every channel still
+         * active, an unscheduled draft with the content that channel had. The original post and
+         * its history are untouched, so a cancelled or published post can be reused safely.
+         */
+        async duplicatePost(input: DuplicatePostInput): Promise<DuplicatePostResult> {
+            return database.sql.transaction(async () => {
+                const projectId = requireNonBlank(input.projectId, 'projectId')
+                const postId = requireNonBlank(input.postId, 'postId')
+                const subjectId = requireNonBlank(input.subjectId, 'subjectId')
+                if ((await options.loadActor(projectId, subjectId)) === null)
+                    return { kind: 'not_found' }
+                const ids = (await listPostPublicationIdsStatement.all(projectId, postId)).map(
+                    row => row.id
+                )
+                if (ids.length === 0) return { kind: 'not_found' }
+                const editors: PublicationEditorState[] = []
+                for (const id of ids) {
+                    const editor = await options.getPublicationEditorState(projectId, id, subjectId)
+                    if (editor === null) return { kind: 'not_found' }
+                    editors.push(editor)
+                }
+                const copies = []
+                for (const editor of editors) {
+                    // A moved original lives on as its replacement; copy the destination once.
+                    if (editor.movement?.toPublicationId) continue
+                    if (editor.channel.state !== 'active') continue
+                    copies.push({
+                        channelId: editor.publication.channelId,
+                        // A draft's latest words, otherwise what the channel had (or published).
+                        targetContent:
+                            editor.publication.state === 'draft'
+                                ? editor.draft.content
+                                : (editor.selectedTarget?.content ?? editor.draft.content),
+                        deliveryMode: editor.publication.deliveryMode,
+                        scheduledAt: null,
+                        tagIds: (
+                            await listActivePublicationTagIdsStatement.all(
+                                projectId,
+                                editor.publication.id
+                            )
+                        ).map(tag => tag.tagId),
+                    })
+                }
+                if (copies.length === 0) return { kind: 'no_channels' }
+                const source = editors[0]!.post
+                const created = await options.createPost({
+                    projectId,
+                    subjectId,
+                    title: source.title,
+                    sourceContent: source.sourceContent,
+                    publications: copies,
+                })
+                if (created === null) return { kind: 'not_found' }
+                return {
+                    kind: 'duplicated',
+                    post: created.post,
+                    publications: created.publications,
+                }
+            }, 'immediate')
+        },
+
         async deleteDraftPublication(
             input: DeleteDraftPublicationInput
         ): Promise<DeleteDraftPublicationResult> {

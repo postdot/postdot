@@ -35,6 +35,8 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/posts', 'publication:manage'],
         ['PATCH', '/api/projects/project-1/posts/post-1', 'publication:manage'],
         ['PUT', '/api/projects/project-1/posts/post-1/composition', 'publication:manage'],
+        ['POST', '/api/projects/project-1/posts/post-1/cancel', 'publication:dispatch'],
+        ['POST', '/api/projects/project-1/posts/post-1/duplicate', 'publication:manage'],
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/draft/promote',

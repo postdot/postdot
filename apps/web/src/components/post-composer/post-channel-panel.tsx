@@ -66,7 +66,7 @@ export function PostChannelPanel({
     const actions = useProjectPublicationActions()
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useState<'retry' | 'cancelled' | null>(null)
     const [cancelOpen, setCancelOpen] = useState(false)
     const [moveOpen, setMoveOpen] = useState(false)
     const [adoptionOpen, setAdoptionOpen] = useState(false)
@@ -138,7 +138,7 @@ export function PostChannelPanel({
                             : () =>
                                   run(() => actions.onRetryPublication(publication.id)).then(
                                       retried => {
-                                          if (retried) setNotice(m.publication_retry_scheduled())
+                                          if (retried) setNotice('retry')
                                           return retried
                                       }
                                   )
@@ -166,7 +166,7 @@ export function PostChannelPanel({
                     onCancel={() =>
                         run(() => actions.onCancelPublications([publication.id])).then(
                             cancelled => {
-                                if (cancelled) setNotice(m.editor_cancelled())
+                                if (cancelled) setNotice('cancelled')
                                 return cancelled
                             }
                         )
@@ -226,9 +226,15 @@ export function PostChannelPanel({
                         })}
                     </p>
                 ) : null}
-                {notice ? (
+                {/* A retry notice tells what the action started; once the delivery settled,
+                    the state strip says how it ended and the notice would contradict it. */}
+                {notice === 'cancelled' ||
+                (notice === 'retry' &&
+                    ['scheduled', 'ready', 'publishing'].includes(publication.state)) ? (
                     <p role="status" className="text-sm text-muted-foreground">
-                        {notice}
+                        {notice === 'retry'
+                            ? m.publication_retry_scheduled()
+                            : m.editor_cancelled()}
                     </p>
                 ) : null}
                 {error ? (

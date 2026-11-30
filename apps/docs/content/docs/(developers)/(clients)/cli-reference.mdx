@@ -141,6 +141,24 @@ editor states. A revision conflict rejects the entire save and identifies the
 conflicting publication IDs. Promote each saved draft separately when ready to
 apply its content.
 
+## Cancel or reuse a whole post
+
+```sh
+postdot posts cancel --project "$PROJECT_ID" --post "$POST_ID" --json
+postdot posts duplicate --project "$PROJECT_ID" --post "$POST_ID" --json
+```
+
+`posts cancel` cancels every channel of the post that is still scheduled, in one
+transaction. Drafts, published and failed channels stay as they are, and the
+cancelled publications remain in the post history. Pass
+`--expected-publications` with the scheduled publication IDs you reviewed to
+refuse the request when that set changed meanwhile. It needs a key with
+`publication:dispatch` and a Postdot 0.1.0-alpha.15 server.
+
+`posts duplicate` starts a new post with the same text and one unscheduled draft
+per channel that is still active. Use it to reuse a cancelled or published post;
+the original is not changed. It needs `publication:manage`.
+
 ## Inspect and schedule
 
 ```sh

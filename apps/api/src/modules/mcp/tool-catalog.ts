@@ -404,6 +404,18 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Saves drafts without promotion. Pass confirm:true when rescheduling existing work.',
     },
     { operationId: 'addPostDestinationDrafts' },
+    {
+        operationId: 'cancelPost',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Cancels every scheduled channel of the post at once; drafts, published and failed channels stay. Name the channels and get agreement first.',
+    },
+    {
+        operationId: 'duplicatePost',
+        guidance:
+            'Starts a new post with unscheduled drafts from an existing one; use it to reuse a cancelled or published post.',
+    },
     { operationId: 'listPublicationSummaries' },
     { operationId: 'listPublicationApprovalRequests' },
     { operationId: 'getPublicationEditor' },

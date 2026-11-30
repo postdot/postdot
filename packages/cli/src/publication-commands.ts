@@ -62,6 +62,62 @@ export function registerPublicationCommands(program: Command) {
             )
         })
 
+    posts
+        .command('cancel')
+        .description(
+            'Cancel every scheduled channel of a post at once; drafts and history are kept.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .option(
+            '--expected-publications <ids>',
+            'Comma-separated scheduled publication identifiers you reviewed; refuses if they changed',
+            commaSeparatedIds
+        )
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot posts cancel --post <id>\nPublished, failed and draft channels are left as they are.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { post: string; expectedPublications?: string[] }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .cancel.post({ expectedPublicationIds: options.expectedPublications })
+            )
+            output(
+                body,
+                body.publications.length === 0
+                    ? 'Nothing to cancel: no channel of this post is scheduled.'
+                    : `${body.publications.length} scheduled ${
+                          body.publications.length === 1 ? 'channel' : 'channels'
+                      } cancelled.`,
+                options
+            )
+        })
+
+    posts
+        .command('duplicate')
+        .description('Start a new post with unscheduled drafts from an existing post.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { post: string }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).posts({ postId: options.post }).duplicate.post()
+            )
+            output(
+                body,
+                `Post ${body.post.id} created with ${body.publications.length} drafts.`,
+                options
+            )
+        })
+
     const publications = program
         .command('publications')
         .description('Inspect, prepare and control destination publications.')

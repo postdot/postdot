@@ -61,6 +61,17 @@ A queued job is not a confirmed publication. Existing queued jobs use the
 rescheduling contract, not draft promotion; inspect the live API schema or
 `postdot --help` before using it.
 
+## Stopping or reusing a whole post
+
+From `0.1.0-alpha.15`, POST `/api/projects/{projectId}/posts/{postId}/cancel`
+(CLI `posts cancel`, MCP `cancel_post`) cancels every channel of a post that is
+still scheduled, in one transaction. It needs `publication:dispatch` and the
+person's agreement: name the channels first, and pass those publication IDs as
+`expectedPublicationIds` so a changed set is refused. Drafts, published and failed
+channels stay, and nothing is deleted. Cancelled work cannot be scheduled again;
+POST `/api/projects/{projectId}/posts/{postId}/duplicate` (CLI `posts duplicate`,
+MCP `duplicate_post`) starts a new post with unscheduled drafts instead.
+
 ## Unknown, failed or manual outcomes
 
 In `@postdot/cli` (or `bun run postdot`), `posts compose` saves post text and

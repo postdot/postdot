@@ -166,3 +166,6 @@ Speaches
 speaches
 LocalAI
 Systran
+Hootsuite
+Publer
+Typefully

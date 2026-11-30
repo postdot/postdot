@@ -2061,6 +2061,51 @@
     "post_unavailable_title": "Dieser Beitrag ist nicht verfügbar",
     "detail_unavailable_description": "Dieses Element wurde möglicherweise entfernt oder Ihre Zugriffsrechte haben sich geändert.",
     "post_destinations": "Kanäle",
+    "post_cancel_all": "Alle abbrechen",
+    "post_cancel_all_title": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Geplanten Kanal abbrechen?",
+                "countPlural=other": "{count} geplante Kanäle abbrechen?"
+            }
+        }
+    ],
+    "post_cancel_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Er wird nicht veröffentlicht. Der Beitrag und sein Verlauf bleiben erhalten, Entwürfe ändern sich nicht.",
+                "countPlural=other": "Sie werden nicht veröffentlicht. Der Beitrag und sein Verlauf bleiben erhalten, Entwürfe ändern sich nicht."
+            }
+        }
+    ],
+    "post_cancel_all_submit": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Kanal abbrechen",
+                "countPlural=other": "{count} Kanäle abbrechen"
+            }
+        }
+    ],
+    "post_cancel_all_keep": "Geplant lassen",
+    "post_cancel_all_done": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Kanal abgebrochen.",
+                "countPlural=other": "{count} Kanäle abgebrochen."
+            }
+        }
+    ],
+    "post_duplicate_as_draft": "Als Entwurf duplizieren",
+    "post_all_cancelled_notice": "Dieser Beitrag wurde auf allen Kanälen abgebrochen, es wird also nichts veröffentlicht. Um ihn wiederzuverwenden, duplizieren Sie ihn als Entwurf.",
+    "post_all_locked_notice": "Jeder Kanal dieses Beitrags ist veröffentlicht oder abgebrochen, daher kann sich sein Text nicht mehr ändern. Um ihn wiederzuverwenden, duplizieren Sie ihn als Entwurf.",
     "post_source_leave": "Ohne Speichern Ihrer Änderungen am Beitrag verlassen?",
     "queue_view_label": "Warteschlangenansicht",
     "queue_view_queue": "Pro Kanal",
@@ -2586,6 +2631,9 @@
     "queue_published": "Veröffentlicht",
     "queue_no_published_title": "Noch nichts veröffentlicht",
     "queue_no_published_description": "Veröffentlichtes bleibt hier, das Neueste zuerst, zum Prüfen oder Rückgängigmachen.",
+    "queue_cancelled": "Abgebrochen",
+    "queue_no_cancelled_title": "Nichts abgebrochen",
+    "queue_no_cancelled_description": "Abgebrochene Veröffentlichungen verlassen die Warteschlange und bleiben hier zum Nachsehen.",
     "publication_post_channels": "Dieser Beitrag auf",
     "channel_platform_manual": "Manuell veröffentlicht",
     "channel_setup_platform": "{platform} einrichten",

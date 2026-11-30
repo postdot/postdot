@@ -126,13 +126,10 @@ export function ExistingPostChannels({
                                     />
                                 ) : null}
                             </Button>
-                            {result ? (
-                                <StatusText
-                                    tone={result.state === 'applied' ? 'positive' : 'attention'}>
-                                    {result.state === 'applied'
-                                        ? m.editor_saved()
-                                        : m.common_error_title()}
-                                </StatusText>
+                            {/* The chip keeps the channel's state (Scheduled, Cancelled...): a
+                                successful save is told under the editor, a failed one here. */}
+                            {result && result.state !== 'applied' ? (
+                                <StatusText tone="attention">{m.common_error_title()}</StatusText>
                             ) : (
                                 <PublicationStatus state={editor.publication.state} />
                             )}

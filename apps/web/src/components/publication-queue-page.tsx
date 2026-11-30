@@ -12,16 +12,18 @@ import { BulkActionBar } from '@/components/bulk-action-bar'
 import { PublicationList } from '@/components/dashboard-publication-parts'
 import type { EmptyStateIllustration } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
+import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { ProjectPage } from '@/components/project-page'
 import { PublicationApprovalRequests } from '@/components/publication-approval-requests'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { QueryErrorState } from '@/components/query-error-state'
-import { api } from '@/lib/api'
+import { api, formatApiError, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { loadPostPublications } from '@/lib/post-publications'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData, useProjectPublicationPagination } from '@/lib/project-resources'
@@ -62,6 +64,8 @@ export function PublicationQueuePage({
     const catalogQuery = useProjectTagCatalog(project.id)
     const projectTags = catalogQuery.data?.tags.filter(tag => tag.state === 'active') ?? []
     const {
+        error: actionError,
+        onCancelPost,
         onCancelPublications,
         onDeleteDraftPublication,
         onDuplicateDraftPublication,
@@ -86,6 +90,31 @@ export function PublicationQueuePage({
     const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
     const [draftToDelete, setDraftToDelete] = useState<string | null>(null)
+    const [postToCancel, setPostToCancel] = useState<{
+        readonly postId: string
+        readonly publications: readonly PublicationSummary[]
+        /** False while the post's other channels, hidden by filters or paging, load. */
+        readonly complete: boolean
+        readonly error?: string
+    } | null>(null)
+    // A group shows only the loaded, filtered channels; "Cancel all" confirms the whole post.
+    async function openPostCancellation(postId: string, visible: readonly PublicationSummary[]) {
+        setPostToCancel({ postId, publications: visible, complete: false })
+        try {
+            const scheduled = (await loadPostPublications(project.id, postId)).filter(
+                publication => publication.state === 'scheduled'
+            )
+            setPostToCancel(current =>
+                current?.postId === postId
+                    ? { postId, publications: scheduled, complete: true }
+                    : current
+            )
+        } catch (error) {
+            setPostToCancel(current =>
+                current?.postId === postId ? { ...current, error: formatApiError(error) } : current
+            )
+        }
+    }
     useEffect(() => {
         setFilter(initialFilter)
         setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
@@ -101,7 +130,12 @@ export function PublicationQueuePage({
     const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual'
     const queueHasWork = publicationSummary.total > 0 || hasActiveFilters || filter !== 'all'
     const serverState =
-        filter === 'draft' || filter === 'scheduled' || filter === 'published' ? filter : undefined
+        filter === 'draft' ||
+        filter === 'scheduled' ||
+        filter === 'published' ||
+        filter === 'cancelled'
+            ? filter
+            : undefined
     const useServerQueue =
         serverState !== undefined ||
         tagIds.length > 0 ||
@@ -141,13 +175,15 @@ export function PublicationQueuePage({
             ? queueSummary.draft
             : queuePublications.filter(publication => publication.state === 'draft').length
     const taggedPublications = filterQueueByTags(queuePublications, tagIds)
+    const cancelledCount = queueSummary.cancelled ?? 0
     const filterCounts: Record<QueueFilter, number> = {
-        all: queueSummary.total,
+        all: Math.max(0, queueSummary.total - cancelledCount),
         attention: filterQueuePublications(taggedPublications, duePublicationIds, 'attention')
             .length,
         draft: draftCount,
         scheduled: queueSummary.scheduled,
         published: queueSummary.published ?? 0,
+        cancelled: cancelledCount,
         manual: queueSummary.manual,
     }
     const filteredPublications = filterQueuePublications(
@@ -397,6 +433,22 @@ export function PublicationQueuePage({
                                         </span>
                                     ) : null}
                                 </TabsTrigger>
+                                {/* History, not work: offered only once something was cancelled. */}
+                                {filterCounts.cancelled > 0 || filter === 'cancelled' ? (
+                                    <TabsTrigger
+                                        aria-label={m.queue_filter_aria({
+                                            label: m.queue_cancelled(),
+                                            count: formatNumber(filterCounts.cancelled, locale),
+                                        })}
+                                        value="cancelled">
+                                        {m.queue_cancelled()}{' '}
+                                        {filterCounts.cancelled > 0 ? (
+                                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                                {formatNumber(filterCounts.cancelled, locale)}
+                                            </span>
+                                        ) : null}
+                                    </TabsTrigger>
+                                ) : null}
                             </TabsList>
                         </Tabs>
                     </div>
@@ -586,6 +638,12 @@ export function PublicationQueuePage({
                                 : undefined
                         }
                         onDuplicateDraft={canEditProject ? duplicateDraft : undefined}
+                        onCancelPost={
+                            canEditProject
+                                ? (postId, scheduled) =>
+                                      void openPostCancellation(postId, scheduled)
+                                : undefined
+                        }
                         onPublish={canEditProject ? onPublish : undefined}
                         onUndoPublish={canEditProject ? onUndoPublish : undefined}
                         onRetry={canEditProject ? onRetryPublication : undefined}
@@ -642,6 +700,32 @@ export function PublicationQueuePage({
                 pending={pending}
                 selectedCount={selectedCount}
             />
+            <PostCancellationDialog
+                open={postToCancel !== null}
+                onOpenChange={open => {
+                    if (!open) setPostToCancel(null)
+                }}
+                pending={pending || (postToCancel !== null && !postToCancel.complete)}
+                error={postToCancel ? (postToCancel.error ?? actionError) : null}
+                channels={(postToCancel?.publications ?? []).map(publication => ({
+                    publicationId: publication.id,
+                    channel: channels.find(channel => channel.id === publication.channelId) ?? {
+                        id: publication.channelId,
+                        name: publication.channelName,
+                        profileId: '',
+                        imageUrl: null,
+                    },
+                }))}
+                onConfirm={async () => {
+                    if (postToCancel === null || !postToCancel.complete) return false
+                    const succeeded = await onCancelPost(
+                        postToCancel.postId,
+                        postToCancel.publications.map(publication => publication.id)
+                    )
+                    if (succeeded) clearPublicationSelection()
+                    return succeeded
+                }}
+            />
             <PublicationDraftDeletionDialog
                 open={draftToDelete !== null}
                 onDelete={deleteDraft}
@@ -659,6 +743,7 @@ function queueEmptyDescription(filter: QueueFilter) {
     if (filter === 'draft') return null
     if (filter === 'scheduled') return m.queue_no_scheduled_description()
     if (filter === 'published') return m.queue_no_published_description()
+    if (filter === 'cancelled') return m.queue_no_cancelled_description()
     if (filter === 'manual') return m.queue_no_manual_description()
     return m.queue_no_publications_description()
 }
@@ -668,6 +753,7 @@ function queueEmptyTitle(filter: QueueFilter) {
     if (filter === 'draft') return m.queue_no_drafts_title()
     if (filter === 'scheduled') return m.queue_no_scheduled_title()
     if (filter === 'published') return m.queue_no_published_title()
+    if (filter === 'cancelled') return m.queue_no_cancelled_title()
     if (filter === 'manual') return m.queue_no_manual_title()
     return m.queue_no_publications()
 }
@@ -702,6 +788,6 @@ function queueSortOptions(filter: QueueFilter) {
             { value: 'scheduled_asc' as const, label: m.queue_sort_scheduled_asc() },
         ]
     }
-    if (filter === 'draft') return [...updated, ...created]
+    if (filter === 'draft' || filter === 'cancelled') return [...updated, ...created]
     return [{ value: 'queue' as const, label: m.queue_sort_queue() }, ...updated, ...created]
 }

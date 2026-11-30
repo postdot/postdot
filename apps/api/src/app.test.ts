@@ -1446,6 +1446,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/channels/{channelId}/publisher',
                 '/api/projects/{projectId}/posts/{postId}',
                 '/api/projects/{projectId}/posts/{postId}/composition',
+                '/api/projects/{projectId}/posts/{postId}/cancel',
+                '/api/projects/{projectId}/posts/{postId}/duplicate',
                 '/api/projects/{projectId}/posts/{postId}/destinations',
                 '/api/projects/{projectId}/posts',
                 '/api/projects/{projectId}/publications/{publicationId}/move',
@@ -1912,6 +1914,7 @@ describe('Postdot API', () => {
                     scheduled: 0,
                     draft: 1,
                     published: 0,
+                    cancelled: 0,
                 },
             })
 
@@ -1972,6 +1975,7 @@ describe('Postdot API', () => {
                     scheduled: 0,
                     draft: 0,
                     published: 0,
+                    cancelled: 0,
                 },
             })
 
@@ -5088,6 +5092,7 @@ describe('Postdot API', () => {
             )
             expect(postResponse.status).toBe(201)
             const postBody = (await postResponse.json()) as {
+                post: { id: string }
                 publications: Array<{ id: string; scheduledAt: number | null; state: string }>
             }
             const publicationIds = postBody.publications.map(publication => publication.id)
@@ -5095,6 +5100,20 @@ describe('Postdot API', () => {
                 { scheduledAt: now + 60_000, state: 'scheduled' },
                 { scheduledAt: now + 60_000, state: 'scheduled' },
             ])
+            // A post-level cancellation refuses when the confirmed channels are not the scheduled set.
+            const staleCancelPost = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/posts/${postBody.post.id}/cancel`,
+                cookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ expectedPublicationIds: [publicationIds[0]] }),
+                }
+            )
+            expect(staleCancelPost.status).toBe(409)
+            expect(await staleCancelPost.json()).toMatchObject({
+                error: { code: 'write_conflict' },
+            })
 
             const rescheduleResponse = await jsonRequest(
                 app,
@@ -5180,6 +5199,39 @@ describe('Postdot API', () => {
                 }
             )
             expect(duplicateCancelResponse.status).toBe(422)
+
+            const nothingLeftToCancel = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/posts/${postBody.post.id}/cancel`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({}) }
+            )
+            expect(nothingLeftToCancel.status).toBe(200)
+            expect(await nothingLeftToCancel.json()).toEqual({ publications: [] })
+            const missingPost = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/posts/missing-post/cancel`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({}) }
+            )
+            expect(missingPost.status).toBe(404)
+
+            const duplicatePostResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/posts/${postBody.post.id}/duplicate`,
+                cookie,
+                { method: 'POST' }
+            )
+            expect(duplicatePostResponse.status).toBe(201)
+            const duplicated = (await duplicatePostResponse.json()) as {
+                post: { id: string }
+                publications: Array<{ state: string; scheduledAt: number | null }>
+            }
+            expect(duplicated.post.id).not.toBe(postBody.post.id)
+            expect(duplicated.publications).toMatchObject([
+                { state: 'draft', scheduledAt: null },
+                { state: 'draft', scheduledAt: null },
+            ])
         } finally {
             await closeTestDatabase(database)
         }

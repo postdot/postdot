@@ -90,8 +90,36 @@ export function useProjectPublicationActions() {
         })
     }
 
+    /** One step for the whole post (UX-743); the dialog named exactly these channels. */
+    async function handleCancelPost(
+        postId: string,
+        publicationIds: readonly string[]
+    ): Promise<boolean> {
+        const cancelled = await runAction(async () => {
+            await api.cancelPost(project.id, postId, publicationIds)
+            await refreshProject()
+        })
+        if (cancelled)
+            toast.add({
+                title: m.post_cancel_all_done({ count: publicationIds.length }),
+                type: 'success',
+            })
+        return cancelled
+    }
+
+    async function handleDuplicatePost(postId: string): Promise<string | null> {
+        let duplicatedPostId: string | null = null
+        const succeeded = await runAction(async () => {
+            duplicatedPostId = (await api.duplicatePost(project.id, postId)).post.id
+            await refreshProject()
+        })
+        return succeeded ? duplicatedPostId : null
+    }
+
     return {
         error,
+        onCancelPost: handleCancelPost,
+        onDuplicatePost: handleDuplicatePost,
         pending,
         onPublish: handlePublish,
         onUndoPublish: handleUndoPublish,

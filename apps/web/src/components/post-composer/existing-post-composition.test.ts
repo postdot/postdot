@@ -7,8 +7,9 @@ import {
     compositionFromPost,
     compositionSource,
     isCompositionChannelLocked,
+    pendingChannelIds,
+    revisionMoved,
 } from './existing-post-composition'
-import { pendingChannelIds, revisionMoved } from './use-existing-post-composition'
 import { reducePostComposition } from './use-post-composition'
 
 const profile = {

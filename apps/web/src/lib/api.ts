@@ -1764,6 +1764,22 @@ export const api = {
         )
     },
 
+    /** Cancels every scheduled channel of a post; the confirmed set guards against changes. */
+    async cancelPost(projectId: string, postId: string, expectedPublicationIds: readonly string[]) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .cancel.post({
+                    expectedPublicationIds: [...expectedPublicationIds],
+                })
+        )
+    },
+
+    async duplicatePost(projectId: string, postId: string) {
+        return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
+    },
+
     async deleteDraftPublication(projectId: string, publicationId: string) {
         return unwrap(
             await client.api.projects({ projectId }).publications({ publicationId }).delete()
