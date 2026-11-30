@@ -24,7 +24,7 @@ const { values: options } = parseArgs({
         image: {
             type: 'string',
             default:
-                'ghcr.io/postdot/postdot@sha256:2c5acfaa93a3ae0e80c88e882389aebc88dfff9fdecd028cb5cc819f6b8913ac',
+                'ghcr.io/postdot/postdot@sha256:86d51d051b83c2887e021d46fe9d6c52ca21e3431acc9d981e47d69a73af1a0e',
         },
     },
 })

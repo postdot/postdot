@@ -6,21 +6,16 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
-- [/] **[RELEASE-747]** Readiness review and publication of 0.1.0-alpha.14 `Priority: 🟠` `Complexity: M` [Worklog](worklogs/2026-11-30-RELEASE-747.md)
 
 ## Current direction
 
-The current published image is `0.1.0-alpha.13` (`baf8f110b`, `RELEASE-741`), with native
-AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.12`. It enabled Assistant
-conversations on PostgreSQL and S3 installations by hosting conversations on the elected
-PostgreSQL leader and relaying `/api/assistant*` from peer servers (`ISSUE-239`, migration
-0016), surfaced server-side unavailability in Studio and Diagnostics, and added the Assistant
-runtime check to CLI and MCP diagnostics, alongside `@postdot/cli` `0.1.0-alpha.9`.
-Distribution notices remain packaged; release policy follows ADR-093 and `RELEASING.md`.
-`0.1.0-alpha.14` is in readiness review (`RELEASE-747`): Studio chrome (`UX-742`), model picker
-and token usage (`ASSIST-951`), Assistant write scope and approvals
+The current published image is `0.1.0-alpha.14` (`ef5c42743`, `RELEASE-747`), with native
+AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.13`, alongside `@postdot/cli`
+`0.1.0-alpha.10`. It added Studio chrome and the floating Assistant launcher (`UX-742`), the
+model picker and token usage (`ASSIST-951`), Assistant write scope and approvals
 ([ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), `AI-744`) and
-the rich composer with inline images (`AI-742`).
+the rich composer with inline images (`AI-742`). Distribution notices remain packaged; release
+policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 and #80.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
