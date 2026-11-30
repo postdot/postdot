@@ -18,59 +18,229 @@ export function isAssistantReferenceKind(value: unknown): value is AssistantRefe
     return typeof value === 'string' && referenceKindSet.has(value)
 }
 
+type InlineMarkType = 'bold' | 'italic' | 'strike' | 'code'
+
+const inlineMarkdownPattern =
+    /`([^`\n]+)`|\*\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*\*|\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*|~~([^~\s](?:[^~\n]*[^~\s])?)~~|\*([^*\s](?:[^*\n]*[^*\s])?)\*/g
+
+function parseInlineMarkdownText(text: string): JSONContent[] {
+    if (text.length === 0) return []
+    const nodes: JSONContent[] = []
+    let cursor = 0
+    inlineMarkdownPattern.lastIndex = 0
+    let match = inlineMarkdownPattern.exec(text)
+    while (match !== null) {
+        if (match.index > cursor) {
+            nodes.push({ type: 'text', text: text.slice(cursor, match.index) })
+        }
+        const [, codeText, boldItalicText, boldText, strikeText, italicText] = match
+        if (codeText !== undefined) {
+            nodes.push({ type: 'text', text: codeText, marks: [{ type: 'code' }] })
+        } else if (boldItalicText !== undefined) {
+            nodes.push({
+                type: 'text',
+                text: boldItalicText,
+                marks: [{ type: 'bold' }, { type: 'italic' }],
+            })
+        } else if (boldText !== undefined) {
+            nodes.push({ type: 'text', text: boldText, marks: [{ type: 'bold' }] })
+        } else if (strikeText !== undefined) {
+            nodes.push({ type: 'text', text: strikeText, marks: [{ type: 'strike' }] })
+        } else if (italicText !== undefined) {
+            nodes.push({ type: 'text', text: italicText, marks: [{ type: 'italic' }] })
+        }
+        cursor = match.index + match[0].length
+        match = inlineMarkdownPattern.exec(text)
+    }
+    if (cursor < text.length) {
+        nodes.push({ type: 'text', text: text.slice(cursor) })
+    }
+    return nodes
+}
+
+function parseInlineNodes(line: string): JSONContent[] {
+    const parts = splitAssistantMessageParts(line)
+    if (parts.length === 0) return []
+    const nodes: JSONContent[] = []
+    for (const part of parts) {
+        if (part.type === 'text') {
+            nodes.push(...parseInlineMarkdownText(part.text))
+            continue
+        }
+        if (part.reference.kind === 'media') {
+            nodes.push({
+                type: ASSISTANT_MEDIA_NODE,
+                attrs: {
+                    projectId: part.reference.projectId,
+                    id: part.reference.id,
+                    title: part.reference.title,
+                    uploading: false,
+                    previewUrl: null,
+                },
+            })
+            continue
+        }
+        nodes.push({
+            type: ASSISTANT_MENTION_NODE,
+            attrs: {
+                kind: part.reference.kind,
+                projectId: part.reference.projectId,
+                id: part.reference.id,
+                title: part.reference.title,
+            },
+        })
+    }
+    return nodes
+}
+
+function paragraphNode(line: string): JSONContent {
+    const content = parseInlineNodes(line)
+    return content.length === 0 ? { type: 'paragraph' } : { type: 'paragraph', content }
+}
+
+function parseBlockLines(lines: readonly string[]): JSONContent[] {
+    const blocks: JSONContent[] = []
+    let index = 0
+
+    while (index < lines.length) {
+        const line = lines[index] ?? ''
+
+        const fenceOpen = /^```([a-zA-Z0-9_-]*)$/.exec(line)
+        if (fenceOpen) {
+            let closeIndex = -1
+            for (let scan = index + 1; scan < lines.length; scan++) {
+                if (lines[scan] === '```') {
+                    closeIndex = scan
+                    break
+                }
+            }
+            if (closeIndex !== -1) {
+                const codeText = lines.slice(index + 1, closeIndex).join('\n')
+                const language = fenceOpen[1] || null
+                blocks.push({
+                    type: 'codeBlock',
+                    attrs: { language },
+                    ...(codeText.length > 0 ? { content: [{ type: 'text', text: codeText }] } : {}),
+                })
+                index = closeIndex + 1
+                continue
+            }
+        }
+
+        const heading = /^(#{1,3}) (.*)$/.exec(line)
+        if (heading) {
+            const level = heading[1]!.length
+            const content = parseInlineNodes(heading[2] ?? '')
+            blocks.push({
+                type: 'heading',
+                attrs: { level },
+                ...(content.length > 0 ? { content } : {}),
+            })
+            index += 1
+            continue
+        }
+
+        if (line.startsWith('- ')) {
+            const items: JSONContent[] = []
+            while (index < lines.length && (lines[index] ?? '').startsWith('- ')) {
+                const itemText = (lines[index] ?? '').slice(2)
+                items.push({
+                    type: 'listItem',
+                    content: [paragraphNode(itemText)],
+                })
+                index += 1
+            }
+            blocks.push({ type: 'bulletList', content: items })
+            continue
+        }
+
+        const ordered = /^(\d+)\. (.*)$/.exec(line)
+        if (ordered) {
+            const start = Number.parseInt(ordered[1]!, 10)
+            const items: JSONContent[] = []
+            while (index < lines.length) {
+                const current = /^(\d+)\. (.*)$/.exec(lines[index] ?? '')
+                if (!current) break
+                items.push({
+                    type: 'listItem',
+                    content: [paragraphNode(current[2] ?? '')],
+                })
+                index += 1
+            }
+            blocks.push({
+                type: 'orderedList',
+                attrs: { start: Number.isFinite(start) ? start : 1 },
+                content: items,
+            })
+            continue
+        }
+
+        if (/^> ?/.test(line)) {
+            const quoteLines: string[] = []
+            while (index < lines.length && /^> ?/.test(lines[index] ?? '')) {
+                quoteLines.push((lines[index] ?? '').replace(/^> ?/, ''))
+                index += 1
+            }
+            blocks.push({
+                type: 'blockquote',
+                content: parseBlockLines(quoteLines),
+            })
+            continue
+        }
+
+        blocks.push(paragraphNode(line))
+        index += 1
+    }
+
+    return blocks.length > 0 ? blocks : [{ type: 'paragraph' }]
+}
+
 /** Converts a serialized assistant draft string into a TipTap JSON document. */
 export function parseAssistantComposerDoc(raw: string): JSONContent {
     const lines = raw.split('\n')
     return {
         type: 'doc',
-        content: lines.map(line => {
-            const parts = splitAssistantMessageParts(line)
-            if (parts.length === 0) return { type: 'paragraph' }
-            return {
-                type: 'paragraph',
-                content: parts.map((part): JSONContent => {
-                    if (part.type === 'text') return { type: 'text', text: part.text }
-                    if (part.reference.kind === 'media') {
-                        return {
-                            type: ASSISTANT_MEDIA_NODE,
-                            attrs: {
-                                projectId: part.reference.projectId,
-                                id: part.reference.id,
-                                title: part.reference.title,
-                                uploading: false,
-                                previewUrl: null,
-                            },
-                        }
-                    }
-                    return {
-                        type: ASSISTANT_MENTION_NODE,
-                        attrs: {
-                            kind: part.reference.kind,
-                            projectId: part.reference.projectId,
-                            id: part.reference.id,
-                            title: part.reference.title,
-                        },
-                    }
-                }),
-            }
-        }),
+        content: parseBlockLines(lines),
     }
 }
 
-/** Serializes a TipTap JSON document back to the wire string with inline reference tokens. */
-export function serializeAssistantComposerDoc(doc: JSONContent): string {
-    const blocks = doc.content ?? []
-    if (blocks.length === 0) return ''
-    return blocks
-        .map(block => {
-            const children = block.content ?? []
-            return children.map(serializeInlineNode).join('')
-        })
-        .join('\n')
+function wrapMarkedText(text: string, markTypes: ReadonlySet<InlineMarkType>): string {
+    if (text.length === 0 || markTypes.size === 0) return text
+    let output = text
+    if (markTypes.has('code')) {
+        const fence = output.includes('`') ? '``' : '`'
+        const padded = output.startsWith('`') || output.endsWith('`') ? ` ${output} ` : output
+        output = `${fence}${padded}${fence}`
+    }
+    const lead = /^\s*/.exec(output)?.[0] ?? ''
+    const trail = /\s*$/.exec(output)?.[0] ?? ''
+    const core = output.slice(lead.length, output.length - trail.length)
+    if (core.length === 0) return output
+
+    let wrapped = core
+    if (markTypes.has('strike')) wrapped = `~~${wrapped}~~`
+    if (markTypes.has('bold') && markTypes.has('italic')) wrapped = `***${wrapped}***`
+    else if (markTypes.has('bold')) wrapped = `**${wrapped}**`
+    else if (markTypes.has('italic')) wrapped = `*${wrapped}*`
+    return `${lead}${wrapped}${trail}`
 }
 
 function serializeInlineNode(node: JSONContent): string {
-    if (node.type === 'text') return node.text ?? ''
+    if (node.type === 'text') {
+        const raw = node.text ?? ''
+        const marks = new Set<InlineMarkType>()
+        for (const mark of node.marks ?? []) {
+            if (
+                mark.type === 'bold' ||
+                mark.type === 'italic' ||
+                mark.type === 'strike' ||
+                mark.type === 'code'
+            ) {
+                marks.add(mark.type)
+            }
+        }
+        return wrapMarkedText(raw, marks)
+    }
     if (node.type === 'hardBreak') return '\n'
     if (node.type === ASSISTANT_MENTION_NODE) {
         const attrs = node.attrs ?? {}
@@ -93,12 +263,70 @@ function serializeInlineNode(node: JSONContent): string {
     return node.content?.map(serializeInlineNode).join('') ?? ''
 }
 
+function serializeBlockNode(block: JSONContent): string {
+    if (block.type === 'heading') {
+        const rawLevel = typeof block.attrs?.level === 'number' ? block.attrs.level : 2
+        const level = Math.min(3, Math.max(1, Math.round(rawLevel)))
+        const inline = (block.content ?? []).map(serializeInlineNode).join('')
+        return `${'#'.repeat(level)} ${inline}`
+    }
+    if (block.type === 'bulletList') {
+        return (block.content ?? [])
+            .map(item => {
+                const body = (item.content ?? []).map(serializeBlockNode).join('\n')
+                const [first = '', ...rest] = body.split('\n')
+                return [`- ${first}`, ...rest.map(line => `  ${line}`)].join('\n')
+            })
+            .join('\n')
+    }
+    if (block.type === 'orderedList') {
+        const rawStart = typeof block.attrs?.start === 'number' ? block.attrs.start : 1
+        const start = Number.isFinite(rawStart) ? rawStart : 1
+        return (block.content ?? [])
+            .map((item, idx) => {
+                const prefix = `${start + idx}. `
+                const indent = ' '.repeat(prefix.length)
+                const body = (item.content ?? []).map(serializeBlockNode).join('\n')
+                const [first = '', ...rest] = body.split('\n')
+                return [`${prefix}${first}`, ...rest.map(line => `${indent}${line}`)].join('\n')
+            })
+            .join('\n')
+    }
+    if (block.type === 'blockquote') {
+        const body = (block.content ?? []).map(serializeBlockNode).join('\n')
+        return body
+            .split('\n')
+            .map(line => (line.length > 0 ? `> ${line}` : '>'))
+            .join('\n')
+    }
+    if (block.type === 'codeBlock') {
+        const lang = typeof block.attrs?.language === 'string' ? block.attrs.language : ''
+        const text = (block.content ?? []).map(child => child.text ?? '').join('')
+        return `\`\`\`${lang}\n${text}\n\`\`\``
+    }
+    return (block.content ?? []).map(serializeInlineNode).join('')
+}
+
+/** Serializes a TipTap JSON document back to the wire string with Markdown and inline reference tokens. */
+export function serializeAssistantComposerDoc(doc: JSONContent): string {
+    const blocks = doc.content ?? []
+    if (blocks.length === 0) return ''
+    return blocks.map(serializeBlockNode).join('\n')
+}
+
 export function hasUploadingAssistantMedia(doc: JSONContent): boolean {
-    return (doc.content ?? []).some(block =>
-        (block.content ?? []).some(
-            node => node.type === ASSISTANT_MEDIA_NODE && node.attrs?.uploading === true
-        )
-    )
+    if (doc.type === ASSISTANT_MEDIA_NODE && doc.attrs?.uploading === true) return true
+    return (doc.content ?? []).some(hasUploadingAssistantMedia)
+}
+
+/** True only when the document is a single empty paragraph with no formatting block or chip. */
+export function isAssistantComposerDocEmpty(doc: JSONContent): boolean {
+    const blocks = doc.content ?? []
+    if (blocks.length === 0) return true
+    if (blocks.length > 1) return false
+    const first = blocks[0]
+    if (!first || first.type !== 'paragraph') return false
+    return (first.content ?? []).length === 0
 }
 
 /**

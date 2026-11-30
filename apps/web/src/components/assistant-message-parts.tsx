@@ -79,7 +79,7 @@ export function AssistantMentionChip({
                         data-selected={selected ? 'true' : undefined}
                         tabIndex={focusable ? 0 : undefined}
                         className={
-                            'mx-0.5 inline-flex max-w-52 items-center gap-1 rounded-[3px] border px-1.5 py-0.5 align-baseline text-[13px] leading-tight font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring ' +
+                            'mx-0.5 inline-flex max-w-52 items-center gap-1 rounded-[6px] border px-1.5 py-0.5 align-baseline text-[13px] leading-tight font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring ' +
                             (selected
                                 ? 'border-primary bg-primary/15 ring-2 ring-ring'
                                 : 'border-primary/25 bg-primary/10')
@@ -137,14 +137,14 @@ export function AssistantMediaChip({
                         data-uploading={uploading ? 'true' : undefined}
                         tabIndex={variant === 'history' ? 0 : undefined}
                         className={
-                            'mx-0.5 inline-flex max-w-60 items-center gap-1.5 rounded-[3px] border bg-surface-raised py-0.5 pr-1.5 pl-0.5 align-middle text-xs font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring ' +
-                            (selected ? 'border-primary ring-2 ring-ring' : 'border-border') +
+                            'mx-0.5 inline-flex max-w-60 items-center gap-1.5 rounded-[6px] border bg-surface-inset/70 py-0.5 pr-1.5 pl-0.5 align-middle text-xs font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring ' +
+                            (selected ? 'border-primary ring-2 ring-ring' : 'border-border/80') +
                             (uploading ? ' opacity-70' : '')
                         }>
                         {imageFailed ? (
                             <span
                                 aria-hidden="true"
-                                className={`flex ${thumbSize} shrink-0 items-center justify-center rounded-[2px] bg-surface-inset text-muted-foreground`}>
+                                className={`flex ${thumbSize} shrink-0 items-center justify-center rounded-[4px] bg-surface-inset text-muted-foreground`}>
                                 <GalleryIcon className="size-3.5" />
                             </span>
                         ) : (
@@ -153,7 +153,7 @@ export function AssistantMediaChip({
                                 alt=""
                                 loading="lazy"
                                 onError={() => setImageFailed(true)}
-                                className={`${thumbSize} shrink-0 rounded-[2px] bg-surface-inset object-cover`}
+                                className={`${thumbSize} shrink-0 rounded-[4px] bg-surface-inset object-cover`}
                             />
                         )}
                         <span className="truncate">
@@ -193,7 +193,7 @@ export function AssistantUserMessage({ text }: { readonly text: string }) {
         <TooltipProvider delay={450}>
             <div
                 data-assistant-user-message="true"
-                className="rounded-lg bg-muted px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap">
+                className="rounded-lg bg-muted px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap group-data-[assistant-docked=true]/panel:bg-surface-raised">
                 {parts.map((part, index) => {
                     if (part.type === 'text') {
                         return <span key={`text-${index}`}>{part.text}</span>

@@ -634,10 +634,16 @@ test('reopens an Assistant stream after a handover response', async ({ page }) =
         .filter({ hasText: en.assistant_action_list_publications })
     await expect(lookupRows).toHaveCount(1)
     await expect(lookupRows.first()).toContainText('3×')
-    const usage = page.getByRole('button', { name: en.assistant_usage_title })
+    const composer = page.locator('[data-assistant-composer]')
+    const usage = composer.getByRole('button', { name: en.assistant_usage_title })
+    await expect(usage).toBeVisible()
+    await expect(
+        page.locator('section header').getByRole('button', { name: en.assistant_usage_title })
+    ).toHaveCount(0)
     await page.setViewportSize({ width: 390, height: 844 })
     await usage.focus()
     await page.keyboard.press('Enter')
+    await expect(page.getByText('22%', { exact: true })).toBeVisible()
     await expect(page.getByText('920 of 4,096 tokens')).toBeVisible()
     await expect(page.getByText(/Context summarized on/)).toBeVisible()
     await capture(page, 'assistant-usage')
@@ -1483,7 +1489,8 @@ for (const width of [1440, 390]) {
         // Interleave text, first inline image, middle text, second inline image, and mention chip.
         await draft.click()
         await draft.pressSequentially('Compare ')
-        await page.getByRole('button', { name: en.media_upload, exact: true }).click()
+        await page.getByRole('button', { name: en.assistant_attach, exact: true }).click()
+        await page.getByRole('menuitem', { name: en.assistant_attach_library, exact: true }).click()
         const library = page.getByRole('dialog', { name: en.media_title })
         await library
             .getByRole('button', {
@@ -1498,7 +1505,8 @@ for (const width of [1440, 390]) {
         await expect(mediaChips.first().locator('img')).toBeVisible()
 
         await draft.pressSequentially('with ')
-        await page.getByRole('button', { name: en.media_upload, exact: true }).click()
+        await page.getByRole('button', { name: en.assistant_attach, exact: true }).click()
+        await page.getByRole('menuitem', { name: en.assistant_attach_library, exact: true }).click()
         await library
             .getByRole('button', {
                 name: en.media_bulk_select_asset.replace('{filename}', 'stage-lights.jpg'),
@@ -1951,4 +1959,172 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
         await page.request.get(`/api/projects/${otherProject.id}/publications?limit=100`)
     ).json()
     expect(leaked.publications).toEqual([])
+})
+
+test('renders light markdown live, preserves markdown on send, and keeps a single toolbar row in wide and narrow layouts', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+    await uploadImage(page, projectId, 'composer-preview.jpg')
+
+    await page.route('**/api/assistant', route =>
+        route.fulfill({
+            json: {
+                enabled: true,
+                hasConversation: true,
+                defaultConnectionId: 'openrouter-1',
+                model: 'google/gemma-4-31b-it:free',
+                connections: [
+                    {
+                        id: 'openrouter-1',
+                        provider: 'openrouter',
+                        label: 'OpenRouter',
+                        models: [
+                            {
+                                id: 'google/gemma-4-31b-it:free',
+                                name: 'Google: Gemma 4 31B (free)',
+                                reasoningLevels: ['low', 'medium', 'high'],
+                            },
+                            {
+                                id: 'anthropic/claude-opus-4',
+                                name: 'Claude Opus 4',
+                                reasoningLevels: ['low', 'medium', 'high'],
+                            },
+                        ],
+                    },
+                ],
+            },
+        })
+    )
+    await page.route('**/api/assistant/conversations', route =>
+        route.fulfill({
+            json: {
+                conversations: [
+                    {
+                        id: 'composer-showcase',
+                        title: 'December launch copy',
+                        connectionId: 'openrouter-1',
+                        model: 'google/gemma-4-31b-it:free',
+                        reasoningLevel: 'medium',
+                        pinned: 0,
+                        pendingApproval: 0,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                    },
+                ],
+            },
+        })
+    )
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') === 'workspace',
+        route =>
+            route.fulfill({
+                contentType: 'text/event-stream',
+                body: ': assistant\n\nevent: keepalive\ndata: {}\n\n',
+            })
+    )
+    await page.route('**/api/assistant/stream?conversationId=composer-showcase', route =>
+        route.fulfill({
+            contentType: 'text/event-stream',
+            body: `event: frame\ndata: ${JSON.stringify({
+                entries: [
+                    {
+                        id: '1',
+                        role: 'user',
+                        text: 'Can we prepare a short announcement for December field notes?',
+                    },
+                    {
+                        id: '2',
+                        role: 'assistant',
+                        text: 'Sure. Share the headline and key points and I can draft a post for your channels.',
+                    },
+                ],
+                usage: {
+                    input: 14_200,
+                    output: 1_850,
+                    total: 16_050,
+                    contextTokens: 34_800,
+                    contextWindow: 128_000,
+                    compactedAt: 1796100000000,
+                },
+            })}\n\n`,
+        })
+    )
+
+    let sentText: string | undefined
+    await page.route('**/api/assistant/messages?*', async route => {
+        const body = route.request().postDataJSON() as { text?: string }
+        sentText = body.text
+        await route.fulfill({ json: { submissionId: '42' } })
+    })
+
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+
+    const composer = page.locator('[data-assistant-composer]')
+    const toolbar = composer.locator('[data-assistant-toolbar="true"]')
+    const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+    const modelTrigger = composer.locator('[data-assistant-model-trigger="true"]')
+    const usageButton = composer.getByRole('button', { name: en.assistant_usage_title })
+
+    await expect(draft).toBeVisible()
+    await expect(modelTrigger).toContainText('Google: Gemma 4 31B')
+    await expect(modelTrigger).toContainText(en.assistant_model_free)
+    await expect(modelTrigger).toContainText(en.assistant_reasoning_medium)
+    await expect(usageButton).toBeVisible()
+
+    // Verify all controls stay on a single horizontal row at 1440px.
+    const assertSingleToolbarRow = async () => {
+        const boxes = await toolbar.locator('button:visible').evaluateAll(elements =>
+            elements.map(el => {
+                const rect = el.getBoundingClientRect()
+                return { top: rect.top, bottom: rect.bottom, height: rect.height }
+            })
+        )
+        expect(boxes.length).toBeGreaterThanOrEqual(4)
+        const minTop = Math.min(...boxes.map(b => b.top))
+        const maxBottom = Math.max(...boxes.map(b => b.bottom))
+        expect(maxBottom - minTop).toBeLessThanOrEqual(42)
+    }
+    await assertSingleToolbarRow()
+
+    // Compact empty state screenshots at 1440px (light + dark).
+    await capture(page, 'composer-1440-compact')
+
+    // Light markdown renders as you type via TipTap input rules.
+    await draft.click()
+    await draft.pressSequentially('## Launch notes')
+    await expect(draft.locator('h2')).toHaveText('Launch notes')
+    await draft.press('Shift+Enter')
+    await draft.pressSequentially('Keep it **short** and *clear*.')
+    await expect(draft.locator('strong')).toHaveText('short')
+    await expect(draft.locator('em')).toHaveText('clear')
+
+    // Capture populated composer with markdown + open context hover popover at 1440px.
+    await usageButton.hover()
+    await expect(page.getByText('27%', { exact: true })).toBeVisible()
+    await expect(page.getByText('34,800 of 128,000 tokens')).toBeVisible()
+    await capture(page, 'composer-1440-markdown-usage')
+    await page.mouse.move(0, 0)
+    await expect(page.getByText('34,800 of 128,000 tokens')).toBeHidden()
+
+    // Switch to Studio mode and open the narrow docked side panel (~480px width).
+    await page.getByRole('button', { name: en.release_studio, exact: true }).click()
+    const launcher = page.locator('[data-assistant-launcher]')
+    await launcher.click()
+    await expect(toolbar).toBeVisible()
+    await assertSingleToolbarRow()
+    // Model trigger collapses labels in the narrow side panel while staying accessible.
+    const triggerWidth = await modelTrigger.evaluate(el => el.getBoundingClientRect().width)
+    expect(triggerWidth).toBeLessThan(80)
+    await capture(page, 'composer-side-panel-480')
+
+    // Sending via Enter keeps the markdown formatting intact on the wire.
+    await draft.click()
+    await draft.press('Enter')
+    await expect.poll(() => sentText).toBe('## Launch notes\nKeep it **short** and *clear*.')
 })

@@ -3337,5 +3337,10 @@
     "assistant_reasoning_high": "Élevé",
     "assistant_reasoning_xhigh": "Très élevé",
     "assistant_reasoning_max": "Maximum",
-    "assistant_model_disabled_choose": "Choisissez un autre modèle pour continuer."
+    "assistant_model_disabled_choose": "Choisissez un autre modèle pour continuer.",
+    "assistant_attach": "Joindre",
+    "assistant_attach_library": "Choisir dans les médias",
+    "assistant_attach_device": "Importer depuis l’appareil",
+    "assistant_attach_mention": "Mentionner avec @",
+    "assistant_usage_context_percent": "{percent} % du contexte utilisé"
 }

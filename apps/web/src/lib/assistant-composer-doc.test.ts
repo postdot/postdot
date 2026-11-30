@@ -10,6 +10,7 @@ import {
     ASSISTANT_MENTION_NODE,
     detectMentionTrigger,
     hasUploadingAssistantMedia,
+    isAssistantComposerDocEmpty,
     parseAssistantComposerDoc,
     serializeAssistantComposerDoc,
     settlePendingMediaTransaction,
@@ -172,6 +173,78 @@ describe('assistant composer document codec', () => {
         expect(
             shouldPasteClipboardFiles(clipboard({ 'text/html': '<p>Caption</p><img src="a.png">' }))
         ).toBe(false)
+    })
+
+    test('round-trips light markdown headings, emphasis, lists, quotes, code and interleaved chips', () => {
+        const raw = [
+            `## Launch plan for ${assistantReferenceToken(post)}`,
+            `Keep it **short**, *clear*, ~~draft~~ and \`ready\` with ${assistantReferenceToken(photoA)}.`,
+            '- First item with **bold**',
+            '- Second item',
+            '1. Schedule morning',
+            '2. Verify afternoon',
+            '> Quoted note',
+            '```ts',
+            'const ok = true',
+            '```',
+        ].join('\n')
+
+        const doc = parseAssistantComposerDoc(raw)
+        expect(doc.content?.map(block => block.type)).toEqual([
+            'heading',
+            'paragraph',
+            'bulletList',
+            'orderedList',
+            'blockquote',
+            'codeBlock',
+        ])
+        expect(doc.content?.[0]?.attrs).toEqual({ level: 2 })
+        expect(serializeAssistantComposerDoc(doc)).toBe(raw)
+    })
+
+    test('preserves plain asterisks and unclosed fences without turning them into markdown', () => {
+        const plain = 'Estimate 2 * 3 * 4 posts\n```not-closed'
+        const doc = parseAssistantComposerDoc(plain)
+        expect(doc.content?.map(block => block.type)).toEqual(['paragraph', 'paragraph'])
+        expect(serializeAssistantComposerDoc(doc)).toBe(plain)
+    })
+
+    test('detects empty state and nested uploading media across markdown blocks', () => {
+        expect(isAssistantComposerDocEmpty(parseAssistantComposerDoc(''))).toBe(true)
+        expect(isAssistantComposerDocEmpty(parseAssistantComposerDoc('## '))).toBe(false)
+        expect(isAssistantComposerDocEmpty(parseAssistantComposerDoc('- '))).toBe(false)
+
+        const nestedPending = {
+            type: 'doc',
+            content: [
+                {
+                    type: 'bulletList',
+                    content: [
+                        {
+                            type: 'listItem',
+                            content: [
+                                {
+                                    type: 'paragraph',
+                                    content: [
+                                        {
+                                            type: ASSISTANT_MEDIA_NODE,
+                                            attrs: {
+                                                projectId: 'p1',
+                                                id: 'pending-nested',
+                                                title: 'photo.jpg',
+                                                uploading: true,
+                                                previewUrl: 'blob:2',
+                                            },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        }
+        expect(hasUploadingAssistantMedia(nestedPending)).toBe(true)
     })
 })
 

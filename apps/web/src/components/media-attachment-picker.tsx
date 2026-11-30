@@ -112,6 +112,11 @@ export interface MediaAttachmentPickerProps {
     /** Receives every failure the picker reports, so the caller can treat an ended session. */
     readonly onError?: (error: unknown) => void
     readonly triggerContainer?: HTMLElement | null
+    /** Custom inline trigger renderer (for example the Assistant composer's + attach menu). */
+    readonly renderTrigger?: (actions: {
+        readonly disabled: boolean
+        readonly onOpenLibrary: () => void
+    }) => ReactNode
     /** False where the compose page's keyboard shortcut does not apply, such as the assistant. */
     readonly attachmentShortcut?: boolean
     readonly renderHeader?: (actions: {
@@ -171,6 +176,7 @@ function MediaAttachmentPickerView({
     onError,
     renderHeader,
     triggerContainer,
+    renderTrigger,
     attachmentShortcut = true,
     disabled = false,
     readOnly = false,
@@ -1585,7 +1591,12 @@ function MediaAttachmentPickerView({
         uploading,
     })
 
-    const attachmentTrigger = (
+    const attachmentTrigger = renderTrigger ? (
+        renderTrigger({
+            disabled: interactionLocked,
+            onOpenLibrary: openAttachmentLibrary,
+        })
+    ) : (
         <IconButton
             {...(attachmentShortcut ? { shortcut: `${getModifierKey()}⇧M` } : {})}
             type="button"
