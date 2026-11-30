@@ -83,7 +83,7 @@ test('renders live, done and failed tool rows with grouping count', () => {
         />
     )
     expect(running).toContain('data-assistant-tool-status="running"')
-    expect(running).toContain('Looking up publications…')
+    expect(running).toContain('Looking up: publications…')
     expect(running).toContain('· 3×')
     expect(running).toContain('assistant-activity-shimmer')
 

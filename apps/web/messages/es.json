@@ -3344,7 +3344,7 @@
     "assistant_reasoning_elapsed": "Razonando · {duration}",
     "assistant_thought_for": "Pensó durante {duration}",
     "assistant_reasoning_summary": "Razonamiento",
-    "assistant_using": "Consultando {action}…",
+    "assistant_using": "Consultando: {action}…",
     "assistant_doing": "Ejecutando: {action}…",
     "assistant_duration_seconds": "{seconds} s",
     "assistant_duration_minutes": "{minutes} min",

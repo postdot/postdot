@@ -2016,7 +2016,7 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
                     )
                     reasoningStreamed.resolve()
                     await reasoningGate.promise
-                    // Stream tool call start and pause to observe live "Looking up publications…".
+                    // Stream tool call start and pause to observe live "Looking up: publications…".
                     response.write(
                         chunk(
                             {
@@ -2186,12 +2186,12 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await expect(reasoningLive).toContainText(/Reasoning · \d+s/)
     await capture(page, 'activity-reasoning-reloaded')
 
-    // Release into live Tool calls phase ("Looking up publications…").
+    // Release into live Tool calls phase ("Looking up: publications…").
     reasoningGate.resolve()
     await toolStreaming.promise
     const runningTool = page.locator('[data-assistant-tool-status="running"]')
     await expect(runningTool).toBeVisible({ timeout: 10_000 })
-    await expect(runningTool).toContainText('Looking up publications…')
+    await expect(runningTool).toContainText('Looking up: publications…')
     await capture(page, 'activity-tool-running')
 
     // Release tool completion and final answer.

@@ -3342,7 +3342,7 @@
     "assistant_thinking_elapsed": "Réflexion · {duration}",
     "assistant_reasoning_live": "Raisonnement…",
     "assistant_reasoning_elapsed": "Raisonnement · {duration}",
-    "assistant_thought_for": "Réflexion de {duration}",
+    "assistant_thought_for": "A réfléchi pendant {duration}",
     "assistant_reasoning_summary": "Réflexion",
     "assistant_using": "Consultation : {action}…",
     "assistant_doing": "En cours : {action}…",
