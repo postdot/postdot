@@ -10,6 +10,11 @@ import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
+import {
+    AssistantLiveActivity,
+    AssistantReasoningBlock,
+    AssistantToolRow,
+} from '@/components/assistant-activity'
 import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
 import { AssistantDictation } from '@/components/assistant-dictation'
@@ -235,7 +240,7 @@ export function AssistantConversation({
             element.scrollTop = Number.isFinite(readingPosition.current)
                 ? readingPosition.current
                 : element.scrollHeight
-    }, [visible, readingPosition, state])
+    }, [visible, readingPosition, state, workspace.pendingSendStartedAt])
 
     async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
         event?.preventDefault()
@@ -253,8 +258,11 @@ export function AssistantConversation({
         setMediaError(undefined)
         sendingRef.current = true
         setSending(true)
+        readingPosition.current = Infinity
+        workspace.beginPendingSend(conversationId)
         try {
             const id = conversationId ?? (await workspace.createConversation())
+            workspace.attachPendingSend(id)
             const response = await post(scoped('/api/assistant/messages', id), {
                 text,
                 ...(choice ? { choiceEntryId: choice.entryId } : {}),
@@ -266,12 +274,14 @@ export function AssistantConversation({
                 else workspace.clearDraft(id, draft)
                 void workspace.refreshHistory()
             } else {
+                workspace.clearPendingSend()
                 setSendError(
                     response.status === 429 ? m.assistant_busy() : m.assistant_send_failed()
                 )
                 if (response.status === 409) await workspace.refreshStatus()
             }
         } catch {
+            workspace.clearPendingSend()
             setSendError(m.assistant_send_failed())
         } finally {
             sendingRef.current = false
@@ -279,7 +289,35 @@ export function AssistantConversation({
         }
     }
 
-    const transcriptRows = useMemo(() => assistantTranscriptRows(state.entries), [state.entries])
+    const liveTools = state.activity?.tools
+    const activityPhase = state.activity?.phase
+    const activityHasReasoning = state.activity?.hasReasoning === true
+    const activityStartedAt = state.activity?.startedAt
+    const transcriptRows = useMemo(() => {
+        const hasLiveReasoning =
+            activityPhase === 'tools' &&
+            (activityHasReasoning || state.reasoningPartial.trim().length > 0)
+        return assistantTranscriptRows(
+            state.entries,
+            liveTools ?? [],
+            hasLiveReasoning
+                ? {
+                      text: state.reasoningPartial,
+                      hasReasoning: activityHasReasoning,
+                      ...(activityStartedAt === undefined
+                          ? {}
+                          : { durationMs: Math.max(1_000, Date.now() - activityStartedAt) }),
+                  }
+                : undefined
+        )
+    }, [
+        state.entries,
+        liveTools,
+        activityPhase,
+        activityHasReasoning,
+        activityStartedAt,
+        state.reasoningPartial,
+    ])
     const formatCount = new Intl.NumberFormat(locale)
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
@@ -317,21 +355,32 @@ export function AssistantConversation({
                                 : element.scrollTop
                 }}>
                 <div className="mx-auto max-w-[46rem] px-4 py-5 sm:px-6" role="log">
-                    {state.entries.length === 0 && state.partial === '' ? (
+                    {state.entries.length === 0 && state.partial === '' && !workspace.working ? (
                         <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
                     ) : null}
                     <ol className="flex flex-col gap-3">
                         {transcriptRows.map(row => {
-                            if ('call' in row) {
-                                const { call, count } = row
-                                const action = actionLabel(call.name)
+                            if ('kind' in row) {
                                 return (
-                                    <li key={call.id} className="text-xs text-muted-foreground">
-                                        {readTools.has(call.name)
-                                            ? m.assistant_used({ action })
-                                            : m.assistant_did({ action })}
-                                        {count > 1 ? ` · ${formatCount.format(count)}×` : null}
+                                    <li key={row.id} className="min-w-0">
+                                        <AssistantReasoningBlock
+                                            reasoning={row.reasoning}
+                                            durationMs={row.durationMs}
+                                        />
                                     </li>
+                                )
+                            }
+                            if ('call' in row) {
+                                const { call, count, status } = row
+                                return (
+                                    <AssistantToolRow
+                                        key={call.id}
+                                        label={actionLabel(call.name)}
+                                        isReadTool={readTools.has(call.name)}
+                                        count={count}
+                                        formattedCount={formatCount.format(count)}
+                                        status={status}
+                                    />
                                 )
                             }
                             const { entry } = row
@@ -341,8 +390,9 @@ export function AssistantConversation({
                                     key={entry.id}
                                     choice={
                                         choices.get(entry.id) ??
-                                        (acceptedChoice?.conversationId === conversationId &&
-                                        acceptedChoice?.entryId === entry.id
+                                        (acceptedChoice &&
+                                        acceptedChoice.conversationId === conversationId &&
+                                        acceptedChoice.entryId === entry.id
                                             ? acceptedChoice.option
                                             : undefined)
                                     }
@@ -358,6 +408,13 @@ export function AssistantConversation({
                                 />
                             )
                         })}
+                        <AssistantLiveActivity
+                            running={state.running}
+                            pendingSendStartedAt={workspace.pendingSendStartedAt}
+                            activity={state.activity}
+                            reasoningPartial={state.reasoningPartial}
+                            partial={state.partial}
+                        />
                         {state.partial === '' ? null : (
                             <li>
                                 <AssistantMarkdown text={state.partial} />

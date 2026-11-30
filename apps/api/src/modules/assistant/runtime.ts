@@ -1303,7 +1303,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     const tracker = new AssistantFrameTracker(
                         assistantApprovalToolNames,
                         assistant.contextWindow,
-                        assistant.contextModel
+                        assistant.contextModel,
+                        now
                     )
                     const send = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
                         try {

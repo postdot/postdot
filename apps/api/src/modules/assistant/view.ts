@@ -16,10 +16,29 @@ export interface AssistantToolCallView {
     readonly arguments: Readonly<Record<string, unknown>>
 }
 
+export type AssistantLivePhase = 'thinking' | 'reasoning' | 'tools' | 'answering' | 'approval'
+
+export interface AssistantLiveToolView {
+    readonly id: string
+    readonly name: string
+    readonly status: 'pending' | 'running' | 'sleeping' | 'waiting' | 'done'
+    readonly isError?: boolean
+}
+
+export interface AssistantActivityView {
+    readonly phase: AssistantLivePhase
+    readonly startedAt: number
+    readonly hasReasoning?: boolean
+    readonly tools?: readonly AssistantLiveToolView[]
+}
+
 export interface AssistantEntryView {
     readonly id: string
     readonly role: 'user' | 'assistant' | 'tool'
     readonly text: string
+    readonly reasoning?: string
+    readonly reasoningRedacted?: boolean
+    readonly durationMs?: number
     readonly toolCalls?: readonly AssistantToolCallView[]
     readonly toolCallId?: string
     readonly isError?: boolean
@@ -37,7 +56,9 @@ export interface AssistantApprovalView {
 export interface AssistantFrame {
     readonly entries?: readonly AssistantEntryView[]
     readonly partial?: { readonly reset: boolean; readonly append: string }
+    readonly reasoningPartial?: { readonly reset: boolean; readonly append: string }
     readonly running?: boolean
+    readonly activity?: AssistantActivityView | null
     readonly approvals?: readonly AssistantApprovalView[]
     readonly failure?: string | null
     readonly usage?: AssistantUsage
@@ -90,6 +111,61 @@ function textOf(content: unknown): string {
         .join('')
 }
 
+function thinkingOf(content: unknown): {
+    readonly present: boolean
+    readonly text: string
+    readonly redacted: boolean
+} {
+    if (!Array.isArray(content)) return { present: false, text: '', redacted: false }
+    let present = false
+    let redacted = false
+    const chunks: string[] = []
+    for (const part of content) {
+        if (!isRecord(part) || part.type !== 'thinking') continue
+        present = true
+        if (part.redacted === true) redacted = true
+        if (typeof part.thinking === 'string' && part.thinking.length > 0) {
+            chunks.push(part.thinking)
+        } else if (
+            typeof part.thinkingSignature === 'string' &&
+            part.thinkingSignature.startsWith('[')
+        ) {
+            // OpenRouter reasoning_details may carry summary/text entries without delta.reasoning.
+            try {
+                const parsed: unknown = JSON.parse(part.thinkingSignature)
+                if (Array.isArray(parsed)) {
+                    for (const detail of parsed) {
+                        if (!isRecord(detail)) continue
+                        if (
+                            detail.type === 'reasoning.summary' &&
+                            typeof detail.summary === 'string' &&
+                            detail.summary.length > 0
+                        ) {
+                            chunks.push(detail.summary)
+                        } else if (
+                            detail.type === 'reasoning.text' &&
+                            typeof detail.text === 'string' &&
+                            detail.text.length > 0
+                        ) {
+                            chunks.push(detail.text)
+                        }
+                    }
+                }
+            } catch {
+                // Ignore opaque or malformed thinking signatures.
+            }
+        }
+    }
+    return { present, text: chunks.join('\n\n'), redacted }
+}
+
+const isToolSlotStatus = (value: unknown): value is AssistantLiveToolView['status'] =>
+    value === 'pending' ||
+    value === 'running' ||
+    value === 'sleeping' ||
+    value === 'waiting' ||
+    value === 'done'
+
 export function renderEntry(entry: {
     readonly id: string
     readonly kind: string
@@ -110,6 +186,15 @@ export function renderEntry(entry: {
     }
     if (message.role === 'assistant') {
         const content = Array.isArray(message.content) ? message.content : []
+        const thinking = thinkingOf(content)
+        const reasoning = thinking.text.trim()
+        const durationMs =
+            thinking.present &&
+            typeof message.durationMs === 'number' &&
+            Number.isFinite(message.durationMs) &&
+            message.durationMs >= 0
+                ? Math.round(message.durationMs)
+                : undefined
         const toolCalls = content
             .filter(part => isRecord(part) && part.type === 'toolCall')
             .map(part => {
@@ -124,6 +209,9 @@ export function renderEntry(entry: {
             id: entry.id,
             role: 'assistant',
             text: textOf(content).trim(),
+            ...(reasoning.length > 0 ? { reasoning } : {}),
+            ...(thinking.redacted && reasoning.length === 0 ? { reasoningRedacted: true } : {}),
+            ...(durationMs !== undefined ? { durationMs } : {}),
             ...(toolCalls.length > 0 ? { toolCalls } : {}),
             ...(message.stopReason === 'error' || message.stopReason === 'aborted'
                 ? { isError: true }
@@ -153,8 +241,13 @@ export function renderEntry(entry: {
 export class AssistantFrameTracker {
     private readonly sent = new Set<string>()
     private readonly calls = new Map<string, AssistantToolCallView>()
+    private readonly toolResults = new Map<string, boolean>()
     private partial = ''
+    private reasoningPartial = ''
     private running: boolean | undefined
+    private activityKey = 'null'
+    private lastTriggerTimestamp: number | undefined
+    private fallbackRunStartedAt: number | undefined
     private approvals = ''
     private failure: string | null | undefined
 
@@ -165,12 +258,23 @@ export class AssistantFrameTracker {
     constructor(
         private readonly approvalTools: ReadonlySet<string>,
         private readonly contextWindow: number | null = null,
-        private readonly contextModel?: { readonly provider: string; readonly id: string }
+        private readonly contextModel?: { readonly provider: string; readonly id: string },
+        private readonly now: () => number = Date.now
     ) {}
 
     observeUsageEntry(entry: { readonly kind: string; readonly model?: readonly unknown[] }) {
         const message = entry.model?.[0]
         if (!isRecord(message)) return
+        if (
+            (message.role === 'user' || message.role === 'toolResult') &&
+            typeof message.timestamp === 'number' &&
+            Number.isFinite(message.timestamp)
+        ) {
+            this.lastTriggerTimestamp = Math.max(this.lastTriggerTimestamp ?? 0, message.timestamp)
+        }
+        if (message.role === 'toolResult' && typeof message.toolCallId === 'string') {
+            this.toolResults.set(message.toolCallId, message.isError === true)
+        }
         if (entry.kind === 'pi.compaction') {
             if (typeof message.timestamp === 'number') this.compactedAt = message.timestamp
             this.contextTokens = null
@@ -208,7 +312,9 @@ export class AssistantFrameTracker {
         const frame: {
             entries?: AssistantEntryView[]
             partial?: { reset: boolean; append: string }
+            reasoningPartial?: { reset: boolean; append: string }
             running?: boolean
+            activity?: AssistantActivityView | null
             approvals?: AssistantApprovalView[]
             failure?: string | null
             usage?: AssistantUsage
@@ -276,10 +382,107 @@ export class AssistantFrameTracker {
             this.partial = partial
         }
 
+        const thinking = thinkingOf(message.content)
+        const reasoningPartial = thinking.text
+        if (reasoningPartial !== this.reasoningPartial) {
+            frame.reasoningPartial = reasoningPartial.startsWith(this.reasoningPartial)
+                ? { reset: false, append: reasoningPartial.slice(this.reasoningPartial.length) }
+                : { reset: true, append: reasoningPartial }
+            this.reasoningPartial = reasoningPartial
+        }
+
         const running = live.run !== undefined
         if (running !== this.running) frame.running = this.running = running
+        if (!running) {
+            this.fallbackRunStartedAt = undefined
+        } else if (this.fallbackRunStartedAt === undefined) {
+            this.fallbackRunStartedAt = this.now()
+        }
 
         const tools = Array.isArray(live.tools) ? live.tools : []
+        const slotTools: AssistantLiveToolView[] = tools
+            .filter(
+                (slot): slot is Json =>
+                    isRecord(slot) &&
+                    typeof slot.callId === 'string' &&
+                    typeof slot.name === 'string' &&
+                    isToolSlotStatus(slot.status)
+            )
+            .map(slot => {
+                const id = String(slot.callId)
+                const status = slot.status as AssistantLiveToolView['status']
+                const isError = status === 'done' && this.toolResults.get(id) === true
+                return {
+                    id,
+                    name: String(slot.name),
+                    status,
+                    ...(isError ? { isError: true } : {}),
+                }
+            })
+        const streamedTools: AssistantLiveToolView[] =
+            slotTools.length === 0 && Array.isArray(message.content)
+                ? message.content
+                      .filter(
+                          (part): part is Json =>
+                              isRecord(part) &&
+                              part.type === 'toolCall' &&
+                              typeof part.id === 'string' &&
+                              part.id.length > 0 &&
+                              typeof part.name === 'string' &&
+                              part.name.length > 0
+                      )
+                      .map(part => ({
+                          id: String(part.id),
+                          name: String(part.name),
+                          status: 'running' as const,
+                      }))
+                : []
+        const liveTools = slotTools.length > 0 ? slotTools : streamedTools
+
+        let activity: AssistantActivityView | null = null
+        if (running) {
+            const waitingForApproval =
+                live.generation === undefined &&
+                slotTools.length > 0 &&
+                slotTools.every(
+                    slot => slot.status === 'sleeping' && this.approvalTools.has(slot.name)
+                )
+            let lastBlockType: string | undefined
+            if (Array.isArray(message.content)) {
+                for (const part of message.content) {
+                    if (isRecord(part) && typeof part.type === 'string') lastBlockType = part.type
+                }
+            }
+            const phase: AssistantLivePhase = waitingForApproval
+                ? 'approval'
+                : liveTools.length > 0
+                  ? 'tools'
+                  : lastBlockType === 'thinking'
+                    ? 'reasoning'
+                    : partial.trim().length > 0
+                      ? 'answering'
+                      : thinking.present
+                        ? 'reasoning'
+                        : 'thinking'
+            const messageTimestamp =
+                typeof message.timestamp === 'number' && Number.isFinite(message.timestamp)
+                    ? message.timestamp
+                    : undefined
+            const startedAt =
+                messageTimestamp ?? this.lastTriggerTimestamp ?? this.fallbackRunStartedAt!
+            activity = {
+                phase,
+                startedAt,
+                ...(thinking.present ? { hasReasoning: true } : {}),
+                ...(liveTools.length > 0 ? { tools: liveTools } : {}),
+            }
+        }
+        const activityKey = JSON.stringify(activity)
+        if (activityKey !== this.activityKey) {
+            frame.activity = activity
+            this.activityKey = activityKey
+        }
+
         const approvals = tools
             .filter(
                 slot =>

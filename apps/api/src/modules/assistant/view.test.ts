@@ -170,5 +170,271 @@ describe('assistant view', () => {
                 arguments: { publicationIds: ['a'] },
             },
         ])
+        expect(frame?.activity?.phase).toBe('approval')
+    })
+
+    test('renders reasoning summaries, redacted thinking and duration on committed entries', () => {
+        const reasoned = renderEntry({
+            id: '12',
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        { type: 'thinking', thinking: 'Check scheduled slots first.' },
+                        { type: 'text', text: 'You have two scheduled posts.' },
+                    ],
+                    durationMs: 41_200,
+                },
+            ],
+        })
+        expect(reasoned).toEqual({
+            id: '12',
+            role: 'assistant',
+            text: 'You have two scheduled posts.',
+            reasoning: 'Check scheduled slots first.',
+            durationMs: 41_200,
+        })
+
+        const redacted = renderEntry({
+            id: '13',
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        { type: 'thinking', thinking: '', redacted: true },
+                        { type: 'text', text: 'Done.' },
+                    ],
+                    durationMs: 9_400,
+                },
+            ],
+        })
+        expect(redacted).toEqual({
+            id: '13',
+            role: 'assistant',
+            text: 'Done.',
+            reasoningRedacted: true,
+            durationMs: 9_400,
+        })
+
+        const openrouterDetails = renderEntry({
+            id: '14',
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        {
+                            type: 'thinking',
+                            thinking: '',
+                            thinkingSignature: JSON.stringify([
+                                { type: 'reasoning.encrypted', data: 'opaque-secret' },
+                                { type: 'reasoning.summary', summary: 'Reviewed channel list.' },
+                            ]),
+                        },
+                        { type: 'text', text: 'All set.' },
+                    ],
+                    durationMs: 5_000,
+                },
+            ],
+        })
+        expect(openrouterDetails).toEqual({
+            id: '14',
+            role: 'assistant',
+            text: 'All set.',
+            reasoning: 'Reviewed channel list.',
+            durationMs: 5_000,
+        })
+    })
+
+    test('tracks thinking, reasoning deltas, live tool states and mid-run reconnects durably', () => {
+        const userWithTime = {
+            id: 20,
+            kind: 'pi.user',
+            model: [
+                {
+                    role: 'user',
+                    content: '[Studio context: project p1]\nCheck my posts.',
+                    timestamp: 100_000,
+                },
+            ],
+        }
+        const tracker = new AssistantFrameTracker(
+            new Set(['cancel_publications']),
+            null,
+            undefined,
+            () => 100_500
+        )
+
+        // 1. Submitted and waiting on provider first chunk: Thinking with user timestamp.
+        const thinkingFrame = tracker.next({
+            entries: [userWithTime],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 0 },
+                    generation: { attempt: 1 },
+                },
+            },
+        })
+        expect(thinkingFrame?.running).toBe(true)
+        expect(thinkingFrame?.activity).toEqual({
+            phase: 'thinking',
+            startedAt: 100_000,
+        })
+
+        // 2. Provider streams thinking_start and thinking_delta.
+        const reasoningStart = tracker.next({
+            entries: [userWithTime],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 0 },
+                    generation: {
+                        attempt: 1,
+                        message: {
+                            timestamp: 100_200,
+                            content: [{ type: 'thinking', thinking: 'Checking ' }],
+                        },
+                    },
+                },
+            },
+        })
+        expect(reasoningStart?.activity).toEqual({
+            phase: 'reasoning',
+            startedAt: 100_200,
+            hasReasoning: true,
+        })
+        expect(reasoningStart?.reasoningPartial).toEqual({ reset: false, append: 'Checking ' })
+
+        const reasoningDelta = tracker.next({
+            entries: [userWithTime],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 0 },
+                    generation: {
+                        attempt: 1,
+                        message: {
+                            timestamp: 100_200,
+                            content: [{ type: 'thinking', thinking: 'Checking publications.' }],
+                        },
+                    },
+                },
+            },
+        })
+        expect(reasoningDelta?.reasoningPartial).toEqual({ reset: false, append: 'publications.' })
+        expect(reasoningDelta?.activity).toBeUndefined()
+
+        // 3. Provider starts streaming tool call before round commits.
+        const toolStream = tracker.next({
+            entries: [userWithTime],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 0 },
+                    generation: {
+                        attempt: 1,
+                        message: {
+                            timestamp: 100_200,
+                            content: [
+                                { type: 'thinking', thinking: 'Checking publications.' },
+                                {
+                                    type: 'toolCall',
+                                    id: 'call_pub_1',
+                                    name: 'list_publications',
+                                    arguments: {},
+                                },
+                            ],
+                        },
+                    },
+                },
+            },
+        })
+        expect(toolStream?.activity).toEqual({
+            phase: 'tools',
+            startedAt: 100_200,
+            hasReasoning: true,
+            tools: [{ id: 'call_pub_1', name: 'list_publications', status: 'running' }],
+        })
+
+        // 4. Tool round executes and reports done / failed tool slots.
+        const toolAssistant = {
+            id: 21,
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        { type: 'thinking', thinking: 'Checking publications.' },
+                        {
+                            type: 'toolCall',
+                            id: 'call_pub_1',
+                            name: 'list_publications',
+                            arguments: {},
+                        },
+                        {
+                            type: 'toolCall',
+                            id: 'call_pub_2',
+                            name: 'list_publications',
+                            arguments: {},
+                        },
+                    ],
+                    durationMs: 12_000,
+                    stopReason: 'toolUse',
+                },
+            ],
+        }
+        const toolErr = {
+            id: 22,
+            kind: 'pi.tool-result',
+            model: [
+                {
+                    role: 'toolResult',
+                    toolCallId: 'call_pub_1',
+                    isError: true,
+                    content: [{ type: 'text', text: 'Failed' }],
+                    timestamp: 112_500,
+                },
+            ],
+        }
+        const roundView = {
+            entries: [userWithTime, toolAssistant, toolErr],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 1 },
+                    tools: [
+                        { callId: 'call_pub_1', name: 'list_publications', status: 'done' },
+                        { callId: 'call_pub_2', name: 'list_publications', status: 'running' },
+                    ],
+                },
+            },
+        }
+        const roundFrame = tracker.next(roundView)
+        expect(roundFrame?.activity).toEqual({
+            phase: 'tools',
+            startedAt: 112_500,
+            tools: [
+                { id: 'call_pub_1', name: 'list_publications', status: 'done', isError: true },
+                { id: 'call_pub_2', name: 'list_publications', status: 'running' },
+            ],
+        })
+
+        // 5. Reconnecting fresh tracker mid-run derives the exact same live state from durable view.
+        const reconnected = new AssistantFrameTracker(new Set(['cancel_publications']))
+        const replayFrame = reconnected.next(roundView)
+        expect(replayFrame?.running).toBe(true)
+        expect(replayFrame?.activity).toEqual(roundFrame?.activity)
+
+        // 6. Run ends cleanly and clears activity.
+        const doneFrame = tracker.next({
+            entries: [userWithTime, toolAssistant, toolErr],
+            docs: { 'pi.live': {} },
+        })
+        expect(doneFrame?.running).toBe(false)
+        expect(doneFrame?.activity).toBeNull()
+        expect(
+            tracker.next({
+                entries: [userWithTime, toolAssistant, toolErr],
+                docs: { 'pi.live': {} },
+            })
+        ).toBeNull()
     })
 })
