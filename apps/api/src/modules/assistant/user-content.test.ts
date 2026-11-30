@@ -12,6 +12,8 @@ import {
 } from './user-content'
 import { renderEntry } from './view'
 
+const title = (name: string) => `<untrusted_data source="reference_title">${name}</untrusted_data>`
+
 const image = (data: string, mimeType = 'image/webp', bytes = data.length): AssistantImageLoad => ({
     image: { data, mimeType, bytes },
 })
@@ -67,7 +69,7 @@ describe('assistant interleaved user content', () => {
         })
         const parts = content as { type: string; text?: string }[]
         expect(parts[0]?.text).toStartWith(
-            `${context}[Studio note: images not shown to you: before.jpg (its preview is not ready yet), a b c.jpg (its preview is too large)]\n`
+            `${context}[Studio note: images not shown to you: ${title('before.jpg')} (its preview is not ready yet), ${title('a b c.jpg')} (its preview is too large)]\n`
         )
         expect(
             renderEntry({ id: '12', kind: 'pi.user', model: [{ role: 'user', content }] })
@@ -132,7 +134,7 @@ describe('assistant interleaved user content', () => {
             'a',
         ])
         expect(parts[0]?.text).toContain(
-            '2.png (this message already carries the maximum of images), 3.png (this message already carries the maximum of images)'
+            `${title('2.png')} (this message already carries the maximum of images), ${title('3.png')} (this message already carries the maximum of images)`
         )
     })
 

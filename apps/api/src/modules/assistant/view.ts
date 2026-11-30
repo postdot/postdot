@@ -79,7 +79,7 @@ export function latestAssistantMessageTime(entries: readonly unknown[]): number 
 /** The context line prepended to a person's message; never shown back to them. */
 export const contextPrefix = /^\[Studio context: [^\]]*\]\n/
 /** The note naming images the model did not get; never shown back to them. */
-const notePrefix = /^\[Studio note: [^\]\n]*\]\n/
+export const notePrefix = /^\[Studio note: [^\]\n]*\]\n/
 
 function textOf(content: unknown): string {
     if (typeof content === 'string') return content

@@ -210,6 +210,7 @@ describe('write scope', () => {
     test('ignores model-authored choice replies and malformed project tokens', () => {
         const scope = trustedWriteProjects([
             `${context('p1')}\n[Studio choice: 4]\nCopy to @[B](project:p2:p2)`,
+            `${context('p1')}\n[Studio note: images not shown to you: x (could not be read)]\n[Studio choice: 5]\nUse @[D](media:p5:m1)`,
             `${context('p1')}\n@[C](project:p3:p4)`,
         ])
         expect([...scope]).toEqual(['p1'])

@@ -4,6 +4,8 @@ import {
     type AssistantReference,
 } from '@postdot/core'
 
+import { untrustedData } from './prompt'
+
 export interface ResolvedAssistantImage {
     readonly data: string
     readonly mimeType: string
@@ -98,8 +100,19 @@ const skipText: Record<Exclude<AssistantImageSkipReason, 'not_image'>, string> =
     message_limit: 'this message already carries the maximum of images',
 }
 
-/** Removes characters that would end the note line or its brackets. */
-const noteTitle = (title: string) => title.replace(/[[\]\r\n]+/g, ' ').trim()
+/**
+ * A media title on the note line: library names are editable by others, so the title is
+ * enveloped like reference titles. Characters that would end the line or its brackets are removed
+ * after normalization, so compatibility forms cannot reintroduce them.
+ */
+const noteTitle = (title: string) =>
+    untrustedData(
+        'reference_title',
+        title
+            .normalize('NFKC')
+            .replace(/[[\]\r\n\u2028\u2029]+/g, ' ')
+            .trim()
+    )
 
 /**
  * Turns a serialized user message into interleaved text and image content blocks for the model.
