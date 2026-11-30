@@ -1952,3 +1952,289 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
     ).json()
     expect(leaked.publications).toEqual([])
 })
+
+test('shows live thinking, reasoning summaries, grouped tool calls and survives mid-run reload', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+
+    let turn = 0
+    const thinkingGate = Promise.withResolvers<void>()
+    const reasoningGate = Promise.withResolvers<void>()
+    const toolStreamGate = Promise.withResolvers<void>()
+    const thinkingStarted = Promise.withResolvers<void>()
+    const reasoningStreamed = Promise.withResolvers<void>()
+    const toolStreaming = Promise.withResolvers<void>()
+
+    const chunk = (delta: object, reason: string | null) =>
+        `data: ${JSON.stringify({
+            id: `live-activity-${turn}`,
+            object: 'chat.completion.chunk',
+            model: 'editorial-reasoner',
+            created: 1,
+            choices: [{ index: 0, delta, finish_reason: reason }],
+        })}\n\n`
+
+    const server = createServer((request, response) => {
+        let raw = ''
+        request.on('data', (piece: Buffer) => (raw += piece.toString()))
+        request.on('end', () => {
+            void (async () => {
+                const payload = JSON.parse(raw) as {
+                    messages: { role: string; content: unknown }[]
+                }
+                const lastUser = payload.messages.findLast(msg => msg.role === 'user')
+                const isTitle =
+                    typeof lastUser?.content === 'string' && lastUser.content.includes('"question"')
+                response.setHeader('content-type', 'text/event-stream')
+                if (isTitle) {
+                    response.end(
+                        chunk({ role: 'assistant', content: 'Schedule audit' }, null) +
+                            chunk({}, 'stop') +
+                            'data: [DONE]\n\n'
+                    )
+                    return
+                }
+                const currentTurn = ++turn
+                if (currentTurn === 1) {
+                    // Hold before first chunk to exercise Thinking + elapsed timer.
+                    thinkingStarted.resolve()
+                    await thinkingGate.promise
+                    // Stream reasoning summary chunks and hold for Reasoning UI + reload check.
+                    response.write(
+                        chunk(
+                            {
+                                role: 'assistant',
+                                reasoning_content:
+                                    'Checking scheduled publications across all channels before reporting.',
+                            },
+                            null
+                        )
+                    )
+                    reasoningStreamed.resolve()
+                    await reasoningGate.promise
+                    // Stream tool call start and pause to observe live "Looking up: publications…".
+                    response.write(
+                        chunk(
+                            {
+                                tool_calls: [
+                                    {
+                                        index: 0,
+                                        id: 'call-pub-1',
+                                        type: 'function',
+                                        function: {
+                                            name: 'list_publications',
+                                            arguments: '{"project":',
+                                        },
+                                    },
+                                ],
+                            },
+                            null
+                        )
+                    )
+                    toolStreaming.resolve()
+                    await toolStreamGate.promise
+                    response.write(
+                        chunk(
+                            {
+                                tool_calls: [
+                                    {
+                                        index: 0,
+                                        function: {
+                                            arguments: `${JSON.stringify(projectId)}}`,
+                                        },
+                                    },
+                                    {
+                                        index: 1,
+                                        id: 'call-pub-2',
+                                        type: 'function',
+                                        function: {
+                                            name: 'list_publications',
+                                            arguments: JSON.stringify({ project: projectId }),
+                                        },
+                                    },
+                                    {
+                                        index: 2,
+                                        id: 'call-pub-3',
+                                        type: 'function',
+                                        function: {
+                                            name: 'list_publications',
+                                            arguments: JSON.stringify({ project: projectId }),
+                                        },
+                                    },
+                                    {
+                                        index: 3,
+                                        id: 'call-read-missing',
+                                        type: 'function',
+                                        function: {
+                                            name: 'read_publication',
+                                            arguments: JSON.stringify({
+                                                project: projectId,
+                                                publication: 'missing-publication-id',
+                                            }),
+                                        },
+                                    },
+                                ],
+                            },
+                            null
+                        )
+                    )
+                    response.end(chunk({}, 'tool_calls') + 'data: [DONE]\n\n')
+                    return
+                }
+                response.end(
+                    chunk(
+                        {
+                            role: 'assistant',
+                            content:
+                                'All three channels have December field notes scheduled for manual publishing.',
+                        },
+                        null
+                    ) +
+                        chunk({}, 'stop') +
+                        'data: [DONE]\n\n'
+                )
+            })()
+        })
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
+    expect(
+        (
+            await page.request.put('/api/settings/assistant', {
+                data: {
+                    enabled: true,
+                    provider: 'openai-compatible',
+                    baseUrl: url,
+                    model: 'editorial-reasoner',
+                    models: [{ id: 'editorial-reasoner' }],
+                    contextWindow: null,
+                    limits: {
+                        maxRunning: 4,
+                        maxTurns: 12,
+                        answerTimeoutSeconds: 120,
+                        retentionDays: 90,
+                    },
+                },
+            })
+        ).ok()
+    ).toBe(true)
+    restoreSettings = async () => {
+        thinkingGate.resolve()
+        reasoningGate.resolve()
+        toolStreamGate.resolve()
+        await resetAssistantSettings(page)
+        await new Promise<void>(resolve => server.close(() => resolve()))
+    }
+
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const composer = page.getByRole('textbox', { name: en.assistant_placeholder })
+    await composer.fill('Audit my scheduled publications')
+    await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+
+    await thinkingStarted.promise
+    const thinking = page.locator('[data-assistant-activity="thinking"]')
+    await expect(thinking).toBeVisible({ timeout: 10_000 })
+    await expect(thinking).toContainText('Thinking')
+    // Elapsed timer appears after a few seconds ("Thinking · 3s" / "Thinking · 4s").
+    await expect(thinking).toContainText(/Thinking · \d+s/, { timeout: 10_000 })
+    await capture(page, 'activity-thinking')
+
+    // Reduced-motion check: shimmer animation stops while the label stays visible.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const reducedAnim = await thinking
+        .locator('.assistant-activity-shimmer')
+        .evaluate(node => getComputedStyle(node).animationName)
+    expect(reducedAnim).toBe('none')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+    // Switch to Studio mode: floating launcher agrees the Assistant is working, and side panel agrees.
+    await page.getByRole('button', { name: en.release_studio, exact: true }).click()
+    const launcher = page.locator('[data-assistant-launcher]')
+    await expect(launcher).toBeVisible()
+    await expect(launcher.locator('[data-assistant-running-indicator]')).toBeVisible()
+    await expect(launcher).toHaveAccessibleName(new RegExp(en.assistant_working))
+    await launcher.click()
+    await expect(thinking).toContainText(/Thinking · \d+s/)
+
+    // Release into Reasoning phase and verify expandable live summary.
+    thinkingGate.resolve()
+    await reasoningStreamed.promise
+    const reasoningLive = page.locator('[data-assistant-activity="reasoning"]')
+    await expect(reasoningLive).toBeVisible({ timeout: 10_000 })
+    await expect(reasoningLive).toContainText(/Reasoning · \d+s/)
+    const reasoningToggle = reasoningLive.getByRole('button')
+    await expect(reasoningToggle).toHaveAttribute('aria-expanded', 'false')
+    await capture(page, 'activity-reasoning-side-panel')
+    await reasoningToggle.click()
+    await expect(reasoningToggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(reasoningLive).toContainText(
+        'Checking scheduled publications across all channels before reporting.'
+    )
+
+    // Mid-run page reload: server SSE restores active Reasoning state and floating launcher indicator.
+    await page.reload()
+    await expect(launcher.locator('[data-assistant-running-indicator]')).toBeVisible({
+        timeout: 15_000,
+    })
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(reasoningLive).toBeVisible({ timeout: 10_000 })
+    await expect(reasoningLive).toContainText(/Reasoning · \d+s/)
+    await capture(page, 'activity-reasoning-reloaded')
+
+    // Release into live Tool calls phase ("Looking up: publications…").
+    reasoningGate.resolve()
+    await toolStreaming.promise
+    const runningTool = page.locator('[data-assistant-tool-status="running"]')
+    await expect(runningTool).toBeVisible({ timeout: 10_000 })
+    await expect(runningTool).toContainText('Looking up: publications…')
+    await capture(page, 'activity-tool-running')
+
+    // Release tool completion and final answer.
+    toolStreamGate.resolve()
+    await expect(
+        page.getByText(
+            'All three channels have December field notes scheduled for manual publishing.'
+        )
+    ).toBeVisible({ timeout: 15_000 })
+
+    // Grouped done tool row ("Looked up: publications · 3×") and failed tool row.
+    const doneTool = page.locator('[data-assistant-tool-status="done"]')
+    await expect(doneTool).toContainText('Looked up: publications')
+    await expect(doneTool).toContainText('· 3×')
+    const failedTool = page.locator('[data-assistant-tool-status="failed"]')
+    await expect(failedTool).toContainText('Looked up: a publication')
+
+    // Collapsed reasoning summary stays after completion ("Thought for Xs") and expands on click.
+    const completedReasoning = page.locator('[data-assistant-reasoning="true"]')
+    await expect(completedReasoning).toContainText(/Thought for \d+/)
+    const completedToggle = completedReasoning.getByRole('button')
+    await expect(completedToggle).toHaveAttribute('aria-expanded', 'false')
+    await capture(page, 'activity-completed-collapsed')
+    await completedToggle.click()
+    await expect(completedToggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(completedReasoning).toContainText(
+        'Checking scheduled publications across all channels before reporting.'
+    )
+    await capture(page, 'activity-completed-expanded')
+
+    // Floating launcher agrees the run finished.
+    await page.getByRole('button', { name: en.release_studio, exact: true }).click()
+    await expect(launcher).toBeVisible()
+    await expect(launcher.locator('[data-assistant-running-indicator]')).toHaveCount(0)
+
+    // Reload after completion: collapsed reasoning summary and grouped tool rows persist.
+    await page.reload()
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(completedReasoning).toContainText(/Thought for \d+/, { timeout: 10_000 })
+    await expect(doneTool).toContainText('· 3×')
+
+    // Narrow mobile viewport check (390px) for completed reasoning + tools.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(completedReasoning).toBeVisible()
+    await capture(page, 'activity-completed-mobile')
+})
