@@ -16,6 +16,8 @@ model picker and token usage (`ASSIST-951`), Assistant write scope and approvals
 ([ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), `AI-744`) and
 the rich composer with inline images (`AI-742`). Distribution notices remain packaged; release
 policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 and #80.
+UX-743 adds post-level Cancel all and Duplicate as draft; post deletion awaits the owner's
+decision on the proposed [ADR-106](decisions/ADR-106-deleting-posts.md) (GitHub #91).
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
