@@ -1,5 +1,5 @@
+import { BotIcon } from '@solar-icons/react/linear/bot'
 import { LetterIcon } from '@solar-icons/react/linear/letter'
-import { MagicWandIcon } from '@solar-icons/react/linear/magic-wand'
 import { ServerIcon } from '@solar-icons/react/linear/server'
 import { ShieldKeyholeIcon } from '@solar-icons/react/linear/shield-keyhole'
 
@@ -32,7 +32,7 @@ export const installationSettings = [
         path: '/dashboard/settings/assistant',
         title: m.installation_assistant_title,
         keywords: m.search_aliases_installation_assistant,
-        icon: MagicWandIcon,
+        icon: BotIcon,
     },
 ] as const
 

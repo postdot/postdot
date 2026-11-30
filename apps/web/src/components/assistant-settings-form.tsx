@@ -18,8 +18,8 @@ import {
 } from '@postdot/ui/components/select'
 import { Switch } from '@postdot/ui/components/switch'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { BotIcon } from '@solar-icons/react/linear/bot'
 import { ServerIcon } from '@solar-icons/react/linear/server'
-import { StarsIcon } from '@solar-icons/react/linear/stars'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
@@ -305,11 +305,11 @@ function AssistantFields({
                             }
                             description={m.assistant_settings_enabled_description()}
                             htmlFor="assistant-enabled"
-                            icon={<StarsIcon />}
+                            icon={<BotIcon />}
                             title={m.assistant_settings_enabled()}
                         />
                         {form.enabled && defaultOptions.length > 0 ? (
-                            <div className="border-t border-border p-4">
+                            <div className="px-4 pt-2 pb-4">
                                 <Field>
                                     <FieldLabel htmlFor="assistant-default-model">
                                         {m.assistant_default_model()}
@@ -406,7 +406,7 @@ function AssistantFields({
                                                 {connection.provider === 'openai-compatible' ? (
                                                     <ServerIcon />
                                                 ) : (
-                                                    <StarsIcon />
+                                                    <BotIcon />
                                                 )}
                                             </span>
                                             <span className="min-w-0">

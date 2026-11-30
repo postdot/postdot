@@ -1,7 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
-import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
-import { StarsIcon } from '@solar-icons/react/linear/stars'
+import { BotIcon } from '@solar-icons/react/linear/bot'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { useLayoutEffect, useState, type RefObject } from 'react'
 
@@ -67,51 +67,51 @@ export function CollapsedAssistantModeSwitch() {
                 variant={workspace.assistant ? 'secondary' : 'ghost'}
                 size="icon-sm"
                 onClick={workspace.showAssistant}>
-                <StarsIcon aria-hidden="true" />
+                <BotIcon aria-hidden="true" />
             </IconButton>
         </div>
     )
 }
 
-export function AssistantRail() {
-    const workspace = useAssistantWorkspace()
-    const count = workspace.state.approvals.length
+export function AssistantLauncher({
+    onOpen,
+    ref,
+}: {
+    readonly onOpen: () => void
+    readonly ref: RefObject<HTMLButtonElement | null>
+}) {
+    const { state } = useAssistantWorkspace()
+    const count = state.approvals.length
     const label = [
         m.assistant_open(),
-        workspace.state.running ? m.assistant_working() : '',
+        state.running ? m.assistant_working() : '',
         count ? m.assistant_pending_approvals({ count }) : '',
     ]
         .filter(Boolean)
         .join('. ')
     return (
-        <aside
-            aria-label={m.assistant_title()}
-            className="w-10 shrink-0 border-l bg-surface-raised">
-            <div className="sticky top-14 flex flex-col items-center gap-2 py-2">
-                <IconButton
-                    label={label}
-                    onClick={workspace.togglePane}
-                    variant="ghost"
-                    size="icon-sm">
-                    <StarsIcon aria-hidden="true" />
-                </IconButton>
-                <div role="status" className="flex flex-col items-center gap-2 text-xs">
-                    {workspace.state.running && (
-                        <span
-                            aria-label={m.assistant_working()}
-                            className="size-2 rounded-full bg-primary"
-                        />
-                    )}
-                    {count > 0 && (
-                        <span
-                            aria-label={m.assistant_pending_approvals({ count })}
-                            className="rounded-full bg-muted px-1.5 tabular-nums">
-                            {count}
-                        </span>
-                    )}
-                </div>
-            </div>
-        </aside>
+        <IconButton
+            data-assistant-launcher
+            ref={ref}
+            label={label}
+            onClick={onOpen}
+            size="icon-lg"
+            className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 size-11 rounded-full bg-action text-action-foreground shadow-overlay hover:bg-action/90 hover:text-action-foreground">
+            <BotIcon aria-hidden="true" className="size-5" />
+            {state.running ? (
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 left-0 size-2.5 rounded-full bg-primary ring-2 ring-surface-background"
+                />
+            ) : null}
+            {count > 0 ? (
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-1 -right-1 min-w-4 rounded-full bg-surface-raised px-1 text-xs text-foreground shadow-surface tabular-nums">
+                    {count}
+                </span>
+            ) : null}
+        </IconButton>
     )
 }
 
@@ -136,7 +136,7 @@ export function AssistantPaneControls() {
                     variant="ghost"
                     size="icon-sm"
                     onClick={workspace.closeBeside}>
-                    <CloseCircleIcon aria-hidden="true" />
+                    <CloseIcon aria-hidden="true" />
                 </IconButton>
             </>
         )
@@ -148,7 +148,7 @@ export function AssistantPaneControls() {
                 variant="ghost"
                 size="icon-sm"
                 onClick={workspace.togglePane}>
-                <CloseCircleIcon aria-hidden="true" />
+                <CloseIcon aria-hidden="true" />
             </IconButton>
         )
     }
@@ -239,7 +239,7 @@ export function AssistantSeparator({
                 const distance = pageOnLeft ? event.clientX - rect.left : rect.right - event.clientX
                 resize(distance - halfDivider)
             }}>
-            <div className="w-px bg-border group-hover:bg-primary" />
+            <div className="my-auto h-8 w-0.5 rounded-full bg-muted-foreground/40 group-hover:bg-primary" />
         </div>
     )
 }

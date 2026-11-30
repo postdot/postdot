@@ -17,7 +17,7 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
     AssistantModeSwitch,
     AssistantPaneControls,
-    AssistantRail,
+    AssistantLauncher,
     AssistantSeparator,
     useAssistantFrameWidth,
 } from '@/components/assistant-workspace-controls'
@@ -76,6 +76,9 @@ export function DashboardShell({
     const frame = useRef<HTMLDivElement>(null)
     const column = useRef<HTMLDivElement>(null)
     const separator = useRef<HTMLDivElement>(null)
+    const launcher = useRef<HTMLButtonElement>(null)
+    const conversation = useRef<HTMLDivElement>(null)
+    const launchedPane = useRef(false)
     const available = useAssistantFrameWidth(frame, separator, workspace.split)
     const pageWidth = clampPaneWidth(workspace.preferences.fraction * available, available)
     const showPage = !workspace.assistant || workspace.split || workspace.phonePage
@@ -91,6 +94,17 @@ export function DashboardShell({
         }
         if (showPage) workspace.restoreScroll.current = null
     }, [pathname, showPage, workspace.boundedPage, workspace.restoreScroll])
+
+    const showLauncher = workspace.enabled && !workspace.assistant && !workspace.showConversation
+    useLayoutEffect(() => {
+        if (!launchedPane.current) return
+        if (workspace.showConversation) {
+            conversation.current?.focus({ preventScroll: true })
+        } else if (showLauncher) {
+            launcher.current?.focus({ preventScroll: true })
+            launchedPane.current = false
+        }
+    }, [showLauncher, workspace.showConversation])
 
     const isPublicationRoute =
         pathname.includes('/publications/') && !pathname.endsWith('/publications/new')
@@ -140,7 +154,7 @@ export function DashboardShell({
                 workspaces={global.workspaces}
             />
 
-            <SidebarInset className="min-w-0 overflow-visible bg-surface-background">
+            <SidebarInset className="min-w-0 overflow-visible bg-surface-canvas">
                 <DashboardHeader
                     canCreateWorkspace={global.canCreateWorkspace}
                     categories={global.categories}
@@ -178,7 +192,7 @@ export function DashboardShell({
                     data-dashboard-panes="true"
                     data-pane-side={workspace.split ? workspace.preferences.side : undefined}
                     className={
-                        'relative isolate flex ' +
+                        'relative isolate flex bg-surface-background md:rounded-tl-xl ' +
                         (workspace.showConversation
                             ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
                             : 'flex-1')
@@ -191,6 +205,8 @@ export function DashboardShell({
                         hidden={!showPage}
                         className={
                             'min-w-0 ' +
+                            (showLauncher ? 'pb-[calc(4rem+env(safe-area-inset-bottom))] ' : '') +
+                            (!showPage ? 'hidden ' : '') +
                             (workspace.boundedPage ? 'overflow-auto overscroll-contain ' : '') +
                             (workspace.split
                                 ? 'shrink-0 ' +
@@ -222,15 +238,18 @@ export function DashboardShell({
                     )}
                     {workspace.visited && workspace.enabled && (
                         <div
+                            ref={conversation}
+                            tabIndex={-1}
                             hidden={!workspace.showConversation}
                             className={
-                                'min-w-0 ' +
+                                'min-w-0 overflow-hidden outline-none ' +
+                                (!workspace.showConversation ? 'hidden ' : '') +
                                 (workspace.assistant
                                     ? 'flex-1 ' +
                                       (workspace.preferences.side === 'left'
                                           ? 'order-2'
                                           : 'order-0')
-                                    : 'w-[min(26rem,44%)] shrink-0 border-l')
+                                    : 'w-[min(26rem,44%)] shrink-0 rounded-tl-xl bg-surface-raised')
                             }>
                             <Suspense
                                 fallback={
@@ -253,11 +272,20 @@ export function DashboardShell({
                             workspaceId={selectedWorkspaceId}
                         />
                     )}
-                    {workspace.enabled &&
-                        !workspace.assistant &&
-                        !workspace.paneOpen &&
-                        !workspace.mobile && <AssistantRail />}
                 </div>
+                {showLauncher && (
+                    <AssistantLauncher
+                        ref={launcher}
+                        onOpen={() => {
+                            launchedPane.current = true
+                            if (workspace.mobile) {
+                                void workspace.showAssistant()
+                            } else {
+                                workspace.togglePane()
+                            }
+                        }}
+                    />
+                )}
             </SidebarInset>
         </SidebarProvider>
     )

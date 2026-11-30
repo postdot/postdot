@@ -1,5 +1,5 @@
 import { PaletteIcon } from '@solar-icons/react/linear/palette'
-import { TranslationIcon } from '@solar-icons/react/linear/translation'
+import { TranslateIcon } from '@solar-icons/react/linear/translate'
 
 import { LanguageSelect } from '@/components/language-switcher'
 import {
@@ -29,7 +29,7 @@ export function UserPreferencesPage() {
                         control={<LanguageSelect id="preference-language" />}
                         description={m.preferences_language_description()}
                         htmlFor="preference-language"
-                        icon={<TranslationIcon />}
+                        icon={<TranslateIcon />}
                         title={m.preferences_language()}
                     />
                 </SettingsCard>

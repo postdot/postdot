@@ -82,10 +82,7 @@ export function SettingsCard({
 }) {
     return (
         <div
-            className={cn(
-                'divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised',
-                className
-            )}
+            className={cn('overflow-hidden rounded-lg bg-surface-raised py-1', className)}
             data-settings-card="true">
             {children}
         </div>

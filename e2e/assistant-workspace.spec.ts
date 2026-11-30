@@ -748,7 +748,7 @@ test('configures two provider connections, switches models and reasoning across 
     await expect(picker).toContainText('qwen3:8b')
 })
 
-test('keeps both modes, edits the live split page and collapses to the keyboard-accessible rail', async ({
+test('keeps both modes, edits the live split page and collapses to the keyboard-accessible launcher', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -762,6 +762,10 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     const studioScroll = await page.evaluate(() => window.scrollY)
     expect(studioScroll).toBeGreaterThan(0)
     await assistant.click()
+    await expect(column).toBeHidden()
+    await expect(page.locator('[data-dashboard-header] [data-resource-kind="project"]')).toHaveText(
+        'FN'
+    )
     await expect(page.getByRole('log').locator('strong')).toHaveText('UTC')
     await expect(page.getByRole('log').locator('script')).toHaveCount(0)
     await capture(page, 'assistant')
@@ -774,15 +778,15 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(studioScroll)
     await page.evaluate(() => window.scrollTo(0, 0))
     await expect(draft).toBeHidden()
-    const rail = page.getByRole('button', { name: /Open the assistant.*Approvals waiting: 1/ })
-    await capture(page, 'studio-rail')
-    // The rail is a second complementary landmark beside the sidebar: it needs its own name.
+    const launcher = page.getByRole('button', { name: /Open the assistant.*Approvals waiting: 1/ })
+    await capture(page, 'studio-launcher')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await rail.focus()
-    await rail.press('Enter')
+    await launcher.focus()
+    await launcher.press('Enter')
+    await expect(launcher).toBeHidden()
     await expect(draft).toHaveValue('Could we move the newsletter to Friday?\nA')
     await page.getByRole('button', { name: en.assistant_collapse, exact: true }).click()
-    await expect(rail).toBeVisible()
+    await expect(launcher).toBeFocused()
     await assistant.click()
     await openBeside.click()
     await expect(page).toHaveURL(`${base}/settings`)
@@ -849,7 +853,11 @@ test('opens the page on a phone and returns to the conversation with its draft',
 }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const base = await prepare(page)
-    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const launcher = page.getByRole('button', { name: /^Open the assistant/ })
+    await expect(launcher).toBeVisible()
+    await capture(page, 'studio-launcher')
+    await launcher.click()
+    await expect(launcher).toBeHidden()
     const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
     await draft.fill('A follow-up')
     const mode = page.getByRole('button', { name: en.assistant_title, exact: true })

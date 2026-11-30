@@ -152,8 +152,30 @@ input[type='radio']:not(.sr-only) {
     accent-color: var(--color-primary);
 }
 
+body:has([data-assistant-launcher]) {
+    --studio-launcher-clearance: 3.5rem;
+}
+
+/* Save and bulk actions own the bottom of the screen while they are available. */
+body:has(
+    [data-unsaved-changes-visible],
+    [data-calendar-selection-bar],
+    [data-queue-selection-bar],
+    [data-media-selection-bar]
+) {
+    --studio-launcher-clearance: 0rem;
+    --studio-launcher-display: none;
+}
+
 [data-slot='toast-viewport'] {
-    bottom: calc(1rem + var(--studio-action-bar-height, env(safe-area-inset-bottom)));
+    bottom: calc(
+        1rem + var(--studio-action-bar-height, env(safe-area-inset-bottom)) +
+            var(--studio-launcher-clearance, 0rem)
+    );
+}
+
+[data-assistant-launcher] {
+    display: var(--studio-launcher-display, inline-flex);
 }
 
 /* Keep entering and departing toasts clear of the actions they sit above. */

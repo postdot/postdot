@@ -98,6 +98,28 @@ async function seedOwner(database: DatabaseHandle, id = 'user-1') {
 }
 
 describe('identity image migration and store', () => {
+    it('preserves ICO transparency from pixel alpha and the legacy mask', async () => {
+        const alphaIcon = createDibIco(8, 8)
+        const maskedIcon = alphaIcon.slice()
+        const firstPixel = 22 + 40
+        const maskStart = firstPixel + 8 * 8 * 4
+
+        alphaIcon[firstPixel + 3] = 0
+        for (let offset = firstPixel + 3; offset < maskStart; offset += 4) {
+            maskedIcon[offset] = 0
+        }
+        maskedIcon[maskStart] = 0x80
+
+        const alpha = await processIdentityImage(alphaIcon)
+        const masked = await processIdentityImage(maskedIcon)
+        const opaque = await processIdentityImage(createDibIco(8, 8))
+
+        expect(masked.bytes).toEqual(alpha.bytes)
+        // cspell:ignore ALPH
+        expect(Buffer.from(alpha.bytes).includes('ALPH')).toBe(true)
+        expect(Buffer.from(opaque.bytes).includes('ALPH')).toBe(false)
+    })
+
     it('applies 0004_identity_images additively and remains idempotent', async () => {
         const database = createDatabase(':memory:')
         try {

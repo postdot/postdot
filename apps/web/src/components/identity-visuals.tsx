@@ -79,13 +79,13 @@ export function MonogramAvatar({
     readonly seed?: string
 } & Omit<HTMLAttributes<HTMLSpanElement>, 'children'>) {
     const hue = identityHue(seed)
+    const initials = imageUrl ? undefined : identityInitials(name)
     return (
         <span
             aria-hidden="true"
-            data-initials={imageUrl ? undefined : identityInitials(name)}
+            data-initials={initials}
             className={cn(
                 'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold leading-none tracking-tight text-white select-none',
-                'before:content-[attr(data-initials)]',
                 className
             )}
             style={
@@ -98,7 +98,9 @@ export function MonogramAvatar({
             {...props}>
             {imageUrl ? (
                 <img alt="" className="size-full bg-white object-contain" src={imageUrl} />
-            ) : null}
+            ) : (
+                initials
+            )}
         </span>
     )
 }
