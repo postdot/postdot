@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogContent,
@@ -48,7 +49,7 @@ interface ConnectionFormState {
     label: string
     baseUrl: string
     enabled: boolean
-    models: { id: string; note?: string }[]
+    models: { id: string; note?: string; images?: boolean }[]
     contextWindow: string
     apiKey: string | null | undefined
 }
@@ -179,6 +180,9 @@ export function AssistantConnectionDialog({
             .map(item => ({
                 id: item.id.trim(),
                 ...(item.note?.trim() ? { note: item.note.trim() } : {}),
+                ...(form.provider === 'openai-compatible' && item.images === true
+                    ? { images: true }
+                    : {}),
             }))
             .filter(item => item.id !== '')
     }
@@ -499,9 +503,40 @@ export function AssistantConnectionDialog({
                                                 }>
                                                 {m.common_delete()}
                                             </Button>
+                                            {form.provider === 'openai-compatible' ? (
+                                                <label className="flex items-center gap-2 text-sm sm:col-span-3">
+                                                    <Checkbox
+                                                        aria-describedby={`${idPrefix}-images-hint`}
+                                                        checked={model.images === true}
+                                                        onCheckedChange={checked =>
+                                                            update({
+                                                                models: form.models.map(
+                                                                    (item, position) =>
+                                                                        position === index
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  images:
+                                                                                      checked ===
+                                                                                      true,
+                                                                              }
+                                                                            : item
+                                                                ),
+                                                            })
+                                                        }
+                                                    />
+                                                    {m.assistant_model_images()}
+                                                </label>
+                                            ) : null}
                                         </div>
                                     ))}
                                 </div>
+                                {form.provider === 'openai-compatible' ? (
+                                    <p
+                                        id={`${idPrefix}-images-hint`}
+                                        className="text-sm text-muted-foreground">
+                                        {m.assistant_model_images_hint()}
+                                    </p>
+                                ) : null}
                                 <Button
                                     type="button"
                                     size="sm"

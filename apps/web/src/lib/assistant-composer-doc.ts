@@ -5,6 +5,7 @@ import {
     type AssistantReferenceKind,
 } from '@postdot/core'
 import type { JSONContent } from '@tiptap/core'
+import type { EditorState, Transaction } from '@tiptap/pm/state'
 
 import type { PostdotMediaUploadPolicy } from '@/lib/postdot-media-upload'
 
@@ -98,6 +99,69 @@ export function hasUploadingAssistantMedia(doc: JSONContent): boolean {
             node => node.type === ASSISTANT_MEDIA_NODE && node.attrs?.uploading === true
         )
     )
+}
+
+/**
+ * Whether a paste should upload the clipboard's files instead of pasting its text. Office apps
+ * and browsers put an image rendering next to copied text, so files are taken only when the
+ * clipboard has no text, or when its HTML is nothing but one image (a copied picture).
+ */
+export function shouldPasteClipboardFiles(clipboard: { getData(format: string): string }): boolean {
+    const html = clipboard.getData('text/html')
+    if (html.trim() !== '') return isLoneImageHtml(html)
+    return clipboard.getData('text/plain').trim() === ''
+}
+
+function isLoneImageHtml(html: string): boolean {
+    const body = html
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<(head|style|script)\b[\s\S]*?<\/\1\s*>/gi, '')
+        .replace(/<\/?(?:html|body|meta|div|span|p|picture|source|figure|a)\b[^>]*>/gi, '')
+        .replace(/&nbsp;/gi, ' ')
+        .trim()
+    return /^<img\b[^>]*>$/i.test(body)
+}
+
+/** What became of an upload started from the composer, keyed by its placeholder id. */
+export type AssistantPendingUpload =
+    | { readonly status: 'uploading' }
+    | { readonly status: 'resolved'; readonly id: string; readonly title: string }
+    | { readonly status: 'failed' }
+
+/**
+ * Resolves or removes upload placeholders outside the undo history, so Undo and Redo never bring
+ * back a chip that still says it is uploading. A placeholder whose upload is no longer running
+ * (resolved while undone, failed, or from another composer) is resolved or removed.
+ */
+export function settlePendingMediaTransaction(
+    state: EditorState,
+    uploads: ReadonlyMap<string, AssistantPendingUpload>
+): Transaction | null {
+    const targets: { pos: number; size: number; attrs: Record<string, unknown>; id: string }[] = []
+    state.doc.descendants((node, pos) => {
+        if (node.type.name !== ASSISTANT_MEDIA_NODE || node.attrs.uploading !== true) return true
+        targets.push({ pos, size: node.nodeSize, attrs: node.attrs, id: String(node.attrs.id) })
+        return false
+    })
+    const tr = state.tr
+    // From the end, so earlier positions stay valid.
+    for (const target of targets.toReversed()) {
+        const upload = uploads.get(target.id)
+        if (upload?.status === 'uploading') continue
+        if (upload?.status === 'resolved') {
+            tr.setNodeMarkup(target.pos, undefined, {
+                ...target.attrs,
+                id: upload.id,
+                title: upload.title,
+                uploading: false,
+                previewUrl: null,
+            })
+        } else {
+            tr.delete(target.pos, target.pos + target.size)
+        }
+    }
+    if (!tr.docChanged) return null
+    return tr.setMeta('addToHistory', false)
 }
 
 /**

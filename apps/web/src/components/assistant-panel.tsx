@@ -397,6 +397,7 @@ export function AssistantConversation({
                     <AssistantMentionComposer
                         value={draft}
                         projectId={projectId}
+                        scopeKey={conversationId ?? ''}
                         onChange={next => {
                             setDraft(next)
                             setDictationError(undefined)

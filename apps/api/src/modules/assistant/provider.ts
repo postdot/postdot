@@ -21,6 +21,8 @@ export interface AssistantCatalogModel {
     readonly name: string
     readonly contextWindow: number
     readonly reasoningLevels: readonly AssistantReasoningLevel[]
+    /** The catalog lists image input for this model. */
+    readonly images: boolean
 }
 
 async function catalogProvider(kind: Exclude<AssistantProviderKind, 'openai-compatible'>) {
@@ -61,6 +63,7 @@ async function catalogMap(
                     name: model.name,
                     contextWindow: model.contextWindow,
                     reasoningLevels,
+                    images: model.input.includes('image'),
                 })
             }
             return map
@@ -84,6 +87,19 @@ export async function getModelReasoningLevels(
     modelId: string
 ): Promise<readonly AssistantReasoningLevel[]> {
     return (await getCatalogModelInfo(kind, modelId))?.reasoningLevels ?? []
+}
+
+/**
+ * Whether the selected model takes image input. An OpenAI-compatible model does only when its
+ * connection says so, because text-only servers reject image blocks. A catalog model keeps its
+ * catalog capability; one newer than the catalog follows the provider's first model, as
+ * `createModelAccess` does.
+ */
+export async function modelAcceptsImages(config: AssistantProviderConfig): Promise<boolean> {
+    if (config.provider === 'openai-compatible')
+        return config.models?.find(item => item.id === config.model)?.images === true
+    const catalog = await catalogMap(config.provider)
+    return (catalog.get(config.model) ?? catalog.values().next().value)?.images ?? false
 }
 
 export interface AssistantModelAccess {
@@ -113,7 +129,10 @@ export async function createModelAccess(
             provider: customProviderId,
             baseUrl: config.baseUrl ?? '',
             reasoning: false,
-            input: ['text', 'image'],
+            input:
+                config.models?.find(item => item.id === config.model)?.images === true
+                    ? ['text', 'image']
+                    : ['text'],
             cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
             contextWindow,
             maxTokens: Math.min(8_000, Math.floor(contextWindow / 4)),

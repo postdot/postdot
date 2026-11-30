@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 import { assistantReferenceToken } from '@postdot/core'
+import { closeHistory, history, redo, undo } from '@tiptap/pm/history'
+import { Schema } from '@tiptap/pm/model'
+import { EditorState, type Transaction } from '@tiptap/pm/state'
 
 import {
     ASSISTANT_MEDIA_NODE,
@@ -9,7 +12,10 @@ import {
     hasUploadingAssistantMedia,
     parseAssistantComposerDoc,
     serializeAssistantComposerDoc,
+    settlePendingMediaTransaction,
+    shouldPasteClipboardFiles,
     validateComposerMediaFile,
+    type AssistantPendingUpload,
 } from './assistant-composer-doc'
 
 describe('assistant composer document codec', () => {
@@ -105,5 +111,166 @@ describe('assistant composer document codec', () => {
                 policy
             )
         ).toEqual({ ok: false, reason: 'type' })
+    })
+
+    test('round-trips titles with brackets, line breaks and edge whitespace', () => {
+        const titles = ['a]b [c]', 'two\nlines\r\n', '  padded  ', '@[x](post:p1:y)']
+        for (const title of titles) {
+            const raw = `@[${assistantReferenceToken({ ...photoA, title })} and ${assistantReferenceToken({ ...post, title })}`
+            const doc = parseAssistantComposerDoc(raw)
+            expect(doc.content).toHaveLength(1)
+            expect(doc.content?.[0]?.content?.map(node => node.type)).toEqual([
+                'text',
+                ASSISTANT_MEDIA_NODE,
+                'text',
+                ASSISTANT_MENTION_NODE,
+            ])
+            expect(doc.content?.[0]?.content?.[0]?.text).toBe('@[')
+            expect(serializeAssistantComposerDoc(doc)).toBe(raw)
+        }
+    })
+
+    test('pastes text instead of the image rendering that comes with it', () => {
+        const clipboard = (data: Record<string, string>) => ({
+            getData: (format: string) => data[format] ?? '',
+        })
+        expect(shouldPasteClipboardFiles(clipboard({}))).toBe(true)
+        expect(shouldPasteClipboardFiles(clipboard({ 'text/plain': 'Quarterly results' }))).toBe(
+            false
+        )
+        expect(
+            shouldPasteClipboardFiles(
+                clipboard({
+                    'text/plain': 'Quarterly results',
+                    'text/html':
+                        '<html><head><style>p{}</style></head><body><!--StartFragment--><p>Quarterly <b>results</b></p><!--EndFragment--></body></html>',
+                })
+            )
+        ).toBe(false)
+        expect(
+            shouldPasteClipboardFiles(
+                clipboard({
+                    'text/html':
+                        '<meta charset="utf-8"><img src="https://example.test/a.png" alt="">',
+                })
+            )
+        ).toBe(true)
+        expect(
+            shouldPasteClipboardFiles(
+                clipboard({
+                    'text/plain': 'https://example.test/a.png',
+                    'text/html':
+                        '<html><body><!--StartFragment--><img src="https://example.test/a.png"><!--EndFragment--></body></html>',
+                })
+            )
+        ).toBe(true)
+        expect(
+            shouldPasteClipboardFiles(
+                clipboard({ 'text/html': '<img src="a.png"><img src="b.png">' })
+            )
+        ).toBe(false)
+        expect(
+            shouldPasteClipboardFiles(clipboard({ 'text/html': '<p>Caption</p><img src="a.png">' }))
+        ).toBe(false)
+    })
+})
+
+describe('upload placeholders and undo', () => {
+    const schema = new Schema({
+        nodes: {
+            doc: { content: 'paragraph+' },
+            paragraph: { content: 'inline*', group: 'block' },
+            text: { group: 'inline' },
+            [ASSISTANT_MEDIA_NODE]: {
+                group: 'inline',
+                inline: true,
+                atom: true,
+                attrs: {
+                    projectId: { default: '' },
+                    id: { default: '' },
+                    title: { default: '' },
+                    uploading: { default: false },
+                    previewUrl: { default: null },
+                },
+            },
+        },
+    })
+    const uploads = new Map<string, AssistantPendingUpload>()
+
+    function insertPlaceholder(state: EditorState, id: string): EditorState {
+        const node = schema.nodes[ASSISTANT_MEDIA_NODE]!.create({
+            projectId: 'p1',
+            id,
+            title: 'photo.png',
+            uploading: true,
+            previewUrl: 'blob:1',
+        })
+        uploads.set(id, { status: 'uploading' })
+        let next = state.apply(closeHistory(state.tr.insertText('See ')))
+        next = next.apply(closeHistory(next.tr.insert(next.selection.from, node)))
+        return next.apply(closeHistory(next.tr))
+    }
+    function run(state: EditorState, command: typeof undo): EditorState {
+        let result = state
+        command(state, (tr: Transaction) => {
+            result = state.apply(tr)
+        })
+        return result
+    }
+    function settle(state: EditorState): EditorState {
+        const tr = settlePendingMediaTransaction(state, uploads)
+        return tr ? state.apply(tr) : state
+    }
+    const chips = (state: EditorState) => {
+        const found: { id: string; uploading: boolean }[] = []
+        state.doc.descendants(node => {
+            if (node.type.name === ASSISTANT_MEDIA_NODE)
+                found.push({ id: node.attrs.id, uploading: node.attrs.uploading })
+        })
+        return found
+    }
+    const fresh = () => EditorState.create({ schema, plugins: [history()] })
+
+    test('resolving an upload is not an undo step', () => {
+        uploads.clear()
+        let state = insertPlaceholder(fresh(), 'pending-1')
+        uploads.set('pending-1', { status: 'resolved', id: 'asset-1', title: 'photo.png' })
+        state = settle(state)
+        expect(chips(state)).toEqual([{ id: 'asset-1', uploading: false }])
+
+        state = run(state, undo)
+        expect(chips(state)).toEqual([])
+        state = run(state, redo)
+        expect(chips(state)).toEqual([{ id: 'asset-1', uploading: false }])
+    })
+
+    test('a placeholder brought back after its upload ended never stays uploading', () => {
+        uploads.clear()
+        let state = insertPlaceholder(fresh(), 'pending-2')
+        state = run(state, undo)
+        expect(chips(state)).toEqual([])
+        // The upload finishes while its placeholder is undone.
+        uploads.set('pending-2', { status: 'resolved', id: 'asset-2', title: 'photo.png' })
+        expect(settlePendingMediaTransaction(state, uploads)).toBeNull()
+        state = run(state, redo)
+        expect(chips(state)).toEqual([{ id: 'pending-2', uploading: true }])
+        state = settle(state)
+        expect(chips(state)).toEqual([{ id: 'asset-2', uploading: false }])
+        expect(hasUploadingAssistantMedia(state.doc.toJSON())).toBe(false)
+
+        uploads.clear()
+        let failed = insertPlaceholder(fresh(), 'pending-3')
+        failed = run(failed, undo)
+        uploads.set('pending-3', { status: 'failed' })
+        failed = settle(run(failed, redo))
+        expect(chips(failed)).toEqual([])
+
+        // A running upload keeps its placeholder.
+        uploads.clear()
+        const running = insertPlaceholder(fresh(), 'pending-4')
+        expect(settlePendingMediaTransaction(running, uploads)).toBeNull()
+        // A placeholder nobody uploads (unknown id) is removed.
+        uploads.clear()
+        expect(chips(settle(running))).toEqual([])
     })
 })

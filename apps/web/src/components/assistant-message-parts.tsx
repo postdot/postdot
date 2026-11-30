@@ -60,10 +60,13 @@ export function AssistantMentionChip({
     kind,
     title,
     selected = false,
+    focusable = false,
 }: {
     readonly kind: AssistantReferenceKind
     readonly title: string
     readonly selected?: boolean
+    /** History chips take focus so their tooltip is reachable from the keyboard. */
+    readonly focusable?: boolean
 }) {
     const kindLabel = assistantReferenceKindLabel(kind)
     return (
@@ -74,8 +77,9 @@ export function AssistantMentionChip({
                         data-assistant-mention-chip="true"
                         data-reference-kind={kind}
                         data-selected={selected ? 'true' : undefined}
+                        tabIndex={focusable ? 0 : undefined}
                         className={
-                            'mx-0.5 inline-flex max-w-52 items-center gap-1 rounded-[3px] border px-1.5 py-0.5 align-baseline text-[13px] leading-tight font-medium text-foreground select-none ' +
+                            'mx-0.5 inline-flex max-w-52 items-center gap-1 rounded-[3px] border px-1.5 py-0.5 align-baseline text-[13px] leading-tight font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring ' +
                             (selected
                                 ? 'border-primary bg-primary/15 ring-2 ring-ring'
                                 : 'border-primary/25 bg-primary/10')
@@ -131,8 +135,9 @@ export function AssistantMediaChip({
                         data-media-id={id}
                         data-selected={selected ? 'true' : undefined}
                         data-uploading={uploading ? 'true' : undefined}
+                        tabIndex={variant === 'history' ? 0 : undefined}
                         className={
-                            'mx-0.5 inline-flex max-w-60 items-center gap-1.5 rounded-[3px] border bg-surface-raised py-0.5 pr-1.5 pl-0.5 align-middle text-xs font-medium text-foreground select-none ' +
+                            'mx-0.5 inline-flex max-w-60 items-center gap-1.5 rounded-[3px] border bg-surface-raised py-0.5 pr-1.5 pl-0.5 align-middle text-xs font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring ' +
                             (selected ? 'border-primary ring-2 ring-ring' : 'border-border') +
                             (uploading ? ' opacity-70' : '')
                         }>
@@ -210,6 +215,7 @@ export function AssistantUserMessage({ text }: { readonly text: string }) {
                             key={`ref-${ref.kind}-${ref.projectId}-${ref.id}-${index}`}
                             kind={ref.kind}
                             title={ref.title}
+                            focusable
                         />
                     )
                 })}

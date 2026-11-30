@@ -3098,6 +3098,8 @@
     "assistant_busy": "El asistente está ocupado. Inténtalo de nuevo en un momento.",
     "assistant_enabled_models": "Modelos disponibles",
     "assistant_model_note": "Nota sobre el modelo",
+    "assistant_model_images": "Acepta imágenes",
+    "assistant_model_images_hint": "Actívalo solo si este modelo lee imágenes. Los servidores solo de texto las rechazan.",
     "assistant_add_model": "Añadir modelo",
     "assistant_default_model": "Modelo predeterminado",
     "assistant_open": "Abrir el asistente",

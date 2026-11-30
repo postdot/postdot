@@ -3098,6 +3098,8 @@
     "assistant_busy": "Der Assistent ist beschäftigt. Versuchen Sie es gleich erneut.",
     "assistant_enabled_models": "Verfügbare Modelle",
     "assistant_model_note": "Hinweis zum Modell",
+    "assistant_model_images": "Akzeptiert Bilder",
+    "assistant_model_images_hint": "Aktivieren Sie dies nur, wenn dieses Modell Bilder liest. Reine Textserver lehnen sie ab.",
     "assistant_add_model": "Modell hinzufügen",
     "assistant_default_model": "Standardmodell",
     "assistant_open": "Assistent öffnen",

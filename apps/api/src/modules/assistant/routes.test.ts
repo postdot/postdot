@@ -520,12 +520,13 @@ it('drains replay and watcher stop before closing a conversation, and reports a 
     }
 }, 5_000)
 
-it('forwards interleaved text and inline images to the model in exact order and replays tokens', async () => {
+async function sendImageMessage(images: boolean) {
     const { database } = await openTestDatabase()
     const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-images-'))
     const firstBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
     const secondBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 4, 5, 6])
     let receivedContent: unknown
+    const dispatched: string[] = []
     const provider = Bun.serve({
         port: 0,
         hostname: '127.0.0.1',
@@ -573,7 +574,7 @@ it('forwards interleaved text and inline images to the model in exact order and 
                         provider: 'openai-compatible',
                         label: 'Local server',
                         baseUrl: `${provider.url}v1`,
-                        models: [{ id: 'vision' }],
+                        models: [{ id: 'vision', ...(images ? { images: true } : {}) }],
                         contextWindow: null,
                     },
                 ],
@@ -585,13 +586,34 @@ it('forwards interleaved text and inline images to the model in exact order and 
         origin: 'http://localhost',
         dispatch: async request => {
             const url = new URL(request.url)
-            if (url.pathname === '/api/projects/p1/media/img-1/content') {
-                return new Response(firstBytes, { headers: { 'content-type': 'image/jpeg' } })
+            dispatched.push(url.pathname)
+            const fixtures: Record<string, [Uint8Array, string]> = {
+                'img-1': [firstBytes, 'image/jpeg'],
+                'img-2': [secondBytes, 'image/png'],
             }
-            if (url.pathname === '/api/projects/p1/media/img-2/content') {
-                return new Response(secondBytes, { headers: { 'content-type': 'image/png' } })
-            }
-            return new Response(null, { status: 404 })
+            const [, , , project, , asset, content] = url.pathname.split('/')
+            const fixture = project === 'p1' ? fixtures[asset ?? ''] : undefined
+            if (fixture === undefined) return new Response(null, { status: 404 })
+            const [bytes, type] = fixture
+            if (content === 'content')
+                return new Response(bytes, {
+                    headers: { 'content-type': type, etag: `"sha-${asset}"` },
+                })
+            return Response.json({
+                asset: {},
+                representations: [
+                    { kind: 'original', state: 'ready', family: 'image' },
+                    {
+                        kind: 'derived',
+                        state: 'ready',
+                        processorId: 'postdot-image-preview',
+                        processorVersion: '1',
+                        recipeJson: JSON.stringify({ variant: 'preview' }),
+                        byteSize: bytes.byteLength,
+                        sha256: `sha-${asset}`,
+                    },
+                ],
+            })
         },
         credentials: {
             ensure: async () => 'fixture-key',
@@ -647,32 +669,40 @@ it('forwards interleaved text and inline images to the model in exact order and 
             await reader.cancel()
         }
 
-        expect(Array.isArray(receivedContent)).toBe(true)
-        const parts = receivedContent as Array<{
-            type: string
-            text?: string
-            image_url?: { url: string }
-        }>
-        expect(parts.map(part => part.type)).toEqual([
-            'text',
-            'image_url',
-            'text',
-            'image_url',
-            'text',
-        ])
-        expect(parts[0]!.text).toContain('First @[before.jpg](media:p1:img-1)')
-        expect(parts[1]!.image_url?.url).toBe(
-            `data:image/jpeg;base64,${Buffer.from(firstBytes).toString('base64')}`
-        )
-        expect(parts[2]!.text).toBe(' middle @[after.png](media:p1:img-2)')
-        expect(parts[3]!.image_url?.url).toBe(
-            `data:image/png;base64,${Buffer.from(secondBytes).toString('base64')}`
-        )
-        expect(parts[4]!.text).toBe(' end.')
+        return { receivedContent, dispatched, firstBytes, secondBytes }
     } finally {
         await runtime.close()
         await provider.stop(true)
         await rm(directory, { recursive: true, force: true })
         await closeTestDatabase(database)
     }
+}
+
+it('forwards interleaved text and inline images to the model in exact order and replays tokens', async () => {
+    const { receivedContent, firstBytes, secondBytes } = await sendImageMessage(true)
+    expect(Array.isArray(receivedContent)).toBe(true)
+    const parts = receivedContent as Array<{
+        type: string
+        text?: string
+        image_url?: { url: string }
+    }>
+    expect(parts.map(part => part.type)).toEqual(['text', 'image_url', 'text', 'image_url', 'text'])
+    expect(parts[0]!.text).toContain('First @[before.jpg](media:p1:img-1)')
+    expect(parts[1]!.image_url?.url).toBe(
+        `data:image/jpeg;base64,${Buffer.from(firstBytes).toString('base64')}`
+    )
+    expect(parts[2]!.text).toBe(' middle @[after.png](media:p1:img-2)')
+    expect(parts[3]!.image_url?.url).toBe(
+        `data:image/png;base64,${Buffer.from(secondBytes).toString('base64')}`
+    )
+    expect(parts[4]!.text).toBe(' end.')
+}, 10_000)
+
+it('keeps media tokens as text for a model without image input', async () => {
+    const { receivedContent, dispatched } = await sendImageMessage(false)
+    expect(dispatched).toEqual([])
+    expect(typeof receivedContent).toBe('string')
+    expect(receivedContent).toContain(
+        'First @[before.jpg](media:p1:img-1) middle @[after.png](media:p1:img-2) end.'
+    )
 }, 10_000)

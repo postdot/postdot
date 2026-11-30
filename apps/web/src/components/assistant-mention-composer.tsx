@@ -29,7 +29,10 @@ import {
     isAssistantReferenceKind,
     parseAssistantComposerDoc,
     serializeAssistantComposerDoc,
+    settlePendingMediaTransaction,
+    shouldPasteClipboardFiles,
     validateComposerMediaFile,
+    type AssistantPendingUpload,
 } from '@/lib/assistant-composer-doc'
 import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -232,7 +235,8 @@ function uploadErrorMessage(caught: unknown): string {
 }
 
 function extractClipboardFiles(data: DataTransfer | null): File[] {
-    if (!data) return []
+    // Office and browsers add an image rendering to copied text: the text wins.
+    if (!data || !shouldPasteClipboardFiles(data)) return []
     const files: File[] = []
     if (data.files && data.files.length > 0) {
         for (const file of Array.from(data.files)) files.push(file)
@@ -259,12 +263,14 @@ function isAtomicChipNode(name: string): boolean {
  * - ArrowLeft / ArrowRight cross atomic mention and image chips as one unit.
  * - First Backspace immediately after a chip selects it (visible selection ring);
  *   second Backspace deletes the entire chip. Delete mirrors this before a chip.
- * - Enter sends when no mention popup is open; Shift+Enter inserts a newline.
+ * - Enter or Ctrl/Cmd+Enter sends when no mention popup is open; Shift+Enter inserts a newline.
+ * - Upload placeholders resolve outside the undo history, so Undo never revives an uploading chip.
  * - IME composition never sends early (`event.isComposing || view.composing`).
  */
 export function AssistantMentionComposer({
     value,
     projectId,
+    scopeKey,
     onChange,
     onSend,
     onMediaError,
@@ -273,6 +279,8 @@ export function AssistantMentionComposer({
 }: {
     readonly value: string
     readonly projectId: string | null
+    /** The conversation the draft belongs to: changing it cancels running uploads. */
+    readonly scopeKey?: string
     readonly onChange: (value: string) => void
     readonly onSend: () => void
     readonly onMediaError?: (message: string | undefined) => void
@@ -293,7 +301,8 @@ export function AssistantMentionComposer({
     const [isEmpty, setIsEmpty] = useState(() => value.length === 0)
     const [dragActive, setDragActive] = useState(false)
     const dragDepth = useRef(0)
-    const uploadControllers = useRef(new Set<AbortController>())
+    const uploadControllers = useRef(new Map<string, AbortController>())
+    const pendingUploads = useRef(new Map<string, AssistantPendingUpload>())
     const objectUrls = useRef(new Map<string, string>())
     const uploadPolicyRef = useRef<PostdotMediaUploadPolicy>(defaultPostdotMediaUploadPolicy)
 
@@ -311,7 +320,7 @@ export function AssistantMentionComposer({
         const controllers = uploadControllers.current
         const urls = objectUrls.current
         return () => {
-            for (const controller of controllers) controller.abort()
+            for (const controller of controllers.values()) controller.abort()
             controllers.clear()
             for (const url of urls.values()) URL.revokeObjectURL(url)
             urls.clear()
@@ -435,9 +444,9 @@ export function AssistantMentionComposer({
                     return true
                 }
                 if (event.key === 'Enter' && !event.shiftKey) {
-                    if (event.ctrlKey || event.metaKey || event.altKey) return false
+                    if (event.altKey) return false
                     event.preventDefault()
-                    if (current.opened) {
+                    if (current.opened && !event.ctrlKey && !event.metaKey) {
                         const chosen = current.results[current.selection]
                         if (chosen) insertMentionRef.current(chosen)
                     } else {
@@ -529,6 +538,8 @@ export function AssistantMentionComposer({
             const json = currentEditor.getJSON()
             const serialized = serializeAssistantComposerDoc(json)
             const uploading = hasUploadingAssistantMedia(json)
+            // Undo or Redo can bring back a placeholder whose upload already ended.
+            if (uploading) queueMicrotask(settlePendingMedia)
             setIsEmpty(serialized.length === 0 && !uploading)
             stateRef.current.onUploadingChange?.(uploading)
             if (serialized !== lastEmitted.current) {
@@ -699,40 +710,29 @@ export function AssistantMentionComposer({
         editor.view.dispatch(closeHistory(editor.state.tr))
     }
 
-    function updatePendingMediaNode(
-        pendingId: string,
-        update:
-            | { readonly kind: 'resolved'; readonly id: string; readonly title: string }
-            | { readonly kind: 'remove' }
-    ) {
+    /** Applies finished uploads to their placeholders, outside the undo history. */
+    function settlePendingMedia() {
         if (!editor || editor.isDestroyed) return
-        let targetPos = -1
-        let targetSize = 0
-        let targetAttrs: Record<string, unknown> = {}
-        editor.state.doc.descendants((node, pos) => {
-            if (node.type.name === ASSISTANT_MEDIA_NODE && node.attrs.id === pendingId) {
-                targetPos = pos
-                targetSize = node.nodeSize
-                targetAttrs = node.attrs
-                return false
-            }
-            return true
-        })
-        if (targetPos < 0) return
-        const tr = editor.state.tr
-        if (update.kind === 'remove') {
-            tr.delete(targetPos, targetPos + targetSize)
-        } else {
-            tr.setNodeMarkup(targetPos, undefined, {
-                ...targetAttrs,
-                id: update.id,
-                title: update.title,
-                uploading: false,
-                previewUrl: null,
-            })
-        }
-        editor.view.dispatch(tr)
+        const tr = settlePendingMediaTransaction(editor.state, pendingUploads.current)
+        if (tr) editor.view.dispatch(tr)
     }
+
+    function cancelUploads() {
+        for (const [pendingId, controller] of uploadControllers.current) {
+            controller.abort()
+            pendingUploads.current.set(pendingId, { status: 'failed' })
+        }
+        uploadControllers.current.clear()
+        settlePendingMedia()
+    }
+
+    // Uploads belong to the conversation they started in: switching cancels them.
+    const scopeRef = useRef(scopeKey)
+    useEffect(() => {
+        if (scopeRef.current === scopeKey) return
+        scopeRef.current = scopeKey
+        cancelUploads()
+    })
 
     function uploadInlineFiles(files: readonly File[], from: number, to: number) {
         const currentProjectId = stateRef.current.projectId
@@ -797,11 +797,22 @@ export function AssistantMentionComposer({
             })
         })
         nodes.push({ type: 'text', text: ' ' })
-        editor.chain().focus().insertContentAt({ from, to }, nodes).run()
+        for (const entry of accepted)
+            pendingUploads.current.set(entry.pendingId, { status: 'uploading' })
+        editor
+            .chain()
+            .focus()
+            .command(({ tr }) => {
+                closeHistory(tr)
+                return true
+            })
+            .insertContentAt({ from, to }, nodes)
+            .run()
+        editor.view.dispatch(closeHistory(editor.state.tr))
 
         for (const entry of accepted) {
             const controller = new AbortController()
-            uploadControllers.current.add(controller)
+            uploadControllers.current.set(entry.pendingId, controller)
             void uploadPostdotMediaFile(
                 api,
                 currentProjectId,
@@ -816,19 +827,22 @@ export function AssistantMentionComposer({
             )
                 .then(media => {
                     if (controller.signal.aborted) return
-                    updatePendingMediaNode(entry.pendingId, {
-                        kind: 'resolved',
+                    pendingUploads.current.set(entry.pendingId, {
+                        status: 'resolved',
                         id: media.asset.id,
                         title: media.asset.originalFilename,
                     })
+                    settlePendingMedia()
                 })
                 .catch(caught => {
                     if (controller.signal.aborted) return
-                    updatePendingMediaNode(entry.pendingId, { kind: 'remove' })
+                    pendingUploads.current.set(entry.pendingId, { status: 'failed' })
+                    settlePendingMedia()
                     stateRef.current.onMediaError?.(uploadErrorMessage(caught))
                 })
                 .finally(() => {
-                    uploadControllers.current.delete(controller)
+                    if (uploadControllers.current.get(entry.pendingId) === controller)
+                        uploadControllers.current.delete(entry.pendingId)
                     const url = objectUrls.current.get(entry.pendingId)
                     if (url) {
                         URL.revokeObjectURL(url)

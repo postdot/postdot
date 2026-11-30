@@ -66,21 +66,25 @@ referenced item through your Postdot access.
 ## Attach media
 
 From `0.1.0-alpha.11`, choose **Add media** beside the composer to pick files from the project's
-media library, or upload new ones into the library from the same window. You can also drop or
-paste images directly into the composer. Each file appears as an inline chip with a thumbnail at
-your cursor position, preserving the order of text and images in your message and in conversation
-history.
+media library, or upload new ones into the library from the same window. From `0.1.0-alpha.14`,
+you can also drop or paste images into the composer: they are uploaded to the project's media
+library and appear as inline chips with a thumbnail at the cursor, so your message and the
+conversation history keep the order of text and images. Pasting copied text keeps the text, even
+when the app you copied from also offers a picture of it.
 
-When your chosen model accepts image input, Postdot sends each inline image to the model at its
-position in the message alongside its library reference. Models without image input still receive
-the reference in place. Ask the assistant to create a draft with attached media, or to add media
+When the conversation's model accepts images, Postdot also sends the model a preview of each image
+(at most 768 pixels on its longest side) next to its reference, in your latest two messages only. An image whose
+preview is not ready yet, or that is over the size limit, is sent as its name. Other models see
+only each file's name and description. Catalog models use what their provider declares; on an
+OpenAI-compatible server, an administrator turns on **Accepts images** for each model that reads
+them. Ask the assistant to create a draft with attached media, or to add media
 to an existing post, and it attaches them to the post's shared content. Channel versions of an
 existing post keep their own content until you apply the change on the post page, so nothing
 scheduled changes.
 
 ## Dictate a message
 
-From `0.1.0-alpha.11`, a **Dictate** microphone button sits beside the composer. If dictation is
+From `0.1.0-alpha.14`, a **Dictate** microphone button sits beside the composer. If dictation is
 not configured yet, choosing it opens a setup dialog explaining how dictation works: installation
 administrators can configure, test and enable a transcription model right from that dialog (or
 open **Settings → Installation → Assistant**), while other people are told to ask an
@@ -168,6 +172,10 @@ You need the installation administrator role.
    enable the models they may use under **Available models** (with an optional short note). For a
    hosted provider, browse known models or type a newer model ID. OpenRouter lists free models,
    whose IDs end in `:free`.
+   On an OpenAI-compatible server, turn on **Accepts images** only for models that read images,
+   such as a vision model in Ollama or llama.cpp with its projector. It is off by default, because
+   a text-only server rejects messages that carry images. Through the API, MCP or CLI, set
+   `"images": true` on that model.
 5. Choose **Test the connection** to send one short request and check the answer, then choose
    **Save** to store the connection. Repeat for any additional provider you want to offer.
 6. Choose the **Default model** across your enabled providers and choose **Save** on the bottom
