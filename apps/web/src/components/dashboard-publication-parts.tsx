@@ -139,10 +139,10 @@ export function PublicationList({
         <TooltipProvider delay={450}>
             <div
                 className={cn(
-                    'mt-4 overflow-hidden rounded-lg border border-border bg-surface-raised p-1 lg:grid lg:gap-x-2',
+                    'mt-4 overflow-hidden rounded-lg border border-border bg-surface-raised p-1 page-lg:grid page-lg:gap-x-2',
                     selectionEnabled
-                        ? 'lg:grid-cols-[auto_minmax(11rem,0.85fr)_minmax(0,1fr)_max-content]'
-                        : 'lg:grid-cols-[minmax(11rem,0.85fr)_minmax(0,1fr)_max-content]'
+                        ? 'page-lg:grid-cols-[auto_minmax(11rem,0.85fr)_minmax(0,1fr)_max-content]'
+                        : 'page-lg:grid-cols-[minmax(11rem,0.85fr)_minmax(0,1fr)_max-content]'
                 )}
                 data-publication-list="true">
                 {selectionEnabled ? (
@@ -154,7 +154,7 @@ export function PublicationList({
                         onToggleAll={onToggleAll}
                     />
                 ) : null}
-                <div className="space-y-1 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:gap-y-1 lg:space-y-0">
+                <div className="space-y-1 page-lg:col-span-full page-lg:grid page-lg:grid-cols-subgrid page-lg:gap-y-1 page-lg:space-y-0">
                     {(groupByPost
                         ? groupQueuePublicationsByPost(publications)
                         : [{ postId: 'queue', publications }]
@@ -162,10 +162,10 @@ export function PublicationList({
                         <div
                             key={group.postId}
                             data-queue-post-group={groupByPost ? group.postId : undefined}
-                            className="space-y-1 border-t border-border/70 pb-1 first:border-t-0 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:gap-y-1 lg:space-y-0">
+                            className="space-y-1 border-t border-border/70 pb-1 first:border-t-0 page-lg:col-span-full page-lg:grid page-lg:grid-cols-subgrid page-lg:gap-y-1 page-lg:space-y-0">
                             {groupByPost ? (
-                                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-1.5 pt-4 lg:col-span-full">
-                                    <h2 className="min-w-0 basis-full text-sm font-semibold sm:flex-1 sm:basis-auto">
+                                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-1.5 pt-4 page-lg:col-span-full">
+                                    <h2 className="min-w-0 basis-full text-sm font-semibold page-sm:flex-1 page-sm:basis-auto">
                                         {publicationIdentityLabel(group.publications[0]!)}
                                     </h2>
                                     <Link
@@ -230,7 +230,7 @@ function PublicationTableHeader({
 }) {
     return (
         <div
-            className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 border-b border-border px-2 py-2 sm:px-3 lg:col-span-full lg:grid-cols-subgrid"
+            className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 border-b border-border px-2 py-2 page-sm:px-3 page-lg:col-span-full page-lg:grid-cols-subgrid"
             data-publication-table-header="true">
             <SelectionCheckbox
                 checked={allSelected}
@@ -240,16 +240,16 @@ function PublicationTableHeader({
                 label={allSelected ? m.queue_clear_selection() : m.queue_select_all_visible()}
                 onChange={() => onToggleAll?.()}
             />
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 lg:col-span-3 lg:grid-cols-subgrid lg:gap-7">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 page-lg:col-span-3 page-lg:grid-cols-subgrid page-lg:gap-7">
                 <div className="min-w-0">
                     <span className="block truncate text-xs font-medium text-muted-foreground">
                         {groupByPost ? m.queue_column_destination() : m.queue_column_publication()}
                     </span>
-                    <span className="mt-1 block truncate text-xs font-medium text-muted-foreground lg:hidden">
+                    <span className="mt-1 block truncate text-xs font-medium text-muted-foreground page-lg:hidden">
                         {groupByPost ? null : m.queue_column_destination()}
                     </span>
                 </div>
-                <span className="hidden truncate text-xs font-medium text-muted-foreground lg:block">
+                <span className="hidden truncate text-xs font-medium text-muted-foreground page-lg:block">
                     {groupByPost ? null : m.queue_column_destination()}
                 </span>
                 <span className="text-right text-xs font-medium text-muted-foreground">
@@ -313,12 +313,12 @@ function PublicationListItem({
             data-publication-selection-card="true"
             data-publication-selection-active={selected || undefined}
             className={cn(
-                'min-w-0 rounded-md transition-[background-color,box-shadow] hover:bg-surface-hover lg:col-span-full lg:grid lg:grid-cols-subgrid lg:items-center lg:gap-x-2 lg:px-2 lg:py-1.5 sm:lg:px-3',
+                'min-w-0 rounded-md transition-[background-color,box-shadow] hover:bg-surface-hover page-lg:col-span-full page-lg:grid page-lg:grid-cols-subgrid page-lg:items-center page-lg:gap-x-2 page-lg:px-2 page-lg:py-1.5 page-sm:page-lg:px-3',
                 selected && 'bg-primary/[0.07]'
             )}>
             <div
                 className={cn(
-                    'grid min-w-0 items-start gap-x-2 lg:contents',
+                    'grid min-w-0 items-start gap-x-2 page-lg:contents',
                     selectionEnabled ? 'grid-cols-[auto_minmax(0,1fr)]' : 'grid-cols-1'
                 )}>
                 {selectionEnabled ? (
@@ -334,7 +334,7 @@ function PublicationListItem({
                                       title: publicationIdentityLabel(publication),
                                   })
                         }
-                        className="mt-4 ml-2 lg:col-start-1 lg:row-start-1 lg:m-0"
+                        className="mt-4 ml-2 page-lg:col-start-1 page-lg:row-start-1 page-lg:m-0"
                         onChange={() => onToggleSelection?.()}
                     />
                 ) : null}
@@ -673,10 +673,10 @@ export function PublicationRow({
         <div
             className={cn(
                 // Q2/Q6: one dense line on desktop, two at most on a phone with actions beside.
-                'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-2 sm:px-3',
-                sharedColumns && 'lg:contents',
+                'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-2 page-sm:px-3',
+                sharedColumns && 'page-lg:contents',
                 action && !sharedColumns
-                    ? 'lg:grid-cols-[minmax(11rem,0.85fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-7'
+                    ? 'page-lg:grid-cols-[minmax(11rem,0.85fr)_minmax(0,1fr)_auto] page-lg:items-center page-lg:gap-7'
                     : ''
             )}>
             <Link
@@ -688,11 +688,12 @@ export function PublicationRow({
                 data-publication-edit-link="true"
                 className={cn(
                     'col-start-1 row-start-1 group min-w-0',
-                    sharedColumns && (selectionEnabled ? 'lg:col-start-2' : 'lg:col-start-1'),
+                    sharedColumns &&
+                        (selectionEnabled ? 'page-lg:col-start-2' : 'page-lg:col-start-1'),
                     sharedColumns
-                        ? 'lg:col-span-2 lg:grid lg:grid-cols-subgrid lg:items-center lg:gap-7'
+                        ? 'page-lg:col-span-2 page-lg:grid page-lg:grid-cols-subgrid page-lg:items-center page-lg:gap-7'
                         : action
-                          ? 'lg:col-span-2 lg:grid lg:grid-cols-[minmax(11rem,0.85fr)_minmax(0,1fr)] lg:items-center lg:gap-7'
+                          ? 'page-lg:col-span-2 page-lg:grid page-lg:grid-cols-[minmax(11rem,0.85fr)_minmax(0,1fr)] page-lg:items-center page-lg:gap-7'
                           : ''
                 )}>
                 {showIdentity ? (
@@ -717,7 +718,7 @@ export function PublicationRow({
                     // The group or page already shows the post; assistive tech still needs it.
                     <span className="sr-only">{identityLabel}, </span>
                 )}
-                <div className={cn('min-w-0', !showIdentity && 'lg:col-span-2')}>
+                <div className={cn('min-w-0', !showIdentity && 'page-lg:col-span-2')}>
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="inline-flex min-w-0 max-w-full items-center gap-2">
                             <ChannelAvatar channel={channel} size="xs" className="size-5" />
@@ -785,8 +786,8 @@ export function PublicationRow({
             {action ? (
                 <div
                     className={cn(
-                        'col-start-2 row-start-1 flex min-w-0 items-center justify-end lg:col-start-3 lg:row-start-1 lg:w-auto',
-                        sharedColumns && selectionEnabled && 'lg:col-start-4'
+                        'col-start-2 row-start-1 flex min-w-0 items-center justify-end page-lg:col-start-3 page-lg:row-start-1 page-lg:w-auto',
+                        sharedColumns && selectionEnabled && 'page-lg:col-start-4'
                     )}>
                     {action}
                 </div>

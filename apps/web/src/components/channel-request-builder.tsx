@@ -154,7 +154,7 @@ export function ChannelRequestBuilder({
             />
             <details className="space-y-3">
                 <summary className="cursor-pointer text-sm">{m.request_responses()}</summary>
-                <div className="grid gap-3 pt-2 sm:grid-cols-2">
+                <div className="grid gap-3 pt-2 page-sm:grid-cols-2">
                     {requestOutcomeKeys.map(key => (
                         <Field key={key} className="gap-1.5">
                             <FieldLabel htmlFor={`${id}-${key}`}>{labels[key]}</FieldLabel>

@@ -136,7 +136,7 @@ export function MediaAssetCard({
             }`}>
             {actionSelectionEnabled ? (
                 <label
-                    className={`absolute top-3 left-3 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100'}`}>
+                    className={`absolute top-3 left-3 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}>
                     <input
                         type="checkbox"
                         className="peer absolute inset-0 z-10 cursor-pointer opacity-0 disabled:cursor-not-allowed"

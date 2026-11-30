@@ -12,10 +12,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { de, enUS, es, fr } from 'date-fns/locale'
 import {
     useCallback,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
-    useSyncExternalStore,
     type MouseEvent,
     type RefObject,
 } from 'react'
@@ -152,10 +152,10 @@ export function PublicationCalendar({
     )
     const dateFnsLocale = dateFnsLocales[calendarLocale(locale)]
     const i18n = useMemo(() => createCalendarI18n(locale, timeZone), [locale, timeZone])
-    const isNarrow = useMediaQuery(MOBILE_CALENDAR_QUERY)
     const [previewPublicationId, setPreviewPublicationId] = useState<string | null>(null)
     const [selectionMode, setSelectionMode] = useState(false)
     const calendarShellRef = useRef<HTMLDivElement>(null)
+    const isNarrow = useNarrowCalendar(calendarShellRef)
     const calendarApiRef = useRef<EventCalendarApi<PublicationCalendarEventData> | null>(null)
     const todayKey = toDateKey(new Date(), timeZone)
     const viewPreference = initialView ?? 'auto'
@@ -659,11 +659,11 @@ function EventCalendarToolbar({
                 </IconButton>
             </div>
             <h2
-                className="order-first w-full min-w-0 font-heading text-xl font-[580] leading-tight [overflow-wrap:normal] sm:order-none sm:w-auto sm:min-w-max sm:flex-1 sm:text-2xl"
+                className="order-first w-full min-w-0 font-heading text-xl font-[580] leading-tight [overflow-wrap:normal] page-sm:order-none page-sm:w-auto page-sm:min-w-max page-sm:flex-1 page-sm:text-2xl"
                 id="calendar-title">
                 {title}
             </h2>
-            <div className="flex w-full max-w-full flex-wrap items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end sm:gap-3">
+            <div className="flex w-full max-w-full flex-wrap items-center justify-between gap-2 page-sm:ml-auto page-sm:w-auto page-sm:justify-end page-sm:gap-3">
                 {filterControl}
                 {selectionAvailable ? (
                     <Button
@@ -694,7 +694,7 @@ function EventCalendarToolbar({
                             size="sm"
                             variant="ghost">
                             {viewName(settings, availableView, dayCount)}
-                            <Kbd aria-hidden="true" className="hidden sm:inline-flex">
+                            <Kbd aria-hidden="true" className="hidden page-sm:inline-flex">
                                 {CALENDAR_VIEW_SHORTCUTS[availableView]}
                             </Kbd>
                         </Button>
@@ -772,23 +772,31 @@ function CalendarBody({
     )
 }
 
-function useMediaQuery(query: string) {
-    const subscribe = useCallback(
-        (onStoreChange: () => void) => {
-            if (typeof window === 'undefined') return () => undefined
-            const mediaQuery = window.matchMedia(query)
-            mediaQuery.addEventListener('change', onStoreChange)
-            return () => mediaQuery.removeEventListener('change', onStoreChange)
-        },
-        [query]
+/**
+ * The automatic view follows the width the calendar is given, not the viewport: beside the
+ * Assistant a calendar narrower than 48 rem shows the agenda, as it does on a phone.
+ */
+function useNarrowCalendar(shell: RefObject<HTMLDivElement | null>) {
+    const [narrow, setNarrow] = useState(() =>
+        typeof window === 'undefined' ? false : window.matchMedia(MOBILE_CALENDAR_QUERY).matches
     )
-    const getSnapshot = useCallback(
-        () => (typeof window === 'undefined' ? false : window.matchMedia(query).matches),
-        [query]
-    )
-    const getServerSnapshot = useCallback(() => false, [])
-
-    return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+    useLayoutEffect(() => {
+        const element = shell.current
+        if (!element) return
+        const measure = () => {
+            const { width } = element.getBoundingClientRect()
+            // A hidden page (Assistant mode) has no width: keep its view so the page keeps its
+            // height and scroll position for the return.
+            if (width === 0) return
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+            setNarrow(width < 48 * rem)
+        }
+        const observer = new ResizeObserver(measure)
+        observer.observe(element)
+        measure()
+        return () => observer.disconnect()
+    }, [shell])
+    return narrow
 }
 
 function PublicationCalendarAgenda({
@@ -929,9 +937,11 @@ function PublicationCalendarAgenda({
                                         <span className="min-w-0 flex-1 truncate text-sm font-medium">
                                             {occurrence.event.title}
                                         </span>
-                                        <span className="sr-only sm:hidden">{channelLabel}</span>
+                                        <span className="sr-only page-sm:hidden">
+                                            {channelLabel}
+                                        </span>
                                         <span
-                                            className="hidden min-w-0 max-w-[35%] truncate text-xs text-muted-foreground sm:inline"
+                                            className="hidden min-w-0 max-w-[35%] truncate text-xs text-muted-foreground page-sm:inline"
                                             data-agenda-channel="true">
                                             {channelLabel}
                                         </span>

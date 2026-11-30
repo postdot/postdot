@@ -192,7 +192,7 @@ function FixedChangesBar({ children, message }: ChangesBarProps) {
                     data-unsaved-changes-bar
                     data-unsaved-changes-visible={height > 0 ? true : undefined}
                     style={column ? { left: column.left, width: column.width } : undefined}
-                    className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
+                    className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] page-sm:px-6">
                     <div className="pointer-events-auto mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-popover py-2.5 ps-4 pe-2.5 text-popover-foreground shadow-lg">
                         <p role="status" className="text-sm font-medium">
                             {message}

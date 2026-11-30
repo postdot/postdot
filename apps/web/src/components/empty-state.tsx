@@ -129,7 +129,7 @@ export function EmptyIllustration({
     return (
         <span
             aria-hidden="true"
-            className={cn('block w-32 shrink-0 sm:w-36', className)}
+            className={cn('block w-32 shrink-0 page-sm:w-36', className)}
             data-empty-illustration={name}
             data-publication-empty-illustration="true">
             <img

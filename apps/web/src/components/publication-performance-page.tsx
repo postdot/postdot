@@ -346,7 +346,7 @@ export function PublicationPerformancePage({
         return (
             <article
                 key={publication.id}
-                className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface-raised px-3 py-3 hover:bg-surface-hover sm:px-4 lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.4fr)_auto] lg:items-center"
+                className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface-raised px-3 py-3 hover:bg-surface-hover page-sm:px-4 page-lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.4fr)_auto] page-lg:items-center"
                 data-performance-publication={publication.id}>
                 <div className="min-w-0">
                     <Link
@@ -383,7 +383,7 @@ export function PublicationPerformancePage({
                         )
                     })}
                 </div>
-                <div className="flex min-w-0 items-center justify-between gap-3 lg:justify-end">
+                <div className="flex min-w-0 items-center justify-between gap-3 page-lg:justify-end">
                     <p className="min-w-0 text-xs text-muted-foreground">
                         {provider === null
                             ? m.performance_status_not_supported()
@@ -433,7 +433,7 @@ export function PublicationPerformancePage({
                                 aria-hidden="true"
                                 className={isRefreshing ? 'animate-spin' : undefined}
                             />
-                            <span className="hidden sm:inline">
+                            <span className="hidden page-sm:inline">
                                 {isRefreshing
                                     ? m.performance_refreshing()
                                     : m.performance_refresh()}
@@ -444,7 +444,7 @@ export function PublicationPerformancePage({
                 {provider !== null && historyPublicationId === publication.id ? (
                     <div
                         id={`engagement-history-${publication.id}`}
-                        className="min-w-0 lg:col-span-3">
+                        className="min-w-0 page-lg:col-span-3">
                         <Suspense fallback={<p role="status">{m.common_loading()}</p>}>
                             <PublicationEngagementHistory
                                 key={`${provider}:${publication.id}`}
@@ -461,7 +461,7 @@ export function PublicationPerformancePage({
     }
 
     return (
-        <main className="min-w-0 px-4 py-7 sm:px-6 lg:px-8 lg:py-8">
+        <main className="min-w-0 px-4 py-7 page-sm:px-6 page-lg:px-8 page-lg:py-8">
             <DashboardPageHeader
                 title={m.performance_title()}
                 action={

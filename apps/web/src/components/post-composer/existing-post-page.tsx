@@ -217,11 +217,11 @@ function ExistingPostEditor({
             })
     }
     if (access.status === 'denied')
-        return <main className="px-4 py-8 sm:px-6 lg:px-8">{access.notice}</main>
+        return <main className="px-4 py-8 page-sm:px-6 page-lg:px-8">{access.notice}</main>
     const pendingCount = session.pendingIds.size
     const draftStatus = session.draftSaving ? m.editor_saving() : m.editor_saved()
     return (
-        <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <main className="min-w-0 px-4 py-6 page-sm:px-6 page-lg:px-8 page-lg:py-7">
             {access.notice}
             <Dialog
                 open={blocker.status === 'blocked'}
@@ -520,7 +520,7 @@ function ExistingPostEditor({
                             <summary className="cursor-pointer py-3 text-sm font-medium">
                                 {m.editor_content_options()}
                             </summary>
-                            <div className="grid gap-4 pb-4 sm:grid-cols-2">
+                            <div className="grid gap-4 pb-4 page-sm:grid-cols-2">
                                 <Field>
                                     <FieldLabel htmlFor="source-format">
                                         {m.editor_source_format()}

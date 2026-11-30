@@ -153,7 +153,9 @@ export function ChannelContentBuilder({
             Number(right.semantic === 'headline') - Number(left.semantic === 'headline')
     )
     return (
-        <div data-channel-content-builder className="grid min-w-0 gap-6 lg:grid-cols-[1fr_0.9fr]">
+        <div
+            data-channel-content-builder
+            className="grid min-w-0 gap-6 page-lg:grid-cols-[1fr_0.9fr]">
             <div className="min-w-0 space-y-5">
                 {headline === undefined ? (
                     <fieldset className="min-w-0 space-y-3 rounded-sm border border-border p-3">
@@ -391,7 +393,7 @@ export function ChannelContentBuilder({
             </div>
             <section
                 aria-label={m.builder_preview()}
-                className="min-w-0 self-start rounded-sm bg-background p-4 shadow-field lg:sticky lg:top-[4.5rem]">
+                className="min-w-0 self-start rounded-sm bg-background p-4 shadow-field page-lg:sticky page-lg:top-[4.5rem]">
                 <h3 className="text-sm font-medium">{m.builder_preview()}</h3>
                 <p className="mb-5 mt-1 text-xs leading-5 text-muted-foreground">
                     {m.builder_preview_hint()}

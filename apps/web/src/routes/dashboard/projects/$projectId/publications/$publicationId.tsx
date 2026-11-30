@@ -85,7 +85,7 @@ function PublicationUnavailable({ error, reset }: ErrorComponentProps) {
     const router = useRouter()
     const unavailable = error instanceof ApiError && (error.status === 403 || error.status === 404)
     return (
-        <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             <div className="mx-auto grid max-w-md justify-items-center gap-4 px-6 py-12 text-center">
                 <h1 className="font-heading text-xl font-semibold">
                     {unavailable ? m.notifications_subject_unavailable() : m.common_error_title()}

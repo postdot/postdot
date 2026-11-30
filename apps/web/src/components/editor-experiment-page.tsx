@@ -26,7 +26,7 @@ export function EditorExperimentPage() {
     const [values, setValues] = useState(samples)
     const [saved, setSaved] = useState(false)
     return (
-        <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
+        <main className="mx-auto max-w-5xl space-y-6 p-4 page-sm:p-8">
             <h1 className="text-center text-2xl font-semibold">{m.editor_lab_title()}</h1>
             <p className="text-center text-sm text-muted-foreground">{m.editor_lab_scope()}</p>
             <div className="flex flex-wrap items-center justify-between gap-3">

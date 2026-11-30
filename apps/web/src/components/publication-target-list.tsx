@@ -294,7 +294,8 @@ export function PublicationChannelTabs({
                                     className={cn(
                                         'me-1 size-7 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
                                         // On touch and narrow screens only the active chip offers removal.
-                                        !active && 'max-sm:hidden [@media(pointer:coarse)]:hidden'
+                                        !active &&
+                                            'max-page-sm:hidden [@media(pointer:coarse)]:hidden'
                                     )}
                                     label={m.publication_new_remove_channel({
                                         channel: channelLabel(channel),
@@ -417,7 +418,7 @@ export function PublicationChannelSettings({
     return (
         <div data-publication-settings="true" className="min-w-0">
             <section data-publication-shared-settings="true">
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 page-sm:grid-cols-2">
                     <TargetField
                         htmlFor="publication-default-delivery"
                         label={m.publication_new_default_delivery()}>
@@ -518,7 +519,7 @@ export function PublicationChannelSettings({
                     </div>
 
                     {customizedTargetIds.has(activeTarget.id) ? (
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <div className="mt-3 grid gap-3 page-sm:grid-cols-2">
                             <TargetField
                                 htmlFor={`publication-target-${activeTarget.id}-delivery`}
                                 label={m.publication_new_delivery_mode()}>
@@ -574,7 +575,7 @@ export function PublicationChannelSettings({
                                     timeZone={timeZone}
                                 />
                             </TargetField>
-                            <div className="sm:col-span-2 flex justify-end">
+                            <div className="page-sm:col-span-2 flex justify-end">
                                 <Button
                                     type="button"
                                     variant="ghost"
