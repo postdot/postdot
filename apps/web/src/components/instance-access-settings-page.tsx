@@ -533,7 +533,7 @@ export function InstanceAccessSettingsPage({
                                             </Alert>
                                         ) : null}
                                         <form
-                                            className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"
+                                            className="mt-3 flex flex-col gap-3 page-sm:flex-row page-sm:items-end"
                                             aria-label={m.access_invite_to_scope({
                                                 name: 'Postdot',
                                             })}

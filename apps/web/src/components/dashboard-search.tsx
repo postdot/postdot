@@ -338,7 +338,7 @@ export function DashboardSearch({
                 </Tooltip>
                 <Kbd
                     aria-hidden="true"
-                    className="col-start-2 row-start-1 ms-8 me-2 hidden sm:inline-flex">
+                    className="col-start-2 row-start-1 ms-8 me-2 hidden page-sm:inline-flex">
                     {isMac() ? '⌘ K' : 'Ctrl K'}
                 </Kbd>
             </div>
@@ -623,7 +623,10 @@ export function DashboardSearch({
                             <CommandEmpty>
                                 <Empty className="py-6">
                                     <EmptyMedia>
-                                        <EmptyIllustration name="result" className="w-36 sm:w-36" />
+                                        <EmptyIllustration
+                                            name="result"
+                                            className="w-36 page-sm:w-36"
+                                        />
                                     </EmptyMedia>
                                     <EmptyHeader>
                                         <EmptyTitle>

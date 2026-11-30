@@ -4,6 +4,49 @@
 @source './';
 @source '../../../packages/ui/src';
 
+/*
+ * Page-width variants (UX-760). Studio pages respond to the width they are given, not to the
+ * viewport: beside the Assistant a page lays out as it does on a narrow screen. The thresholds
+ * mirror Tailwind's viewport breakpoints. The dashboard page column is the nearest `page`
+ * container; body is the fallback for dialogs and popups portaled outside it, so a component
+ * shared by a page and a dialog behaves like a viewport query in the dialog.
+ */
+@custom-variant page-sm {
+    @container page (width >= 40rem) {
+        @slot;
+    }
+}
+@custom-variant page-md {
+    @container page (width >= 48rem) {
+        @slot;
+    }
+}
+@custom-variant page-lg {
+    @container page (width >= 64rem) {
+        @slot;
+    }
+}
+@custom-variant page-xl {
+    @container page (width >= 80rem) {
+        @slot;
+    }
+}
+@custom-variant max-page-sm {
+    @container page (width < 40rem) {
+        @slot;
+    }
+}
+@custom-variant max-page-md {
+    @container page (width < 48rem) {
+        @slot;
+    }
+}
+
+body,
+[data-dashboard-scroll] {
+    container: page / inline-size;
+}
+
 /* WAY-01: stable destination colours, confined to navigation glyphs. */
 :root {
     --navigation-neutral: #666666;

@@ -155,7 +155,7 @@ export function ReadOnlyTargetFields({
             {fields.map(field => (
                 <div
                     key={`${field.bindingId}-${field.path}`}
-                    className="grid min-w-0 gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
+                    className="grid min-w-0 gap-1 page-sm:grid-cols-[8rem_minmax(0,1fr)] page-sm:gap-4">
                     <dt className="text-sm text-muted-foreground">{field.label}</dt>
                     <dd className="min-w-0 whitespace-pre-wrap break-words text-sm leading-6">
                         {formatReadOnlyValue(readTargetField(target, field.path), field)}

@@ -253,7 +253,7 @@ export function ComposerDraftConflict({
                     <DialogTitle>{m.composer_conflict_title()}</DialogTitle>
                     <DialogDescription>{m.composer_conflict_choice()}</DialogDescription>
                 </DialogHeader>
-                <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <div className="grid min-w-0 gap-4 page-sm:grid-cols-2">
                     {version(local, m.composer_conflict_local())}
                     {savedKnown ? (
                         version(saved, m.composer_conflict_saved())

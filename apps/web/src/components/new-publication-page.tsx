@@ -697,7 +697,7 @@ export function NewPublicationPage({
     }, [recovery, autosaveState, serverDraftReady, serverDraftLoadFailed, discardingRecovery])
 
     return (
-        <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             {/* ADR-103 §2: "New post" is a sidebar destination, so it has no return control. */}
             <div className="mx-auto mb-6 max-w-6xl">
                 <DashboardPageHeader title={m.publication_new_title()} />
@@ -992,7 +992,7 @@ export function NewPublicationPage({
                                                     count: selectedPublicationCount,
                                                 })}
                                             </span>
-                                            <Kbd className="ml-1 hidden font-mono text-[10px] opacity-75 sm:inline-flex">
+                                            <Kbd className="ml-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
                                                 {getModifierKey()}↵
                                             </Kbd>
                                         </Button>

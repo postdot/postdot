@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
+    clampConversationPane,
     clampPaneWidth,
     defaultPanePreferences,
     readPanePreferences,
@@ -15,6 +16,14 @@ describe('assistant pane preferences', () => {
         expect(clampPaneWidth(500, 1000)).toBe(500)
         expect(clampPaneWidth(1000, 1000)).toBe(720)
         expect(clampPaneWidth(1000, 450)).toBe(225)
+    })
+
+    test('keeps the conversation beside a page resizable while the page keeps 30 rem', () => {
+        expect(clampConversationPane(416, 1040)).toBe(416)
+        expect(clampConversationPane(100, 1040)).toBe(320)
+        expect(clampConversationPane(900, 1040)).toBe(560)
+        expect(clampConversationPane(900, 1400)).toBe(640)
+        expect(clampConversationPane(416, 700)).toBe(320)
     })
 
     test('keeps page width and side per person and tolerates unavailable storage', () => {
@@ -32,6 +41,9 @@ describe('assistant pane preferences', () => {
         expect(readPanePreferences('other', storage)).toEqual(defaultPanePreferences)
         expect(readPanePreferences('author', denied)).toEqual(defaultPanePreferences)
         expect(() => savePanePreferences('author', settings, denied)).not.toThrow()
+        const resized = { fraction: 0.5, side: 'right', paneWidth: 480 } as const
+        savePanePreferences('author', resized, storage)
+        expect(readPanePreferences('author', storage)).toEqual(resized)
         values.set('postdot:assistant-pane:author', '{"fraction":2,"side":"right"}')
         expect(readPanePreferences('author', storage)).toEqual(defaultPanePreferences)
     })

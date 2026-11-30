@@ -45,7 +45,7 @@ function PostRoute() {
             />
         )
     return (
-        <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8">
+        <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8">
             <Link
                 className={buttonVariants({ variant: 'ghost', size: 'sm' })}
                 to="/dashboard/projects/$projectId/queue"

@@ -185,7 +185,7 @@ function SingleSignOnFields({
                                     />
                                     <FieldDescription>{m.sso_issuer_hint()}</FieldDescription>
                                 </Field>
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-4 page-sm:grid-cols-2">
                                     <Field>
                                         <FieldLabel htmlFor="sso-client-id">
                                             {m.sso_client_id()}

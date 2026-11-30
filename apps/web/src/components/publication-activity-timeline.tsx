@@ -61,7 +61,7 @@ export function PublicationActivityTimeline({
     return (
         <section
             className={cn(
-                'mt-5 rounded-xl bg-surface-inset/45 px-4 py-4 shadow-surface sm:px-5',
+                'mt-5 rounded-xl bg-surface-inset/45 px-4 py-4 shadow-surface page-sm:px-5',
                 className
             )}
             data-publication-activity="true">

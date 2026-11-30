@@ -295,7 +295,7 @@ export function IdentityImageSection({
                         <Input
                             id={`${id}-website`}
                             type="url"
-                            className="w-full sm:w-64"
+                            className="w-full page-sm:w-64"
                             placeholder="https://"
                             value={website}
                             disabled={busy}

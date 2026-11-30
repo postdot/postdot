@@ -12,7 +12,7 @@ export function DashboardSectionHeading({
     title,
 }: DashboardSectionHeadingProps) {
     return (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-2 page-sm:flex-row page-sm:items-baseline page-sm:justify-between page-sm:gap-4">
             <div className="min-w-0">
                 <h2 className="font-heading text-xl font-[580] leading-[1.03]">{title}</h2>
                 {description ? (
