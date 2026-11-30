@@ -6,6 +6,7 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
+- [/] **[RELEASE-747]** Readiness review and publication of 0.1.0-alpha.14 `Priority: 🟠` `Complexity: M` [Worklog](worklogs/2026-11-30-RELEASE-747.md)
 
 ## Current direction
 
@@ -16,6 +17,10 @@ PostgreSQL leader and relaying `/api/assistant*` from peer servers (`ISSUE-239`,
 0016), surfaced server-side unavailability in Studio and Diagnostics, and added the Assistant
 runtime check to CLI and MCP diagnostics, alongside `@postdot/cli` `0.1.0-alpha.9`.
 Distribution notices remain packaged; release policy follows ADR-093 and `RELEASING.md`.
+`0.1.0-alpha.14` is in readiness review (`RELEASE-747`): Studio chrome (`UX-742`), model picker
+and token usage (`ASSIST-951`), Assistant write scope and approvals
+([ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), `AI-744`) and
+the rich composer with inline images (`AI-742`).
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
