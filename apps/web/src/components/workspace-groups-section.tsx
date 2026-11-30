@@ -842,7 +842,7 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                                                         {m.access_workspace_invite_title()}
                                                     </Button>
                                                     {isAdding ? (
-                                                        <div className="flex flex-col gap-2 sm:flex-row">
+                                                        <div className="flex flex-col gap-2 page-sm:flex-row">
                                                             <Select
                                                                 items={Object.fromEntries(
                                                                     availableMembers.map(member => [
@@ -925,7 +925,7 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                         <form
                             className="grid gap-4"
                             onSubmit={event => void handleCreateInvitation(event)}>
-                            <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                            <div className="grid items-start gap-4 page-sm:grid-cols-[minmax(0,1fr)_10rem]">
                                 <Field className="min-w-0 gap-2">
                                     <FieldLabel htmlFor="workspace-invite-email">
                                         {m.access_workspace_invite_email()}

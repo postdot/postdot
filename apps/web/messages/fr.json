@@ -3198,6 +3198,7 @@
     "assistant_close_page": "Fermer la page Studio",
     "assistant_swap_sides": "Inverser les côtés",
     "assistant_resize_page": "Redimensionner la page Studio",
+    "assistant_resize_pane": "Redimensionner l’assistant",
     "assistant_collapse": "Réduire l’assistant",
     "assistant_back_to_conversation": "Retour à la conversation",
     "assistant_pending_approvals": "Approbations en attente : {count}",

@@ -127,7 +127,7 @@ export function MediaLibraryToolbar({
             className={`flex flex-col gap-3 ${className ?? ''}`}>
             <div className="flex flex-wrap items-center gap-2">
                 {showSearch ? (
-                    <div className="relative min-w-0 basis-full sm:w-80 sm:flex-none sm:basis-auto">
+                    <div className="relative min-w-0 basis-full page-sm:w-80 page-sm:flex-none page-sm:basis-auto">
                         <label className="sr-only" htmlFor={`media-search-${projectId}`}>
                             {m.media_search_label()}
                         </label>

@@ -407,7 +407,7 @@ function AssistantFields({
                                 return (
                                     <div
                                         key={connection.id}
-                                        className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-6">
+                                        className="flex flex-col gap-3 px-4 py-3 page-sm:flex-row page-sm:items-center page-sm:justify-between page-sm:gap-x-6">
                                         <span className="flex min-w-0 flex-1 items-center gap-3">
                                             <span
                                                 aria-hidden="true"
@@ -488,7 +488,7 @@ function AssistantFields({
                         <fieldset className="space-y-4 p-4" disabled={pending}>
                             <legend className="sr-only">{m.assistant_settings_limits()}</legend>
                             <p className="text-sm font-medium">{m.assistant_settings_limits()}</p>
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-4 page-sm:grid-cols-2">
                                 <LimitField
                                     id="assistant-max-running"
                                     label={m.assistant_settings_max_running()}

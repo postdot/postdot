@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
@@ -35,26 +36,40 @@ export function PublicationSummaryBar({
     readonly timeZone: string
     readonly unscheduledCount: number
 }) {
+    const nextLabel = nextPublication === null ? '' : publicationIdentityLabel(nextPublication)
     return (
         <section
             aria-label={ariaLabel}
             data-overview-status="true"
             className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md bg-surface-raised px-4 py-3">
             {nextPublication !== null ? (
+                // No `min-w-0` on the link: its minimum is the label, mark and time, so the
+                // figures wrap onto their own line before anything is drawn over them.
                 <Link
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex max-w-full flex-[1_1_16rem] items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     params={{ projectId, publicationId: nextPublication.id }}
                     to="/dashboard/projects/$projectId/publications/$publicationId">
-                    <span className="shrink-0 text-xs text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground" data-summary-item>
                         {m.overview_widget_next()}
                     </span>
                     {nextChannel ? (
                         <ChannelAvatar channel={nextChannel} size="xs" className="shrink-0" />
                     ) : null}
-                    <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                        {publicationIdentityLabel(nextPublication)}
-                    </span>
-                    <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+                    <Tooltip>
+                        <TooltipTrigger
+                            render={
+                                <span
+                                    className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+                                    data-summary-item
+                                />
+                            }>
+                            {nextLabel}
+                        </TooltipTrigger>
+                        <TooltipContent>{nextLabel}</TooltipContent>
+                    </Tooltip>
+                    <span
+                        className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
+                        data-summary-item>
                         {formatSchedule(nextPublication.scheduledAt, timeZone, locale)}
                     </span>
                 </Link>
@@ -63,7 +78,7 @@ export function PublicationSummaryBar({
                     {m.overview_status_nothing_next()}
                 </p>
             )}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <div className="flex max-w-full flex-wrap items-center gap-x-5 gap-y-1">
                 {scheduledCount > 0 ? (
                     <StatusFigure
                         count={scheduledCount}
@@ -124,7 +139,8 @@ function StatusFigure({
 }) {
     return (
         <Link
-            className="flex items-baseline gap-1.5 rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-baseline gap-1.5 rounded-sm text-xs whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            data-summary-item
             params={{ projectId }}
             search={{ filter, sort: undefined, tagIds: undefined }}
             to="/dashboard/projects/$projectId/queue">

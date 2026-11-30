@@ -3198,6 +3198,7 @@
     "assistant_close_page": "Studio-Seite schließen",
     "assistant_swap_sides": "Seiten tauschen",
     "assistant_resize_page": "Breite der Studio-Seite ändern",
+    "assistant_resize_pane": "Breite des Assistenten ändern",
     "assistant_collapse": "Assistenten einklappen",
     "assistant_back_to_conversation": "Zurück zur Unterhaltung",
     "assistant_pending_approvals": "Ausstehende Genehmigungen: {count}",

@@ -103,12 +103,12 @@ export function DeliveryAnalyticsDashboard({
         : []
     const counterGridClass =
         visibleCounterKeys.length === 1
-            ? 'grid-cols-1 sm:w-fit sm:min-w-64'
+            ? 'grid-cols-1 page-sm:w-fit page-sm:min-w-64'
             : visibleCounterKeys.length === 2
               ? 'grid-cols-2 [&>div:nth-child(2)]:border-l'
               : visibleCounterKeys.length === 3
-                ? 'grid-cols-1 sm:grid-cols-3 [&>div:nth-child(n+2)]:border-t sm:[&>div:nth-child(n+2)]:border-t-0 sm:[&>div:nth-child(n+2)]:border-l'
-                : 'grid-cols-2 lg:grid-cols-4 [&>div:nth-child(n+2)]:lg:border-l [&>div:nth-child(2n)]:border-l [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:lg:border-t-0'
+                ? 'grid-cols-1 page-sm:grid-cols-3 [&>div:nth-child(n+2)]:border-t page-sm:[&>div:nth-child(n+2)]:border-t-0 page-sm:[&>div:nth-child(n+2)]:border-l'
+                : 'grid-cols-2 page-lg:grid-cols-4 [&>div:nth-child(n+2)]:page-lg:border-l [&>div:nth-child(2n)]:border-l [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:page-lg:border-t-0'
     const destinationFilter: FilterGroup[] = [
         {
             anyValue: 'all',
@@ -240,7 +240,7 @@ export function DeliveryAnalyticsDashboard({
 
                     {hasDailyBars || destinations.length > 0 ? (
                         <div
-                            className={`grid min-w-0 gap-4 ${hasDailyBars && destinations.length > 0 ? 'xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,1fr)]' : 'grid-cols-1'}`}>
+                            className={`grid min-w-0 gap-4 ${hasDailyBars && destinations.length > 0 ? 'page-lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,1fr)]' : 'grid-cols-1'}`}>
                             {hasDailyBars ? (
                                 <div className="min-w-0 rounded-lg border border-border bg-surface-raised p-4">
                                     <div className="flex flex-wrap items-baseline justify-between gap-2">

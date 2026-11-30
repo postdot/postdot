@@ -185,7 +185,7 @@ function PublicationApprovalRequestRow({
 
     return (
         <>
-            <article className="flex min-w-0 flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <article className="flex min-w-0 flex-col gap-3 p-3 page-sm:flex-row page-sm:items-center page-sm:justify-between">
                 <div className="min-w-0 space-y-1">
                     <Link
                         className="block truncate text-sm font-medium hover:underline"
@@ -238,7 +238,7 @@ function PublicationApprovalRequestRow({
                     </Button>
                 </div>
                 {error ? (
-                    <p className="text-xs text-destructive sm:basis-full" role="alert">
+                    <p className="text-xs text-destructive page-sm:basis-full" role="alert">
                         {error === 'active_profile'
                             ? m.approval_requests_active_profile_mismatch()
                             : m.approval_requests_action_failed()}

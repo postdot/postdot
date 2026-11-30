@@ -497,7 +497,7 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
                 projectRole={null}
                 selectedProject={null}
                 session={global.session}>
-                <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+                <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
                     <div className="w-full">
                         <DashboardPageHeader
                             column="management"
@@ -610,7 +610,7 @@ function ProjectDirectoryList({
     }
 
     return (
-        <PageColumn className="grid gap-2 sm:grid-cols-2" variant="management">
+        <PageColumn className="grid gap-2 page-sm:grid-cols-2" variant="management">
             {projects.map(project => {
                 const projectChannels = channelsByProjectId?.get(project.id) ?? []
                 const visibleChannels = projectChannels.slice(0, 5)
@@ -701,7 +701,7 @@ function ProjectSelectionShell() {
                 projectRole={null}
                 selectedProject={null}
                 session={global.session}>
-                <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+                <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
                     <div className="w-full">
                         <DashboardPageHeader
                             column="management"
