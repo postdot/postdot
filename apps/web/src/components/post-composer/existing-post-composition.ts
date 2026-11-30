@@ -8,6 +8,7 @@ import { toDateTimeLocal } from '@/lib/date-time'
 import { canEditPublication } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 
+import type { ExistingPostData } from './load-existing-post'
 import {
     initialPostComposition,
     postSharedScopeId,
@@ -115,5 +116,55 @@ export function channelHasPendingChanges(editor: PublicationEditorState) {
         editor.selectedTarget === null ||
         editor.draft.profileVersionId !== editor.selectedTarget.profileVersionId ||
         JSON.stringify(editor.draft.content) !== JSON.stringify(editor.selectedTarget.content)
+    )
+}
+
+/** JSON with sorted keys: the server stores channel content canonically, so key order differs. */
+export function stableJson(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
+    if (value !== null && typeof value === 'object') {
+        return `{${Object.keys(value)
+            .filter(key => (value as Record<string, unknown>)[key] !== undefined)
+            .sort()
+            .map(
+                key =>
+                    `${JSON.stringify(key)}:${stableJson((value as Record<string, unknown>)[key])}`
+            )
+            .join(',')}}`
+    }
+    return JSON.stringify(value) ?? 'null'
+}
+
+export function pendingChannelIds(state: PostCompositionState, data: ExistingPostData) {
+    return new Set(
+        data.editors
+            .filter(editor => {
+                const target = state.publicationTargets.find(
+                    item => item.id === editor.publication.id
+                )
+                return (
+                    target &&
+                    !target.locked &&
+                    editor.publication.state !== 'draft' &&
+                    (channelHasPendingChanges(editor) ||
+                        stableJson(compositionChannelContent(state, editor)) !==
+                            stableJson(editor.draft.content))
+                )
+            })
+            .map(editor => editor.publication.id)
+    )
+}
+
+export function revisionMoved(base: ExistingPostData, next: ExistingPostData) {
+    return (
+        next.post.sourceRevision > base.post.sourceRevision ||
+        next.editors.some(editor => {
+            const known = base.editors.find(item => item.publication.id === editor.publication.id)
+            return (
+                known !== undefined &&
+                (editor.draft.revision > known.draft.revision ||
+                    (editor.selectedTarget?.sequence ?? 0) > (known.selectedTarget?.sequence ?? 0))
+            )
+        })
     )
 }
