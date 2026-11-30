@@ -310,7 +310,7 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     await expect(mode).toBeVisible()
     await mode.click()
     await expect(page.getByText(en.assistant_unconfigured_admin)).toBeVisible()
-    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
+    await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeHidden()
     await captureUnconfigured(page, true)
     const documentRequests: string[] = []
     page.on('request', request => {
@@ -337,7 +337,7 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     await page.locator('[data-settings-return]').click()
     await expect(page).toHaveURL(`${base}/overview`)
     await mode.click()
-    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeEditable()
+    await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeEditable()
     expect(documentRequests).toEqual([])
 })
 
@@ -366,7 +366,7 @@ test('opens the unconfigured assistant for a member on a phone', async ({ page, 
     await mode.click()
     await expect(page.getByText(en.assistant_unconfigured_member)).toBeVisible()
     await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeHidden()
-    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
+    await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeHidden()
     await captureUnconfigured(page, false)
 })
 
@@ -416,7 +416,7 @@ test('distinguishes Assistant outages from missing models and links administrato
     await expect(page.getByText(en.assistant_no_model_admin)).toBeVisible()
     await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeVisible()
     await expect(diagnostics).toBeHidden()
-    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
+    await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeHidden()
 })
 
 test('reopens an Assistant stream after a handover response', async ({ page }) => {
@@ -505,6 +505,7 @@ test('manages history and models and inserts references from the keyboard', asyn
 
     async function mention() {
         const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+        await draft.click()
         await draft.fill('@December')
         const combo = page.getByRole('combobox', { name: en.assistant_placeholder })
         const list = page.getByRole('listbox', { name: en.assistant_references })
@@ -512,11 +513,27 @@ test('manages history and models and inserts references from the keyboard', asyn
         await capture(page, 'mention-list')
         await combo.press('ArrowDown')
         await combo.press('Enter')
-        await expect(draft).toHaveValue('@December field notes and community events ')
+        const chip = draft.locator('[data-assistant-mention-chip="true"]')
+        await expect(chip).toHaveCount(1)
+        await expect(chip).toContainText('December field notes and community events')
+        // Remove the trailing space, then first Backspace selects the chip and second deletes it.
+        await draft.press('Backspace')
+        await draft.press('Backspace')
+        await expect(chip).toHaveAttribute('data-selected', 'true')
+        await draft.press('Backspace')
+        await expect(chip).toHaveCount(0)
+        // Undo restores the deleted mention chip as one atomic step.
+        await draft.press('ControlOrMeta+z')
+        await expect(chip).toHaveCount(1)
+        // Arrow keys step across the chip as a single unit.
+        await draft.press('ArrowLeft')
+        await draft.press('ArrowLeft')
+        await draft.press('X')
+        await expect(draft).toContainText('XDecember field notes and community events')
         await draft.fill('@December')
         await combo.press('Escape')
         await expect(list).toBeHidden()
-        await draft.clear()
+        await draft.fill('')
     }
     await mention()
     await page.setViewportSize({ width: 390, height: 844 })
@@ -768,7 +785,7 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await draft.fill('Could we move the newsletter to Friday?')
     await draft.press('Shift+Enter')
     await draft.press('A')
-    await expect(draft).toHaveValue('Could we move the newsletter to Friday?\nA')
+    await expect(draft.locator('p')).toHaveText(['Could we move the newsletter to Friday?', 'A'])
     await studio.click()
     await expect(page).toHaveURL(`${base}/overview`)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(studioScroll)
@@ -780,7 +797,7 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await rail.focus()
     await rail.press('Enter')
-    await expect(draft).toHaveValue('Could we move the newsletter to Friday?\nA')
+    await expect(draft.locator('p')).toHaveText(['Could we move the newsletter to Friday?', 'A'])
     await page.getByRole('button', { name: en.assistant_collapse, exact: true }).click()
     await expect(rail).toBeVisible()
     await assistant.click()
@@ -838,7 +855,7 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await expect(page).toHaveURL(`${base}/overview`)
     await assistant.click()
     await expect(page).toHaveURL(`${base}/settings`)
-    await expect(draft).toHaveValue('Could we move the newsletter to Friday?\nA')
+    await expect(draft.locator('p')).toHaveText(['Could we move the newsletter to Friday?', 'A'])
     await page.getByRole('button', { name: en.assistant_close_page, exact: true }).click()
     await expect(separator).toBeHidden()
     await expect(page).toHaveURL(`${base}/overview`)
@@ -866,7 +883,7 @@ test('opens the page on a phone and returns to the conversation with its draft',
     await expect(page.getByRole('button', { name: /Open the assistant/ })).toHaveCount(0)
     await capture(page, 'studio-page')
     await page.getByRole('button', { name: en.assistant_back_to_conversation, exact: true }).click()
-    await expect(draft).toHaveValue('A follow-up')
+    await expect(draft).toHaveText('A follow-up')
 })
 
 for (const width of [1440, 390]) {
@@ -1048,6 +1065,7 @@ for (const width of [1440, 390]) {
         const base = await prepare(page, null)
         const projectId = base.split('/').at(-1)!
         const assetId = await uploadImage(page, projectId, 'venue-doors.jpg')
+        const secondAssetId = await uploadImage(page, projectId, 'stage-lights.jpg')
         const transcriber = await fakeTranscriptionServer()
         const assistantPath = '/api/settings/assistant'
         const dictationPath = '/api/settings/assistant/transcription'
@@ -1078,9 +1096,34 @@ for (const width of [1440, 390]) {
         const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
         await expect(draft).toBeVisible()
         const dictate = page.getByRole('button', { name: en.assistant_dictate, exact: true })
-        // Dictation stays hidden until an administrator enables a transcription model.
-        await expect(dictate).toHaveCount(0)
+        // Dictation button is always visible; clicking before setup opens the setup dialog.
+        await expect(dictate).toBeVisible()
+        await dictate.click()
+        const setupDialog = page.getByRole('dialog', { name: en.assistant_dictation_setup_title })
+        await expect(setupDialog).toBeVisible()
+        await expect(
+            setupDialog.getByRole('link', { name: en.assistant_open_settings })
+        ).toBeVisible()
+        expect(
+            (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations
+        ).toEqual([])
+        await setupDialog
+            .getByLabel(en.assistant_settings_base_url, { exact: true })
+            .fill(transcriber.url)
+        await setupDialog
+            .getByLabel(en.assistant_settings_model, { exact: true })
+            .fill('fake-whisper')
+        await setupDialog
+            .getByLabel(en.transcription_settings_max_seconds, { exact: true })
+            .fill('30')
+        await setupDialog
+            .getByRole('button', { name: en.assistant_dictation_setup_save, exact: true })
+            .click()
+        await expect(setupDialog).toBeHidden()
 
+        // Interleave text, first inline image, middle text, second inline image, and mention chip.
+        await draft.click()
+        await draft.pressSequentially('Compare ')
         await page.getByRole('button', { name: en.media_upload, exact: true }).click()
         const library = page.getByRole('dialog', { name: en.media_title })
         await library
@@ -1090,14 +1133,23 @@ for (const width of [1440, 390]) {
             .click()
         await library.getByRole('button', { name: en.common_done, exact: true }).click()
         await expect(library).toBeHidden()
-        const remove = page.getByRole('button', {
-            name: en.media_remove.replace('{filename}', 'venue-doors.jpg'),
-        })
-        await expect(remove).toBeVisible()
+        const mediaChips = draft.locator('[data-assistant-media-chip="true"]')
+        await expect(mediaChips).toHaveCount(1)
+        await expect(mediaChips.first()).toContainText('venue-doors.jpg')
+        await expect(mediaChips.first().locator('img')).toBeVisible()
 
-        expect((await page.request.put(dictationPath, { data: dictation })).ok()).toBe(true)
-        await expect(dictate).toBeVisible({ timeout: 10_000 })
-        await draft.fill('Use this photo for the')
+        await draft.pressSequentially('with ')
+        await page.getByRole('button', { name: en.media_upload, exact: true }).click()
+        await library
+            .getByRole('button', {
+                name: en.media_bulk_select_asset.replace('{filename}', 'stage-lights.jpg'),
+            })
+            .click()
+        await library.getByRole('button', { name: en.common_done, exact: true }).click()
+        await expect(library).toBeHidden()
+        await expect(mediaChips).toHaveCount(2)
+        await expect(mediaChips.nth(1)).toContainText('stage-lights.jpg')
+
         await capture(page, 'composer-attachments', page.locator('[data-assistant-composer]'))
         expect(
             (await new AxeBuilder({ page }).include('[data-assistant-composer]').analyze())
@@ -1117,7 +1169,7 @@ for (const width of [1440, 390]) {
                 .violations
         ).toEqual([])
         await stop.press('Enter')
-        await expect(draft).toHaveValue('Use this photo for the Move the newsletter to Friday.')
+        await expect(draft).toContainText('Move the newsletter to Friday.')
         expect(transcriber.received).toHaveLength(1)
         expect(transcriber.received[0]).toMatchObject({ path: '/v1/audio/transcriptions' })
         expect(transcriber.received[0]!.type).toContain('multipart/form-data')
@@ -1132,7 +1184,7 @@ for (const width of [1440, 390]) {
         await page.getByRole('button', { name: en.common_cancel, exact: true }).click()
         await expect(dictate).toBeVisible()
         expect(transcriber.received).toHaveLength(2)
-        await expect(draft).toHaveValue('Use this photo for the Move the newsletter to Friday.')
+        await expect(mediaChips).toHaveCount(2)
 
         let sent: { text: string } | undefined
         await page.route('**/api/assistant/messages?*', async route => {
@@ -1140,10 +1192,10 @@ for (const width of [1440, 390]) {
             await route.fulfill({ json: { submissionId: '1' } })
         })
         await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
-        await expect(remove).toBeHidden()
-        await expect(draft).toHaveValue('')
+        await expect(mediaChips).toHaveCount(0)
+        await expect(draft).toHaveText('')
         expect(sent?.text).toBe(
-            `Use this photo for the Move the newsletter to Friday.\n\n@[venue-doors.jpg](media:${projectId}:${assetId})`
+            `Compare @[venue-doors.jpg](media:${projectId}:${assetId}) with @[stage-lights.jpg](media:${projectId}:${secondAssetId}) Move the newsletter to Friday.`
         )
 
         if (width === 1440) {
@@ -1187,3 +1239,159 @@ for (const width of [1440, 390]) {
         }
     })
 }
+
+test('renders mention and inline image chips in history, supports pasted images, and explains dictation to members', async ({
+    page,
+    browser,
+}) => {
+    test.setTimeout(90_000)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+    const firstAssetId = await uploadImage(page, projectId, 'first-frame.jpg')
+    const secondAssetId = await uploadImage(page, projectId, 'second-frame.jpg')
+    const settings = {
+        enabled: true,
+        provider: 'openai-compatible',
+        baseUrl: 'http://127.0.0.1:1/v1',
+        model: 'editorial',
+        models: [{ id: 'editorial' }],
+        contextWindow: null,
+        limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
+    }
+    expect((await page.request.put('/api/settings/assistant', { data: settings })).ok()).toBe(true)
+
+    // Demote this user to member to verify non-admin dictation setup permissions too.
+    const access = await (await page.request.get('/api/access')).json()
+    const administrator = await browser.newContext()
+    const adminPage = await administrator.newPage()
+    restoreSettings = async () => {
+        try {
+            await resetAssistantSettings(adminPage)
+        } finally {
+            await administrator.close()
+        }
+    }
+    await prepare(adminPage, null)
+    const demote = await adminPage.request.patch(
+        `/api/access/members/${access.membership.userId}`,
+        { data: { role: 'member' } }
+    )
+    expect(demote.ok()).toBe(true)
+
+    // Mock stream replay with interleaved mention + two inline images in a user message.
+    const historyMessage =
+        `Review @[December field notes and community events](post:${projectId}:post-1) with ` +
+        `@[first-frame.jpg](media:${projectId}:${firstAssetId}) before ` +
+        `@[second-frame.jpg](media:${projectId}:${secondAssetId}).`
+    await page.route('**/api/assistant/conversations', route =>
+        route.fulfill({
+            json: {
+                conversations: [
+                    {
+                        id: 'rich-history',
+                        title: 'Rich history',
+                        model: 'editorial',
+                        pinned: 0,
+                        pendingApproval: 0,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                    },
+                ],
+            },
+        })
+    )
+    await page.route('**/api/assistant/stream?conversationId=rich-history', route =>
+        route.fulfill({
+            contentType: 'text/event-stream',
+            body: `event: frame\ndata: ${JSON.stringify({
+                entries: [
+                    { id: '1', role: 'user', text: historyMessage },
+                    { id: '2', role: 'assistant', text: 'Looks good.' },
+                ],
+            })}\n\n`,
+        })
+    )
+
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+
+    // Sent user message renders mention chip and both inline image thumbnails in exact order.
+    const userBubble = page.locator('[data-assistant-user-message="true"]').first()
+    await expect(userBubble).toBeVisible()
+    await expect(userBubble.locator('[data-assistant-mention-chip="true"]')).toHaveCount(1)
+    await expect(userBubble.locator('[data-assistant-mention-chip="true"]')).toContainText(
+        'December field notes and community events'
+    )
+    const historyMedia = userBubble.locator('[data-assistant-media-chip="true"]')
+    await expect(historyMedia).toHaveCount(2)
+    await expect(historyMedia.nth(0)).toContainText('first-frame.jpg')
+    await expect(historyMedia.nth(1)).toContainText('second-frame.jpg')
+    const order = await userBubble.evaluate(element => {
+        const chips = [
+            ...element.querySelectorAll(
+                '[data-assistant-mention-chip], [data-assistant-media-chip]'
+            ),
+        ]
+        return chips.map(chip => chip.textContent?.trim() ?? '')
+    })
+    expect(order[0]).toContain('December field notes')
+    expect(order[1]).toContain('first-frame.jpg')
+    expect(order[2]).toContain('second-frame.jpg')
+
+    // Member sees Dictate button and receives an explanation (no form, no admin settings link).
+    const dictate = page.getByRole('button', { name: en.assistant_dictate, exact: true })
+    await expect(dictate).toBeVisible()
+    await dictate.click()
+    const setupDialog = page.getByRole('dialog', { name: en.assistant_dictation_setup_title })
+    await expect(setupDialog).toBeVisible()
+    await expect(setupDialog).toContainText(en.assistant_dictation_setup_member)
+    await expect(setupDialog.getByRole('link', { name: en.assistant_open_settings })).toHaveCount(0)
+    await expect(
+        setupDialog.getByRole('button', { name: en.assistant_dictation_setup_save })
+    ).toHaveCount(0)
+    expect(
+        (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations
+    ).toEqual([])
+    await setupDialog.getByRole('button', { name: en.common_close, exact: true }).click()
+    await expect(setupDialog).toBeHidden()
+
+    // Pasting an image file directly into the composer uploads and inserts an inline image chip.
+    const sampleBytes = await readFile(
+        new URL('../apps/web/src/assets/sample-social-portrait.jpg', import.meta.url)
+    )
+    const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+    await draft.click()
+    await draft.pressSequentially('Pasted ')
+    await draft.evaluate((element, bytes) => {
+        const transfer = new DataTransfer()
+        transfer.items.add(
+            new File([new Uint8Array(bytes)], 'pasted-photo.jpg', { type: 'image/jpeg' })
+        )
+        element.dispatchEvent(
+            new ClipboardEvent('paste', {
+                bubbles: true,
+                cancelable: true,
+                clipboardData: transfer,
+            })
+        )
+    }, Array.from(sampleBytes))
+    const pastedChip = draft.locator('[data-assistant-media-chip="true"]')
+    await expect(pastedChip).toHaveCount(1)
+    await expect(pastedChip).toContainText('pasted-photo.jpg')
+    await expect(pastedChip).not.toHaveAttribute('data-uploading', 'true', { timeout: 15_000 })
+
+    // Pasting an unsupported file type is rejected with the existing upload policy message.
+    await draft.evaluate(element => {
+        const transfer = new DataTransfer()
+        transfer.items.add(new File(['hello'], 'notes.txt', { type: 'text/plain' }))
+        element.dispatchEvent(
+            new ClipboardEvent('paste', {
+                bubbles: true,
+                cancelable: true,
+                clipboardData: transfer,
+            })
+        )
+    })
+    await expect(page.getByRole('alert')).toContainText('notes.txt')
+})

@@ -4,6 +4,7 @@ import {
     assistantReferenceToken,
     parseAssistantReferences,
     splitAssistantAttachments,
+    splitAssistantMessageParts,
     withAssistantAttachments,
 } from './assistant-reference'
 
@@ -46,5 +47,42 @@ describe('assistant references', () => {
         const text = `Compare with ${assistantReferenceToken(photo)}`
         expect(splitAssistantAttachments(text)).toEqual({ text, attachments: [] })
         expect(withAssistantAttachments('Hello', [])).toBe('Hello')
+    })
+
+    test('splits interleaved text, mentions and inline media in exact order', () => {
+        const post = {
+            kind: 'post',
+            projectId: 'p1',
+            id: 'post-9',
+            title: 'Spring launch',
+        } as const
+        const second = {
+            kind: 'media',
+            projectId: 'p1',
+            id: 'asset-2',
+            title: 'banner.png',
+        } as const
+        const message = `Compare ${assistantReferenceToken(photo)} with ${assistantReferenceToken(second)} for ${assistantReferenceToken(post)}.`
+        expect(splitAssistantMessageParts(message)).toEqual([
+            { type: 'text', text: 'Compare ' },
+            {
+                type: 'reference',
+                reference: {
+                    kind: 'media',
+                    projectId: 'p1',
+                    id: 'asset-1',
+                    title: 'launch [final .jpg',
+                },
+            },
+            { type: 'text', text: ' with ' },
+            { type: 'reference', reference: second },
+            { type: 'text', text: ' for ' },
+            { type: 'reference', reference: post },
+            { type: 'text', text: '.' },
+        ])
+        expect(splitAssistantMessageParts('')).toEqual([])
+        expect(splitAssistantMessageParts('Plain text')).toEqual([
+            { type: 'text', text: 'Plain text' },
+        ])
     })
 })

@@ -58,30 +58,39 @@ removed or disabled later, the conversation says so and asks you to pick another
 or choose **Continue with [model]** to switch to the default.
 
 Type **@** and search for a project, post, publication or channel. Use the arrow keys and
-Enter to insert a reference, or Escape to close the list. The assistant resolves the referenced
-item through your Postdot access.
+Enter to insert a reference chip, or Escape to close the list. Each chip moves as a single unit
+with the arrow keys; press Backspace once after a chip to select it and a second time to remove
+it. Sent messages show the same chips in the conversation, and the assistant resolves each
+referenced item through your Postdot access.
 
 ## Attach media
 
 From `0.1.0-alpha.11`, choose **Add media** beside the composer to pick files from the project's
-media library, or upload new ones into the library from the same window. The attachments appear
-above the message; remove one with its close button. They are sent with your message as
-references, like an **@** mention, and appear under it in the conversation.
+media library, or upload new ones into the library from the same window. You can also drop or
+paste images directly into the composer. Each file appears as an inline chip with a thumbnail at
+your cursor position, preserving the order of text and images in your message and in conversation
+history.
 
-The assistant does not see the files themselves, only their names and descriptions. Ask it to
-create a draft with them, or to add them to an existing post, and it attaches them to the post's
-shared content. Channel versions of an existing post keep their own content until you apply the
-change on the post page, so nothing scheduled changes. Attachments stay with the project you
-picked them in.
+When your chosen model accepts image input, Postdot sends each inline image to the model at its
+position in the message alongside its library reference. Models without image input still receive
+the reference in place. Ask the assistant to create a draft with attached media, or to add media
+to an existing post, and it attaches them to the post's shared content. Channel versions of an
+existing post keep their own content until you apply the change on the post page, so nothing
+scheduled changes.
 
 ## Dictate a message
 
-From `0.1.0-alpha.11`, when an administrator has enabled dictation, a **Dictate** button appears
-beside the composer. Choose it and allow the microphone when the browser asks. While you speak,
-the composer shows **Recording** and the time left. Choose **Stop recording** to transcribe what
-you said, or **Cancel** (or Escape) to discard it. The text is inserted where the cursor was, so
-you can correct it before you send it. Recording stops on its own at the length the
-administrator set.
+From `0.1.0-alpha.11`, a **Dictate** microphone button sits beside the composer. If dictation is
+not configured yet, choosing it opens a setup dialog explaining how dictation works: installation
+administrators can configure, test and enable a transcription model right from that dialog (or
+open **Settings → Installation → Assistant**), while other people are told to ask an
+administrator.
+
+Once a transcription model is enabled, choose **Dictate** and allow the microphone when the
+browser asks. While you speak, the composer shows **Recording** and the time left. Choose
+**Stop recording** to transcribe what you said, or **Cancel** (or Escape) to discard it. The text
+is inserted where the cursor was, so you can correct it before you send it. Recording stops on
+its own at the length the administrator set.
 
 Postdot sends the recording to the transcription model your administrator chose and keeps no
 audio: the recording only exists in memory while that one request runs, and is discarded as
@@ -191,7 +200,8 @@ Dictation is off by default and needs a transcription model with an OpenAI-compa
 6. Choose **Test the connection**. Postdot sends one second of silence and says how long the
    model took to answer. Then choose **Save**.
 
-The **Dictate** button appears only while both the assistant and dictation are on.
+The **Dictate** button stays visible in the composer while the assistant is on; choosing it
+starts recording once dictation is enabled, or opens setup guidance while it is off.
 
 ## Limits
 

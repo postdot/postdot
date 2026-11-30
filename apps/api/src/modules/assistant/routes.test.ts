@@ -519,3 +519,160 @@ it('drains replay and watcher stop before closing a conversation, and reports a 
         await closeTestDatabase(database)
     }
 }, 5_000)
+
+it('forwards interleaved text and inline images to the model in exact order and replays tokens', async () => {
+    const { database } = await openTestDatabase()
+    const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-images-'))
+    const firstBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+    const secondBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 4, 5, 6])
+    let receivedContent: unknown
+    const provider = Bun.serve({
+        port: 0,
+        hostname: '127.0.0.1',
+        async fetch(request) {
+            const body = (await request.json()) as {
+                messages: { role: string; content: unknown }[]
+            }
+            const userMessage = body.messages.findLast(message => message.role === 'user')
+            const isTitle =
+                typeof userMessage?.content === 'string' && userMessage.content.includes('question')
+            if (!isTitle) receivedContent = userMessage?.content
+            const text = isTitle ? 'Image comparison' : 'Seen both images.'
+            return new Response(
+                `data: ${JSON.stringify({
+                    id: 'img-fixture',
+                    object: 'chat.completion.chunk',
+                    model: 'vision',
+                    created: 1,
+                    choices: [
+                        {
+                            index: 0,
+                            delta: { role: 'assistant', content: text },
+                            finish_reason: null,
+                        },
+                    ],
+                })}\n\ndata: ${JSON.stringify({
+                    id: 'img-fixture',
+                    object: 'chat.completion.chunk',
+                    model: 'vision',
+                    created: 1,
+                    choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+                })}\n\ndata: [DONE]\n\n`,
+                { headers: { 'content-type': 'text/event-stream' } }
+            )
+        },
+    })
+    const runtime = createAssistantRuntime({
+        settings: {
+            current: () => ({
+                defaultConnectionId: 'local',
+                defaultModel: 'vision',
+                connections: [
+                    {
+                        id: 'local',
+                        provider: 'openai-compatible',
+                        label: 'Local server',
+                        baseUrl: `${provider.url}v1`,
+                        models: [{ id: 'vision' }],
+                        contextWindow: null,
+                    },
+                ],
+                limits: defaultAssistantLimits,
+            }),
+        },
+        conversations: createAssistantConversationStore(database),
+        directory,
+        origin: 'http://localhost',
+        dispatch: async request => {
+            const url = new URL(request.url)
+            if (url.pathname === '/api/projects/p1/media/img-1/content') {
+                return new Response(firstBytes, { headers: { 'content-type': 'image/jpeg' } })
+            }
+            if (url.pathname === '/api/projects/p1/media/img-2/content') {
+                return new Response(secondBytes, { headers: { 'content-type': 'image/png' } })
+            }
+            return new Response(null, { status: 404 })
+        },
+        credentials: {
+            ensure: async () => 'fixture-key',
+            stored: async () => 'fixture-key',
+            invalidate: async () => {},
+            remove: async () => {},
+            inactiveSince: async () => [],
+        },
+    })
+    try {
+        await database.sql
+            .statement(
+                'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?1, ?2, 1, 100, 100)'
+            )
+            .run('ada', 'ada@postdot.test')
+        const auth = {
+            api: { getSession: async () => ({ user: { id: 'ada' } }) },
+        } as unknown as PostdotAuth
+        const app = createAssistantRoutes({ auth, runtime })
+        const call = (method: string, path = '', body?: object) =>
+            app.handle(
+                new Request(`http://localhost/api/assistant${path}`, {
+                    method,
+                    headers: {
+                        'content-type': 'application/json',
+                        cookie: 'session=test',
+                    },
+                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                })
+            )
+        const created = (await (await call('POST', '/conversations')).json()) as { id: string }
+        const query = `?conversationId=${created.id}`
+        const stream = await call('GET', `/stream${query}`)
+        const reader = stream.body!.getReader()
+        const messageText =
+            'First @[before.jpg](media:p1:img-1) middle @[after.png](media:p1:img-2) end.'
+        try {
+            expect((await call('POST', `/messages${query}`, { text: messageText })).status).toBe(
+                200
+            )
+            let received = ''
+            const decoder = new TextDecoder()
+            while (
+                !received.includes('"text":"Seen both images."') ||
+                !received.includes('"running":false')
+            ) {
+                const next = await reader.read()
+                if (next.done) throw new Error('Stream ended before answer')
+                received += decoder.decode(next.value, { stream: true })
+            }
+            expect(received).toContain(JSON.stringify(messageText))
+        } finally {
+            await reader.cancel()
+        }
+
+        expect(Array.isArray(receivedContent)).toBe(true)
+        const parts = receivedContent as Array<{
+            type: string
+            text?: string
+            image_url?: { url: string }
+        }>
+        expect(parts.map(part => part.type)).toEqual([
+            'text',
+            'image_url',
+            'text',
+            'image_url',
+            'text',
+        ])
+        expect(parts[0]!.text).toContain('First @[before.jpg](media:p1:img-1)')
+        expect(parts[1]!.image_url?.url).toBe(
+            `data:image/jpeg;base64,${Buffer.from(firstBytes).toString('base64')}`
+        )
+        expect(parts[2]!.text).toBe(' middle @[after.png](media:p1:img-2)')
+        expect(parts[3]!.image_url?.url).toBe(
+            `data:image/png;base64,${Buffer.from(secondBytes).toString('base64')}`
+        )
+        expect(parts[4]!.text).toBe(' end.')
+    } finally {
+        await runtime.close()
+        await provider.stop(true)
+        await rm(directory, { recursive: true, force: true })
+        await closeTestDatabase(database)
+    }
+}, 10_000)
