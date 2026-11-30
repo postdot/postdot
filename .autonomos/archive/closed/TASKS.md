@@ -748,7 +748,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[ISSUE-232]** Make the Assistant reachable before setup `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-ISSUE-232.md)
 - [x] **[UX-730]** Split installation settings into named pages (ISSUE-235) `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-UX-730.md)
 - [x] **[ISSUE-238]** Keep Studio content below sticky navigation `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-ISSUE-238.md)
-- [x] **[E2E-1200]** Scope concurrent editing quiescence to the observed editor read `Priority: 🟠` `Complexity: S` `Completed: 2026-11-29` [Worklog](../../worklogs/2026-11-29-E2E-1200.md)
+- [x] **[E2E-1200]** Scope concurrent editing quiescence to the observed editor read `Priority: 🟠` `Complexity: S` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-E2E-1200.md)
 - [x] **[AI-740]** Stabilize the legacy assistant candidate fallback test `Priority: 🟠` `Complexity: S` `Completed: 2026-11-29`
 - [x] **[RELEASE-739]** Readiness review and publication of 0.1.0-alpha.12 `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-RELEASE-739.md)
 - [x] **[ISSUE-239]** Host Assistant conversations on the elected server `Priority: 🟠` `Complexity: L` `Completed: 2026-11-29` [Issue](ISSUES.md#issue-239-configured-assistant-appears-disabled) [Worklog](../alpha-13/worklogs/2026-11-29-ISSUE-239.md)
@@ -756,7 +756,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 ## Closed 2026-11-30
 
-- [x] **[AI-744]** Bound Assistant scope and tool effects `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Decision](../../decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md) [Worklog](../../worklogs/2026-11-30-AI-744.md)
-- [x] **[UX-742]** Polish Studio chrome, Assistant entry points, and identity images `Priority: 🟠` `Complexity: M` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-UX-742.md)
-- [x] **[ASSIST-951]** Improve Assistant model selection, management, usage and updates `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-ASSIST-951.md)
-- [x] **[AI-742]** Rich Assistant composer with atomic mention chips, inline interleaved images and dictation setup dialog `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-AI-742.md)
+- [x] **[AI-744]** Bound Assistant scope and tool effects `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Decision](../../decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md) [Worklog](../alpha-14/worklogs/2026-11-30-AI-744.md)
+- [x] **[UX-742]** Polish Studio chrome, Assistant entry points, and identity images `Priority: 🟠` `Complexity: M` `Completed: 2026-11-30` [Worklog](../alpha-14/worklogs/2026-11-30-UX-742.md)
+- [x] **[ASSIST-951]** Improve Assistant model selection, management, usage and updates `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Worklog](../alpha-14/worklogs/2026-11-30-ASSIST-951.md)
+- [x] **[AI-742]** Rich Assistant composer with atomic mention chips, inline interleaved images and dictation setup dialog `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Worklog](../alpha-14/worklogs/2026-11-30-AI-742.md)

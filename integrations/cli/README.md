@@ -288,7 +288,8 @@ postdot settings assistant connections test CONNECTION_ID
 ```
 
 For an OpenAI-compatible model server, pass `--server-url` (`--base-url` always selects the
-Postdot server). Configure dictation with `postdot settings assistant transcription get`, `set`
+Postdot server), and add `"images": true` to a model in `--models` when it reads images (Postdot
+0.1.0-alpha.14 or later). Configure dictation with `postdot settings assistant transcription get`, `set`
 and `test`:
 
 ```sh
