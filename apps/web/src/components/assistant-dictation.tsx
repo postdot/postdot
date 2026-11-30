@@ -227,7 +227,10 @@ export function AssistantDictation({
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="flex shrink-0 items-center gap-1.5 text-xs" role="status">
                         <span aria-hidden="true" className="size-2 rounded-full bg-destructive" />
-                        <span className="max-sm:sr-only">{m.assistant_dictation_recording()}</span>
+                        {/* The composer's width, not the window's: the docked panel is narrow on a wide screen. */}
+                        <span className="sr-only @[460px]/composer:not-sr-only">
+                            {m.assistant_dictation_recording()}
+                        </span>
                     </span>
                     <span
                         aria-hidden="true"

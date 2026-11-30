@@ -1,7 +1,14 @@
 import type { AssistantReference } from '@postdot/core'
 import { TooltipProvider } from '@postdot/ui/components/tooltip'
 import { useQuery } from '@tanstack/react-query'
-import { Node, mergeAttributes, type JSONContent } from '@tiptap/core'
+import {
+    Extension,
+    Node,
+    markInputRule,
+    markPasteRule,
+    mergeAttributes,
+    type JSONContent,
+} from '@tiptap/core'
 import { closeHistory } from '@tiptap/pm/history'
 import { NodeSelection } from '@tiptap/pm/state'
 import {
@@ -33,6 +40,12 @@ import { api, formatApiError } from '@/lib/api'
 import {
     ASSISTANT_MEDIA_NODE,
     ASSISTANT_MENTION_NODE,
+    assistantComposerBoldInputRegex,
+    assistantComposerBoldPasteRegex,
+    assistantComposerItalicInputRegex,
+    assistantComposerItalicPasteRegex,
+    assistantComposerStrikeInputRegex,
+    assistantComposerStrikePasteRegex,
     detectMentionTrigger,
     hasUploadingAssistantMedia,
     isAssistantComposerDocEmpty,
@@ -226,6 +239,44 @@ const AssistantMediaNode = Node.create({
     },
 })
 
+/**
+ * Bold, italic and strike rules that leave ordinary text alone (see the regexes). StarterKit's own
+ * rules for these marks stay off through `enableInputRules` and `enablePasteRules` below.
+ */
+const AssistantComposerEmphasisRules = Extension.create({
+    name: 'assistantComposerEmphasisRules',
+    addInputRules() {
+        const { bold, italic, strike } = this.editor.schema.marks
+        if (!bold || !italic || !strike) return []
+        return [
+            markInputRule({ find: assistantComposerBoldInputRegex, type: bold }),
+            markInputRule({ find: assistantComposerItalicInputRegex, type: italic }),
+            markInputRule({ find: assistantComposerStrikeInputRegex, type: strike }),
+        ]
+    },
+    addPasteRules() {
+        const { bold, italic, strike } = this.editor.schema.marks
+        if (!bold || !italic || !strike) return []
+        return [
+            markPasteRule({ find: assistantComposerBoldPasteRegex, type: bold }),
+            markPasteRule({ find: assistantComposerItalicPasteRegex, type: italic }),
+            markPasteRule({ find: assistantComposerStrikePasteRegex, type: strike }),
+        ]
+    },
+})
+
+/** Extensions whose input rules run; headings need `#` and a space, so `#tag` stays text. */
+const composerInputRules = [
+    'blockquote',
+    'bulletList',
+    'code',
+    'codeBlock',
+    'heading',
+    'orderedList',
+    AssistantComposerEmphasisRules.name,
+]
+const composerPasteRules = ['code', AssistantComposerEmphasisRules.name]
+
 function mediaContentTypeLabel(contentType: string) {
     const subtype = contentType.split('/', 2)[1]
     return subtype === undefined ? contentType : subtype.toUpperCase()
@@ -408,6 +459,7 @@ export function AssistantMentionComposer({
                 trailingNode: false,
                 underline: false,
             }),
+            AssistantComposerEmphasisRules,
             AssistantMentionNode,
             AssistantMediaNode,
         ],
@@ -422,6 +474,8 @@ export function AssistantMentionComposer({
 
     const editor = useEditor({
         extensions,
+        enableInputRules: composerInputRules,
+        enablePasteRules: composerPasteRules,
         content: parseAssistantComposerDoc(value),
         editorProps: {
             attributes: {
@@ -483,6 +537,21 @@ export function AssistantMentionComposer({
                     event.preventDefault()
                     const currentEditor = editorRef.current
                     if (currentEditor?.isActive('codeBlock')) {
+                        const { $from, empty } = view.state.selection
+                        const atEnd = empty && $from.parentOffset === $from.parent.content.size
+                        // Like Enter in Markdown editors: a third line break leaves the code block.
+                        if (atEnd && $from.parent.textContent.endsWith('\n\n')) {
+                            currentEditor
+                                .chain()
+                                .command(({ tr }) => {
+                                    tr.delete($from.pos - 2, $from.pos)
+                                    return true
+                                })
+                                .exitCode()
+                                .scrollIntoView()
+                                .run()
+                            return true
+                        }
                         view.dispatch(view.state.tr.insertText('\n').scrollIntoView())
                         return true
                     }
@@ -494,7 +563,13 @@ export function AssistantMentionComposer({
                         }
                         return true
                     }
-                    if (!currentEditor?.commands.splitBlock()) {
+                    // An empty line in a quote leaves the quote, as Enter does in Markdown editors.
+                    const handled = currentEditor?.commands.first(({ commands }) => [
+                        () => commands.createParagraphNear(),
+                        () => commands.liftEmptyBlock(),
+                        () => commands.splitBlock(),
+                    ])
+                    if (!handled) {
                         const tr = view.state.tr.deleteSelection()
                         view.dispatch(tr.split(tr.selection.from).scrollIntoView())
                     }

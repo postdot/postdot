@@ -2123,8 +2123,45 @@ test('renders light markdown live, preserves markdown on send, and keeps a singl
     expect(triggerWidth).toBeLessThan(80)
     await capture(page, 'composer-side-panel-480')
 
-    // Sending via Enter keeps the markdown formatting intact on the wire.
+    // Hashtags, spaced asterisks and underscores stay as typed; an empty quote line leaves the quote.
     await draft.click()
+    await draft.press('ControlOrMeta+End')
+    await draft.press('Shift+Enter')
+    await draft.pressSequentially('#launch 2 * 3 * 4 posts, __init__ and _handle_')
+    await expect(draft.locator('h1, h3')).toHaveCount(0)
+    await expect(draft.locator('p').last()).toHaveText(
+        '#launch 2 * 3 * 4 posts, __init__ and _handle_'
+    )
+    await expect(draft.locator('em')).toHaveCount(1)
+    await expect(draft.locator('strong')).toHaveCount(1)
+    await draft.press('Shift+Enter')
+    await draft.pressSequentially('> Quote')
+    await draft.press('Shift+Enter')
+    await draft.press('Shift+Enter')
+    await draft.pressSequentially('After quote')
+    await expect(draft.locator('blockquote')).toHaveText('Quote')
+
+    // Sending via Enter keeps the markdown formatting intact on the wire.
     await draft.press('Enter')
-    await expect.poll(() => sentText).toBe('## Launch notes\nKeep it **short** and *clear*.')
+    await expect
+        .poll(() => sentText)
+        .toBe(
+            [
+                '## Launch notes',
+                'Keep it **short** and *clear*.',
+                '#launch 2 * 3 * 4 posts, __init__ and _handle_',
+                '> Quote',
+                'After quote',
+            ].join('\n')
+        )
+
+    // The attach menu's mention item leaves the caret after `@` in the composer.
+    await composer.getByRole('button', { name: en.assistant_attach, exact: true }).click()
+    await page.getByRole('menuitem', { name: en.assistant_attach_mention, exact: true }).click()
+    // The open mention list turns the textbox into a combobox.
+    const input = composer.locator('[data-assistant-rich-input="true"]')
+    await expect(input).toBeFocused()
+    await expect(input).toHaveAttribute('role', 'combobox')
+    await page.keyboard.type('Spring')
+    await expect(input).toHaveText('@Spring')
 })

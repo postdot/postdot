@@ -20,8 +20,21 @@ export function isAssistantReferenceKind(value: unknown): value is AssistantRefe
 
 type InlineMarkType = 'bold' | 'italic' | 'strike' | 'code'
 
+/*
+ * Emphasis opens only at the start of the text or after a space, and its content neither starts
+ * nor ends with a space, so `2 * 3 * 4` or `a ** b` stay literal. The composer serializes emphasis
+ * with `*` and `~~`, so it has no underscore rules: `__init__` or `_handle_` keep their characters.
+ */
+export const assistantComposerBoldInputRegex = /(?:^|\s)(\*\*(?!\s)([^*]*[^*\s])\*\*)$/
+export const assistantComposerBoldPasteRegex = /(?:^|\s)(\*\*(?!\s)([^*]*[^*\s])\*\*)/g
+export const assistantComposerItalicInputRegex = /(?:^|\s)(\*(?!\s)([^*]*[^*\s])\*)$/
+export const assistantComposerItalicPasteRegex = /(?:^|\s)(\*(?!\s)([^*]*[^*\s])\*)/g
+export const assistantComposerStrikeInputRegex = /(?:^|\s)(~~(?!\s)([^~]*[^~\s])~~)$/
+export const assistantComposerStrikePasteRegex = /(?:^|\s)(~~(?!\s)([^~]*[^~\s])~~)/g
+
+// Same opening rule as the input rules, so a restored draft shows what typing would have shown.
 const inlineMarkdownPattern =
-    /`([^`\n]+)`|\*\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*\*|\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*|~~([^~\s](?:[^~\n]*[^~\s])?)~~|\*([^*\s](?:[^*\n]*[^*\s])?)\*/g
+    /(?<!`)`([^`\n]+)`|(?<!\S)\*\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*\*|(?<!\S)\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*|(?<!\S)~~([^~\s](?:[^~\n]*[^~\s])?)~~|(?<!\S)\*([^*\s](?:[^*\n]*[^*\s])?)\*/g
 
 function parseInlineMarkdownText(text: string): JSONContent[] {
     if (text.length === 0) return []
@@ -98,6 +111,27 @@ function paragraphNode(line: string): JSONContent {
     return content.length === 0 ? { type: 'paragraph' } : { type: 'paragraph', content }
 }
 
+/**
+ * Reads one list item: its marker line, then the lines indented by the marker's width, which the
+ * serializer writes for nested lists, code and further paragraphs inside the item.
+ */
+function parseListItem(
+    lines: readonly string[],
+    index: number,
+    markerLength: number
+): { readonly node: JSONContent; readonly next: number } {
+    const indent = ' '.repeat(markerLength)
+    const first = (lines[index] ?? '').slice(markerLength)
+    const rest: string[] = []
+    let next = index + 1
+    while (next < lines.length && (lines[next] ?? '').startsWith(indent)) {
+        rest.push((lines[next] ?? '').slice(markerLength))
+        next += 1
+    }
+    const content = [paragraphNode(first), ...(rest.length > 0 ? parseBlockLines(rest) : [])]
+    return { node: { type: 'listItem', content }, next }
+}
+
 function parseBlockLines(lines: readonly string[]): JSONContent[] {
     const blocks: JSONContent[] = []
     let index = 0
@@ -143,29 +177,24 @@ function parseBlockLines(lines: readonly string[]): JSONContent[] {
         if (line.startsWith('- ')) {
             const items: JSONContent[] = []
             while (index < lines.length && (lines[index] ?? '').startsWith('- ')) {
-                const itemText = (lines[index] ?? '').slice(2)
-                items.push({
-                    type: 'listItem',
-                    content: [paragraphNode(itemText)],
-                })
-                index += 1
+                const item = parseListItem(lines, index, 2)
+                items.push(item.node)
+                index = item.next
             }
             blocks.push({ type: 'bulletList', content: items })
             continue
         }
 
-        const ordered = /^(\d+)\. (.*)$/.exec(line)
+        const ordered = /^(\d+)\. /.exec(line)
         if (ordered) {
             const start = Number.parseInt(ordered[1]!, 10)
             const items: JSONContent[] = []
             while (index < lines.length) {
-                const current = /^(\d+)\. (.*)$/.exec(lines[index] ?? '')
+                const current = /^\d+\. /.exec(lines[index] ?? '')
                 if (!current) break
-                items.push({
-                    type: 'listItem',
-                    content: [paragraphNode(current[2] ?? '')],
-                })
-                index += 1
+                const item = parseListItem(lines, index, current[0].length)
+                items.push(item.node)
+                index = item.next
             }
             blocks.push({
                 type: 'orderedList',
@@ -310,8 +339,16 @@ function serializeBlockNode(block: JSONContent): string {
 /** Serializes a TipTap JSON document back to the wire string with Markdown and inline reference tokens. */
 export function serializeAssistantComposerDoc(doc: JSONContent): string {
     const blocks = doc.content ?? []
-    if (blocks.length === 0) return ''
+    // An empty list item or heading is formatting with nothing to send.
+    if (!hasSendableContent(doc)) return ''
     return blocks.map(serializeBlockNode).join('\n')
+}
+
+function hasSendableContent(node: JSONContent): boolean {
+    if (node.type === 'text') return (node.text ?? '').trim() !== ''
+    if (node.type === ASSISTANT_MENTION_NODE) return true
+    if (node.type === ASSISTANT_MEDIA_NODE) return node.attrs?.uploading !== true
+    return (node.content ?? []).some(hasSendableContent)
 }
 
 export function hasUploadingAssistantMedia(doc: JSONContent): boolean {

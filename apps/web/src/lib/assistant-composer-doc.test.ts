@@ -8,6 +8,11 @@ import { EditorState, type Transaction } from '@tiptap/pm/state'
 import {
     ASSISTANT_MEDIA_NODE,
     ASSISTANT_MENTION_NODE,
+    assistantComposerBoldInputRegex,
+    assistantComposerBoldPasteRegex,
+    assistantComposerItalicInputRegex,
+    assistantComposerItalicPasteRegex,
+    assistantComposerStrikeInputRegex,
     detectMentionTrigger,
     hasUploadingAssistantMedia,
     isAssistantComposerDocEmpty,
@@ -207,6 +212,78 @@ describe('assistant composer document codec', () => {
         const doc = parseAssistantComposerDoc(plain)
         expect(doc.content?.map(block => block.type)).toEqual(['paragraph', 'paragraph'])
         expect(serializeAssistantComposerDoc(doc)).toBe(plain)
+    })
+
+    test('keeps hashtags, spaced asterisks and underscores as typed', () => {
+        for (const plain of [
+            '#launch day is here',
+            '#1 tip: post early',
+            'Estimate 2 * 3 * 4 posts',
+            'a ** b ** c',
+            'Call __init__ and _handle_ here',
+            'x*y*z and a**b**c',
+        ]) {
+            const doc = parseAssistantComposerDoc(plain)
+            expect(doc.content).toEqual([
+                { type: 'paragraph', content: [{ type: 'text', text: plain }] },
+            ])
+            expect(serializeAssistantComposerDoc(doc)).toBe(plain)
+        }
+        expect(parseAssistantComposerDoc('## Launch').content?.[0]?.type).toBe('heading')
+    })
+
+    test('emphasis input rules need tight delimiters after a space or the line start', () => {
+        expect(assistantComposerItalicInputRegex.exec('Keep it *clear*')?.[2]).toBe('clear')
+        expect(assistantComposerBoldInputRegex.exec('**short**')?.[2]).toBe('short')
+        expect(assistantComposerStrikeInputRegex.exec('a ~~draft~~')?.[2]).toBe('draft')
+        expect(assistantComposerItalicInputRegex.exec('Estimate 2 * 3 *')).toBeNull()
+        expect(assistantComposerItalicInputRegex.exec('x*y*')).toBeNull()
+        expect(assistantComposerItalicInputRegex.exec('**bo*')).toBeNull()
+        expect(assistantComposerBoldInputRegex.exec('a ** b **')).toBeNull()
+        expect(assistantComposerStrikeInputRegex.exec('~~ a ~~')).toBeNull()
+        expect('Rate 5 * 3 * 2 and *this*'.match(assistantComposerItalicPasteRegex)).toEqual([
+            ' *this*',
+        ])
+        expect('2**3**4'.match(assistantComposerBoldPasteRegex)).toBeNull()
+    })
+
+    test('round-trips nested lists and blocks inside list items', () => {
+        const raw = [
+            '- Morning',
+            '  - Instagram',
+            '  - Threads',
+            '- Evening',
+            '  second paragraph',
+            '9. Nine',
+            '10. Ten',
+            '    - nested under ten',
+            '> - quoted item',
+        ].join('\n')
+        const doc = parseAssistantComposerDoc(raw)
+        expect(doc.content?.map(block => block.type)).toEqual([
+            'bulletList',
+            'orderedList',
+            'blockquote',
+        ])
+        const morning = doc.content?.[0]?.content?.[0]
+        expect(morning?.content?.map(block => block.type)).toEqual(['paragraph', 'bulletList'])
+        expect(doc.content?.[1]?.content?.[1]?.content?.map(block => block.type)).toEqual([
+            'paragraph',
+            'bulletList',
+        ])
+        expect(serializeAssistantComposerDoc(doc)).toBe(raw)
+    })
+
+    test('sends nothing for formatting without text, but keeps image-only messages', () => {
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc('- '))).toBe('')
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc('## '))).toBe('')
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc('```\n\n```'))).toBe('')
+        const imageOnly = assistantReferenceToken(photoA)
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc(imageOnly))).toBe(imageOnly)
+        const listedImage = `- ${assistantReferenceToken(photoB)}`
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc(listedImage))).toBe(
+            listedImage
+        )
     })
 
     test('detects empty state and nested uploading media across markdown blocks', () => {
