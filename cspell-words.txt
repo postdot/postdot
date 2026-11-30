@@ -137,6 +137,7 @@ subdestination
 Supabase
 TanStack
 toSorted
+toolcall
 transactionally
 Turborepo
 ueberdosis

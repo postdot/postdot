@@ -3338,5 +3338,17 @@
     "assistant_reasoning_high": "Élevé",
     "assistant_reasoning_xhigh": "Très élevé",
     "assistant_reasoning_max": "Maximum",
-    "assistant_model_disabled_choose": "Choisissez un autre modèle pour continuer."
+    "assistant_model_disabled_choose": "Choisissez un autre modèle pour continuer.",
+    "assistant_thinking": "Réflexion…",
+    "assistant_thinking_elapsed": "Réflexion · {duration}",
+    "assistant_reasoning_live": "Raisonnement…",
+    "assistant_reasoning_elapsed": "Raisonnement · {duration}",
+    "assistant_thought_for": "A réfléchi pendant {duration}",
+    "assistant_reasoning_summary": "Réflexion",
+    "assistant_reasoning_truncated": "Réflexion abrégée pour l’affichage",
+    "assistant_using": "Consultation : {action}…",
+    "assistant_doing": "En cours : {action}…",
+    "assistant_duration_seconds": "{seconds} s",
+    "assistant_duration_minutes": "{minutes} min",
+    "assistant_duration_minutes_seconds": "{minutes} min {seconds} s"
 }

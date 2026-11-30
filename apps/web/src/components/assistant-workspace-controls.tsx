@@ -85,11 +85,11 @@ export function AssistantLauncher({
     readonly onOpen: () => void
     readonly ref: RefObject<HTMLButtonElement | null>
 }) {
-    const { state } = useAssistantWorkspace()
+    const { state, working } = useAssistantWorkspace()
     const count = state.approvals.length
     const label = [
         m.assistant_open(),
-        state.running ? m.assistant_working() : '',
+        working ? m.assistant_working() : '',
         count ? m.assistant_pending_approvals({ count }) : '',
     ]
         .filter(Boolean)
@@ -103,9 +103,10 @@ export function AssistantLauncher({
             size="icon-lg"
             className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 size-11 rounded-full bg-action text-action-foreground shadow-overlay hover:bg-action/90 hover:text-action-foreground">
             <BotIcon aria-hidden="true" className="size-5" />
-            {state.running ? (
+            {working ? (
                 <span
                     aria-hidden="true"
+                    data-assistant-running-indicator="true"
                     className="pointer-events-none absolute top-0 left-0 size-2.5 rounded-full bg-primary ring-2 ring-surface-background"
                 />
             ) : null}
@@ -121,11 +122,11 @@ export function AssistantLauncher({
 }
 
 export function AssistantWorkspaceStatus() {
-    const { state } = useAssistantWorkspace()
+    const { state, working } = useAssistantWorkspace()
     const count = state.approvals.length
     return (
         <div role="status" className="sr-only">
-            {[state.running ? m.assistant_working() : '', m.assistant_pending_approvals({ count })]
+            {[working ? m.assistant_working() : '', m.assistant_pending_approvals({ count })]
                 .filter(Boolean)
                 .join(' ')}
         </div>

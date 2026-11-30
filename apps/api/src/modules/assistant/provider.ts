@@ -1,5 +1,6 @@
 import type { Api, Model, Models, Provider } from '@earendil-works/pi-ai'
 
+import { timeReasoning } from './reasoning-timer'
 import type {
     AssistantProviderConfig,
     AssistantProviderKind,
@@ -118,6 +119,9 @@ export async function createModelAccess(
     const ai = await import('@earendil-works/pi-ai')
     const credentials = new ai.InMemoryCredentialStore()
     const models = ai.createModels({ credentials, authContext: closedAuth, identity })
+    const streamSimple = models.streamSimple.bind(models)
+    models.streamSimple = (model, context, options) =>
+        timeReasoning(streamSimple(model, context, options))
 
     if (config.provider === 'openai-compatible') {
         const { openAICompletionsApi } =
