@@ -34,11 +34,11 @@ Claude and ChatGPT on desktop or Twenty's AI view, without ever covering the cla
   page pane to the left or right. Width and side are kept per person in the browser. Closing the
   page pane returns to the conversation alone.
 - **Studio mode.** The current conversation can stay as a right pane beside any page, or collapse
-  to a thin rail showing activity: an answer in progress, the number of approvals waiting. The
-  rail opens the pane; it is keyboard reachable and named for screen readers.
+  to a floating button showing activity and the number of approvals waiting. The button opens
+  the pane and is keyboard reachable and named for screen readers.
 - **Phone (under 768 px).** Assistant mode takes the full screen; "Open" goes to the page with a
-  back link to the conversation. No split view and no rail; a pending approval shows as a badge
-  on the Assistant mode switch.
+  back link to the conversation. The floating button opens the full-screen Assistant on phones.
+  A pending approval also shows as a badge on the Assistant mode switch.
 - The window still scrolls the page (DESIGN.md, Page scrolling); each pane of the split view is a
   bounded frame with its own scroll, which is the stated exception.
 

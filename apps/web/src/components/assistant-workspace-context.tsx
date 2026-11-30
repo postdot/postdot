@@ -333,7 +333,6 @@ function useWorkspace(userId: string) {
         boundedPage,
         mobile,
         visited,
-        paneOpen,
         preferences,
         restoreScroll,
         readingPosition,

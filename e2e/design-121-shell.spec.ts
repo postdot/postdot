@@ -261,9 +261,12 @@ for (const width of [1440, 390]) {
                 expect.soft(coverage).toEqual([true, true, true])
                 const surface = await header.evaluate(element => ({
                     header: getComputedStyle(element).backgroundColor,
-                    page: getComputedStyle(element.parentElement!).backgroundColor,
+                    canvas: getComputedStyle(element.parentElement!).backgroundColor,
+                    page: getComputedStyle(document.querySelector('[data-dashboard-panes]')!)
+                        .backgroundColor,
                 }))
-                expect.soft(surface.header).toBe(surface.page)
+                expect.soft(surface.header).toBe(surface.canvas)
+                expect.soft(surface.page).not.toBe(surface.header)
                 await expect.soft(header).toHaveCSS('backdrop-filter', 'none')
                 expect((await header.boundingBox())?.y).toBe(0)
             })
@@ -302,7 +305,7 @@ test('keeps sticky navigation, readable menus and transient action feedback', as
             return style.overflowY === 'auto' || style.overflowY === 'scroll'
         })
     ).toBe(false)
-    await expect(header).toHaveCSS('border-bottom-width', '1px')
+    await expect(header).toHaveCSS('border-bottom-width', '0px')
     await expect(page.locator('[data-dashboard-frame-edge]')).toHaveCount(0)
     await page.screenshot({ path: info.outputPath('window-scrolled.png') })
     await page.setViewportSize({ width: 1280, height: 720 })

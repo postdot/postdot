@@ -12,8 +12,9 @@ import {
     ComboboxValue,
 } from '@postdot/ui/components/combobox'
 import { IconButton } from '@postdot/ui/components/icon-button'
-import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
+import { TranslateIcon } from '@solar-icons/react/linear/translate'
 import { useMemo, useState } from 'react'
 
 import { useLanguage } from '@/lib/i18n'
@@ -65,6 +66,10 @@ export function LanguageCombobox({
                     className="min-w-0 flex-1 border border-input bg-surface-field hover:bg-surface-hover"
                     disabled={disabled}
                     id={id}>
+                    <TranslateIcon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                    />
                     <ComboboxValue placeholder={m.language_picker_placeholder()}>
                         {(current: LanguageOption | null) => (
                             <span
@@ -124,7 +129,7 @@ export function LanguageCombobox({
                     size="icon-sm"
                     type="button"
                     variant="ghost">
-                    <CloseCircleIcon aria-hidden="true" />
+                    <CloseIcon aria-hidden="true" />
                 </IconButton>
             ) : null}
         </div>

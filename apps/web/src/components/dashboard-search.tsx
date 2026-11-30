@@ -33,6 +33,7 @@ import { UserCircleIcon } from '@solar-icons/react/linear/user-circle'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
+import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
@@ -694,7 +695,7 @@ function pageIcon(href: string) {
     const installationPage = installationSettings.find(page => page.path === path)
     if (installationPage) return installationPage.icon
     if (path.endsWith('/settings/access')) return UserPlusRoundedIcon
-    if (path.endsWith('/provider-applications')) return LinkIcon
+    if (path.endsWith('/provider-applications')) return Widget5Icon
     if (path.endsWith('/settings/diagnostics')) return HeartPulseIcon
     if (path.endsWith('/settings') && path.startsWith('/dashboard/projects/'))
         return SettingsMinimalisticIcon

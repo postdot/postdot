@@ -197,20 +197,62 @@ function icoDibToBmp(entryBytes: Uint8Array): Uint8Array | null {
     if (paletteColors < 0 || paletteColors > 256) return null
     const paletteBytes = paletteColors * 4
     const xorRowStride = Math.floor((dibWidth * bpp + 31) / 32) * 4
-    const xorBytes = xorRowStride * actualHeight
-    const copyBytes = 40 + paletteBytes + xorBytes
-    if (copyBytes > entryBytes.byteLength) return null
+    const xorStart = 40 + paletteBytes
+    const maskStart = xorStart + xorRowStride * actualHeight
+    if (maskStart > entryBytes.byteLength) return null
 
-    const bmpSize = 14 + copyBytes
-    const bmp = new Uint8Array(bmpSize)
+    const maskRowStride = Math.ceil(dibWidth / 32) * 4
+    const hasMask = maskStart + maskRowStride * actualHeight <= entryBytes.byteLength
+    const hasPixelAlpha =
+        bpp === 32 &&
+        entryBytes
+            .subarray(xorStart, maskStart)
+            .some((byte, index) => index % 4 === 3 && byte !== 0)
+
+    // A BMP V4 header lets the decoder keep alpha explicitly. Older ICO bitmaps
+    // store transparency in a separate one-bit mask after their color pixels.
+    const pixelStart = 14 + 108
+    const pixelBytes = dibWidth * actualHeight * 4
+    const bmp = new Uint8Array(pixelStart + pixelBytes)
     const bmpView = new DataView(bmp.buffer)
     bmp[0] = 0x42
     bmp[1] = 0x4d
-    bmpView.setUint32(2, bmpSize, true)
-    bmpView.setUint32(10, 14 + 40 + paletteBytes, true)
-    bmp.set(entryBytes.subarray(0, copyBytes), 14)
-    bmpView.setInt32(14 + 8, dibHeight < 0 ? -actualHeight : actualHeight, true)
-    bmpView.setUint32(14 + 20, xorBytes, true)
+    bmpView.setUint32(2, bmp.byteLength, true)
+    bmpView.setUint32(10, pixelStart, true)
+    bmpView.setUint32(14, 108, true)
+    bmpView.setInt32(18, dibWidth, true)
+    bmpView.setInt32(22, dibHeight < 0 ? -actualHeight : actualHeight, true)
+    bmpView.setUint16(26, 1, true)
+    bmpView.setUint16(28, 32, true)
+    bmpView.setUint32(30, 3, true) // BI_BITFIELDS
+    bmpView.setUint32(34, pixelBytes, true)
+    bmpView.setUint32(54, 0x00ff0000, true) // Red
+    bmpView.setUint32(58, 0x0000ff00, true) // Green
+    bmpView.setUint32(62, 0x000000ff, true) // Blue
+    bmpView.setUint32(66, 0xff000000, true) // Alpha
+    bmpView.setUint32(70, 0x73524742, true) // sRGB
+
+    for (let y = 0; y < actualHeight; y += 1) {
+        const colorRow = xorStart + y * xorRowStride
+        const maskRow = maskStart + y * maskRowStride
+        for (let x = 0; x < dibWidth; x += 1) {
+            const bitOffset = x * bpp
+            const colorByte = colorRow + Math.floor(bitOffset / 8)
+            let color = colorByte
+            if (bpp <= 8) {
+                const index =
+                    (entryBytes[colorByte]! >> (8 - bpp - (bitOffset % 8))) & ((1 << bpp) - 1)
+                if (index >= paletteColors) return null
+                color = 40 + index * 4
+            }
+            const pixel = pixelStart + (y * dibWidth + x) * 4
+            const masked = hasMask && (entryBytes[maskRow + (x >> 3)]! & (0x80 >> (x % 8))) !== 0
+            bmp[pixel] = entryBytes[color]!
+            bmp[pixel + 1] = entryBytes[color + 1]!
+            bmp[pixel + 2] = entryBytes[color + 2]!
+            bmp[pixel + 3] = hasPixelAlpha ? entryBytes[color + 3]! : masked ? 0 : 255
+        }
+    }
     return bmp
 }
 
