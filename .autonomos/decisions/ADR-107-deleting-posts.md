@@ -1,4 +1,4 @@
-# ADR-106 — Deleting posts: a recoverable trash, platform removal later
+# ADR-107 — Deleting posts: a recoverable trash, platform removal later
 
 - Status: proposed (2026-11-30). The owner decides before any deletion is implemented.
 - Scope: posts and their publications (channel versions) in Studio, the API, MCP and the CLI;
