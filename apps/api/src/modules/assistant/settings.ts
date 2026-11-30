@@ -79,13 +79,19 @@ export const assistantProviderKindSchema = Type.Union([
 export const assistantModelSchema = Type.Object({
     id: Type.String({ minLength: 1, maxLength: 200 }),
     note: Type.Optional(Type.String({ maxLength: 120 })),
+    images: Type.Optional(
+        Type.Boolean({
+            description:
+                'OpenAI-compatible servers only: the model accepts image input. Off by default; catalog providers use their catalog capability.',
+        })
+    ),
 })
 export type AssistantModel = Static<typeof assistantModelSchema>
 
 const modelList = Type.Array(assistantModelSchema, {
     maxItems: 50,
     description:
-        'Enabled models on this provider connection. Each model has an ID and an optional short note.',
+        'Enabled models on this provider connection. Each model has an ID, an optional short note and, on OpenAI-compatible servers, whether it accepts images.',
 })
 
 const contextWindowSchema = Type.Union([
@@ -331,6 +337,7 @@ function normalizeModels(models: readonly AssistantModel[]): AssistantModel[] {
     const normalized = models.map(model => ({
         id: model.id.trim(),
         ...(model.note?.trim() ? { note: model.note.trim() } : {}),
+        ...(model.images === true ? { images: true } : {}),
     }))
     if (
         normalized.some(model => !model.id) ||

@@ -34,6 +34,7 @@ import {
     createModelAccess,
     getCatalogModelInfo,
     getModelReasoningLevels,
+    modelAcceptsImages,
     nameConversation,
 } from './provider'
 import {
@@ -44,6 +45,14 @@ import {
     type AssistantProviderKind,
     type AssistantReasoningLevel,
 } from './settings'
+import {
+    assistantMessageMedia,
+    buildAssistantUserContent,
+    limitHistoryImages,
+    loadAssistantMediaImage,
+    loadAssistantMessageImages,
+    type AssistantImageLoad,
+} from './user-content'
 import {
     AssistantFrameTracker,
     latestAssistantMessageTime,
@@ -213,6 +222,29 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             await closeStorage(() => database.close())
             throw error
         }
+    }
+
+    /** The message's library images; null when the conversation's model takes no images. */
+    async function loadMessageImages(
+        userId: string,
+        id: string,
+        text: string
+    ): Promise<ReadonlyMap<string, AssistantImageLoad> | null> {
+        const references = assistantMessageMedia(text)
+        if (references.length === 0) return null
+        const current = options.settings.current()
+        const record = current === undefined ? null : await index.read(userId, id)
+        const selection =
+            current === undefined || record === null
+                ? undefined
+                : resolveAssistantSelection(current, record.connectionId, record.model)
+        if (selection === undefined || !(await modelAcceptsImages(selection))) return null
+        const token =
+            (await options.credentials.stored(userId)) ??
+            (await serialize(() => options.credentials.ensure(userId)))
+        return loadAssistantMessageImages(references, (reference, signal) =>
+            loadAssistantMediaImage(reference, options.origin, token, options.dispatch, signal)
+        )
     }
 
     function config(): AssistantActiveConfig {
@@ -494,9 +526,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         }
                     },
                 }),
+                // Images are resent only with the latest messages; older ones keep their tokens.
+                // Envelopes apply to text parts only, so the kept images pass through unchanged.
                 lib.durable.hook(lib.durable.GenerationTask, {
                     beforeRequest: ({ messages }) => ({
-                        messages: sanitizeModelMessages(messages) as typeof messages,
+                        messages: sanitizeModelMessages(
+                            limitHistoryImages(messages)
+                        ) as typeof messages,
                     }),
                 }),
                 lib.durable.hook(lib.durable.CompactionTask, {
@@ -1077,6 +1113,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             projectId?: string,
             choiceEntryId?: string
         ) {
+            // Images load before the shared queue, in parallel and each with a timeout, so a slow
+            // read never holds up other people's conversations.
+            const images = await loadMessageImages(userId, id, text)
             return serialize(async () => {
                 const settings = config()
                 const record = await row(userId, id)
@@ -1121,11 +1160,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             'These reply options are no longer available.'
                         )
                     choicePrefix = `[Studio choice: ${choiceEntryId}]\n`
-                } else if (text.startsWith('[Studio choice:')) {
-                    // Only a validated choice submission can carry this marker.
+                } else if (text.startsWith('[Studio ')) {
+                    // Only Postdot writes choice and note markers.
                     reply = `\n${text}`
                 }
-                const content = `${await contextLine(userId, projectId)}\n${choicePrefix}${reply}`
+                const content = buildAssistantUserContent({
+                    context: `${await contextLine(userId, projectId)}\n`,
+                    choicePrefix,
+                    reply,
+                    images,
+                })
                 try {
                     const submission = await assistant.conversation.submit(
                         { type: 'input', content, whenBusy: 'reject' },

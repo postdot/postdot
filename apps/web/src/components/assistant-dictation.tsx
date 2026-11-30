@@ -1,36 +1,94 @@
 import { Button } from '@postdot/ui/components/button'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
+import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Input } from '@postdot/ui/components/input'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { MicrophoneIcon } from '@solar-icons/react/linear/microphone'
 import { StopIcon } from '@solar-icons/react/linear/stop'
-import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { api, ApiError } from '@/lib/api'
 import {
     dictationErrorMessage,
     formatRecordingTime,
     recorderMimeType,
 } from '@/lib/assistant-dictation'
+import { assistantSettingsHref } from '@/lib/assistant-settings-location'
+import { useDashboardGlobal } from '@/lib/dashboard-context'
 import * as m from '@/paraglide/messages.js'
 
 type Phase = 'idle' | 'starting' | 'recording' | 'transcribing'
+type TranscriptionSettings = Awaited<ReturnType<typeof api.getTranscriptionSettings>>
+type Provider = TranscriptionSettings['provider']
+
+const transcriptionQueryKey = ['installation-transcription'] as const
+
+const providerLabels: Record<Provider, () => string> = {
+    'openai-compatible': m.transcription_settings_provider_compatible,
+    openai: () => 'OpenAI',
+}
+const providers = Object.keys(providerLabels) as Provider[]
+
+function sameOrigin(left: string, right: string): boolean {
+    try {
+        return new URL(left.trim()).origin === new URL(right.trim()).origin
+    } catch {
+        return false
+    }
+}
+
+function transcriptionFailure(caught: unknown): string {
+    if (caught instanceof ApiError) {
+        switch (caught.code) {
+            case 'transcription_missing_model':
+                return m.transcription_settings_error_model()
+            case 'transcription_invalid_base_url':
+                return m.transcription_settings_error_base_url()
+            case 'transcription_missing_api_key':
+                return m.assistant_settings_error_api_key()
+        }
+    }
+    return m.assistant_settings_save_failed()
+}
 
 /**
- * Dictation in the assistant composer (SPEC-019). The browser records with MediaRecorder and
- * Postdot sends the audio to the transcription model the administrator enabled. The browser's
- * own speech recognition is never used: it would send the audio to a third party.
+ * Dictation in the assistant composer (SPEC-019). The microphone button is always visible:
+ * when transcription is configured it records with MediaRecorder and sends audio to the
+ * installation's transcription model; when unconfigured it opens a setup dialog tailored to
+ * the user's role. Browser speech recognition is never used.
  */
 export function AssistantDictation({
-    maxSeconds,
+    transcription,
+    projectId,
     disabled,
     onText,
     onError,
 }: {
-    readonly maxSeconds: number
+    readonly transcription: { readonly maxSeconds: number } | undefined
+    readonly projectId: string | null
     readonly disabled: boolean
     readonly onText: (text: string) => void
     readonly onError: (message: string | undefined) => void
 }) {
     const [phase, setPhase] = useState<Phase>('idle')
     const [elapsed, setElapsed] = useState(0)
+    const [setupOpen, setSetupOpen] = useState(false)
     const recorder = useRef<MediaRecorder | null>(null)
     const stream = useRef<MediaStream | null>(null)
     const chunks = useRef<Blob[]>([])
@@ -38,6 +96,7 @@ export function AssistantDictation({
     const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
     const upload = useRef<AbortController | null>(null)
     const stopButton = useRef<HTMLButtonElement>(null)
+    const maxSeconds = transcription?.maxSeconds ?? 120
 
     function release() {
         clearInterval(timer.current)
@@ -89,6 +148,10 @@ export function AssistantDictation({
 
     async function start() {
         onError(undefined)
+        if (!transcription) {
+            setSetupOpen(true)
+            return
+        }
         if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
             onError(m.assistant_dictation_unsupported())
             return
@@ -106,7 +169,7 @@ export function AssistantDictation({
             )
             return
         }
-        const type = recorderMimeType(type => MediaRecorder.isTypeSupported(type))
+        const type = recorderMimeType(candidate => MediaRecorder.isTypeSupported(candidate))
         const next = new MediaRecorder(media, {
             ...(type ? { mimeType: type } : {}),
             audioBitsPerSecond: 64_000,
@@ -134,7 +197,7 @@ export function AssistantDictation({
             const seconds = Math.floor((Date.now() - started) / 1000)
             setElapsed(seconds)
             // The limit the administrator set; the server bounds the size the same way.
-            if (seconds >= maxSeconds && next.state === 'recording') next.stop()
+            if (seconds >= transcription.maxSeconds && next.state === 'recording') next.stop()
         }, 250)
         next.start()
         setPhase('recording')
@@ -185,14 +248,371 @@ export function AssistantDictation({
             </span>
         )
     return (
-        <IconButton
-            type="button"
-            variant="ghost"
-            size="icon"
-            label={m.assistant_dictate()}
-            disabled={disabled || phase === 'starting'}
-            onClick={() => void start()}>
-            <MicrophoneIcon aria-hidden="true" />
-        </IconButton>
+        <>
+            <IconButton
+                type="button"
+                variant="ghost"
+                size="icon"
+                label={m.assistant_dictate()}
+                disabled={disabled || phase === 'starting'}
+                onClick={() => void start()}>
+                <MicrophoneIcon aria-hidden="true" />
+            </IconButton>
+            <DictationSetupDialog
+                open={setupOpen}
+                onOpenChange={setSetupOpen}
+                projectId={projectId}
+            />
+        </>
+    )
+}
+
+function DictationSetupDialog({
+    open,
+    onOpenChange,
+    projectId,
+}: {
+    readonly open: boolean
+    readonly onOpenChange: (open: boolean) => void
+    readonly projectId: string | null
+}) {
+    const { isInstanceAdmin, selectedWorkspaceId } = useDashboardGlobal()
+    const { showStudio, invalidateStatus, refreshStatus } = useAssistantWorkspace()
+    const queryClient = useQueryClient()
+    const settingsQuery = useQuery({
+        queryKey: transcriptionQueryKey,
+        queryFn: api.getTranscriptionSettings,
+        enabled: open && isInstanceAdmin,
+    })
+
+    const settingsHref = `${assistantSettingsHref(projectId, selectedWorkspaceId, 'assistant')}#transcription-settings-title`
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="flex max-h-[calc(100dvh-4rem)] flex-col sm:max-w-lg">
+                <DialogHeader className="shrink-0">
+                    <DialogTitle>{m.assistant_dictation_setup_title()}</DialogTitle>
+                    <DialogDescription>
+                        {m.assistant_dictation_setup_description()}
+                    </DialogDescription>
+                </DialogHeader>
+                {!isInstanceAdmin ? (
+                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto py-1 text-sm text-muted-foreground">
+                        <p>{m.assistant_dictation_setup_member()}</p>
+                        <p>{m.transcription_settings_privacy()}</p>
+                    </div>
+                ) : settingsQuery.isPending ? (
+                    <>
+                        <p className="py-4 text-sm text-muted-foreground" role="status">
+                            {m.common_loading()}
+                        </p>
+                        <DialogFooter className="shrink-0">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => onOpenChange(false)}>
+                                {m.common_cancel()}
+                            </Button>
+                        </DialogFooter>
+                    </>
+                ) : settingsQuery.isError ? (
+                    <>
+                        <div className="space-y-3 py-2">
+                            <p role="alert" className="text-sm text-destructive">
+                                {m.transcription_settings_load_failed()}
+                            </p>
+                        </div>
+                        <DialogFooter className="shrink-0">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => onOpenChange(false)}>
+                                {m.common_close()}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => void settingsQuery.refetch()}>
+                                {m.common_retry()}
+                            </Button>
+                        </DialogFooter>
+                    </>
+                ) : (
+                    <DictationSetupAdminForm
+                        key={`${settingsQuery.data.provider}:${settingsQuery.data.baseUrl}:${settingsQuery.data.model}:${settingsQuery.data.maxSeconds}:${settingsQuery.data.hasApiKey}`}
+                        initial={settingsQuery.data}
+                        settingsHref={settingsHref}
+                        onOpenSettings={() => {
+                            onOpenChange(false)
+                            void showStudio(settingsHref)
+                        }}
+                        onClose={() => onOpenChange(false)}
+                        onSaved={async value => {
+                            queryClient.setQueryData(transcriptionQueryKey, value)
+                            await invalidateStatus()
+                            await refreshStatus()
+                            onOpenChange(false)
+                        }}
+                    />
+                )}
+            </DialogContent>
+        </Dialog>
+    )
+}
+
+function DictationSetupAdminForm({
+    initial,
+    settingsHref,
+    onOpenSettings,
+    onClose,
+    onSaved,
+}: {
+    readonly initial: TranscriptionSettings
+    readonly settingsHref: string
+    readonly onOpenSettings: () => void
+    readonly onClose: () => void
+    readonly onSaved: (value: TranscriptionSettings) => Promise<void>
+}) {
+    const [form, setForm] = useState(() => ({
+        provider: initial.provider,
+        baseUrl: initial.baseUrl,
+        model: initial.model,
+        maxSeconds: initial.maxSeconds,
+        apiKey: undefined as string | null | undefined,
+    }))
+    const [pending, setPending] = useState<'save' | 'test' | null>(null)
+    const [notice, setNotice] = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(null)
+
+    function update(patch: Partial<typeof form>) {
+        setForm(previous => ({ ...previous, ...patch }))
+        setNotice(null)
+        setError(null)
+    }
+
+    const payload = () => {
+        const { apiKey, ...rest } = form
+        return {
+            enabled: true,
+            ...rest,
+            ...(apiKey === undefined ? {} : { apiKey }),
+        }
+    }
+
+    async function handleSave(event: FormEvent) {
+        event.preventDefault()
+        setPending('save')
+        setError(null)
+        setNotice(null)
+        try {
+            const value = await api.saveTranscriptionSettings(payload())
+            await onSaved(value)
+        } catch (caught) {
+            setError(transcriptionFailure(caught))
+        } finally {
+            setPending(null)
+        }
+    }
+
+    async function handleTest() {
+        setPending('test')
+        setError(null)
+        setNotice(null)
+        try {
+            const result = await api.testTranscriptionSettings(payload())
+            if (result.ok) {
+                setNotice(
+                    m.transcription_settings_test_ok({
+                        seconds: (result.latencyMs / 1000).toFixed(1),
+                    })
+                )
+            } else {
+                setError(m.transcription_settings_test_failed({ detail: result.message }))
+            }
+        } catch (caught) {
+            setError(transcriptionFailure(caught))
+        } finally {
+            setPending(null)
+        }
+    }
+
+    const keyKept =
+        initial.hasApiKey &&
+        form.apiKey !== null &&
+        form.provider === initial.provider &&
+        (form.provider !== 'openai-compatible' || sameOrigin(form.baseUrl, initial.baseUrl))
+
+    return (
+        <form
+            id="dictation-setup-form"
+            className="flex min-h-0 flex-1 flex-col gap-4"
+            onSubmit={event => void handleSave(event)}>
+            <fieldset
+                disabled={pending !== null}
+                className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+                <Field>
+                    <FieldLabel htmlFor="dictation-setup-provider">
+                        {m.assistant_settings_provider()}
+                    </FieldLabel>
+                    <Select
+                        items={Object.fromEntries(providers.map(id => [id, providerLabels[id]()]))}
+                        value={form.provider}
+                        onValueChange={value => {
+                            if (value !== null) update({ provider: value as Provider })
+                        }}>
+                        <SelectTrigger id="dictation-setup-provider">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent align="start">
+                            {providers.map(id => (
+                                <SelectItem key={id} value={id}>
+                                    {providerLabels[id]()}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+                {form.provider === 'openai-compatible' ? (
+                    <Field>
+                        <FieldLabel htmlFor="dictation-setup-base-url">
+                            {m.assistant_settings_base_url()}
+                        </FieldLabel>
+                        <Input
+                            id="dictation-setup-base-url"
+                            type="url"
+                            required
+                            value={form.baseUrl}
+                            onChange={event => update({ baseUrl: event.target.value })}
+                            autoComplete="off"
+                            placeholder="http://speaches:8000/v1"
+                        />
+                        <FieldDescription>
+                            {m.transcription_settings_base_url_hint()}
+                        </FieldDescription>
+                    </Field>
+                ) : null}
+                <Field>
+                    <FieldLabel htmlFor="dictation-setup-model">
+                        {m.assistant_settings_model()}
+                    </FieldLabel>
+                    <Input
+                        id="dictation-setup-model"
+                        required
+                        maxLength={200}
+                        value={form.model}
+                        onChange={event => update({ model: event.target.value })}
+                        autoComplete="off"
+                        placeholder={
+                            form.provider === 'openai'
+                                ? 'gpt-4o-mini-transcribe'
+                                : 'Systran/faster-whisper-small'
+                        }
+                    />
+                    <FieldDescription>{m.transcription_settings_model_hint()}</FieldDescription>
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor="dictation-setup-max-seconds">
+                        {m.transcription_settings_max_seconds()}
+                    </FieldLabel>
+                    <Input
+                        id="dictation-setup-max-seconds"
+                        type="number"
+                        inputMode="numeric"
+                        required
+                        min={10}
+                        max={600}
+                        value={form.maxSeconds}
+                        onChange={event => {
+                            const parsed = Number.parseInt(event.target.value, 10)
+                            if (!Number.isNaN(parsed)) update({ maxSeconds: parsed })
+                        }}
+                    />
+                    <FieldDescription>
+                        {m.transcription_settings_max_seconds_hint()}
+                    </FieldDescription>
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor="dictation-setup-api-key">
+                        {m.assistant_settings_api_key()}
+                    </FieldLabel>
+                    <Input
+                        id="dictation-setup-api-key"
+                        type="password"
+                        required={form.provider === 'openai' && !keyKept}
+                        value={form.apiKey ?? ''}
+                        onChange={event => update({ apiKey: event.target.value || undefined })}
+                        autoComplete="new-password"
+                        placeholder={keyKept ? m.assistant_settings_api_key_saved() : undefined}
+                    />
+                    <FieldDescription>
+                        {form.provider === 'openai-compatible'
+                            ? m.assistant_settings_api_key_hint_server()
+                            : m.assistant_settings_api_key_hint()}
+                    </FieldDescription>
+                </Field>
+                {keyKept ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => update({ apiKey: null })}>
+                        {m.assistant_settings_api_key_remove()}
+                    </Button>
+                ) : null}
+                <p className="text-xs text-muted-foreground">
+                    {m.transcription_settings_privacy()}
+                </p>
+                {error ? (
+                    <p role="alert" className="text-sm text-destructive">
+                        {error}
+                    </p>
+                ) : null}
+                {notice ? (
+                    <p role="status" className="text-sm">
+                        {notice}
+                    </p>
+                ) : null}
+            </fieldset>
+            <DialogFooter className="shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-between">
+                <a
+                    href={settingsHref}
+                    className="text-xs text-primary underline underline-offset-2"
+                    onClick={event => {
+                        if (
+                            event.button ||
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey
+                        )
+                            return
+                        event.preventDefault()
+                        onOpenSettings()
+                    }}>
+                    {m.assistant_open_settings()}
+                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={pending !== null || form.model.trim() === ''}
+                        onClick={() => void handleTest()}>
+                        {pending === 'test'
+                            ? m.assistant_settings_testing()
+                            : m.assistant_settings_test()}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={pending !== null}
+                        onClick={onClose}>
+                        {m.common_cancel()}
+                    </Button>
+                    <Button type="submit" disabled={pending !== null}>
+                        {m.assistant_dictation_setup_save()}
+                    </Button>
+                </div>
+            </DialogFooter>
+        </form>
     )
 }

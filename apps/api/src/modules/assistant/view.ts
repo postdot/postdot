@@ -78,6 +78,8 @@ export function latestAssistantMessageTime(entries: readonly unknown[]): number 
 
 /** The context line prepended to a person's message; never shown back to them. */
 export const contextPrefix = /^\[Studio context: [^\]]*\]\n/
+/** The note naming images the model did not get; never shown back to them. */
+export const notePrefix = /^\[Studio note: [^\]\n]*\]\n/
 
 function textOf(content: unknown): string {
     if (typeof content === 'string') return content
@@ -97,7 +99,7 @@ export function renderEntry(entry: {
     const message = entry.model?.[0]
     if (!isRecord(message)) return null
     if (message.role === 'user') {
-        const text = textOf(message.content).replace(contextPrefix, '')
+        const text = textOf(message.content).replace(contextPrefix, '').replace(notePrefix, '')
         const choice = /^\[Studio choice: (\d+)\]\n/.exec(text)
         return {
             id: entry.id,

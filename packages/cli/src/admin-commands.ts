@@ -1060,7 +1060,7 @@ export function registerAdminCommands(program: Command) {
         enable?: boolean
         disable?: boolean
     }
-    const parseModelsJson = (raw: string): { id: string; note?: string }[] => {
+    const parseModelsJson = (raw: string): { id: string; note?: string; images?: boolean }[] => {
         let parsed: unknown
         try {
             parsed = JSON.parse(raw)
@@ -1069,7 +1069,7 @@ export function registerAdminCommands(program: Command) {
         }
         if (!Array.isArray(parsed))
             throw new CliError('Pass a JSON array to --models.', 'invalid_input', 2)
-        return parsed as { id: string; note?: string }[]
+        return parsed as { id: string; note?: string; images?: boolean }[]
     }
     const withAssistantOptions = (target: Command) =>
         target
@@ -1079,7 +1079,7 @@ export function registerAdminCommands(program: Command) {
             .option('--model <name>', 'Default model name, for example gpt-5-mini or qwen3:8b')
             .option(
                 '--models <json>',
-                'Replace the enabled models with a JSON array of objects with id and optional note'
+                'Replace the enabled models with a JSON array of objects with id, optional note and optional images (true when an OpenAI-compatible model accepts images)'
             )
             .option('--default-connection <id>', 'ID of the default provider connection')
             .option('--default-model <name>', 'Default model ID on the default provider connection')
@@ -1170,7 +1170,8 @@ export function registerAdminCommands(program: Command) {
                 `    API key: ${item.hasApiKey ? 'stored' : 'none'}`,
                 `    Conversations: ${item.conversationCount}`,
                 ...item.models.map(
-                    model => `    - ${model.id}${model.note ? ` (${model.note})` : ''}`
+                    model =>
+                        `    - ${model.id}${model.note ? ` (${model.note})` : ''}${model.images ? ' [images]' : ''}`
                 ),
             ])
             output(
@@ -1184,7 +1185,8 @@ export function registerAdminCommands(program: Command) {
                               `Provider: ${body.provider}`,
                               ...(body.baseUrl ? [`Server: ${body.baseUrl}`] : []),
                               ...body.models.map(
-                                  model => `  ${model.id}${model.note ? ` (${model.note})` : ''}`
+                                  model =>
+                                      `  ${model.id}${model.note ? ` (${model.note})` : ''}${model.images ? ' [images]' : ''}`
                               ),
                               `API key: ${body.hasApiKey ? 'stored' : 'none'}`,
                           ]),
@@ -1307,7 +1309,7 @@ export function registerAdminCommands(program: Command) {
         .option('--model <name>', 'Single model ID to enable when --models is not passed')
         .option(
             '--models <json>',
-            'Enabled models as a JSON array of objects with id and optional note'
+            'Enabled models as a JSON array of objects with id, optional note and optional images (true when an OpenAI-compatible model accepts images)'
         )
         .option('--default-model <name>', 'Make this model ID the installation default')
         .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
@@ -1364,7 +1366,7 @@ export function registerAdminCommands(program: Command) {
         .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
         .option(
             '--models <json>',
-            'Replace enabled models with a JSON array of objects with id and optional note'
+            'Replace enabled models with a JSON array of objects with id, optional note and optional images (true when an OpenAI-compatible model accepts images)'
         )
         .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
         .option('--default-context-window', 'Use the model’s own window (or 32,000)')

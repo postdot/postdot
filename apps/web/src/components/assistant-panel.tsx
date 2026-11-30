@@ -1,9 +1,4 @@
-import {
-    displayAssistantReferences,
-    splitAssistantAttachments,
-    withAssistantAttachments,
-    type AssistantReference,
-} from '@postdot/core'
+import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Popover,
@@ -12,7 +7,6 @@ import {
     PopoverTrigger,
 } from '@postdot/ui/components/popover'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
-import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
@@ -23,10 +17,14 @@ import {
     AssistantMarkdownLink,
     assistantMarkdownOptions,
 } from '@/components/assistant-markdown-link'
-import { AssistantMentionComposer } from '@/components/assistant-mention-composer'
+import {
+    AssistantMentionComposer,
+    type AssistantComposerHandle,
+} from '@/components/assistant-mention-composer'
+import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
-import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
+import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import {
     assistantTranscriptRows,
     type AssistantUsage,
@@ -55,6 +53,7 @@ const actionLabels: Record<string, () => string> = {
 }
 
 const actionLabel = (name: string) => actionLabels[name]?.() ?? name
+const emptyMediaSelections: readonly MediaSelection[] = []
 const readTools = new Set([
     'list_projects',
     'list_channels',
@@ -167,13 +166,11 @@ export function AssistantConversation({
     } = workspace
     const [sendError, setSendError] = useState<string>()
     const [dictationError, setDictationError] = useState<string>()
+    const [mediaError, setMediaError] = useState<string>()
+    const [uploadingMedia, setUploadingMedia] = useState(false)
     const [mediaToolbar, setMediaToolbar] = useState<HTMLDivElement | null>(null)
-    const insertDictation = useRef<((text: string) => void) | null>(null)
+    const composerRef = useRef<AssistantComposerHandle | null>(null)
     const mediaNames = useRef(new Map<string, string>())
-    // Attachments belong to the project they were picked in; another project's stay unsent.
-    const attachments = workspace.attachments.filter(
-        reference => reference.kind === 'media' && reference.projectId === projectId
-    )
     const [changingModel, setChangingModel] = useState(false)
     const activeConnectionId = active?.connectionId ?? defaultConnectionId
     const activeModelId = active?.model ?? defaultModel
@@ -242,9 +239,18 @@ export function AssistantConversation({
 
     async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
         event?.preventDefault()
-        const text = choice?.option ?? withAssistantAttachments(draft.trim(), attachments)
-        if (text.length === 0 || state.running || disabledModel || sendingRef.current) return
+        const text = choice?.option ?? draft.trim()
+        if (
+            text.length === 0 ||
+            state.running ||
+            disabledModel ||
+            uploadingMedia ||
+            sendingRef.current
+        )
+            return
         setSendError(undefined)
+        setDictationError(undefined)
+        setMediaError(undefined)
         sendingRef.current = true
         setSending(true)
         try {
@@ -257,7 +263,7 @@ export function AssistantConversation({
             if (response.ok) {
                 readingPosition.current = Infinity
                 if (choice) setAcceptedChoice({ conversationId: id, ...choice })
-                else workspace.clearDraft(id, draft, attachments)
+                else workspace.clearDraft(id, draft)
                 void workspace.refreshHistory()
             } else {
                 setSendError(
@@ -416,7 +422,7 @@ export function AssistantConversation({
                                 triggerContainer={mediaToolbar}
                                 attachmentShortcut={false}
                                 projectId={projectId}
-                                value={attachments.map(reference => ({ assetId: reference.id }))}
+                                value={emptyMediaSelections}
                                 onAssetsChange={assets => {
                                     for (const item of assets)
                                         mediaNames.current.set(
@@ -424,52 +430,52 @@ export function AssistantConversation({
                                             item.asset.originalFilename
                                         )
                                 }}
-                                onChange={selections =>
-                                    workspace.setAttachments([
-                                        ...workspace.attachments.filter(
-                                            reference =>
-                                                reference.kind !== 'media' ||
-                                                reference.projectId !== projectId
-                                        ),
-                                        ...selections.map((selection): AssistantReference => ({
+                                onChange={selections => {
+                                    if (selections.length === 0) return
+                                    composerRef.current?.insertMedia(
+                                        selections.map((selection): AssistantReference => ({
                                             kind: 'media',
                                             projectId,
                                             id: selection.assetId,
                                             title:
                                                 mediaNames.current.get(selection.assetId) ??
-                                                attachments.find(
-                                                    item => item.id === selection.assetId
-                                                )?.title ??
                                                 m.assistant_reference_media(),
-                                        })),
-                                    ])
-                                }
+                                        }))
+                                    )
+                                }}
                                 showAccessibilityText={false}
                             />
                         </div>
                     )}
                     <AssistantMentionComposer
                         value={draft}
-                        onChange={setDraft}
+                        projectId={projectId}
+                        scopeKey={conversationId ?? ''}
+                        onChange={next => {
+                            setDraft(next)
+                            setDictationError(undefined)
+                            setMediaError(undefined)
+                        }}
                         onSend={() => void send()}
-                        insertRef={insertDictation}
+                        onMediaError={setMediaError}
+                        onUploadingChange={setUploadingMedia}
+                        composerRef={composerRef}
                     />
-                    {sendError || dictationError ? (
+                    {sendError || dictationError || mediaError ? (
                         <p role="alert" className="mt-2 text-sm text-destructive">
-                            {dictationError ?? sendError}
+                            {mediaError ?? dictationError ?? sendError}
                         </p>
                     ) : null}
                     <div className="mt-2 flex items-end justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-1">
                             <div ref={setMediaToolbar} className="flex items-center" />
-                            {transcription ? (
-                                <AssistantDictation
-                                    maxSeconds={transcription.maxSeconds}
-                                    disabled={sending}
-                                    onError={setDictationError}
-                                    onText={text => insertDictation.current?.(text)}
-                                />
-                            ) : null}
+                            <AssistantDictation
+                                transcription={transcription}
+                                projectId={projectId}
+                                disabled={sending || uploadingMedia}
+                                onError={setDictationError}
+                                onText={text => composerRef.current?.insertText(text)}
+                            />
                             {connections.length > 0 ? (
                                 <AssistantModelPicker
                                     connections={connections}
@@ -498,9 +504,10 @@ export function AssistantConversation({
                                 <Button
                                     disabled={
                                         sending ||
+                                        uploadingMedia ||
                                         disabledModel ||
                                         changingModel ||
-                                        (draft.trim().length === 0 && attachments.length === 0)
+                                        draft.trim().length === 0
                                     }
                                     size="sm"
                                     type="submit">
@@ -538,28 +545,9 @@ function EntryRow({
             </li>
         )
     if (entry.role === 'user') {
-        const { text, attachments } = splitAssistantAttachments(entry.text)
         return (
             <li className="ml-8 flex flex-col items-end gap-1.5 self-end">
-                {text === '' ? null : (
-                    <span className="rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">
-                        {displayAssistantReferences(text)}
-                    </span>
-                )}
-                {attachments.length === 0 ? null : (
-                    <ul
-                        aria-label={m.assistant_attachments()}
-                        className="flex flex-wrap justify-end gap-1.5">
-                        {attachments.map(item => (
-                            <li
-                                key={item.id}
-                                className="flex max-w-56 items-center gap-1.5 rounded-md border bg-surface-raised px-2 py-1 text-xs">
-                                <GalleryIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                                <span className="truncate">{item.title}</span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                <AssistantUserMessage text={entry.text} />
             </li>
         )
     }
