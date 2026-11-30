@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
@@ -47,7 +48,6 @@ export function PublicationSummaryBar({
                 <Link
                     className="flex max-w-full flex-[1_1_16rem] items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     params={{ projectId, publicationId: nextPublication.id }}
-                    title={nextLabel}
                     to="/dashboard/projects/$projectId/publications/$publicationId">
                     <span className="shrink-0 text-xs text-muted-foreground" data-summary-item>
                         {m.overview_widget_next()}
@@ -55,12 +55,18 @@ export function PublicationSummaryBar({
                     {nextChannel ? (
                         <ChannelAvatar channel={nextChannel} size="xs" className="shrink-0" />
                     ) : null}
-                    <span
-                        className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
-                        data-summary-item
-                        title={nextLabel}>
-                        {nextLabel}
-                    </span>
+                    <Tooltip>
+                        <TooltipTrigger
+                            render={
+                                <span
+                                    className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+                                    data-summary-item
+                                />
+                            }>
+                            {nextLabel}
+                        </TooltipTrigger>
+                        <TooltipContent>{nextLabel}</TooltipContent>
+                    </Tooltip>
                     <span
                         className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
                         data-summary-item>
