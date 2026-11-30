@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import { createManualStore } from '../manual-store'
+import { createTaxonomyStore } from '../taxonomy-store'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '../testing'
 
 const now = 1_800_000_000_000
@@ -144,6 +145,99 @@ describe('post cancellation and duplication', () => {
             expect(
                 await store.duplicatePost({ projectId, postId: 'missing', subjectId: 'user-1' })
             ).toEqual({ kind: 'not_found' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+    it('refuses the confirmed set once the publisher took one of its channels', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publications } = await seedPost(database)
+            const [taken, waiting] = publications
+            // The worker promotes a due publication out of "scheduled" before delivering it.
+            await database.sql
+                .statement("update publications set state = 'ready' where id = ?1")
+                .run(taken!.id)
+
+            await expect(
+                store.cancelPostPublications({
+                    projectId,
+                    postId: post.id,
+                    subjectId: 'user-1',
+                    expectedPublicationIds: [taken!.id, waiting!.id],
+                })
+            ).rejects.toMatchObject({ code: 'write_conflict' })
+            const states = async () =>
+                (await store.listPublicationSummaries(projectId, 'user-1'))
+                    ?.filter(summary => summary.postId === post.id)
+                    .map(summary => [summary.id, summary.state])
+            expect(await states()).toEqual(
+                expect.arrayContaining([
+                    [taken!.id, 'ready'],
+                    [waiting!.id, 'scheduled'],
+                ])
+            )
+
+            // Without a confirmed set, only what is still scheduled stops.
+            const cancelled = await store.cancelPostPublications({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+            })
+            expect(cancelled?.map(publication => publication.id)).toEqual([waiting!.id])
+            expect(await states()).toEqual(
+                expect.arrayContaining([
+                    [taken!.id, 'ready'],
+                    [waiting!.id, 'cancelled'],
+                ])
+            )
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('gives the duplicate its own tag assignments', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publications } = await seedPost(database)
+            const taxonomy = createTaxonomyStore(database, { now: () => now })
+            const launch = await taxonomy.createTag({
+                projectId,
+                subjectId: 'user-1',
+                name: 'Launch',
+            })
+            await taxonomy.replacePublicationTags({
+                projectId,
+                publicationId: publications[0]!.id,
+                subjectId: 'user-1',
+                tagIds: [launch!.id],
+            })
+
+            const duplicated = await store.duplicatePost({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+            })
+            if (duplicated.kind !== 'duplicated') throw new Error('Post was not duplicated')
+            const copy = duplicated.publications.find(
+                publication => publication.channelId === publications[0]!.channelId
+            )!
+            expect(copy.id).not.toBe(publications[0]!.id)
+            const tagsOf = async (publicationId: string) =>
+                (await store.listPublicationSummaries(projectId, 'user-1'))?.find(
+                    summary => summary.id === publicationId
+                )?.tagIds
+            expect(await tagsOf(copy.id)).toEqual([launch!.id])
+
+            // Changing the copy's tags leaves the original's alone.
+            await taxonomy.replacePublicationTags({
+                projectId,
+                publicationId: copy.id,
+                subjectId: 'user-1',
+                tagIds: [],
+            })
+            expect(await tagsOf(copy.id)).toEqual([])
+            expect(await tagsOf(publications[0]!.id)).toEqual([launch!.id])
         } finally {
             await closeTestDatabase(database)
         }
