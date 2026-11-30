@@ -153,7 +153,7 @@ function EmailSettingsFields({
                         />
                         {form.enabled ? (
                             <div className="space-y-5 border-t border-border p-4">
-                                <div className="grid gap-4 sm:grid-cols-[1fr_7rem]">
+                                <div className="grid gap-4 page-sm:grid-cols-[1fr_7rem]">
                                     <Field>
                                         <FieldLabel htmlFor="smtp-host">{m.smtp_host()}</FieldLabel>
                                         <Input
@@ -202,7 +202,7 @@ function EmailSettingsFields({
                                         autoComplete="off"
                                     />
                                 </Field>
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-4 page-sm:grid-cols-2">
                                     <Field>
                                         <FieldLabel htmlFor="smtp-user">
                                             {m.smtp_username()}

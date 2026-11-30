@@ -3246,6 +3246,7 @@
     "assistant_close_page": "Close Studio page",
     "assistant_swap_sides": "Swap sides",
     "assistant_resize_page": "Resize Studio page",
+    "assistant_resize_pane": "Resize the assistant",
     "assistant_collapse": "Collapse assistant",
     "assistant_back_to_conversation": "Back to conversation",
     "assistant_pending_approvals": "Approvals waiting: {count}",
@@ -3385,5 +3386,17 @@
     "assistant_reasoning_high": "High",
     "assistant_reasoning_xhigh": "Extra high",
     "assistant_reasoning_max": "Max",
-    "assistant_model_disabled_choose": "Choose another model to continue."
+    "assistant_model_disabled_choose": "Choose another model to continue.",
+    "assistant_thinking": "Thinking…",
+    "assistant_thinking_elapsed": "Thinking · {duration}",
+    "assistant_reasoning_live": "Reasoning…",
+    "assistant_reasoning_elapsed": "Reasoning · {duration}",
+    "assistant_thought_for": "Thought for {duration}",
+    "assistant_reasoning_summary": "Thought",
+    "assistant_reasoning_truncated": "Reasoning shortened for display",
+    "assistant_using": "Looking up: {action}…",
+    "assistant_doing": "Running: {action}…",
+    "assistant_duration_seconds": "{seconds}s",
+    "assistant_duration_minutes": "{minutes}m",
+    "assistant_duration_minutes_seconds": "{minutes}m {seconds}s"
 }

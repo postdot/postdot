@@ -71,7 +71,7 @@ export function PublicationLifecyclePanel({
                 data-publication-lifecycle="true"
                 className={
                     hasAction
-                        ? 'mb-5 flex flex-col items-stretch gap-3 rounded-lg border border-border bg-surface-raised px-4 py-3 sm:flex-row sm:items-center sm:justify-between'
+                        ? 'mb-5 flex flex-col items-stretch gap-3 rounded-lg border border-border bg-surface-raised px-4 py-3 page-sm:flex-row page-sm:items-center page-sm:justify-between'
                         : 'mb-5 flex flex-wrap items-center gap-3'
                 }>
                 <div className="min-w-0 flex-1">
@@ -113,7 +113,7 @@ export function PublicationLifecyclePanel({
                     ) : null}
                 </div>
                 {hasAction ? (
-                    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                    <div className="flex flex-wrap items-center gap-2 page-sm:justify-end">
                         {needsConnection ? (
                             <Link
                                 data-publication-connection-repair

@@ -86,7 +86,7 @@ export function ChannelContentChanges({
                 {changes.map(change => (
                     <div
                         key={change.key}
-                        className="grid min-w-0 gap-2 py-3 sm:grid-cols-[1fr_1.2fr]">
+                        className="grid min-w-0 gap-2 py-3 page-sm:grid-cols-[1fr_1.2fr]">
                         <dt className="text-sm">
                             <span className="font-medium">{change.label}</span>
                             <span className="block text-xs text-muted-foreground">

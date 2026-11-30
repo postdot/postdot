@@ -588,7 +588,7 @@ export function PostComposer({
                                     {formatCivilSchedule(defaultScheduledAt, locale) ||
                                         m.date_time_picker_placeholder()}
                                 </span>
-                                <span className="hidden shrink-0 text-muted-foreground sm:inline">
+                                <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
                                     {defaultDeliveryMode === 'automatic'
                                         ? m.publication_new_automatic_publication()
                                         : m.publication_new_manual_publication()}

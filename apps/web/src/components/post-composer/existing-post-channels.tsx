@@ -135,7 +135,7 @@ export function ExistingPostChannels({
                             )}
                             {target.customized && !target.locked ? (
                                 <span
-                                    className="hidden shrink-0 px-1 text-xs text-muted-foreground sm:inline"
+                                    className="hidden shrink-0 px-1 text-xs text-muted-foreground page-sm:inline"
                                     data-channel-own-text>
                                     {m.editor_channel_customized()}
                                 </span>

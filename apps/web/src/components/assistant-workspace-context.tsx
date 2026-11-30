@@ -2,7 +2,12 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tan
 import { useRouter } from '@tanstack/react-router'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { applyFrame, emptyState, type Frame } from '@/lib/assistant-conversation'
+import {
+    applyStreamFrame,
+    emptyState,
+    isAssistantWorking,
+    type Frame,
+} from '@/lib/assistant-conversation'
 import {
     assistantRequest,
     type AssistantHistoryRow,
@@ -243,6 +248,7 @@ function useWorkspace(userId: string) {
     }
     function selectConversation(id: string) {
         readingPosition.current = Infinity
+        setPendingSend(current => (current?.id === id ? current : null))
         setSelected(id)
     }
     async function createConversation(selection?: {
@@ -294,6 +300,17 @@ function useWorkspace(userId: string) {
     }
     const [stream, setStream] = useState({ id: conversationId, state: emptyState })
     const state = stream.id === conversationId ? stream.state : emptyState
+    const [pendingSend, setPendingSend] = useState<{
+        readonly id: string | undefined
+        readonly startedAt: number
+    } | null>(null)
+    const pendingSendStartedAt =
+        pendingSend !== null &&
+        (pendingSend.id === undefined || pendingSend.id === conversationId) &&
+        !state.running
+            ? pendingSend.startedAt
+            : null
+    const working = isAssistantWorking(state, pendingSendStartedAt !== null)
     const [visited, setVisited] = useState(false)
     const assistant = mode === 'assistant'
     const split = assistant && enabled && beside && !mobile
@@ -310,21 +327,31 @@ function useWorkspace(userId: string) {
         let retry: ReturnType<typeof setTimeout> | undefined
         let failures = 0
         function connect() {
+            let replaceOnNextFrame = false
             const stream = new EventSource(`/api/assistant/stream${suffix}`)
             source = stream
             stream.onopen = () => {
                 failures = 0
-                setStream({ id: conversationId, state: emptyState })
+                replaceOnNextFrame = true
             }
             stream.addEventListener('frame', event => {
                 const frame = JSON.parse((event as MessageEvent<string>).data) as Frame
-                setStream(current => ({
-                    id: conversationId,
-                    state: applyFrame(
-                        current.id === conversationId ? current.state : emptyState,
-                        frame
-                    ),
-                }))
+                const replacing = replaceOnNextFrame
+                replaceOnNextFrame = false
+                setStream(current => applyStreamFrame(current, conversationId, frame, replacing))
+                if (
+                    frame.running === true ||
+                    (frame.running === false &&
+                        (frame.entries?.some(entry => entry.role === 'assistant') ||
+                            frame.failure != null))
+                ) {
+                    setPendingSend(current =>
+                        current !== null &&
+                        (current.id === undefined || current.id === conversationId)
+                            ? null
+                            : current
+                    )
+                }
             })
             stream.onerror = () => {
                 // A handover may return 503, which ends native EventSource reconnects.
@@ -430,6 +457,17 @@ function useWorkspace(userId: string) {
         restoreScroll,
         readingPosition,
         state,
+        working,
+        pendingSendStartedAt,
+        beginPendingSend(id?: string) {
+            setPendingSend({ id, startedAt: Date.now() })
+        },
+        attachPendingSend(id: string) {
+            setPendingSend(current => (current ? { id, startedAt: current.startedAt } : null))
+        },
+        clearPendingSend() {
+            setPendingSend(null)
+        },
         draft,
         setDraft,
         clearDraft(id: string, sent: string) {
