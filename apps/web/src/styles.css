@@ -4,6 +4,49 @@
 @source './';
 @source '../../../packages/ui/src';
 
+/*
+ * Page-width variants (UX-760). Studio pages respond to the width they are given, not to the
+ * viewport: beside the Assistant a page lays out as it does on a narrow screen. The thresholds
+ * mirror Tailwind's viewport breakpoints. The dashboard page column is the nearest `page`
+ * container; body is the fallback for dialogs and popups portaled outside it, so a component
+ * shared by a page and a dialog behaves like a viewport query in the dialog.
+ */
+@custom-variant page-sm {
+    @container page (width >= 40rem) {
+        @slot;
+    }
+}
+@custom-variant page-md {
+    @container page (width >= 48rem) {
+        @slot;
+    }
+}
+@custom-variant page-lg {
+    @container page (width >= 64rem) {
+        @slot;
+    }
+}
+@custom-variant page-xl {
+    @container page (width >= 80rem) {
+        @slot;
+    }
+}
+@custom-variant max-page-sm {
+    @container page (width < 40rem) {
+        @slot;
+    }
+}
+@custom-variant max-page-md {
+    @container page (width < 48rem) {
+        @slot;
+    }
+}
+
+body,
+[data-dashboard-scroll] {
+    container: page / inline-size;
+}
+
 /* WAY-01: stable destination colours, confined to navigation glyphs. */
 :root {
     --navigation-neutral: #666666;
@@ -107,6 +150,48 @@ html:has([data-dashboard-header]) {
     50% {
         transform: translateX(4px) rotate(8deg);
         opacity: 1;
+    }
+}
+
+@keyframes postdot-assistant-shimmer {
+    0% {
+        background-position: 100% 50%;
+    }
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.assistant-activity-shimmer {
+    color: var(--muted-foreground);
+    background-image: linear-gradient(
+        90deg,
+        var(--muted-foreground) 0%,
+        var(--muted-foreground) 38%,
+        var(--foreground) 50%,
+        var(--muted-foreground) 62%,
+        var(--muted-foreground) 100%
+    );
+    background-size: 240% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: postdot-assistant-shimmer 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .assistant-activity-shimmer {
+        animation: none;
+        background-image: none;
+        -webkit-text-fill-color: currentColor;
+    }
+}
+
+@media (forced-colors: active) {
+    .assistant-activity-shimmer {
+        animation: none;
+        background-image: none;
+        -webkit-text-fill-color: currentColor;
     }
 }
 

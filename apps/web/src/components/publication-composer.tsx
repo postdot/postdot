@@ -35,11 +35,11 @@ export function PublicationComposer({
             data-publication-composer="true"
             className={cn(
                 'mx-auto grid min-w-0 max-w-6xl items-start gap-5',
-                preview ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)]' : 'grid-cols-1',
+                preview ? 'page-lg:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)]' : 'grid-cols-1',
                 className
             )}>
             {channelNavigation ? (
-                <div className="min-w-0 lg:col-span-full">{channelNavigation}</div>
+                <div className="min-w-0 page-lg:col-span-full">{channelNavigation}</div>
             ) : null}
             {/* P4: the writing area is a defined surface with its toolbar attached. */}
             <div
@@ -51,14 +51,14 @@ export function PublicationComposer({
                 {editor}
             </div>
             {settings ? (
-                <div data-composer-settings="true" className="min-w-0 lg:col-span-full">
+                <div data-composer-settings="true" className="min-w-0 page-lg:col-span-full">
                     {settings}
                 </div>
             ) : null}
             {footer ? (
                 <div
                     data-composer-actions="true"
-                    className="flex min-w-0 justify-end lg:col-span-full">
+                    className="flex min-w-0 justify-end page-lg:col-span-full">
                     {footer}
                 </div>
             ) : null}
@@ -66,8 +66,8 @@ export function PublicationComposer({
                 <div
                     data-composer-preview="true"
                     className={cn(
-                        'min-w-0 lg:col-start-2',
-                        channelNavigation ? 'lg:row-start-2' : 'lg:row-start-1'
+                        'min-w-0 page-lg:col-start-2',
+                        channelNavigation ? 'page-lg:row-start-2' : 'page-lg:row-start-1'
                     )}>
                     {preview}
                 </div>

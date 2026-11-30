@@ -762,3 +762,5 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[ASSIST-951]** Improve Assistant model selection, management, usage and updates `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Worklog](../alpha-14/worklogs/2026-11-30-ASSIST-951.md)
 - [x] **[AI-742]** Rich Assistant composer with atomic mention chips, inline interleaved images and dictation setup dialog `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Worklog](../alpha-14/worklogs/2026-11-30-AI-742.md)
 - [x] **[AI-749]** Redesign Assistant composer, context ring widget, model picker trigger and OpenRouter :free tests `Priority: 🟠` `Complexity: M` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-AI-749.md)
+- [x] **[UX-760]** Lay out Studio pages by their own width beside the Assistant `Priority: 🟠` `Complexity: M` Completed: 2026-11-30 [worklog](../../worklogs/2026-11-30-UX-760.md)
+- [x] **[AI-747]** Add live thinking, reasoning and tool activity feedback to the Studio Assistant `Priority: 🟠` `Complexity: M` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-AI-747.md)

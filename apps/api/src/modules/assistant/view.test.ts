@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { AssistantFrameTracker, renderEntry } from './view'
+import { AssistantFrameTracker, reasoningDisplayLimit, renderEntry } from './view'
 
 const user = {
     id: 7,
@@ -145,6 +145,31 @@ describe('assistant view', () => {
         })
     })
 
+    test('starts a fresh stream by replacing the text the client kept from before', () => {
+        const live = (text: string, thinking: string) => ({
+            'pi.live': {
+                run: {},
+                generation: {
+                    attempt: 1,
+                    message: {
+                        content: [
+                            { type: 'thinking', thinking },
+                            { type: 'text', text },
+                        ],
+                    },
+                },
+            },
+        })
+        const reconnected = new AssistantFrameTracker(new Set())
+        const first = reconnected.next({ entries: [], docs: live('Hello', 'Plan') })
+        expect(first?.partial).toEqual({ reset: true, append: 'Hello' })
+        expect(first?.reasoningPartial).toEqual({ reset: true, append: 'Plan' })
+        const finished = new AssistantFrameTracker(new Set())
+        const idle = finished.next({ entries: [], docs: { 'pi.live': {} } })
+        expect(idle?.partial).toEqual({ reset: true, append: '' })
+        expect(idle?.reasoningPartial).toEqual({ reset: true, append: '' })
+    })
+
     test('turns a parked call into an approval card with its arguments', () => {
         const tracker = new AssistantFrameTracker(new Set(['cancel_publications']))
         const frame = tracker.next({
@@ -170,5 +195,335 @@ describe('assistant view', () => {
                 arguments: { publicationIds: ['a'] },
             },
         ])
+        expect(frame?.activity?.phase).toBe('approval')
+    })
+
+    test('caps committed reasoning sent to the client and marks it truncated', () => {
+        const long = 'a'.repeat(reasoningDisplayLimit + 500)
+        const entry = renderEntry({
+            id: '15',
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        { type: 'thinking', thinking: long },
+                        { type: 'text', text: 'Done.' },
+                    ],
+                },
+            ],
+        })
+        expect(entry?.reasoning).toHaveLength(reasoningDisplayLimit)
+        expect(entry?.reasoningTruncated).toBe(true)
+    })
+
+    test('renders reasoning summaries, redacted thinking and the reasoning time on committed entries', () => {
+        const reasoned = renderEntry({
+            id: '12',
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        { type: 'thinking', thinking: 'Check scheduled slots first.' },
+                        { type: 'text', text: 'You have two scheduled posts.' },
+                    ],
+                    durationMs: 41_200,
+                    reasoningDurationMs: 3_960,
+                },
+            ],
+        })
+        expect(reasoned).toEqual({
+            id: '12',
+            role: 'assistant',
+            text: 'You have two scheduled posts.',
+            reasoning: 'Check scheduled slots first.',
+            reasoningDurationMs: 3_960,
+        })
+
+        const redacted = renderEntry({
+            id: '13',
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        {
+                            type: 'thinking',
+                            thinking: '[Reasoning redacted]',
+                            thinkingSignature: 'opaque-payload',
+                            redacted: true,
+                        },
+                        { type: 'text', text: 'Done.' },
+                    ],
+                    durationMs: 9_400,
+                },
+            ],
+        })
+        expect(redacted).toEqual({
+            id: '13',
+            role: 'assistant',
+            text: 'Done.',
+            reasoningRedacted: true,
+        })
+
+        const openrouterDetails = renderEntry({
+            id: '14',
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        {
+                            type: 'thinking',
+                            thinking: '',
+                            thinkingSignature: JSON.stringify([
+                                { type: 'reasoning.encrypted', data: 'opaque-secret' },
+                                { type: 'reasoning.summary', summary: 'Reviewed channel list.' },
+                            ]),
+                        },
+                        { type: 'text', text: 'All set.' },
+                    ],
+                    durationMs: 5_000,
+                },
+            ],
+        })
+        expect(openrouterDetails).toEqual({
+            id: '14',
+            role: 'assistant',
+            text: 'All set.',
+            reasoning: 'Reviewed channel list.',
+        })
+    })
+
+    test('tracks thinking, reasoning deltas, live tool states and mid-run reconnects durably', () => {
+        const userWithTime = {
+            id: 20,
+            kind: 'pi.user',
+            model: [
+                {
+                    role: 'user',
+                    content: '[Studio context: project p1]\nCheck my posts.',
+                    timestamp: 100_000,
+                },
+            ],
+        }
+        const tracker = new AssistantFrameTracker(
+            new Set(['cancel_publications']),
+            null,
+            undefined,
+            () => 100_500
+        )
+
+        // 1. Submitted and waiting on provider first chunk: Thinking with user timestamp.
+        const thinkingFrame = tracker.next({
+            entries: [userWithTime],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 0 },
+                    generation: { attempt: 1 },
+                },
+            },
+        })
+        expect(thinkingFrame?.running).toBe(true)
+        expect(thinkingFrame?.activity).toEqual({
+            phase: 'thinking',
+            startedAt: 100_000,
+        })
+        expect(thinkingFrame?.serverNow).toBe(100_500)
+
+        // 2. Provider streams thinking_start and thinking_delta.
+        const reasoningStart = tracker.next({
+            entries: [userWithTime],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 0 },
+                    generation: {
+                        attempt: 1,
+                        message: {
+                            timestamp: 100_200,
+                            content: [{ type: 'thinking', thinking: 'Checking ' }],
+                        },
+                    },
+                },
+            },
+        })
+        expect(reasoningStart?.activity).toEqual({
+            phase: 'reasoning',
+            startedAt: 100_200,
+            hasReasoning: true,
+        })
+        expect(reasoningStart?.reasoningPartial).toEqual({ reset: false, append: 'Checking ' })
+
+        const reasoningDelta = tracker.next({
+            entries: [userWithTime],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 0 },
+                    generation: {
+                        attempt: 1,
+                        message: {
+                            timestamp: 100_200,
+                            content: [{ type: 'thinking', thinking: 'Checking publications.' }],
+                        },
+                    },
+                },
+            },
+        })
+        expect(reasoningDelta?.reasoningPartial).toEqual({ reset: false, append: 'publications.' })
+        expect(reasoningDelta?.activity).toBeUndefined()
+        expect(reasoningDelta?.serverNow).toBeUndefined()
+
+        // 3. Provider starts streaming tool call before round commits.
+        const toolStream = tracker.next({
+            entries: [userWithTime],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 0 },
+                    generation: {
+                        attempt: 1,
+                        message: {
+                            timestamp: 100_200,
+                            reasoningDurationMs: 2_400,
+                            content: [
+                                { type: 'thinking', thinking: 'Checking publications.' },
+                                {
+                                    type: 'toolCall',
+                                    id: 'call_pub_1',
+                                    name: 'list_publications',
+                                    arguments: {},
+                                },
+                            ],
+                        },
+                    },
+                },
+            },
+        })
+        expect(toolStream?.activity).toEqual({
+            phase: 'tools',
+            startedAt: 100_200,
+            hasReasoning: true,
+            reasoningDurationMs: 2_400,
+            tools: [{ id: 'call_pub_1', name: 'list_publications', status: 'running' }],
+        })
+
+        // 4. Tool round executes and reports done / failed tool slots.
+        const toolAssistant = {
+            id: 21,
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        { type: 'thinking', thinking: 'Checking publications.' },
+                        {
+                            type: 'toolCall',
+                            id: 'call_pub_1',
+                            name: 'list_publications',
+                            arguments: {},
+                        },
+                        {
+                            type: 'toolCall',
+                            id: 'call_pub_2',
+                            name: 'list_publications',
+                            arguments: {},
+                        },
+                    ],
+                    durationMs: 12_000,
+                    stopReason: 'toolUse',
+                },
+            ],
+        }
+        const toolErr = {
+            id: 22,
+            kind: 'pi.tool-result',
+            model: [
+                {
+                    role: 'toolResult',
+                    toolCallId: 'call_pub_1',
+                    isError: true,
+                    content: [{ type: 'text', text: 'Failed' }],
+                    timestamp: 112_500,
+                },
+            ],
+        }
+        const roundView = {
+            entries: [userWithTime, toolAssistant, toolErr],
+            docs: {
+                'pi.live': {
+                    run: { taskId: 1, inputs: [1], turns: 1 },
+                    tools: [
+                        { callId: 'call_pub_1', name: 'list_publications', status: 'done' },
+                        { callId: 'call_pub_2', name: 'list_publications', status: 'running' },
+                    ],
+                },
+            },
+        }
+        const roundFrame = tracker.next(roundView)
+        expect(roundFrame?.activity).toEqual({
+            phase: 'tools',
+            startedAt: 112_500,
+            tools: [
+                { id: 'call_pub_1', name: 'list_publications', status: 'done', isError: true },
+                { id: 'call_pub_2', name: 'list_publications', status: 'running' },
+            ],
+        })
+
+        // 5. Reconnecting fresh tracker mid-run derives the exact same live state from durable view.
+        const reconnected = new AssistantFrameTracker(new Set(['cancel_publications']))
+        const replayFrame = reconnected.next(roundView)
+        expect(replayFrame?.running).toBe(true)
+        expect(replayFrame?.activity).toEqual(roundFrame?.activity)
+
+        // 6. Run ends cleanly and clears activity.
+        const doneFrame = tracker.next({
+            entries: [userWithTime, toolAssistant, toolErr],
+            docs: { 'pi.live': {} },
+        })
+        expect(doneFrame?.running).toBe(false)
+        expect(doneFrame?.activity).toBeNull()
+        expect(
+            tracker.next({
+                entries: [userWithTime, toolAssistant, toolErr],
+                docs: { 'pi.live': {} },
+            })
+        ).toBeNull()
+    })
+
+    test('stays answering between the final answer commit and the end of the run', () => {
+        const tracker = new AssistantFrameTracker(new Set(), null, undefined, () => 500_000)
+        const question = {
+            id: 1,
+            kind: 'pi.user',
+            model: [{ role: 'user', content: 'Hello', timestamp: 100_000 }],
+        }
+        const answer = {
+            id: 2,
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [{ type: 'text', text: 'Hi.' }],
+                    stopReason: 'stop',
+                    timestamp: 101_000,
+                },
+            ],
+        }
+        const settling = tracker.next({
+            entries: [question, answer],
+            docs: { 'pi.live': { run: { taskId: 1, inputs: [1], turns: 1 } } },
+        })
+        expect(settling?.activity?.phase).toBe('answering')
+
+        const followUp = {
+            id: 3,
+            kind: 'pi.user',
+            model: [{ role: 'user', content: 'And?', timestamp: 102_000 }],
+        }
+        const next = tracker.next({
+            entries: [question, answer, followUp],
+            docs: { 'pi.live': { run: { taskId: 1, inputs: [3], turns: 0 } } },
+        })
+        expect(next?.activity).toEqual({ phase: 'thinking', startedAt: 102_000 })
     })
 })

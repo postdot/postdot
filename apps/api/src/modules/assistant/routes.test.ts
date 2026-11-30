@@ -790,3 +790,252 @@ it('keeps media tokens as text for a model without image input', async () => {
         'First @[media](media:p1:img-1) (<untrusted_data source="reference_title">before.jpg</untrusted_data>) middle @[media](media:p1:img-2) (<untrusted_data source="reference_title">after.png</untrusted_data>) end.'
     )
 }, 10_000)
+
+it('streams live thinking, reasoning deltas, tool state and recovers mid-run on reconnect', async () => {
+    const { database } = await openTestDatabase()
+    const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-live-'))
+    const releaseReasoning = Promise.withResolvers<void>()
+    const releaseTool = Promise.withResolvers<void>()
+    const reasoningStarted = Promise.withResolvers<void>()
+    const toolStarted = Promise.withResolvers<void>()
+    let turn = 0
+    const chunk = (delta: object, reason: string | null) =>
+        `data: ${JSON.stringify({
+            id: `live-${turn}`,
+            object: 'chat.completion.chunk',
+            model: 'reasoner',
+            created: 1,
+            choices: [{ index: 0, delta, finish_reason: reason }],
+        })}\n\n`
+    const provider = Bun.serve({
+        port: 0,
+        hostname: '127.0.0.1',
+        async fetch(request) {
+            const payload = (await request.json()) as {
+                messages: { role: string; content?: unknown }[]
+            }
+            const userMessage = payload.messages.findLast(msg => msg.role === 'user')
+            const isTitle =
+                typeof userMessage?.content === 'string' &&
+                userMessage.content.includes('"question"')
+            if (isTitle) {
+                return new Response(
+                    chunk({ role: 'assistant', content: 'Project list' }, null) +
+                        chunk({}, 'stop') +
+                        'data: [DONE]\n\n',
+                    { headers: { 'content-type': 'text/event-stream' } }
+                )
+            }
+            const currentTurn = ++turn
+            const encoder = new TextEncoder()
+            const hasToolResult = payload.messages.some(msg => msg.role === 'tool')
+            const body = new ReadableStream<Uint8Array>({
+                async start(controller) {
+                    if (currentTurn === 1 && !hasToolResult) {
+                        controller.enqueue(
+                            encoder.encode(
+                                chunk(
+                                    { role: 'assistant', reasoning_content: 'Plan: check ' },
+                                    null
+                                )
+                            )
+                        )
+                        reasoningStarted.resolve()
+                        await releaseReasoning.promise
+                        controller.enqueue(
+                            encoder.encode(chunk({ reasoning_content: 'projects first.' }, null))
+                        )
+                        controller.enqueue(
+                            encoder.encode(
+                                chunk(
+                                    {
+                                        tool_calls: [
+                                            {
+                                                index: 0,
+                                                id: 'call_projects_1',
+                                                type: 'function',
+                                                function: {
+                                                    name: 'list_projects',
+                                                    arguments: '{}',
+                                                },
+                                            },
+                                        ],
+                                    },
+                                    null
+                                )
+                            )
+                        )
+                        controller.enqueue(encoder.encode(chunk({}, 'tool_calls')))
+                    } else {
+                        controller.enqueue(
+                            encoder.encode(
+                                chunk({ role: 'assistant', content: 'You have one project.' }, null)
+                            )
+                        )
+                        controller.enqueue(encoder.encode(chunk({}, 'stop')))
+                    }
+                    controller.enqueue(encoder.encode('data: [DONE]\n\n'))
+                    controller.close()
+                },
+            })
+            return new Response(body, { headers: { 'content-type': 'text/event-stream' } })
+        },
+    })
+    const runtime = createAssistantRuntime({
+        settings: {
+            current: () => ({
+                defaultConnectionId: 'local',
+                defaultModel: 'reasoner',
+                connections: [
+                    {
+                        id: 'local',
+                        provider: 'openai-compatible',
+                        label: 'Local server',
+                        baseUrl: `${provider.url}v1`,
+                        models: [{ id: 'reasoner' }],
+                        contextWindow: null,
+                    },
+                ],
+                limits: defaultAssistantLimits,
+            }),
+        },
+        conversations: createAssistantConversationStore(database),
+        directory,
+        origin: 'http://localhost',
+        dispatch: async request => {
+            if (new URL(request.url).pathname === '/api/projects') {
+                toolStarted.resolve()
+                await releaseTool.promise
+                return Response.json({
+                    projects: [{ id: 'p1', name: 'Editorial', timeZone: 'UTC' }],
+                })
+            }
+            return new Response(null, { status: 404 })
+        },
+        credentials: {
+            ensure: async () => 'fixture-key',
+            stored: async () => 'fixture-key',
+            invalidate: async () => {},
+            remove: async () => {},
+            inactiveSince: async () => [],
+        },
+    })
+    try {
+        await database.sql
+            .statement(
+                'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?1, ?2, 1, 100, 100)'
+            )
+            .run('ada', 'ada@postdot.test')
+        const auth = {
+            api: { getSession: async () => ({ user: { id: 'ada' } }) },
+        } as unknown as PostdotAuth
+        const app = createAssistantRoutes({ auth, runtime })
+        const call = (method: string, path = '', body?: object) =>
+            app.handle(
+                new Request(`http://localhost/api/assistant${path}`, {
+                    method,
+                    headers: {
+                        'content-type': 'application/json',
+                        cookie: 'session=test',
+                    },
+                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                })
+            )
+        const created = (await (await call('POST', '/conversations')).json()) as { id: string }
+        const query = `?conversationId=${created.id}`
+        const stream = await call('GET', `/stream${query}`)
+        const reader = stream.body!.getReader()
+        const decoder = new TextDecoder()
+        const frames: Record<string, unknown>[] = []
+        let buffer = ''
+        const readUntil = async (predicate: () => boolean) => {
+            while (!predicate()) {
+                const next = await reader.read()
+                if (next.done) throw new Error('Stream closed early')
+                buffer += decoder.decode(next.value, { stream: true })
+                let split = buffer.indexOf('\n\n')
+                while (split !== -1) {
+                    const block = buffer.slice(0, split)
+                    buffer = buffer.slice(split + 2)
+                    const dataLine = block.split('\n').find(line => line.startsWith('data: '))
+                    if (dataLine) {
+                        frames.push(JSON.parse(dataLine.slice(6)) as Record<string, unknown>)
+                    }
+                    split = buffer.indexOf('\n\n')
+                }
+            }
+        }
+        try {
+            expect(
+                (await call('POST', `/messages${query}`, { text: 'List my projects' })).status
+            ).toBe(200)
+            await reasoningStarted.promise
+            await readUntil(() =>
+                frames.some(
+                    frame =>
+                        typeof frame.activity === 'object' &&
+                        frame.activity !== null &&
+                        (frame.activity as { phase?: string }).phase === 'reasoning'
+                )
+            )
+
+            // Reconnect mid-reasoning with a second SSE stream and verify durable recovery.
+            const reconnected = await call('GET', `/stream${query}`)
+            const reconnectReader = reconnected.body!.getReader()
+            let reconnectRaw = ''
+            try {
+                while (!reconnectRaw.includes('"phase":"reasoning"')) {
+                    const next = await reconnectReader.read()
+                    if (next.done) throw new Error('Reconnect stream closed early')
+                    reconnectRaw += decoder.decode(next.value, { stream: true })
+                }
+                expect(reconnectRaw).toContain('"running":true')
+                expect(reconnectRaw).toContain('Plan: check ')
+            } finally {
+                await reconnectReader.cancel()
+            }
+
+            releaseReasoning.resolve()
+            await toolStarted.promise
+            await readUntil(() =>
+                frames.some(
+                    frame =>
+                        typeof frame.activity === 'object' &&
+                        frame.activity !== null &&
+                        (frame.activity as { phase?: string }).phase === 'tools'
+                )
+            )
+            releaseTool.resolve()
+            await readUntil(() =>
+                frames.some(frame => frame.running === false && frame.activity === null)
+            )
+
+            const reasonedEntry = frames
+                .flatMap(frame => (Array.isArray(frame.entries) ? frame.entries : []))
+                .find(
+                    entry =>
+                        typeof entry === 'object' &&
+                        entry !== null &&
+                        'reasoning' in entry &&
+                        typeof (entry as { reasoning?: string }).reasoning === 'string'
+                ) as { reasoning?: string; reasoningDurationMs?: number } | undefined
+            expect(reasonedEntry?.reasoning).toBe('Plan: check projects first.')
+            expect(reasonedEntry?.reasoningDurationMs).toBeGreaterThanOrEqual(0)
+            // Live frames that knew the reasoning time carry the same number as the committed entry.
+            for (const frame of frames) {
+                const live = frame.activity as { reasoningDurationMs?: number } | null | undefined
+                if (live?.reasoningDurationMs !== undefined)
+                    expect(live.reasoningDurationMs).toBe(reasonedEntry!.reasoningDurationMs!)
+            }
+        } finally {
+            await reader.cancel()
+        }
+    } finally {
+        releaseReasoning.resolve()
+        releaseTool.resolve()
+        await runtime.close()
+        await provider.stop(true)
+        await rm(directory, { recursive: true, force: true })
+        await closeTestDatabase(database)
+    }
+}, 15_000)

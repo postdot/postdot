@@ -1629,7 +1629,7 @@ function MediaAttachmentPickerView({
                           ? 'pt-1'
                           : manageOnly
                             ? 'flex min-h-[calc(100vh-12rem)] flex-col gap-4'
-                            : 'rounded-lg bg-muted p-4 sm:p-5'
+                            : 'rounded-lg bg-muted p-4 page-sm:p-5'
                 }`}>
                 {!readOnly && queuedFiles.length > 0 ? (
                     <div data-media-upload-queue="true" className="mb-4 space-y-2">
@@ -1812,7 +1812,7 @@ function MediaAttachmentPickerView({
                                         ? 'flex items-center justify-between gap-3'
                                         : compact
                                           ? 'flex items-center justify-between gap-3'
-                                          : 'flex flex-col justify-between gap-3 sm:flex-row sm:items-center'
+                                          : 'flex flex-col justify-between gap-3 page-sm:flex-row page-sm:items-center'
                                 }>
                                 {!inline ? (
                                     <div>
@@ -1923,7 +1923,7 @@ function MediaAttachmentPickerView({
                         ) : usableAssets.length > 0 ? (
                             <MediaAssetCollection
                                 assets={usableAssets}
-                                className="mt-4 sm:grid-cols-2"
+                                className="mt-4 page-sm:grid-cols-2"
                                 interactionDisabled={interactionLocked}
                                 layout="list"
                                 onAccessibilityTextChange={updateAccessibilityText}
@@ -2185,7 +2185,7 @@ function CompactMediaPreview({
             dragControls={dragControls}
             whileDrag={reduceMotion ? undefined : { scale: 1.06 }}
             data-media-selection-preview={asset !== undefined ? 'true' : undefined}
-            className="relative flex min-w-0 max-w-full flex-col items-start gap-2 pt-1.5 pr-1.5 sm:flex-row">
+            className="relative flex min-w-0 max-w-full flex-col items-start gap-2 pt-1.5 pr-1.5 page-sm:flex-row">
             <div
                 data-media-reorderable={asset !== undefined && total > 1 ? 'true' : undefined}
                 className="group relative size-16 shrink-0 rounded-md bg-surface-field">
@@ -2264,7 +2264,7 @@ function CompactMediaPreview({
                 ) : null}
             </div>
             {showAccessibilityText && asset !== undefined ? (
-                <Field className="min-w-0 w-full max-w-full gap-1 sm:w-56">
+                <Field className="min-w-0 w-full max-w-full gap-1 page-sm:w-56">
                     <FieldLabel className="text-xs" htmlFor={accessibilityInputId}>
                         {m.media_accessibility_text()}
                     </FieldLabel>

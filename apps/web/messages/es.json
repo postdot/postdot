@@ -3198,6 +3198,7 @@
     "assistant_close_page": "Cerrar la página de Studio",
     "assistant_swap_sides": "Intercambiar lados",
     "assistant_resize_page": "Cambiar el ancho de la página de Studio",
+    "assistant_resize_pane": "Cambiar el ancho del asistente",
     "assistant_collapse": "Contraer el asistente",
     "assistant_back_to_conversation": "Volver a la conversación",
     "assistant_pending_approvals": "Aprobaciones pendientes: {count}",
@@ -3342,5 +3343,17 @@
     "assistant_attach_library": "Añadir desde multimedia",
     "assistant_attach_device": "Subir desde el dispositivo",
     "assistant_attach_mention": "Mencionar con @",
-    "assistant_usage_context_percent": "{percent} % del contexto usado"
+    "assistant_usage_context_percent": "{percent} % del contexto usado",
+    "assistant_thinking": "Pensando…",
+    "assistant_thinking_elapsed": "Pensando · {duration}",
+    "assistant_reasoning_live": "Razonando…",
+    "assistant_reasoning_elapsed": "Razonando · {duration}",
+    "assistant_thought_for": "Pensó durante {duration}",
+    "assistant_reasoning_summary": "Razonamiento",
+    "assistant_reasoning_truncated": "Razonamiento abreviado para mostrarlo",
+    "assistant_using": "Consultando: {action}…",
+    "assistant_doing": "Ejecutando: {action}…",
+    "assistant_duration_seconds": "{seconds} s",
+    "assistant_duration_minutes": "{minutes} min",
+    "assistant_duration_minutes_seconds": "{minutes} min {seconds} s"
 }

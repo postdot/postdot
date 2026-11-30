@@ -363,7 +363,7 @@ export function ProjectMembersSection({
     }
 
     return (
-        <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             <AccessPageHeader
                 column="management"
                 title={m.access_title()}
@@ -621,7 +621,7 @@ export function ProjectMembersSection({
                         onSubmit={
                             form === 'invite' ? handleCreateInvitation : handleCreateUserGrant
                         }>
-                        <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                        <div className="grid items-start gap-4 page-sm:grid-cols-[minmax(0,1fr)_9rem]">
                             <Field className="min-w-0 gap-2">
                                 <FieldLabel htmlFor="project-member-invite-email">
                                     {form === 'invite'
@@ -806,7 +806,7 @@ function GroupAccessSection({
                             <li
                                 key={grant.id}
                                 aria-busy={isPending}
-                                className="flex min-w-0 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                                className="flex min-w-0 flex-col gap-3 px-4 py-3 page-sm:flex-row page-sm:items-center page-sm:justify-between">
                                 <div className="flex min-w-0 items-center gap-3">
                                     <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
                                         <UsersGroupTwoRoundedIcon
@@ -820,7 +820,7 @@ function GroupAccessSection({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+                                <div className="flex shrink-0 items-center gap-2 page-sm:justify-end">
                                     {isOwner ? (
                                         <span className="text-sm text-muted-foreground">
                                             {projectRoleLabel(grant.role)}
@@ -878,7 +878,7 @@ function GroupAccessSection({
 
             {canManage && assignableTeams.length > 0 ? (
                 <form
-                    className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_7rem]"
+                    className="mt-4 grid gap-2 page-sm:grid-cols-[minmax(0,1fr)_7rem]"
                     onSubmit={onSubmit}>
                     <Select
                         value={selectedTeamId}
@@ -906,7 +906,7 @@ function GroupAccessSection({
                         </SelectContent>
                     </Select>
                     <Button
-                        className="sm:col-span-2 sm:justify-self-end"
+                        className="page-sm:col-span-2 page-sm:justify-self-end"
                         type="submit"
                         variant="outline"
                         disabled={pendingAction !== null || selectedTeamId === ''}>
