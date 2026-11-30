@@ -19,6 +19,7 @@ import {
     AssistantPaneControls,
     AssistantLauncher,
     AssistantSeparator,
+    AssistantWorkspaceStatus,
     useAssistantFrameWidth,
 } from '@/components/assistant-workspace-controls'
 import { DashboardHeader } from '@/components/dashboard-header'
@@ -78,7 +79,7 @@ export function DashboardShell({
     const separator = useRef<HTMLDivElement>(null)
     const launcher = useRef<HTMLButtonElement>(null)
     const conversation = useRef<HTMLDivElement>(null)
-    const launchedPane = useRef(false)
+    const paneFocus = useRef<'open' | 'collapse' | null>(null)
     const available = useAssistantFrameWidth(frame, separator, workspace.split)
     const pageWidth = clampPaneWidth(workspace.preferences.fraction * available, available)
     const showPage = !workspace.assistant || workspace.split || workspace.phonePage
@@ -97,14 +98,18 @@ export function DashboardShell({
 
     const showLauncher = workspace.enabled && !workspace.assistant && !workspace.showConversation
     useLayoutEffect(() => {
-        if (!launchedPane.current) return
-        if (workspace.showConversation) {
+        const requestedFocus = paneFocus.current
+        paneFocus.current = null
+        if (workspace.assistant) return
+        if (requestedFocus === 'open' && workspace.showConversation) {
             conversation.current?.focus({ preventScroll: true })
-        } else if (showLauncher) {
-            launcher.current?.focus({ preventScroll: true })
-            launchedPane.current = false
+        } else if (requestedFocus === 'collapse' && showLauncher) {
+            const target = launcher.current?.getClientRects().length
+                ? launcher.current
+                : column.current
+            target?.focus({ preventScroll: true })
         }
-    }, [showLauncher, workspace.showConversation])
+    }, [showLauncher, workspace.assistant, workspace.showConversation])
 
     const isPublicationRoute =
         pathname.includes('/publications/') && !pathname.endsWith('/publications/new')
@@ -134,6 +139,7 @@ export function DashboardShell({
         <SidebarProvider
             className="bg-surface-canvas"
             style={{ '--sidebar-width-icon': '3rem' } as CSSProperties}>
+            {workspace.enabled && <AssistantWorkspaceStatus />}
             <CadenceConfirmationDialog channels={channels} />
             <DashboardSidebar
                 activeSection={activeSection}
@@ -190,9 +196,13 @@ export function DashboardShell({
                 <div
                     ref={frame}
                     data-dashboard-panes="true"
+                    data-launcher-present={showLauncher || undefined}
                     data-pane-side={workspace.split ? workspace.preferences.side : undefined}
                     className={
-                        'relative isolate flex bg-surface-background md:rounded-tl-xl ' +
+                        'relative isolate flex md:overflow-clip md:rounded-tl-2xl ' +
+                        (workspace.boundedPage && !workspace.assistant
+                            ? 'gap-2 bg-surface-canvas '
+                            : 'bg-surface-background ') +
                         (workspace.showConversation
                             ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
                             : 'flex-1')
@@ -201,11 +211,11 @@ export function DashboardShell({
                         key={pathname}
                         ref={column}
                         id="assistant-studio-page"
+                        tabIndex={-1}
                         data-dashboard-scroll="true"
                         hidden={!showPage}
                         className={
-                            'min-w-0 ' +
-                            (showLauncher ? 'pb-[calc(4rem+env(safe-area-inset-bottom))] ' : '') +
+                            'min-w-0 bg-surface-background outline-none ' +
                             (!showPage ? 'hidden ' : '') +
                             (workspace.boundedPage ? 'overflow-auto overscroll-contain ' : '') +
                             (workspace.split
@@ -249,7 +259,7 @@ export function DashboardShell({
                                       (workspace.preferences.side === 'left'
                                           ? 'order-2'
                                           : 'order-0')
-                                    : 'w-[min(26rem,44%)] shrink-0 rounded-tl-xl bg-surface-raised')
+                                    : 'w-[min(26rem,44%)] shrink-0 bg-surface-raised')
                             }>
                             <Suspense
                                 fallback={
@@ -259,7 +269,14 @@ export function DashboardShell({
                                 }>
                                 <AssistantConversation
                                     visible={workspace.showConversation}
-                                    controls={<AssistantPaneControls />}
+                                    controls={
+                                        <AssistantPaneControls
+                                            onCollapse={() => {
+                                                paneFocus.current = 'collapse'
+                                                workspace.togglePane()
+                                            }}
+                                        />
+                                    }
                                     projectId={isUserPreferences ? null : selectedProjectId}
                                 />
                             </Suspense>
@@ -277,10 +294,10 @@ export function DashboardShell({
                     <AssistantLauncher
                         ref={launcher}
                         onOpen={() => {
-                            launchedPane.current = true
                             if (workspace.mobile) {
                                 void workspace.showAssistant()
                             } else {
+                                paneFocus.current = 'open'
                                 workspace.togglePane()
                             }
                         }}

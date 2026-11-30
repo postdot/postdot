@@ -76,13 +76,18 @@ export function SettingsSection({
 export function SettingsCard({
     children,
     className,
+    embedded = false,
 }: {
     readonly children: ReactNode
     readonly className?: string
+    readonly embedded?: boolean
 }) {
     return (
         <div
-            className={cn('overflow-hidden rounded-lg bg-surface-raised py-1', className)}
+            className={cn(
+                embedded ? '[&>*]:px-0' : 'overflow-hidden rounded-lg bg-surface-raised py-1',
+                className
+            )}
             data-settings-card="true">
             {children}
         </div>

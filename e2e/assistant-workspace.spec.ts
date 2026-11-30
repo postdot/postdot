@@ -9,6 +9,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
+import { file as mediaFile } from './media-upload-fixture'
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
 
@@ -27,7 +28,7 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
     expect(created.status()).toBe(201)
     const { project } = await created.json()
     const channelIds: string[] = []
-    for (const name of ['Community newsletter', 'Product announcements', 'Editorial updates']) {
+    for (const name of ['Community newsletter', 'Daily.dev personal', 'Editorial updates']) {
         const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
             data: { name },
         })
@@ -763,8 +764,16 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     expect(studioScroll).toBeGreaterThan(0)
     await assistant.click()
     await expect(column).toBeHidden()
-    await expect(page.locator('[data-dashboard-header] [data-resource-kind="project"]')).toHaveText(
-        'FN'
+    const projectAvatar = page.locator('[data-dashboard-header] [data-resource-kind="project"]')
+    await expect(projectAvatar).toHaveAttribute('data-initials', 'FN')
+    await expect(projectAvatar).toHaveText('')
+    expect(
+        await projectAvatar.evaluate(element => getComputedStyle(element, '::before').content)
+    ).toBe('"FN"')
+    expect(await column.locator('[data-initials="DP"]').count()).toBeGreaterThan(0)
+    await expect(column.locator('[data-initials="DP"]').first()).toHaveText('')
+    expect(await page.locator('[data-dashboard-panes]').ariaSnapshot()).not.toMatch(
+        /^\s*- text:.*\bDP\b/m
     )
     await expect(page.getByRole('log').locator('strong')).toHaveText('UTC')
     await expect(page.getByRole('log').locator('script')).toHaveCount(0)
@@ -784,9 +793,18 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await launcher.focus()
     await launcher.press('Enter')
     await expect(launcher).toBeHidden()
+    await expect(
+        page.getByRole('status').filter({ hasText: 'Approvals waiting: 1' })
+    ).toBeAttached()
+    await capture(page, 'docked')
     await expect(draft).toHaveValue('Could we move the newsletter to Friday?\nA')
     await page.getByRole('button', { name: en.assistant_collapse, exact: true }).click()
     await expect(launcher).toBeFocused()
+    await launcher.press('Enter')
+    await assistant.click()
+    await studio.click()
+    await expect(studio).toBeFocused()
+    await page.getByRole('button', { name: en.assistant_collapse, exact: true }).click()
     await assistant.click()
     await openBeside.click()
     await expect(page).toHaveURL(`${base}/settings`)
@@ -848,6 +866,67 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await expect(page).toHaveURL(`${base}/overview`)
 })
 
+test('gives Studio bottom actions priority over the launcher and keeps toasts above it', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page)
+    const launcher = page.locator('[data-assistant-launcher]')
+    await page.goto(`${base}/settings`)
+    await expect(launcher).toBeVisible()
+    await launcher.click()
+    await page.getByRole('combobox', { name: en.project_timezone_label, exact: true }).click()
+    await page
+        .getByRole('combobox', { name: en.project_timezone_search, exact: true })
+        .fill('Europe/Paris')
+    await page.getByRole('option', { name: 'Europe/Paris', exact: true }).click()
+    const bar = page.locator('[data-unsaved-changes-visible]')
+    await expect(bar).toBeVisible()
+    await page.getByRole('button', { name: en.assistant_collapse, exact: true }).click()
+    await expect(launcher).toHaveCSS('display', 'none')
+    const column = page.locator('[data-dashboard-scroll]')
+    await expect(column).toBeFocused()
+    await expect(column).toHaveCSS('padding-bottom', '0px')
+
+    await bar.getByRole('button', { name: en.common_save, exact: true }).click()
+    const toast = page.locator('[data-slot="toast"]')
+    await expect(toast).toContainText(en.project_timezone_saved)
+    await expect(launcher).toBeVisible()
+    const toastClearsLauncher = () =>
+        toast.evaluate(element => {
+            const launcher = document.querySelector('[data-assistant-launcher]')!
+            return element.getBoundingClientRect().bottom <= launcher.getBoundingClientRect().top
+        })
+    expect(await toastClearsLauncher()).toBe(true)
+    await page.keyboard.press('F6')
+    await toast.getByRole('button', { name: 'Dismiss message', exact: true }).click()
+    if (await toast.count()) expect(await toastClearsLauncher()).toBe(true)
+    await expect(toast).toHaveCount(0)
+
+    await page.goto(`${base}/queue`)
+    await expect(launcher).toBeVisible()
+    await page.getByRole('checkbox', { name: en.queue_select_all_visible }).press('Space')
+    await expect(page.locator('[data-queue-selection-bar]')).toBeVisible()
+    await expect(launcher).toHaveCSS('display', 'none')
+    await expect(column).toHaveCSS('padding-bottom', '0px')
+
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    await page.goto(`${base}/overview?date=${tomorrow.toISOString().slice(0, 10)}`)
+    await expect(launcher).toBeVisible()
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await page.locator('[data-calendar-view] [data-channel-marks]').first().click()
+    await expect(page.locator('[data-calendar-selection-bar]')).toBeVisible()
+    await expect(launcher).toHaveCSS('display', 'none')
+
+    await page.goto(`${base}/media`)
+    await expect(launcher).toBeVisible()
+    await page.locator('input[type=file]').setInputFiles(mediaFile)
+    await page.getByRole('checkbox', { name: `Select ${mediaFile.name}`, exact: true }).check()
+    await expect(page.locator('[data-media-selection-bar]')).toBeVisible()
+    await expect(launcher).toHaveCSS('display', 'none')
+})
+
 test('opens the page on a phone and returns to the conversation with its draft', async ({
     page,
 }) => {
@@ -875,6 +954,11 @@ test('opens the page on a phone and returns to the conversation with its draft',
     await capture(page, 'studio-page')
     await page.getByRole('button', { name: en.assistant_back_to_conversation, exact: true }).click()
     await expect(draft).toHaveValue('A follow-up')
+    const studio = page.getByRole('button', { name: en.release_studio, exact: true })
+    await studio.focus()
+    await studio.press('Enter')
+    await expect(launcher).toBeVisible()
+    await expect(studio).toBeFocused()
 })
 
 for (const width of [1440, 390]) {

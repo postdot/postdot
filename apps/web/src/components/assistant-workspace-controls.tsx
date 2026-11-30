@@ -107,7 +107,7 @@ export function AssistantLauncher({
             {count > 0 ? (
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-1 -right-1 min-w-4 rounded-full bg-surface-raised px-1 text-xs text-foreground shadow-surface tabular-nums">
+                    className="pointer-events-none absolute -top-1 -right-1 min-w-4 rounded-full bg-surface-raised px-1 text-xs text-foreground ring-1 ring-foreground/35 tabular-nums">
                     {count}
                 </span>
             ) : null}
@@ -115,7 +115,19 @@ export function AssistantLauncher({
     )
 }
 
-export function AssistantPaneControls() {
+export function AssistantWorkspaceStatus() {
+    const { state } = useAssistantWorkspace()
+    const count = state.approvals.length
+    return (
+        <div role="status" className="sr-only">
+            {[state.running ? m.assistant_working() : '', m.assistant_pending_approvals({ count })]
+                .filter(Boolean)
+                .join(' ')}
+        </div>
+    )
+}
+
+export function AssistantPaneControls({ onCollapse }: { readonly onCollapse: () => void }) {
     const workspace = useAssistantWorkspace()
     if (workspace.split) {
         return (
@@ -147,7 +159,7 @@ export function AssistantPaneControls() {
                 label={m.assistant_collapse()}
                 variant="ghost"
                 size="icon-sm"
-                onClick={workspace.togglePane}>
+                onClick={onCollapse}>
                 <CloseIcon aria-hidden="true" />
             </IconButton>
         )

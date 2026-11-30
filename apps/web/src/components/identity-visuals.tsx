@@ -86,6 +86,9 @@ export function MonogramAvatar({
             data-initials={initials}
             className={cn(
                 'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold leading-none tracking-tight text-white select-none',
+                imageUrl
+                    ? 'bg-neutral-400 dark:bg-neutral-500'
+                    : 'before:content-[attr(data-initials)]',
                 className
             )}
             style={
@@ -96,11 +99,7 @@ export function MonogramAvatar({
                       }
             }
             {...props}>
-            {imageUrl ? (
-                <img alt="" className="size-full bg-white object-contain" src={imageUrl} />
-            ) : (
-                initials
-            )}
+            {imageUrl ? <img alt="" className="size-full object-contain" src={imageUrl} /> : null}
         </span>
     )
 }

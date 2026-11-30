@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { inflateSync } from 'node:zlib'
 
 import { createAccessStore } from './access-store'
 import { closeDatabase, createDatabase, type DatabaseHandle } from './client'
@@ -46,12 +47,13 @@ async function createWebp(width: number, height: number): Promise<Uint8Array> {
     )
 }
 
-function createDibIco(width: number, height: number): Uint8Array {
-    const rowStride = Math.ceil((width * 4) / 4) * 4
+function createDibIco(width: number, height: number, bitsPerPixel: 8 | 24 | 32 = 32): Uint8Array {
+    const paletteSize = bitsPerPixel === 8 ? 4 : 0
+    const rowStride = Math.ceil((width * bitsPerPixel) / 32) * 4
     const maskStride = Math.ceil(width / 32) * 4
     const xorSize = rowStride * height
     const andSize = maskStride * height
-    const dibSize = 40 + xorSize + andSize
+    const dibSize = 40 + paletteSize + xorSize + andSize
     const total = 6 + 16 + dibSize
     const out = new Uint8Array(total)
     const view = new DataView(out.buffer)
@@ -67,7 +69,7 @@ function createDibIco(width: number, height: number): Uint8Array {
     out[8] = 0
     out[9] = 0
     view.setUint16(10, 1, true)
-    view.setUint16(12, 32, true)
+    view.setUint16(12, bitsPerPixel, true)
     view.setUint32(14, dibSize, true)
     view.setUint32(18, 22, true)
 
@@ -77,18 +79,49 @@ function createDibIco(width: number, height: number): Uint8Array {
     view.setInt32(dibOffset + 4, width, true)
     view.setInt32(dibOffset + 8, height * 2, true)
     view.setUint16(dibOffset + 12, 1, true)
-    view.setUint16(dibOffset + 14, 32, true)
+    view.setUint16(dibOffset + 14, bitsPerPixel, true)
     view.setUint32(dibOffset + 16, 0, true)
     view.setUint32(dibOffset + 20, xorSize, true)
 
-    for (let i = 0; i < xorSize; i += 4) {
-        out[dibOffset + 40 + i] = 0x40
-        out[dibOffset + 40 + i + 1] = 0x80
-        out[dibOffset + 40 + i + 2] = 0xc0
-        out[dibOffset + 40 + i + 3] = 0xff
+    const bitmapStart = dibOffset + 40
+    if (bitsPerPixel === 8) {
+        view.setUint32(dibOffset + 32, 1, true)
+        out.set([0x40, 0x80, 0xc0, 0], bitmapStart)
+    } else {
+        const pixelSize = bitsPerPixel / 8
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                out.set(
+                    [0x40, 0x80, 0xc0, 0xff].slice(0, pixelSize),
+                    bitmapStart + y * rowStride + x * pixelSize
+                )
+            }
+        }
     }
 
     return out
+}
+
+async function firstRowAlpha(image: Uint8Array) {
+    const png = await new Bun.Image(image).png().buffer()
+    expect(png.readUInt32BE(16)).toBe(2)
+    expect(png.readUInt32BE(20)).toBe(2)
+    expect([png[24], png[25]]).toEqual([8, 6])
+    const chunks: Buffer[] = []
+    for (let offset = 8; offset < png.length;) {
+        const size = png.readUInt32BE(offset)
+        // cspell:ignore IDAT
+        if (png.toString('ascii', offset + 4, offset + 8) === 'IDAT') {
+            chunks.push(png.subarray(offset + 8, offset + 8 + size))
+        }
+        offset += 12 + size
+    }
+    const pixels = inflateSync(Buffer.concat(chunks))
+    const left = pixels[4]!
+    // On the first row there are no upper neighbors. Undo any left prediction.
+    const filter = pixels[0]!
+    const prediction = filter === 1 || filter === 4 ? left : filter === 3 ? left >>> 1 : 0
+    return [left, (pixels[8]! + prediction) & 0xff]
 }
 
 async function seedOwner(database: DatabaseHandle, id = 'user-1') {
@@ -118,6 +151,28 @@ describe('identity image migration and store', () => {
         // cspell:ignore ALPH
         expect(Buffer.from(alpha.bytes).includes('ALPH')).toBe(true)
         expect(Buffer.from(opaque.bytes).includes('ALPH')).toBe(false)
+    })
+
+    it.each([8, 24] as const)('preserves the mask in %i-bit ICO bitmaps', async bitsPerPixel => {
+        const icon = createDibIco(2, 2, bitsPerPixel)
+        // The final mask row is at the top of the bottom-up bitmap.
+        icon[icon.length - 4] = 0x80
+        const image = await processIdentityImage(icon)
+        expect(await firstRowAlpha(image.bytes)).toEqual([0, 255])
+    })
+
+    it('preserves pixel alpha when normalizing transparent PNG and WebP input', async () => {
+        // A 2×2 RGBA PNG with a transparent left pixel and opaque right pixel in each row.
+        const png = Buffer.from(
+            // cspell:disable-next-line
+            'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGNgAIIDDQ7/GWAMACKHBP9q93HfAAAAAElFTkSuQmCC',
+            'base64'
+        )
+        const webp = await new Bun.Image(png).webp({ lossless: true }).bytes()
+        for (const input of [png, webp]) {
+            const image = await processIdentityImage(input)
+            expect(await firstRowAlpha(image.bytes)).toEqual([0, 255])
+        }
     })
 
     it('applies 0004_identity_images additively and remains idempotent', async () => {

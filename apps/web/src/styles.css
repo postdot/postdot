@@ -154,6 +154,7 @@ input[type='radio']:not(.sr-only) {
 
 body:has([data-assistant-launcher]) {
     --studio-launcher-clearance: 3.5rem;
+    --studio-launcher-page-padding: calc(4rem + env(safe-area-inset-bottom));
 }
 
 /* Save and bulk actions own the bottom of the screen while they are available. */
@@ -164,6 +165,7 @@ body:has(
     [data-media-selection-bar]
 ) {
     --studio-launcher-clearance: 0rem;
+    --studio-launcher-page-padding: 0rem;
     --studio-launcher-display: none;
 }
 
@@ -174,12 +176,16 @@ body:has(
     );
 }
 
+[data-launcher-present] > [data-dashboard-scroll] {
+    padding-bottom: var(--studio-launcher-page-padding, 0rem);
+}
+
 [data-assistant-launcher] {
     display: var(--studio-launcher-display, inline-flex);
 }
 
 /* Keep entering and departing toasts clear of the actions they sit above. */
-:root:has([data-unsaved-changes-visible])
+:root:has([data-unsaved-changes-visible], [data-assistant-launcher])
     [data-slot='toast']:is([data-starting-style], [data-ending-style]:not([data-swipe-direction])) {
     opacity: 0;
     transform: translateY(-0.25rem);
