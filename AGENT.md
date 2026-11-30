@@ -11,8 +11,9 @@ status: 'active'
 Postdot is a lightweight, self-hosted orchestrator for multichannel publications.
 It provides one source of truth for automated and manual destinations. It does not
 replace project-specific communications repositories. Its optional assistant workspace
-acts only through Postdot's own actions with approval for delivery changes
-([ADR-104](.autonomos/decisions/ADR-104-assistant-in-studio.md), [SPEC-019](.autonomos/specs/SPEC-019-assistant-workspace.md)).
+acts only through Postdot's own actions with approval for delivery changes, media on existing
+posts and writes outside the projects in scope
+([ADR-104](.autonomos/decisions/ADR-104-assistant-in-studio.md), [ADR-105](.autonomos/decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), [SPEC-019](.autonomos/specs/SPEC-019-assistant-workspace.md)).
 
 - **Licensing:** Original Postdot code is AGPL-3.0-only with minimal third-party attribution; follow [ADR-086](.autonomos/decisions/ADR-086-agpl-only-distribution.md) for license review and distribution scope.
 - **Naming, hosting, provider access, and publication scope:** Follow [SPEC-005](.autonomos/specs/SPEC-005-continuous-product-scope.md) for the Postdot naming/legacy-prefix boundary, `apps/docs` static hosting, self-hosted provider-access documentation, public readiness, publication history preservation, and repository hygiene.
