@@ -57,6 +57,17 @@ and each new conversation starts with the installation default. If a model or pr
 removed or disabled later, the conversation says so and asks you to pick another available model
 or choose **Continue with [model]** to switch to the default.
 
+Installation administrators can open **Manage models** in the picker, choose a connection,
+and save changes to its model list. Use **Add a connection** to connect another provider.
+After you save, you can pick an enabled model from that connection in the same conversation.
+OpenRouter models whose IDs end in `:free` carry a **Free** badge.
+
+Open **Token usage** in the conversation header to see input, output and total tokens reported
+by the models used in that conversation. When the model's context limit is known, you can
+also see how much context the last reply used. When the assistant summarizes older messages
+to make room in the model's context, the usage panel shows when it last did so. You can
+still read the original messages in the transcript.
+
 Type **@** and search for a project, post, publication or channel. Use the arrow keys and
 Enter to insert a reference, or Escape to close the list. The assistant resolves the referenced
 item through your Postdot access.

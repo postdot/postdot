@@ -333,6 +333,11 @@ async function resetAssistantSettings(page: Page) {
 
 test('opens the unconfigured assistant and enables it without reloading', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
+    const workspaceStreamRequests: string[] = []
+    page.on('request', request => {
+        if (request.url().includes('/api/assistant/stream?scope=workspace'))
+            workspaceStreamRequests.push(request.url())
+    })
     const base = await prepare(page, null)
     const mode = page.getByRole('button', { name: en.assistant_title, exact: true })
     await expect(mode).toBeVisible()
@@ -341,6 +346,7 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     await mode.click()
     await expect(page.getByText(en.assistant_unconfigured_admin)).toBeVisible()
     await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
+    expect(workspaceStreamRequests).toEqual([])
     await captureUnconfigured(page, true)
     const documentRequests: string[] = []
     page.on('request', request => {
@@ -398,6 +404,50 @@ test('opens the unconfigured assistant for a member on a phone', async ({ page, 
     await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeHidden()
     await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
     await captureUnconfigured(page, false)
+
+    // Non-administrators can pick models when enabled, without seeing management controls.
+    await page.route('**/api/assistant', route =>
+        route.fulfill({
+            json: {
+                enabled: true,
+                hasConversation: false,
+                defaultConnectionId: 'openrouter-1',
+                model: 'qwen/qwen-3:free',
+                connections: [
+                    {
+                        id: 'openrouter-1',
+                        provider: 'openrouter',
+                        label: 'OpenRouter',
+                        models: [
+                            { id: 'qwen/qwen-3:free', name: 'Qwen: Qwen 3 (free)' },
+                            { id: 'meta-llama/llama-3', name: 'Meta: Llama 3' },
+                        ],
+                    },
+                ],
+            },
+        })
+    )
+    await page.route('**/api/assistant/conversations', route =>
+        route.fulfill({ json: { conversations: [] } })
+    )
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') === 'workspace',
+        route =>
+            route.fulfill({
+                contentType: 'text/event-stream',
+                body: ': assistant\n\nevent: keepalive\ndata: {}\n\n',
+            })
+    )
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
+    await expect(picker).toContainText('Qwen: Qwen 3')
+    await picker.click()
+    await expect(page.getByRole('option', { name: /Meta: Llama 3/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: en.assistant_manage_models })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: en.assistant_add_connection })).toHaveCount(0)
 })
 
 test('distinguishes Assistant outages from missing models and links administrators to Diagnostics', async ({
@@ -449,25 +499,148 @@ test('distinguishes Assistant outages from missing models and links administrato
     await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeHidden()
 })
 
+test('recovers from a handover outage through the workspace stream', async ({ page }) => {
+    const base = await prepare(page, null)
+    let releaseHandover = false
+    let workspaceAttempts = 0
+    await page.route('**/api/assistant', route =>
+        releaseHandover
+            ? route.fulfill({
+                  json: {
+                      enabled: true,
+                      hasConversation: false,
+                      defaultConnectionId: 'local',
+                      model: 'editorial',
+                      connections: [
+                          {
+                              id: 'local',
+                              provider: 'openai-compatible',
+                              label: 'Local',
+                              models: [{ id: 'editorial' }],
+                          },
+                      ],
+                  },
+              })
+            : route.fulfill({ status: 503, json: { enabled: false, reason: 'handover' } })
+    )
+    await page.route('**/api/assistant/conversations', route =>
+        route.fulfill({ json: { conversations: [] } })
+    )
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') === 'workspace',
+        route => {
+            workspaceAttempts++
+            if (!releaseHandover) {
+                return route.fulfill({
+                    status: 503,
+                    json: {
+                        error: {
+                            code: 'assistant_unavailable',
+                            message:
+                                'The Assistant is waiting for a server to take over conversations.',
+                        },
+                    },
+                })
+            }
+            return route.fulfill({
+                contentType: 'text/event-stream',
+                body: ': assistant\n\nevent: keepalive\ndata: {}\n\n',
+            })
+        }
+    )
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(page.getByText(en.assistant_handover)).toBeVisible()
+    await expect.poll(() => workspaceAttempts).toBeGreaterThanOrEqual(1)
+    const beforeRelease = workspaceAttempts
+    releaseHandover = true
+    await expect(page.getByPlaceholder(en.assistant_placeholder)).toBeEditable({ timeout: 10_000 })
+    await expect(page.getByText(en.assistant_handover)).toBeHidden()
+    expect(workspaceAttempts).toBeGreaterThan(beforeRelease)
+})
+
 test('reopens an Assistant stream after a handover response', async ({ page }) => {
     const base = await prepare(page, null)
     await page.route('**/api/assistant', route =>
         route.fulfill({ json: { enabled: true, hasConversation: true } })
     )
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') === 'workspace',
+        route =>
+            route.fulfill({
+                contentType: 'text/event-stream',
+                body: ': assistant\n\nevent: keepalive\ndata: {}\n\n',
+            })
+    )
     let attempts = 0
-    await page.route('**/api/assistant/stream', route => {
-        attempts++
-        if (attempts === 1) return route.fulfill({ status: 503 })
-        return route.fulfill({
-            contentType: 'text/event-stream',
-            body: `event: frame\ndata: ${JSON.stringify({
-                entries: [{ id: '1', role: 'assistant', text: 'The conversation resumed.' }],
-            })}\n\n`,
-        })
-    })
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') !== 'workspace',
+        route => {
+            attempts++
+            if (attempts === 1) return route.fulfill({ status: 503 })
+            return route.fulfill({
+                contentType: 'text/event-stream',
+                body: `event: frame\ndata: ${JSON.stringify({
+                    entries: [
+                        {
+                            id: '1',
+                            role: 'assistant',
+                            text: '',
+                            toolCalls: [{ id: 'c1', name: 'list_publications', arguments: {} }],
+                        },
+                        { id: '2', role: 'tool', text: '[]', toolCallId: 'c1' },
+                        {
+                            id: '3',
+                            role: 'assistant',
+                            text: '',
+                            toolCalls: [{ id: 'c2', name: 'list_publications', arguments: {} }],
+                        },
+                        { id: '4', role: 'tool', text: '[]', toolCallId: 'c2' },
+                        {
+                            id: '5',
+                            role: 'assistant',
+                            text: '',
+                            toolCalls: [{ id: 'c3', name: 'list_publications', arguments: {} }],
+                        },
+                        { id: '6', role: 'tool', text: '[]', toolCallId: 'c3' },
+                        { id: '7', role: 'assistant', text: 'The conversation resumed.' },
+                    ],
+                    usage: {
+                        input: 900,
+                        output: 20,
+                        total: 920,
+                        contextTokens: 920,
+                        contextWindow: 4096,
+                        compactedAt: 1796100000000,
+                    },
+                })}\n\n`,
+            })
+        }
+    )
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await expect(page.getByText('The conversation resumed.')).toBeVisible()
+    const lookupRows = page
+        .getByRole('log')
+        .getByRole('listitem')
+        .filter({ hasText: en.assistant_action_list_publications })
+    await expect(lookupRows).toHaveCount(1)
+    await expect(lookupRows.first()).toContainText('3×')
+    const usage = page.getByRole('button', { name: en.assistant_usage_title })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await usage.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('920 of 4,096 tokens')).toBeVisible()
+    await expect(page.getByText(/Context summarized on/)).toBeVisible()
+    await capture(page, 'assistant-usage')
+    await page.keyboard.press('Escape')
+    await expect(usage).toBeFocused()
     expect(attempts).toBeGreaterThan(1)
 })
 
@@ -511,11 +684,40 @@ test('manages history and models and inserts references from the keyboard', asyn
         await expect(dialog).toBeHidden()
     }
     await create.click()
-    await rename(en.assistant_untitled_conversation, 'December editorial planning')
+    const history = await page.request.get('/api/assistant/conversations')
+    const { conversations } = (await history.json()) as { conversations: { id: string }[] }
+    const conversationPath = ['/api/assistant/conversations', conversations[0]!.id].join('/')
+    const externalRename = await page.request.patch(conversationPath, {
+        data: { title: 'Editorial plan' },
+    })
+    expect(externalRename.ok()).toBe(true)
+    await expect(actions('Editorial plan')).toBeVisible()
+    await rename('Editorial plan', 'December editorial planning')
     const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
     await picker.click()
     await expect(page.getByRole('option', { name: /quick/ })).toContainText('Fast')
     await capture(page, 'model-picker')
+    await page.getByRole('button', { name: en.assistant_manage_models }).click()
+    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    const modelDialog = page.getByRole('dialog', { name: en.assistant_connection_edit })
+    await expect(modelDialog).toBeVisible()
+    // Cancelling the connection dialog closes it without reopening the model picker.
+    await modelDialog.getByRole('button', { name: en.common_cancel, exact: true }).click()
+    await expect(modelDialog).toBeHidden()
+    await expect(page.getByRole('combobox', { name: en.assistant_search_models })).toBeHidden()
+    await picker.click()
+    await page.getByRole('button', { name: en.assistant_manage_models }).click()
+    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    await expect(modelDialog).toBeVisible()
+    await modelDialog.getByRole('button', { name: en.assistant_add_model }).click()
+    await modelDialog
+        .getByLabel(en.assistant_settings_model, { exact: true })
+        .last()
+        .fill('compact')
+    await modelDialog.getByRole('button', { name: en.common_save, exact: true }).click()
+    await page.getByRole('option', { name: /compact/ }).click()
+    await expect(picker).toContainText('compact')
+    await picker.click()
     await page.getByRole('option', { name: /quick/ }).click()
     await expect(picker).toContainText('quick')
     // A new conversation starts with the installation default.
@@ -689,11 +891,11 @@ test('configures two provider connections, switches models and reasoning across 
 
     // Filter by provider rail to Team OpenAI and pick gpt-5 using keyboard navigation.
     await page.getByRole('tab', { name: /Team OpenAI/ }).click()
-    await expect(page.getByRole('option', { name: /gpt-5/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /gpt-5/i })).toBeVisible()
     await expect(page.getByRole('option', { name: /qwen3:8b/ })).toBeHidden()
     await searchInput.fill('gpt-5')
     await searchInput.press('Enter')
-    await expect(picker).toContainText('gpt-5')
+    await expect(picker).toContainText(/gpt-5/i)
 
     // Reopen picker to choose reasoning level High and capture picker open screenshots.
     await picker.click()
@@ -738,7 +940,7 @@ test('configures two provider connections, switches models and reasoning across 
     // Choice persists across full reload.
     await page.reload()
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
-    await expect(picker).toContainText('gpt-5')
+    await expect(picker).toContainText(/gpt-5/i)
     await expect(picker).toContainText(en.assistant_reasoning_high)
 
     // Switch back to Local Ollama's qwen3:8b in a second conversation, then back to first.
@@ -806,6 +1008,18 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     )
     await expect(page.getByRole('log').locator('strong')).toHaveText('UTC')
     await expect(page.getByRole('log').locator('script')).toHaveCount(0)
+    await expect(page.getByRole('log').locator('p').first()).toContainText(
+        'You can change this in Project settings.'
+    )
+    await expect(
+        page.getByRole('log').locator('p').getByRole('button', { name: en.assistant_open_beside })
+    ).toHaveCount(0)
+    await expect(
+        page
+            .getByRole('log')
+            .locator('[data-assistant-actions]')
+            .getByRole('button', { name: en.assistant_open_beside, exact: true })
+    ).toBeVisible()
     await capture(page, 'assistant')
     await draft.fill('Could we move the newsletter to Friday?')
     await draft.press('Shift+Enter')
@@ -1312,12 +1526,15 @@ for (const width of [1440, 390]) {
             await expect(actions).toHaveCount(1)
             const refreshed = page.waitForResponse(async response => {
                 if (!response.url().endsWith('/api/assistant') || !response.ok()) return false
-                const status = await response.json()
-                return status.transcription?.maxSeconds === 45
+                // A superseded status fetch may have headers but no readable body.
+                const status = await response.json().catch(() => undefined)
+                return status?.transcription?.maxSeconds === 45
             })
-            await actions.getByRole('button', { name: en.common_save, exact: true }).click()
+            await Promise.all([
+                refreshed,
+                actions.getByRole('button', { name: en.common_save, exact: true }).click(),
+            ])
             await expect(section.getByRole('status')).toHaveText(en.transcription_settings_saved_on)
-            await refreshed
             await expect(actions).toHaveCount(0)
             await expect
                 .poll(async () => (await (await page.request.get(dictationPath)).json()).maxSeconds)

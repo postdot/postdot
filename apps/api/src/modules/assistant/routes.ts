@@ -326,15 +326,16 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         )
         .get('/api/assistant/stream', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
-                if (!runtime.enabled()) return off()
-                const id = await conversationId(request, userId, runtime)
+                const workspace = new URL(request.url).searchParams.get('scope') === 'workspace'
+                if (!workspace && !runtime.enabled()) return off()
+                const id = workspace ? undefined : await conversationId(request, userId, runtime)
                 // A model can think longer than the server's idle timeout between two frames.
                 keepResponseAliveBeyondIdleTimeout(request)
                 const encoder = new TextEncoder()
                 const abort = new AbortController()
                 let heartbeat: ReturnType<typeof setInterval> | undefined
                 const stream = new ReadableStream<Uint8Array>({
-                    async start(controller) {
+                    start(controller) {
                         const write = (text: string) => {
                             try {
                                 controller.enqueue(encoder.encode(text))
@@ -342,11 +343,6 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                                 abort.abort()
                             }
                         }
-                        write(': assistant\n\n')
-                        heartbeat = setInterval(() => write(': heartbeat\n\n'), heartbeatMs)
-                        abort.signal.addEventListener('abort', () => clearInterval(heartbeat), {
-                            once: true,
-                        })
                         // Bun aborts request.signal once a streamed response is returned:
                         // the stream ends through cancel() instead.
                         const close = () => {
@@ -354,17 +350,35 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                             abort.abort()
                             controller.close()
                         }
-                        try {
-                            await runtime.watch(
+                        // Synchronous registration lets guarded() return a handover before
+                        // committing the response if the runtime is already stopping.
+                        if (id === undefined) {
+                            runtime.watchWorkspace(
                                 userId,
-                                id,
-                                frame => write(`event: frame\ndata: ${JSON.stringify(frame)}\n\n`),
+                                event => write(`event: ${event}\ndata: {}\n\n`),
                                 abort.signal,
                                 close
                             )
-                        } catch {
-                            if (!abort.signal.aborted) close()
                         }
+                        write(': assistant\n\n')
+                        const heartbeatFrame = workspace
+                            ? 'event: keepalive\ndata: {}\n\n'
+                            : ': heartbeat\n\n'
+                        heartbeat = setInterval(() => write(heartbeatFrame), heartbeatMs)
+                        abort.signal.addEventListener('abort', () => clearInterval(heartbeat), {
+                            once: true,
+                        })
+                        if (id !== undefined)
+                            void runtime
+                                .watch(
+                                    userId,
+                                    id,
+                                    frame =>
+                                        write(`event: frame\ndata: ${JSON.stringify(frame)}\n\n`),
+                                    abort.signal,
+                                    close
+                                )
+                                .catch(close)
                     },
                     cancel() {
                         abort.abort()

@@ -9,7 +9,7 @@ import { createAssistantConversationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createAssistantRoutes } from './routes'
-import { createAssistantRuntime } from './runtime'
+import { AssistantStoppingError, createAssistantRuntime, type AssistantRuntime } from './runtime'
 import { defaultAssistantLimits, type AssistantActiveConfig } from './settings'
 
 it('distinguishes missing settings from a configured but unavailable runtime', async () => {
@@ -31,6 +31,47 @@ it('distinguishes missing settings from a configured but unavailable runtime', a
     expect(await unavailable.json()).toMatchObject({
         enabled: false,
         reason: 'runtime_unavailable',
+    })
+})
+
+it('sends a named keepalive and rejects workspace subscriptions during shutdown', async () => {
+    const auth = {
+        api: { getSession: async () => ({ user: { id: 'ada' } }) },
+    } as unknown as PostdotAuth
+    let stopping = false
+    const runtime = {
+        healthy: () => true,
+        watchWorkspace() {
+            if (stopping) throw new AssistantStoppingError()
+        },
+    } as unknown as AssistantRuntime
+    const app = createAssistantRoutes({ auth, runtime, heartbeatMs: 1 })
+    const watch = () =>
+        app.handle(
+            new Request('http://localhost/api/assistant/stream?scope=workspace', {
+                headers: { cookie: 'session=test' },
+            })
+        )
+    const response = await watch()
+    expect(response.status).toBe(200)
+    const reader = response.body!.getReader()
+    try {
+        await reader.read()
+        expect(new TextDecoder().decode((await reader.read()).value)).toBe(
+            'event: keepalive\ndata: {}\n\n'
+        )
+    } finally {
+        await reader.cancel()
+    }
+    stopping = true
+    const handover = await watch()
+    expect(handover.status).toBe(503)
+    expect(handover.headers.get('retry-after')).toBe('2')
+    expect(await handover.json()).toMatchObject({
+        error: {
+            code: 'assistant_unavailable',
+            message: 'The Assistant is waiting for a server to take over conversations.',
+        },
     })
 })
 
@@ -131,6 +172,28 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                 },
             ],
         })
+
+        const workspaceStream = await call('GET', '/stream?scope=workspace')
+        expect(workspaceStream.headers.get('content-type')).toContain('text/event-stream')
+        const reader = workspaceStream.body!.getReader()
+        const read = async () => new TextDecoder().decode((await reader.read()).value)
+        try {
+            expect(await read()).toBe(': assistant\n\n')
+            await call('POST', '/conversations', {}, 'bo')
+            await runtime.reconfigure(true)
+            // The other person's conversation cannot wake Ada's stream.
+            expect(await read()).toBe('event: status\ndata: {}\n\n')
+            const created = await call('POST', '/conversations', {})
+            const { id } = (await created.json()) as { id: string }
+            expect(await read()).toBe('event: history\ndata: {}\n\n')
+            await call('DELETE', `/conversations/${id}`)
+            expect(await read()).toBe('event: history\ndata: {}\n\n')
+            await runtime.forget('bo')
+            await runtime.forget('ada')
+            expect(await read()).toBe('event: history\ndata: {}\n\n')
+        } finally {
+            await reader.cancel()
+        }
 
         const created1 = (await (await call('POST', '/conversations')).json()) as {
             id: string
@@ -241,6 +304,15 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                         model: 'fast',
                         created: 1,
                         choices: [{ index: 0, delta, finish_reason: reason }],
+                        ...(reason
+                            ? {
+                                  usage: {
+                                      prompt_tokens: 100,
+                                      completion_tokens: 12,
+                                      total_tokens: 112,
+                                  },
+                              }
+                            : {}),
                     })}\n\n`
                 return new Response(
                     (showChoices
@@ -274,7 +346,11 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
             settings = {
                 ...settings,
                 connections: [
-                    { ...settings.connections[0]!, baseUrl: `${provider.url}v1` },
+                    {
+                        ...settings.connections[0]!,
+                        baseUrl: `${provider.url}v1`,
+                        contextWindow: 32_000,
+                    },
                     settings.connections[1]!,
                 ],
             }
@@ -311,6 +387,9 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                         }
                         expect(received).toContain('"text":"Find the answer."')
                         expect(received).not.toContain('Send twice.')
+                        expect(received).toContain(
+                            '"usage":{"input":200,"output":24,"total":224,"contextTokens":112,"contextWindow":32000'
+                        )
                         const entries = received
                             .split('\n')
                             .filter(line => line.startsWith('data: '))

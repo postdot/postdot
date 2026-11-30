@@ -1,14 +1,20 @@
 import {
-    assistantDisplayToolNames,
     displayAssistantReferences,
     splitAssistantAttachments,
     withAssistantAttachments,
     type AssistantReference,
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import {
+    Popover,
+    PopoverContent,
+    PopoverTitle,
+    PopoverTrigger,
+} from '@postdot/ui/components/popover'
+import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import Markdown from 'react-markdown'
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
 import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
@@ -21,9 +27,13 @@ import { AssistantMentionComposer } from '@/components/assistant-mention-compose
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
-import type { EntryView } from '@/lib/assistant-conversation'
+import {
+    assistantTranscriptRows,
+    type AssistantUsage,
+    type EntryView,
+} from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
-import { linkStudioPaths } from '@/lib/assistant-layout'
+import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -64,6 +74,74 @@ async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'P
     })
 }
 
+function ConversationUsage({ usage }: { readonly usage: AssistantUsage }) {
+    const { locale } = useLanguage()
+    const format = new Intl.NumberFormat(locale)
+    const { contextWindow, contextTokens, compactedAt } = usage
+    const fill =
+        contextWindow && contextTokens !== null
+            ? Math.min(100, (100 * contextTokens) / contextWindow)
+            : null
+    return (
+        <Popover>
+            <PopoverTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={m.assistant_usage_title()}
+                    />
+                }>
+                <ChartIcon aria-hidden="true" className="size-4" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64 max-w-[calc(100vw-1.5rem)]">
+                <PopoverTitle className="text-sm">{m.assistant_usage_title()}</PopoverTitle>
+                <dl className="mt-2 grid grid-cols-[1fr_auto] gap-1 text-sm tabular-nums">
+                    <dt className="text-muted-foreground">{m.assistant_usage_input()}</dt>
+                    <dd>{format.format(usage.input)}</dd>
+                    <dt className="text-muted-foreground">{m.assistant_usage_output()}</dt>
+                    <dd>{format.format(usage.output)}</dd>
+                    <dt className="font-medium">{m.assistant_usage_total()}</dt>
+                    <dd className="font-medium">{format.format(usage.total)}</dd>
+                </dl>
+                {fill !== null && contextWindow !== null && contextTokens !== null ? (
+                    <div className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
+                        <p>{m.assistant_usage_context()}</p>
+                        <meter
+                            className="mt-1 block h-2 w-full appearance-none overflow-hidden rounded-full bg-surface-inset [&::-moz-meter-bar]:rounded-full [&::-moz-meter-bar]:bg-primary [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-surface-inset [&::-webkit-meter-optimum-value]:rounded-full [&::-webkit-meter-optimum-value]:bg-primary"
+                            min={0}
+                            max={100}
+                            value={fill}
+                            aria-label={m.assistant_usage_context()}
+                            aria-valuetext={m.assistant_usage_context_fill({
+                                used: format.format(contextTokens),
+                                limit: format.format(contextWindow),
+                            })}
+                        />
+                        <p>
+                            {m.assistant_usage_context_fill({
+                                used: format.format(contextTokens),
+                                limit: format.format(contextWindow),
+                            })}
+                        </p>
+                    </div>
+                ) : null}
+                {compactedAt === null ? null : (
+                    <p className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
+                        {m.assistant_usage_compacted({
+                            time: new Intl.DateTimeFormat(locale, {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                            }).format(compactedAt),
+                        })}
+                    </p>
+                )}
+            </PopoverContent>
+        </Popover>
+    )
+}
+
 export function AssistantConversation({
     projectId,
     visible,
@@ -73,7 +151,7 @@ export function AssistantConversation({
     readonly visible: boolean
     readonly controls?: React.ReactNode
 }) {
-    useLanguage()
+    const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
     const {
         state,
@@ -195,6 +273,8 @@ export function AssistantConversation({
         }
     }
 
+    const transcriptRows = useMemo(() => assistantTranscriptRows(state.entries), [state.entries])
+    const formatCount = new Intl.NumberFormat(locale)
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
     )
@@ -212,7 +292,12 @@ export function AssistantConversation({
                 <h1 className="min-w-0 truncate text-sm font-semibold">
                     {active?.title || m.assistant_title()}
                 </h1>
-                <div className="flex items-center gap-1">{controls}</div>
+                <div className="flex shrink-0 items-center gap-1">
+                    {state.usage && (state.usage.total > 0 || state.usage.compactedAt !== null) ? (
+                        <ConversationUsage usage={state.usage} />
+                    ) : null}
+                    {controls}
+                </div>
             </header>
             <div
                 ref={transcript}
@@ -230,28 +315,43 @@ export function AssistantConversation({
                         <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
                     ) : null}
                     <ol className="flex flex-col gap-3">
-                        {state.entries.map(entry => (
-                            <EntryRow
-                                entry={entry}
-                                key={entry.id}
-                                choice={
-                                    choices.get(entry.id) ??
-                                    (acceptedChoice?.conversationId === conversationId &&
-                                    acceptedChoice?.entryId === entry.id
-                                        ? acceptedChoice.option
-                                        : undefined)
-                                }
-                                choiceDisabled={
-                                    state.running ||
-                                    sending ||
-                                    disabledModel ||
-                                    latestReplyOrChoice?.id !== entry.id
-                                }
-                                onChoose={option =>
-                                    void send(undefined, { entryId: entry.id, option })
-                                }
-                            />
-                        ))}
+                        {transcriptRows.map(row => {
+                            if ('call' in row) {
+                                const { call, count } = row
+                                const action = actionLabel(call.name)
+                                return (
+                                    <li key={call.id} className="text-xs text-muted-foreground">
+                                        {readTools.has(call.name)
+                                            ? m.assistant_used({ action })
+                                            : m.assistant_did({ action })}
+                                        {count > 1 ? ` · ${formatCount.format(count)}×` : null}
+                                    </li>
+                                )
+                            }
+                            const { entry } = row
+                            return (
+                                <EntryRow
+                                    entry={entry}
+                                    key={entry.id}
+                                    choice={
+                                        choices.get(entry.id) ??
+                                        (acceptedChoice?.conversationId === conversationId &&
+                                        acceptedChoice?.entryId === entry.id
+                                            ? acceptedChoice.option
+                                            : undefined)
+                                    }
+                                    choiceDisabled={
+                                        state.running ||
+                                        sending ||
+                                        disabledModel ||
+                                        latestReplyOrChoice?.id !== entry.id
+                                    }
+                                    onChoose={option =>
+                                        void send(undefined, { entryId: entry.id, option })
+                                    }
+                                />
+                            )
+                        })}
                         {state.partial === '' ? null : (
                             <li>
                                 <AssistantMarkdown text={state.partial} />
@@ -470,23 +570,64 @@ function EntryRow({
             </li>
         ) : null
     return (
-        <>
-            {(entry.toolCalls ?? [])
-                .filter(call => !assistantDisplayToolNames.some(name => name === call.name))
-                .map(call => (
-                    <li className="text-xs text-muted-foreground" key={call.id}>
-                        {readTools.has(call.name)
-                            ? m.assistant_used({ action: actionLabel(call.name) })
-                            : m.assistant_did({ action: actionLabel(call.name) })}
-                    </li>
-                ))}
-            {entry.text === '' ? null : (
-                <li>
-                    <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
-                </li>
-            )}
-        </>
+        <li>
+            <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
+        </li>
     )
+}
+
+type MarkdownElement = NonNullable<ExtraProps['node']>
+type MarkdownRoot = Extract<NonNullable<Parameters<AllowElement>[2]>, { type: 'root' }>
+
+function placeAssistantActions(origin: string) {
+    function actions(links: Set<string>): MarkdownElement {
+        return {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+                className: ['mt-2', 'mb-3', 'last:mb-0', 'flex', 'flex-wrap', 'gap-2'],
+                dataAssistantActions: true,
+            },
+            children: [...links].map(href => ({
+                type: 'element',
+                tagName: 'a',
+                properties: { href, dataAssistantAction: true },
+                children: [],
+            })),
+        }
+    }
+
+    function visit(parent: MarkdownElement | MarkdownRoot, links: Set<string>) {
+        for (let index = 0; index < parent.children.length; index++) {
+            const child = parent.children[index]
+            if (child?.type !== 'element') continue
+            const href = child.properties.href
+            if (child.tagName === 'a' && typeof href === 'string') {
+                const studioHref = studioAnswerLink(href, origin)
+                if (studioHref !== null) {
+                    links.add(studioHref)
+                    child.tagName = 'span'
+                    child.properties = {}
+                }
+                continue
+            }
+            if (child.tagName === 'p' || child.tagName === 'li' || /^h[1-6]$/.test(child.tagName)) {
+                const localLinks = new Set<string>()
+                visit(child, localLinks)
+                if (localLinks.size === 0) continue
+                if (child.tagName === 'li') child.children.push(actions(localLinks))
+                else parent.children.splice(++index, 0, actions(localLinks))
+            } else {
+                visit(child, links)
+            }
+        }
+    }
+
+    return (tree: MarkdownRoot) => {
+        const links = new Set<string>()
+        visit(tree, links)
+        if (links.size > 0) tree.children.push(actions(links))
+    }
 }
 
 function AssistantMarkdown({ text }: { readonly text: string }) {
@@ -495,20 +636,25 @@ function AssistantMarkdown({ text }: { readonly text: string }) {
         <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:pl-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
             <Markdown
                 {...assistantMarkdownOptions}
+                rehypePlugins={[[placeAssistantActions, window.location.origin]]}
                 components={{
-                    a: ({ href, children }) => (
-                        <AssistantMarkdownLink
-                            href={href}
-                            origin={window.location.origin}
-                            onOpenStudio={workspace.openBeside}
-                            openLabel={
-                                workspace.mobile
-                                    ? m.assistant_open_page()
-                                    : m.assistant_open_beside()
-                            }>
-                            {children}
-                        </AssistantMarkdownLink>
-                    ),
+                    a: ({ href, children, node }) => {
+                        if (href && node?.properties.dataAssistantAction)
+                            return <AssistantOpenButton href={href} />
+                        return (
+                            <AssistantMarkdownLink
+                                href={href}
+                                origin={window.location.origin}
+                                onOpenStudio={workspace.openBeside}
+                                openLabel={
+                                    workspace.mobile
+                                        ? m.assistant_open_page()
+                                        : m.assistant_open_beside()
+                                }>
+                                {children}
+                            </AssistantMarkdownLink>
+                        )
+                    },
                 }}>
                 {linkStudioPaths(text)}
             </Markdown>

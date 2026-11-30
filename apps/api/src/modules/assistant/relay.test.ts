@@ -79,43 +79,58 @@ test('relays the session and request body to the leader without accepting client
     }
 })
 
-test('forwards SSE before completion and cancels the leader stream when the client disconnects', async () => {
-    const cancelled = Promise.withResolvers<void>()
-    const leader = Bun.serve({
-        port: 0,
-        hostname: '127.0.0.1',
-        fetch() {
-            return new Response(
-                new ReadableStream({
-                    start(controller) {
-                        controller.enqueue(new TextEncoder().encode(': assistant\n\n'))
-                    },
-                    cancel() {
-                        cancelled.resolve()
-                    },
-                }),
-                { headers: { 'content-type': 'text/event-stream' } }
-            )
-        },
-    })
-    const relay = createRelay({
-        authSecret: 'test-secret',
-        isLeader: () => false,
-        findAddress: async () => leader.url.origin,
-        state: () => ({ ready: false }),
-    })
-    try {
-        const response = await relay.intercept(
-            new Request('http://studio.test/api/assistant/stream', { headers: { cookie } })
-        )
-        const reader = response!.body!.getReader()
-        expect(new TextDecoder().decode((await reader.read()).value)).toBe(': assistant\n\n')
-        await reader.cancel()
-        await cancelled.promise
-    } finally {
-        await leader.stop(true)
-    }
-}, 5_000)
+test.each(['', '?scope=workspace'])(
+    'forwards SSE%s before completion and cancels the leader stream',
+    async query => {
+        const cancelled = Promise.withResolvers<void>()
+        const leader = Bun.serve({
+            port: 0,
+            hostname: '127.0.0.1',
+            fetch(request) {
+                return new Response(
+                    new ReadableStream({
+                        start(controller) {
+                            controller.enqueue(
+                                new TextEncoder().encode(`: ${new URL(request.url).search}\n\n`)
+                            )
+                        },
+                        cancel() {
+                            cancelled.resolve()
+                        },
+                    }),
+                    { headers: { 'content-type': 'text/event-stream' } }
+                )
+            },
+        })
+        let configured = false
+        const findAddress = async () => leader.url.origin
+        const relay = createAssistantRelay({
+            auth,
+            configured: () => configured,
+            authSecret: 'test-secret',
+            isLeader: () => false,
+            findAddress,
+            state: () => ({ ready: false }),
+        })
+        try {
+            const request = () =>
+                new Request(`http://studio.test/api/assistant/stream${query}`, {
+                    headers: { cookie },
+                })
+            expect(relay.intercept(request())).toBeUndefined()
+            configured = true
+            const response = await relay.intercept(request())
+            expect(response?.status).toBe(200)
+            const reader = response!.body!.getReader()
+            expect(new TextDecoder().decode((await reader.read()).value)).toBe(`: ${query}\n\n`)
+            await reader.cancel()
+            await cancelled.promise
+        } finally {
+            await leader.stop(true)
+        }
+    },
+    5_000
+)
 
 test('cancels an upstream request while awaiting headers and bounds a slow discovery', async () => {
     const started = Promise.withResolvers<void>()

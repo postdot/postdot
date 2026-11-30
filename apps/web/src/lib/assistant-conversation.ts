@@ -1,4 +1,8 @@
-import type { AssistantApprovalSnapshot, AssistantBlock } from '@postdot/core'
+import {
+    assistantDisplayToolNames,
+    type AssistantApprovalSnapshot,
+    type AssistantBlock,
+} from '@postdot/core'
 
 interface ToolCallView {
     readonly id: string
@@ -17,6 +21,26 @@ export interface EntryView {
     readonly choiceEntryId?: string
 }
 
+type TranscriptRow = { readonly entry: EntryView } | { readonly call: ToolCallView; count: number }
+
+export function assistantTranscriptRows(entries: readonly EntryView[]): TranscriptRow[] {
+    const rows: TranscriptRow[] = []
+    for (const entry of entries) {
+        if (entry.role === 'assistant' && !entry.block) {
+            for (const call of entry.toolCalls ?? []) {
+                if (assistantDisplayToolNames.some(name => name === call.name)) continue
+                const last = rows.at(-1)
+                if (last && 'call' in last && last.call.name === call.name) last.count++
+                else rows.push({ call, count: 1 })
+            }
+            if (entry.text === '') continue
+        }
+        if (entry.role === 'tool' && !entry.block && !entry.isError) continue
+        rows.push({ entry })
+    }
+    return rows
+}
+
 interface ApprovalView {
     readonly callId: string
     readonly name: string
@@ -25,7 +49,17 @@ interface ApprovalView {
     readonly snapshot?: AssistantApprovalSnapshot
 }
 
+export interface AssistantUsage {
+    readonly input: number
+    readonly output: number
+    readonly total: number
+    readonly contextTokens: number | null
+    readonly contextWindow: number | null
+    readonly compactedAt: number | null
+}
+
 export interface Frame {
+    readonly usage?: AssistantUsage
     readonly entries?: readonly EntryView[]
     readonly partial?: { readonly reset: boolean; readonly append: string }
     readonly running?: boolean
@@ -34,6 +68,7 @@ export interface Frame {
 }
 
 export interface PanelState {
+    readonly usage?: AssistantUsage
     readonly entries: readonly EntryView[]
     readonly partial: string
     readonly running: boolean
@@ -50,7 +85,9 @@ export const emptyState: PanelState = {
 }
 
 export function applyFrame(state: PanelState, frame: Frame): PanelState {
+    const usage = frame.usage ?? state.usage
     return {
+        ...(usage ? { usage } : {}),
         entries:
             frame.entries === undefined
                 ? state.entries
