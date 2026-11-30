@@ -327,8 +327,9 @@ test('reviews mixed operational work across responsive locale and theme combinat
     for (const variant of matrix) {
         const copy = variant.locale === 'fr' ? fr : en
         // Column alignment is a per-channel table property.
+        // Cancelled publications live in the Cancelled tab, not in the active queue.
         await page.goto(`/dashboard/projects/${projectId}/queue?view=channels`)
-        await expect(page.locator('[data-publication-selection-card]')).toHaveCount(7)
+        await expect(page.locator('[data-publication-selection-card]')).toHaveCount(6)
         await expect(page.locator('html')).toHaveClass(/\b(?:light|dark)\b/)
         if (variant.locale === 'fr' && (await page.locator('html').getAttribute('lang')) !== 'fr') {
             await openLanguageMenu(page)
@@ -348,7 +349,7 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await expect(page.locator('html')).toHaveAttribute('lang', variant.locale)
         await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${variant.theme}\\b`))
         const cards = page.locator('[data-publication-selection-card]')
-        await expect(cards).toHaveCount(7)
+        await expect(cards).toHaveCount(6)
         await expect(cards.first()).toContainText(scenarios[0]!.title)
         await expect(cards.locator('[data-publication-action="record-published"]')).toHaveCount(1)
         await expect(cards.locator('[data-publication-action="retry"]')).toHaveCount(1)
@@ -368,7 +369,7 @@ test('reviews mixed operational work across responsive locale and theme combinat
                     ),
                 }))
             })
-            expect(alignment).toHaveLength(7)
+            expect(alignment).toHaveLength(6)
             for (const row of alignment) {
                 expect(row.destinationOffset).toBeLessThanOrEqual(1)
                 expect(row.actionOffset).toBeLessThanOrEqual(1)
