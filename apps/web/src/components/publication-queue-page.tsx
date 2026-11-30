@@ -19,10 +19,11 @@ import { PublicationBulkCancellationDialog } from '@/components/publication-bulk
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { QueryErrorState } from '@/components/query-error-state'
-import { api, type PublicationSummary } from '@/lib/api'
+import { api, formatApiError, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { loadPostPublications } from '@/lib/post-publications'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData, useProjectPublicationPagination } from '@/lib/project-resources'
@@ -92,7 +93,28 @@ export function PublicationQueuePage({
     const [postToCancel, setPostToCancel] = useState<{
         readonly postId: string
         readonly publications: readonly PublicationSummary[]
+        /** False while the post's other channels, hidden by filters or paging, load. */
+        readonly complete: boolean
+        readonly error?: string
     } | null>(null)
+    // A group shows only the loaded, filtered channels; "Cancel all" confirms the whole post.
+    async function openPostCancellation(postId: string, visible: readonly PublicationSummary[]) {
+        setPostToCancel({ postId, publications: visible, complete: false })
+        try {
+            const scheduled = (await loadPostPublications(project.id, postId)).filter(
+                publication => publication.state === 'scheduled'
+            )
+            setPostToCancel(current =>
+                current?.postId === postId
+                    ? { postId, publications: scheduled, complete: true }
+                    : current
+            )
+        } catch (error) {
+            setPostToCancel(current =>
+                current?.postId === postId ? { ...current, error: formatApiError(error) } : current
+            )
+        }
+    }
     useEffect(() => {
         setFilter(initialFilter)
         setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
@@ -619,7 +641,7 @@ export function PublicationQueuePage({
                         onCancelPost={
                             canEditProject
                                 ? (postId, scheduled) =>
-                                      setPostToCancel({ postId, publications: scheduled })
+                                      void openPostCancellation(postId, scheduled)
                                 : undefined
                         }
                         onPublish={canEditProject ? onPublish : undefined}
@@ -683,8 +705,8 @@ export function PublicationQueuePage({
                 onOpenChange={open => {
                     if (!open) setPostToCancel(null)
                 }}
-                pending={pending}
-                error={postToCancel ? actionError : null}
+                pending={pending || (postToCancel !== null && !postToCancel.complete)}
+                error={postToCancel ? (postToCancel.error ?? actionError) : null}
                 channels={(postToCancel?.publications ?? []).map(publication => ({
                     publicationId: publication.id,
                     channel: channels.find(channel => channel.id === publication.channelId) ?? {
@@ -695,7 +717,7 @@ export function PublicationQueuePage({
                     },
                 }))}
                 onConfirm={async () => {
-                    if (postToCancel === null) return false
+                    if (postToCancel === null || !postToCancel.complete) return false
                     const succeeded = await onCancelPost(
                         postToCancel.postId,
                         postToCancel.publications.map(publication => publication.id)

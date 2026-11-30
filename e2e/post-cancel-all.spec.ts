@@ -102,6 +102,16 @@ test('cancels a whole post, settles it read-only and moves it out of the active 
     await expect(page.locator(`[data-queue-post-group="${cancelled.post.id}"]`)).toBeVisible()
     await expect(page.locator(`[data-queue-post-group="${kept.post.id}"]`)).toHaveCount(0)
 
+    // A channel filter shows part of a post; Cancel all still names every scheduled channel.
+    await page.goto(`/dashboard/projects/${project.id}/queue?channelId=${channels[0]}`)
+    await page.locator(`[data-queue-cancel-post="${kept.post.id}"]`).click()
+    const queueDialog = page.getByRole('dialog')
+    await expect(queueDialog.getByRole('heading')).toHaveText('Cancel 3 scheduled channels?')
+    for (const name of names)
+        await expect(queueDialog.getByText(name, { exact: true })).toBeVisible()
+    await queueDialog.getByRole('button', { name: 'Keep scheduled', exact: true }).click()
+    await expect(queueDialog).toHaveCount(0)
+
     // The cancelled post is reused as a new draft post; the original is unchanged.
     await page.goto(`/dashboard/projects/${project.id}/posts/${cancelled.post.id}`)
     await page.getByRole('button', { name: 'Duplicate as draft', exact: true }).click()
