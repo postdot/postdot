@@ -2061,6 +2061,51 @@
     "post_unavailable_title": "This post is unavailable",
     "detail_unavailable_description": "This item may have been removed, or your access may have changed.",
     "post_destinations": "Channels",
+    "post_cancel_all": "Cancel all",
+    "post_cancel_all_title": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Cancel the scheduled channel?",
+                "countPlural=other": "Cancel {count} scheduled channels?"
+            }
+        }
+    ],
+    "post_cancel_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "It will not be published. The post and its history stay, and drafts are not affected.",
+                "countPlural=other": "They will not be published. The post and its history stay, and drafts are not affected."
+            }
+        }
+    ],
+    "post_cancel_all_submit": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Cancel {count} channel",
+                "countPlural=other": "Cancel {count} channels"
+            }
+        }
+    ],
+    "post_cancel_all_keep": "Keep scheduled",
+    "post_cancel_all_done": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} channel cancelled.",
+                "countPlural=other": "{count} channels cancelled."
+            }
+        }
+    ],
+    "post_duplicate_as_draft": "Duplicate as draft",
+    "post_all_cancelled_notice": "This post was cancelled on every channel, so nothing will be published. To use it again, duplicate it as a draft.",
+    "post_all_locked_notice": "Every channel of this post is published or cancelled, so its text can no longer change. To reuse it, duplicate it as a draft.",
     "post_source_leave": "Leave without saving your changes to the post?",
     "queue_view_label": "Queue view",
     "queue_view_queue": "Per channel",
@@ -2586,6 +2631,9 @@
     "queue_published": "Published",
     "queue_no_published_title": "Nothing published yet",
     "queue_no_published_description": "Published work stays here, newest first, so you can check or undo it.",
+    "queue_cancelled": "Cancelled",
+    "queue_no_cancelled_title": "Nothing cancelled",
+    "queue_no_cancelled_description": "Cancelled publications leave the queue and stay here for reference.",
     "publication_post_channels": "This post on",
     "channel_platform_manual": "Published by hand",
     "channel_setup_platform": "Set up {platform}",

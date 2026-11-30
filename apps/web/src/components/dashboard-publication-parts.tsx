@@ -67,6 +67,7 @@ export function PublicationList({
     duePublicationIds,
     onDeleteDraft,
     onDuplicateDraft,
+    onCancelPost,
     onPublish,
     onRetry,
     onUndoPublish,
@@ -96,6 +97,11 @@ export function PublicationList({
     readonly onRetry?: (publicationId: string) => Promise<boolean>
     readonly onDeleteDraft?: (publication: PublicationSummary) => void
     readonly onDuplicateDraft?: (publicationId: string) => void
+    /** Offered on a post group with scheduled channels: cancels all of them in one step. */
+    readonly onCancelPost?: (
+        postId: string,
+        scheduledPublications: readonly PublicationSummary[]
+    ) => void
     readonly onToggleAll?: () => void
     readonly pending?: boolean
     readonly onToggleSelection?: (publication: PublicationSummary) => void
@@ -168,6 +174,28 @@ export function PublicationList({
                                     <h2 className="min-w-0 basis-full text-sm font-semibold sm:flex-1 sm:basis-auto">
                                         {publicationIdentityLabel(group.publications[0]!)}
                                     </h2>
+                                    {onCancelPost &&
+                                    !readOnly &&
+                                    group.publications.some(
+                                        publication => publication.state === 'scheduled'
+                                    ) ? (
+                                        <button
+                                            type="button"
+                                            data-queue-cancel-post={group.postId}
+                                            disabled={pending}
+                                            className="text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
+                                            onClick={() =>
+                                                onCancelPost(
+                                                    group.postId,
+                                                    group.publications.filter(
+                                                        publication =>
+                                                            publication.state === 'scheduled'
+                                                    )
+                                                )
+                                            }>
+                                            {m.post_cancel_all()}
+                                        </button>
+                                    ) : null}
                                     <Link
                                         className="text-xs text-muted-foreground hover:text-foreground hover:underline"
                                         to="/dashboard/projects/$projectId/posts/$postId"

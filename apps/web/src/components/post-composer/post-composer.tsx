@@ -62,6 +62,11 @@ export interface PostComposerProps {
     readonly disabled?: boolean
     readonly configuredEditor?: boolean
     readonly readOnly?: boolean
+    /**
+     * "All channels" cannot change anything: every channel is published, cancelled or being
+     * delivered. The post text is then shown, not edited (SPEC-013 locked channels).
+     */
+    readonly sharedReadOnly?: boolean
     readonly onRemoveTarget?: (targetId: string) => void
     readonly createChannel?: ReactNode
     readonly footer?: ReactNode
@@ -99,6 +104,7 @@ export function PostComposer({
     disabled = false,
     configuredEditor = true,
     readOnly = false,
+    sharedReadOnly = false,
     onRemoveTarget,
     createChannel,
     footer,
@@ -149,7 +155,8 @@ export function PostComposer({
         handleDefaultScheduledAtChange,
         handleTargetCustomizationChange,
     } = composition
-    const contentReadOnly = readOnly || activeContentTarget?.locked === true
+    const contentReadOnly =
+        readOnly || (activeContentTarget ? activeContentTarget.locked === true : sharedReadOnly)
     const lockedTargetIds = new Set(
         publicationTargets.filter(target => target.locked).map(target => target.id)
     )
@@ -384,7 +391,7 @@ export function PostComposer({
                                                 id: publicationSharedTabId,
                                                 channelId: '',
                                                 content: postContent,
-                                                locked: false,
+                                                locked: sharedReadOnly,
                                             },
                                             ...publicationTargets,
                                         ]

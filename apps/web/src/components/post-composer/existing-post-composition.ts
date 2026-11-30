@@ -90,6 +90,11 @@ export function compositionSource(
     }
 }
 
+/** The domain rule for a post: some text or at least one media attachment. */
+export function sourceHasContent(source: Post['sourceContent']) {
+    return source.body !== undefined || source.media.length > 0
+}
+
 /** Project following channels together, preserving channel-only fields and custom media. */
 export function compositionChannelContent(
     state: PostCompositionState,

@@ -21,6 +21,7 @@ import {
     compositionSource,
     channelHasPendingChanges,
     isCompositionChannelLocked,
+    sourceHasContent,
 } from './existing-post-composition'
 import { loadExistingPost, type ExistingPostData } from './load-existing-post'
 import {
@@ -117,6 +118,7 @@ export function useExistingPostComposition({
     }, [activePublicationId, routeTargetLoaded])
     const [saveState, setSaveState] = useState<PublicationEditorSaveState>('saved')
     const [message, setMessage] = useState<string | null>(null)
+    const [sourceRequired, setSourceRequired] = useState(false)
     const [passive, setPassive] = useState(false)
     const [saving, setSaving] = useState(false)
     // A write that failed for a passing reason (network, server unavailable) is tried again;
@@ -279,7 +281,11 @@ export function useExistingPostComposition({
     }, [recovery, accessStatus, readOnly, accessEpoch])
 
     const flush = useCallback(
-        async (includePending = false, replacement?: PostCompositionState): Promise<boolean> => {
+        async (
+            includePending = false,
+            replacement?: PostCompositionState,
+            background = false
+        ): Promise<boolean> => {
             if (request.current) {
                 if (!(await request.current)) return false
                 if (!includePending && !dirtyRef.current) return true
@@ -318,6 +324,13 @@ export function useExistingPostComposition({
             const sourceChanged =
                 saveSource &&
                 stableJson(sourceContent) !== stableJson(before.data.post.sourceContent)
+            if (sourceChanged && !sourceHasContent(sourceContent)) {
+                // An empty post is a normal state while writing. It is kept here, unsaved, and only
+                // refused inline when the person asks to save or schedule, never while typing.
+                if (!background) setSourceRequired(true)
+                return false
+            }
+            setSourceRequired(false)
             if (sourceChanged) {
                 // Keep unaffected channel drafts aligned with an intentionally saved shared source.
                 for (const target of before.composition.publicationTargets)
@@ -424,7 +437,10 @@ export function useExistingPostComposition({
             applying
         )
             return
-        const timer = window.setTimeout(() => void flush(), saveState === 'error' ? 5000 : 650)
+        const timer = window.setTimeout(
+            () => void flush(false, undefined, true),
+            saveState === 'error' ? 5000 : 650
+        )
         return () => window.clearTimeout(timer)
     }, [
         retryTick,
@@ -542,6 +558,16 @@ export function useExistingPostComposition({
         lastIncoming.current = incomingStamp
         if (JSON.stringify(base) === incomingStamp) return
         if (paused.current) return
+        // Our own save refreshes the list summaries (excerpt, last edit) after the editors it
+        // acknowledged. That is not someone else's change: take it without a notice.
+        if (
+            JSON.stringify({ post: base.post, editors: base.editors }) ===
+            JSON.stringify({ post: initialData.post, editors: initialData.editors })
+        ) {
+            current.current = { ...current.current, data: initialData }
+            setData(initialData)
+            return
+        }
         if (dirtyRef.current) {
             if (revisionMoved(base, initialData) && !acknowledgeLostSave(base, initialData))
                 showConflict(initialData)
@@ -1063,6 +1089,10 @@ export function useExistingPostComposition({
         checkApplication,
         saveState,
         message,
+        /** The person tried to save an empty post; shown inline until the post has content. */
+        sourceRequired:
+            sourceRequired &&
+            !sourceHasContent(compositionSource(composition, data.post.sourceContent)),
         passive,
         saving,
         flush,

@@ -1,6 +1,13 @@
 import type { PublicationSummary } from '@/lib/api'
 
-export type QueueFilter = 'all' | 'attention' | 'draft' | 'scheduled' | 'published' | 'manual'
+export type QueueFilter =
+    | 'all'
+    | 'attention'
+    | 'draft'
+    | 'scheduled'
+    | 'published'
+    | 'cancelled'
+    | 'manual'
 export type PublicationQueueSort =
     | 'queue'
     | 'updated_desc'
@@ -14,6 +21,7 @@ export function defaultPublicationQueueSort(filter: QueueFilter): PublicationQue
     if (filter === 'draft') return 'updated_desc'
     // History reads newest first.
     if (filter === 'published') return 'scheduled_desc'
+    if (filter === 'cancelled') return 'updated_desc'
     return 'queue'
 }
 
@@ -22,9 +30,14 @@ export function filterQueuePublications(
     duePublicationIds: ReadonlySet<string>,
     filter: QueueFilter
 ) {
-    if (filter === 'all') return publications
+    // Cancelled work is history: it leaves the active queue and stays under its own filter.
+    if (filter === 'cancelled') {
+        return publications.filter(publication => publication.state === 'cancelled')
+    }
+    const active = publications.filter(publication => publication.state !== 'cancelled')
+    if (filter === 'all') return active
     if (filter === 'attention') {
-        return publications.filter(
+        return active.filter(
             publication =>
                 duePublicationIds.has(publication.id) ||
                 publication.state === 'failed' ||
@@ -32,16 +45,10 @@ export function filterQueuePublications(
                 publication.draftReviewState === 'review_required'
         )
     }
-    if (filter === 'draft') {
-        return publications.filter(publication => publication.state === 'draft')
+    if (filter === 'draft' || filter === 'scheduled' || filter === 'published') {
+        return active.filter(publication => publication.state === filter)
     }
-    if (filter === 'scheduled') {
-        return publications.filter(publication => publication.state === 'scheduled')
-    }
-    if (filter === 'published') {
-        return publications.filter(publication => publication.state === 'published')
-    }
-    return publications.filter(publication => publication.deliveryMode === 'manual')
+    return active.filter(publication => publication.deliveryMode === 'manual')
 }
 
 export function prioritizeQueuePublications(
@@ -78,6 +85,7 @@ export function isQueueFilter(value: string): value is QueueFilter {
         value === 'draft' ||
         value === 'scheduled' ||
         value === 'published' ||
+        value === 'cancelled' ||
         value === 'manual'
     )
 }

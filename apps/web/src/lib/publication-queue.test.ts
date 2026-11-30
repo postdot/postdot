@@ -94,6 +94,14 @@ describe('publication queue filters', () => {
         ])
     })
 
+    test('moves cancelled work out of the active queue into its own filter', () => {
+        const cancelled = publication('cancelled', { deliveryMode: 'manual', state: 'cancelled' })
+        const withHistory = [...publications, cancelled]
+        expect(filterQueuePublications(withHistory, new Set(['due']), 'all')).toEqual(publications)
+        expect(filterQueuePublications(withHistory, new Set(), 'manual')).not.toContain(cancelled)
+        expect(filterQueuePublications(withHistory, new Set(), 'cancelled')).toEqual([cancelled])
+    })
+
     test('requires every selected tag', () => {
         const tagged = [
             publication('release', { tagIds: ['release', 'external'] }),
