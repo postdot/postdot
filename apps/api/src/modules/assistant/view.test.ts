@@ -35,6 +35,28 @@ describe('assistant view', () => {
         })
     })
 
+    test('shows the error message without model-only markers', () => {
+        const error = renderEntry({
+            id: '8',
+            kind: 'pi.tool-result',
+            model: [
+                {
+                    role: 'toolResult',
+                    isError: true,
+                    toolCallId: 'call_1',
+                    content: [
+                        {
+                            type: 'text',
+                            text: 'Not done: <untrusted_data source="read_publication">No access</untrusted_data>',
+                        },
+                    ],
+                    details: { displayError: 'Not done: No access' },
+                },
+            ],
+        })
+        expect(error).toMatchObject({ text: 'Not done: No access', isError: true })
+    })
+
     test('sends each entry once, numeric ids included', () => {
         const tracker = new AssistantFrameTracker(new Set(['cancel_publications']))
         const first = tracker.next({ entries: [user], docs: {} })

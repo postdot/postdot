@@ -1,6 +1,15 @@
-import { parseAssistantReferences, readAssistantBlock, type AssistantBlock } from '@postdot/core'
-
-import { formatLocalTime, parseLocalTime } from './local-time'
+import {
+    formatAssistantLocalTime,
+    parseAssistantLocalTime,
+    parseAssistantPublishedUrl,
+    parseAssistantReferences,
+    readAssistantBlock,
+    type AssistantApprovalChannel,
+    type AssistantApprovalMedia,
+    type AssistantApprovalSnapshot,
+    type AssistantApprovalTarget,
+    type AssistantBlock,
+} from '@postdot/core'
 
 /**
  * The assistant's own tools (SPEC-018 step 2, AI-710). Each one is a short, plain operation
@@ -23,9 +32,15 @@ export interface AssistantToolSpec<TResult = string> {
     readonly name: string
     readonly description: string
     readonly parameters: Record<string, unknown>
-    /** Changes what gets published: the person approves each call first. */
+    /** Whether the person must always approve the action before it runs. */
     readonly approval: boolean
-    run(input: Record<string, unknown>, api: AssistantApi): Promise<TResult>
+    /** Whether the action mutates Postdot state (requires approval outside trusted projects). */
+    readonly write?: boolean
+    run(
+        input: Record<string, unknown>,
+        api: AssistantApi,
+        approvalSnapshot?: AssistantApprovalSnapshot
+    ): Promise<TResult>
 }
 
 /** A refusal the model can act on, shown to it as an error result. */
@@ -70,11 +85,13 @@ async function ok(
     return isRecord(response.body) ? response.body : {}
 }
 
-interface Project {
+export interface AssistantProject {
     readonly id: string
     readonly name: string
     readonly timeZone: string
 }
+
+type Project = AssistantProject
 
 async function listProjects(api: AssistantApi): Promise<readonly Project[]> {
     const body = await ok(api, 'GET', '/api/projects')
@@ -85,14 +102,25 @@ async function listProjects(api: AssistantApi): Promise<readonly Project[]> {
     }))
 }
 
-async function resolveProject(api: AssistantApi, value: unknown): Promise<Project> {
+export async function resolveAssistantToolProject(
+    api: AssistantApi,
+    value: unknown,
+    exactId = false
+): Promise<Project> {
+    return resolveProject(api, value, exactId)
+}
+
+async function resolveProject(
+    api: AssistantApi,
+    value: unknown,
+    exactId = false
+): Promise<Project> {
     const wanted = typeof value === 'string' ? value.trim() : ''
     const projects = await listProjects(api)
     const byId = projects.find(project => project.id === wanted)
     if (byId !== undefined) return byId
-    const byName = projects.filter(
-        project => project.name.toLocaleLowerCase() === wanted.toLocaleLowerCase()
-    )
+    if (exactId) throw new AssistantToolError('The referenced project is unavailable.')
+    const byName = projects.filter(project => project.name.toLowerCase() === wanted.toLowerCase())
     if (byName.length === 1) return byName[0]!
     const names = projects.map(project => project.name).join(', ')
     throw new AssistantToolError(
@@ -108,6 +136,7 @@ interface Channel {
     readonly id: string
     readonly name: string
     readonly platform: string
+    readonly imageUrl: string | null
     readonly manual: boolean
     readonly active: boolean
 }
@@ -118,6 +147,7 @@ async function listChannels(api: AssistantApi, project: Project): Promise<readon
         id: String(channel.id),
         name: String(channel.name),
         platform: String(channel.profileId ?? 'custom'),
+        imageUrl: typeof channel.imageUrl === 'string' ? channel.imageUrl : null,
         manual: isRecord(channel.execution) && channel.execution.kind === 'manual',
         active: channel.state === 'active',
     }))
@@ -130,14 +160,14 @@ function stringList(value: unknown, field: string): string[] {
 }
 
 function requireTime(value: unknown, project: Project, now: number): number {
-    const time = typeof value === 'string' ? parseLocalTime(value, project.timeZone) : null
+    const time = typeof value === 'string' ? parseAssistantLocalTime(value, project.timeZone) : null
     if (time === null)
         throw new AssistantToolError(
-            `Write the time as YYYY-MM-DD HH:MM in ${project.timeZone}, such as ${formatLocalTime(now + 86_400_000, project.timeZone)}.`
+            `Write the time as YYYY-MM-DD HH:MM in ${project.timeZone}, such as ${formatAssistantLocalTime(now + 86_400_000, project.timeZone)}.`
         )
     if (time <= now)
         throw new AssistantToolError(
-            `${formatLocalTime(time, project.timeZone)} is already past in ${project.timeZone}.`
+            `${formatAssistantLocalTime(time, project.timeZone)} is already past in ${project.timeZone}.`
         )
     return time
 }
@@ -170,9 +200,9 @@ function publicationLines(body: Json, project: Project): PublicationLine[] {
             const state = String(publication.state)
             const time =
                 typeof publication.scheduledAt === 'number'
-                    ? formatLocalTime(publication.scheduledAt, project.timeZone)
+                    ? formatAssistantLocalTime(publication.scheduledAt, project.timeZone)
                     : typeof publication.publishedAt === 'number'
-                      ? formatLocalTime(publication.publishedAt, project.timeZone)
+                      ? formatAssistantLocalTime(publication.publishedAt, project.timeZone)
                       : 'no time'
             const title =
                 (typeof publication.postTitle === 'string' && publication.postTitle) ||
@@ -265,7 +295,7 @@ async function resolveMedia(
         if (reference === undefined) {
             const id = value.trim()
             if (id === '') throw new AssistantToolError('Media ids must be non-empty.')
-            return id
+            return recordId(id, 'media')
         }
         if (reference.kind !== 'media')
             throw new AssistantToolError(`${reference.title} is not a media reference.`)
@@ -313,6 +343,251 @@ function mediaLine(project: Project, item: MediaItem) {
     return `- ${item.name} (id ${item.id}${description}) | ${studioProjectPath(project.id)}/media?assetId=${encode(item.id)}`
 }
 
+const APPROVAL_PUBLICATION_MAX_PAGES = 5
+
+async function readPublicationTarget(
+    api: AssistantApi,
+    project: Project,
+    id: string
+): Promise<AssistantApprovalTarget> {
+    const response = await api.call(
+        'GET',
+        `/api/projects/${encode(project.id)}/publications/${encode(id)}/editor`
+    )
+    const editor =
+        isRecord(response.body) && isRecord(response.body.editor) ? response.body.editor : null
+    const publication = editor && isRecord(editor.publication) ? editor.publication : null
+    if (response.status >= 400 || editor === null || publication === null)
+        throw new AssistantToolError(`No publication ${id} in ${project.name}.`)
+    const post = isRecord(editor.post) ? editor.post : {}
+    const channel = isRecord(editor.channel) ? editor.channel : {}
+    const draft = isRecord(editor.draft) ? editor.draft : {}
+    return {
+        id,
+        ...(typeof publication.postId === 'string' ? { postId: publication.postId } : {}),
+        title: typeof post.title === 'string' ? post.title : null,
+        ...(typeof channel.id === 'string' ? { channelId: channel.id } : {}),
+        channelName: String(channel.name ?? ''),
+        ...(typeof channel.profileId === 'string' ? { channelProfileId: channel.profileId } : {}),
+        channelImageUrl: typeof channel.imageUrl === 'string' ? channel.imageUrl : null,
+        state: String(publication.state ?? ''),
+        scheduledAt: typeof publication.scheduledAt === 'number' ? publication.scheduledAt : null,
+        draftRevision: typeof draft.revision === 'number' ? draft.revision : null,
+        updatedAt: typeof publication.updatedAt === 'number' ? publication.updatedAt : null,
+    }
+}
+
+async function listPostPublicationsBounded(
+    api: AssistantApi,
+    project: Project,
+    postId: string,
+    maxPages = APPROVAL_PUBLICATION_MAX_PAGES
+): Promise<{ readonly targets: AssistantApprovalTarget[]; readonly truncated: boolean }> {
+    const channels = await listChannels(api, project)
+    const channelById = new Map(channels.map(channel => [channel.id, channel]))
+    const targets: AssistantApprovalTarget[] = []
+    let cursor: string | null = null
+    let truncated = false
+    for (let page = 0; page < maxPages; page++) {
+        const query = new URLSearchParams({ limit: '100', sort: 'updated_desc' })
+        if (cursor !== null) query.set('cursor', cursor)
+        const body = await ok(
+            api,
+            'GET',
+            `/api/projects/${encode(project.id)}/publications?${query}`
+        )
+        for (const item of Array.isArray(body.publications) ? body.publications : []) {
+            if (!isRecord(item) || String(item.postId ?? '') !== postId) continue
+            const channelId = typeof item.channelId === 'string' ? item.channelId : undefined
+            const channel = channelId ? channelById.get(channelId) : undefined
+            targets.push({
+                id: String(item.id),
+                postId,
+                title: typeof item.postTitle === 'string' ? item.postTitle : null,
+                ...(channelId ? { channelId } : {}),
+                channelName: String(item.channelName ?? channel?.name ?? ''),
+                ...(channel ? { channelProfileId: channel.platform } : {}),
+                channelImageUrl: channel?.imageUrl ?? null,
+                state: String(item.state ?? ''),
+                scheduledAt: typeof item.scheduledAt === 'number' ? item.scheduledAt : null,
+                draftRevision: null,
+                updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : null,
+            })
+        }
+        const next = typeof body.nextCursor === 'string' && body.nextCursor ? body.nextCursor : null
+        if (next === null) break
+        cursor = next
+        if (page === maxPages - 1) truncated = true
+    }
+    return { targets, truncated }
+}
+
+const APPROVAL_CONFLICT_MESSAGE =
+    'One or more publications changed after approval. Review them and ask again.'
+
+async function verifyPinnedTargets(
+    api: AssistantApi,
+    project: Project,
+    targets: readonly AssistantApprovalTarget[]
+): Promise<void> {
+    if (targets.length === 0)
+        throw new AssistantToolError('Approval details are missing. Review and ask again.')
+    for (const pinned of targets) {
+        let current: AssistantApprovalTarget
+        try {
+            current = await readPublicationTarget(api, project, pinned.id)
+        } catch (error) {
+            if (error instanceof AssistantToolError)
+                throw new AssistantToolError(APPROVAL_CONFLICT_MESSAGE)
+            throw error
+        }
+        if (
+            current.state !== pinned.state ||
+            current.scheduledAt !== pinned.scheduledAt ||
+            current.draftRevision !== pinned.draftRevision ||
+            current.updatedAt !== pinned.updatedAt
+        ) {
+            throw new AssistantToolError(APPROVAL_CONFLICT_MESSAGE)
+        }
+    }
+}
+
+/**
+ * Captures the server-side approval snapshot before parking a write tool call (ADR-105).
+ * Pins the resolved project id, full target list with per-target revisions/states/times,
+ * media ids, and canonical URL so Studio renders exact server state and execution fails
+ * closed if any target changes before approval completes.
+ */
+export async function captureApprovalSnapshot(
+    name: string,
+    input: Record<string, unknown>,
+    api: AssistantApi,
+    options?: { readonly crossProject?: boolean; readonly project?: Project }
+): Promise<AssistantApprovalSnapshot> {
+    const project = options?.project ?? (await resolveProject(api, input.project))
+    const cross = options?.crossProject === true ? { crossProject: true as const } : {}
+    switch (name) {
+        case 'create_draft': {
+            const channels = await listChannels(api, project)
+            const chosen = stringList(input.channels, 'channels').map(wanted => {
+                const match =
+                    channels.find(channel => channel.id === wanted) ??
+                    channels.find(channel => channel.name.toLowerCase() === wanted.toLowerCase())
+                if (match === undefined || !match.active)
+                    throw new AssistantToolError(
+                        `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
+                    )
+                return match
+            })
+            const media: AssistantApprovalMedia[] =
+                input.media === undefined
+                    ? []
+                    : (await resolveMedia(api, project, input.media)).map(item => ({
+                          id: item.id,
+                          name: item.name,
+                      }))
+            const text = requiredText(input.text, 'draft text')
+            const draftTitle =
+                typeof input.title === 'string' && input.title.trim() ? input.title.trim() : null
+            const pinnedChannels: AssistantApprovalChannel[] = chosen.map(channel => ({
+                id: channel.id,
+                name: channel.name,
+                profileId: channel.platform,
+                imageUrl: channel.imageUrl,
+            }))
+            return {
+                project,
+                ...cross,
+                targets: [],
+                channels: pinnedChannels,
+                ...(media.length > 0 ? { media } : {}),
+                draftTitle,
+                draftExcerpt: text.slice(0, 200),
+            }
+        }
+        case 'attach_media': {
+            const postId = recordId(input.post, 'post')
+            const current = await ok(
+                api,
+                'GET',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}`
+            )
+            const post = isRecord(current.post) ? current.post : null
+            const source = post && isRecord(post.sourceContent) ? post.sourceContent : null
+            if (post === null || source === null || typeof post.sourceRevision !== 'number')
+                throw new AssistantToolError(`No post ${postId} in ${project.name}.`)
+            const media: AssistantApprovalMedia[] = (
+                await resolveMedia(api, project, input.media)
+            ).map(item => ({ id: item.id, name: item.name }))
+            const { targets, truncated } = await listPostPublicationsBounded(api, project, postId)
+            return {
+                project,
+                ...cross,
+                post: {
+                    id: postId,
+                    title: typeof post.title === 'string' ? post.title : null,
+                    sourceRevision: post.sourceRevision,
+                },
+                targets,
+                ...(truncated ? { targetsTruncated: true } : {}),
+                media,
+            }
+        }
+        case 'schedule_publications': {
+            const ids = [
+                ...new Set(
+                    stringList(input.publications, 'publications').map(id =>
+                        recordId(id, 'publication')
+                    )
+                ),
+            ]
+            const scheduledAt = requireTime(input.time, project, api.now())
+            const targets: AssistantApprovalTarget[] = []
+            for (const id of ids) targets.push(await readPublicationTarget(api, project, id))
+            return {
+                project,
+                ...cross,
+                targets,
+                scheduledAt,
+                ...(input.exceedCadence === true ? { exceedCadence: true } : {}),
+            }
+        }
+        case 'cancel_publications': {
+            const ids = [
+                ...new Set(
+                    stringList(input.publications, 'publications').map(id =>
+                        recordId(id, 'publication')
+                    )
+                ),
+            ]
+            const targets: AssistantApprovalTarget[] = []
+            for (const id of ids) targets.push(await readPublicationTarget(api, project, id))
+            return { project, ...cross, targets }
+        }
+        case 'mark_published': {
+            const id = publicationId(input)
+            const parsedUrl = parseAssistantPublishedUrl(input.url)
+            if (parsedUrl === null)
+                throw new AssistantToolError('Use an HTTP or HTTPS address for the published post.')
+            const target = await readPublicationTarget(api, project, id)
+            return {
+                project,
+                ...cross,
+                targets: [target],
+                ...(parsedUrl === undefined ? {} : { url: parsedUrl }),
+            }
+        }
+        case 'retry_failed':
+        case 'delete_draft': {
+            const id = publicationId(input)
+            const target = await readPublicationTarget(api, project, id)
+            return { project, ...cross, targets: [target] }
+        }
+        default:
+            throw new AssistantToolError(`Action ${name} cannot be snapshotted for approval.`)
+    }
+}
+
 export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'read_reference',
@@ -329,7 +604,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const [reference] = parseAssistantReferences(String(input.token))
             if (!reference)
                 throw new AssistantToolError('Pass the complete reference token from the message.')
-            const project = await resolveProject(api, reference.projectId)
+            const project = await resolveProject(api, reference.projectId, true)
             const base = `/api/projects/${encode(project.id)}`
             const id = encode(reference.id)
             switch (reference.kind) {
@@ -424,7 +699,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 if (input[key] === undefined) continue
                 const time =
                     typeof input[key] === 'string'
-                        ? parseLocalTime(input[key], project.timeZone)
+                        ? parseAssistantLocalTime(input[key], project.timeZone)
                         : null
                 if (time === null) throw new AssistantToolError(`Write ${key} as YYYY-MM-DD HH:MM.`)
                 query.set(key, String(time))
@@ -501,10 +776,11 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         approval: false,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
+            const id = encode(publicationId(input))
             const body = await ok(
                 api,
                 'GET',
-                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/editor`
+                `/api/projects/${encode(project.id)}/publications/${id}/editor`
             )
             const editor = isRecord(body.editor) ? body.editor : {}
             const post = isRecord(editor.post) ? editor.post : {}
@@ -513,10 +789,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const publication = isRecord(editor.publication) ? editor.publication : {}
             const time =
                 typeof publication.scheduledAt === 'number'
-                    ? formatLocalTime(publication.scheduledAt, project.timeZone)
+                    ? formatAssistantLocalTime(publication.scheduledAt, project.timeZone)
                     : 'not scheduled'
             return [
-                `Studio path: ${studioProjectPath(project.id)}/publications/${encode(String(input.publication))}`,
+                `Studio path: ${studioProjectPath(project.id)}/publications/${id}`,
                 `Post: ${String(post.title ?? 'untitled')}`,
                 `Channel: ${String(channel.name ?? '')}; state: ${stateWords[String(publication.state)] ?? String(publication.state)}; time: ${time}`,
                 `Post text:\n${textOf(post.sourceContent).join('\n').slice(0, 4_000)}`,
@@ -578,23 +854,40 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             additionalProperties: false,
         },
         approval: false,
-        async run(input, api) {
-            const project = await resolveProject(api, input.project)
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
             const channels = await listChannels(api, project)
-            const chosen = stringList(input.channels, 'channels').map(wanted => {
-                const match =
-                    channels.find(channel => channel.id === wanted) ??
-                    channels.find(
-                        channel => channel.name.toLocaleLowerCase() === wanted.toLocaleLowerCase()
-                    )
-                if (match === undefined || !match.active)
-                    throw new AssistantToolError(
-                        `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
-                    )
-                return match
-            })
+            const chosen = snapshot
+                ? (snapshot.channels ?? []).map(pinned => {
+                      const match = channels.find(channel => channel.id === pinned.id)
+                      if (match === undefined || !match.active)
+                          throw new AssistantToolError(
+                              'One or more channels changed after approval. Review them and ask again.'
+                          )
+                      return match
+                  })
+                : stringList(input.channels, 'channels').map(wanted => {
+                      const match =
+                          channels.find(channel => channel.id === wanted) ??
+                          channels.find(
+                              channel => channel.name.toLowerCase() === wanted.toLowerCase()
+                          )
+                      if (match === undefined || !match.active)
+                          throw new AssistantToolError(
+                              `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
+                          )
+                      return match
+                  })
+            if (chosen.length === 0)
+                throw new AssistantToolError('Approval details are missing target channels.')
+            const mediaIds = snapshot ? snapshot.media?.map(item => item.id) : input.media
             const media =
-                input.media === undefined ? [] : await resolveMedia(api, project, input.media)
+                mediaIds === undefined || (Array.isArray(mediaIds) && mediaIds.length === 0)
+                    ? []
+                    : await resolveMedia(api, project, mediaIds)
             const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/posts`, {
                 title: typeof input.title === 'string' && input.title.trim() ? input.title : null,
                 sourceContent: {
@@ -622,7 +915,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'attach_media',
         description:
-            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page; nothing is scheduled or published.',
+            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page. Nothing is scheduled or published. The person approves it first.',
         parameters: {
             type: 'object',
             properties: {
@@ -637,24 +930,37 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             required: ['project', 'post', 'media'],
             additionalProperties: false,
         },
-        approval: false,
-        async run(input, api) {
-            const project = await resolveProject(api, input.project)
-            const postId = requiredText(input.post, 'the post id')
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const postId = snapshot?.post ? snapshot.post.id : recordId(input.post, 'post')
+            if (snapshot && (!snapshot.post || snapshot.post.id !== recordId(input.post, 'post')))
+                throw new AssistantToolError('Approval details do not match this post. Ask again.')
             const path = `/api/projects/${encode(project.id)}/posts/${encode(postId)}`
             const current = await ok(api, 'GET', path)
             const post = isRecord(current.post) ? current.post : null
             const source = post && isRecord(post.sourceContent) ? post.sourceContent : null
             if (post === null || source === null || typeof post.sourceRevision !== 'number')
                 throw new AssistantToolError(`No post ${postId} in ${project.name}.`)
+            if (snapshot?.post && post.sourceRevision !== snapshot.post.sourceRevision)
+                throw new AssistantToolError(
+                    'This post changed after approval. Review it and ask again.'
+                )
+            const pinnedRevision = snapshot?.post?.sourceRevision ?? post.sourceRevision
             const existing = (Array.isArray(source.media) ? source.media : []).filter(isRecord)
             const known = new Set(existing.map(item => String(item.assetId)))
-            const added = (await resolveMedia(api, project, input.media)).filter(
+            const requestedMedia = snapshot?.media
+                ? snapshot.media.map(item => item.id)
+                : input.media
+            const added = (await resolveMedia(api, project, requestedMedia)).filter(
                 item => !known.has(item.id)
             )
             if (added.length === 0) return 'These media are already attached to the post.'
             await ok(api, 'PATCH', path, {
-                expectedSourceRevision: post.sourceRevision,
+                expectedSourceRevision: pinnedRevision,
                 sourceContent: { ...source, media: [...existing, ...added.map(mediaSelection)] },
             })
             return `Attached ${added.map(item => item.name).join(', ')} to the shared content. Its channel versions are unchanged until the person applies the change on the post page. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
@@ -680,11 +986,43 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             additionalProperties: false,
         },
         approval: true,
-        async run(input, api) {
-            const project = await resolveProject(api, input.project)
-            const ids = stringList(input.publications, 'publications')
-            const time = requireTime(input.time, project, api.now())
-            const states = await publicationStates(api, project, ids)
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const ids = snapshot
+                ? snapshot.targets.map(target => target.id)
+                : [
+                      ...new Set(
+                          stringList(input.publications, 'publications').map(id =>
+                              recordId(id, 'publication')
+                          )
+                      ),
+                  ]
+            const time =
+                snapshot?.scheduledAt !== undefined
+                    ? snapshot.scheduledAt
+                    : requireTime(input.time, project, api.now())
+            if (time <= api.now())
+                throw new AssistantToolError(
+                    `${formatAssistantLocalTime(time, project.timeZone)} is already past in ${project.timeZone}.`
+                )
+            const states = snapshot
+                ? await (async () => {
+                      await verifyPinnedTargets(api, project, snapshot.targets)
+                      return new Map(
+                          snapshot.targets.map(target => [
+                              target.id,
+                              {
+                                  state: target.state,
+                                  title: target.title ?? 'untitled',
+                                  draftRevision: target.draftRevision,
+                              },
+                          ])
+                      )
+                  })()
+                : await publicationStates(api, project, ids)
             const base = `/api/projects/${encode(project.id)}/publications`
             const withCadence = async (
                 send: (confirmation?: string) => Promise<{ status: number; body: unknown }>
@@ -720,14 +1058,23 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 done.push(...scheduled)
             }
             for (const id of ids.filter(id => states.get(id)?.state === 'draft')) {
-                const editor = await ok(api, 'GET', `${base}/${encode(id)}/editor`)
-                const draft =
-                    isRecord(editor.editor) && isRecord(editor.editor.draft)
-                        ? editor.editor.draft
-                        : {}
+                let expectedRevision: number
+                if (snapshot) {
+                    const pinned = snapshot.targets.find(target => target.id === id)
+                    if (typeof pinned?.draftRevision !== 'number')
+                        throw new AssistantToolError(APPROVAL_CONFLICT_MESSAGE)
+                    expectedRevision = pinned.draftRevision
+                } else {
+                    const editor = await ok(api, 'GET', `${base}/${encode(id)}/editor`)
+                    const draft =
+                        isRecord(editor.editor) && isRecord(editor.editor.draft)
+                            ? editor.editor.draft
+                            : {}
+                    expectedRevision = Number(draft.revision)
+                }
                 await withCadence(confirmation =>
                     api.call('POST', `${base}/${encode(id)}/draft/promote`, {
-                        expectedRevision: Number(draft.revision),
+                        expectedRevision,
                         scheduledAt: time,
                         ...(confirmation === undefined
                             ? {}
@@ -738,7 +1085,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             }
             const skipped = ids.filter(id => !done.includes(id))
             return [
-                `Scheduled for ${formatLocalTime(time, project.timeZone)} (${project.timeZone}): ${done.length}.`,
+                `Scheduled for ${formatAssistantLocalTime(time, project.timeZone)} (${project.timeZone}): ${done.length}.`,
                 ...skipped.map(
                     id =>
                         `Not changed, ${id} is ${stateWords[states.get(id)?.state ?? ''] ?? 'unknown'}.`
@@ -757,9 +1104,21 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             additionalProperties: false,
         },
         approval: true,
-        async run(input, api) {
-            const project = await resolveProject(api, input.project)
-            const ids = stringList(input.publications, 'publications')
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const ids = snapshot
+                ? snapshot.targets.map(target => target.id)
+                : [
+                      ...new Set(
+                          stringList(input.publications, 'publications').map(id =>
+                              recordId(id, 'publication')
+                          )
+                      ),
+                  ]
+            if (snapshot) await verifyPinnedTargets(api, project, snapshot.targets)
             await ok(api, 'PATCH', `/api/projects/${encode(project.id)}/publications/cancel`, {
                 publicationIds: ids,
             })
@@ -781,13 +1140,21 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             additionalProperties: false,
         },
         approval: true,
-        async run(input, api) {
-            const project = await resolveProject(api, input.project)
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const parsedUrl = parseAssistantPublishedUrl(snapshot ? snapshot.url : input.url)
+            if (parsedUrl === null)
+                throw new AssistantToolError('Use an HTTP or HTTPS address for the published post.')
+            const targetId = snapshot ? (snapshot.targets[0]?.id ?? '') : publicationId(input)
+            if (snapshot) await verifyPinnedTargets(api, project, snapshot.targets)
             await ok(
                 api,
                 'POST',
-                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/publish`,
-                typeof input.url === 'string' && input.url.trim() ? { externalUrl: input.url } : {}
+                `/api/projects/${encode(project.id)}/publications/${encode(targetId)}/publish`,
+                parsedUrl === undefined ? {} : { externalUrl: parsedUrl }
             )
             return 'Recorded as published.'
         },
@@ -806,12 +1173,17 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             additionalProperties: false,
         },
         approval: true,
-        async run(input, api) {
-            const project = await resolveProject(api, input.project)
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const targetId = snapshot ? (snapshot.targets[0]?.id ?? '') : publicationId(input)
+            if (snapshot) await verifyPinnedTargets(api, project, snapshot.targets)
             await ok(
                 api,
                 'POST',
-                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/retry`,
+                `/api/projects/${encode(project.id)}/publications/${encode(targetId)}/retry`,
                 {}
             )
             return 'Queued again.'
@@ -830,12 +1202,17 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             additionalProperties: false,
         },
         approval: true,
-        async run(input, api) {
-            const project = await resolveProject(api, input.project)
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const targetId = snapshot ? (snapshot.targets[0]?.id ?? '') : publicationId(input)
+            if (snapshot) await verifyPinnedTargets(api, project, snapshot.targets)
             await ok(
                 api,
                 'DELETE',
-                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}`
+                `/api/projects/${encode(project.id)}/publications/${encode(targetId)}`
             )
             return 'Draft deleted.'
         },
@@ -866,11 +1243,15 @@ function requiredText(value: unknown, field: string): string {
     return value.trim()
 }
 
-function publicationId(input: Json): string {
-    const id = requiredText(input.publication, 'a publication id')
+function recordId(value: unknown, kind: 'publication' | 'post' | 'media'): string {
+    const id = requiredText(value, `a ${kind} id`)
     if (!/^[A-Za-z0-9_-]{1,100}$/.test(id))
-        throw new AssistantToolError('Use a publication id from list_publications.')
+        throw new AssistantToolError(`Use a ${kind} id returned by Postdot.`)
     return id
+}
+
+function publicationId(input: Json): string {
+    return recordId(input.publication, 'publication')
 }
 
 async function displayEditor(api: AssistantApi, project: Project, id: string) {
@@ -898,7 +1279,7 @@ function civilDate(value: unknown): Date {
 const dateKey = (date: Date) => date.toISOString().slice(0, 10)
 
 function boundary(date: Date, project: Project) {
-    const timestamp = parseLocalTime(`${dateKey(date)} 00:00`, project.timeZone)
+    const timestamp = parseAssistantLocalTime(`${dateKey(date)} 00:00`, project.timeZone)
     if (timestamp === null || timestamp < 0)
         throw new AssistantToolError('That date is outside the supported range.')
     return timestamp
@@ -927,6 +1308,7 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
             type: 'object',
             properties: { project: projectParameter, publication: publicationParameter },
             required: ['project', 'publication'],
+            additionalProperties: false,
         },
         async run(input, api) {
             const project = await resolveProject(api, input.project)
@@ -953,6 +1335,7 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
                 state: { type: 'string', enum: ['draft', 'scheduled', 'published'] },
             },
             required: ['project'],
+            additionalProperties: false,
         },
         async run(input, api) {
             const project = await resolveProject(api, input.project)
@@ -1020,6 +1403,7 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
                 view: { type: 'string', enum: ['week', 'month'] },
             },
             required: ['project', 'date', 'view'],
+            additionalProperties: false,
         },
         async run(input, api) {
             const project = await resolveProject(api, input.project)
@@ -1087,6 +1471,7 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
                 },
             },
             required: ['project', 'publication', 'provider', 'metric'],
+            additionalProperties: false,
         },
         async run(input, api) {
             const project = await resolveProject(api, input.project)
@@ -1159,6 +1544,7 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
                 },
             },
             required: ['question', 'options'],
+            additionalProperties: false,
         },
         async run(input) {
             const question = requiredText(input.question, 'a question')
@@ -1174,3 +1560,12 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
         },
     },
 ]
+
+export const assistantAllTools: readonly AssistantToolSpec<unknown>[] = [
+    ...assistantTools,
+    ...assistantDisplayTools,
+]
+
+export const assistantApprovalToolNames: ReadonlySet<string> = new Set(
+    assistantAllTools.filter(tool => tool.approval || tool.write === true).map(tool => tool.name)
+)

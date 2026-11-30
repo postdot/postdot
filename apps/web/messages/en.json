@@ -3118,18 +3118,14 @@
     "assistant_used": "Looked up: {action}",
     "assistant_action_failed": "Did not work: {action}",
     "assistant_approval_title": "Approve this action?",
+    "assistant_approval_more": "and {count} more",
+    "assistant_approval_unavailable": "The details for this action are unavailable. You can decline it and ask again.",
+    "assistant_approval_url": "Published URL",
     "assistant_approve": "Approve",
     "assistant_decline": "Decline",
-    "assistant_publications_count": [
-        {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} publication",
-                "countPlural=other": "{count} publications"
-            }
-        }
-    ],
+    "assistant_approval_other_project": "This changes a project other than the one open in Studio.",
+    "assistant_approval_all": "Show all {count}",
+    "assistant_approval_truncated": "Only the most recent publications are listed.",
     "assistant_new_time": "New time: {time}",
     "assistant_failure": "The assistant stopped without an answer.",
     "assistant_send_failed": "The message was not sent. Try again in a moment.",

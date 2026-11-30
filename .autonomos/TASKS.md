@@ -68,3 +68,7 @@ Reconcile both before relying on them as complete. Recurring provider validation
 - [ ] **[UX-283]** Specify and implement animated attachments for supported destinations `Priority: 🔵` `Complexity: L` — Owner-deferred until core workflows are ready; contracts first, no GIF-editor substitute. [Criteria](archive/worklogs-format-1/2026-10-03-UX-286-gif-deferral.md).
 
 - [ ] **[UX-287]** Reassess external GIF catalogs after core workflow readiness `Priority: 🔵` `Complexity: M` — Owner-deferred; needs provider terms fit for self-hosting; no registration or contact authorized. [Criteria](archive/worklogs-format-1/2026-10-03-UX-286-gif-deferral.md).
+
+- [ ] **[AI-745]** Add Assistant policy, quotas and audit trail after organization-provided models ship `Priority: ⚪` `Complexity: L` [ISSUE-240](ISSUES.md#issue-240-assistant-policy-and-usage-controls)
+
+- [ ] **[AI-746]** Quarantine fetched content before Assistant use `Priority: ⚪` `Complexity: L` [ISSUE-241](ISSUES.md#issue-241-quarantine-fetched-content-before-assistant-use)

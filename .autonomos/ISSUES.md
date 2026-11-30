@@ -210,3 +210,21 @@
 - Desired outcome: Decide on "identity provider only" with the owner; run each recipe once against a real provider (container) and adjust the docs.
 - Source: AUTH-702 delivery, 2026-11-19.
 - Tasks: none
+
+## [ISSUE-240] Assistant policy and usage controls
+
+- Type: proposal
+- Status: open
+- Evidence: Phase 1 uses an installation-wide scope prompt and fixed approval rules. Organization-provided models will need administrator policy and per-member cost controls.
+- Desired outcome: Make scope, bounded custom instructions, draft approval, and an optional guard model configurable from Studio, API, MCP and CLI. Set per-member daily message and token quotas and record Assistant usage and approvals.
+- Source: deferred phase 2 in [ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md). Depends on organization-provided models.
+- Tasks: AI-745
+
+## [ISSUE-241] Quarantine fetched content before Assistant use
+
+- Type: proposal
+- Status: open
+- Evidence: Web fetch or event-driven runs would introduce external input beyond the current Postdot tool catalog.
+- Desired outcome: Summarize fetched external content in an isolated model without tools before passing the summary to the Assistant.
+- Source: deferred phase 3 in [ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md). Revisit when web fetch or event-driven runs are planned.
+- Tasks: AI-746
