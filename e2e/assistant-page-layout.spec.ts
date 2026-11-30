@@ -208,8 +208,10 @@ test('lays out the overview summary without overlap beside the assistant at 1280
             expect(overlaps, `${box.text} overlaps ${other.text}`).toBe(false)
         }
     }
-    // A shortened label keeps its full text available.
-    await expect(summary.locator('[data-summary-item][title]').first()).toBeAttached()
+    // A shortened label keeps its full text available through the shared tooltip.
+    await expect(
+        summary.locator('[data-summary-item][data-slot="tooltip-trigger"]').first()
+    ).toBeAttached()
     expect(await horizontalOverflow(page)).toEqual([])
 
     // The pane starts at 26 rem and can be resized from the keyboard; the page reflows.
