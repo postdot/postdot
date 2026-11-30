@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import {
     applyFrame,
+    applyStreamFrame,
     assistantTranscriptRows,
     emptyState,
     isAssistantWorking,
@@ -96,7 +97,7 @@ test('merges live running tool calls with grouped steps and deduplicates committ
     const streamingWithReasoning = assistantTranscriptRows(
         [{ id: '1', role: 'user', text: 'Audit posts' }],
         [{ id: 'c1', name: 'list_publications', status: 'running' }],
-        { text: 'Check schedule first.', hasReasoning: true, durationMs: 6_000 }
+        { text: 'Check schedule first.', hasReasoning: true, reasoningDurationMs: 6_000 }
     )
     expect(streamingWithReasoning).toEqual([
         { entry: { id: '1', role: 'user', text: 'Audit posts' } },
@@ -104,7 +105,7 @@ test('merges live running tool calls with grouped steps and deduplicates committ
             kind: 'reasoning',
             id: 'live:reasoning',
             reasoning: 'Check schedule first.',
-            durationMs: 6_000,
+            reasoningDurationMs: 6_000,
         },
         {
             call: { id: 'c1', name: 'list_publications', arguments: {} },
@@ -121,7 +122,7 @@ test('emits reasoning rows before tool calls and answers even when text is empty
             role: 'assistant',
             text: '',
             reasoning: 'Need to inspect scheduled publications.',
-            durationMs: 14_000,
+            reasoningDurationMs: 14_000,
             toolCalls: [{ id: 'c1', name: 'list_publications', arguments: {} }],
         },
         { id: '2', role: 'tool', text: '[]', toolCallId: 'c1' },
@@ -130,7 +131,7 @@ test('emits reasoning rows before tool calls and answers even when text is empty
             role: 'assistant',
             text: 'No publications are scheduled.',
             reasoning: 'The list is empty.',
-            durationMs: 6_000,
+            reasoningDurationMs: 6_000,
         },
     ]
 
@@ -139,14 +140,14 @@ test('emits reasoning rows before tool calls and answers even when text is empty
             kind: 'reasoning',
             id: '1:reasoning',
             reasoning: 'Need to inspect scheduled publications.',
-            durationMs: 14_000,
+            reasoningDurationMs: 14_000,
         },
         { call: { id: 'c1', name: 'list_publications', arguments: {} }, count: 1, status: 'done' },
         {
             kind: 'reasoning',
             id: '3:reasoning',
             reasoning: 'The list is empty.',
-            durationMs: 6_000,
+            reasoningDurationMs: 6_000,
         },
         { entry: entries[2]! },
     ])
@@ -176,4 +177,64 @@ test('applies reasoning deltas and aligns working status with approval waits', (
     expect(finished.activity).toBeNull()
     expect(isAssistantWorking(finished)).toBe(false)
     expect(isAssistantWorking(finished, true)).toBe(true)
+})
+
+test('a reconnect that replays older history pages keeps the conversation without duplicating text', () => {
+    const user: EntryView = { id: '1', role: 'user', text: 'List my projects' }
+    const call: EntryView = {
+        id: '2',
+        role: 'assistant',
+        text: '',
+        reasoning: 'Plan: check projects first.',
+        reasoningDurationMs: 2_000,
+        toolCalls: [{ id: 'c1', name: 'list_projects', arguments: {} }],
+    }
+    const result: EntryView = { id: '3', role: 'tool', text: '[]', toolCallId: 'c1' }
+    const followUp: EntryView = { id: '4', role: 'user', text: 'And the channels?' }
+    let stream = applyStreamFrame(
+        { id: 'conv', state: emptyState },
+        'conv',
+        {
+            entries: [user, call, result, followUp],
+            running: true,
+            partial: { reset: true, append: 'You have one' },
+            activity: { phase: 'answering', startedAt: 1_000 },
+            serverNow: 5_000,
+        },
+        true,
+        4_000
+    )
+
+    // The connection drops; the new stream replays two older history pages, then the live frame.
+    stream = applyStreamFrame(stream, 'conv', { entries: [user, call] }, true, 6_000)
+    expect(stream.state.entries.map(entry => entry.id)).toEqual(['1', '2'])
+    expect(stream.state.partial).toBe('You have one')
+    expect(stream.state.running).toBe(true)
+    expect(stream.state.clockOffsetMs).toBe(1_000)
+
+    stream = applyStreamFrame(stream, 'conv', { entries: [result, followUp] }, false, 6_100)
+    stream = applyStreamFrame(
+        stream,
+        'conv',
+        {
+            running: true,
+            partial: { reset: true, append: 'You have one project.' },
+            reasoningPartial: { reset: true, append: '' },
+            activity: { phase: 'answering', startedAt: 1_000 },
+            serverNow: 6_700,
+        },
+        false,
+        6_200
+    )
+    expect(stream.state.entries.map(entry => entry.id)).toEqual(['1', '2', '3', '4'])
+    expect(stream.state.partial).toBe('You have one project.')
+    expect(stream.state.clockOffsetMs).toBe(500)
+    expect(assistantTranscriptRows(stream.state.entries).filter(row => 'kind' in row)).toHaveLength(
+        1
+    )
+
+    // A reconnect that lands on another conversation never keeps the previous one.
+    const other = applyStreamFrame(stream, 'other', { entries: [user] }, true, 7_000)
+    expect(other.state.entries.map(entry => entry.id)).toEqual(['1'])
+    expect(other.state.partial).toBe('')
 })

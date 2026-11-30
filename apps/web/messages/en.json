@@ -3344,6 +3344,7 @@
     "assistant_reasoning_elapsed": "Reasoning · {duration}",
     "assistant_thought_for": "Thought for {duration}",
     "assistant_reasoning_summary": "Thought",
+    "assistant_reasoning_truncated": "Reasoning shortened for display",
     "assistant_using": "Looking up: {action}…",
     "assistant_doing": "Running: {action}…",
     "assistant_duration_seconds": "{seconds}s",

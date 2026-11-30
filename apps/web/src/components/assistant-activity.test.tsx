@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import {
     AssistantLiveActivity,
     AssistantReasoningBlock,
+    AssistantReasoningContent,
     AssistantToolRow,
     formatActivityDuration,
 } from './assistant-activity'
@@ -22,6 +23,7 @@ test('renders Thinking shimmer and adds elapsed timer after three seconds', () =
             running
             pendingSendStartedAt={Date.now()}
             activity={null}
+            clockOffsetMs={0}
             reasoningPartial=""
             partial=""
         />
@@ -35,6 +37,7 @@ test('renders Thinking shimmer and adds elapsed timer after three seconds', () =
             running
             pendingSendStartedAt={null}
             activity={{ phase: 'thinking', startedAt: Date.now() - 24_500 }}
+            clockOffsetMs={0}
             reasoningPartial=""
             partial=""
         />
@@ -48,6 +51,7 @@ test('renders live Reasoning expandable when summaries exist and collapsed after
             running
             pendingSendStartedAt={null}
             activity={{ phase: 'reasoning', startedAt: Date.now() - 12_500, hasReasoning: true }}
+            clockOffsetMs={0}
             reasoningPartial="Checking channel schedules first."
             partial=""
         />
@@ -60,14 +64,14 @@ test('renders live Reasoning expandable when summaries exist and collapsed after
     const completed = renderToStaticMarkup(
         <AssistantReasoningBlock
             reasoning="Reviewed all drafts across channels."
-            durationMs={41_000}
+            reasoningDurationMs={41_000}
         />
     )
     expect(completed).toContain('Thought for 41s')
     expect(completed).toContain('aria-expanded="false"')
     expect(completed).not.toContain('Reviewed all drafts across channels.')
 
-    const redacted = renderToStaticMarkup(<AssistantReasoningBlock durationMs={18_000} />)
+    const redacted = renderToStaticMarkup(<AssistantReasoningBlock reasoningDurationMs={18_000} />)
     expect(redacted).toContain('Thought for 18s')
     expect(redacted).not.toContain('<button')
 })
@@ -111,4 +115,75 @@ test('renders live, done and failed tool rows with grouping count', () => {
     )
     expect(failed).toContain('data-assistant-tool-status="failed"')
     expect(failed).toContain('text-destructive')
+})
+
+test('measures elapsed time on the server clock when the browser clock is skewed', () => {
+    // The browser runs 30 seconds behind the server; the server started 5 seconds ago.
+    const serverNow = Date.now() + 30_000
+    const skewed = renderToStaticMarkup(
+        <AssistantLiveActivity
+            running
+            pendingSendStartedAt={null}
+            activity={{ phase: 'thinking', startedAt: serverNow - 5_000 }}
+            clockOffsetMs={30_000}
+            reasoningPartial=""
+            partial=""
+        />
+    )
+    expect(skewed).toContain('Thinking · 5s')
+})
+
+test('shows the server reasoning time while answering, or no number when unknown', () => {
+    const timed = renderToStaticMarkup(
+        <AssistantLiveActivity
+            running
+            pendingSendStartedAt={null}
+            activity={{
+                phase: 'answering',
+                startedAt: Date.now() - 60_000,
+                hasReasoning: true,
+                reasoningDurationMs: 4_200,
+            }}
+            clockOffsetMs={0}
+            reasoningPartial="Plan the reply."
+            partial="Hello"
+        />
+    )
+    expect(timed).toContain('Thought for 4s')
+
+    const unknownTime = renderToStaticMarkup(
+        <AssistantLiveActivity
+            running
+            pendingSendStartedAt={null}
+            activity={{ phase: 'answering', startedAt: Date.now() - 60_000, hasReasoning: true }}
+            clockOffsetMs={0}
+            reasoningPartial="Plan the reply."
+            partial="Hello"
+        />
+    )
+    expect(unknownTime).toContain('>Thought<')
+    expect(unknownTime).not.toContain('Thought for')
+
+    const settling = renderToStaticMarkup(
+        <AssistantLiveActivity
+            running
+            pendingSendStartedAt={null}
+            activity={{ phase: 'answering', startedAt: Date.now() - 600_000 }}
+            clockOffsetMs={0}
+            reasoningPartial=""
+            partial=""
+        />
+    )
+    expect(settling).toBe('')
+})
+
+test('marks reasoning the server shortened', () => {
+    const shortened = renderToStaticMarkup(
+        <AssistantReasoningContent id="r" text="First part" truncated />
+    )
+    expect(shortened).toContain('data-assistant-reasoning-truncated="true"')
+    expect(shortened).toContain('Reasoning shortened for display')
+    expect(renderToStaticMarkup(<AssistantReasoningContent id="r" text="All" />)).not.toContain(
+        'data-assistant-reasoning-truncated'
+    )
 })

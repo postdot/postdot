@@ -3344,6 +3344,7 @@
     "assistant_reasoning_elapsed": "Überlegt · {duration}",
     "assistant_thought_for": "Hat {duration} nachgedacht",
     "assistant_reasoning_summary": "Gedankengang",
+    "assistant_reasoning_truncated": "Gedankengang für die Anzeige gekürzt",
     "assistant_using": "Abrufen: {action}…",
     "assistant_doing": "Wird ausgeführt: {action}…",
     "assistant_duration_seconds": "{seconds} s",

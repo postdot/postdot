@@ -1018,9 +1018,15 @@ it('streams live thinking, reasoning deltas, tool state and recovers mid-run on 
                         entry !== null &&
                         'reasoning' in entry &&
                         typeof (entry as { reasoning?: string }).reasoning === 'string'
-                ) as { reasoning?: string; durationMs?: number } | undefined
+                ) as { reasoning?: string; reasoningDurationMs?: number } | undefined
             expect(reasonedEntry?.reasoning).toBe('Plan: check projects first.')
-            expect(typeof reasonedEntry?.durationMs).toBe('number')
+            expect(reasonedEntry?.reasoningDurationMs).toBeGreaterThanOrEqual(0)
+            // Live frames that knew the reasoning time carry the same number as the committed entry.
+            for (const frame of frames) {
+                const live = frame.activity as { reasoningDurationMs?: number } | null | undefined
+                if (live?.reasoningDurationMs !== undefined)
+                    expect(live.reasoningDurationMs).toBe(reasonedEntry!.reasoningDurationMs!)
+            }
         } finally {
             await reader.cancel()
         }

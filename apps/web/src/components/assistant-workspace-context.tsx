@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import {
-    applyFrame,
+    applyStreamFrame,
     emptyState,
     isAssistantWorking,
     type Frame,
@@ -338,20 +338,7 @@ function useWorkspace(userId: string) {
                 const frame = JSON.parse((event as MessageEvent<string>).data) as Frame
                 const replacing = replaceOnNextFrame
                 replaceOnNextFrame = false
-                setStream(current => {
-                    const same = current.id === conversationId
-                    const base = replacing
-                        ? same && frame.running === undefined
-                            ? { ...current.state, entries: [] }
-                            : emptyState
-                        : same
-                          ? current.state
-                          : emptyState
-                    return {
-                        id: conversationId,
-                        state: applyFrame(base, frame),
-                    }
-                })
+                setStream(current => applyStreamFrame(current, conversationId, frame, replacing))
                 if (
                     frame.running === true ||
                     (frame.running === false &&

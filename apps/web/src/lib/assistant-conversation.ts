@@ -21,8 +21,11 @@ export interface LiveToolView {
 
 export interface ActivityView {
     readonly phase: AssistantLivePhase
+    /** Server clock; compare with `PanelState.clockOffsetMs` applied. */
     readonly startedAt: number
     readonly hasReasoning?: boolean
+    /** Measured on the server from thinking start to thinking end, as on the committed entry. */
+    readonly reasoningDurationMs?: number
     readonly tools?: readonly LiveToolView[]
 }
 
@@ -32,7 +35,8 @@ export interface EntryView {
     readonly text: string
     readonly reasoning?: string
     readonly reasoningRedacted?: boolean
-    readonly durationMs?: number
+    readonly reasoningTruncated?: boolean
+    readonly reasoningDurationMs?: number
     readonly toolCalls?: readonly ToolCallView[]
     readonly toolCallId?: string
     readonly isError?: boolean
@@ -49,7 +53,8 @@ export type TranscriptRow =
           readonly id: string
           readonly reasoning?: string
           readonly reasoningRedacted?: boolean
-          readonly durationMs?: number
+          readonly reasoningTruncated?: boolean
+          readonly reasoningDurationMs?: number
       }
     | { readonly call: ToolCallView; count: number; status: ToolRowStatus }
 
@@ -74,7 +79,7 @@ export function isDisplayToolName(name: string): boolean {
 export interface LiveReasoningRow {
     readonly text: string
     readonly hasReasoning: boolean
-    readonly durationMs?: number
+    readonly reasoningDurationMs?: number
 }
 
 export function assistantTranscriptRows(
@@ -108,7 +113,10 @@ export function assistantTranscriptRows(
                     id: `${entry.id}:reasoning`,
                     ...(entry.reasoning ? { reasoning: entry.reasoning } : {}),
                     ...(entry.reasoningRedacted ? { reasoningRedacted: true } : {}),
-                    ...(entry.durationMs !== undefined ? { durationMs: entry.durationMs } : {}),
+                    ...(entry.reasoningTruncated ? { reasoningTruncated: true } : {}),
+                    ...(entry.reasoningDurationMs !== undefined
+                        ? { reasoningDurationMs: entry.reasoningDurationMs }
+                        : {}),
                 })
             }
             for (const call of entry.toolCalls ?? []) {
@@ -141,8 +149,8 @@ export function assistantTranscriptRows(
             kind: 'reasoning',
             id: 'live:reasoning',
             ...(trimmed.length > 0 ? { reasoning: trimmed } : { reasoningRedacted: true }),
-            ...(liveReasoning.durationMs !== undefined
-                ? { durationMs: liveReasoning.durationMs }
+            ...(liveReasoning.reasoningDurationMs !== undefined
+                ? { reasoningDurationMs: liveReasoning.reasoningDurationMs }
                 : {}),
         })
     }
@@ -181,6 +189,7 @@ export interface Frame {
     readonly reasoningPartial?: { readonly reset: boolean; readonly append: string }
     readonly running?: boolean
     readonly activity?: ActivityView | null
+    readonly serverNow?: number
     readonly approvals?: readonly ApprovalView[]
     readonly failure?: string | null
 }
@@ -192,6 +201,8 @@ export interface PanelState {
     readonly reasoningPartial: string
     readonly running: boolean
     readonly activity: ActivityView | null
+    /** Server clock minus this browser's clock, from the latest activity frame. */
+    readonly clockOffsetMs: number
     readonly approvals: readonly ApprovalView[]
     readonly failure: string | null
 }
@@ -202,6 +213,7 @@ export const emptyState: PanelState = {
     reasoningPartial: '',
     running: false,
     activity: null,
+    clockOffsetMs: 0,
     approvals: [],
     failure: null,
 }
@@ -215,7 +227,11 @@ export function isAssistantWorking(state: PanelState, pendingSend = false): bool
     return true
 }
 
-export function applyFrame(state: PanelState, frame: Frame): PanelState {
+export function applyFrame(
+    state: PanelState,
+    frame: Frame,
+    receivedAt: number = Date.now()
+): PanelState {
     const usage = frame.usage ?? state.usage
     const running = frame.running ?? state.running
     return {
@@ -247,7 +263,32 @@ export function applyFrame(state: PanelState, frame: Frame): PanelState {
                     ? null
                     : state.activity
                 : frame.activity,
+        clockOffsetMs:
+            frame.serverNow === undefined ? state.clockOffsetMs : frame.serverNow - receivedAt,
         approvals: frame.approvals ?? state.approvals,
         failure: frame.failure === undefined ? state.failure : frame.failure,
     }
+}
+
+/**
+ * One stream frame applied to the kept state. The first frame after a (re)connect replays the
+ * conversation from its start, so it replaces the kept entries; when it carries only history,
+ * the live fields stay until the live frame that follows, so the transcript does not blink.
+ */
+export function applyStreamFrame(
+    current: { readonly id: string | undefined; readonly state: PanelState },
+    conversationId: string | undefined,
+    frame: Frame,
+    replacing: boolean,
+    receivedAt: number = Date.now()
+): { readonly id: string | undefined; readonly state: PanelState } {
+    const same = current.id === conversationId
+    const base = replacing
+        ? same && frame.running === undefined
+            ? { ...current.state, entries: [] }
+            : emptyState
+        : same
+          ? current.state
+          : emptyState
+    return { id: conversationId, state: applyFrame(base, frame, receivedAt) }
 }

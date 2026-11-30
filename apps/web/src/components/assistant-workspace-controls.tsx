@@ -102,7 +102,7 @@ export function AssistantLauncher({
                 <span
                     aria-hidden="true"
                     data-assistant-running-indicator="true"
-                    className="pointer-events-none absolute top-0 left-0 size-2.5 rounded-full bg-primary ring-2 ring-surface-background motion-safe:animate-pulse"
+                    className="pointer-events-none absolute top-0 left-0 size-2.5 rounded-full bg-primary ring-2 ring-surface-background"
                 />
             ) : null}
             {count > 0 ? (

@@ -292,7 +292,7 @@ export function AssistantConversation({
     const liveTools = state.activity?.tools
     const activityPhase = state.activity?.phase
     const activityHasReasoning = state.activity?.hasReasoning === true
-    const activityStartedAt = state.activity?.startedAt
+    const activityReasoningDurationMs = state.activity?.reasoningDurationMs
     const transcriptRows = useMemo(() => {
         const hasLiveReasoning =
             activityPhase === 'tools' &&
@@ -304,9 +304,9 @@ export function AssistantConversation({
                 ? {
                       text: state.reasoningPartial,
                       hasReasoning: activityHasReasoning,
-                      ...(activityStartedAt === undefined
+                      ...(activityReasoningDurationMs === undefined
                           ? {}
-                          : { durationMs: Math.max(1_000, Date.now() - activityStartedAt) }),
+                          : { reasoningDurationMs: activityReasoningDurationMs }),
                   }
                 : undefined
         )
@@ -315,7 +315,7 @@ export function AssistantConversation({
         liveTools,
         activityPhase,
         activityHasReasoning,
-        activityStartedAt,
+        activityReasoningDurationMs,
         state.reasoningPartial,
     ])
     const formatCount = new Intl.NumberFormat(locale)
@@ -365,7 +365,8 @@ export function AssistantConversation({
                                     <li key={row.id} className="min-w-0">
                                         <AssistantReasoningBlock
                                             reasoning={row.reasoning}
-                                            durationMs={row.durationMs}
+                                            reasoningTruncated={row.reasoningTruncated}
+                                            reasoningDurationMs={row.reasoningDurationMs}
                                         />
                                     </li>
                                 )
@@ -412,6 +413,7 @@ export function AssistantConversation({
                             running={state.running}
                             pendingSendStartedAt={workspace.pendingSendStartedAt}
                             activity={state.activity}
+                            clockOffsetMs={state.clockOffsetMs}
                             reasoningPartial={state.reasoningPartial}
                             partial={state.partial}
                         />

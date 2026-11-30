@@ -4,6 +4,8 @@ import {
     type AssistantBlock,
 } from '@postdot/core'
 
+import { reasoningDurationField } from './reasoning-timer'
+
 /**
  * Turns pi-durable's conversation view into the small frames Studio renders. The view is
  * committed state; a frame carries only what changed since the previous one: new entries,
@@ -29,6 +31,8 @@ export interface AssistantActivityView {
     readonly phase: AssistantLivePhase
     readonly startedAt: number
     readonly hasReasoning?: boolean
+    /** How long the model reasoned, once its reasoning ended; see `reasoningDurationField`. */
+    readonly reasoningDurationMs?: number
     readonly tools?: readonly AssistantLiveToolView[]
 }
 
@@ -38,7 +42,9 @@ export interface AssistantEntryView {
     readonly text: string
     readonly reasoning?: string
     readonly reasoningRedacted?: boolean
-    readonly durationMs?: number
+    /** The reasoning was cut to `reasoningDisplayLimit` characters for the client. */
+    readonly reasoningTruncated?: boolean
+    readonly reasoningDurationMs?: number
     readonly toolCalls?: readonly AssistantToolCallView[]
     readonly toolCallId?: string
     readonly isError?: boolean
@@ -59,6 +65,8 @@ export interface AssistantFrame {
     readonly reasoningPartial?: { readonly reset: boolean; readonly append: string }
     readonly running?: boolean
     readonly activity?: AssistantActivityView | null
+    /** The server clock when a non-null activity was sent, so clients can correct `startedAt`. */
+    readonly serverNow?: number
     readonly approvals?: readonly AssistantApprovalView[]
     readonly failure?: string | null
     readonly usage?: AssistantUsage
@@ -164,6 +172,16 @@ function thinkingOf(content: unknown): {
     return { present, text: chunks.join('\n\n'), redacted }
 }
 
+/** Committed reasoning sent to the client keeps its first characters, as tool results do. */
+export const reasoningDisplayLimit = 4_000
+
+function reasoningDurationOf(message: Json): number | undefined {
+    const value = message[reasoningDurationField]
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0
+        ? Math.round(value)
+        : undefined
+}
+
 const isToolSlotStatus = (value: unknown): value is AssistantLiveToolView['status'] =>
     value === 'pending' ||
     value === 'running' ||
@@ -192,14 +210,12 @@ export function renderEntry(entry: {
     if (message.role === 'assistant') {
         const content = Array.isArray(message.content) ? message.content : []
         const thinking = thinkingOf(content)
-        const reasoning = thinking.text.trim()
-        const durationMs =
-            thinking.present &&
-            typeof message.durationMs === 'number' &&
-            Number.isFinite(message.durationMs) &&
-            message.durationMs >= 0
-                ? Math.round(message.durationMs)
-                : undefined
+        const fullReasoning = thinking.text.trim()
+        const reasoningTruncated = fullReasoning.length > reasoningDisplayLimit
+        const reasoning = reasoningTruncated
+            ? fullReasoning.slice(0, reasoningDisplayLimit).trimEnd()
+            : fullReasoning
+        const reasoningDurationMs = thinking.present ? reasoningDurationOf(message) : undefined
         const toolCalls = content
             .filter(part => isRecord(part) && part.type === 'toolCall')
             .map(part => {
@@ -216,7 +232,8 @@ export function renderEntry(entry: {
             text: textOf(content).trim(),
             ...(reasoning.length > 0 ? { reasoning } : {}),
             ...(thinking.redacted && reasoning.length === 0 ? { reasoningRedacted: true } : {}),
-            ...(durationMs !== undefined ? { durationMs } : {}),
+            ...(reasoningTruncated ? { reasoningTruncated: true } : {}),
+            ...(reasoningDurationMs !== undefined ? { reasoningDurationMs } : {}),
             ...(toolCalls.length > 0 ? { toolCalls } : {}),
             ...(message.stopReason === 'error' || message.stopReason === 'aborted'
                 ? { isError: true }
@@ -254,6 +271,8 @@ export class AssistantFrameTracker {
     private activityKey = 'null'
     private lastTriggerTimestamp: number | undefined
     private fallbackRunStartedAt: number | undefined
+    // The latest committed entry is a final answer, so a run still open is only settling.
+    private answered = false
     private approvals = ''
     private failure: string | null | undefined
 
@@ -277,6 +296,16 @@ export class AssistantFrameTracker {
             Number.isFinite(message.timestamp)
         ) {
             this.lastTriggerTimestamp = Math.max(this.lastTriggerTimestamp ?? 0, message.timestamp)
+        }
+        if (message.role === 'user' || message.role === 'toolResult') {
+            this.answered = false
+        } else if (message.role === 'assistant') {
+            this.answered =
+                (message.stopReason === 'stop' || message.stopReason === 'length') &&
+                !(
+                    Array.isArray(message.content) &&
+                    message.content.some(part => isRecord(part) && part.type === 'toolCall')
+                )
         }
         if (message.role === 'toolResult' && typeof message.toolCallId === 'string') {
             this.toolResults.set(message.toolCallId, message.isError === true)
@@ -321,6 +350,7 @@ export class AssistantFrameTracker {
             reasoningPartial?: { reset: boolean; append: string }
             running?: boolean
             activity?: AssistantActivityView | null
+            serverNow?: number
             approvals?: AssistantApprovalView[]
             failure?: string | null
             usage?: AssistantUsage
@@ -472,7 +502,10 @@ export class AssistantFrameTracker {
                       ? 'answering'
                       : thinking.present
                         ? 'reasoning'
-                        : 'thinking'
+                        : live.generation === undefined && this.answered
+                          ? 'answering'
+                          : 'thinking'
+            const reasoningDurationMs = thinking.present ? reasoningDurationOf(message) : undefined
             const messageTimestamp =
                 typeof message.timestamp === 'number' && Number.isFinite(message.timestamp)
                     ? message.timestamp
@@ -483,12 +516,14 @@ export class AssistantFrameTracker {
                 phase,
                 startedAt,
                 ...(thinking.present ? { hasReasoning: true } : {}),
+                ...(reasoningDurationMs !== undefined ? { reasoningDurationMs } : {}),
                 ...(liveTools.length > 0 ? { tools: liveTools } : {}),
             }
         }
         const activityKey = JSON.stringify(activity)
         if (activityKey !== this.activityKey) {
             frame.activity = activity
+            if (activity !== null) frame.serverNow = this.now()
             this.activityKey = activityKey
         }
 

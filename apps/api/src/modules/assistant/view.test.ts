@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { AssistantFrameTracker, renderEntry } from './view'
+import { AssistantFrameTracker, reasoningDisplayLimit, renderEntry } from './view'
 
 const user = {
     id: 7,
@@ -198,7 +198,26 @@ describe('assistant view', () => {
         expect(frame?.activity?.phase).toBe('approval')
     })
 
-    test('renders reasoning summaries, redacted thinking and duration on committed entries', () => {
+    test('caps committed reasoning sent to the client and marks it truncated', () => {
+        const long = 'a'.repeat(reasoningDisplayLimit + 500)
+        const entry = renderEntry({
+            id: '15',
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [
+                        { type: 'thinking', thinking: long },
+                        { type: 'text', text: 'Done.' },
+                    ],
+                },
+            ],
+        })
+        expect(entry?.reasoning).toHaveLength(reasoningDisplayLimit)
+        expect(entry?.reasoningTruncated).toBe(true)
+    })
+
+    test('renders reasoning summaries, redacted thinking and the reasoning time on committed entries', () => {
         const reasoned = renderEntry({
             id: '12',
             kind: 'pi.assistant',
@@ -210,6 +229,7 @@ describe('assistant view', () => {
                         { type: 'text', text: 'You have two scheduled posts.' },
                     ],
                     durationMs: 41_200,
+                    reasoningDurationMs: 3_960,
                 },
             ],
         })
@@ -218,7 +238,7 @@ describe('assistant view', () => {
             role: 'assistant',
             text: 'You have two scheduled posts.',
             reasoning: 'Check scheduled slots first.',
-            durationMs: 41_200,
+            reasoningDurationMs: 3_960,
         })
 
         const redacted = renderEntry({
@@ -245,7 +265,6 @@ describe('assistant view', () => {
             role: 'assistant',
             text: 'Done.',
             reasoningRedacted: true,
-            durationMs: 9_400,
         })
 
         const openrouterDetails = renderEntry({
@@ -274,7 +293,6 @@ describe('assistant view', () => {
             role: 'assistant',
             text: 'All set.',
             reasoning: 'Reviewed channel list.',
-            durationMs: 5_000,
         })
     })
 
@@ -312,6 +330,7 @@ describe('assistant view', () => {
             phase: 'thinking',
             startedAt: 100_000,
         })
+        expect(thinkingFrame?.serverNow).toBe(100_500)
 
         // 2. Provider streams thinking_start and thinking_delta.
         const reasoningStart = tracker.next({
@@ -353,6 +372,7 @@ describe('assistant view', () => {
         })
         expect(reasoningDelta?.reasoningPartial).toEqual({ reset: false, append: 'publications.' })
         expect(reasoningDelta?.activity).toBeUndefined()
+        expect(reasoningDelta?.serverNow).toBeUndefined()
 
         // 3. Provider starts streaming tool call before round commits.
         const toolStream = tracker.next({
@@ -364,6 +384,7 @@ describe('assistant view', () => {
                         attempt: 1,
                         message: {
                             timestamp: 100_200,
+                            reasoningDurationMs: 2_400,
                             content: [
                                 { type: 'thinking', thinking: 'Checking publications.' },
                                 {
@@ -382,6 +403,7 @@ describe('assistant view', () => {
             phase: 'tools',
             startedAt: 100_200,
             hasReasoning: true,
+            reasoningDurationMs: 2_400,
             tools: [{ id: 'call_pub_1', name: 'list_publications', status: 'running' }],
         })
 
@@ -466,5 +488,42 @@ describe('assistant view', () => {
                 docs: { 'pi.live': {} },
             })
         ).toBeNull()
+    })
+
+    test('stays answering between the final answer commit and the end of the run', () => {
+        const tracker = new AssistantFrameTracker(new Set(), null, undefined, () => 500_000)
+        const question = {
+            id: 1,
+            kind: 'pi.user',
+            model: [{ role: 'user', content: 'Hello', timestamp: 100_000 }],
+        }
+        const answer = {
+            id: 2,
+            kind: 'pi.assistant',
+            model: [
+                {
+                    role: 'assistant',
+                    content: [{ type: 'text', text: 'Hi.' }],
+                    stopReason: 'stop',
+                    timestamp: 101_000,
+                },
+            ],
+        }
+        const settling = tracker.next({
+            entries: [question, answer],
+            docs: { 'pi.live': { run: { taskId: 1, inputs: [1], turns: 1 } } },
+        })
+        expect(settling?.activity?.phase).toBe('answering')
+
+        const followUp = {
+            id: 3,
+            kind: 'pi.user',
+            model: [{ role: 'user', content: 'And?', timestamp: 102_000 }],
+        }
+        const next = tracker.next({
+            entries: [question, answer, followUp],
+            docs: { 'pi.live': { run: { taskId: 1, inputs: [3], turns: 0 } } },
+        })
+        expect(next?.activity).toEqual({ phase: 'thinking', startedAt: 102_000 })
     })
 })

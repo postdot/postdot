@@ -26,6 +26,7 @@ function elapsedSecondsSince(startedAt: number): number {
     return Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
 }
 
+/** Seconds since `startedAt`, a time on this browser's clock. */
 function useElapsedSeconds(startedAt: number | null): number {
     const [, setTick] = useState(0)
     useEffect(() => {
@@ -36,20 +37,51 @@ function useElapsedSeconds(startedAt: number | null): number {
     return startedAt === null ? 0 : elapsedSecondsSince(startedAt)
 }
 
+/** The expanded reasoning text; committed reasoning may arrive shortened by the server. */
+export function AssistantReasoningContent({
+    id,
+    text,
+    truncated = false,
+}: {
+    readonly id: string
+    readonly text: string
+    readonly truncated?: boolean
+}) {
+    return (
+        <div
+            id={id}
+            data-assistant-reasoning-content="true"
+            className="mt-1.5 max-h-64 overflow-y-auto rounded-[3px] bg-muted/50 px-3 py-2 text-xs leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">
+            {text}
+            {truncated ? (
+                <span
+                    data-assistant-reasoning-truncated="true"
+                    className="mt-2 block text-muted-foreground/70">
+                    {`… ${m.assistant_reasoning_truncated()}`}
+                </span>
+            ) : null}
+        </div>
+    )
+}
+
 export function AssistantReasoningBlock({
     reasoning,
-    durationMs,
+    reasoningTruncated,
+    reasoningDurationMs,
 }: {
     readonly reasoning?: string
-    readonly durationMs?: number
+    readonly reasoningTruncated?: boolean
+    readonly reasoningDurationMs?: number
 }) {
     const [expanded, setExpanded] = useState(false)
     const panelId = useId()
     const trimmed = reasoning?.trim() ?? ''
     const label =
-        durationMs !== undefined
+        reasoningDurationMs !== undefined
             ? m.assistant_thought_for({
-                  duration: formatActivityDuration(Math.max(1, Math.round(durationMs / 1000))),
+                  duration: formatActivityDuration(
+                      Math.max(1, Math.round(reasoningDurationMs / 1000))
+                  ),
               })
             : m.assistant_reasoning_summary()
 
@@ -79,12 +111,11 @@ export function AssistantReasoningBlock({
                 />
             </button>
             {expanded ? (
-                <div
+                <AssistantReasoningContent
                     id={panelId}
-                    data-assistant-reasoning-content="true"
-                    className="mt-1.5 max-h-64 overflow-y-auto rounded-[3px] bg-muted/50 px-3 py-2 text-xs leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">
-                    {trimmed}
-                </div>
+                    text={trimmed}
+                    truncated={reasoningTruncated === true}
+                />
             ) : null}
         </div>
     )
@@ -167,17 +198,19 @@ export function AssistantLiveActivity({
     running,
     pendingSendStartedAt,
     activity,
+    clockOffsetMs,
     reasoningPartial,
     partial,
 }: {
     readonly running: boolean
     readonly pendingSendStartedAt: number | null
     readonly activity: ActivityView | null
+    /** Server clock minus this browser's clock; `activity.startedAt` is a server time. */
+    readonly clockOffsetMs: number
     readonly reasoningPartial: string
     readonly partial: string
 }) {
     const [expanded, setExpanded] = useState(false)
-    const [frozenReasoningMs, setFrozenReasoningMs] = useState<number | undefined>()
     const panelId = useId()
 
     const visibleLiveTools = (activity?.tools ?? []).filter(tool => !isDisplayToolName(tool.name))
@@ -192,23 +225,16 @@ export function AssistantLiveActivity({
 
     const startedAt =
         phase === 'thinking' || phase === 'reasoning'
-            ? (activity?.startedAt ?? pendingSendStartedAt)
+            ? activity !== null
+                ? activity.startedAt - clockOffsetMs
+                : pendingSendStartedAt
             : null
     const elapsed = useElapsedSeconds(startedAt)
 
     const hasReasoning = reasoningPartial.trim().length > 0 || activity?.hasReasoning === true
     useEffect(() => {
-        if (phase === 'reasoning') {
-            setFrozenReasoningMs(undefined)
-        } else if ((phase === 'answering' || phase === 'tools') && hasReasoning && activity) {
-            setFrozenReasoningMs(
-                current => current ?? Math.max(1000, Date.now() - activity.startedAt)
-            )
-        } else if (phase === null) {
-            setFrozenReasoningMs(undefined)
-            setExpanded(false)
-        }
-    }, [activity, hasReasoning, phase])
+        if (phase === null) setExpanded(false)
+    }, [phase])
 
     if (phase === null || phase === 'approval' || phase === 'tools') return null
 
@@ -218,7 +244,7 @@ export function AssistantLiveActivity({
             <li>
                 <AssistantReasoningBlock
                     reasoning={reasoningPartial}
-                    durationMs={frozenReasoningMs}
+                    reasoningDurationMs={activity?.reasoningDurationMs}
                 />
             </li>
         )
@@ -252,12 +278,7 @@ export function AssistantLiveActivity({
                             />
                         </button>
                         {expanded ? (
-                            <div
-                                id={panelId}
-                                data-assistant-reasoning-content="true"
-                                className="mt-1.5 max-h-64 overflow-y-auto rounded-[3px] bg-muted/50 px-3 py-2 text-xs leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">
-                                {trimmed}
-                            </div>
+                            <AssistantReasoningContent id={panelId} text={trimmed} />
                         ) : null}
                     </>
                 ) : (
