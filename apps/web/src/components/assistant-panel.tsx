@@ -6,6 +6,13 @@ import {
     type AssistantReference,
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import {
+    Popover,
+    PopoverContent,
+    PopoverTitle,
+    PopoverTrigger,
+} from '@postdot/ui/components/popover'
+import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
@@ -19,7 +26,7 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { api } from '@/lib/api'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
-import type { EntryView } from '@/lib/assistant-conversation'
+import type { AssistantUsage, EntryView } from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useLanguage } from '@/lib/i18n'
@@ -60,6 +67,74 @@ async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'P
             ? {}
             : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     })
+}
+
+function ConversationUsage({ usage }: { readonly usage: AssistantUsage }) {
+    const { locale } = useLanguage()
+    const format = new Intl.NumberFormat(locale)
+    const { contextWindow, contextTokens, compactedAt } = usage
+    const fill =
+        contextWindow && contextTokens !== null
+            ? Math.min(100, (100 * contextTokens) / contextWindow)
+            : null
+    return (
+        <Popover>
+            <PopoverTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={m.assistant_usage_title()}
+                    />
+                }>
+                <ChartIcon aria-hidden="true" className="size-4" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64 max-w-[calc(100vw-1.5rem)]">
+                <PopoverTitle className="text-sm">{m.assistant_usage_title()}</PopoverTitle>
+                <dl className="mt-2 grid grid-cols-[1fr_auto] gap-1 text-sm tabular-nums">
+                    <dt className="text-muted-foreground">{m.assistant_usage_input()}</dt>
+                    <dd>{format.format(usage.input)}</dd>
+                    <dt className="text-muted-foreground">{m.assistant_usage_output()}</dt>
+                    <dd>{format.format(usage.output)}</dd>
+                    <dt className="font-medium">{m.assistant_usage_total()}</dt>
+                    <dd className="font-medium">{format.format(usage.total)}</dd>
+                </dl>
+                {fill !== null && contextWindow !== null && contextTokens !== null ? (
+                    <div className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
+                        <p>{m.assistant_usage_context()}</p>
+                        <meter
+                            className="mt-1 h-2 w-full accent-primary"
+                            min={0}
+                            max={100}
+                            value={fill}
+                            aria-label={m.assistant_usage_context()}
+                            aria-valuetext={m.assistant_usage_context_fill({
+                                used: format.format(contextTokens),
+                                limit: format.format(contextWindow),
+                            })}
+                        />
+                        <p>
+                            {m.assistant_usage_context_fill({
+                                used: format.format(contextTokens),
+                                limit: format.format(contextWindow),
+                            })}
+                        </p>
+                    </div>
+                ) : null}
+                {compactedAt === null ? null : (
+                    <p className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
+                        {m.assistant_usage_compacted({
+                            time: new Intl.DateTimeFormat(locale, {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                            }).format(compactedAt),
+                        })}
+                    </p>
+                )}
+            </PopoverContent>
+        </Popover>
+    )
 }
 
 export function AssistantConversation({
@@ -210,7 +285,12 @@ export function AssistantConversation({
                 <h1 className="min-w-0 truncate text-sm font-semibold">
                     {active?.title || m.assistant_title()}
                 </h1>
-                <div className="flex items-center gap-1">{controls}</div>
+                <div className="flex shrink-0 items-center gap-1">
+                    {state.usage && (state.usage.total > 0 || state.usage.compactedAt !== null) ? (
+                        <ConversationUsage usage={state.usage} />
+                    ) : null}
+                    {controls}
+                </div>
             </header>
             <div
                 ref={transcript}

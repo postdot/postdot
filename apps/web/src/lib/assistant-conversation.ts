@@ -23,7 +23,17 @@ interface ApprovalView {
     readonly arguments: Readonly<Record<string, unknown>>
 }
 
+export interface AssistantUsage {
+    readonly input: number
+    readonly output: number
+    readonly total: number
+    readonly contextTokens: number | null
+    readonly contextWindow: number | null
+    readonly compactedAt: number | null
+}
+
 export interface Frame {
+    readonly usage?: AssistantUsage
     readonly entries?: readonly EntryView[]
     readonly partial?: { readonly reset: boolean; readonly append: string }
     readonly running?: boolean
@@ -32,6 +42,7 @@ export interface Frame {
 }
 
 export interface PanelState {
+    readonly usage?: AssistantUsage
     readonly entries: readonly EntryView[]
     readonly partial: string
     readonly running: boolean
@@ -48,7 +59,9 @@ export const emptyState: PanelState = {
 }
 
 export function applyFrame(state: PanelState, frame: Frame): PanelState {
+    const usage = frame.usage ?? state.usage
     return {
+        ...(usage ? { usage } : {}),
         entries:
             frame.entries === undefined
                 ? state.entries

@@ -91,6 +91,8 @@ async function loadPi() {
 interface OpenConversation {
     readonly harness: Harness
     readonly conversation: Awaited<ReturnType<Harness['root']>>
+    readonly contextWindow: number | null
+    readonly contextModel: { readonly provider: string; readonly id: string }
     lastUsed: number
     watchers: number
     readonly disconnect: Set<() => Promise<void>>
@@ -125,6 +127,17 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     let tail: Promise<unknown> = Promise.resolve()
     let closing: Promise<void> | undefined
     let storageCloseFailed = false
+    const workspaceWatches = new Set<{
+        userId: string
+        notify: (event: 'status' | 'history') => void
+        close: () => void
+    }>()
+    function notifyHistory(userId: string) {
+        for (const watch of workspaceWatches) {
+            if (watch.userId === userId) watch.notify('history')
+        }
+    }
+
     let appliedSettings = options.settings.current()
     function serialize<T>(run: () => Promise<T>): Promise<T> {
         if (closing !== undefined) return Promise.reject(new AssistantStoppingError())
@@ -363,6 +376,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const assistant: OpenConversation = {
                 harness,
                 conversation,
+                contextWindow: enabled ? access.knownContextWindow : null,
+                contextModel: access.model,
                 lastUsed: now(),
                 watchers: 0,
                 disconnect: new Set(),
@@ -374,18 +389,26 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 min: 40,
                 max: 80,
             })
+            let pendingApproval = record.pending !== 0
             let question = ''
             let titled = record.named !== 0
             const observe = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
                 const frame = tracker.next(value)
                 if (frame === null) return
-                if (frame.approvals !== undefined)
-                    await index.approval(userId, id, frame.approvals.length !== 0)
+                const pending =
+                    frame.approvals === undefined ? undefined : frame.approvals.length !== 0
+                if (pending !== undefined) await index.approval(userId, id, pending)
                 const entries = frame.entries ?? []
-                if (entries.some(entry => entry.role === 'user' || entry.role === 'assistant')) {
+                const activity = entries.some(
+                    entry => entry.role === 'user' || entry.role === 'assistant'
+                )
+                if (activity) {
                     const last = latestAssistantMessageTime(value.entries)
                     if (last > 0) await index.activity(userId, id, last)
                 }
+                if (activity || (pending !== undefined && pending !== pendingApproval))
+                    notifyHistory(userId)
+                if (pending !== undefined) pendingApproval = pending
                 question ||= entries.find(entry => entry.role === 'user')?.text ?? ''
                 const answer = entries.find(
                     entry =>
@@ -401,7 +424,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             ? nameConversation(settings, question, answer.text)
                             : Promise.resolve(conversationTitle(question))
                     )
-                        .then(title => index.name(userId, id, title))
+                        .then(async title => {
+                            await index.name(userId, id, title)
+                            notifyHistory(userId)
+                        })
                         .catch(report)
                 }
             }
@@ -501,6 +527,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             ['', '-wal', '-shm', '-journal'].map(suffix => rm(file + suffix, { force: true }))
         )
         await index.remove(userId, id)
+        notifyHistory(userId)
     }
 
     async function forget(userId: string): Promise<void> {
@@ -610,16 +637,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
         },
 
-        async reconfigure(): Promise<void> {
+        async reconfigure(notifyStatus = false): Promise<void> {
             await serialize(async () => {
                 const next = options.settings.current()
                 // A coordination rescan can find a missed settings change.
                 // Leave live streams open when the effective settings match.
-                if (isDeepStrictEqual(appliedSettings, next)) return
+                if (isDeepStrictEqual(appliedSettings, next)) {
+                    if (notifyStatus) {
+                        for (const watch of workspaceWatches) watch.notify('status')
+                    }
+                    return
+                }
                 const results = await Promise.allSettled([...openConversations.keys()].map(close))
                 const failed = results.find(result => result.status === 'rejected')
                 if (failed !== undefined) throw failed.reason
                 appliedSettings = next
+                for (const watch of workspaceWatches) watch.notify('status')
             })
         },
 
@@ -682,6 +715,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 }
                 const id = randomUUID()
                 await index.create(userId, id, model, now(), connectionId, reasoningLevel)
+                notifyHistory(userId)
                 return row(userId, id)
             })
         },
@@ -778,6 +812,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     if (nextReasoning !== undefined) patch.reasoningLevel = nextReasoning
                 }
                 await index.patch(userId, id, patch)
+                notifyHistory(userId)
                 return row(userId, id)
             })
         },
@@ -907,6 +942,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         /** Deletes the person's conversation and their assistant key. */
         forget,
 
+        watchWorkspace(
+            userId: string,
+            notify: (event: 'status' | 'history') => void,
+            signal: AbortSignal,
+            close: () => void
+        ) {
+            if (closing !== undefined) throw new AssistantStoppingError()
+            if (signal.aborted) return
+            const watch = { userId, notify, close }
+            workspaceWatches.add(watch)
+            signal.addEventListener('abort', () => workspaceWatches.delete(watch), { once: true })
+        },
+
         /** Replays committed entries, then streams live changes until the connection ends. */
         async watch(
             userId: string,
@@ -958,7 +1006,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
                 async function replayFrames() {
                     const tracker = new AssistantFrameTracker(
-                        new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
+                        new Set(
+                            assistantTools.filter(tool => tool.approval).map(tool => tool.name)
+                        ),
+                        assistant.contextWindow,
+                        assistant.contextModel
                     )
                     const send = (value: Parameters<AssistantFrameTracker['next']>[0]) => {
                         try {
@@ -981,6 +1033,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         )
                         while (!stopped()) {
                             const entries = page.items.flatMap(entry => {
+                                tracker.observeUsageEntry(entry)
                                 const rendered = renderEntry({ ...entry, id: String(entry.id) })
                                 return rendered ? [rendered] : []
                             })
@@ -1012,6 +1065,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         close() {
             clearInterval(sweep)
             closing ??= tail.then(async () => {
+                for (const watch of workspaceWatches) watch.close()
                 const results = await Promise.allSettled([...openConversations.keys()].map(close))
                 if (storageCloseFailed || results.some(result => result.status === 'rejected'))
                     throw new Error('Could not close all Assistant conversations')

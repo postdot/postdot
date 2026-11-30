@@ -1,17 +1,27 @@
+// cspell:ignore kimi deepseek
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CheckIcon } from '@solar-icons/react/linear/check'
+import { CpuIcon } from '@solar-icons/react/linear/cpu'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
+import {
+    AssistantConnectionDialog,
+    type AssistantConnection,
+} from '@/components/assistant-connection-dialog'
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { api } from '@/lib/api'
 import {
     assistantConnectionDisplayName,
     type AssistantModel,
     type AssistantPickerConnection,
     type AssistantReasoningLevel,
 } from '@/lib/assistant-history'
+import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -43,6 +53,86 @@ function reasoningLabel(level: AssistantReasoningLevel | null): string {
     }
 }
 
+const modelMarks = import.meta.glob<string>('../assets/assistant-models/*.svg', {
+    eager: true,
+    import: 'default',
+    query: '?url',
+})
+
+function modelLabel(model: AssistantModel, provider: AssistantPickerConnection['provider']) {
+    const bareId = provider === 'openrouter' ? model.id.replace(/:free$/, '') : model.id
+    const name = model.name?.replace(/\s*\((?:free)\)\s*$/i, '')
+    if (name && name !== bareId && name !== model.id) return name
+    if (provider !== 'openrouter' || !bareId.includes('/')) return bareId
+    return (bareId.split('/')[1] ?? bareId)
+        .replaceAll('-', ' ')
+        .replace(
+            /\b(ernie|gpt|kimi|llama|preview|flash|mini|instruct|gemini|claude|qwen|deepseek)\b/gi,
+            word =>
+                /^(ernie|gpt)$/i.test(word)
+                    ? word.toUpperCase()
+                    : word[0]!.toUpperCase() + word.slice(1)
+        )
+}
+
+function ModelMark({
+    connection,
+    model,
+}: {
+    readonly connection: AssistantPickerConnection | undefined
+    readonly model: string | undefined
+}) {
+    const provider = connection?.provider
+    const author = provider === 'openrouter' ? model?.split('/')[0] : undefined
+    const brand =
+        provider === 'openai-compatible' && /\bollama\b/i.test(connection?.label ?? '')
+            ? 'ollama'
+            : provider
+    const mark =
+        modelMarks[`../assets/assistant-models/${author === 'meta-llama' ? 'meta' : author}.svg`] ??
+        modelMarks[`../assets/assistant-models/${brand}.svg`]
+    if (!mark)
+        return <CpuIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+    return (
+        <span
+            aria-hidden="true"
+            className="size-4 shrink-0 bg-current"
+            style={{ mask: `url("${mark}") center / contain no-repeat` }}
+        />
+    )
+}
+
+function FreeBadge() {
+    return (
+        <span className="shrink-0 rounded-sm bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            {m.assistant_model_free()}
+        </span>
+    )
+}
+
+const reasoningOrder: readonly AssistantReasoningLevel[] = [
+    'off',
+    'minimal',
+    'low',
+    'medium',
+    'high',
+    'xhigh',
+    'max',
+]
+
+function reasoningDescription(level: AssistantReasoningLevel | null): string {
+    const descriptions = {
+        off: m.assistant_reasoning_help_off,
+        minimal: m.assistant_reasoning_help_minimal,
+        low: m.assistant_reasoning_help_low,
+        medium: m.assistant_reasoning_help_medium,
+        high: m.assistant_reasoning_help_high,
+        xhigh: m.assistant_reasoning_help_xhigh,
+        max: m.assistant_reasoning_help_max,
+    }
+    return level === null ? m.assistant_reasoning_help_default() : descriptions[level]()
+}
+
 export function AssistantModelPicker({
     connections,
     connectionId,
@@ -64,7 +154,24 @@ export function AssistantModelPicker({
     readonly onSelectReasoning: (level: AssistantReasoningLevel | null) => void
 }) {
     useLanguage()
+    const { isInstanceAdmin, session } = useDashboardGlobal()
+    const queryClient = useQueryClient()
+    const settingsKey = ['assistant-picker-settings', session.user.id] as const
+    const { refreshStatus } = useAssistantWorkspace()
     const listboxId = useId()
+    const reasoningHintId = useId()
+    const [managing, setManaging] = useState(false)
+    const [editing, setEditing] = useState<AssistantConnection | null>()
+    const settings = useQuery({
+        queryKey: settingsKey,
+        queryFn: () => api.getAssistantSettings(),
+        enabled: isInstanceAdmin && managing,
+    })
+    function openConnection(connection: AssistantConnection | null) {
+        setManaging(false)
+        setOpen(false)
+        setEditing(connection)
+    }
     const [open, setOpen] = useState(false)
     const [search, setSearch] = useState('')
     const [providerFilter, setProviderFilter] = useState<string | null>(null)
@@ -85,13 +192,10 @@ export function AssistantModelPicker({
 
     const currentConnection = useMemo(() => {
         if (modelId === undefined) return undefined
-        return (
-            namedConnections.find(
-                item =>
-                    item.id === connectionId &&
-                    item.models.some(candidate => candidate.id === modelId)
-            ) ??
-            namedConnections.find(item => item.models.some(candidate => candidate.id === modelId))
+        return namedConnections.find(
+            item =>
+                (connectionId === '' || item.id === connectionId) &&
+                item.models.some(candidate => candidate.id === modelId)
         )
     }, [namedConnections, connectionId, modelId])
 
@@ -113,7 +217,7 @@ export function AssistantModelPicker({
                     if (query === '') return true
                     return (
                         model.id.toLowerCase().includes(query) ||
-                        (model.name?.toLowerCase().includes(query) ?? false) ||
+                        modelLabel(model, connection.provider).toLowerCase().includes(query) ||
                         (model.note?.toLowerCase().includes(query) ?? false) ||
                         connection.displayName.toLowerCase().includes(query)
                     )
@@ -220,16 +324,22 @@ export function AssistantModelPicker({
     const activeOption = flatOptions[highlightedIndex]
     const activeOptionId = activeOption ? `${listboxId}-${highlightedIndex}` : undefined
     const reasoningLevels = currentModel?.reasoningLevels ?? []
-    const triggerModelLabel = modelId || m.assistant_pick_model()
-    const activeReasoningSuffix =
-        reasoningLevels.length > 0 && reasoningLevel !== null
-            ? reasoningLabel(reasoningLevel)
-            : null
+    const triggerModelLabel =
+        currentModel && currentConnection
+            ? modelLabel(currentModel, currentConnection.provider)
+            : modelId || m.assistant_pick_model()
+    const activeReasoningSuffix = reasoningLevels.length > 0 ? reasoningLabel(reasoningLevel) : null
 
     let flatCursor = 0
+    const manageId = `${listboxId}-manage`
 
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
+    const picker = (
+        <Popover
+            open={open}
+            onOpenChange={next => {
+                setOpen(next)
+                if (!next) setManaging(false)
+            }}>
             <PopoverTrigger
                 render={
                     <Button
@@ -241,7 +351,11 @@ export function AssistantModelPicker({
                     />
                 }>
                 <span className="sr-only">{m.assistant_pick_model()}: </span>
+                <ModelMark connection={currentConnection} model={modelId} />
                 <span className="min-w-0 truncate">{triggerModelLabel}</span>
+                {currentConnection?.provider === 'openrouter' && modelId?.endsWith(':free') ? (
+                    <FreeBadge />
+                ) : null}
                 {activeReasoningSuffix ? (
                     <span className="shrink-0 text-muted-foreground">
                         · {activeReasoningSuffix}
@@ -257,12 +371,12 @@ export function AssistantModelPicker({
                 align="start"
                 padded={false}
                 className={cn(
-                    'flex flex-col',
+                    'flex flex-col overflow-y-auto',
                     showProviderRail
                         ? 'w-[min(30rem,calc(100vw-1.5rem))]'
                         : 'w-[min(22rem,calc(100vw-1.5rem))]'
                 )}>
-                <div className={cn('flex min-h-0 flex-col', showProviderRail && 'sm:flex-row')}>
+                <div className={cn('flex shrink-0 flex-col', showProviderRail && 'sm:flex-row')}>
                     {showProviderRail ? (
                         <>
                             {/* Narrow viewport: compact horizontal provider filter chips */}
@@ -407,8 +521,7 @@ export function AssistantModelPicker({
                                             const key = `${group.connection.id}\0${model.id}`
                                             const isSelected =
                                                 model.id === modelId &&
-                                                (connectionId === '' ||
-                                                    group.connection.id === connectionId)
+                                                group.connection.id === currentConnection?.id
                                             const isHighlighted = optionIndex === highlightedIndex
                                             return (
                                                 <button
@@ -421,6 +534,7 @@ export function AssistantModelPicker({
                                                     type="button"
                                                     role="option"
                                                     aria-selected={isSelected}
+                                                    tabIndex={-1}
                                                     onMouseEnter={() =>
                                                         setHighlightedIndex(optionIndex)
                                                     }
@@ -439,9 +553,16 @@ export function AssistantModelPicker({
                                                             ? 'bg-surface-hover text-foreground'
                                                             : 'text-foreground'
                                                     )}>
+                                                    <ModelMark
+                                                        connection={group.connection}
+                                                        model={model.id}
+                                                    />
                                                     <span className="min-w-0 flex-1">
                                                         <span className="block truncate font-medium">
-                                                            {model.id}
+                                                            {modelLabel(
+                                                                model,
+                                                                group.connection.provider
+                                                            )}
                                                         </span>
                                                         {model.note ? (
                                                             <span className="block truncate text-xs text-muted-foreground">
@@ -449,6 +570,10 @@ export function AssistantModelPicker({
                                                             </span>
                                                         ) : null}
                                                     </span>
+                                                    {group.connection.provider === 'openrouter' &&
+                                                    model.id.endsWith(':free') ? (
+                                                        <FreeBadge />
+                                                    ) : null}
                                                     {isSelected ? (
                                                         <CheckIcon
                                                             aria-hidden="true"
@@ -473,7 +598,8 @@ export function AssistantModelPicker({
                         <div
                             role="group"
                             aria-label={m.assistant_reasoning_level()}
-                            className="mt-1.5 flex flex-wrap gap-1">
+                            aria-describedby={reasoningHintId}
+                            className="mt-1.5 flex flex-wrap gap-1 rounded-md bg-surface-inset p-1">
                             {([null, ...reasoningLevels] as const).map(level => {
                                 const pressed = reasoningLevel === level
                                 return (
@@ -489,14 +615,110 @@ export function AssistantModelPicker({
                                                 ? 'border-border bg-surface-selected font-medium text-foreground'
                                                 : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground'
                                         )}>
+                                        {level !== null ? (
+                                            <span
+                                                aria-hidden="true"
+                                                className="mr-1 inline-flex items-end gap-px align-middle">
+                                                {[0, 1, 2].map(bar => (
+                                                    <span
+                                                        key={bar}
+                                                        className={cn(
+                                                            'w-0.5 rounded-full bg-current',
+                                                            ['h-1', 'h-2', 'h-3'][bar],
+                                                            bar >=
+                                                                Math.ceil(
+                                                                    reasoningOrder.indexOf(level) /
+                                                                        2
+                                                                ) && 'opacity-25'
+                                                        )}
+                                                    />
+                                                ))}
+                                            </span>
+                                        ) : null}
                                         {reasoningLabel(level)}
                                     </button>
                                 )
                             })}
                         </div>
+                        <p
+                            id={reasoningHintId}
+                            className="mt-1.5 text-xs text-muted-foreground"
+                            aria-live="polite">
+                            {reasoningDescription(reasoningLevel)}
+                        </p>
+                    </div>
+                ) : null}
+                {isInstanceAdmin ? (
+                    <div className="border-t border-border p-1.5">
+                        <div className="flex flex-wrap gap-1">
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-expanded={managing}
+                                aria-controls={managing ? manageId : undefined}
+                                onClick={() => setManaging(value => !value)}>
+                                {m.assistant_manage_models()}
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => openConnection(null)}>
+                                {m.assistant_add_connection()}
+                            </Button>
+                        </div>
+                        {managing ? (
+                            <div id={manageId} className="max-h-32 overflow-y-auto p-1">
+                                {settings.isPending ? (
+                                    <p role="status" className="p-2 text-xs">
+                                        {m.common_loading()}
+                                    </p>
+                                ) : null}
+                                {settings.isError ? (
+                                    <p role="alert" className="p-2 text-xs text-destructive">
+                                        {m.assistant_manage_models_failed()}
+                                    </p>
+                                ) : null}
+                                {settings.data?.connections.map(connection => (
+                                    <Button
+                                        key={connection.id}
+                                        size="sm"
+                                        variant="ghost"
+                                        className="w-full justify-start"
+                                        onClick={() => openConnection(connection)}>
+                                        <span className="truncate">
+                                            {assistantConnectionDisplayName(
+                                                connection,
+                                                compatibleLabel
+                                            )}
+                                        </span>
+                                    </Button>
+                                ))}
+                            </div>
+                        ) : null}
                     </div>
                 ) : null}
             </PopoverContent>
         </Popover>
+    )
+
+    return (
+        <>
+            {picker}
+            {isInstanceAdmin && editing !== undefined ? (
+                <AssistantConnectionDialog
+                    open
+                    editing={editing}
+                    onOpenChange={next => {
+                        if (!next) {
+                            setEditing(undefined)
+                            setSearch('')
+                            setProviderFilter(null)
+                            setOpen(true)
+                        }
+                    }}
+                    onSaved={saved => {
+                        queryClient.setQueryData(settingsKey, saved)
+                        void refreshStatus()
+                    }}
+                />
+            ) : null}
+        </>
     )
 }

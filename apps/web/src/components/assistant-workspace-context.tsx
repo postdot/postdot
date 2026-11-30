@@ -63,7 +63,6 @@ function useWorkspace(userId: string) {
         },
         staleTime: 5_000,
         retry: 1,
-        refetchInterval: query => (query.state.data?.reason !== 'not_configured' ? 5_000 : false),
     })
     const statusConnections: readonly AssistantPickerConnection[] =
         status.data?.connections ??
@@ -118,7 +117,6 @@ function useWorkspace(userId: string) {
         queryKey: historyKey,
         enabled,
         queryFn: () => assistantRequest<{ conversations: AssistantHistoryRow[] }>('/conversations'),
-        refetchInterval: 3_000,
     })
     const results = useQuery({
         queryKey: ['assistant-history-search', userId, historySearch],
@@ -127,8 +125,45 @@ function useWorkspace(userId: string) {
             assistantRequest<{ conversations: AssistantHistoryRow[] }>(
                 `/conversations?q=${encodeURIComponent(historySearch)}`
             ),
-        refetchInterval: 3_000,
     })
+    useEffect(() => {
+        const refreshStatus = () =>
+            client.invalidateQueries({ queryKey: ['assistant-status', userId], exact: true })
+        const refreshHistory = () =>
+            Promise.all([
+                client.invalidateQueries({ queryKey: ['assistant-history', userId], exact: true }),
+                client.invalidateQueries({ queryKey: ['assistant-history-search', userId] }),
+            ])
+        let source: EventSource | undefined
+        let retry: ReturnType<typeof setTimeout> | undefined
+        let failures = 0
+        function connect() {
+            const connection = new EventSource('/api/assistant/stream?scope=workspace')
+            source = connection
+            connection.onopen = () => {
+                failures = 0
+                void refreshStatus().then(refreshHistory)
+            }
+            connection.addEventListener('status', () => void refreshStatus())
+            connection.addEventListener('history', () => void refreshHistory())
+            connection.onerror = () => {
+                connection.close()
+                if (failures === 0) void refreshStatus().then(refreshHistory)
+                retry = setTimeout(
+                    () => {
+                        if (failures > 1) void refreshStatus().then(refreshHistory)
+                        connect()
+                    },
+                    Math.min(60_000, 15_000 * 2 ** failures++)
+                )
+            }
+        }
+        connect()
+        return () => {
+            clearTimeout(retry)
+            source?.close()
+        }
+    }, [client, userId])
     const conversations = history.data?.conversations ?? []
     const active =
         selected === undefined
@@ -225,10 +260,14 @@ function useWorkspace(userId: string) {
         const suffix = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : ''
         let source: EventSource | undefined
         let retry: ReturnType<typeof setTimeout> | undefined
+        let failures = 0
         function connect() {
             const stream = new EventSource(`/api/assistant/stream${suffix}`)
             source = stream
-            stream.onopen = () => setStream({ id: conversationId, state: emptyState })
+            stream.onopen = () => {
+                failures = 0
+                setStream({ id: conversationId, state: emptyState })
+            }
             stream.addEventListener('frame', event => {
                 const frame = JSON.parse((event as MessageEvent<string>).data) as Frame
                 setStream(current => ({
@@ -242,11 +281,17 @@ function useWorkspace(userId: string) {
             stream.onerror = () => {
                 // A handover may return 503, which ends native EventSource reconnects.
                 if (stream.readyState !== EventSource.CLOSED) return
-                void client.invalidateQueries({
-                    queryKey: ['assistant-status', userId],
-                    exact: true,
-                })
-                retry = setTimeout(connect, 2_000)
+                if (failures === 0) {
+                    void client.invalidateQueries({
+                        queryKey: ['assistant-status', userId],
+                        exact: true,
+                    })
+                }
+                retry = setTimeout(
+                    connect,
+                    failures === 0 ? 2_000 : Math.min(60_000, 15_000 * 2 ** (failures - 1))
+                )
+                failures++
             }
         }
         connect()

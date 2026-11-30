@@ -43,6 +43,56 @@ describe('assistant view', () => {
         expect(tracker.next({ entries: [user], docs: {} })).toBeNull()
     })
 
+    test('uses the durable model totals and tracks context across compaction and replay', () => {
+        const tracker = new AssistantFrameTracker(new Set(), 1000, {
+            id: 'gpt-5',
+            provider: 'openai',
+        })
+        const messageUsage = {
+            input: 40,
+            output: 15,
+            cacheRead: 20,
+            cacheWrite: 5,
+            totalTokens: 80,
+        }
+        const reply = {
+            ...call,
+            model: [{ ...call.model[0], model: 'gpt-5', provider: 'openai', usage: messageUsage }],
+        }
+        const docs = {
+            'pi.usage': {
+                models: {
+                    'openai/gpt-5': messageUsage,
+                    'local/model': { input: 10, output: 2, totalTokens: 12 },
+                },
+                tools: { lookup: { totalTokens: 600 } },
+            },
+        }
+        tracker.observeUsageEntry(reply)
+        expect(tracker.next({ entries: [], docs })?.usage).toEqual({
+            input: 75,
+            output: 17,
+            total: 92,
+            contextWindow: 1000,
+            contextTokens: 80,
+            compactedAt: null,
+        })
+        const compacted = {
+            id: 10,
+            kind: 'pi.compaction',
+            model: [{ role: 'user', content: 'private summary', timestamp: 123 }],
+        }
+        const after = tracker.next({ entries: [compacted], docs })
+        expect(after?.entries).toBeUndefined()
+        expect(after?.usage).toMatchObject({ total: 92, compactedAt: 123, contextTokens: null })
+        expect(tracker.next({ entries: [compacted], docs })).toBeNull()
+        expect(tracker.next({ entries: [{ ...reply, id: 11 }], docs })?.usage).toMatchObject({
+            total: 92,
+            compactedAt: 123,
+            contextTokens: 80,
+        })
+    })
+
     test('streams only the appended text of the answer being written', () => {
         const tracker = new AssistantFrameTracker(new Set())
         tracker.next({ entries: [], docs: {} })

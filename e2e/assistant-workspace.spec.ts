@@ -432,12 +432,29 @@ test('reopens an Assistant stream after a handover response', async ({ page }) =
             contentType: 'text/event-stream',
             body: `event: frame\ndata: ${JSON.stringify({
                 entries: [{ id: '1', role: 'assistant', text: 'The conversation resumed.' }],
+                usage: {
+                    input: 900,
+                    output: 20,
+                    total: 920,
+                    contextTokens: 920,
+                    contextWindow: 4096,
+                    compactedAt: 1796100000000,
+                },
             })}\n\n`,
         })
     })
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await expect(page.getByText('The conversation resumed.')).toBeVisible()
+    const usage = page.getByRole('button', { name: en.assistant_usage_title })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await usage.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('920 of 4,096 tokens')).toBeVisible()
+    await expect(page.getByText(/Context summarized on/)).toBeVisible()
+    await capture(page, 'assistant-usage')
+    await page.keyboard.press('Escape')
+    await expect(usage).toBeFocused()
     expect(attempts).toBeGreaterThan(1)
 })
 
@@ -481,11 +498,31 @@ test('manages history and models and inserts references from the keyboard', asyn
         await expect(dialog).toBeHidden()
     }
     await create.click()
-    await rename(en.assistant_untitled_conversation, 'December editorial planning')
+    const history = await page.request.get('/api/assistant/conversations')
+    const { conversations } = (await history.json()) as { conversations: { id: string }[] }
+    const conversationPath = ['/api/assistant/conversations', conversations[0]!.id].join('/')
+    const externalRename = await page.request.patch(conversationPath, {
+        data: { title: 'Editorial plan' },
+    })
+    expect(externalRename.ok()).toBe(true)
+    await expect(actions('Editorial plan')).toBeVisible()
+    await rename('Editorial plan', 'December editorial planning')
     const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
     await picker.click()
     await expect(page.getByRole('option', { name: /quick/ })).toContainText('Fast')
     await capture(page, 'model-picker')
+    await page.getByRole('button', { name: en.assistant_manage_models }).click()
+    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    const modelDialog = page.getByRole('dialog', { name: en.assistant_connection_edit })
+    await modelDialog.getByRole('button', { name: en.assistant_add_model }).click()
+    await modelDialog
+        .getByLabel(en.assistant_settings_model, { exact: true })
+        .last()
+        .fill('compact')
+    await modelDialog.getByRole('button', { name: en.common_save, exact: true }).click()
+    await page.getByRole('option', { name: /compact/ }).click()
+    await expect(picker).toContainText('compact')
+    await picker.click()
     await page.getByRole('option', { name: /quick/ }).click()
     await expect(picker).toContainText('quick')
     // A new conversation starts with the installation default.
@@ -659,11 +696,11 @@ test('configures two provider connections, switches models and reasoning across 
 
     // Filter by provider rail to Team OpenAI and pick gpt-5 using keyboard navigation.
     await page.getByRole('tab', { name: /Team OpenAI/ }).click()
-    await expect(page.getByRole('option', { name: /gpt-5/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /gpt-5/i })).toBeVisible()
     await expect(page.getByRole('option', { name: /qwen3:8b/ })).toBeHidden()
     await searchInput.fill('gpt-5')
     await searchInput.press('Enter')
-    await expect(picker).toContainText('gpt-5')
+    await expect(picker).toContainText(/gpt-5/i)
 
     // Reopen picker to choose reasoning level High and capture picker open screenshots.
     await picker.click()
@@ -708,7 +745,7 @@ test('configures two provider connections, switches models and reasoning across 
     // Choice persists across full reload.
     await page.reload()
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
-    await expect(picker).toContainText('gpt-5')
+    await expect(picker).toContainText(/gpt-5/i)
     await expect(picker).toContainText(en.assistant_reasoning_high)
 
     // Switch back to Local Ollama's qwen3:8b in a second conversation, then back to first.
@@ -1169,12 +1206,15 @@ for (const width of [1440, 390]) {
             await expect(actions).toHaveCount(1)
             const refreshed = page.waitForResponse(async response => {
                 if (!response.url().endsWith('/api/assistant') || !response.ok()) return false
-                const status = await response.json()
-                return status.transcription?.maxSeconds === 45
+                // A superseded status fetch may have headers but no readable body.
+                const status = await response.json().catch(() => undefined)
+                return status?.transcription?.maxSeconds === 45
             })
-            await actions.getByRole('button', { name: en.common_save, exact: true }).click()
+            await Promise.all([
+                refreshed,
+                actions.getByRole('button', { name: en.common_save, exact: true }).click(),
+            ])
             await expect(section.getByRole('status')).toHaveText(en.transcription_settings_saved_on)
-            await refreshed
             await expect(actions).toHaveCount(0)
             await expect
                 .poll(async () => (await (await page.request.get(dictationPath)).json()).maxSeconds)

@@ -132,6 +132,26 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
             ],
         })
 
+        const workspaceStream = await call('GET', '/stream?scope=workspace')
+        expect(workspaceStream.headers.get('content-type')).toContain('text/event-stream')
+        const reader = workspaceStream.body!.getReader()
+        const read = async () => new TextDecoder().decode((await reader.read()).value)
+        try {
+            expect(await read()).toBe(': assistant\n\n')
+            await call('POST', '/conversations', {}, 'bo')
+            await runtime.reconfigure(true)
+            // The other person's conversation cannot wake Ada's stream.
+            expect(await read()).toBe('event: status\ndata: {}\n\n')
+            const created = await call('POST', '/conversations', {})
+            const { id } = (await created.json()) as { id: string }
+            expect(await read()).toBe('event: history\ndata: {}\n\n')
+            await call('DELETE', `/conversations/${id}`)
+            expect(await read()).toBe('event: history\ndata: {}\n\n')
+            await runtime.forget('bo')
+        } finally {
+            await reader.cancel()
+        }
+
         const created1 = (await (await call('POST', '/conversations')).json()) as {
             id: string
             connectionId: string
@@ -241,6 +261,15 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                         model: 'fast',
                         created: 1,
                         choices: [{ index: 0, delta, finish_reason: reason }],
+                        ...(reason
+                            ? {
+                                  usage: {
+                                      prompt_tokens: 100,
+                                      completion_tokens: 12,
+                                      total_tokens: 112,
+                                  },
+                              }
+                            : {}),
                     })}\n\n`
                 return new Response(
                     (showChoices
@@ -274,7 +303,11 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
             settings = {
                 ...settings,
                 connections: [
-                    { ...settings.connections[0]!, baseUrl: `${provider.url}v1` },
+                    {
+                        ...settings.connections[0]!,
+                        baseUrl: `${provider.url}v1`,
+                        contextWindow: 32_000,
+                    },
                     settings.connections[1]!,
                 ],
             }
@@ -311,6 +344,9 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
                         }
                         expect(received).toContain('"text":"Find the answer."')
                         expect(received).not.toContain('Send twice.')
+                        expect(received).toContain(
+                            '"usage":{"input":200,"output":24,"total":224,"contextTokens":112,"contextWindow":32000'
+                        )
                         const entries = received
                             .split('\n')
                             .filter(line => line.startsWith('data: '))

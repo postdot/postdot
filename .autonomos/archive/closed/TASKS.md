@@ -753,3 +753,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[RELEASE-739]** Readiness review and publication of 0.1.0-alpha.12 `Priority: 🟠` `Complexity: M` `Completed: 2026-11-29` [Worklog](../alpha-12/worklogs/2026-11-29-RELEASE-739.md)
 - [x] **[ISSUE-239]** Host Assistant conversations on the elected server `Priority: 🟠` `Complexity: L` `Completed: 2026-11-29` [Issue](ISSUES.md#issue-239-configured-assistant-appears-disabled) [Worklog](../alpha-13/worklogs/2026-11-29-ISSUE-239.md)
 - [x] **[RELEASE-741]** Publication of 0.1.0-alpha.13 `Priority: 🟠` `Complexity: S` `Completed: 2026-11-29` [Worklog](../alpha-13/worklogs/2026-11-29-RELEASE-741.md)
+
+## Closed 2026-11-30
+
+- [x] **[ASSIST-951]** Improve Assistant model selection, management, usage and updates `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-ASSIST-951.md)

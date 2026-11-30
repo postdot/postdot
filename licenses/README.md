@@ -203,3 +203,9 @@ unavailable React publication commit or retroactively put a license file into
 an older Better Auth source tag. The historical 354/357 version-linked count is
 unchanged; it is distinct from the availability of supplementary repository texts.
 The existing Docker copy includes both files in `/app/licenses`.
+
+The Assistant model picker bundles the OpenAI, Anthropic, Google, Mistral AI,
+Meta, DeepSeek, Qwen, Grok, OpenRouter and Ollama SVGs from
+[`@iconify-json/logos@1.2.21`](https://github.com/gilbarbara/logos) under the
+same CC0 dedication in `Provider-logos.LICENSE`. The marks identify model
+authors and connection providers. Trademarks belong to their respective owners.

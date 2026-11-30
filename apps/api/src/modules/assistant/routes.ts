@@ -326,8 +326,9 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
         )
         .get('/api/assistant/stream', hidden, ({ request }) =>
             guarded(request, async (userId, runtime) => {
-                if (!runtime.enabled()) return off()
-                const id = await conversationId(request, userId, runtime)
+                const workspace = new URL(request.url).searchParams.get('scope') === 'workspace'
+                if (!workspace && !runtime.enabled()) return off()
+                const id = workspace ? undefined : await conversationId(request, userId, runtime)
                 // A model can think longer than the server's idle timeout between two frames.
                 keepResponseAliveBeyondIdleTimeout(request)
                 const encoder = new TextEncoder()
@@ -355,13 +356,22 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                             controller.close()
                         }
                         try {
-                            await runtime.watch(
-                                userId,
-                                id,
-                                frame => write(`event: frame\ndata: ${JSON.stringify(frame)}\n\n`),
-                                abort.signal,
-                                close
-                            )
+                            if (id === undefined) {
+                                runtime.watchWorkspace(
+                                    userId,
+                                    event => write(`event: ${event}\ndata: {}\n\n`),
+                                    abort.signal,
+                                    close
+                                )
+                            } else
+                                await runtime.watch(
+                                    userId,
+                                    id,
+                                    frame =>
+                                        write(`event: frame\ndata: ${JSON.stringify(frame)}\n\n`),
+                                    abort.signal,
+                                    close
+                                )
                         } catch {
                             if (!abort.signal.aborted) close()
                         }
