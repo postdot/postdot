@@ -28,6 +28,7 @@ import { UserCircleIcon } from '@solar-icons/react/linear/user-circle'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
+import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
@@ -176,8 +177,11 @@ export function DashboardSidebar({
             ) : null}
             {!isSettingsShell && selectedProjectId !== null && canEditProject ? (
                 <div
-                    hidden={assistant && !phonePage}
-                    className="px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
+                    className={
+                        assistant && !phonePage
+                            ? 'hidden'
+                            : 'px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2'
+                    }>
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <SidebarMenuButton
@@ -344,7 +348,7 @@ export function DashboardSidebar({
                                                     'settings-provider-applications'
                                                 }
                                                 destination="settings-provider-applications"
-                                                icon={<LinkIcon aria-hidden="true" />}
+                                                icon={<Widget5Icon aria-hidden="true" />}
                                                 label={m.nav_instance_provider_apps()}
                                                 projectId={selectedProjectId}
                                                 workspaceId={selectedWorkspaceId}

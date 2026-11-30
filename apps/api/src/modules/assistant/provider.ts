@@ -107,6 +107,7 @@ export interface AssistantModelAccess {
     readonly model: Model<Api>
     /** The context budget the conversation is kept under. */
     readonly contextWindow: number
+    readonly knownContextWindow: number | null
     /** Selectable reasoning levels supported by this model; empty when unsupported. */
     readonly reasoningLevels: readonly AssistantReasoningLevel[]
 }
@@ -154,7 +155,13 @@ export async function createModelAccess(
                 api: openAICompletionsApi(),
             })
         )
-        return { models, model, contextWindow, reasoningLevels: [] }
+        return {
+            models,
+            model,
+            contextWindow,
+            knownContextWindow: config.contextWindow,
+            reasoningLevels: [],
+        }
     }
 
     // The catalog providers differ only in their wire protocol, which the model carries.
@@ -193,7 +200,13 @@ export async function createModelAccess(
                 },
             })
         )
-    return { models, model, contextWindow, reasoningLevels }
+    return {
+        models,
+        model,
+        contextWindow,
+        knownContextWindow: config.contextWindow ?? known?.contextWindow ?? null,
+        reasoningLevels,
+    }
 }
 
 /** The models the bundled catalog knows for a provider, for suggestions in the settings form. */

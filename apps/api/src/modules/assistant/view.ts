@@ -1,4 +1,8 @@
-import { readAssistantBlock, type AssistantBlock } from '@postdot/core'
+import {
+    readAssistantBlock,
+    type AssistantApprovalSnapshot,
+    type AssistantBlock,
+} from '@postdot/core'
 
 /**
  * Turns pi-durable's conversation view into the small frames Studio renders. The view is
@@ -27,6 +31,7 @@ export interface AssistantApprovalView {
     readonly callId: string
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
+    readonly snapshot?: AssistantApprovalSnapshot
 }
 
 export interface AssistantFrame {
@@ -35,7 +40,20 @@ export interface AssistantFrame {
     readonly running?: boolean
     readonly approvals?: readonly AssistantApprovalView[]
     readonly failure?: string | null
+    readonly usage?: AssistantUsage
 }
+
+export interface AssistantUsage {
+    readonly input: number
+    readonly output: number
+    readonly total: number
+    readonly contextTokens: number | null
+    readonly contextWindow: number | null
+    readonly compactedAt: number | null
+}
+
+const tokenCount = (value: unknown): number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : 0
 
 type Json = Record<string, unknown>
 
@@ -45,7 +63,8 @@ const isRecord = (value: unknown): value is Json =>
 export function latestAssistantMessageTime(entries: readonly unknown[]): number {
     let timestamp = 0
     for (const entry of entries) {
-        if (!isRecord(entry) || !Array.isArray(entry.model)) continue
+        if (!isRecord(entry) || entry.kind === 'pi.compaction' || !Array.isArray(entry.model))
+            continue
         const message = entry.model[0]
         if (
             isRecord(message) &&
@@ -76,6 +95,7 @@ export function renderEntry(entry: {
     readonly kind: string
     readonly model?: readonly unknown[]
 }): AssistantEntryView | null {
+    if (entry.kind === 'pi.compaction') return null
     const message = entry.model?.[0]
     if (!isRecord(message)) return null
     if (message.role === 'user') {
@@ -111,14 +131,17 @@ export function renderEntry(entry: {
         }
     }
     if (message.role === 'toolResult') {
-        const block = isRecord(message.details)
-            ? readAssistantBlock(message.details.block)
-            : undefined
+        const details = isRecord(message.details) ? message.details : {}
+        const block = readAssistantBlock(details.block)
+        const text =
+            message.isError === true && typeof details.displayError === 'string'
+                ? details.displayError
+                : textOf(message.content)
         return {
             ...(block ? { block } : {}),
             id: entry.id,
             role: 'tool',
-            text: textOf(message.content).slice(0, 400),
+            text: text.slice(0, 400),
             toolCallId: String(message.toolCallId),
             isError: message.isError === true,
         }
@@ -135,18 +158,60 @@ export class AssistantFrameTracker {
     private approvals = ''
     private failure: string | null | undefined
 
-    constructor(private readonly approvalTools: ReadonlySet<string>) {}
+    private contextTokens: number | null = null
+    private compactedAt: number | null = null
+    private usage = ''
 
-    next(view: {
-        readonly entries: readonly unknown[]
-        readonly docs: Json
-    }): AssistantFrame | null {
+    constructor(
+        private readonly approvalTools: ReadonlySet<string>,
+        private readonly contextWindow: number | null = null,
+        private readonly contextModel?: { readonly provider: string; readonly id: string }
+    ) {}
+
+    observeUsageEntry(entry: { readonly kind: string; readonly model?: readonly unknown[] }) {
+        const message = entry.model?.[0]
+        if (!isRecord(message)) return
+        if (entry.kind === 'pi.compaction') {
+            if (typeof message.timestamp === 'number') this.compactedAt = message.timestamp
+            this.contextTokens = null
+        } else if (
+            message.role === 'assistant' &&
+            message.stopReason !== 'error' &&
+            message.stopReason !== 'aborted' &&
+            message.stopReason !== 'deferred' &&
+            isRecord(message.usage)
+        ) {
+            const usage = message.usage
+            const tokens =
+                tokenCount(usage.totalTokens) ||
+                tokenCount(usage.input) +
+                    tokenCount(usage.output) +
+                    tokenCount(usage.cacheRead) +
+                    tokenCount(usage.cacheWrite)
+            if (tokens > 0) {
+                const matches =
+                    this.contextModel === undefined ||
+                    (message.model === this.contextModel.id &&
+                        message.provider === this.contextModel.provider)
+                this.contextTokens = matches ? tokens : null
+            }
+        }
+    }
+
+    next(
+        view: {
+            readonly entries: readonly unknown[]
+            readonly docs: Json
+        },
+        snapshots?: ReadonlyMap<string, AssistantApprovalSnapshot>
+    ): AssistantFrame | null {
         const frame: {
             entries?: AssistantEntryView[]
             partial?: { reset: boolean; append: string }
             running?: boolean
             approvals?: AssistantApprovalView[]
             failure?: string | null
+            usage?: AssistantUsage
         } = {}
 
         const fresh: AssistantEntryView[] = []
@@ -156,16 +221,49 @@ export class AssistantFrameTracker {
             const id = String(entry.id)
             if (this.sent.has(id)) continue
             this.sent.add(id)
-            const rendered = renderEntry({
+            const source = {
                 id,
                 kind: String(entry.kind),
                 ...(Array.isArray(entry.model) ? { model: entry.model as unknown[] } : {}),
-            })
+            }
+            this.observeUsageEntry(source)
+            const rendered = renderEntry(source)
             if (rendered === null) continue
             for (const call of rendered.toolCalls ?? []) this.calls.set(call.id, call)
             fresh.push(rendered)
         }
         if (fresh.length > 0) frame.entries = fresh
+
+        const usageDoc = view.docs['pi.usage']
+        if (isRecord(usageDoc) && isRecord(usageDoc.models)) {
+            let input = 0
+            let output = 0
+            let total = 0
+            for (const usage of Object.values(usageDoc.models)) {
+                if (!isRecord(usage)) continue
+                const prompt =
+                    tokenCount(usage.input) +
+                    tokenCount(usage.cacheRead) +
+                    tokenCount(usage.cacheWrite)
+                const reply = tokenCount(usage.output)
+                input += prompt
+                output += reply
+                total += tokenCount(usage.totalTokens) || prompt + reply
+            }
+            const usage = {
+                input,
+                output,
+                total,
+                contextTokens: this.contextTokens,
+                contextWindow: this.contextWindow,
+                compactedAt: this.compactedAt,
+            }
+            const key = JSON.stringify(usage)
+            if (key !== this.usage) {
+                this.usage = key
+                frame.usage = usage
+            }
+        }
 
         const live = isRecord(view.docs['pi.live']) ? view.docs['pi.live'] : {}
         const generation = isRecord(live.generation) ? live.generation : {}
@@ -191,10 +289,12 @@ export class AssistantFrameTracker {
             )
             .map(slot => {
                 const callId = String((slot as Json).callId)
+                const snapshot = snapshots?.get(callId)
                 return {
                     callId,
                     name: String((slot as Json).name),
                     arguments: this.calls.get(callId)?.arguments ?? {},
+                    ...(snapshot === undefined ? {} : { snapshot }),
                 }
             })
         const approvalsKey = JSON.stringify(approvals)

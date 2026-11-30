@@ -1,4 +1,5 @@
 export const assistantSettingsAnchor = 'assistant-settings-title'
+export const assistantSettingsQueryKey = ['installation-assistant'] as const
 
 export function assistantSettingsHref(
     projectId: string | null,

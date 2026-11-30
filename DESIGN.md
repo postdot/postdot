@@ -143,7 +143,7 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   shadcn/Base UI Sidebar primitive for project context, workspace navigation,
   channels, account actions, and a mobile drawer. Its default width, collapse
   behavior, and final information density remain subject to rendered review.
-  The sidebar meets an opaque sticky header with a hairline bottom border.
+  The sidebar and opaque sticky header share the canvas surface.
   The page fills the remaining width and scrolls with the browser window.
 - Workspace routing: the authenticated shell is shared, with project-scoped
   routes for Overview, Compose, Queue, Channels, and Media. Overview owns the
@@ -633,9 +633,8 @@ it. Content languages are picked by name; the BCP 47 tag stays out of sight.
 ## Page scrolling and sticky navigation (ISSUE-224, ISSUE-238)
 
 Each page has one scrolling container. In Studio and settings, the browser window
-scrolls the page beneath a sticky header. The header uses an opaque page surface
-and a hairline bottom border, and its left edge meets the sidebar on desktop.
-Page content flows on the same surface. Keep decoration below sticky navigation.
+scrolls the page beneath an opaque sticky header. The header shares the sidebar
+canvas, and the page uses its own surface. Keep decoration below sticky navigation.
 
 Bounded surfaces, such as a dialog body or the panes in the desktop Assistant
 split view, can scroll independently. In the split view, the page pane is the
@@ -662,3 +661,5 @@ window scrolling. Keep important actions visible while the page scrolls.
 
 Popovers have inner padding by default. Use `padded={false}` when the content meets the edges.
 Use `IconButton` with a localized action label for its accessible name and tooltip.
+Use the linear Close glyph for dismiss, clear, and remove actions. Reserve the bold CloseCircle
+glyph for error status.

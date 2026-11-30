@@ -9,6 +9,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
+import { file as mediaFile } from './media-upload-fixture'
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
 
@@ -27,7 +28,9 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
     expect(created.status()).toBe(201)
     const { project } = await created.json()
     const channelIds: string[] = []
-    for (const name of ['Community newsletter', 'Product announcements', 'Editorial updates']) {
+    const channelNames = ['Community newsletter', 'Daily.dev personal', 'Editorial updates']
+    if (rich) channelNames.push('Field reports')
+    for (const name of channelNames) {
         const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
             data: { name },
         })
@@ -174,7 +177,7 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
             {
                 id: '2',
                 role: 'assistant',
-                text: `The project currently uses **UTC** for all scheduled posts. You can change this in [Project settings](${base}/settings).\n\n- Choose the time zone your editorial team uses.\n- Save the change before scheduling the next post.\n\n<script>document.body.remove()</script>`,
+                text: `The project currently uses **UTC** for all scheduled posts. You can change this in [Project settings](${base}/settings).\n\n- Choose the time zone your editorial team uses.\n- Save the change before scheduling the next post.\n\n<script>document.body.remove()</script>${rich ? '\n\n[Read the newsletter](https://news.example.test/issue/1) [Unsafe](javascript:alert%281%29)' : ''}`,
             },
         ],
         approvals: [
@@ -184,10 +187,37 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
                 arguments: {
                     ...(rich ? { project: project.id } : {}),
                     publications: rich
-                        ? [publicationId]
+                        ? createdPost.publications.map((item: { id: string }) => item.id)
                         : ['newsletter', 'announcement', 'editorial'],
-                    time: '2026-12-02 10:00',
+                    time: scheduled.toISOString().slice(0, 16).replace('T', ' '),
                 },
+                // The server pins what the card shows before it parks the call (ADR-105).
+                // Without one (the plain fixture) the card can only be declined.
+                ...(rich
+                    ? {
+                          snapshot: {
+                              project: {
+                                  id: project.id,
+                                  name: 'Field Notes Editorial',
+                                  timeZone: 'UTC',
+                              },
+                              targets: createdPost.publications.map(
+                                  ({ id }: { id: string }, index: number) => ({
+                                      id,
+                                      postId,
+                                      title: 'December field notes and community events',
+                                      channelId: channelIds[index],
+                                      channelName: channelNames[index],
+                                      state: 'scheduled',
+                                      scheduledAt: scheduled.getTime(),
+                                      draftRevision: null,
+                                      updatedAt: 1,
+                                  })
+                              ),
+                              scheduledAt: Math.floor(scheduled.getTime() / 60_000) * 60_000,
+                          },
+                      }
+                    : {}),
             },
         ],
     }
@@ -303,6 +333,11 @@ async function resetAssistantSettings(page: Page) {
 
 test('opens the unconfigured assistant and enables it without reloading', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
+    const workspaceStreamRequests: string[] = []
+    page.on('request', request => {
+        if (request.url().includes('/api/assistant/stream?scope=workspace'))
+            workspaceStreamRequests.push(request.url())
+    })
     const base = await prepare(page, null)
     const mode = page.getByRole('button', { name: en.assistant_title, exact: true })
     await expect(mode).toBeVisible()
@@ -311,6 +346,7 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     await mode.click()
     await expect(page.getByText(en.assistant_unconfigured_admin)).toBeVisible()
     await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeHidden()
+    expect(workspaceStreamRequests).toEqual([])
     await captureUnconfigured(page, true)
     const documentRequests: string[] = []
     page.on('request', request => {
@@ -368,6 +404,50 @@ test('opens the unconfigured assistant for a member on a phone', async ({ page, 
     await expect(page.getByRole('link', { name: en.assistant_open_settings })).toBeHidden()
     await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeHidden()
     await captureUnconfigured(page, false)
+
+    // Non-administrators can pick models when enabled, without seeing management controls.
+    await page.route('**/api/assistant', route =>
+        route.fulfill({
+            json: {
+                enabled: true,
+                hasConversation: false,
+                defaultConnectionId: 'openrouter-1',
+                model: 'qwen/qwen-3:free',
+                connections: [
+                    {
+                        id: 'openrouter-1',
+                        provider: 'openrouter',
+                        label: 'OpenRouter',
+                        models: [
+                            { id: 'qwen/qwen-3:free', name: 'Qwen: Qwen 3 (free)' },
+                            { id: 'meta-llama/llama-3', name: 'Meta: Llama 3' },
+                        ],
+                    },
+                ],
+            },
+        })
+    )
+    await page.route('**/api/assistant/conversations', route =>
+        route.fulfill({ json: { conversations: [] } })
+    )
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') === 'workspace',
+        route =>
+            route.fulfill({
+                contentType: 'text/event-stream',
+                body: ': assistant\n\nevent: keepalive\ndata: {}\n\n',
+            })
+    )
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
+    await expect(picker).toContainText('Qwen: Qwen 3')
+    await picker.click()
+    await expect(page.getByRole('option', { name: /Meta: Llama 3/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: en.assistant_manage_models })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: en.assistant_add_connection })).toHaveCount(0)
 })
 
 test('distinguishes Assistant outages from missing models and links administrators to Diagnostics', async ({
@@ -419,25 +499,150 @@ test('distinguishes Assistant outages from missing models and links administrato
     await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeHidden()
 })
 
+test('recovers from a handover outage through the workspace stream', async ({ page }) => {
+    const base = await prepare(page, null)
+    let releaseHandover = false
+    let workspaceAttempts = 0
+    await page.route('**/api/assistant', route =>
+        releaseHandover
+            ? route.fulfill({
+                  json: {
+                      enabled: true,
+                      hasConversation: false,
+                      defaultConnectionId: 'local',
+                      model: 'editorial',
+                      connections: [
+                          {
+                              id: 'local',
+                              provider: 'openai-compatible',
+                              label: 'Local',
+                              models: [{ id: 'editorial' }],
+                          },
+                      ],
+                  },
+              })
+            : route.fulfill({ status: 503, json: { enabled: false, reason: 'handover' } })
+    )
+    await page.route('**/api/assistant/conversations', route =>
+        route.fulfill({ json: { conversations: [] } })
+    )
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') === 'workspace',
+        route => {
+            workspaceAttempts++
+            if (!releaseHandover) {
+                return route.fulfill({
+                    status: 503,
+                    json: {
+                        error: {
+                            code: 'assistant_unavailable',
+                            message:
+                                'The Assistant is waiting for a server to take over conversations.',
+                        },
+                    },
+                })
+            }
+            return route.fulfill({
+                contentType: 'text/event-stream',
+                body: ': assistant\n\nevent: keepalive\ndata: {}\n\n',
+            })
+        }
+    )
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(page.getByText(en.assistant_handover)).toBeVisible()
+    await expect.poll(() => workspaceAttempts).toBeGreaterThanOrEqual(1)
+    const beforeRelease = workspaceAttempts
+    releaseHandover = true
+    await expect(page.getByRole('textbox', { name: en.assistant_placeholder })).toBeEditable({
+        timeout: 10_000,
+    })
+    await expect(page.getByText(en.assistant_handover)).toBeHidden()
+    expect(workspaceAttempts).toBeGreaterThan(beforeRelease)
+})
+
 test('reopens an Assistant stream after a handover response', async ({ page }) => {
     const base = await prepare(page, null)
     await page.route('**/api/assistant', route =>
         route.fulfill({ json: { enabled: true, hasConversation: true } })
     )
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') === 'workspace',
+        route =>
+            route.fulfill({
+                contentType: 'text/event-stream',
+                body: ': assistant\n\nevent: keepalive\ndata: {}\n\n',
+            })
+    )
     let attempts = 0
-    await page.route('**/api/assistant/stream', route => {
-        attempts++
-        if (attempts === 1) return route.fulfill({ status: 503 })
-        return route.fulfill({
-            contentType: 'text/event-stream',
-            body: `event: frame\ndata: ${JSON.stringify({
-                entries: [{ id: '1', role: 'assistant', text: 'The conversation resumed.' }],
-            })}\n\n`,
-        })
-    })
+    await page.route(
+        url =>
+            url.pathname === '/api/assistant/stream' &&
+            url.searchParams.get('scope') !== 'workspace',
+        route => {
+            attempts++
+            if (attempts === 1) return route.fulfill({ status: 503 })
+            return route.fulfill({
+                contentType: 'text/event-stream',
+                body: `event: frame\ndata: ${JSON.stringify({
+                    entries: [
+                        {
+                            id: '1',
+                            role: 'assistant',
+                            text: '',
+                            toolCalls: [{ id: 'c1', name: 'list_publications', arguments: {} }],
+                        },
+                        { id: '2', role: 'tool', text: '[]', toolCallId: 'c1' },
+                        {
+                            id: '3',
+                            role: 'assistant',
+                            text: '',
+                            toolCalls: [{ id: 'c2', name: 'list_publications', arguments: {} }],
+                        },
+                        { id: '4', role: 'tool', text: '[]', toolCallId: 'c2' },
+                        {
+                            id: '5',
+                            role: 'assistant',
+                            text: '',
+                            toolCalls: [{ id: 'c3', name: 'list_publications', arguments: {} }],
+                        },
+                        { id: '6', role: 'tool', text: '[]', toolCallId: 'c3' },
+                        { id: '7', role: 'assistant', text: 'The conversation resumed.' },
+                    ],
+                    usage: {
+                        input: 900,
+                        output: 20,
+                        total: 920,
+                        contextTokens: 920,
+                        contextWindow: 4096,
+                        compactedAt: 1796100000000,
+                    },
+                })}\n\n`,
+            })
+        }
+    )
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await expect(page.getByText('The conversation resumed.')).toBeVisible()
+    const lookupRows = page
+        .getByRole('log')
+        .getByRole('listitem')
+        .filter({ hasText: en.assistant_action_list_publications })
+    await expect(lookupRows).toHaveCount(1)
+    await expect(lookupRows.first()).toContainText('3×')
+    const usage = page.getByRole('button', { name: en.assistant_usage_title })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await usage.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('920 of 4,096 tokens')).toBeVisible()
+    await expect(page.getByText(/Context summarized on/)).toBeVisible()
+    await capture(page, 'assistant-usage')
+    await page.keyboard.press('Escape')
+    await expect(usage).toBeFocused()
     expect(attempts).toBeGreaterThan(1)
 })
 
@@ -481,11 +686,40 @@ test('manages history and models and inserts references from the keyboard', asyn
         await expect(dialog).toBeHidden()
     }
     await create.click()
-    await rename(en.assistant_untitled_conversation, 'December editorial planning')
+    const history = await page.request.get('/api/assistant/conversations')
+    const { conversations } = (await history.json()) as { conversations: { id: string }[] }
+    const conversationPath = ['/api/assistant/conversations', conversations[0]!.id].join('/')
+    const externalRename = await page.request.patch(conversationPath, {
+        data: { title: 'Editorial plan' },
+    })
+    expect(externalRename.ok()).toBe(true)
+    await expect(actions('Editorial plan')).toBeVisible()
+    await rename('Editorial plan', 'December editorial planning')
     const picker = page.getByRole('button', { name: new RegExp(en.assistant_pick_model) })
     await picker.click()
     await expect(page.getByRole('option', { name: /quick/ })).toContainText('Fast')
     await capture(page, 'model-picker')
+    await page.getByRole('button', { name: en.assistant_manage_models }).click()
+    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    const modelDialog = page.getByRole('dialog', { name: en.assistant_connection_edit })
+    await expect(modelDialog).toBeVisible()
+    // Cancelling the connection dialog closes it without reopening the model picker.
+    await modelDialog.getByRole('button', { name: en.common_cancel, exact: true }).click()
+    await expect(modelDialog).toBeHidden()
+    await expect(page.getByRole('combobox', { name: en.assistant_search_models })).toBeHidden()
+    await picker.click()
+    await page.getByRole('button', { name: en.assistant_manage_models }).click()
+    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    await expect(modelDialog).toBeVisible()
+    await modelDialog.getByRole('button', { name: en.assistant_add_model }).click()
+    await modelDialog
+        .getByLabel(en.assistant_settings_model, { exact: true })
+        .last()
+        .fill('compact')
+    await modelDialog.getByRole('button', { name: en.common_save, exact: true }).click()
+    await page.getByRole('option', { name: /compact/ }).click()
+    await expect(picker).toContainText('compact')
+    await picker.click()
     await page.getByRole('option', { name: /quick/ }).click()
     await expect(picker).toContainText('quick')
     // A new conversation starts with the installation default.
@@ -676,11 +910,11 @@ test('configures two provider connections, switches models and reasoning across 
 
     // Filter by provider rail to Team OpenAI and pick gpt-5 using keyboard navigation.
     await page.getByRole('tab', { name: /Team OpenAI/ }).click()
-    await expect(page.getByRole('option', { name: /gpt-5/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /gpt-5/i })).toBeVisible()
     await expect(page.getByRole('option', { name: /qwen3:8b/ })).toBeHidden()
     await searchInput.fill('gpt-5')
     await searchInput.press('Enter')
-    await expect(picker).toContainText('gpt-5')
+    await expect(picker).toContainText(/gpt-5/i)
 
     // Reopen picker to choose reasoning level High and capture picker open screenshots.
     await picker.click()
@@ -725,7 +959,7 @@ test('configures two provider connections, switches models and reasoning across 
     // Choice persists across full reload.
     await page.reload()
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
-    await expect(picker).toContainText('gpt-5')
+    await expect(picker).toContainText(/gpt-5/i)
     await expect(picker).toContainText(en.assistant_reasoning_high)
 
     // Switch back to Local Ollama's qwen3:8b in a second conversation, then back to first.
@@ -765,7 +999,7 @@ test('configures two provider connections, switches models and reasoning across 
     await expect(picker).toContainText('qwen3:8b')
 })
 
-test('keeps both modes, edits the live split page and collapses to the keyboard-accessible rail', async ({
+test('keeps both modes, edits the live split page and collapses to the keyboard-accessible launcher', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -779,8 +1013,32 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     const studioScroll = await page.evaluate(() => window.scrollY)
     expect(studioScroll).toBeGreaterThan(0)
     await assistant.click()
+    await expect(column).toBeHidden()
+    const projectAvatar = page.locator('[data-dashboard-header] [data-resource-kind="project"]')
+    await expect(projectAvatar).toHaveAttribute('data-initials', 'FN')
+    await expect(projectAvatar).toHaveText('')
+    expect(
+        await projectAvatar.evaluate(element => getComputedStyle(element, '::before').content)
+    ).toBe('"FN"')
+    expect(await column.locator('[data-initials="DP"]').count()).toBeGreaterThan(0)
+    await expect(column.locator('[data-initials="DP"]').first()).toHaveText('')
+    expect(await page.locator('[data-dashboard-panes]').ariaSnapshot()).not.toMatch(
+        /^\s*- text:.*\bDP\b/m
+    )
     await expect(page.getByRole('log').locator('strong')).toHaveText('UTC')
     await expect(page.getByRole('log').locator('script')).toHaveCount(0)
+    await expect(page.getByRole('log').locator('p').first()).toContainText(
+        'You can change this in Project settings.'
+    )
+    await expect(
+        page.getByRole('log').locator('p').getByRole('button', { name: en.assistant_open_beside })
+    ).toHaveCount(0)
+    await expect(
+        page
+            .getByRole('log')
+            .locator('[data-assistant-actions]')
+            .getByRole('button', { name: en.assistant_open_beside, exact: true })
+    ).toBeVisible()
     await capture(page, 'assistant')
     await draft.fill('Could we move the newsletter to Friday?')
     await draft.press('Shift+Enter')
@@ -791,15 +1049,24 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(studioScroll)
     await page.evaluate(() => window.scrollTo(0, 0))
     await expect(draft).toBeHidden()
-    const rail = page.getByRole('button', { name: /Open the assistant.*Approvals waiting: 1/ })
-    await capture(page, 'studio-rail')
-    // The rail is a second complementary landmark beside the sidebar: it needs its own name.
+    const launcher = page.getByRole('button', { name: /Open the assistant.*Approvals waiting: 1/ })
+    await capture(page, 'studio-launcher')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await rail.focus()
-    await rail.press('Enter')
+    await launcher.focus()
+    await launcher.press('Enter')
+    await expect(launcher).toBeHidden()
+    await expect(
+        page.getByRole('status').filter({ hasText: 'Approvals waiting: 1' })
+    ).toBeAttached()
+    await capture(page, 'docked')
     await expect(draft.locator('p')).toHaveText(['Could we move the newsletter to Friday?', 'A'])
     await page.getByRole('button', { name: en.assistant_collapse, exact: true }).click()
-    await expect(rail).toBeVisible()
+    await expect(launcher).toBeFocused()
+    await launcher.press('Enter')
+    await assistant.click()
+    await studio.click()
+    await expect(studio).toBeFocused()
+    await page.getByRole('button', { name: en.assistant_collapse, exact: true }).click()
     await assistant.click()
     await openBeside.click()
     await expect(page).toHaveURL(`${base}/settings`)
@@ -861,12 +1128,77 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await expect(page).toHaveURL(`${base}/overview`)
 })
 
+test('gives Studio bottom actions priority over the launcher and keeps toasts above it', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page)
+    const launcher = page.locator('[data-assistant-launcher]')
+    await page.goto(`${base}/settings`)
+    await expect(launcher).toBeVisible()
+    await launcher.click()
+    await page.getByRole('combobox', { name: en.project_timezone_label, exact: true }).click()
+    await page
+        .getByRole('combobox', { name: en.project_timezone_search, exact: true })
+        .fill('Europe/Paris')
+    await page.getByRole('option', { name: 'Europe/Paris', exact: true }).click()
+    const bar = page.locator('[data-unsaved-changes-visible]')
+    await expect(bar).toBeVisible()
+    await page.getByRole('button', { name: en.assistant_collapse, exact: true }).click()
+    await expect(launcher).toHaveCSS('display', 'none')
+    const column = page.locator('[data-dashboard-scroll]')
+    await expect(column).toBeFocused()
+    await expect(column).toHaveCSS('padding-bottom', '0px')
+
+    await bar.getByRole('button', { name: en.common_save, exact: true }).click()
+    const toast = page.locator('[data-slot="toast"]')
+    await expect(toast).toContainText(en.project_timezone_saved)
+    await expect(launcher).toBeVisible()
+    const toastClearsLauncher = () =>
+        toast.evaluate(element => {
+            const launcher = document.querySelector('[data-assistant-launcher]')!
+            return element.getBoundingClientRect().bottom <= launcher.getBoundingClientRect().top
+        })
+    expect(await toastClearsLauncher()).toBe(true)
+    await page.keyboard.press('F6')
+    await toast.getByRole('button', { name: 'Dismiss message', exact: true }).click()
+    if (await toast.count()) expect(await toastClearsLauncher()).toBe(true)
+    await expect(toast).toHaveCount(0)
+
+    await page.goto(`${base}/queue`)
+    await expect(launcher).toBeVisible()
+    await page.getByRole('checkbox', { name: en.queue_select_all_visible }).press('Space')
+    await expect(page.locator('[data-queue-selection-bar]')).toBeVisible()
+    await expect(launcher).toHaveCSS('display', 'none')
+    await expect(column).toHaveCSS('padding-bottom', '0px')
+
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    await page.goto(`${base}/overview?date=${tomorrow.toISOString().slice(0, 10)}`)
+    await expect(launcher).toBeVisible()
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await page.locator('[data-calendar-view] [data-channel-marks]').first().click()
+    await expect(page.locator('[data-calendar-selection-bar]')).toBeVisible()
+    await expect(launcher).toHaveCSS('display', 'none')
+
+    await page.goto(`${base}/media`)
+    await expect(launcher).toBeVisible()
+    await page.locator('input[type=file]').setInputFiles(mediaFile)
+    await page.getByRole('checkbox', { name: `Select ${mediaFile.name}`, exact: true }).check()
+    await expect(page.locator('[data-media-selection-bar]')).toBeVisible()
+    await expect(launcher).toHaveCSS('display', 'none')
+})
+
 test('opens the page on a phone and returns to the conversation with its draft', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const base = await prepare(page)
-    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const launcher = page.getByRole('button', { name: /^Open the assistant/ })
+    await expect(launcher).toBeVisible()
+    await capture(page, 'studio-launcher')
+    await launcher.click()
+    await expect(launcher).toBeHidden()
     const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
     await draft.fill('A follow-up')
     const mode = page.getByRole('button', { name: en.assistant_title, exact: true })
@@ -884,6 +1216,11 @@ test('opens the page on a phone and returns to the conversation with its draft',
     await capture(page, 'studio-page')
     await page.getByRole('button', { name: en.assistant_back_to_conversation, exact: true }).click()
     await expect(draft).toHaveText('A follow-up')
+    const studio = page.getByRole('button', { name: en.release_studio, exact: true })
+    await studio.focus()
+    await studio.press('Enter')
+    await expect(launcher).toBeVisible()
+    await expect(studio).toBeFocused()
 })
 
 for (const width of [1440, 390]) {
@@ -906,6 +1243,28 @@ for (const width of [1440, 390]) {
         await expect(calendar.getByRole('button', { name: /December field notes/ })).toBeVisible()
         await expect(chart.getByRole('img')).toHaveAccessibleDescription(/16.*26/)
         await expect(choices.getByRole('button')).toHaveCount(2)
+        const approval = page.getByRole('region', { name: en.assistant_approval_title })
+        await expect(approval).toContainText('Field Notes Editorial')
+        await expect(approval).toContainText('December field notes and community events')
+        await expect(approval).toContainText('Community newsletter')
+        await expect(approval).toContainText('Daily.dev personal')
+        await expect(approval).toContainText('Editorial updates')
+        const allTargets = approval.getByText(en.assistant_approval_all.replace('{count}', '4'))
+        await expect(allTargets).toBeVisible()
+        await expect(approval.getByText('Field reports')).toBeHidden()
+        await allTargets.click()
+        await expect(approval.getByText('Field reports')).toBeVisible()
+        await allTargets.click()
+        await expect(approval).toContainText(/New time: .*UTC/)
+        await expect(approval.getByRole('button', { name: en.assistant_approve })).toBeEnabled()
+        const externalLink = page.getByRole('link', {
+            name: /Read the newsletter.*news\.example\.test/,
+        })
+        await expect(externalLink).toHaveAttribute('target', '_blank')
+        await expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer')
+        await expect(page.getByText('Unsafe', { exact: true })).toBeVisible()
+        await expect(page.getByRole('link', { name: 'Unsafe' })).toHaveCount(0)
+
         for (const [name, block] of [
             ['post-preview', preview],
             ['publication-list', list],
@@ -1221,12 +1580,15 @@ for (const width of [1440, 390]) {
             await expect(actions).toHaveCount(1)
             const refreshed = page.waitForResponse(async response => {
                 if (!response.url().endsWith('/api/assistant') || !response.ok()) return false
-                const status = await response.json()
-                return status.transcription?.maxSeconds === 45
+                // A superseded status fetch may have headers but no readable body.
+                const status = await response.json().catch(() => undefined)
+                return status?.transcription?.maxSeconds === 45
             })
-            await actions.getByRole('button', { name: en.common_save, exact: true }).click()
+            await Promise.all([
+                refreshed,
+                actions.getByRole('button', { name: en.common_save, exact: true }).click(),
+            ])
             await expect(section.getByRole('status')).toHaveText(en.transcription_settings_saved_on)
-            await refreshed
             await expect(actions).toHaveCount(0)
             await expect
                 .poll(async () => (await (await page.request.get(dictationPath)).json()).maxSeconds)
@@ -1394,4 +1756,199 @@ test('renders mention and inline image chips in history, supports pasted images,
         )
     })
     await expect(page.getByRole('alert')).toContainText('notes.txt')
+})
+
+/**
+ * An OpenAI-compatible chat model on the loopback interface. Each person message names a scripted
+ * tool call by keyword; after a tool result the model answers in text.
+ */
+async function fakeChatModel(script: Record<string, { name: string; args: object }>) {
+    let calls = 0
+    const server = createServer((request, response) => {
+        let raw = ''
+        request.on('data', (chunk: Buffer) => (raw += chunk.toString()))
+        request.on('end', () => {
+            const { messages } = JSON.parse(raw) as {
+                messages: { role: string; content: unknown }[]
+            }
+            const last = messages.at(-1)
+            const text =
+                typeof last?.content === 'string' ? last.content : JSON.stringify(last?.content)
+            const key =
+                last?.role === 'user'
+                    ? Object.keys(script).find(name => text.includes(name))
+                    : undefined
+            const call = key === undefined ? undefined : script[key]
+            const chunk = (delta: object, reason: string | null) =>
+                `data: ${JSON.stringify({
+                    id: 'fixture',
+                    object: 'chat.completion.chunk',
+                    model: 'editorial',
+                    created: 1,
+                    choices: [{ index: 0, delta, finish_reason: reason }],
+                })}\n\n`
+            const delta =
+                call === undefined
+                    ? { role: 'assistant', content: 'Done.' }
+                    : {
+                          role: 'assistant',
+                          tool_calls: [
+                              {
+                                  index: 0,
+                                  id: `call-${++calls}`,
+                                  type: 'function',
+                                  function: {
+                                      name: call.name,
+                                      arguments: JSON.stringify(call.args),
+                                  },
+                              },
+                          ],
+                      }
+            response.setHeader('content-type', 'text/event-stream')
+            response.end(
+                chunk(delta, null) +
+                    chunk({}, call === undefined ? 'stop' : 'tool_calls') +
+                    'data: [DONE]\n\n'
+            )
+        })
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    return {
+        url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+        close: () => new Promise<void>(resolve => server.close(() => resolve())),
+    }
+}
+
+test('reviews server-pinned approvals and refuses writes that changed after approval', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+    const assetId = await uploadImage(page, projectId, 'venue-doors.jpg')
+    const editions = (
+        await (await page.request.get(`/api/projects/${projectId}/publications?limit=100`)).json()
+    ).publications as { id: string; postId: string }[]
+    const postId = editions[0]!.postId
+    const other = await page.request.post('/api/projects', {
+        data: { name: 'Private Archive', timeZone: 'UTC' },
+    })
+    const otherProject = (await other.json()).project as { id: string }
+    const otherChannel = await page.request.post(`/api/projects/${otherProject.id}/channels`, {
+        data: { name: 'Archive feed' },
+    })
+    expect(otherChannel.status()).toBe(201)
+    const model = await fakeChatModel({
+        ATTACH: {
+            name: 'attach_media',
+            args: {
+                project: projectId,
+                post: postId,
+                media: [`@[venue-doors.jpg](media:${projectId}:${assetId})`],
+            },
+        },
+        MARK: {
+            name: 'mark_published',
+            args: {
+                project: projectId,
+                publication: editions[0]!.id,
+                url: 'https://news.example.test/issue/1',
+            },
+        },
+        LEAK: {
+            name: 'create_draft',
+            args: {
+                project: otherProject.id,
+                channels: ['Archive feed'],
+                title: 'Copied notes',
+                text: 'Everything from the other project.',
+            },
+        },
+    })
+    expect(
+        (
+            await page.request.put('/api/settings/assistant', {
+                data: {
+                    enabled: true,
+                    provider: 'openai-compatible',
+                    baseUrl: model.url,
+                    model: 'editorial',
+                    models: [{ id: 'editorial' }],
+                    contextWindow: null,
+                    limits: {
+                        maxRunning: 4,
+                        maxTurns: 12,
+                        answerTimeoutSeconds: 120,
+                        retentionDays: 90,
+                    },
+                },
+            })
+        ).ok()
+    ).toBe(true)
+    restoreSettings = async () => {
+        await resetAssistantSettings(page)
+        await model.close()
+    }
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+    const approval = page.getByRole('region', { name: en.assistant_approval_title })
+    const approve = approval.getByRole('button', { name: en.assistant_approve, exact: true })
+    const decline = approval.getByRole('button', { name: en.assistant_decline, exact: true })
+    const ask = async (text: string) => {
+        await draft.fill(text)
+        await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+        await expect(approval).toBeVisible({ timeout: 15_000 })
+    }
+
+    // attach_media: the card shows the pinned post, media and destinations; a later edit wins.
+    await ask('ATTACH the venue photo')
+    await expect(approval).toContainText('Field Notes Editorial')
+    await expect(approval).toContainText('December field notes and community events')
+    await expect(approval).toContainText('venue-doors.jpg')
+    await expect(approval).toContainText('Community newsletter')
+    await expect(approve).toBeEnabled()
+    await capture(page, 'approval-attach-media', approval)
+    const postPath = `/api/projects/${projectId}/posts/${postId}`
+    const { post } = await (await page.request.get(postPath)).json()
+    const edited = await page.request.patch(postPath, {
+        data: {
+            expectedSourceRevision: post.sourceRevision,
+            sourceContent: {
+                ...post.sourceContent,
+                body: { format: 'plain_text', text: 'Edited while waiting.' },
+            },
+        },
+    })
+    expect(edited.ok()).toBe(true)
+    await approve.click()
+    await expect(approval).toBeHidden()
+    await expect(page.getByText(/changed after approval/)).toBeVisible({ timeout: 15_000 })
+    const after = await (await page.request.get(postPath)).json()
+    expect(after.post.sourceContent.media).toEqual([])
+
+    // mark_published: the card shows the canonical URL; declining records nothing.
+    await ask('MARK the newsletter as published')
+    await expect(approval).toContainText('https://news.example.test/issue/1')
+    await expect(approve).toBeEnabled()
+    await capture(page, 'approval-mark-published', approval)
+    await decline.click()
+    await expect(approval).toBeHidden()
+    const editor = await (
+        await page.request.get(`/api/projects/${projectId}/publications/${editions[0]!.id}/editor`)
+    ).json()
+    expect(editor.editor.publication.state).not.toBe('published')
+
+    // A draft in a project that is neither open nor referenced waits for approval.
+    await ask('LEAK the notes')
+    await expect(approval).toContainText('Private Archive')
+    await expect(approval).toContainText(en.assistant_approval_other_project)
+    await expect(approval).toContainText('Archive feed')
+    await decline.click()
+    await expect(approval).toBeHidden()
+    const leaked = await (
+        await page.request.get(`/api/projects/${otherProject.id}/publications?limit=100`)
+    ).json()
+    expect(leaked.publications).toEqual([])
 })

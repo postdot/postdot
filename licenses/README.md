@@ -203,3 +203,8 @@ unavailable React publication commit or retroactively put a license file into
 an older Better Auth source tag. The historical 354/357 version-linked count is
 unchanged; it is distinct from the availability of supplementary repository texts.
 The existing Docker copy includes both files in `/app/licenses`.
+
+The Assistant model picker imports its model author and connection provider marks
+from the installed `@iconify-icons/logos@2.0.8` package. The Logos collection is
+covered by the CC0 dedication in `Provider-logos.LICENSE`. Trademarks belong to
+their respective owners.

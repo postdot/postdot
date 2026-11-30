@@ -1,15 +1,22 @@
-import {
-    assistantDisplayToolNames,
-    displayAssistantReferences,
-    type AssistantReference,
-} from '@postdot/core'
+import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
-import { useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import Markdown from 'react-markdown'
+import {
+    Popover,
+    PopoverContent,
+    PopoverTitle,
+    PopoverTrigger,
+} from '@postdot/ui/components/popover'
+import { ChartIcon } from '@solar-icons/react/linear/chart'
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
+import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
 import { AssistantDictation } from '@/components/assistant-dictation'
+import {
+    AssistantMarkdownLink,
+    assistantMarkdownOptions,
+} from '@/components/assistant-markdown-link'
 import {
     AssistantMentionComposer,
     type AssistantComposerHandle,
@@ -18,9 +25,11 @@ import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
-import { api } from '@/lib/api'
-import { assistantProjectPath } from '@/lib/assistant-block-navigation'
-import type { EntryView } from '@/lib/assistant-conversation'
+import {
+    assistantTranscriptRows,
+    type AssistantUsage,
+    type EntryView,
+} from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useLanguage } from '@/lib/i18n'
@@ -64,6 +73,74 @@ async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'P
     })
 }
 
+function ConversationUsage({ usage }: { readonly usage: AssistantUsage }) {
+    const { locale } = useLanguage()
+    const format = new Intl.NumberFormat(locale)
+    const { contextWindow, contextTokens, compactedAt } = usage
+    const fill =
+        contextWindow && contextTokens !== null
+            ? Math.min(100, (100 * contextTokens) / contextWindow)
+            : null
+    return (
+        <Popover>
+            <PopoverTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={m.assistant_usage_title()}
+                    />
+                }>
+                <ChartIcon aria-hidden="true" className="size-4" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64 max-w-[calc(100vw-1.5rem)]">
+                <PopoverTitle className="text-sm">{m.assistant_usage_title()}</PopoverTitle>
+                <dl className="mt-2 grid grid-cols-[1fr_auto] gap-1 text-sm tabular-nums">
+                    <dt className="text-muted-foreground">{m.assistant_usage_input()}</dt>
+                    <dd>{format.format(usage.input)}</dd>
+                    <dt className="text-muted-foreground">{m.assistant_usage_output()}</dt>
+                    <dd>{format.format(usage.output)}</dd>
+                    <dt className="font-medium">{m.assistant_usage_total()}</dt>
+                    <dd className="font-medium">{format.format(usage.total)}</dd>
+                </dl>
+                {fill !== null && contextWindow !== null && contextTokens !== null ? (
+                    <div className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
+                        <p>{m.assistant_usage_context()}</p>
+                        <meter
+                            className="mt-1 block h-2 w-full appearance-none overflow-hidden rounded-full bg-surface-inset [&::-moz-meter-bar]:rounded-full [&::-moz-meter-bar]:bg-primary [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-surface-inset [&::-webkit-meter-optimum-value]:rounded-full [&::-webkit-meter-optimum-value]:bg-primary"
+                            min={0}
+                            max={100}
+                            value={fill}
+                            aria-label={m.assistant_usage_context()}
+                            aria-valuetext={m.assistant_usage_context_fill({
+                                used: format.format(contextTokens),
+                                limit: format.format(contextWindow),
+                            })}
+                        />
+                        <p>
+                            {m.assistant_usage_context_fill({
+                                used: format.format(contextTokens),
+                                limit: format.format(contextWindow),
+                            })}
+                        </p>
+                    </div>
+                ) : null}
+                {compactedAt === null ? null : (
+                    <p className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
+                        {m.assistant_usage_compacted({
+                            time: new Intl.DateTimeFormat(locale, {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                            }).format(compactedAt),
+                        })}
+                    </p>
+                )}
+            </PopoverContent>
+        </Popover>
+    )
+}
+
 export function AssistantConversation({
     projectId,
     visible,
@@ -73,7 +150,7 @@ export function AssistantConversation({
     readonly visible: boolean
     readonly controls?: React.ReactNode
 }) {
-    useLanguage()
+    const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
     const {
         state,
@@ -202,6 +279,8 @@ export function AssistantConversation({
         }
     }
 
+    const transcriptRows = useMemo(() => assistantTranscriptRows(state.entries), [state.entries])
+    const formatCount = new Intl.NumberFormat(locale)
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
     )
@@ -215,15 +294,20 @@ export function AssistantConversation({
         <section
             aria-label={m.assistant_title()}
             className="flex h-full min-h-0 min-w-0 flex-col bg-surface-raised">
-            <header className="flex items-center justify-between gap-2 border-b px-4 py-2">
+            <header className="flex items-center justify-between gap-2 bg-surface-raised px-4 py-3">
                 <h1 className="min-w-0 truncate text-sm font-semibold">
                     {active?.title || m.assistant_title()}
                 </h1>
-                <div className="flex items-center gap-1">{controls}</div>
+                <div className="flex shrink-0 items-center gap-1">
+                    {state.usage && (state.usage.total > 0 || state.usage.compactedAt !== null) ? (
+                        <ConversationUsage usage={state.usage} />
+                    ) : null}
+                    {controls}
+                </div>
             </header>
             <div
                 ref={transcript}
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface-background"
                 onScroll={event => {
                     const element = event.currentTarget
                     if (visible)
@@ -237,28 +321,43 @@ export function AssistantConversation({
                         <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
                     ) : null}
                     <ol className="flex flex-col gap-3">
-                        {state.entries.map(entry => (
-                            <EntryRow
-                                entry={entry}
-                                key={entry.id}
-                                choice={
-                                    choices.get(entry.id) ??
-                                    (acceptedChoice?.conversationId === conversationId &&
-                                    acceptedChoice?.entryId === entry.id
-                                        ? acceptedChoice.option
-                                        : undefined)
-                                }
-                                choiceDisabled={
-                                    state.running ||
-                                    sending ||
-                                    disabledModel ||
-                                    latestReplyOrChoice?.id !== entry.id
-                                }
-                                onChoose={option =>
-                                    void send(undefined, { entryId: entry.id, option })
-                                }
-                            />
-                        ))}
+                        {transcriptRows.map(row => {
+                            if ('call' in row) {
+                                const { call, count } = row
+                                const action = actionLabel(call.name)
+                                return (
+                                    <li key={call.id} className="text-xs text-muted-foreground">
+                                        {readTools.has(call.name)
+                                            ? m.assistant_used({ action })
+                                            : m.assistant_did({ action })}
+                                        {count > 1 ? ` · ${formatCount.format(count)}×` : null}
+                                    </li>
+                                )
+                            }
+                            const { entry } = row
+                            return (
+                                <EntryRow
+                                    entry={entry}
+                                    key={entry.id}
+                                    choice={
+                                        choices.get(entry.id) ??
+                                        (acceptedChoice?.conversationId === conversationId &&
+                                        acceptedChoice?.entryId === entry.id
+                                            ? acceptedChoice.option
+                                            : undefined)
+                                    }
+                                    choiceDisabled={
+                                        state.running ||
+                                        sending ||
+                                        disabledModel ||
+                                        latestReplyOrChoice?.id !== entry.id
+                                    }
+                                    onChoose={option =>
+                                        void send(undefined, { entryId: entry.id, option })
+                                    }
+                                />
+                            )
+                        })}
                         {state.partial === '' ? null : (
                             <li>
                                 <AssistantMarkdown text={state.partial} />
@@ -266,66 +365,20 @@ export function AssistantConversation({
                         )}
                     </ol>
 
-                    {state.approvals.map(approval => {
-                        const ids = approval.arguments.publications
-                        const count = Array.isArray(ids) ? ids.length : null
-                        // The assistant's tools take times as written in the project time zone.
-                        const time =
-                            typeof approval.arguments.time === 'string'
-                                ? approval.arguments.time
-                                : null
-                        const overLimit = approval.arguments.exceedCadence === true
-                        return (
-                            <section
-                                aria-label={m.assistant_approval_title()}
-                                className="mt-4 rounded-md border border-border bg-surface-raised p-3"
-                                key={approval.callId}>
-                                <h3 className="text-sm font-medium">
-                                    {m.assistant_approval_title()}
-                                </h3>
-                                <p className="mt-1 text-sm">{actionLabel(approval.name)}</p>
-                                {count === null ? null : (
-                                    <p className="text-sm text-muted-foreground">
-                                        {m.assistant_publications_count({ count })}
-                                    </p>
-                                )}
-                                {time === null ? null : (
-                                    <p className="text-sm text-muted-foreground">
-                                        {m.assistant_new_time({ time })}
-                                    </p>
-                                )}
-                                {overLimit ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        {m.assistant_over_limit()}
-                                    </p>
-                                ) : null}
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    <Button
-                                        onClick={() =>
-                                            void post(scoped('/api/assistant/approvals'), {
-                                                callId: approval.callId,
-                                                allow: true,
-                                            })
-                                        }
-                                        size="sm">
-                                        {m.assistant_approve()}
-                                    </Button>
-                                    <Button
-                                        onClick={() =>
-                                            void post(scoped('/api/assistant/approvals'), {
-                                                callId: approval.callId,
-                                                allow: false,
-                                            })
-                                        }
-                                        size="sm"
-                                        variant="outline">
-                                        {m.assistant_decline()}
-                                    </Button>
-                                    <ApprovalOpenAction args={approval.arguments} />
-                                </div>
-                            </section>
-                        )
-                    })}
+                    {state.approvals.map(approval => (
+                        <ApprovalCard
+                            key={approval.callId}
+                            approval={approval}
+                            label={actionLabel(approval.name)}
+                            renderOpen={href => <AssistantOpenButton href={href} />}
+                            onDecide={allow =>
+                                void post(scoped('/api/assistant/approvals'), {
+                                    callId: approval.callId,
+                                    allow,
+                                })
+                            }
+                        />
+                    ))}
 
                     {state.failure === null || state.running ? null : (
                         <p className="mt-3 text-sm text-destructive">{m.assistant_failure()}</p>
@@ -333,7 +386,7 @@ export function AssistantConversation({
                 </div>
             </div>
 
-            <div className="border-t">
+            <div className="bg-surface-raised">
                 <form
                     data-assistant-composer
                     className="mx-auto max-w-[46rem] p-3 sm:px-6"
@@ -469,32 +522,6 @@ export function AssistantConversation({
     )
 }
 
-function ApprovalOpenAction({ args }: { readonly args: Readonly<Record<string, unknown>> }) {
-    const project = typeof args.project === 'string' ? args.project.trim() : ''
-    const query = useQuery({
-        queryKey: ['assistant-approval-projects'],
-        queryFn: () => api.listProjects(),
-        enabled: project !== '',
-    })
-    const projects = query.data?.projects ?? []
-    const matches = projects.filter(item => item.name.toLowerCase() === project.toLowerCase())
-    const projectId =
-        projects.find(item => item.id === project)?.id ??
-        (matches.length === 1 ? matches[0]?.id : undefined)
-    const ids = Array.isArray(args.publications) ? args.publications : [args.publication]
-    const id = ids[0]
-    if (!projectId || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) return null
-    const href =
-        ids.length === 1
-            ? assistantProjectPath(projectId, `publications/${encodeURIComponent(id)}`)
-            : assistantProjectPath(projectId, 'queue', { view: 'channels' })
-    return (
-        <div className="ml-auto">
-            <AssistantOpenButton href={href} />
-        </div>
-    )
-}
-
 function EntryRow({
     entry,
     choice,
@@ -531,23 +558,64 @@ function EntryRow({
             </li>
         ) : null
     return (
-        <>
-            {(entry.toolCalls ?? [])
-                .filter(call => !assistantDisplayToolNames.some(name => name === call.name))
-                .map(call => (
-                    <li className="text-xs text-muted-foreground" key={call.id}>
-                        {readTools.has(call.name)
-                            ? m.assistant_used({ action: actionLabel(call.name) })
-                            : m.assistant_did({ action: actionLabel(call.name) })}
-                    </li>
-                ))}
-            {entry.text === '' ? null : (
-                <li>
-                    <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
-                </li>
-            )}
-        </>
+        <li>
+            <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
+        </li>
     )
+}
+
+type MarkdownElement = NonNullable<ExtraProps['node']>
+type MarkdownRoot = Extract<NonNullable<Parameters<AllowElement>[2]>, { type: 'root' }>
+
+function placeAssistantActions(origin: string) {
+    function actions(links: Set<string>): MarkdownElement {
+        return {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+                className: ['mt-2', 'mb-3', 'last:mb-0', 'flex', 'flex-wrap', 'gap-2'],
+                dataAssistantActions: true,
+            },
+            children: [...links].map(href => ({
+                type: 'element',
+                tagName: 'a',
+                properties: { href, dataAssistantAction: true },
+                children: [],
+            })),
+        }
+    }
+
+    function visit(parent: MarkdownElement | MarkdownRoot, links: Set<string>) {
+        for (let index = 0; index < parent.children.length; index++) {
+            const child = parent.children[index]
+            if (child?.type !== 'element') continue
+            const href = child.properties.href
+            if (child.tagName === 'a' && typeof href === 'string') {
+                const studioHref = studioAnswerLink(href, origin)
+                if (studioHref !== null) {
+                    links.add(studioHref)
+                    child.tagName = 'span'
+                    child.properties = {}
+                }
+                continue
+            }
+            if (child.tagName === 'p' || child.tagName === 'li' || /^h[1-6]$/.test(child.tagName)) {
+                const localLinks = new Set<string>()
+                visit(child, localLinks)
+                if (localLinks.size === 0) continue
+                if (child.tagName === 'li') child.children.push(actions(localLinks))
+                else parent.children.splice(++index, 0, actions(localLinks))
+            } else {
+                visit(child, links)
+            }
+        }
+    }
+
+    return (tree: MarkdownRoot) => {
+        const links = new Set<string>()
+        visit(tree, links)
+        if (links.size > 0) tree.children.push(actions(links))
+    }
 }
 
 function AssistantMarkdown({ text }: { readonly text: string }) {
@@ -555,32 +623,24 @@ function AssistantMarkdown({ text }: { readonly text: string }) {
     return (
         <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:pl-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
             <Markdown
-                skipHtml
-                disallowedElements={['img']}
+                {...assistantMarkdownOptions}
+                rehypePlugins={[[placeAssistantActions, window.location.origin]]}
                 components={{
-                    a: ({ href, children }) => {
-                        const studioHref = studioAnswerLink(href, window.location.origin)
-                        if (studioHref) {
-                            return (
-                                <span>
-                                    {children}{' '}
-                                    <button
-                                        type="button"
-                                        className="cursor-pointer text-primary underline underline-offset-2"
-                                        onClick={() => workspace.openBeside(studioHref)}>
-                                        {workspace.mobile
-                                            ? m.assistant_open_page()
-                                            : m.assistant_open_beside()}
-                                    </button>
-                                </span>
-                            )
-                        }
-                        return href ? (
-                            <a href={href} className="text-primary underline" rel="noreferrer">
+                    a: ({ href, children, node }) => {
+                        if (href && node?.properties.dataAssistantAction)
+                            return <AssistantOpenButton href={href} />
+                        return (
+                            <AssistantMarkdownLink
+                                href={href}
+                                origin={window.location.origin}
+                                onOpenStudio={workspace.openBeside}
+                                openLabel={
+                                    workspace.mobile
+                                        ? m.assistant_open_page()
+                                        : m.assistant_open_beside()
+                                }>
                                 {children}
-                            </a>
-                        ) : (
-                            <span>{children}</span>
+                            </AssistantMarkdownLink>
                         )
                     },
                 }}>

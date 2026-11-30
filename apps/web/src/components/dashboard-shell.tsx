@@ -17,8 +17,9 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
     AssistantModeSwitch,
     AssistantPaneControls,
-    AssistantRail,
+    AssistantLauncher,
     AssistantSeparator,
+    AssistantWorkspaceStatus,
     useAssistantFrameWidth,
 } from '@/components/assistant-workspace-controls'
 import { DashboardHeader } from '@/components/dashboard-header'
@@ -76,6 +77,9 @@ export function DashboardShell({
     const frame = useRef<HTMLDivElement>(null)
     const column = useRef<HTMLDivElement>(null)
     const separator = useRef<HTMLDivElement>(null)
+    const launcher = useRef<HTMLButtonElement>(null)
+    const conversation = useRef<HTMLDivElement>(null)
+    const paneFocus = useRef<'open' | 'collapse' | null>(null)
     const available = useAssistantFrameWidth(frame, separator, workspace.split)
     const pageWidth = clampPaneWidth(workspace.preferences.fraction * available, available)
     const showPage = !workspace.assistant || workspace.split || workspace.phonePage
@@ -91,6 +95,21 @@ export function DashboardShell({
         }
         if (showPage) workspace.restoreScroll.current = null
     }, [pathname, showPage, workspace.boundedPage, workspace.restoreScroll])
+
+    const showLauncher = workspace.enabled && !workspace.assistant && !workspace.showConversation
+    useLayoutEffect(() => {
+        const requestedFocus = paneFocus.current
+        paneFocus.current = null
+        if (workspace.assistant) return
+        if (requestedFocus === 'open' && workspace.showConversation) {
+            conversation.current?.focus({ preventScroll: true })
+        } else if (requestedFocus === 'collapse' && showLauncher) {
+            const target = launcher.current?.getClientRects().length
+                ? launcher.current
+                : column.current
+            target?.focus({ preventScroll: true })
+        }
+    }, [showLauncher, workspace.assistant, workspace.showConversation])
 
     const isPublicationRoute =
         pathname.includes('/publications/') && !pathname.endsWith('/publications/new')
@@ -120,6 +139,7 @@ export function DashboardShell({
         <SidebarProvider
             className="bg-surface-canvas"
             style={{ '--sidebar-width-icon': '3rem' } as CSSProperties}>
+            {workspace.enabled && <AssistantWorkspaceStatus />}
             <CadenceConfirmationDialog channels={channels} />
             <DashboardSidebar
                 activeSection={activeSection}
@@ -140,7 +160,7 @@ export function DashboardShell({
                 workspaces={global.workspaces}
             />
 
-            <SidebarInset className="min-w-0 overflow-visible bg-surface-background">
+            <SidebarInset className="min-w-0 overflow-visible bg-surface-canvas">
                 <DashboardHeader
                     canCreateWorkspace={global.canCreateWorkspace}
                     categories={global.categories}
@@ -176,9 +196,13 @@ export function DashboardShell({
                 <div
                     ref={frame}
                     data-dashboard-panes="true"
+                    data-launcher-present={showLauncher || undefined}
                     data-pane-side={workspace.split ? workspace.preferences.side : undefined}
                     className={
-                        'relative isolate flex ' +
+                        'relative isolate flex md:overflow-clip md:rounded-tl-2xl ' +
+                        (workspace.boundedPage && !workspace.assistant
+                            ? 'gap-2 bg-surface-canvas '
+                            : 'bg-surface-background ') +
                         (workspace.showConversation
                             ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
                             : 'flex-1')
@@ -187,10 +211,12 @@ export function DashboardShell({
                         key={pathname}
                         ref={column}
                         id="assistant-studio-page"
+                        tabIndex={-1}
                         data-dashboard-scroll="true"
                         hidden={!showPage}
                         className={
-                            'min-w-0 ' +
+                            'min-w-0 bg-surface-background outline-none ' +
+                            (!showPage ? 'hidden ' : '') +
                             (workspace.boundedPage ? 'overflow-auto overscroll-contain ' : '') +
                             (workspace.split
                                 ? 'shrink-0 ' +
@@ -222,15 +248,18 @@ export function DashboardShell({
                     )}
                     {workspace.visited && workspace.enabled && (
                         <div
+                            ref={conversation}
+                            tabIndex={-1}
                             hidden={!workspace.showConversation}
                             className={
-                                'min-w-0 ' +
+                                'min-w-0 overflow-hidden outline-none ' +
+                                (!workspace.showConversation ? 'hidden ' : '') +
                                 (workspace.assistant
                                     ? 'flex-1 ' +
                                       (workspace.preferences.side === 'left'
                                           ? 'order-2'
                                           : 'order-0')
-                                    : 'w-[min(26rem,44%)] shrink-0 border-l')
+                                    : 'w-[min(26rem,44%)] shrink-0 bg-surface-raised')
                             }>
                             <Suspense
                                 fallback={
@@ -240,7 +269,14 @@ export function DashboardShell({
                                 }>
                                 <AssistantConversation
                                     visible={workspace.showConversation}
-                                    controls={<AssistantPaneControls />}
+                                    controls={
+                                        <AssistantPaneControls
+                                            onCollapse={() => {
+                                                paneFocus.current = 'collapse'
+                                                workspace.togglePane()
+                                            }}
+                                        />
+                                    }
                                     projectId={isUserPreferences ? null : selectedProjectId}
                                 />
                             </Suspense>
@@ -253,11 +289,20 @@ export function DashboardShell({
                             workspaceId={selectedWorkspaceId}
                         />
                     )}
-                    {workspace.enabled &&
-                        !workspace.assistant &&
-                        !workspace.paneOpen &&
-                        !workspace.mobile && <AssistantRail />}
                 </div>
+                {showLauncher && (
+                    <AssistantLauncher
+                        ref={launcher}
+                        onOpen={() => {
+                            if (workspace.mobile) {
+                                void workspace.showAssistant()
+                            } else {
+                                paneFocus.current = 'open'
+                                workspace.togglePane()
+                            }
+                        }}
+                    />
+                )}
             </SidebarInset>
         </SidebarProvider>
     )

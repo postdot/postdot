@@ -787,11 +787,11 @@ async function startServerWithRuntimeLock(
             emailRuntime?.start(),
         ])
     }
-    const reloadAssistantSettings = async () => {
+    const reloadAssistantSettings = async (notifyStatus = false) => {
         await Promise.all([assistantSettings.reload(), transcriptionSettings.reload()])
         if (shutdownRequested()) return
         assistantLeadership?.acquired()
-        await (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure()
+        await (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure(notifyStatus)
     }
     await coordination.subscribe({
         signal: signal => {
@@ -820,7 +820,7 @@ async function startServerWithRuntimeLock(
                         })
                     break
                 case 'assistant-settings':
-                    void reloadAssistantSettings().catch(() => {
+                    void reloadAssistantSettings(true).catch(() => {
                         assistantLeadership?.recordError()
                         console.error('[postdot-assistant] settings reload failed')
                     })

@@ -49,17 +49,17 @@ function paneKey(userId: string) {
     return `postdot:assistant-pane:${userId}`
 }
 
+/** An explicit `http:` or `https:` URL; protocol-relative `//host` forms are not accepted. */
+export const explicitHttpUrl = /^https?:\/\//i
+/** A path on this origin: one leading slash, never `//host` or `/\\host`. */
+const rootRelativePath = /^\/(?![/\\])/
+
 export function studioAnswerLink(href: string | undefined, origin: string) {
-    if (!href || (!href.startsWith('/') && !/^https?:\/\//i.test(href))) return null
+    if (!href || (!rootRelativePath.test(href) && !explicitHttpUrl.test(href))) return null
     try {
         const url = new URL(href, origin)
         const studioPath = url.pathname === '/dashboard' || url.pathname.startsWith('/dashboard/')
         if (url.origin === origin && !url.username && !url.password && studioPath) {
-            return url.pathname + url.search + url.hash
-        }
-        // Tool results only give relative Studio paths, so a Studio path on another host is a
-        // domain the model made up: keep the person in this Studio instead of sending them away.
-        if (url.origin !== origin && url.pathname.startsWith('/dashboard/projects/')) {
             return url.pathname + url.search + url.hash
         }
     } catch {
