@@ -1,12 +1,15 @@
-# ADR-107 — Deleting posts: a recoverable trash, platform removal later
+# ADR-107: Deleting posts, a recoverable trash; platform removal as a separate workstream
 
-- Status: proposed (2026-11-30). The owner decides before any deletion is implemented.
+- Status: accepted (owner decisions of 2026-11-30)
 - Scope: posts and their publications (channel versions) in Studio, the API, MCP and the CLI;
   queue, calendar, analytics, webhooks and the audit journal; provider-side removal
 - Provenance: owner test of 0.1.0-alpha.14 in production (a post can only be cancelled, never
   deleted, in any state); UX-743; decision tracked in
-  [GitHub #91](https://github.com/postdot/postdot/issues/91)
+  [GitHub #91](https://github.com/postdot/postdot/issues/91); implementation task CONTENT-764;
+  platform removal [GitHub #94](https://github.com/postdot/postdot/issues/94); platform-action
+  parity audit [GitHub #95](https://github.com/postdot/postdot/issues/95)
 - Related decisions: [ADR-034](ADR-034-use-guarded-channel-lifecycle.md),
+  [ADR-074](ADR-074-workspace-and-access-boundaries.md),
   [ADR-094](ADR-094-project-and-workspace-lifecycle.md),
   [ADR-095](ADR-095-workspace-channels-and-project-attachments.md),
   [ADR-103](ADR-103-studio-experience-principles.md)
@@ -43,7 +46,7 @@ made for other reasons:
 
 1. **Accountability.** Publications carry who scheduled, who published and what was sent
    (ADR-034 archives channels with history instead of deleting them; ADR-095 says moves never
-   rewrite execution history). This holds for *active* history, but it does not require keeping
+   rewrite execution history). This holds for _active_ history, but it does not require keeping
    a post forever: the journal already keeps the facts after a row is removed, and ADR-094
    accepts permanent deletion of a whole project with only a receipt.
 2. **Terminal states.** `cancelled` and `published` are final so that webhooks and the worker
@@ -54,19 +57,19 @@ made for other reasons:
 4. **Remote content.** Removing a local record does not remove the post from the platform.
    This holds; it is the main thing the interface must say clearly.
 
-None of these reasons justifies refusing to delete. They define *how* to delete: keep the
+None of these reasons justifies refusing to delete. They define _how_ to delete: keep the
 journal, refuse during delivery, never imply that a platform copy is gone.
 
 ### What comparable tools do
 
-| Tool | Scheduled | Published, locally | Published, on the platform | Recovery |
-| --- | --- | --- | --- | --- |
-| Buffer | Delete | Kept in Sent, cannot be deleted | Not supported ("a limitation of most social network APIs") | None |
-| Hootsuite | Delete | Removed with the platform post | X, Facebook Pages, YouTube; one account at a time | None |
-| Later | Discard, cannot be undone | Stays in the calendar history | Not supported | None ("no history of deleted posts") |
-| Postiz | Delete one channel or all channels | Can be deleted | Not deleted; the platform post stays live | None |
-| Typefully | Delete in any state (API: draft, scheduled, published, error) | Can be deleted | Only to clean up a failed X thread | None documented |
-| Publer | Delete | "Delete from Publer" | "Delete now" removes it from the network | None documented |
+| Tool      | Scheduled                                                     | Published, locally              | Published, on the platform                                 | Recovery                             |
+| --------- | ------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------- | ------------------------------------ |
+| Buffer    | Delete                                                        | Kept in Sent, cannot be deleted | Not supported ("a limitation of most social network APIs") | None                                 |
+| Hootsuite | Delete                                                        | Removed with the platform post  | X, Facebook Pages, YouTube; one account at a time          | None                                 |
+| Later     | Discard, cannot be undone                                     | Stays in the calendar history   | Not supported                                              | None ("no history of deleted posts") |
+| Postiz    | Delete one channel or all channels                            | Can be deleted                  | Not deleted; the platform post stays live                  | None                                 |
+| Typefully | Delete in any state (API: draft, scheduled, published, error) | Can be deleted                  | Only to clean up a failed X thread                         | None documented                      |
+| Publer    | Delete                                                        | "Delete from Publer"            | "Delete now" removes it from the network                   | None documented                      |
 
 Sources: [Buffer FAQ](https://support.buffer.com/en-us/articles/miscellaneous-buffer-information-PSKekzyBZN),
 [Hootsuite](https://help.hootsuite.com/hc/en-us/articles/1260804252150-Edit-or-delete-published-content-in-streams),
@@ -85,43 +88,45 @@ two buttons are the clearest). None offers recovery, which is where Postdot can 
 
 ### What the platforms allow
 
-| Platform | Removal API | Notes |
-| --- | --- | --- |
-| Bluesky | [`com.atproto.repo.deleteRecord`](https://docs.bsky.app/docs/api/com-atproto-repo-delete-record) | Per record; a thread is several records |
-| Mastodon | [`DELETE /api/v1/statuses/:id`](https://docs.joinmastodon.org/methods/statuses/#delete) | Federated copies are asked to delete, not guaranteed |
-| X | [`DELETE /2/tweets/:id`](https://docs.x.com/x-api/posts/delete-post) | Per post; a thread is several posts |
-| LinkedIn | [`DELETE /rest/posts/{urn}`](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api) | Needs the write scope already used to publish |
-| Facebook Page | [`DELETE /{post-id}`](https://developers.facebook.com/docs/graph-api/reference/post/) | Page token |
-| Instagram | [`DELETE /{ig-media-id}`](https://developers.facebook.com/blog/post/2025/12/03/instragram-api-updates/) | Since December 2025, Facebook Login only; not with direct Instagram Login (ADR-088) |
-| Discord | [Delete Message](https://discord.com/developers/docs/resources/message#delete-message) | Bot's own messages |
-| Telegram | [`deleteMessage`](https://core.telegram.org/bots/api#deletemessage) | Only within 48 hours of sending |
-| DEV Community | None; [`PUT published: false`](https://developers.forem.com/api/v1) unpublishes | An unpublish, not a deletion |
-| Custom HTTP | No contract | Would need a retraction event in the webhook contract |
-| Manual channel | None | The person removes it by hand |
+| Platform       | Removal API                                                                                                              | Notes                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Bluesky        | [`com.atproto.repo.deleteRecord`](https://docs.bsky.app/docs/api/com-atproto-repo-delete-record)                         | Per record; a thread is several records                                             |
+| Mastodon       | [`DELETE /api/v1/statuses/:id`](https://docs.joinmastodon.org/methods/statuses/#delete)                                  | Federated copies are asked to delete, not guaranteed                                |
+| X              | [`DELETE /2/tweets/:id`](https://docs.x.com/x-api/posts/delete-post)                                                     | Per post; a thread is several posts                                                 |
+| LinkedIn       | [`DELETE /rest/posts/{urn}`](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api) | Needs the write scope already used to publish                                       |
+| Facebook Page  | [`DELETE /{post-id}`](https://developers.facebook.com/docs/graph-api/reference/post/)                                    | Page token                                                                          |
+| Instagram      | [`DELETE /{ig-media-id}`](https://developers.facebook.com/blog/post/2025/12/03/instragram-api-updates/)                  | Since December 2025, Facebook Login only; not with direct Instagram Login (ADR-088) |
+| Discord        | [Delete Message](https://discord.com/developers/docs/resources/message#delete-message)                                   | Bot's own messages                                                                  |
+| Telegram       | [`deleteMessage`](https://core.telegram.org/bots/api#deletemessage)                                                      | Only within 48 hours of sending                                                     |
+| DEV Community  | None; [`PUT published: false`](https://developers.forem.com/api/v1) unpublishes                                          | An unpublish, not a deletion                                                        |
+| Custom HTTP    | No contract                                                                                                              | Would need a retraction event in the webhook contract                               |
+| Manual channel | None                                                                                                                     | The person removes it by hand                                                       |
 
 Platform removal is therefore partial, time-limited for Telegram, unavailable for DEV and
 Instagram Login, and asynchronous for Mastodon. It is an external effect with its own
 uncertainty, exactly like publishing.
 
-## Decision (proposed)
+## Decision
 
-**Add "Delete post" as a recoverable move to a trash, kept for 30 days, for every state except
-while a channel is being delivered or awaits an answer. Keep platform removal out of this step;
-propose it later as a separate, per-channel action.**
+**Add "Delete post" as a recoverable move to a trash, kept for 30 days by default (adjustable),
+for every state except while a channel is being delivered or awaits an answer. Removing a post
+with a published channel from Postdot is a project owner's act, which project owners can open to
+editors through a project policy setting. Platform removal is wanted, as a separate per-channel
+workstream built after this local deletion.**
 
 ### Meaning per state
 
 Deletion acts on the **post**; the existing per-channel draft deletion stays as it is.
 
-| Channel state | Deleting the post |
-| --- | --- |
-| Draft | Removed with the post |
-| Scheduled, ready | Cancelled in the same transaction (journal and `publication.cancelled` webhook as today), then removed with the post |
-| Cancelled | Removed with the post |
-| Failed | Any pending retry is cancelled, then removed with the post |
-| Publishing (job running) | Refused: "A channel is being sent; try again in a moment" |
-| Ambiguous (needs an answer) | Refused until the person records what happened: deleting would lose the only place to reconcile it |
-| Published | Removed from Postdot only. The confirmation names each published channel and says the post stays on the platform, with a link to it |
+| Channel state               | Deleting the post                                                                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Draft                       | Removed with the post                                                                                                               |
+| Scheduled, ready            | Cancelled in the same transaction (journal and `publication.cancelled` webhook as today), then removed with the post                |
+| Cancelled                   | Removed with the post                                                                                                               |
+| Failed                      | Any pending retry is cancelled, then removed with the post                                                                          |
+| Publishing (job running)    | Refused: "A channel is being sent; try again in a moment"                                                                           |
+| Ambiguous (needs an answer) | Refused until the person records what happened: deleting would lose the only place to reconcile it                                  |
+| Published                   | Removed from Postdot only. The confirmation names each published channel and says the post stays on the platform, with a link to it |
 
 ### Soft delete with a recovery window
 
@@ -157,27 +162,63 @@ Deletion acts on the **post**; the existing per-channel draft deletion stays as 
 
 ### Permissions
 
-- Deleting and restoring a post with **no published channel**: project editors and owners, and
-  API keys with `publication:manage` (the same as deleting a draft today).
-- Deleting a post with **a published channel**: project owners only, and API keys whose owner
-  is a project owner and that carry `publication:dispatch`. Removing published history changes
-  what the team reports, so it takes the higher authority.
-- "Delete forever" and emptying the trash: project owners.
-- MCP: `delete_post` and `restore_post` are destructive, require `confirm: true`, and must
-  name the published channels before asking.
+The access model is linear: a project grant carries one role, `owner`, `editor` or `viewer`,
+and routes check it with `minimumRole` (ADR-074). ADR-074 also says that for editors
+"publication capabilities follow the project policy". Grants carry no per-person capabilities
+and projects have no policy settings yet, so this decision adds the first project policy
+setting rather than a role or a capability grant.
+
+- Deleting and restoring a post with **no published channel**: project editors and owners.
+- Deleting and restoring a post with **a published channel**: project owners, and editors when
+  the project policy **"Editors can remove published posts from Postdot"** is on. The setting
+  is off by default, only project owners (and workspace owners or administrators, who manage
+  the project) change it, and each change is recorded in the audit journal. Removing published
+  history changes what the team reports, so it starts with the higher authority.
+- "Delete forever" and emptying the trash: project owners, whatever the policy.
+- **Surfaces.** The policy is a switch in Project settings > Access with one sentence saying the
+  platform copy stays; the API exposes it on the project settings resource, MCP through the
+  project settings tools with `confirm: true`, and the CLI through
+  `postdot project policy set --editors-remove-published on|off`.
+- **API keys.** A new `publication:delete` capability covers deleting, restoring and purging
+  posts. Existing restricted keys do not receive it; keys that inherit all actions do. A key
+  still acts within its owner's live role and the project policy, so an editor's key can remove
+  a published post only while the policy allows it. Per-channel draft deletion keeps
+  `publication:manage` as today.
+- MCP: `delete_post`, `restore_post` and `purge_post` are destructive, require `confirm: true`,
+  and must name the published channels before asking.
 - Viewers cannot delete. An archived project refuses deletion like every other write.
 
-### Platform removal (a later, separate decision)
+**Why a policy toggle.** A new role (for example "publisher") would break the linear order that
+`minimumRole` relies on, or force a fourth step every check must reason about, for one action.
+Per-person capability grants would turn every grant into a role plus a capability set, which is
+a broader access-model change (storage, invitations, team grants, API key ceilings, Studio
+access pages) than this need justifies. A project policy setting matches what ADR-074 already
+anticipates, is one boolean per project, and lets owners give editors this right today. If the
+toggle proves too coarse (an owner wants one editor, not all, to remove published posts),
+per-person grants can come later as their own decision, and this setting becomes their
+project-wide default.
 
-When the owner wants it, add "Remove from {platform}" **per published channel**, never as a side
-effect of deleting the post:
+### Platform removal (wanted, a separate workstream)
+
+The owner's general principle: Postdot should support everything the platform APIs expose that
+concerns it and makes sense (post, edit, comment, like, quote, repost, delete, archive, read
+analytics, read comments and other post data) when reasonably feasible. Removing a post from
+the platform is therefore wanted. It is built after this ADR's local deletion, tracked in
+[GitHub #94](https://github.com/postdot/postdot/issues/94), and the wider gap between what each
+API allows and what Postdot supports is audited in
+[GitHub #95](https://github.com/postdot/postdot/issues/95).
+
+Add "Remove from {platform}" **per published channel**, never as a side effect of deleting the
+post:
 
 - It is a fenced external effect (ADR-090) with outcomes removed, failed and uncertain, recorded
   in the journal and shown on the channel, like publishing.
 - Providers declare the capability; Studio shows the action only where the platform allows it
   and explains limits (Telegram's 48 hours, Mastodon's federation, DEV's unpublish, Instagram
   Login). Threads remove every message Postdot recorded.
-- It requires `publication:dispatch` and the owner role, and a confirmation naming the account.
+- It requires `publication:dispatch` and the same authority as removing a published post from
+  Postdot (project owners, or editors under the policy above), and a confirmation naming the
+  account.
 - Deleting the post afterwards stays a local act.
 
 ## Alternatives considered
@@ -197,24 +238,38 @@ effect of deleting the post:
    Hootsuite and Publer keep them distinct; Postdot should too.
 5. **Per-channel deletion of non-draft versions.** Deferred: the post is what people think of
    deleting; per-channel removal of a published version is the platform-removal action above.
+6. **Owner-only removal of published posts, with no way to open it.** The proposal's first
+   answer. Rejected by the owner: editors could never get the right, even on a team that
+   trusts them.
+7. **A new project role, or per-person capability grants.** Rejected for now (see Permissions):
+   a role breaks the linear `minimumRole` order, and per-person grants are a broader
+   access-model change. Grants remain possible later if the policy toggle proves too coarse.
 
 ## Consequences
 
-- One nullable column pair on `posts`, a purge job on the existing maintenance runtime, a trash
+- One nullable column pair on `posts`, one project policy column (the first project policy
+  setting, with its audit fact), one API key capability, a purge job on the existing maintenance runtime, a trash
   filter, three journal facts, two webhook events and five routes (delete, restore, purge, list
-  trash, retention setting). Every reader of posts must filter `deleted_at`; a shared query
+  trash, retention setting), plus the policy field on the project settings resource. Every reader of posts must filter `deleted_at`; a shared query
   fragment and a test per reader (queue, calendar, search, analytics, notifications, MCP
   listings, exports, the Assistant tools) guard it.
 - Media referenced only by trashed posts stays until purge, so storage is released later than
   with a hard delete.
 - Backups taken during the window contain trashed posts; restoring a backup can bring back a
   post that was purged since, which matches how the rest of the database behaves.
-- Platform removal remains unavailable until its own decision; the confirmation copy must say
-  so plainly.
+- Platform removal remains unavailable until #94 ships; until then the confirmation copy must
+  say plainly that the platform copy stays.
 
-## Open questions for the owner
+## Owner decisions (2026-11-30)
 
-1. Is 30 days the right default retention, and should "Delete forever" be offered at all?
-2. Should editors be allowed to delete posts with a published channel, or is owner-only right?
-3. Is platform removal wanted, and for which providers first (Bluesky, Mastodon and X have the
-   simplest APIs)?
+1. **Retention.** 30 days by default, adjustable (an installation setting in Studio, the API
+   and the CLI). "Delete forever" stays offered to project owners.
+2. **Who may remove a published post from Postdot.** Project owners, and editors when the
+   project policy "Editors can remove published posts from Postdot" is on (off by default,
+   changed by project owners), with the `publication:delete` API key capability. Per-person
+   grants can follow if the toggle proves too coarse.
+3. **Platform removal.** Wanted, under the general principle of platform-action parity, as a
+   separate per-channel workstream after local deletion
+   ([#94](https://github.com/postdot/postdot/issues/94); audit in
+   [#95](https://github.com/postdot/postdot/issues/95)). Bluesky, Mastodon and X come first as
+   the simplest APIs.
