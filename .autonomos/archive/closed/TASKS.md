@@ -757,3 +757,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## Closed 2026-11-30
 
 - [x] **[AI-744]** Bound Assistant scope and tool effects `Priority: 🟠` `Complexity: L` `Completed: 2026-11-30` [Decision](../../decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md) [Worklog](../../worklogs/2026-11-30-AI-744.md)
+- [x] **[UX-742]** Polish Studio chrome, Assistant entry points, and identity images `Priority: 🟠` `Complexity: M` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-UX-742.md)

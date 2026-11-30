@@ -14,7 +14,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { Logout2Icon } from '@solar-icons/react/linear/logout-2'
 import { PaletteIcon } from '@solar-icons/react/linear/palette'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
-import { TranslationIcon } from '@solar-icons/react/linear/translation'
+import { TranslateIcon } from '@solar-icons/react/linear/translate'
 import { Link } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
@@ -83,7 +83,7 @@ export function DashboardHeader({
     return (
         <header
             data-dashboard-header="true"
-            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-surface-background px-4 pl-2 sm:px-6 sm:pl-2 lg:px-8 lg:pl-2">
+            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 bg-surface-canvas px-4 pl-2 sm:px-6 sm:pl-2 lg:px-8 lg:pl-2">
             <div className="flex min-w-0 items-center gap-2">
                 <SidebarTrigger label={menuLabel} size="icon" />
                 <DashboardProjectContext
@@ -172,7 +172,7 @@ export function DashboardHeader({
                         </DropdownMenuSub>
                         <DropdownMenuSub>
                             <DropdownMenuSubTrigger data-slot="account-menu-language">
-                                <TranslationIcon aria-hidden="true" />
+                                <TranslateIcon aria-hidden="true" />
                                 {m.language_menu_label()}
                             </DropdownMenuSubTrigger>
                             <DropdownMenuSubContent className="min-w-36">

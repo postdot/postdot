@@ -36,9 +36,7 @@ export function AssistantBlockView({
     readonly onChoose: (option: string) => void
 }) {
     return (
-        <div
-            data-assistant-block={block.kind}
-            className="min-w-0 rounded-md border border-border bg-surface-raised p-3">
+        <div data-assistant-block={block.kind} className="min-w-0 rounded-md bg-surface-raised p-3">
             {block.kind === 'choices' ? (
                 <AssistantChoices
                     block={block}
@@ -222,7 +220,7 @@ function PublicationBlockView({ block }: { readonly block: PublicationBlock }) {
     return (
         <BlockContent block={block}>
             {publications.length ? (
-                <ul className="divide-y divide-border">
+                <ul className="space-y-2">
                     {publications.map(publication => (
                         <li key={publication.id}>
                             <PublicationRow

@@ -7,8 +7,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import { CloseCircleIcon } from '@solar-icons/react/bold/close-circle'
 import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
-import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'

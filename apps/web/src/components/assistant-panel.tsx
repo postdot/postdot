@@ -208,7 +208,7 @@ export function AssistantConversation({
         <section
             aria-label={m.assistant_title()}
             className="flex h-full min-h-0 min-w-0 flex-col bg-surface-raised">
-            <header className="flex items-center justify-between gap-2 border-b px-4 py-2">
+            <header className="flex items-center justify-between gap-2 bg-surface-raised px-4 py-3">
                 <h1 className="min-w-0 truncate text-sm font-semibold">
                     {active?.title || m.assistant_title()}
                 </h1>
@@ -216,7 +216,7 @@ export function AssistantConversation({
             </header>
             <div
                 ref={transcript}
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface-background"
                 onScroll={event => {
                     const element = event.currentTarget
                     if (visible)
@@ -280,7 +280,7 @@ export function AssistantConversation({
                 </div>
             </div>
 
-            <div className="border-t">
+            <div className="bg-surface-raised">
                 <form
                     data-assistant-composer
                     className="mx-auto max-w-[46rem] p-3 sm:px-6"
