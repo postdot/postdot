@@ -8,6 +8,12 @@ test('uses catalog names and falls back to readable OpenRouter model IDs', () =>
     expect(modelLabel({ id: 'qwen/qwen-3:free', name: 'Qwen: Qwen 3 (free)' }, 'openrouter')).toBe(
         'Qwen: Qwen 3'
     )
+    expect(
+        modelLabel(
+            { id: 'google/gemma-4-26b-a4b-it:free', name: 'Google: Gemma 4 26B A4B  (free)' },
+            'openrouter'
+        )
+    ).toBe('Google: Gemma 4 26B A4B')
     expect(modelLabel({ id: 'meta-llama/llama-3-instruct:free' }, 'openrouter')).toBe(
         'Llama 3 Instruct'
     )
@@ -15,10 +21,15 @@ test('uses catalog names and falls back to readable OpenRouter model IDs', () =>
     expect(modelLabel({ id: 'local/model:free' }, 'openai-compatible')).toBe('local/model:free')
 })
 
-test('shows the free badge only for OpenRouter IDs with the free variant', () => {
+test('shows the free badge only for OpenRouter IDs with the exact :free variant', () => {
     expect(showsFreeBadge('qwen/qwen-3:free', 'openrouter')).toBe(true)
+    expect(showsFreeBadge('google/gemma-4-31b-it:free', 'openrouter')).toBe(true)
     expect(showsFreeBadge('qwen/qwen-3', 'openrouter')).toBe(false)
+    expect(showsFreeBadge('qwen/qwen-3:nitro', 'openrouter')).toBe(false)
+    expect(showsFreeBadge('qwen/qwen-3:FREE', 'openrouter')).toBe(false)
+    expect(showsFreeBadge('openrouter/free', 'openrouter')).toBe(false)
     expect(showsFreeBadge('local/model:free', 'openai-compatible')).toBe(false)
+    expect(showsFreeBadge('openai/gpt-5:free', 'openai')).toBe(false)
     expect(showsFreeBadge(undefined, 'openrouter')).toBe(false)
 })
 
