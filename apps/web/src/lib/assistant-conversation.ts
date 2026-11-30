@@ -1,4 +1,4 @@
-import type { AssistantBlock } from '@postdot/core'
+import { assistantDisplayToolNames, type AssistantBlock } from '@postdot/core'
 
 interface ToolCallView {
     readonly id: string
@@ -15,6 +15,26 @@ export interface EntryView {
     readonly isError?: boolean
     readonly block?: AssistantBlock
     readonly choiceEntryId?: string
+}
+
+type TranscriptRow = { readonly entry: EntryView } | { readonly call: ToolCallView; count: number }
+
+export function assistantTranscriptRows(entries: readonly EntryView[]): TranscriptRow[] {
+    const rows: TranscriptRow[] = []
+    for (const entry of entries) {
+        if (entry.role === 'assistant' && !entry.block) {
+            for (const call of entry.toolCalls ?? []) {
+                if (assistantDisplayToolNames.some(name => name === call.name)) continue
+                const last = rows.at(-1)
+                if (last && 'call' in last && last.call.name === call.name) last.count++
+                else rows.push({ call, count: 1 })
+            }
+            if (entry.text === '') continue
+        }
+        if (entry.role === 'tool' && !entry.block && !entry.isError) continue
+        rows.push({ entry })
+    }
+    return rows
 }
 
 interface ApprovalView {

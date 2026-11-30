@@ -1,4 +1,15 @@
-// cspell:ignore kimi deepseek
+// cspell:ignore deepseek
+import anthropic from '@iconify-icons/logos/anthropic-icon'
+import deepseek from '@iconify-icons/logos/deepseek-icon'
+import google from '@iconify-icons/logos/google-icon'
+import grok from '@iconify-icons/logos/grok-icon'
+import meta from '@iconify-icons/logos/meta-icon'
+import mistral from '@iconify-icons/logos/mistral-ai-icon'
+import ollama from '@iconify-icons/logos/ollama'
+import openai from '@iconify-icons/logos/openai-icon'
+import openrouter from '@iconify-icons/logos/openrouter-icon-mono'
+import qwen from '@iconify-icons/logos/qwen-icon'
+import { Icon } from '@iconify/react'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
@@ -21,6 +32,8 @@ import {
     type AssistantPickerConnection,
     type AssistantReasoningLevel,
 } from '@/lib/assistant-history'
+import { modelLabel, modelMarkName, showsFreeBadge } from '@/lib/assistant-model-display'
+import { assistantSettingsQueryKey } from '@/lib/assistant-settings-location'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -53,26 +66,26 @@ function reasoningLabel(level: AssistantReasoningLevel | null): string {
     }
 }
 
-const modelMarks = import.meta.glob<string>('../assets/assistant-models/*.svg', {
-    eager: true,
-    import: 'default',
-    query: '?url',
+// Black parts of colour marks follow the text colour so they stay visible in dark mode.
+const themedMark = (icon: typeof openai, black?: string) => ({
+    ...icon,
+    body: (black ? icon.body.replaceAll(black, 'currentColor') : icon.body).replaceAll(
+        '<path d=',
+        '<path fill="currentColor" d='
+    ),
 })
 
-function modelLabel(model: AssistantModel, provider: AssistantPickerConnection['provider']) {
-    const bareId = provider === 'openrouter' ? model.id.replace(/:free$/, '') : model.id
-    const name = model.name?.replace(/\s*\((?:free)\)\s*$/i, '')
-    if (name && name !== bareId && name !== model.id) return name
-    if (provider !== 'openrouter' || !bareId.includes('/')) return bareId
-    return (bareId.split('/')[1] ?? bareId)
-        .replaceAll('-', ' ')
-        .replace(
-            /\b(ernie|gpt|kimi|llama|preview|flash|mini|instruct|gemini|claude|qwen|deepseek)\b/gi,
-            word =>
-                /^(ernie|gpt)$/i.test(word)
-                    ? word.toUpperCase()
-                    : word[0]!.toUpperCase() + word.slice(1)
-        )
+const modelMarks = {
+    anthropic: themedMark(anthropic, '#181818'),
+    deepseek,
+    google,
+    meta,
+    mistral: themedMark(mistral),
+    ollama: themedMark(ollama),
+    openai: themedMark(openai),
+    openrouter: themedMark(openrouter, '#03080a'),
+    qwen,
+    'x-ai': themedMark(grok),
 }
 
 function ModelMark({
@@ -82,23 +95,12 @@ function ModelMark({
     readonly connection: AssistantPickerConnection | undefined
     readonly model: string | undefined
 }) {
-    const provider = connection?.provider
-    const author = provider === 'openrouter' ? model?.split('/')[0] : undefined
-    const brand =
-        provider === 'openai-compatible' && /\bollama\b/i.test(connection?.label ?? '')
-            ? 'ollama'
-            : provider
-    const mark =
-        modelMarks[`../assets/assistant-models/${author === 'meta-llama' ? 'meta' : author}.svg`] ??
-        modelMarks[`../assets/assistant-models/${brand}.svg`]
-    if (!mark)
-        return <CpuIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-    return (
-        <span
-            aria-hidden="true"
-            className="size-4 shrink-0 bg-current"
-            style={{ mask: `url("${mark}") center / contain no-repeat` }}
-        />
+    const brand = modelMarkName(connection, model)
+    const mark = brand === undefined ? undefined : modelMarks[brand]
+    return mark ? (
+        <Icon icon={mark} aria-hidden="true" className="size-4 shrink-0" />
+    ) : (
+        <CpuIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
     )
 }
 
@@ -109,16 +111,6 @@ function FreeBadge() {
         </span>
     )
 }
-
-const reasoningOrder: readonly AssistantReasoningLevel[] = [
-    'off',
-    'minimal',
-    'low',
-    'medium',
-    'high',
-    'xhigh',
-    'max',
-]
 
 function reasoningDescription(level: AssistantReasoningLevel | null): string {
     const descriptions = {
@@ -154,17 +146,16 @@ export function AssistantModelPicker({
     readonly onSelectReasoning: (level: AssistantReasoningLevel | null) => void
 }) {
     useLanguage()
-    const { isInstanceAdmin, session } = useDashboardGlobal()
+    const { isInstanceAdmin } = useDashboardGlobal()
     const queryClient = useQueryClient()
-    const settingsKey = ['assistant-picker-settings', session.user.id] as const
-    const { refreshStatus } = useAssistantWorkspace()
+    const { invalidateStatus } = useAssistantWorkspace()
     const listboxId = useId()
     const reasoningHintId = useId()
     const [managing, setManaging] = useState(false)
     const [editing, setEditing] = useState<AssistantConnection | null>()
     const settings = useQuery({
-        queryKey: settingsKey,
-        queryFn: () => api.getAssistantSettings(),
+        queryKey: assistantSettingsQueryKey,
+        queryFn: api.getAssistantSettings,
         enabled: isInstanceAdmin && managing,
     })
     function openConnection(connection: AssistantConnection | null) {
@@ -324,6 +315,7 @@ export function AssistantModelPicker({
     const activeOption = flatOptions[highlightedIndex]
     const activeOptionId = activeOption ? `${listboxId}-${highlightedIndex}` : undefined
     const reasoningLevels = currentModel?.reasoningLevels ?? []
+    const activeLevels = reasoningLevels.filter(level => level !== 'off')
     const triggerModelLabel =
         currentModel && currentConnection
             ? modelLabel(currentModel, currentConnection.provider)
@@ -353,9 +345,7 @@ export function AssistantModelPicker({
                 <span className="sr-only">{m.assistant_pick_model()}: </span>
                 <ModelMark connection={currentConnection} model={modelId} />
                 <span className="min-w-0 truncate">{triggerModelLabel}</span>
-                {currentConnection?.provider === 'openrouter' && modelId?.endsWith(':free') ? (
-                    <FreeBadge />
-                ) : null}
+                {showsFreeBadge(modelId, currentConnection?.provider) ? <FreeBadge /> : null}
                 {activeReasoningSuffix ? (
                     <span className="shrink-0 text-muted-foreground">
                         · {activeReasoningSuffix}
@@ -570,8 +560,10 @@ export function AssistantModelPicker({
                                                             </span>
                                                         ) : null}
                                                     </span>
-                                                    {group.connection.provider === 'openrouter' &&
-                                                    model.id.endsWith(':free') ? (
+                                                    {showsFreeBadge(
+                                                        model.id,
+                                                        group.connection.provider
+                                                    ) ? (
                                                         <FreeBadge />
                                                     ) : null}
                                                     {isSelected ? (
@@ -602,6 +594,10 @@ export function AssistantModelPicker({
                             className="mt-1.5 flex flex-wrap gap-1 rounded-md bg-surface-inset p-1">
                             {([null, ...reasoningLevels] as const).map(level => {
                                 const pressed = reasoningLevel === level
+                                const filledBars =
+                                    level === null || level === 'off'
+                                        ? 0
+                                        : activeLevels.indexOf(level) + 1
                                 return (
                                     <button
                                         key={level ?? 'default'}
@@ -619,18 +615,16 @@ export function AssistantModelPicker({
                                             <span
                                                 aria-hidden="true"
                                                 className="mr-1 inline-flex items-end gap-px align-middle">
-                                                {[0, 1, 2].map(bar => (
+                                                {activeLevels.map((barLevel, bar) => (
                                                     <span
-                                                        key={bar}
+                                                        key={barLevel}
                                                         className={cn(
                                                             'w-0.5 rounded-full bg-current',
-                                                            ['h-1', 'h-2', 'h-3'][bar],
-                                                            bar >=
-                                                                Math.ceil(
-                                                                    reasoningOrder.indexOf(level) /
-                                                                        2
-                                                                ) && 'opacity-25'
+                                                            bar >= filledBars && 'opacity-25'
                                                         )}
+                                                        style={{
+                                                            height: `${4 + (8 * bar) / Math.max(1, activeLevels.length - 1)}px`,
+                                                        }}
                                                     />
                                                 ))}
                                             </span>
@@ -706,16 +700,12 @@ export function AssistantModelPicker({
                     open
                     editing={editing}
                     onOpenChange={next => {
-                        if (!next) {
-                            setEditing(undefined)
-                            setSearch('')
-                            setProviderFilter(null)
-                            setOpen(true)
-                        }
+                        if (!next) setEditing(undefined)
                     }}
                     onSaved={saved => {
-                        queryClient.setQueryData(settingsKey, saved)
-                        void refreshStatus()
+                        queryClient.setQueryData(assistantSettingsQueryKey, saved)
+                        void invalidateStatus()
+                        setOpen(true)
                     }}
                 />
             ) : null}

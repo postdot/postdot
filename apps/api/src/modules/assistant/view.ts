@@ -164,7 +164,13 @@ export class AssistantFrameTracker {
         if (entry.kind === 'pi.compaction') {
             if (typeof message.timestamp === 'number') this.compactedAt = message.timestamp
             this.contextTokens = null
-        } else if (message.role === 'assistant' && isRecord(message.usage)) {
+        } else if (
+            message.role === 'assistant' &&
+            message.stopReason !== 'error' &&
+            message.stopReason !== 'aborted' &&
+            message.stopReason !== 'deferred' &&
+            isRecord(message.usage)
+        ) {
             const usage = message.usage
             const tokens =
                 tokenCount(usage.totalTokens) ||

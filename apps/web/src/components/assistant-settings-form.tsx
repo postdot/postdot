@@ -44,13 +44,14 @@ import {
     assistantConnectionDisplayName,
     assistantProviderDisplayName,
 } from '@/lib/assistant-history'
-import { assistantSettingsAnchor } from '@/lib/assistant-settings-location'
+import {
+    assistantSettingsAnchor,
+    assistantSettingsQueryKey,
+} from '@/lib/assistant-settings-location'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
 type Limits = AssistantSettings['limits']
-
-const queryKey = ['installation-assistant'] as const
 
 const defaultChoiceValue = (connectionId: string, model: string) =>
     connectionId && model ? `${connectionId}\0${model}` : ''
@@ -67,7 +68,10 @@ function parseDefaultChoice(value: string): { connectionId: string; model: strin
 export function AssistantSettingsForm() {
     const client = useQueryClient()
     const { invalidateStatus } = useAssistantWorkspace()
-    const query = useQuery({ queryKey, queryFn: api.getAssistantSettings })
+    const query = useQuery({
+        queryKey: assistantSettingsQueryKey,
+        queryFn: api.getAssistantSettings,
+    })
     if (query.isPending) return <SettingsLoadingState label={m.common_loading()} />
     if (query.isError)
         return (
@@ -81,7 +85,7 @@ export function AssistantSettingsForm() {
         <AssistantFields
             initial={query.data}
             onSaved={value => {
-                client.setQueryData(queryKey, value)
+                client.setQueryData(assistantSettingsQueryKey, value)
                 void invalidateStatus()
             }}
         />
@@ -125,6 +129,12 @@ function AssistantFields({
     >(null)
     const [confirmPending, setConfirmPending] = useState(false)
 
+    // A connection can also be edited from the model picker while this page stays mounted.
+    if (initial !== saved) {
+        setSaved(initial)
+        setForm(current => reconcileForm(current, initial))
+    }
+
     const compatibleLabel = m.assistant_settings_provider_compatible()
 
     const defaultOptions = useMemo(() => {
@@ -161,33 +171,33 @@ function AssistantFields({
         update({ limits: { ...form.limits, [key]: parsed } })
     }
 
-    function applyServerSettings(next: AssistantSettings, statusMessage?: string) {
-        setSaved(next)
-        onSaved(next)
-        setForm(previous => {
-            if (!dirty) {
-                return {
-                    enabled: next.enabled,
-                    defaultConnectionId: next.defaultConnectionId,
-                    defaultModel: next.defaultModel,
-                    limits: next.limits,
-                }
-            }
-            // Keep unsaved page toggles/limits while ensuring the selected default stays valid.
-            const stillValid = next.connections.some(
-                connection =>
-                    connection.enabled &&
-                    connection.id === previous.defaultConnectionId &&
-                    connection.models.some(model => model.id === previous.defaultModel)
-            )
+    function reconcileForm(previous: typeof form, next: AssistantSettings): typeof form {
+        if (!dirty) {
             return {
-                ...previous,
-                defaultConnectionId: stillValid
-                    ? previous.defaultConnectionId
-                    : next.defaultConnectionId,
-                defaultModel: stillValid ? previous.defaultModel : next.defaultModel,
+                enabled: next.enabled,
+                defaultConnectionId: next.defaultConnectionId,
+                defaultModel: next.defaultModel,
+                limits: next.limits,
             }
-        })
+        }
+        // Keep unsaved page toggles/limits while ensuring the selected default stays valid.
+        const stillValid = next.connections.some(
+            connection =>
+                connection.enabled &&
+                connection.id === previous.defaultConnectionId &&
+                connection.models.some(model => model.id === previous.defaultModel)
+        )
+        return {
+            ...previous,
+            defaultConnectionId: stillValid
+                ? previous.defaultConnectionId
+                : next.defaultConnectionId,
+            defaultModel: stillValid ? previous.defaultModel : next.defaultModel,
+        }
+    }
+
+    function applyServerSettings(next: AssistantSettings, statusMessage?: string) {
+        onSaved(next)
         setError(null)
         if (statusMessage) setNotice(statusMessage)
     }
@@ -204,7 +214,6 @@ function AssistantFields({
                 defaultModel: form.defaultModel,
                 limits: form.limits,
             })
-            setSaved(value)
             onSaved(value)
             setForm({
                 enabled: value.enabled,

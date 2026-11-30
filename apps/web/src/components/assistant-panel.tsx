@@ -1,5 +1,4 @@
 import {
-    assistantDisplayToolNames,
     displayAssistantReferences,
     splitAssistantAttachments,
     withAssistantAttachments,
@@ -15,8 +14,8 @@ import {
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import Markdown from 'react-markdown'
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
 import { AssistantDictation } from '@/components/assistant-dictation'
@@ -26,7 +25,11 @@ import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { api } from '@/lib/api'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
-import type { AssistantUsage, EntryView } from '@/lib/assistant-conversation'
+import {
+    assistantTranscriptRows,
+    type AssistantUsage,
+    type EntryView,
+} from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useLanguage } from '@/lib/i18n'
@@ -104,7 +107,7 @@ function ConversationUsage({ usage }: { readonly usage: AssistantUsage }) {
                     <div className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
                         <p>{m.assistant_usage_context()}</p>
                         <meter
-                            className="mt-1 h-2 w-full accent-primary"
+                            className="mt-1 block h-2 w-full appearance-none overflow-hidden rounded-full bg-surface-inset [&::-moz-meter-bar]:rounded-full [&::-moz-meter-bar]:bg-primary [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-surface-inset [&::-webkit-meter-optimum-value]:rounded-full [&::-webkit-meter-optimum-value]:bg-primary"
                             min={0}
                             max={100}
                             value={fill}
@@ -146,7 +149,7 @@ export function AssistantConversation({
     readonly visible: boolean
     readonly controls?: React.ReactNode
 }) {
-    useLanguage()
+    const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
     const {
         state,
@@ -268,6 +271,8 @@ export function AssistantConversation({
         }
     }
 
+    const transcriptRows = useMemo(() => assistantTranscriptRows(state.entries), [state.entries])
+    const formatCount = new Intl.NumberFormat(locale)
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
     )
@@ -308,28 +313,43 @@ export function AssistantConversation({
                         <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
                     ) : null}
                     <ol className="flex flex-col gap-3">
-                        {state.entries.map(entry => (
-                            <EntryRow
-                                entry={entry}
-                                key={entry.id}
-                                choice={
-                                    choices.get(entry.id) ??
-                                    (acceptedChoice?.conversationId === conversationId &&
-                                    acceptedChoice?.entryId === entry.id
-                                        ? acceptedChoice.option
-                                        : undefined)
-                                }
-                                choiceDisabled={
-                                    state.running ||
-                                    sending ||
-                                    disabledModel ||
-                                    latestReplyOrChoice?.id !== entry.id
-                                }
-                                onChoose={option =>
-                                    void send(undefined, { entryId: entry.id, option })
-                                }
-                            />
-                        ))}
+                        {transcriptRows.map(row => {
+                            if ('call' in row) {
+                                const { call, count } = row
+                                const action = actionLabel(call.name)
+                                return (
+                                    <li key={call.id} className="text-xs text-muted-foreground">
+                                        {readTools.has(call.name)
+                                            ? m.assistant_used({ action })
+                                            : m.assistant_did({ action })}
+                                        {count > 1 ? ` · ${formatCount.format(count)}×` : null}
+                                    </li>
+                                )
+                            }
+                            const { entry } = row
+                            return (
+                                <EntryRow
+                                    entry={entry}
+                                    key={entry.id}
+                                    choice={
+                                        choices.get(entry.id) ??
+                                        (acceptedChoice?.conversationId === conversationId &&
+                                        acceptedChoice?.entryId === entry.id
+                                            ? acceptedChoice.option
+                                            : undefined)
+                                    }
+                                    choiceDisabled={
+                                        state.running ||
+                                        sending ||
+                                        disabledModel ||
+                                        latestReplyOrChoice?.id !== entry.id
+                                    }
+                                    onChoose={option =>
+                                        void send(undefined, { entryId: entry.id, option })
+                                    }
+                                />
+                            )
+                        })}
                         {state.partial === '' ? null : (
                             <li>
                                 <AssistantMarkdown text={state.partial} />
@@ -620,50 +640,77 @@ function EntryRow({
             </li>
         ) : null
     return (
-        <>
-            {(entry.toolCalls ?? [])
-                .filter(call => !assistantDisplayToolNames.some(name => name === call.name))
-                .map(call => (
-                    <li className="text-xs text-muted-foreground" key={call.id}>
-                        {readTools.has(call.name)
-                            ? m.assistant_used({ action: actionLabel(call.name) })
-                            : m.assistant_did({ action: actionLabel(call.name) })}
-                    </li>
-                ))}
-            {entry.text === '' ? null : (
-                <li>
-                    <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
-                </li>
-            )}
-        </>
+        <li>
+            <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
+        </li>
     )
 }
 
+type MarkdownElement = NonNullable<ExtraProps['node']>
+type MarkdownRoot = Extract<NonNullable<Parameters<AllowElement>[2]>, { type: 'root' }>
+
+function placeAssistantActions(origin: string) {
+    function actions(links: Set<string>): MarkdownElement {
+        return {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+                className: ['mt-2', 'mb-3', 'last:mb-0', 'flex', 'flex-wrap', 'gap-2'],
+                dataAssistantActions: true,
+            },
+            children: [...links].map(href => ({
+                type: 'element',
+                tagName: 'a',
+                properties: { href, dataAssistantAction: true },
+                children: [],
+            })),
+        }
+    }
+
+    function visit(parent: MarkdownElement | MarkdownRoot, links: Set<string>) {
+        for (let index = 0; index < parent.children.length; index++) {
+            const child = parent.children[index]
+            if (child?.type !== 'element') continue
+            const href = child.properties.href
+            if (child.tagName === 'a' && typeof href === 'string') {
+                const studioHref = studioAnswerLink(href, origin)
+                if (studioHref !== null) {
+                    links.add(studioHref)
+                    child.tagName = 'span'
+                    child.properties = {}
+                }
+                continue
+            }
+            if (child.tagName === 'p' || child.tagName === 'li' || /^h[1-6]$/.test(child.tagName)) {
+                const localLinks = new Set<string>()
+                visit(child, localLinks)
+                if (localLinks.size === 0) continue
+                if (child.tagName === 'li') child.children.push(actions(localLinks))
+                else parent.children.splice(++index, 0, actions(localLinks))
+            } else {
+                visit(child, links)
+            }
+        }
+    }
+
+    return (tree: MarkdownRoot) => {
+        const links = new Set<string>()
+        visit(tree, links)
+        if (links.size > 0) tree.children.push(actions(links))
+    }
+}
+
 function AssistantMarkdown({ text }: { readonly text: string }) {
-    const workspace = useAssistantWorkspace()
     return (
         <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:pl-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
             <Markdown
                 skipHtml
                 disallowedElements={['img']}
+                rehypePlugins={[[placeAssistantActions, window.location.origin]]}
                 components={{
-                    a: ({ href, children }) => {
-                        const studioHref = studioAnswerLink(href, window.location.origin)
-                        if (studioHref) {
-                            return (
-                                <span>
-                                    {children}{' '}
-                                    <button
-                                        type="button"
-                                        className="cursor-pointer text-primary underline underline-offset-2"
-                                        onClick={() => workspace.openBeside(studioHref)}>
-                                        {workspace.mobile
-                                            ? m.assistant_open_page()
-                                            : m.assistant_open_beside()}
-                                    </button>
-                                </span>
-                            )
-                        }
+                    a: ({ href, children, node }) => {
+                        if (href && node?.properties.dataAssistantAction)
+                            return <AssistantOpenButton href={href} />
                         return href ? (
                             <a href={href} className="text-primary underline" rel="noreferrer">
                                 {children}

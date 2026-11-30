@@ -538,6 +538,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 ['', '-wal', '-shm', '-journal'].map(suffix => rm(file + suffix, { force: true }))
             )
             await options.credentials.remove(userId)
+            notifyHistory(userId)
         })
     }
 
@@ -883,8 +884,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         lib.chord.BACKGROUND_CONTEXT
                     )
                     await index.activity(userId, id, now())
-                    if (!record.title)
+                    if (!record.title) {
                         await index.provisionalTitle(userId, id, conversationTitle(text))
+                        notifyHistory(userId)
+                    }
                     return { submissionId: String(submission.id) }
                 } catch (error) {
                     if (error instanceof lib.durable.ConversationBusy)

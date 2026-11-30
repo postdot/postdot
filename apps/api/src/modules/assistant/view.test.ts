@@ -77,6 +77,13 @@ describe('assistant view', () => {
             contextTokens: 80,
             compactedAt: null,
         })
+        for (const stopReason of ['error', 'aborted', 'deferred']) {
+            tracker.observeUsageEntry({
+                ...reply,
+                model: [{ ...reply.model[0], stopReason, usage: { totalTokens: 999 } }],
+            })
+            expect(tracker.next({ entries: [], docs })).toBeNull()
+        }
         const compacted = {
             id: 10,
             kind: 'pi.compaction',

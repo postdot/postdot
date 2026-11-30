@@ -29,6 +29,9 @@ type AssistantAvailability =
     | 'no-model'
     | 'ready'
 
+const workspaceRetryMs = [2_000, 5_000, 15_000, 30_000, 60_000] as const
+const workspaceWatchdogMs = 45_000
+
 function useWorkspace(userId: string) {
     const router = useRouter()
     const client = useQueryClient()
@@ -62,6 +65,8 @@ function useWorkspace(userId: string) {
             return { ...data, reason: outage || reason === 'not_configured' ? reason : undefined }
         },
         staleTime: 5_000,
+        refetchOnWindowFocus: 'always',
+        refetchOnReconnect: 'always',
         retry: 1,
     })
     const statusConnections: readonly AssistantPickerConnection[] =
@@ -126,9 +131,24 @@ function useWorkspace(userId: string) {
                 `/conversations?q=${encodeURIComponent(historySearch)}`
             ),
     })
+    // A refetch of a status that never loaded reads as loading again: keep the last decision so
+    // the stream is not torn down and reopened by its own invalidations.
+    const [watchWorkspace, setWatchWorkspace] = useState(false)
+    if (availability !== 'loading' && watchWorkspace !== (availability !== 'not_configured'))
+        setWatchWorkspace(availability !== 'not_configured')
+    const outageRef = useRef(false)
+    outageRef.current =
+        availability === 'handover' ||
+        availability === 'leader_unreachable' ||
+        availability === 'runtime_unavailable' ||
+        availability === 'unreachable'
     useEffect(() => {
+        if (!watchWorkspace) return
         const refreshStatus = () =>
-            client.invalidateQueries({ queryKey: ['assistant-status', userId], exact: true })
+            client.invalidateQueries(
+                { queryKey: ['assistant-status', userId], exact: true },
+                { cancelRefetch: false }
+            )
         const refreshHistory = () =>
             Promise.all([
                 client.invalidateQueries({ queryKey: ['assistant-history', userId], exact: true }),
@@ -136,34 +156,75 @@ function useWorkspace(userId: string) {
             ])
         let source: EventSource | undefined
         let retry: ReturnType<typeof setTimeout> | undefined
+        let watchdog: ReturnType<typeof setTimeout> | undefined
         let failures = 0
+        let attempted = false
+        let lastActivity = Date.now()
+
+        function disconnect() {
+            clearTimeout(retry)
+            clearTimeout(watchdog)
+            source?.close()
+            source = undefined
+        }
+
+        function reconnectIfNeeded() {
+            if (
+                source?.readyState === EventSource.OPEN &&
+                Date.now() - lastActivity < workspaceWatchdogMs
+            )
+                return
+            disconnect()
+            connect()
+        }
+
+        function onVisible() {
+            if (document.visibilityState === 'visible') reconnectIfNeeded()
+        }
+
         function connect() {
+            const reconnecting = attempted
+            attempted = true
             const connection = new EventSource('/api/assistant/stream?scope=workspace')
             source = connection
+            function onError() {
+                if (source !== connection) return
+                disconnect()
+                void refreshStatus()
+                const delay = workspaceRetryMs[Math.min(failures++, workspaceRetryMs.length - 1)]!
+                retry = setTimeout(connect, delay)
+            }
+            function resetWatchdog() {
+                lastActivity = Date.now()
+                clearTimeout(watchdog)
+                watchdog = setTimeout(onError, workspaceWatchdogMs)
+            }
             connection.onopen = () => {
                 failures = 0
-                void refreshStatus().then(refreshHistory)
+                resetWatchdog()
+                if (reconnecting || outageRef.current) void refreshStatus().then(refreshHistory)
             }
-            connection.addEventListener('status', () => void refreshStatus())
-            connection.addEventListener('history', () => void refreshHistory())
-            connection.onerror = () => {
-                connection.close()
-                if (failures === 0) void refreshStatus().then(refreshHistory)
-                retry = setTimeout(
-                    () => {
-                        if (failures > 1) void refreshStatus().then(refreshHistory)
-                        connect()
-                    },
-                    Math.min(60_000, 15_000 * 2 ** failures++)
-                )
-            }
+            connection.addEventListener('keepalive', resetWatchdog)
+            connection.addEventListener('status', () => {
+                resetWatchdog()
+                void refreshStatus()
+            })
+            connection.addEventListener('history', () => {
+                resetWatchdog()
+                void refreshHistory()
+            })
+            connection.onerror = onError
+            resetWatchdog()
         }
         connect()
+        window.addEventListener('online', reconnectIfNeeded)
+        document.addEventListener('visibilitychange', onVisible)
         return () => {
-            clearTimeout(retry)
-            source?.close()
+            window.removeEventListener('online', reconnectIfNeeded)
+            document.removeEventListener('visibilitychange', onVisible)
+            disconnect()
         }
-    }, [client, userId])
+    }, [client, userId, watchWorkspace])
     const conversations = history.data?.conversations ?? []
     const active =
         selected === undefined

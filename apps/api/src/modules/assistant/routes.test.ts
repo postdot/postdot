@@ -9,7 +9,7 @@ import { createAssistantConversationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createAssistantRoutes } from './routes'
-import { createAssistantRuntime } from './runtime'
+import { AssistantStoppingError, createAssistantRuntime, type AssistantRuntime } from './runtime'
 import { defaultAssistantLimits, type AssistantActiveConfig } from './settings'
 
 it('distinguishes missing settings from a configured but unavailable runtime', async () => {
@@ -31,6 +31,47 @@ it('distinguishes missing settings from a configured but unavailable runtime', a
     expect(await unavailable.json()).toMatchObject({
         enabled: false,
         reason: 'runtime_unavailable',
+    })
+})
+
+it('sends a named keepalive and rejects workspace subscriptions during shutdown', async () => {
+    const auth = {
+        api: { getSession: async () => ({ user: { id: 'ada' } }) },
+    } as unknown as PostdotAuth
+    let stopping = false
+    const runtime = {
+        healthy: () => true,
+        watchWorkspace() {
+            if (stopping) throw new AssistantStoppingError()
+        },
+    } as unknown as AssistantRuntime
+    const app = createAssistantRoutes({ auth, runtime, heartbeatMs: 1 })
+    const watch = () =>
+        app.handle(
+            new Request('http://localhost/api/assistant/stream?scope=workspace', {
+                headers: { cookie: 'session=test' },
+            })
+        )
+    const response = await watch()
+    expect(response.status).toBe(200)
+    const reader = response.body!.getReader()
+    try {
+        await reader.read()
+        expect(new TextDecoder().decode((await reader.read()).value)).toBe(
+            'event: keepalive\ndata: {}\n\n'
+        )
+    } finally {
+        await reader.cancel()
+    }
+    stopping = true
+    const handover = await watch()
+    expect(handover.status).toBe(503)
+    expect(handover.headers.get('retry-after')).toBe('2')
+    expect(await handover.json()).toMatchObject({
+        error: {
+            code: 'assistant_unavailable',
+            message: 'The Assistant is waiting for a server to take over conversations.',
+        },
     })
 })
 
@@ -148,6 +189,8 @@ it('serves multi-provider conversations, reasoning levels and requires a confirm
             await call('DELETE', `/conversations/${id}`)
             expect(await read()).toBe('event: history\ndata: {}\n\n')
             await runtime.forget('bo')
+            await runtime.forget('ada')
+            expect(await read()).toBe('event: history\ndata: {}\n\n')
         } finally {
             await reader.cancel()
         }
