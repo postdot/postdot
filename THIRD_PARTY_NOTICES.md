@@ -28,7 +28,7 @@ code and definition licenses must be considered separately.
 
 Full available notice texts are retained in [distribution notices](licenses/README.md)
 and copied into the runtime image. The conservative production dependency closure
-contains 674 installed package versions. 646 ship notice files.
+contains 673 installed package versions. 645 ship notice files.
 The distribution notes list packages whose installed archives lack notice files.
 Use the inventory with the release bundle verification.
 
@@ -48,7 +48,7 @@ alongside the full license text, and copied into the runtime image.
 
 ## Direct production dependencies
 
-Snapshot from the alpha.10 installation on 2026-11-27. This table covers
+Snapshot from the alpha.14 candidate installation on 2026-11-30. This table covers
 external workspace production dependencies; the collected notices also cover
 installed transitive and optional dependencies.
 
@@ -61,8 +61,8 @@ installed transitive and optional dependencies.
 | `@atproto/oauth-client`                    | 0.8.8             | MIT                       |
 | `@atproto/oauth-types`                     | 0.7.7             | MIT                       |
 | `@base-ui/react`                           | 1.9.0             | MIT                       |
-| `@better-auth/api-key`                     | 1.7.28            | MIT                       |
-| `@better-auth/passkey`                     | 1.7.28            | MIT                       |
+| `@better-auth/api-key`                     | 1.7.29            | MIT                       |
+| `@better-auth/passkey`                     | 1.7.29            | MIT                       |
 | `@date-fns/tz`                             | 1.5.0             | MIT                       |
 | `@dicebear/core`                           | 10.7.0            | MIT                       |
 | `@dicebear/styles`                         | 10.6.0            | SEE LICENSE IN LICENSE.md |
@@ -102,12 +102,12 @@ installed transitive and optional dependencies.
 | `@react-email/text`                        | 0.1.6             | MIT                       |
 | `@simplewebauthn/browser`                  | 13.3.0            | MIT                       |
 | `@sinclair/typebox`                        | 0.34.52           | MIT                       |
-| `@solar-icons/react`                       | 2.7.0             | MIT                       |
+| `@solar-icons/react`                       | 2.8.0             | MIT                       |
 | `@tanstack/hotkeys`                        | 0.10.1            | MIT                       |
 | `@tanstack/react-hotkeys`                  | 0.12.1            | MIT                       |
 | `@tanstack/react-query`                    | 5.108.4           | MIT                       |
 | `@tanstack/react-router`                   | 1.170.46          | MIT                       |
-| `@tanstack/react-start`                    | 1.169.7           | MIT                       |
+| `@tanstack/react-start`                    | 1.170.0           | MIT                       |
 | `@tanstack/start-static-server-functions`  | 1.167.44          | MIT                       |
 | `@tiptap/core`                             | 3.35.1            | MIT                       |
 | `@tiptap/extension-image`                  | 3.35.1            | MIT                       |
@@ -122,7 +122,7 @@ installed transitive and optional dependencies.
 | `@wrksz/themes`                            | 2.1.2             | MIT                       |
 | `@zriz/core`                               | 0.2.1             | MIT                       |
 | `@zriz/react`                              | 0.2.1             | MIT                       |
-| `better-auth`                              | 1.7.28            | MIT                       |
+| `better-auth`                              | 1.7.29            | MIT                       |
 | `class-variance-authority`                 | 0.7.1             | Apache-2.0                |
 | `clsx`                                     | 2.1.1             | MIT                       |
 | `cmdk`                                     | 1.1.1             | MIT                       |
@@ -137,7 +137,7 @@ installed transitive and optional dependencies.
 | `fumadocs-ui`                              | 16.19.7           | MIT                       |
 | `json-schema-typed`                        | 9.0.0             | BSD-3-Clause              |
 | `lenis`                                    | 1.3.29            | MIT                       |
-| `marked`                                   | 18.3.0            | MIT                       |
+| `marked`                                   | 17.0.6            | MIT                       |
 | `mdast-util-gfm-strikethrough`             | 2.0.1             | MIT                       |
 | `micromark-extension-gfm-strikethrough`    | 2.1.0             | MIT                       |
 | `motion`                                   | 13.4.6            | MIT                       |

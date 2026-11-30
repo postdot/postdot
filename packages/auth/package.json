@@ -21,10 +21,10 @@
         "test": "bun test"
     },
     "dependencies": {
-        "@better-auth/api-key": "1.7.28",
-        "@better-auth/passkey": "1.7.28",
+        "@better-auth/api-key": "1.7.29",
+        "@better-auth/passkey": "1.7.29",
         "@postdot/db": "workspace:*",
-        "better-auth": "1.7.28"
+        "better-auth": "1.7.29"
     },
     "devDependencies": {
         "@tala-tools/tsconfig": "0.1.2",
