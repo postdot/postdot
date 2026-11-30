@@ -1,5 +1,18 @@
 # @postdot/cli
 
+## 0.1.0-alpha.10
+
+### Patch Changes
+
+- 6d4685e: `postdot settings assistant` and `postdot settings assistant connections` accept `"images": true`
+  on a model in `--models` for an OpenAI-compatible server whose model reads images, and mark such
+  models with `[images]` when listing connections. Requires a Postdot 0.1.0-alpha.14 server.
+- 3116335: The Studio Assistant now requires approval before adding media to an existing post.
+  Approval cards show what the action affects, and external links in answers show their host.
+- 5106a76: Postdot Studio now shows per-conversation Assistant model usage and refreshes model and
+  conversation lists from the Assistant event stream. The Assistant CLI settings commands
+  continue to use the existing settings endpoints.
+
 ## 0.1.0-alpha.9
 
 ### Patch Changes
