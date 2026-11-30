@@ -91,6 +91,8 @@ export type {
     DeleteDraftPublicationResult,
     DuplicateDraftPublicationInput,
     DuplicateDraftPublicationResult,
+    DuplicatePostInput,
+    DuplicatePostResult,
 } from './manual-store/publication-draft-lifecycle-store'
 
 export interface ManualStoreOptions {
@@ -259,6 +261,14 @@ export interface CancelPublicationsInput {
     readonly projectId: string
     readonly publicationIds: readonly string[]
     readonly subjectId: string
+}
+
+export interface CancelPostPublicationsInput {
+    readonly projectId: string
+    readonly postId: string
+    readonly subjectId: string
+    /** When given, the scheduled destinations must be exactly these publications. */
+    readonly expectedPublicationIds?: readonly string[]
 }
 
 export interface PublishManualPublicationInput {

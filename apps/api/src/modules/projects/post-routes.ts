@@ -223,6 +223,115 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
             }
         )
         .post(
+            '/api/projects/:projectId/posts/:postId/cancel',
+            {
+                auth: true,
+                detail: {
+                    operationId: 'cancelPost',
+                    summary: 'Cancel every scheduled channel of a post',
+                    tags: ['Posts'],
+                    description:
+                        'Cancels, in one transaction, every publication of the post that is still scheduled. Drafts, published and failed channels are left as they are, and nothing is deleted: the cancelled publications stay in the post history. Pass expectedPublicationIds (the scheduled channels the person confirmed) to refuse with write_conflict when that set changed meanwhile. A channel being delivered right now refuses the whole request with invalid_transition. API keys need publication:dispatch.',
+                },
+                params: Type.Object({
+                    projectId: Type.String({ minLength: 1 }),
+                    postId: Type.String({ minLength: 1 }),
+                }),
+                body: Type.Optional(
+                    Type.Object({
+                        expectedPublicationIds: Type.Optional(
+                            Type.Array(Type.String({ minLength: 1 }), {
+                                maxItems: 100,
+                                uniqueItems: true,
+                            })
+                        ),
+                    })
+                ),
+                response: {
+                    200: Type.Object({ publications: Type.Array(publicationSchema) }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    422: errorResponse,
+                },
+            },
+            async ({ params, body, authMethod, user, status }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                )
+                    return status(403, forbiddenProjectMutation())
+                const publications = await manualStore.cancelPostPublications({
+                    ...params,
+                    subjectId: user.id,
+                    expectedPublicationIds: body?.expectedPublicationIds,
+                })
+                if (publications === null)
+                    return status(404, { error: { code: 'not_found', message: 'Post not found' } })
+                if (publications.length > 0) options.onWorkScheduled?.()
+                return { publications }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/posts/:postId/duplicate',
+            {
+                auth: true,
+                detail: {
+                    operationId: 'duplicatePost',
+                    summary: 'Start a new post from an existing one',
+                    tags: ['Posts'],
+                    description:
+                        'Creates a new post with the same text and one unscheduled draft per channel that is still active, carrying the content that channel had (its latest draft, otherwise the version it scheduled or published). The original post, its publications and their history are unchanged. Use it to reuse a cancelled or published post. API keys need publication:manage.',
+                },
+                params: Type.Object({
+                    projectId: Type.String({ minLength: 1 }),
+                    postId: Type.String({ minLength: 1 }),
+                }),
+                response: {
+                    201: Type.Object({
+                        post: postSchema,
+                        publications: Type.Array(publicationSchema),
+                    }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    422: errorResponse,
+                },
+            },
+            async ({ params, authMethod, user, status }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                )
+                    return status(403, forbiddenProjectMutation())
+                const result = await manualStore.duplicatePost({ ...params, subjectId: user.id })
+                if (result.kind === 'not_found')
+                    return status(404, { error: { code: 'not_found', message: 'Post not found' } })
+                if (result.kind === 'no_channels')
+                    return status(409, {
+                        error: {
+                            code: 'invalid_transition',
+                            message: 'None of this post’s channels is active any more',
+                        },
+                    })
+                return status(201, { post: result.post, publications: [...result.publications] })
+            }
+        )
+        .post(
             '/api/projects/:projectId/posts/:postId/destinations',
             {
                 auth: true,

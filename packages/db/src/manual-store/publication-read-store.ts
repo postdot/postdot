@@ -88,7 +88,7 @@ export interface PublicationSummaryPageOptions {
 
 export type PublicationListState = Extract<
     Publication['state'],
-    'draft' | 'scheduled' | 'published'
+    'draft' | 'scheduled' | 'published' | 'cancelled'
 >
 export type PublicationListSort =
     | 'queue'
@@ -106,6 +106,7 @@ export interface PublicationSummaryCounts {
     readonly scheduled: number
     readonly draft: number
     readonly published: number
+    readonly cancelled: number
 }
 
 export interface PublicationSummaryPage {
@@ -689,7 +690,8 @@ export function createPublicationReadStore(
                coalesce(sum(case when delivery_mode = 'automatic' then 1 else 0 end), 0) as automatic,
                coalesce(sum(case when state = 'scheduled' then 1 else 0 end), 0) as scheduled,
                coalesce(sum(case when state = 'draft' then 1 else 0 end), 0) as draft,
-               coalesce(sum(case when state = 'published' then 1 else 0 end), 0) as published
+               coalesce(sum(case when state = 'published' then 1 else 0 end), 0) as published,
+               coalesce(sum(case when state = 'cancelled' then 1 else 0 end), 0) as cancelled
         from visible_publications
     `)
 

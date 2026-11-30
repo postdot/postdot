@@ -543,6 +543,10 @@ export function requiredApiKeyCapability(
         if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'destinations' && normalizedMethod === 'POST')
             return 'publication:manage'
+        if (detail.length === 2 && detail[1] === 'duplicate' && normalizedMethod === 'POST')
+            return 'publication:manage'
+        if (detail.length === 2 && detail[1] === 'cancel' && normalizedMethod === 'POST')
+            return 'publication:dispatch'
         return null
     }
 

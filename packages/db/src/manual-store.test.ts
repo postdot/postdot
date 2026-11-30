@@ -585,7 +585,15 @@ describe('manual workflow store', () => {
                         filter: { tagIds: [beta?.id ?? '', alpha?.id ?? ''] },
                     })
                 )?.summary
-            ).toEqual({ total: 1, manual: 1, automatic: 0, scheduled: 0, draft: 1, published: 0 })
+            ).toEqual({
+                total: 1,
+                manual: 1,
+                automatic: 0,
+                scheduled: 0,
+                draft: 1,
+                published: 0,
+                cancelled: 0,
+            })
             expect(
                 await store.listPublicationSummaries(project.project.id, 'user-1', {
                     tagIds: [foreignTag?.id ?? ''],
@@ -597,7 +605,15 @@ describe('manual workflow store', () => {
                         filter: { tagIds: [foreignTag?.id ?? ''] },
                     })
                 )?.summary
-            ).toEqual({ total: 0, manual: 0, automatic: 0, scheduled: 0, draft: 0, published: 0 })
+            ).toEqual({
+                total: 0,
+                manual: 0,
+                automatic: 0,
+                scheduled: 0,
+                draft: 0,
+                published: 0,
+                cancelled: 0,
+            })
         } finally {
             await closeTestDatabase(database)
         }
@@ -661,6 +677,7 @@ describe('manual workflow store', () => {
                 scheduled: 100,
                 draft: 1,
                 published: 0,
+                cancelled: 0,
             })
 
             const secondPage = await store.listPublicationSummaryPage(
@@ -696,6 +713,7 @@ describe('manual workflow store', () => {
                 scheduled: 1,
                 draft: 0,
                 published: 0,
+                cancelled: 0,
             })
 
             const drafts = await store.listPublicationSummaryPage(project.project.id, 'user-1', {

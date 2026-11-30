@@ -205,6 +205,7 @@ describe('Postdot client', () => {
                     scheduled: 0,
                     draft: 0,
                     published: 0,
+                    cancelled: 0,
                 },
             })
         } finally {
