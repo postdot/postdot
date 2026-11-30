@@ -3118,6 +3118,9 @@
     "assistant_used": "Consulté : {action}",
     "assistant_action_failed": "N’a pas abouti : {action}",
     "assistant_approval_title": "Valider cette action ?",
+    "assistant_approval_more": "et {count} de plus",
+    "assistant_approval_unavailable": "Les détails de cette action sont indisponibles. Vous pouvez la refuser et reformuler votre demande.",
+    "assistant_approval_url": "URL de publication",
     "assistant_approve": "Valider",
     "assistant_decline": "Refuser",
     "assistant_publications_count": [

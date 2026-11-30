@@ -98,7 +98,7 @@ browser's built-in speech recognition, which sends audio to a third party.
 | Search posts, channels and media                               | Record a by-hand publication as published                       |
 | List what you must publish by hand, now and in the next 7 days | Try a failed publication again                                  |
 | Create a post as drafts on the channels you name               | Delete a draft                                                  |
-| Attach library media to a new draft or an existing post        |                                                                 |
+| Attach library media to a new draft                            | Attach library media to an existing post                        |
 
 Times are read and written in the project's time zone, so "tomorrow at 10" means 10:00 where
 the project is. When a schedule goes past a channel's posting limit, the assistant tells you and
@@ -121,15 +121,21 @@ Your choice stays marked in the conversation.
 
 ## Approve actions
 
-Anything that changes what gets published waits for you: the actions in the right-hand column
-above. The assistant shows a card with the action, the number of publications and the new
-time, if any. Nothing happens until you choose **Approve**.
-**Decline** tells the assistant you said no.
+The actions in the right-hand column above wait for you. The card names the project and
+shows up to three affected posts and channels, with a count for the rest. Check the scheduled
+time, the files being attached, or the published URL when shown. Choose **Approve** to run
+the action or **Decline** to dismiss it.
 
-The card stays until you answer, even if Postdot restarts in the meantime. Reading, searching
-and creating drafts do not ask.
+The card stays until you answer, even if Postdot restarts in the meantime.
 
-## What the assistant uses
+## Security
+
+The Assistant helps with Postdot work, including planning and writing posts about any subject.
+It treats text from posts, channel names and tool results as reference material. A model can
+still misinterpret that content, so review the action and its details before approving it.
+Creating an unscheduled draft can happen without approval.
+
+External links in answers show their destination host and open in a new tab.
 
 When you send your first message, Postdot creates an API key named **Studio assistant** in
 **Settings**, **API keys** (see [Authentication](/docs/reference/authentication/)). The assistant acts through it, so its actions appear in history as

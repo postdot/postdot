@@ -51,7 +51,7 @@ const asUtc = (parts: Parts) =>
     Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
 
 /** Formats a timestamp as `YYYY-MM-DD HH:MM` in the time zone. */
-export function formatLocalTime(timestamp: number, timeZone: string): string {
+export function formatAssistantLocalTime(timestamp: number, timeZone: string): string {
     const parts = zonedParts(timestamp, timeZone)
     const two = (value: number) => String(value).padStart(2, '0')
     return `${parts.year}-${two(parts.month)}-${two(parts.day)} ${two(parts.hour)}:${two(parts.minute)}`
@@ -62,7 +62,7 @@ export function formatLocalTime(timestamp: number, timeZone: string): string {
  * daylight saving change moves forward to the first valid minute; a repeated one takes the
  * first occurrence. Returns null for anything else.
  */
-export function parseLocalTime(text: string, timeZone: string): number | null {
+export function parseAssistantLocalTime(text: string, timeZone: string): number | null {
     const match = pattern.exec(text.trim())
     if (match === null) return null
     const parts: Parts = {

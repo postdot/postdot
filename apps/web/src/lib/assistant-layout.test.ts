@@ -42,9 +42,6 @@ test('only Studio paths can open beside the answer', () => {
     const path = '/dashboard/projects/editorial/queue?state=draft#posts'
     expect(studioAnswerLink(path, origin)).toBe(path)
     expect(studioAnswerLink(origin + path, origin)).toBe(path)
-    // A model once wrote the path from a tool result on a made-up host (AI-718 live pass).
-    const project = '/dashboard/projects/p1/publications/n1'
-    expect(studioAnswerLink(`https://app.postdot.example${project}`, origin)).toBe(project)
     for (const href of [
         'javascript:alert(1)',
         'data:text/html,bad',
@@ -53,6 +50,7 @@ test('only Studio paths can open beside the answer', () => {
         '/dashboard/../api',
         '/api/settings',
         'https://elsewhere.example.test/dashboard',
+        'https://elsewhere.example.test/dashboard/projects/p1/publications/n1',
         'https://user@postdot.example.test/dashboard',
         undefined,
     ]) {

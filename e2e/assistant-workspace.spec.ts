@@ -27,7 +27,9 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
     expect(created.status()).toBe(201)
     const { project } = await created.json()
     const channelIds: string[] = []
-    for (const name of ['Community newsletter', 'Product announcements', 'Editorial updates']) {
+    const channelNames = ['Community newsletter', 'Product announcements', 'Editorial updates']
+    if (rich) channelNames.push('Field reports')
+    for (const name of channelNames) {
         const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
             data: { name },
         })
@@ -174,7 +176,7 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
             {
                 id: '2',
                 role: 'assistant',
-                text: `The project currently uses **UTC** for all scheduled posts. You can change this in [Project settings](${base}/settings).\n\n- Choose the time zone your editorial team uses.\n- Save the change before scheduling the next post.\n\n<script>document.body.remove()</script>`,
+                text: `The project currently uses **UTC** for all scheduled posts. You can change this in [Project settings](${base}/settings).\n\n- Choose the time zone your editorial team uses.\n- Save the change before scheduling the next post.\n\n<script>document.body.remove()</script>${rich ? '\n\n[Read the newsletter](https://news.example.test/issue/1) [Unsafe](javascript:alert%281%29)' : ''}`,
             },
         ],
         approvals: [
@@ -184,9 +186,9 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
                 arguments: {
                     ...(rich ? { project: project.id } : {}),
                     publications: rich
-                        ? [publicationId]
+                        ? createdPost.publications.map((item: { id: string }) => item.id)
                         : ['newsletter', 'announcement', 'editorial'],
-                    time: '2026-12-02 10:00',
+                    time: scheduled.toISOString().slice(0, 16).replace('T', ' '),
                 },
             },
         ],
@@ -889,6 +891,24 @@ for (const width of [1440, 390]) {
         await expect(calendar.getByRole('button', { name: /December field notes/ })).toBeVisible()
         await expect(chart.getByRole('img')).toHaveAccessibleDescription(/16.*26/)
         await expect(choices.getByRole('button')).toHaveCount(2)
+        const approval = page.getByRole('region', { name: en.assistant_approval_title })
+        await expect(approval).toContainText('Field Notes Editorial')
+        await expect(approval).toContainText('December field notes and community events')
+        await expect(approval).toContainText('Community newsletter')
+        await expect(approval).toContainText('Product announcements')
+        await expect(approval).toContainText('Editorial updates')
+        await expect(approval).toContainText('and 1 more')
+        await expect(approval).not.toContainText('Field reports')
+        await expect(approval).toContainText(/New time: .*UTC/)
+        await expect(approval.getByRole('button', { name: en.assistant_approve })).toBeEnabled()
+        const externalLink = page.getByRole('link', {
+            name: /Read the newsletter.*news\.example\.test/,
+        })
+        await expect(externalLink).toHaveAttribute('target', '_blank')
+        await expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer')
+        await expect(page.getByText('Unsafe', { exact: true })).toBeVisible()
+        await expect(page.getByRole('link', { name: 'Unsafe' })).toHaveCount(0)
+
         for (const [name, block] of [
             ['post-preview', preview],
             ['publication-list', list],

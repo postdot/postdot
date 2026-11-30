@@ -3118,6 +3118,9 @@
     "assistant_used": "Looked up: {action}",
     "assistant_action_failed": "Did not work: {action}",
     "assistant_approval_title": "Approve this action?",
+    "assistant_approval_more": "and {count} more",
+    "assistant_approval_unavailable": "The details for this action are unavailable. You can decline it and ask again.",
+    "assistant_approval_url": "Published URL",
     "assistant_approve": "Approve",
     "assistant_decline": "Decline",
     "assistant_publications_count": [

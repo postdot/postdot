@@ -34,14 +34,29 @@ const tool = (name: string) => assistantTools.find(candidate => candidate.name =
 const projects = () => ({ status: 200, body: { projects: [project] } })
 
 describe('assistant tools', () => {
-    test('only actions that change delivery ask for approval', () => {
+    test('creating drafts is automatic and changes to existing posts and delivery require approval', () => {
         expect(assistantTools.filter(item => item.approval).map(item => item.name)).toEqual([
+            'attach_media',
             'schedule_publications',
             'cancel_publications',
             'mark_published',
             'retry_failed',
             'delete_draft',
         ])
+    })
+
+    test('rejects invalid action ids and unsafe published URLs before mutation', async () => {
+        const { api, calls } = fakeApi({ 'GET /api/projects': projects })
+        await expect(
+            tool('delete_draft').run({ project: 'p1', publication: '..' }, api)
+        ).rejects.toThrow('publication id')
+        await expect(
+            tool('mark_published').run(
+                { project: 'p1', publication: 'n1', url: 'data:text/html,test' },
+                api
+            )
+        ).rejects.toThrow('HTTP or HTTPS')
+        expect(calls.every(call => call.method === 'GET')).toBe(true)
     })
 
     test('finds a project by name and lists publications in its time zone', async () => {

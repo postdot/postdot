@@ -1,6 +1,10 @@
-import { parseAssistantReferences, readAssistantBlock, type AssistantBlock } from '@postdot/core'
-
-import { formatLocalTime, parseLocalTime } from './local-time'
+import {
+    formatAssistantLocalTime,
+    parseAssistantLocalTime,
+    parseAssistantReferences,
+    readAssistantBlock,
+    type AssistantBlock,
+} from '@postdot/core'
 
 /**
  * The assistant's own tools (SPEC-018 step 2, AI-710). Each one is a short, plain operation
@@ -23,7 +27,7 @@ export interface AssistantToolSpec<TResult = string> {
     readonly name: string
     readonly description: string
     readonly parameters: Record<string, unknown>
-    /** Changes what gets published: the person approves each call first. */
+    /** Whether the person must approve the action before it runs. */
     readonly approval: boolean
     run(input: Record<string, unknown>, api: AssistantApi): Promise<TResult>
 }
@@ -85,14 +89,17 @@ async function listProjects(api: AssistantApi): Promise<readonly Project[]> {
     }))
 }
 
-async function resolveProject(api: AssistantApi, value: unknown): Promise<Project> {
+async function resolveProject(
+    api: AssistantApi,
+    value: unknown,
+    exactId = false
+): Promise<Project> {
     const wanted = typeof value === 'string' ? value.trim() : ''
     const projects = await listProjects(api)
     const byId = projects.find(project => project.id === wanted)
     if (byId !== undefined) return byId
-    const byName = projects.filter(
-        project => project.name.toLocaleLowerCase() === wanted.toLocaleLowerCase()
-    )
+    if (exactId) throw new AssistantToolError('The referenced project is unavailable.')
+    const byName = projects.filter(project => project.name.toLowerCase() === wanted.toLowerCase())
     if (byName.length === 1) return byName[0]!
     const names = projects.map(project => project.name).join(', ')
     throw new AssistantToolError(
@@ -130,14 +137,14 @@ function stringList(value: unknown, field: string): string[] {
 }
 
 function requireTime(value: unknown, project: Project, now: number): number {
-    const time = typeof value === 'string' ? parseLocalTime(value, project.timeZone) : null
+    const time = typeof value === 'string' ? parseAssistantLocalTime(value, project.timeZone) : null
     if (time === null)
         throw new AssistantToolError(
-            `Write the time as YYYY-MM-DD HH:MM in ${project.timeZone}, such as ${formatLocalTime(now + 86_400_000, project.timeZone)}.`
+            `Write the time as YYYY-MM-DD HH:MM in ${project.timeZone}, such as ${formatAssistantLocalTime(now + 86_400_000, project.timeZone)}.`
         )
     if (time <= now)
         throw new AssistantToolError(
-            `${formatLocalTime(time, project.timeZone)} is already past in ${project.timeZone}.`
+            `${formatAssistantLocalTime(time, project.timeZone)} is already past in ${project.timeZone}.`
         )
     return time
 }
@@ -170,9 +177,9 @@ function publicationLines(body: Json, project: Project): PublicationLine[] {
             const state = String(publication.state)
             const time =
                 typeof publication.scheduledAt === 'number'
-                    ? formatLocalTime(publication.scheduledAt, project.timeZone)
+                    ? formatAssistantLocalTime(publication.scheduledAt, project.timeZone)
                     : typeof publication.publishedAt === 'number'
-                      ? formatLocalTime(publication.publishedAt, project.timeZone)
+                      ? formatAssistantLocalTime(publication.publishedAt, project.timeZone)
                       : 'no time'
             const title =
                 (typeof publication.postTitle === 'string' && publication.postTitle) ||
@@ -265,7 +272,7 @@ async function resolveMedia(
         if (reference === undefined) {
             const id = value.trim()
             if (id === '') throw new AssistantToolError('Media ids must be non-empty.')
-            return id
+            return recordId(id, 'media')
         }
         if (reference.kind !== 'media')
             throw new AssistantToolError(`${reference.title} is not a media reference.`)
@@ -329,7 +336,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const [reference] = parseAssistantReferences(String(input.token))
             if (!reference)
                 throw new AssistantToolError('Pass the complete reference token from the message.')
-            const project = await resolveProject(api, reference.projectId)
+            const project = await resolveProject(api, reference.projectId, true)
             const base = `/api/projects/${encode(project.id)}`
             const id = encode(reference.id)
             switch (reference.kind) {
@@ -424,7 +431,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 if (input[key] === undefined) continue
                 const time =
                     typeof input[key] === 'string'
-                        ? parseLocalTime(input[key], project.timeZone)
+                        ? parseAssistantLocalTime(input[key], project.timeZone)
                         : null
                 if (time === null) throw new AssistantToolError(`Write ${key} as YYYY-MM-DD HH:MM.`)
                 query.set(key, String(time))
@@ -501,10 +508,11 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         approval: false,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
+            const id = encode(publicationId(input))
             const body = await ok(
                 api,
                 'GET',
-                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/editor`
+                `/api/projects/${encode(project.id)}/publications/${id}/editor`
             )
             const editor = isRecord(body.editor) ? body.editor : {}
             const post = isRecord(editor.post) ? editor.post : {}
@@ -513,10 +521,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const publication = isRecord(editor.publication) ? editor.publication : {}
             const time =
                 typeof publication.scheduledAt === 'number'
-                    ? formatLocalTime(publication.scheduledAt, project.timeZone)
+                    ? formatAssistantLocalTime(publication.scheduledAt, project.timeZone)
                     : 'not scheduled'
             return [
-                `Studio path: ${studioProjectPath(project.id)}/publications/${encode(String(input.publication))}`,
+                `Studio path: ${studioProjectPath(project.id)}/publications/${id}`,
                 `Post: ${String(post.title ?? 'untitled')}`,
                 `Channel: ${String(channel.name ?? '')}; state: ${stateWords[String(publication.state)] ?? String(publication.state)}; time: ${time}`,
                 `Post text:\n${textOf(post.sourceContent).join('\n').slice(0, 4_000)}`,
@@ -584,9 +592,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const chosen = stringList(input.channels, 'channels').map(wanted => {
                 const match =
                     channels.find(channel => channel.id === wanted) ??
-                    channels.find(
-                        channel => channel.name.toLocaleLowerCase() === wanted.toLocaleLowerCase()
-                    )
+                    channels.find(channel => channel.name.toLowerCase() === wanted.toLowerCase())
                 if (match === undefined || !match.active)
                     throw new AssistantToolError(
                         `No channel ${wanted}. Channels: ${channels.map(channel => channel.name).join(', ')}.`
@@ -622,7 +628,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'attach_media',
         description:
-            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page; nothing is scheduled or published.',
+            'Add library media to the shared content of an existing post, after its current media. Channel versions keep their own content until the person applies the shared change on the post page. Nothing is scheduled or published. The person approves it first.',
         parameters: {
             type: 'object',
             properties: {
@@ -637,10 +643,10 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             required: ['project', 'post', 'media'],
             additionalProperties: false,
         },
-        approval: false,
+        approval: true,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
-            const postId = requiredText(input.post, 'the post id')
+            const postId = recordId(input.post, 'post')
             const path = `/api/projects/${encode(project.id)}/posts/${encode(postId)}`
             const current = await ok(api, 'GET', path)
             const post = isRecord(current.post) ? current.post : null
@@ -682,7 +688,13 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         approval: true,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
-            const ids = stringList(input.publications, 'publications')
+            const ids = [
+                ...new Set(
+                    stringList(input.publications, 'publications').map(id =>
+                        recordId(id, 'publication')
+                    )
+                ),
+            ]
             const time = requireTime(input.time, project, api.now())
             const states = await publicationStates(api, project, ids)
             const base = `/api/projects/${encode(project.id)}/publications`
@@ -738,7 +750,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             }
             const skipped = ids.filter(id => !done.includes(id))
             return [
-                `Scheduled for ${formatLocalTime(time, project.timeZone)} (${project.timeZone}): ${done.length}.`,
+                `Scheduled for ${formatAssistantLocalTime(time, project.timeZone)} (${project.timeZone}): ${done.length}.`,
                 ...skipped.map(
                     id =>
                         `Not changed, ${id} is ${stateWords[states.get(id)?.state ?? ''] ?? 'unknown'}.`
@@ -759,7 +771,13 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         approval: true,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
-            const ids = stringList(input.publications, 'publications')
+            const ids = [
+                ...new Set(
+                    stringList(input.publications, 'publications').map(id =>
+                        recordId(id, 'publication')
+                    )
+                ),
+            ]
             await ok(api, 'PATCH', `/api/projects/${encode(project.id)}/publications/cancel`, {
                 publicationIds: ids,
             })
@@ -783,11 +801,24 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         approval: true,
         async run(input, api) {
             const project = await resolveProject(api, input.project)
+            const url = typeof input.url === 'string' ? input.url.trim() : ''
+            if (url !== '') {
+                const parsed = URL.parse(url)
+                if (
+                    !/^https?:\/\//i.test(url) ||
+                    !parsed?.hostname ||
+                    parsed.username ||
+                    parsed.password
+                )
+                    throw new AssistantToolError(
+                        'Use an HTTP or HTTPS address for the published post.'
+                    )
+            }
             await ok(
                 api,
                 'POST',
-                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/publish`,
-                typeof input.url === 'string' && input.url.trim() ? { externalUrl: input.url } : {}
+                `/api/projects/${encode(project.id)}/publications/${encode(publicationId(input))}/publish`,
+                url === '' ? {} : { externalUrl: url }
             )
             return 'Recorded as published.'
         },
@@ -811,7 +842,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             await ok(
                 api,
                 'POST',
-                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}/retry`,
+                `/api/projects/${encode(project.id)}/publications/${encode(publicationId(input))}/retry`,
                 {}
             )
             return 'Queued again.'
@@ -835,7 +866,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             await ok(
                 api,
                 'DELETE',
-                `/api/projects/${encode(project.id)}/publications/${encode(String(input.publication))}`
+                `/api/projects/${encode(project.id)}/publications/${encode(publicationId(input))}`
             )
             return 'Draft deleted.'
         },
@@ -866,11 +897,15 @@ function requiredText(value: unknown, field: string): string {
     return value.trim()
 }
 
-function publicationId(input: Json): string {
-    const id = requiredText(input.publication, 'a publication id')
+function recordId(value: unknown, kind: 'publication' | 'post' | 'media'): string {
+    const id = requiredText(value, `a ${kind} id`)
     if (!/^[A-Za-z0-9_-]{1,100}$/.test(id))
-        throw new AssistantToolError('Use a publication id from list_publications.')
+        throw new AssistantToolError(`Use a ${kind} id returned by Postdot.`)
     return id
+}
+
+function publicationId(input: Json): string {
+    return recordId(input.publication, 'publication')
 }
 
 async function displayEditor(api: AssistantApi, project: Project, id: string) {
@@ -898,7 +933,7 @@ function civilDate(value: unknown): Date {
 const dateKey = (date: Date) => date.toISOString().slice(0, 10)
 
 function boundary(date: Date, project: Project) {
-    const timestamp = parseLocalTime(`${dateKey(date)} 00:00`, project.timeZone)
+    const timestamp = parseAssistantLocalTime(`${dateKey(date)} 00:00`, project.timeZone)
     if (timestamp === null || timestamp < 0)
         throw new AssistantToolError('That date is outside the supported range.')
     return timestamp

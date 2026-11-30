@@ -57,11 +57,6 @@ export function studioAnswerLink(href: string | undefined, origin: string) {
         if (url.origin === origin && !url.username && !url.password && studioPath) {
             return url.pathname + url.search + url.hash
         }
-        // Tool results only give relative Studio paths, so a Studio path on another host is a
-        // domain the model made up: keep the person in this Studio instead of sending them away.
-        if (url.origin !== origin && url.pathname.startsWith('/dashboard/projects/')) {
-            return url.pathname + url.search + url.hash
-        }
     } catch {
         return null
     }

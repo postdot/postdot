@@ -29,4 +29,5 @@ export * from './content-excerpt'
 export * from './webhook-events'
 
 export * from './assistant-reference'
+export * from './assistant-local-time'
 export * from './assistant-block'

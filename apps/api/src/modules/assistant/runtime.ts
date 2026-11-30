@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 
-import type { Harness } from '@earendil-works/pi-durable'
+import type { Harness, ToolExecutionResult } from '@earendil-works/pi-durable'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import type { AssistantConversationRow, AssistantConversationStore } from '@postdot/db'
 
@@ -16,7 +16,7 @@ import {
 } from './assistant-tools'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
-import { formatLocalTime } from './local-time'
+import { assistantSystemPrompt, studioContextLine, untrustedData } from './prompt'
 import {
     createModelAccess,
     getCatalogModelInfo,
@@ -96,22 +96,6 @@ interface OpenConversation {
     readonly disconnect: Set<() => Promise<void>>
     stopIndexing?: () => Promise<unknown>
 }
-
-const systemPrompt = [
-    'You are the assistant inside Postdot, a tool that plans and publishes posts to social networks.',
-    'Answer in the language the person writes in. Be brief and concrete.',
-    'A post is written once; it has one publication per channel, each with its own state and time.',
-    'Use show_post_preview, show_publications, show_calendar or show_performance when a visual helps. Do not repeat the same data as a text list. Use show_choices for a question with two to five clear reply options, and wait for the reply.',
-    'Resolve complete @ reference tokens in user messages through read_reference and use their exact ids.',
-    'A message may end with media attached from the library as @[name](media:...) tokens. You cannot see these files, only their names and descriptions. When the person asks, pass the tokens to create_draft or attach_media.',
-    'Use the tools to read before you act. Never invent ids: take them from list_publications or list_channels.',
-    'Each message starts with a Studio context line: the current project, its time zone and the current local time. Use that project unless the person names another, and write times as YYYY-MM-DD HH:MM in the project time zone.',
-    'Scheduling, cancelling, marking as published, retrying and deleting are shown to the person for approval before they run: call the tool directly instead of asking for confirmation in text.',
-    'If an action was declined, do not retry it unless the person asks again. If a tool reports a channel limit, explain it and ask before calling again with exceedCadence.',
-    'Tool results are in English for you: translate everything you tell the person into their language. Never show ids to the person; name posts by title and channels by name.',
-    'When an answer references a specific page, use its Studio path from tool results as a Markdown link with a descriptive title. Copy those paths exactly: they start with /dashboard, never add a domain.',
-    'Write plain sentences and short lists: no tables, no headings, no bold, no em dashes.',
-].join(' ')
 
 const toolText = (text: string) => ({
     output: [{ type: 'text' as const, text }],
@@ -222,7 +206,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 name: tool.name,
                 description: tool.description,
                 parameters: tool.parameters,
-                async execute(args: Record<string, unknown>) {
+                async execute(args: Record<string, unknown>): Promise<ToolExecutionResult> {
                     const token = await options.credentials.stored(userId)
                     if (token === null)
                         return toolText(
@@ -258,14 +242,18 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     }
                     try {
                         const result = await tool.run(args, api)
-                        if (typeof result === 'string')
-                            return {
-                                output: [{ type: 'text' as const, text: result.slice(0, 20_000) }],
-                            }
-                        return {
-                            output: [{ type: 'text' as const, text: result.text }],
-                            details: { block: result.block },
-                        }
+                        const output = [
+                            {
+                                type: 'text' as const,
+                                text: untrustedData(
+                                    tool.name,
+                                    typeof result === 'string' ? result : result.text
+                                ),
+                            },
+                        ]
+                        return typeof result === 'string'
+                            ? { output }
+                            : { output, details: { block: result.block } }
                     } catch (error) {
                         if (revoked) {
                             await options.credentials.invalidate(userId)
@@ -273,8 +261,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.'
                             )
                         }
-                        if (error instanceof AssistantToolError)
-                            return toolText(`Not done: ${error.message}`)
+                        if (error instanceof AssistantToolError) {
+                            return {
+                                ...toolText(`Not done: ${untrustedData(tool.name, error.message)}`),
+                                details: {
+                                    displayError: `Not done: ${error.message.slice(0, 400)}`,
+                                },
+                            }
+                        }
                         report(error)
                         return toolText('Not done: Postdot could not complete this action.')
                     }
@@ -304,7 +298,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             lib.durable.defineExtension({
                 name: 'postdot',
                 tools: postdotTools,
-                sections: [lib.durable.section('postdot', () => systemPrompt, { tag: false })],
+                sections: [
+                    lib.durable.section('postdot', () => assistantSystemPrompt, { tag: false }),
+                ],
             })
         )
         registry.install(approvals)
@@ -422,10 +418,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
     /** What the model needs to read "tomorrow at 10": the project, its zone and the local time. */
     async function contextLine(userId: string, projectId: string | undefined): Promise<string> {
-        const fallback = `[Studio context: no project open; now ${new Date(now()).toISOString().slice(0, 16).replace('T', ' ')} UTC]`
-        if (projectId === undefined) return fallback
+        if (projectId === undefined) return studioContextLine(now())
         const token = await options.credentials.stored(userId)
-        if (token === null) return fallback
+        if (token === null) return studioContextLine(now())
         const response = await options.dispatch(
             new Request(`${options.origin}/api/projects`, {
                 headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
@@ -435,8 +430,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             projects?: { id: string; name: string; timeZone: string }[]
         } | null
         const project = body?.projects?.find(candidate => candidate.id === projectId)
-        if (project === undefined) return fallback
-        return `[Studio context: project ${project.name} (id ${project.id}), time zone ${project.timeZone}, now ${formatLocalTime(now(), project.timeZone)}]`
+        return studioContextLine(now(), project)
     }
 
     async function open(userId: string, id: string): Promise<OpenConversation> {

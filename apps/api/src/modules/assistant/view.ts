@@ -109,14 +109,17 @@ export function renderEntry(entry: {
         }
     }
     if (message.role === 'toolResult') {
-        const block = isRecord(message.details)
-            ? readAssistantBlock(message.details.block)
-            : undefined
+        const details = isRecord(message.details) ? message.details : {}
+        const block = readAssistantBlock(details.block)
+        const text =
+            message.isError === true && typeof details.displayError === 'string'
+                ? details.displayError
+                : textOf(message.content)
         return {
             ...(block ? { block } : {}),
             id: entry.id,
             role: 'tool',
-            text: textOf(message.content).slice(0, 400),
+            text: text.slice(0, 400),
             toolCallId: String(message.toolCallId),
             isError: message.isError === true,
         }
