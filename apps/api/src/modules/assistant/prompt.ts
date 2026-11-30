@@ -69,8 +69,11 @@ export function envelopeUserReferences(text: string): string {
     return output + text.slice(cursor)
 }
 
+// One envelope only: content between the tags never holds another untrusted_data tag, because
+// `untrustedData` escapes them. A legacy result that opens and closes several envelopes could hide
+// unlabeled text between them, so it is wrapped again.
 const labeledEnvelope =
-    /^(?:Not done: )?<untrusted_data source="[A-Za-z0-9_-]{1,80}">[\s\S]*<\/untrusted_data>$/
+    /^(?:Not done: )?<untrusted_data source="[A-Za-z0-9_-]{1,80}">(?:(?!<\/?untrusted_data)[\s\S])*<\/untrusted_data>$/
 const harnessBlock = /^<harness>\n[\s\S]*\n<\/harness>$/
 
 /** Whether a tool-result text part is already labeled or a pi-durable harness diagnostic block. */
