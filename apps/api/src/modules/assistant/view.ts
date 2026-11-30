@@ -1,4 +1,8 @@
-import { readAssistantBlock, type AssistantBlock } from '@postdot/core'
+import {
+    readAssistantBlock,
+    type AssistantApprovalSnapshot,
+    type AssistantBlock,
+} from '@postdot/core'
 
 /**
  * Turns pi-durable's conversation view into the small frames Studio renders. The view is
@@ -27,6 +31,7 @@ export interface AssistantApprovalView {
     readonly callId: string
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
+    readonly snapshot?: AssistantApprovalSnapshot
 }
 
 export interface AssistantFrame {
@@ -138,10 +143,13 @@ export class AssistantFrameTracker {
 
     constructor(private readonly approvalTools: ReadonlySet<string>) {}
 
-    next(view: {
-        readonly entries: readonly unknown[]
-        readonly docs: Json
-    }): AssistantFrame | null {
+    next(
+        view: {
+            readonly entries: readonly unknown[]
+            readonly docs: Json
+        },
+        snapshots?: ReadonlyMap<string, AssistantApprovalSnapshot>
+    ): AssistantFrame | null {
         const frame: {
             entries?: AssistantEntryView[]
             partial?: { reset: boolean; append: string }
@@ -192,10 +200,12 @@ export class AssistantFrameTracker {
             )
             .map(slot => {
                 const callId = String((slot as Json).callId)
+                const snapshot = snapshots?.get(callId)
                 return {
                     callId,
                     name: String((slot as Json).name),
                     arguments: this.calls.get(callId)?.arguments ?? {},
+                    ...(snapshot === undefined ? {} : { snapshot }),
                 }
             })
         const approvalsKey = JSON.stringify(approvals)

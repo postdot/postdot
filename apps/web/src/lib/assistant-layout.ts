@@ -49,8 +49,13 @@ function paneKey(userId: string) {
     return `postdot:assistant-pane:${userId}`
 }
 
+/** An explicit `http:` or `https:` URL; protocol-relative `//host` forms are not accepted. */
+export const explicitHttpUrl = /^https?:\/\//i
+/** A path on this origin: one leading slash, never `//host` or `/\\host`. */
+const rootRelativePath = /^\/(?![/\\])/
+
 export function studioAnswerLink(href: string | undefined, origin: string) {
-    if (!href || (!href.startsWith('/') && !/^https?:\/\//i.test(href))) return null
+    if (!href || (!rootRelativePath.test(href) && !explicitHttpUrl.test(href))) return null
     try {
         const url = new URL(href, origin)
         const studioPath = url.pathname === '/dashboard' || url.pathname.startsWith('/dashboard/')

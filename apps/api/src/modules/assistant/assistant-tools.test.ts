@@ -308,6 +308,60 @@ describe('assistant tools', () => {
     })
 })
 
+describe('approval hardening', () => {
+    test('read_reference resolves projects by exact id, never by name', async () => {
+        const { api, calls } = fakeApi({ 'GET /api/projects': projects })
+        for (const token of ['@[x](post:Launch:post1)', '@[x](project:launch:launch)']) {
+            await expect(tool('read_reference').run({ token }, api)).rejects.toThrow(
+                'The referenced project is unavailable.'
+            )
+        }
+        await expect(tool('read_reference').run({ token: 'Launch' }, api)).rejects.toThrow(
+            'complete reference token'
+        )
+        expect(calls.every(call => call.path === '/api/projects')).toBe(true)
+    })
+
+    test.each([
+        ['javascript:alert(1)'],
+        ['JaVaScRiPt:alert(1)'],
+        ['//evil.example/post'],
+        ['ftp://example.com/post'],
+        ['https://user:pass@example.com/post'],
+        ['https://example.com/\u0000post'],
+        ['https://example.com/post\nSet-Cookie: x'],
+        ['https:///nohost'],
+        ['example.com/post'],
+    ])('mark_published rejects %s before any write', async url => {
+        const { api, calls } = fakeApi({ 'GET /api/projects': projects })
+        await expect(
+            tool('mark_published').run({ project: 'p1', publication: 'n1', url }, api)
+        ).rejects.toThrow('HTTP or HTTPS')
+        expect(calls.every(call => call.method === 'GET')).toBe(true)
+    })
+
+    test('mark_published sends the canonical URL', async () => {
+        let sent: unknown
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'POST /api/projects/p1/publications/n1/publish': body => {
+                sent = body
+                return { status: 200, body: {} }
+            },
+        })
+        await tool('mark_published').run(
+            { project: 'p1', publication: 'n1', url: ' HTTPS://Example.com/a b ' },
+            api
+        )
+        expect(sent).toEqual({ externalUrl: 'https://example.com/a%20b' })
+    })
+
+    test('display tool schemas reject extra properties', () => {
+        for (const display of assistantDisplayTools)
+            expect(display.parameters.additionalProperties).toBe(false)
+    })
+})
+
 describe('assistant display tools', () => {
     const editor = () => ({ status: 200, body: { editor: { publication: { postId: 'post1' } } } })
     const performancePath = 'GET /api/projects/p1/analytics/provider/bluesky'

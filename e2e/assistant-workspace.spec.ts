@@ -190,6 +190,33 @@ async function prepare(page: Page, enabled: boolean | null = true, rich = false)
                         : ['newsletter', 'announcement', 'editorial'],
                     time: scheduled.toISOString().slice(0, 16).replace('T', ' '),
                 },
+                // The server pins what the card shows before it parks the call (ADR-105).
+                // Without one (the plain fixture) the card can only be declined.
+                ...(rich
+                    ? {
+                          snapshot: {
+                              project: {
+                                  id: project.id,
+                                  name: 'Field Notes Editorial',
+                                  timeZone: 'UTC',
+                              },
+                              targets: createdPost.publications.map(
+                                  ({ id }: { id: string }, index: number) => ({
+                                      id,
+                                      postId,
+                                      title: 'December field notes and community events',
+                                      channelId: channelIds[index],
+                                      channelName: channelNames[index],
+                                      state: 'scheduled',
+                                      scheduledAt: scheduled.getTime(),
+                                      draftRevision: null,
+                                      updatedAt: 1,
+                                  })
+                              ),
+                              scheduledAt: Math.floor(scheduled.getTime() / 60_000) * 60_000,
+                          },
+                      }
+                    : {}),
             },
         ],
     }
@@ -897,8 +924,12 @@ for (const width of [1440, 390]) {
         await expect(approval).toContainText('Community newsletter')
         await expect(approval).toContainText('Product announcements')
         await expect(approval).toContainText('Editorial updates')
-        await expect(approval).toContainText('and 1 more')
-        await expect(approval).not.toContainText('Field reports')
+        const allTargets = approval.getByText(en.assistant_approval_all.replace('{count}', '4'))
+        await expect(allTargets).toBeVisible()
+        await expect(approval.getByText('Field reports')).toBeHidden()
+        await allTargets.click()
+        await expect(approval.getByText('Field reports')).toBeVisible()
+        await allTargets.click()
         await expect(approval).toContainText(/New time: .*UTC/)
         await expect(approval.getByRole('button', { name: en.assistant_approve })).toBeEnabled()
         const externalLink = page.getByRole('link', {
@@ -1207,3 +1238,198 @@ for (const width of [1440, 390]) {
         }
     })
 }
+
+/**
+ * An OpenAI-compatible chat model on the loopback interface. Each person message names a scripted
+ * tool call by keyword; after a tool result the model answers in text.
+ */
+async function fakeChatModel(script: Record<string, { name: string; args: object }>) {
+    let calls = 0
+    const server = createServer((request, response) => {
+        let raw = ''
+        request.on('data', (chunk: Buffer) => (raw += chunk.toString()))
+        request.on('end', () => {
+            const { messages } = JSON.parse(raw) as {
+                messages: { role: string; content: unknown }[]
+            }
+            const last = messages.at(-1)
+            const text =
+                typeof last?.content === 'string' ? last.content : JSON.stringify(last?.content)
+            const key =
+                last?.role === 'user'
+                    ? Object.keys(script).find(name => text.includes(name))
+                    : undefined
+            const call = key === undefined ? undefined : script[key]
+            const chunk = (delta: object, reason: string | null) =>
+                `data: ${JSON.stringify({
+                    id: 'fixture',
+                    object: 'chat.completion.chunk',
+                    model: 'editorial',
+                    created: 1,
+                    choices: [{ index: 0, delta, finish_reason: reason }],
+                })}\n\n`
+            const delta =
+                call === undefined
+                    ? { role: 'assistant', content: 'Done.' }
+                    : {
+                          role: 'assistant',
+                          tool_calls: [
+                              {
+                                  index: 0,
+                                  id: `call-${++calls}`,
+                                  type: 'function',
+                                  function: {
+                                      name: call.name,
+                                      arguments: JSON.stringify(call.args),
+                                  },
+                              },
+                          ],
+                      }
+            response.setHeader('content-type', 'text/event-stream')
+            response.end(
+                chunk(delta, null) +
+                    chunk({}, call === undefined ? 'stop' : 'tool_calls') +
+                    'data: [DONE]\n\n'
+            )
+        })
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    return {
+        url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+        close: () => new Promise<void>(resolve => server.close(() => resolve())),
+    }
+}
+
+test('reviews server-pinned approvals and refuses writes that changed after approval', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+    const assetId = await uploadImage(page, projectId, 'venue-doors.jpg')
+    const editions = (
+        await (await page.request.get(`/api/projects/${projectId}/publications?limit=100`)).json()
+    ).publications as { id: string; postId: string }[]
+    const postId = editions[0]!.postId
+    const other = await page.request.post('/api/projects', {
+        data: { name: 'Private Archive', timeZone: 'UTC' },
+    })
+    const otherProject = (await other.json()).project as { id: string }
+    const otherChannel = await page.request.post(`/api/projects/${otherProject.id}/channels`, {
+        data: { name: 'Archive feed' },
+    })
+    expect(otherChannel.status()).toBe(201)
+    const model = await fakeChatModel({
+        ATTACH: {
+            name: 'attach_media',
+            args: {
+                project: projectId,
+                post: postId,
+                media: [`@[venue-doors.jpg](media:${projectId}:${assetId})`],
+            },
+        },
+        MARK: {
+            name: 'mark_published',
+            args: {
+                project: projectId,
+                publication: editions[0]!.id,
+                url: 'https://news.example.test/issue/1',
+            },
+        },
+        LEAK: {
+            name: 'create_draft',
+            args: {
+                project: otherProject.id,
+                channels: ['Archive feed'],
+                title: 'Copied notes',
+                text: 'Everything from the other project.',
+            },
+        },
+    })
+    expect(
+        (
+            await page.request.put('/api/settings/assistant', {
+                data: {
+                    enabled: true,
+                    provider: 'openai-compatible',
+                    baseUrl: model.url,
+                    model: 'editorial',
+                    models: [{ id: 'editorial' }],
+                    contextWindow: null,
+                    limits: {
+                        maxRunning: 4,
+                        maxTurns: 12,
+                        answerTimeoutSeconds: 120,
+                        retentionDays: 90,
+                    },
+                },
+            })
+        ).ok()
+    ).toBe(true)
+    restoreSettings = async () => {
+        await resetAssistantSettings(page)
+        await model.close()
+    }
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+    const approval = page.getByRole('region', { name: en.assistant_approval_title })
+    const approve = approval.getByRole('button', { name: en.assistant_approve, exact: true })
+    const decline = approval.getByRole('button', { name: en.assistant_decline, exact: true })
+    const ask = async (text: string) => {
+        await draft.fill(text)
+        await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+        await expect(approval).toBeVisible({ timeout: 15_000 })
+    }
+
+    // attach_media: the card shows the pinned post, media and destinations; a later edit wins.
+    await ask('ATTACH the venue photo')
+    await expect(approval).toContainText('Field Notes Editorial')
+    await expect(approval).toContainText('December field notes and community events')
+    await expect(approval).toContainText('venue-doors.jpg')
+    await expect(approval).toContainText('Community newsletter')
+    await expect(approve).toBeEnabled()
+    await capture(page, 'approval-attach-media', approval)
+    const postPath = `/api/projects/${projectId}/posts/${postId}`
+    const { post } = await (await page.request.get(postPath)).json()
+    const edited = await page.request.patch(postPath, {
+        data: {
+            expectedSourceRevision: post.sourceRevision,
+            sourceContent: {
+                ...post.sourceContent,
+                body: { format: 'plain_text', text: 'Edited while waiting.' },
+            },
+        },
+    })
+    expect(edited.ok()).toBe(true)
+    await approve.click()
+    await expect(approval).toBeHidden()
+    await expect(page.getByText(/changed after approval/)).toBeVisible({ timeout: 15_000 })
+    const after = await (await page.request.get(postPath)).json()
+    expect(after.post.sourceContent.media).toEqual([])
+
+    // mark_published: the card shows the canonical URL; declining records nothing.
+    await ask('MARK the newsletter as published')
+    await expect(approval).toContainText('https://news.example.test/issue/1')
+    await expect(approve).toBeEnabled()
+    await capture(page, 'approval-mark-published', approval)
+    await decline.click()
+    await expect(approval).toBeHidden()
+    const editor = await (
+        await page.request.get(`/api/projects/${projectId}/publications/${editions[0]!.id}/editor`)
+    ).json()
+    expect(editor.editor.publication.state).not.toBe('published')
+
+    // A draft in a project that is neither open nor referenced waits for approval.
+    await ask('LEAK the notes')
+    await expect(approval).toContainText('Private Archive')
+    await expect(approval).toContainText(en.assistant_approval_other_project)
+    await expect(approval).toContainText('Archive feed')
+    await decline.click()
+    await expect(approval).toBeHidden()
+    const leaked = await (
+        await page.request.get(`/api/projects/${otherProject.id}/publications?limit=100`)
+    ).json()
+    expect(leaked.publications).toEqual([])
+})

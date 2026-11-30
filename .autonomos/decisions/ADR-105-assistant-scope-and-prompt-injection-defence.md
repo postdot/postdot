@@ -35,6 +35,41 @@ and its channel versions. Creating a draft remains automatic because it is rever
 and never publishes. Studio names the project, affected posts and channels, and shows
 the relevant time or URL before an approval. External answer links show their host.
 
+### Security review round (PR #75)
+
+- Write scope. The Studio access key reaches every project of the person, so reads stay
+  allowed across those projects, but any write, `create_draft` included, that targets a
+  project other than the one open in Studio on the newest message or one the person
+  @-referenced in their own messages of this conversation parks for approval. The
+  `beforeTool` hook decides it from the stored transcript, never from the prompt.
+  References inside `[Studio choice]` replies do not count, since the options are
+  model-authored.
+- Approval snapshot. Before parking a call, `beforeTool` resolves the project by id and
+  pins a snapshot in the tool task's memo: project id, name and time zone, every target
+  with state, time, draft revision and update time, the post source revision, media ids,
+  channels and the canonical URL. Studio renders the card only from that snapshot (three
+  targets plus a disclosure listing all of them) and cannot approve without one.
+  Execution reads the memo, re-resolves the pinned project by exact id, compares every
+  target and the source revision with live records, and fails closed with "changed after
+  approval" on any drift. The approval signal itself stays `{ allow }`.
+- Compaction. pi-durable 1.7.0 cuts tool results to 2,000 characters and places the
+  summary as a user-role message. A `beforeCompact` hook now summarizes with Postdot's
+  own prompt: it closes envelopes cut by truncation, tells the summarizer to keep
+  `<untrusted_data>` contents as data and never promote them to goals, constraints or
+  next steps, and escapes `</summary>` in the result. On any failure the hook declines,
+  so the unsafe built-in summarizer never runs.
+- Envelope escaping. Content is NFKC-normalized, invisible format and control
+  characters other than tab and line breaks are removed, and any `<` followed by
+  optional spaces, an optional `/` and `untrusted` (any case) is escaped.
+- References. A `beforeRequest` hook rewrites `@[title](kind:project:id)` tokens in user
+  text parts to `@[kind](kind:project:id)` followed by the title inside an envelope, and
+  wraps legacy unlabeled tool results. Stored transcripts are unchanged and other parts
+  such as images pass through, so the helper composes with interleaved image parts.
+- Links and URLs. Answer links require an explicit `http:` or `https:` scheme;
+  protocol-relative forms and same-origin pages outside `/dashboard` render as text.
+  `mark_published` rejects control characters, userinfo and schemes other than HTTP(S),
+  sends the parsed `href`, and Studio applies the same rule before enabling approval.
+
 ## Alternatives considered
 
 - Topic classifiers and guard models (NeMo Guardrails, Llama Guard, Prompt Guard,
@@ -54,3 +89,10 @@ the relevant time or URL before an approval. External answer links show their ho
   token quotas and an Assistant usage and approval audit trail.
 - Phase 3 adds a quarantined summarizer for fetched external content before that
   content reaches an Assistant with tools.
+- The compaction hook calls the model without the task's abort signal or provider
+  session id, which the hook API does not expose; an abort waits for that request.
+  A declined compaction keeps the full context, so a long conversation can
+  reach the model's limit sooner.
+- `attach_media` cards list the post's publications from at most five pages of the
+  project's recent publications and say so when the list is cut; the attachment only
+  changes the shared source, so the list is informational.

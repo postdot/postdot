@@ -4,19 +4,32 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 
+import type { JsonValue } from '@earendil-works/chord/json'
 import type { Harness, ToolExecutionResult } from '@earendil-works/pi-durable'
+import { type AssistantApprovalSnapshot, type AssistantBlock } from '@postdot/core'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import type { AssistantConversationRow, AssistantConversationStore } from '@postdot/db'
 
+import { trustedWriteProjects } from './approval-scope'
 import {
     AssistantToolError,
-    assistantDisplayTools,
-    assistantTools,
+    assistantAllTools,
+    assistantApprovalToolNames,
+    captureApprovalSnapshot,
+    resolveAssistantToolProject,
     type AssistantApi,
 } from './assistant-tools'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
-import { assistantSystemPrompt, studioContextLine, untrustedData } from './prompt'
+import {
+    assistantSystemPrompt,
+    compactionSystemPrompt,
+    compactionUserPrompt,
+    sanitizeCompactionSummary,
+    sanitizeModelMessages,
+    studioContextLine,
+    untrustedData,
+} from './prompt'
 import {
     createModelAccess,
     getCatalogModelInfo,
@@ -102,6 +115,46 @@ const toolText = (text: string) => ({
     isError: true,
 })
 
+const APPROVAL_SNAPSHOT_MEMO = 'postdot.approvalSnapshot'
+const blockedEnvelopeRe =
+    /^Tool call blocked: Not done: <untrusted_data source="[^"]+">([\s\S]*)<\/untrusted_data>$/
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isApprovalSnapshot(value: unknown): value is AssistantApprovalSnapshot {
+    return (
+        isRecord(value) &&
+        isRecord(value.project) &&
+        typeof value.project.id === 'string' &&
+        typeof value.project.name === 'string' &&
+        typeof value.project.timeZone === 'string' &&
+        Array.isArray(value.targets)
+    )
+}
+
+function entryUserText(entry: {
+    readonly kind: string
+    readonly model?: readonly unknown[]
+}): string | null {
+    if (entry.kind !== 'pi.user') return null
+    const message = entry.model?.[0]
+    if (!isRecord(message) || message.role !== 'user') return null
+    if (typeof message.content === 'string') return message.content
+    if (!Array.isArray(message.content)) return null
+    return message.content
+        .filter(part => isRecord(part) && part.type === 'text' && typeof part.text === 'string')
+        .map(part => (part as { text: string }).text)
+        .join('')
+}
+
+function isDisplayToolResult(
+    value: unknown
+): value is { readonly text: string; readonly block: AssistantBlock } {
+    return isRecord(value) && typeof value.text === 'string' && 'block' in value
+}
+
 export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const now = options.now ?? Date.now
     const idleCloseMs = options.idleCloseMs ?? 10 * 60_000
@@ -185,6 +238,67 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         return record
     }
 
+    async function createAssistantApi(userId: string) {
+        const token = await options.credentials.stored(userId)
+        if (token === null) return null
+        let revoked = false
+        const api: AssistantApi = {
+            now,
+            async call(method, path, body) {
+                const response = await options.dispatch(
+                    new Request(`${options.origin}${path}`, {
+                        method,
+                        headers: {
+                            authorization: `Bearer ${token}`,
+                            accept: 'application/json',
+                            ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+                        },
+                        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                    })
+                )
+                if (response.status === 401) revoked = true
+                const text = await response.text()
+                let parsed: unknown = null
+                try {
+                    parsed = text === '' ? null : JSON.parse(text)
+                } catch {
+                    parsed = null
+                }
+                return { status: response.status, body: parsed }
+            },
+        }
+        return { api, isRevoked: () => revoked }
+    }
+
+    async function loadApprovalSnapshots(
+        harness: Harness,
+        view: Parameters<AssistantFrameTracker['next']>[0],
+        context: Pi['chord']['BACKGROUND_CONTEXT']
+    ): Promise<Map<string, AssistantApprovalSnapshot>> {
+        const snapshots = new Map<string, AssistantApprovalSnapshot>()
+        const live = isRecord(view.docs['pi.live']) ? view.docs['pi.live'] : {}
+        const tools = Array.isArray(live.tools) ? live.tools : []
+        for (const slot of tools) {
+            if (
+                !isRecord(slot) ||
+                slot.status !== 'sleeping' ||
+                !assistantApprovalToolNames.has(String(slot.name)) ||
+                typeof slot.taskId !== 'number'
+            )
+                continue
+            const task = await harness.getTask(
+                slot.taskId as Parameters<Harness['getTask']>[0],
+                context
+            )
+            const memo =
+                task && 'memos' in task && isRecord(task.memos)
+                    ? task.memos[APPROVAL_SNAPSHOT_MEMO]
+                    : undefined
+            if (isApprovalSnapshot(memo)) snapshots.set(String(slot.callId), memo)
+        }
+        return snapshots
+    }
+
     async function openConversation(record: AssistantConversationRow): Promise<OpenConversation> {
         const { userId, id, connectionId, model, reasoningLevel } = record
         const current = config()
@@ -199,63 +313,54 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         }
         const lib = await loadedPi()
         const access = await createModelAccess(settings)
-        const byName = new Map(assistantTools.map(tool => [tool.name, tool]))
+        const byName = new Map(assistantAllTools.map(tool => [tool.name, tool]))
+        const window = access.contextWindow
+        const reserve = Math.min(16_384, Math.floor(window / 4))
+        const thinkingLevel: AssistantReasoningLevel =
+            reasoningLevel !== null &&
+            isAssistantReasoningLevel(reasoningLevel) &&
+            access.reasoningLevels.includes(reasoningLevel)
+                ? reasoningLevel
+                : 'off'
 
-        const postdotTools = [...assistantTools, ...assistantDisplayTools].map(tool =>
+        const postdotTools = assistantAllTools.map(tool =>
             lib.durable.defineTool({
                 name: tool.name,
                 description: tool.description,
                 parameters: tool.parameters,
-                async execute(args: Record<string, unknown>): Promise<ToolExecutionResult> {
-                    const token = await options.credentials.stored(userId)
-                    if (token === null)
+                async execute(
+                    args: Record<string, unknown>,
+                    execApi,
+                    context
+                ): Promise<ToolExecutionResult> {
+                    const client = await createAssistantApi(userId)
+                    if (client === null)
                         return toolText(
                             'Not done: the assistant has no access for this person. They can send a new message to restore it.'
                         )
-                    let revoked = false
-                    const api: AssistantApi = {
-                        now,
-                        async call(method, path, body) {
-                            const response = await options.dispatch(
-                                new Request(`${options.origin}${path}`, {
-                                    method,
-                                    headers: {
-                                        authorization: `Bearer ${token}`,
-                                        accept: 'application/json',
-                                        ...(body === undefined
-                                            ? {}
-                                            : { 'content-type': 'application/json' }),
-                                    },
-                                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-                                })
-                            )
-                            if (response.status === 401) revoked = true
-                            const text = await response.text()
-                            let parsed: unknown = null
-                            try {
-                                parsed = text === '' ? null : JSON.parse(text)
-                            } catch {
-                                parsed = null
-                            }
-                            return { status: response.status, body: parsed }
-                        },
-                    }
+                    const rawSnapshot = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                    const snapshot = isApprovalSnapshot(rawSnapshot) ? rawSnapshot : undefined
+                    if (tool.approval && snapshot === undefined)
+                        return toolText('Not done: approval details are missing. Ask again.')
                     try {
-                        const result = await tool.run(args, api)
+                        const result = await tool.run(args, client.api, snapshot)
+                        const text =
+                            typeof result === 'string'
+                                ? result
+                                : isDisplayToolResult(result)
+                                  ? result.text
+                                  : ''
                         const output = [
                             {
                                 type: 'text' as const,
-                                text: untrustedData(
-                                    tool.name,
-                                    typeof result === 'string' ? result : result.text
-                                ),
+                                text: untrustedData(tool.name, text),
                             },
                         ]
-                        return typeof result === 'string'
-                            ? { output }
-                            : { output, details: { block: result.block } }
+                        return isDisplayToolResult(result)
+                            ? { output, details: { block: result.block } }
+                            : { output }
                     } catch (error) {
-                        if (revoked) {
+                        if (client.isRevoked()) {
                             await options.credentials.invalidate(userId)
                             return toolText(
                                 'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.'
@@ -280,15 +385,169 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             hooks: [
                 lib.durable.hook(lib.durable.ToolTask, {
                     beforeTool: async (call, api, context) => {
-                        if (byName.get(call.name)?.approval !== true) return undefined
+                        const spec = byName.get(call.name)
+                        if (spec?.write !== true) return undefined
                         const state = await api.readSignal(lib.Approval, call.id, context)
-                        if (state === undefined)
-                            return { sleep: { signals: [lib.Approval.key(call.id)] } }
-                        if (state.kind === 'expired')
+                        if (state?.kind === 'expired')
                             return { block: 'Not done: nobody approved it.' }
-                        return state.value.allow
-                            ? undefined
-                            : { block: 'Not done: the person declined this action.' }
+                        if (state?.kind === 'value') {
+                            if (!state.value.allow)
+                                return { block: 'Not done: the person declined this action.' }
+                            const pinned = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                            if (!isApprovalSnapshot(pinned))
+                                return {
+                                    block: 'Not done: approval details were lost. Ask again.',
+                                }
+                            return undefined
+                        }
+                        const existing = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                        if (isApprovalSnapshot(existing))
+                            return { sleep: { signals: [lib.Approval.key(call.id)] } }
+                        const client = await createAssistantApi(userId)
+                        if (client === null)
+                            return {
+                                block: 'Not done: the assistant has no access for this person. They can send a new message to restore it.',
+                            }
+                        try {
+                            const project = await resolveAssistantToolProject(
+                                client.api,
+                                call.arguments.project
+                            )
+                            const userTexts: string[] = []
+                            let cursor: Parameters<typeof api.entries>[2]
+                            for (;;) {
+                                const page = await api.entries(
+                                    { order: 'descending' },
+                                    200,
+                                    cursor,
+                                    context
+                                )
+                                for (const entry of page.items) {
+                                    const text = entryUserText(entry)
+                                    if (text !== null) userTexts.push(text)
+                                }
+                                if (page.next === undefined) break
+                                cursor = page.next
+                            }
+                            const trusted = trustedWriteProjects(userTexts)
+                            const crossProject = !trusted.has(project.id)
+                            if (!spec.approval && !crossProject) {
+                                return {
+                                    arguments: {
+                                        ...call.arguments,
+                                        project: project.id,
+                                    },
+                                }
+                            }
+                            const snapshot = await captureApprovalSnapshot(
+                                spec.name,
+                                call.arguments,
+                                client.api,
+                                { crossProject, project }
+                            )
+                            await api.memo(
+                                APPROVAL_SNAPSHOT_MEMO,
+                                snapshot as unknown as JsonValue,
+                                context
+                            )
+                            return { sleep: { signals: [lib.Approval.key(call.id)] } }
+                        } catch (error) {
+                            if (client.isRevoked()) {
+                                await options.credentials.invalidate(userId)
+                                return {
+                                    block: 'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.',
+                                }
+                            }
+                            if (error instanceof AssistantToolError) {
+                                return {
+                                    block: `Not done: ${untrustedData(call.name, error.message)}`,
+                                }
+                            }
+                            report(error)
+                            return { block: 'Not done: Postdot could not complete this action.' }
+                        }
+                    },
+                    afterTool: (_call, result) => {
+                        if (result.isError !== true || result.details !== undefined)
+                            return undefined
+                        const blocked = result.diagnostics?.find(item => item.code === 'blocked')
+                        const match = blocked ? blockedEnvelopeRe.exec(blocked.message) : null
+                        if (match === null) return undefined
+                        return {
+                            ...result,
+                            details: {
+                                displayError: `Not done: ${match[1]!.slice(0, 400)}`,
+                            },
+                        }
+                    },
+                }),
+                lib.durable.hook(lib.durable.GenerationTask, {
+                    beforeRequest: ({ messages }) => ({
+                        messages: sanitizeModelMessages(messages) as typeof messages,
+                    }),
+                }),
+                lib.durable.hook(lib.durable.CompactionTask, {
+                    beforeCompact: async (compaction, api) => {
+                        try {
+                            const maxTokens = Math.min(
+                                Math.floor(0.8 * reserve),
+                                access.model.maxTokens > 0
+                                    ? access.model.maxTokens
+                                    : Number.POSITIVE_INFINITY
+                            )
+                            const timestamp = api.now()
+                            const response = await api.models.completeSimple(
+                                access.model,
+                                {
+                                    messages: [
+                                        {
+                                            role: 'system',
+                                            content: compactionSystemPrompt,
+                                            timestamp,
+                                        },
+                                        {
+                                            role: 'user',
+                                            content: [
+                                                {
+                                                    type: 'text',
+                                                    text: compactionUserPrompt(
+                                                        compaction.messages,
+                                                        compaction.instructions
+                                                    ),
+                                                },
+                                            ],
+                                            timestamp,
+                                        },
+                                    ],
+                                },
+                                {
+                                    cacheRetention: 'none',
+                                    maxTokens,
+                                    timeoutMs: settings.limits.answerTimeoutSeconds * 1000,
+                                    ...(thinkingLevel === 'off'
+                                        ? {}
+                                        : { reasoning: thinkingLevel }),
+                                }
+                            )
+                            if (
+                                response.stopReason !== 'stop' ||
+                                response.content.some(part => part.type === 'toolCall')
+                            ) {
+                                return { kind: 'decline' as const }
+                            }
+                            const text = response.content
+                                .flatMap(part => (part.type === 'text' ? [part.text] : []))
+                                .join('\n')
+                                .trim()
+                            if (text.length === 0) return { kind: 'decline' as const }
+                            return {
+                                kind: 'summary' as const,
+                                summary: sanitizeCompactionSummary(text),
+                            }
+                        } catch (error) {
+                            report(error)
+                            return { kind: 'decline' as const }
+                        }
                     },
                 }),
             ],
@@ -307,8 +566,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
         await mkdir(join(options.directory, userId), { recursive: true })
         const storage = await openStorage(lib, storageFile(userId, id))
-        const window = access.contextWindow
-        const reserve = Math.min(16_384, Math.floor(window / 4))
         const harness = await lib.durable.Harness.open(
             storage,
             {
@@ -339,12 +596,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         }
 
         async function initializeConversation(harness: Harness) {
-            const thinkingLevel: AssistantReasoningLevel =
-                reasoningLevel !== null &&
-                isAssistantReasoningLevel(reasoningLevel) &&
-                access.reasoningLevels.includes(reasoningLevel)
-                    ? reasoningLevel
-                    : 'off'
             const agent = {
                 model: { provider: access.model.provider, modelId: access.model.id },
                 maxTurns: settings.limits.maxTurns,
@@ -363,9 +614,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 watchers: 0,
                 disconnect: new Set(),
             }
-            const tracker = new AssistantFrameTracker(
-                new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
-            )
+            const tracker = new AssistantFrameTracker(assistantApprovalToolNames)
             const watch = await conversation.watch(lib.chord.BACKGROUND_CONTEXT, {
                 min: 40,
                 max: 80,
@@ -373,7 +622,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             let question = ''
             let titled = record.named !== 0
             const observe = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
-                const frame = tracker.next(value)
+                const snapshots = await loadApprovalSnapshots(
+                    harness,
+                    value,
+                    lib.chord.BACKGROUND_CONTEXT
+                )
+                const frame = tracker.next(value, snapshots)
                 if (frame === null) return
                 if (frame.approvals !== undefined)
                     await index.approval(userId, id, frame.approvals.length !== 0)
@@ -951,12 +1205,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 return { replay, stop }
 
                 async function replayFrames() {
-                    const tracker = new AssistantFrameTracker(
-                        new Set(assistantTools.filter(tool => tool.approval).map(tool => tool.name))
-                    )
-                    const send = (value: Parameters<AssistantFrameTracker['next']>[0]) => {
+                    const tracker = new AssistantFrameTracker(assistantApprovalToolNames)
+                    const send = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
                         try {
-                            const frame = tracker.next(value)
+                            const snapshots = await loadApprovalSnapshots(
+                                assistant.harness,
+                                value,
+                                lib.chord.BACKGROUND_CONTEXT
+                            )
+                            if (stopped()) return
+                            const frame = tracker.next(value, snapshots)
                             if (frame !== null) onFrame(frame)
                         } catch (error) {
                             report(error)
@@ -989,9 +1247,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         }
                     }
                     if (stopped()) return
-                    send(initial)
+                    await send(initial)
                     watch.start(async call => {
-                        if (call.kind === 'value' && !stopped()) send(call.value)
+                        if (call.kind === 'value' && !stopped()) await send(call.value)
                     })
                 }
             })

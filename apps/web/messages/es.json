@@ -3123,16 +3123,9 @@
     "assistant_approval_url": "URL de la publicación",
     "assistant_approve": "Aprobar",
     "assistant_decline": "Rechazar",
-    "assistant_publications_count": [
-        {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} publicación",
-                "countPlural=other": "{count} publicaciones"
-            }
-        }
-    ],
+    "assistant_approval_other_project": "Esta acción cambia un proyecto distinto del que tienes abierto en Studio.",
+    "assistant_approval_all": "Ver los {count}",
+    "assistant_approval_truncated": "Solo se muestran las publicaciones más recientes.",
     "assistant_new_time": "Nueva fecha: {time}",
     "assistant_failure": "El asistente se detuvo sin responder.",
     "assistant_send_failed": "El mensaje no se envió. Vuelve a intentarlo en un momento.",

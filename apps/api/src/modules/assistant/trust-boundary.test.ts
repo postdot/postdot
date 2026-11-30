@@ -120,8 +120,12 @@ test('the Assistant API envelopes publication text and gates attachment to an ex
                     })
                 case 'GET /api/projects/p1/posts/post1':
                     return Response.json({
-                        post: { sourceRevision: 1, sourceContent: { media: [] } },
+                        post: { title: 'Launch', sourceRevision: 1, sourceContent: { media: [] } },
                     })
+                case 'GET /api/projects/p1/channels':
+                    return Response.json({ channels: [] })
+                case 'GET /api/projects/p1/publications':
+                    return Response.json({ publications: [], nextCursor: null })
                 case 'GET /api/projects/p1/media/m1':
                     return Response.json({
                         asset: { originalFilename: 'photo.jpg', state: 'ready' },
@@ -188,6 +192,12 @@ test('the Assistant API envelopes publication text and gates attachment to an ex
                 }
             }
             expect(writeCount).toBe(0)
+            expect(approval.snapshot?.project.id).toBe('p1')
+            expect(approval.snapshot?.post).toEqual({
+                id: 'post1',
+                title: 'Launch',
+                sourceRevision: 1,
+            })
             expect(
                 (await request(`/approvals${attach}`, { callId: approval.callId, allow: true }))
                     .status

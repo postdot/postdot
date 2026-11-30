@@ -1,0 +1,166 @@
+import { describe, expect, test } from 'bun:test'
+
+import type { AssistantApprovalSnapshot, AssistantApprovalTarget } from '@postdot/core'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { loadApprovalDetails } from '@/lib/assistant-approval'
+
+import { ApprovalCard } from './assistant-approval-card'
+
+const rightToLeftOverride = String.fromCodePoint(0x202e)
+const project = { id: 'p1', name: 'Editorial', timeZone: 'UTC' }
+
+function target(id: string, overrides: Partial<AssistantApprovalTarget> = {}) {
+    return {
+        id,
+        title: `Post ${id}`,
+        channelName: `Channel ${id}`,
+        state: 'scheduled',
+        scheduledAt: Date.UTC(2026, 11, 1, 9),
+        draftRevision: null,
+        updatedAt: 1,
+        ...overrides,
+    } satisfies AssistantApprovalTarget
+}
+
+function render(
+    name: string,
+    snapshot: AssistantApprovalSnapshot | undefined,
+    args: Record<string, unknown> = {}
+) {
+    return renderToStaticMarkup(
+        <ApprovalCard
+            approval={{ callId: 'c1', name, arguments: args, snapshot }}
+            label={name}
+            onDecide={() => {}}
+            renderOpen={href => <a href={href}>open</a>}
+        />
+    )
+}
+
+describe('loadApprovalDetails', () => {
+    test('refuses approval without a server snapshot', () => {
+        expect(loadApprovalDetails({ name: 'cancel_publications', arguments: {} })).toBeNull()
+        const html = render('cancel_publications', undefined, { project: 'Editorial' })
+        expect(html).toContain('disabled=""')
+        expect(html).not.toContain('Editorial')
+    })
+
+    test('keeps every target and previews the first three', () => {
+        const targets = ['a', 'b', 'c', 'd', 'e'].map(id => target(id))
+        const details = loadApprovalDetails({
+            name: 'cancel_publications',
+            arguments: {},
+            snapshot: { project, targets },
+        })
+        expect(details?.preview.map(item => item.id)).toEqual(['a', 'b', 'c'])
+        expect(details?.targets).toHaveLength(5)
+        expect(details?.hidden).toBe(2)
+        expect(details?.canApprove).toBe(true)
+        expect(details?.path).toBe('queue')
+    })
+
+    test('rejects snapshots carrying unsafe record ids', () => {
+        expect(
+            loadApprovalDetails({
+                name: 'delete_draft',
+                arguments: {},
+                snapshot: { project, targets: [target('../api')] },
+            })
+        ).toBeNull()
+        expect(
+            loadApprovalDetails({
+                name: 'delete_draft',
+                arguments: {},
+                snapshot: { project: { ...project, id: 'p/1' }, targets: [target('a')] },
+            })
+        ).toBeNull()
+    })
+
+    test('requires a pinned time to schedule', () => {
+        const base = { name: 'schedule_publications', arguments: {} }
+        expect(
+            loadApprovalDetails({ ...base, snapshot: { project, targets: [target('a')] } })
+                ?.canApprove
+        ).toBe(false)
+        expect(
+            loadApprovalDetails({
+                ...base,
+                snapshot: { project, targets: [target('a')], scheduledAt: 2 },
+            })?.canApprove
+        ).toBe(true)
+    })
+
+    test('mirrors the mark_published URL rules', () => {
+        const snapshot = { project, targets: [target('a')], url: 'https://example.com/p' }
+        const approve = (url: unknown, pinned: AssistantApprovalSnapshot = snapshot) =>
+            loadApprovalDetails({ name: 'mark_published', arguments: { url }, snapshot: pinned })
+                ?.canApprove
+        expect(approve('https://example.com/p')).toBe(true)
+        expect(approve(' https://example.com/p ')).toBe(true)
+        expect(approve('https://example.com/other')).toBe(false)
+        expect(approve('https://example.com/p\u0000')).toBe(false)
+        expect(approve('javascript:alert(1)')).toBe(false)
+        expect(approve('//example.com/p')).toBe(false)
+        expect(approve('https://user@example.com/p')).toBe(false)
+        expect(approve(undefined, { project, targets: [target('a')] })).toBe(true)
+        expect(approve('', { project, targets: [target('a')] })).toBe(true)
+    })
+
+    test('requires media and a post to attach media', () => {
+        const post = { id: 'post1', title: 'Launch', sourceRevision: 3 }
+        const attach = (snapshot: AssistantApprovalSnapshot) =>
+            loadApprovalDetails({ name: 'attach_media', arguments: {}, snapshot })
+        expect(attach({ project, targets: [], post })?.canApprove).toBe(false)
+        const details = attach({ project, targets: [], post, media: [{ id: 'm1', name: 'a.png' }] })
+        expect(details?.canApprove).toBe(true)
+        expect(details?.path).toBe('posts/post1')
+    })
+})
+
+describe('ApprovalCard', () => {
+    test('renders the pinned project, not the name the model sent', () => {
+        const html = render(
+            'cancel_publications',
+            { project, targets: [target('a')] },
+            { project: 'Somebody else' }
+        )
+        expect(html).toContain('<bdi>Editorial</bdi>')
+        expect(html).not.toContain('Somebody else')
+        expect(html).toContain('href="/dashboard/projects/p1/publications/a"')
+        expect(html).not.toContain('disabled=""')
+    })
+
+    test('lists every target in a disclosure beyond the preview', () => {
+        const targets = ['a', 'b', 'c', 'd'].map(id => target(id))
+        const html = render('cancel_publications', { project, targets })
+        expect(html).toContain('<details data-approval-all-targets')
+        expect(html).toContain('Channel d')
+        expect(html.match(/Channel a/g)).toHaveLength(2)
+    })
+
+    test('flags writes to another project and shows the draft', () => {
+        const html = render('create_draft', {
+            project,
+            crossProject: true,
+            targets: [],
+            channels: [{ id: 'ch1', name: 'Blog', profileId: 'devto' }],
+            draftTitle: 'Leak <b>',
+            draftExcerpt: 'Body',
+        })
+        expect(html).toContain('data-approval-cross-project')
+        expect(html).toContain('Leak &lt;b&gt;')
+        expect(html).toContain('<bdi>Blog</bdi>')
+    })
+
+    test('isolates the post title for attach_media', () => {
+        const html = render('attach_media', {
+            project,
+            targets: [target('a')],
+            post: { id: 'post1', title: `${rightToLeftOverride}evil`, sourceRevision: 1 },
+            media: [{ id: 'm1', name: 'photo.png' }],
+        })
+        expect(html).toContain(`<bdi>${rightToLeftOverride}evil</bdi>`)
+        expect(html).toContain('<bdi>photo.png</bdi>')
+    })
+})

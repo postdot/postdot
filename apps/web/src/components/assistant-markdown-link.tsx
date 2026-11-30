@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 
-import { studioAnswerLink } from '@/lib/assistant-layout'
+import { explicitHttpUrl, studioAnswerLink } from '@/lib/assistant-layout'
+
+/** Answers never embed raw HTML or images: either could load remote content unasked. */
+export const assistantMarkdownOptions = { skipHtml: true, disallowedElements: ['img'] }
 
 export function AssistantMarkdownLink({
     href,
@@ -30,15 +33,17 @@ export function AssistantMarkdownLink({
         )
     }
     let url: URL | undefined
-    if (href && /^(?:https?:)?\/\//i.test(href)) {
+    if (href && explicitHttpUrl.test(href)) {
         try {
-            url = new URL(href, origin)
+            url = new URL(href)
         } catch {
             return <span>{children}</span>
         }
     }
+    // Same-origin pages outside the dashboard are never links: only Studio paths open beside.
     if (
         !url ||
+        url.origin === new URL(origin).origin ||
         (url.protocol !== 'https:' && url.protocol !== 'http:') ||
         url.username ||
         url.password
