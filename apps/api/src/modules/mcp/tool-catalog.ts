@@ -118,7 +118,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'createAssistantConnection',
         confirm: true,
         guidance:
-            'Adds a model provider connection for the Studio assistant with its encrypted API key and enabled models. Pass defaultModel to make one of its models the installation default.',
+            'Adds a model provider connection for the Studio assistant with its encrypted API key and enabled models. On an OpenAI-compatible server, set images: true on a model that accepts image input. Pass defaultModel to make one of its models the installation default.',
     },
     {
         operationId: 'updateAssistantConnection',

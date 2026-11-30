@@ -475,6 +475,11 @@ and choosing the installation default with `--default-model` or `settings assist
 --default-connection <id> --default-model <id>`. Use `settings assistant connections list` or
 `settings assistant get` to see configured connections and conversation counts.
 
+From alpha.14, a model entry on an OpenAI-compatible server can carry `"images": true` when the
+model reads images, for example `--models '[{"id":"qwen2.5vl:7b","images":true}]'`. It is off by
+default; catalog providers keep the capability their catalog declares. `connections list` and
+`settings assistant get` mark such models with `[images]`.
+
 `settings assistant models --provider openrouter` lists the models Postdot knows with their
 context window and supported reasoning levels. Pass provider keys with `--api-key-file` or
 `--api-key-stdin`. See [Assistant](/docs/assistant/#set-it-up).

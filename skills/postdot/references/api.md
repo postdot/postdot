@@ -65,7 +65,9 @@ images, dictation audio (up to 12 MiB) and MCP keep their own bounds.
   alpha.12, several model provider connections: `GET` and
   `POST /api/settings/assistant/connections`, `PUT` and
   `DELETE /api/settings/assistant/connections/:id` and
-  `POST /api/settings/assistant/connections/test`. The single-provider fields of
+  `POST /api/settings/assistant/connections/test`. From alpha.14, a model on an
+  OpenAI-compatible connection may set `"images": true` when it accepts image input
+  (off by default; catalog providers use their catalog capability). The single-provider fields of
   `PUT /api/settings/assistant` and `POST /api/settings/assistant/test` remain for
   one release as aliases of the default connection.
 - MCP offers `get_assistant_settings`, `save_assistant_settings`,
