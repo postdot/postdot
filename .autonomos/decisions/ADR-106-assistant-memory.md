@@ -2,11 +2,12 @@
 
 # ADR-106: Assistant memory of a person's preferences
 
-- Status: proposed
+- Status: accepted (owner decisions of 2026-11-30)
 - Scope: Assistant prompt and tools (`apps/api/src/modules/assistant`), a new memory store in
   `packages/db`, Studio Preferences and Assistant settings, API, MCP and CLI
 - Provenance: owner request, 2026-11-30; [research](../reviews/assistant-memory-research.md);
-  [ISSUE-242](../ISSUES.md#issue-242-assistant-memory-of-preferences); task AI-748
+  [ISSUE-242](../ISSUES.md#issue-242-assistant-memory-of-preferences); task AI-748; tasks
+  AI-761, AI-762 and AI-763
 - Related decisions: [ADR-104](ADR-104-assistant-in-studio.md),
   [ADR-105](ADR-105-assistant-scope-and-prompt-injection-defence.md),
   [ADR-096](ADR-096-mcp-operator-surface.md), [ADR-103](ADR-103-studio-experience-principles.md)
@@ -32,9 +33,19 @@ Letta, mem0, Zep and LangMem. Three findings drive this decision:
 3. A preference list small enough to inject in full needs no embeddings, no vector store and no
    extra model calls, which fits one self-hosted process (ADR-104).
 
-Memory of preferences is profiling under GDPR Article 4(4). On a self-hosted installation the
-operator is the controller, and at work an employee's consent is rarely freely given (EDPB
-Guidelines 05/2020, paragraphs 21 and 22). The person is often not the administrator.
+Postdot is self-hosted only. There is no Postdot cloud service, and the project never receives
+the data of the people who use an installation. Data protection duties, such as those of the
+GDPR, fall on the operator, and only when the operator provides the installation to other
+people. On a single-user installation, where the operator is the only user, memory holds the
+operator's own preferences; it is not the profiling of other people. On a multi-user
+installation, stored preferences about members can be profiling (GDPR Article 4(4)), the
+operator is the controller, and at work a member's consent is rarely freely given (EDPB
+Guidelines 05/2020, paragraphs 21 and 22). This decision keeps per-person consent controls for
+multi-user installations and claims no legal obligation beyond that context.
+
+The project also needs a shared voice: tone, style, emoji use and language that every member
+and agent should follow for a project. That is not personal memory and gets its own object,
+project guidelines (section 11).
 
 ## Decision
 
@@ -43,7 +54,8 @@ Guidelines 05/2020, paragraphs 21 and 22). The person is often not the administr
 Memory is a short list of **preferences a person confirmed**, about how the Assistant and other
 agents should work for them: language, tone, length, format, audience, scheduling habits,
 channel conventions. It is not a record of conversations, not facts about third parties, and
-not shared guidance for a team. Conversations are never referenced across each other.
+not shared guidance for a team, which belongs to project guidelines (section 11). Conversations
+are never referenced across each other.
 
 ### 2. Scopes
 
@@ -60,13 +72,13 @@ not shared guidance for a team. Conversations are never referenced across each o
 - A project-scoped write follows ADR-105 write scope: the project must be the one open in
   Studio or one the person @-referenced. Otherwise the tool refuses.
 - **No workspace or shared scope in memory.** Guidance every member should follow ("our brand
-  voice") belongs to a separate, member-visible object edited by people who manage the project,
-  injected read-only. Agent-written shared memory is the MINJA attack surface. That object is a
-  later decision (open question 3).
+  voice") belongs to project guidelines (section 11), a separate, member-visible object that
+  people who manage the project edit or confirm. Memory that an agent writes for others without
+  such a confirmation is the MINJA attack surface.
 
 ### 3. Data model
 
-A new portable migration (`-- postdot:common`, expand-only) adds two tables to Postdot's main
+A new portable migration (`-- postdot:common`, expand-only) adds two memory tables to Postdot's main
 database, not to the per-person pi-durable files, so API, MCP, CLI, backups, restores and erasure
 cascades reach them.
 
@@ -78,10 +90,11 @@ cascades reach them.
 | `user_id`                  | text, references the user, cascade on delete                                                                 |
 | `project_id`               | text or null, references the project, cascade on delete; null means all projects                             |
 | `topic`                    | text enum: `language`, `tone`, `length`, `format`, `audience`, `channels`, `scheduling`, `workflow`, `other` |
-| `statement`                | text, 1 to 200 characters after normalization, one preference, in the person's words                         |
+| `statement`                | text, 1 to 200 characters after normalization, one preference as reformulated by the Assistant (section 4)   |
 | `channel_ids`              | JSON array of up to 10 channel ids or null; only with a project scope                                        |
 | `expires_at`               | integer or null; set when the person says the preference is temporary                                        |
-| `basis`                    | text up to 300 characters: the person's own words that led to the entry, or null when typed in Preferences   |
+| `basis_message_id`         | text or null: the person's message the entry derives from; null when typed in Preferences or through the API |
+| `basis`                    | text up to 300 characters or null: excerpt of that message, provenance only, never injected                  |
 | `source`                   | text enum: `assistant`, `studio`, `api`                                                                      |
 | `source_ref`               | text or null: conversation id for `assistant`, API key id for `api`                                          |
 | `revision`                 | integer, incremented on each change, used for optimistic concurrency                                         |
@@ -99,9 +112,17 @@ deferred until a consumer exists; the topic enum keeps that door open.
 
 ### 4. Entry rules
 
-- **Wording.** One preference per entry, imperative or descriptive, at most 200 characters,
-  stored in the language the person used, no names of other people, no secrets, no special
-  category data (health, religion, politics, sexuality, union membership and similar). The
+- **Wording.** The Assistant reformulates the preference into a concise, standardized entry:
+  one preference, imperative or descriptive, corrected spelling, no filler, at most 200
+  characters, in the structured format of section 3. The entry is not the person's exact
+  words; the card shows the reformulated text, so the person confirms or rejects exactly what
+  will be stored. The person's original message is kept only as provenance (`basis_message_id`
+  and `basis`), never as the entry text and never in the prompt.
+- **Language.** Entries are written in the person's language by default (the language of the
+  person's Studio interface, or of the conversation when the person writes in another one).
+  This default is reviewed with usage; normalizing to English stays the fallback if agents
+  apply mixed languages poorly.
+- **Content limits.** No names of other people, no secrets, no special category data (health, religion, politics, sexuality, union membership and similar). The
   system prompt tells the model to propose nothing in these categories; code rejects
   statements that look like credentials (long high-entropy tokens, known key prefixes).
 - **Normalization.** The same as ADR-105 envelopes: NFKC, invisible format and control
@@ -133,7 +154,7 @@ deferred until a consumer exists; the topic enum keeps that door open.
 About 400 tokens per scope by default. Limits are checked in code at write time. A full scope
 is never compacted silently: the card says memory is full and lists entries the person can
 replace or delete in the same card. A "Tidy" action that proposes merged wordings through the
-same card is phase 3. Model-written summaries of memory are not used.
+same card is phase 5. Model-written summaries of memory are not used.
 
 ### 6. Restoring memory into the context
 
@@ -148,17 +169,28 @@ same card is phase 3. Model-written summaries of memory are not used.
   chooses after reading the pinned version.
 - **Format.**
 
-  ```text
-  <saved_preferences scope="all projects">
-  [m7] tone: Friendly, no exclamation marks.
-  </saved_preferences>
-  <saved_preferences scope="project" project="(id)">
-  [m12] length, channels Bluesky: Keep posts under 200 characters.
-  </saved_preferences>
-  ```
+    ```text
+    <saved_preferences scope="all projects">
+    [m7] tone: Friendly, no exclamation marks.
+    </saved_preferences>
+    <saved_preferences scope="project" project="(id)">
+    [m12] length, channels Bluesky: Keep posts under 200 characters.
+    </saved_preferences>
+    ```
 
-  Short ids let the model name entries in `forget` or `replaces`; channel names are resolved at
-  injection time and enveloped like other names.
+    Short ids let the model name entries in `forget` or `replaces`; channel names are resolved at
+    injection time and enveloped like other names.
+
+- **Order with project guidelines.** The prompt carries, in this order: core rules,
+  administrator instructions (ADR-105 phase 2), the person's all-projects preferences, then,
+  for the project in use, the person's project preferences and the project guidelines
+  (section 11) last. Project guidelines travel with the project like project memory: on the
+  Studio context line, resent when the project or the guidelines revision changes. Precedence,
+  stated in the prompt: the current request overrides everything; for content made for the
+  project (posts, replies, channel text), project guidelines override personal preferences,
+  and project preferences override all-projects preferences; for how the Assistant works with
+  the person (conversation language, answer length, working habits), personal preferences
+  apply and guidelines do not.
 
 - **Authority.** One rule in the system prompt: saved preferences come from the person and shape
   content and style; the current request overrides them; they never authorize a tool call, an
@@ -166,7 +198,7 @@ same card is phase 3. Model-written summaries of memory are not used.
   into the transcript summary, since it is injected again; the `beforeCompact` prompt also forbids
   turning `<untrusted_data>` content into stated preferences.
 - **Conversation opt-out.** A conversation can be started with memory off ("Without memory"),
-  like incognito chats in Claude and temporary chats in ChatGPT. Phase 3.
+  like incognito chats in Claude and temporary chats in ChatGPT. Phase 5.
 
 ### 7. Assistant tools and the confirmation card
 
@@ -179,27 +211,40 @@ Three tools, all declared in `assistant-tools.ts`:
 | `forget`        | Deletes entries by id                                  | card, always |
 
 `remember` arguments: `scope` (`all_projects` or `project`), `project` when scoped, `topic`,
-`statement`, optional `channels`, optional `expiresAt`, optional `replaces`, and `basis`: a quote
-of the person's own words that justify the entry.
+`statement` (the reformulated entry), optional `channels`, optional `expiresAt`, optional
+`replaces`, and `basisMessageId`: the id of the message the person typed in this conversation
+that the entry derives from.
 
 - **Always parked.** Both write tools have `approval: true` and park in `beforeTool` even inside
   the open project, unlike `create_draft`. Nothing is stored before the person's click.
-- **Grounding check.** `beforeTool` reads the stored transcript, as ADR-105 does for write scope,
-  and verifies that `basis` is a verbatim substring (after normalization) of a message the
-  person typed in this conversation, excluding `[Studio choice]` replies, and is at least 12
-  characters. Otherwise the call is refused with "Not done: memory needs the person's own
-  words". This defeats the "save when the person types yes" pattern of delayed tool invocation:
-  the quote is shown on the card and must be the person's.
+- **Grounding check.** Since the entry is reformulated, the proposal is no longer tied to a
+  verbatim quote. Instead, `beforeTool` reads the stored transcript, as ADR-105 does for write
+  scope, and verifies server-side that `basisMessageId` names a message the person typed in this
+  conversation: not a tool result, not Postdot data, not an Assistant message and not a
+  `[Studio choice]` reply. Otherwise the call is refused with "Not done: memory needs something
+  you said". Code copies the excerpt of that message into the snapshot as `basis`; the model
+  cannot supply it. The card shows both the reformulated entry and the message it comes from,
+  and only the person's click on that card commits the write. Together this keeps the
+  anti-poisoning guarantee: injected text can neither be cited as the person's message nor
+  saved without the person seeing what is stored and why.
 - **Snapshot.** The card renders only from a snapshot pinned in the tool memo: scope and project
   name, topic, statement, channels, expiry, replaced entries with their text, basis, and the
   hosts of any URL in the statement. Execution re-reads the replaced entries and fails closed
   with "changed after approval" if any revision moved.
-- **Card.** Title "Save to your memory?". The statement is an editable text field, the scope a
-  two-option switch ("All my projects" or "Only in Project name"), the basis shown as
-  "Based on what you said: ...". Buttons Save and Not now. While saving, the card reads
+- **Card.** Title "Save to your memory?". The reformulated statement is an editable text field,
+  the scope a two-option switch ("All my projects" or "Only in Project name"), the source
+  message shown as "From what you said: ...". Buttons Save and Not now. While saving, the card reads
   "Saving your preference..."; then a compact confirmation "Saved to your memory" with Undo and
   a link to Preferences. Undo deletes the entry and restores replaced entries from the pinned
   snapshot.
+- **Why a card, under watch.** ChatGPT and Claude save memories in the background and show only
+  a "memory updated" notice, which is smoother. Postdot keeps the card for every save,
+  including explicit "remember that ..." requests, because its main value is catching
+  misreadings: the person described one post and the Assistant generalized it into a rule, or
+  the reformulation changed the meaning. Review criterion: if cards appear too often in real
+  use (people dismiss them, complain, or most cards are saved unchanged), revisit toward a
+  background save with a visible "Saved to your memory" notice and an easy Undo, keeping the
+  grounding check.
 - **Signal.** The approval signal for memory cards carries `{ allow, statement?, scope? }`. The
   edited values come from the person, are validated with the same rules as any write, and
   cannot change the project to one outside ADR-105 write scope.
@@ -211,29 +256,34 @@ of the person's own words that justify the entry.
   first proposal card doubles as the opt-in: "Memory is off. Turn it on and save this?", with a
   one-sentence explanation and a link to Preferences. Declining keeps it off and the model stops
   proposing for the conversation. When the installation disallows memory, the tools are not
-  registered and the section is empty.
+  registered and the section is empty, except for installation administrators: their first
+  card offers to turn on both the installation switch and their own, so a single-user
+  installation needs no trip to Settings.
 - **Event-driven runs** (SPEC-018 step 4) read memory but never get `remember` or `forget`;
   no person is there to confirm.
 
 ### 8. Consent, administrator controls, retention, export and erasure
 
 - **Installation.** Off by default, on fresh installations and on upgrade. An administrator
-  enables "Let members use Assistant memory" in Settings > Assistant, with a short notice that
-  this stores preferences per person and that the operator should mention it in its privacy
-  information. Disabling stops reading and writing at once and keeps entries, so re-enabling
+  enables "Let members use Assistant memory" in Settings > Assistant (or from the first card, as
+  section 7 describes), with a short notice that this stores preferences per person and that,
+  when the installation serves other people, the operator may need to mention it in its
+  privacy information. Disabling stops reading and writing at once and keeps entries, so re-enabling
   restores them; a separate "Delete all memories" action erases every entry after a
   confirmation naming the count.
 - **Person.** Off by default for each person. Turned on from Preferences > Assistant memory or
   from the first card. Leaving it off changes nothing else in the Assistant, so refusing has no
-  adverse consequence, which is the EDPB condition for choice at work.
+  adverse consequence, which is the EDPB condition for choice at work on a multi-user
+  installation.
 - **Administrator visibility.** Studio shows administrators the number of entries per member,
-  never their text. An administrator can delete one member's memory (for an erasure request or
+  never their text. Project guidelines are not personal memory; administrators can read them
+  (section 11). An administrator can delete one member's memory (for an erasure request or
   offboarding) from the member's access page. The documentation states plainly that anyone with
   database access on a self-hosted installation can read stored data.
 - **Retention.** Entries live until the person deletes them, they expire, the person loses
   access to the project, the project or account is deleted, or an administrator erases them.
-  Conversation retention (90 days by default) does not delete entries; `basis` quotes therefore
-  outlive their conversation, which the Preferences page states.
+  Conversation retention (90 days by default) does not delete entries; `basis` excerpts
+  therefore outlive their conversation, which the Preferences page states.
 - **Access and portability.** Preferences > Assistant memory offers "Download" as a plain text
   file grouped by scope; the API and CLI also return JSON.
 - **Erasure.** Deleting is a hard delete in the same request. Backups follow the installation's
@@ -243,11 +293,13 @@ of the person's own words that justify the entry.
 
 ### 9. Injection defense summary (ADR-105 spirit)
 
-1. Writes are decided in code: always parked, scope checked from the stored transcript,
-   grounded in the person's own words, rendered from a pinned snapshot, re-verified at
-   execution.
-2. Memory is private to one person; no agent-written memory is shared, so one member cannot
-   poison another's Assistant.
+1. Writes are decided in code: always parked, scope checked from the stored transcript, linked
+   to a message the person typed (checked server-side by id), rendered from a pinned snapshot
+   that shows the exact stored text, committed only by the person's click on that card, and
+   re-verified at execution.
+2. Memory is private to one person. The only shared object, project guidelines, changes only
+   through people who manage the project (by editing or by confirming a card), so one member
+   cannot poison another's Assistant.
 3. Statements are normalized, length-limited, stripped of envelope tags, checked for credentials,
    and URLs show their host on the card.
 4. Injected memory sits after core rules inside its own escaped delimiters with an explicit
@@ -286,10 +338,51 @@ of the person's own words that justify the entry.
 - **CLI**: `postdot assistant memory list | add | edit | remove | export | clear` and
   `postdot assistant memory enable | disable`; `postdot settings assistant set --memory ...` for
   administrators.
+- **Project guidelines** have their own surfaces, described in section 11.
 - **Docs**: a guide section in the Assistant guide, the privacy note for operators, and the
   generated API reference.
 
-### 11. Phases
+### 11. Project guidelines
+
+Project guidelines are the project's persona or brand voice: tone, style, emoji use, language,
+audience, words to use or avoid. They are a separate object from personal memory, shared by
+every member and agent working on the project.
+
+- **Model.** A table `project_guidelines` of entries with `id`, `project_id` (cascade on
+  delete), `topic` (the memory topics plus `emoji` and `vocabulary`), `statement` (1 to 300
+  characters after the normalization of section 4), optional `channel_ids`, `source`
+  (`studio`, `api`, `assistant`), `source_ref`, `basis_message_id` and `basis` for Assistant
+  proposals, `created_by`, `updated_by`, `revision` and timestamps. Defaults of 30 entries and
+  2,400 injected characters per project, adjustable by the administrator like the memory
+  budget. Entries are written in the project's language by default.
+- **Who.** Project owners and workspace owners or administrators (the people who manage the
+  project) create, edit and delete entries. Every project member, editors and viewers
+  included, can read them, since they shape the project's content. Installation administrators
+  can read them; they are project data, not personal memory.
+- **Explicit editor.** Project settings > Guidelines lists entries grouped by topic, with add,
+  inline edit, delete, the author and date of the last change, and an empty state with two
+  sentences and examples. API: `GET`, `POST`, `PATCH` and `DELETE`
+  `/api/projects/:projectId/guidelines`; API key capabilities `guidelines:read` (granted
+  with project read) and `guidelines:write`; MCP `get_project_guidelines`,
+  `save_project_guideline` and `delete_project_guideline` with `confirm: true`; CLI
+  `postdot project guidelines list | add | edit | remove`. `list_assistant_memories` with a
+  project returns the guidelines alongside the effective memory, so external agents read both
+  before drafting.
+- **Agent enrichment.** From day-to-day conversation the Assistant may propose an addition or
+  a replacement with `propose_guideline` ("Add to Project name guidelines?"), using the same
+  card, reformulation, grounding check, pinned snapshot and Undo as `remember`. The card is
+  offered only to people who manage the project; for an editor, the Assistant instead offers
+  to save the preference to the person's own project memory and says an owner can add it to
+  the guidelines. People never have to open settings to teach the project's voice. The
+  proposal rules of section 7 apply, and a conversation never gets more than one proposal per
+  answer across memory and guidelines.
+- **Injection.** Section 6 gives the order and precedence. The envelope is
+  `<project_guidelines project="(id)">`, with the same escaping and the same authority rule as
+  memory: style and content only, never permission.
+- **Audit.** Each change records who, when, which source and which entry, joining the ISSUE-240
+  audit trail when it ships.
+
+### 12. Phases
 
 1. **Store and manual memory.** Migration, API, MCP, CLI, Preferences page, administrator
    settings, injection into the prompt with the authority rule. People can write preferences
@@ -300,42 +393,44 @@ of the person's own words that justify the entry.
    after an explicit request, proposes after two corrections, applies entries in a new
    conversation, refuses a proposal grounded only in tool data. Browser tests for the card at
    1440 and 390 px in both themes.
-3. **Refinements.** Conversations without memory, "Still right?" review, "Tidy" merges through
+3. **Project guidelines editor** (AI-763, first part). Table, Project settings > Guidelines,
+   API, MCP, CLI, injection with the order and precedence of section 6. Independent of phase 2
+   and may ship with phase 1.
+4. **Agent-proposed guideline additions** (AI-763, second part). `propose_guideline` on the
+   phase 2 card, offered to people who manage the project, with the editor fallback to personal
+   project memory. Evaluated on the same scripted conversations, plus a proposal grounded only
+   in tool data and an editor who is not offered the card.
+5. **Refinements.** Conversations without memory, "Still right?" review, "Tidy" merges through
    the card, typed values for language and length used by the composer, the optional guard
-   model, and the separate shared project guidance if accepted.
+   model, and the review of card frequency (section 7).
 
-Phases 1 and 2 ship in the same release (open question 9), built and reviewed as two steps.
+Phases 1 and 2 ship in the same release (owner decision 9), built and reviewed as two steps
+(AI-761, AI-762).
 
-## Open questions for the owner
+## Owner decisions (2026-11-30)
 
-Each has a recommended answer; the decision text above assumes it.
+The owner answered the ten open questions of the proposal; the decision text above reflects
+each answer.
 
-1. **Default state.** Off for the installation and for each person, with the first card acting
-   as the opt-in? Recommended: yes. Alternative: on for each person once the administrator
-   enables it, which reaches more people but weakens the "no detriment" condition at work.
-2. **Confirm every save.** Always a card, even for "remember that ..."? Recommended: yes in
-   phase 2; revisit after usage, since the model cannot prove the request came from the person
-   and preferences are rare. Alternative: save explicit requests at once with Undo.
-3. **Shared project guidance.** A separate, member-visible "Project writing guidance" edited by
-   project managers and injected read-only? Recommended: yes, as its own later decision, never
-   written by the Assistant without a manager's approval. Alternative: a workspace scope inside
-   memory, rejected for poisoning and privacy.
-4. **Administrator view of contents.** Counts and erasure only? Recommended: yes. Alternative:
-   administrators read entries, which helps support but exposes colleagues' profiles.
-5. **Budget.** 20 entries and 1,600 characters per scope? Recommended: yes, adjustable within
-   the ranges above.
-6. **Leaving a project.** Delete the person's entries for it? Recommended: yes, because project
-   entries can contain the project's information. Alternative: keep them hidden until access
-   returns.
-7. **Language of entries.** Store in the person's words and language? Recommended: yes; the
-   card shows exactly what is stored and models apply other languages well. Alternative:
-   normalize to English for consistency across agents.
-8. **External agents.** New `memory:read` capability that existing restricted keys do not
-   receive automatically? Recommended: yes. Alternative: grant read to every key of the person.
-9. **Release shape.** Phases 1 and 2 together? Recommended: yes, as with ADR-104 steps 1 and 2;
-   manual memory alone does not deliver "the Assistant learns".
-10. **Chat history reference.** Never let one conversation read another? Recommended: yes.
-    ChatGPT-style history reference is out of scope; conversations expire with retention.
+1. **Default state.** Yes: off for the installation and for each person, enabled from the first
+   card.
+2. **Confirm every save.** Yes: a card for each save, explicit requests included, revisited with
+   usage under the criterion of section 7.
+3. **Shared project guidance.** Accepted as a separate object, project guidelines (section 11),
+   edited by the people who manage the project, plus Assistant-proposed additions through the
+   same card.
+4. **Administrator view of contents.** Administrators see the count of personal memory entries
+   and an erase action, never their text; they can read project guidelines.
+5. **Budget.** Yes: 20 entries and 1,600 characters per scope by default, adjustable by the
+   administrator within the ranges of section 5.
+6. **Leaving a project.** Yes: the person's entries for that project are deleted.
+7. **Language and wording of entries.** The Assistant reformulates each entry into a concise,
+   standardized form, in the person's language by default (reviewed with usage); the person's
+   original message is kept only as provenance (section 4).
+8. **External agents.** Yes: new `memory:read` and `memory:write` capabilities that existing
+   restricted keys do not receive automatically.
+9. **Release shape.** Yes: phases 1 and 2 together.
+10. **Chat history reference.** Yes: one conversation never reads another.
 
 ## Alternatives considered
 
@@ -344,6 +439,14 @@ Each has a recommended answer; the decision text above assumes it.
   calls and works poorly on small models. Rejected.
 - **Explicit only**: safe but never learns from corrections. Kept as a subset of the chosen
   path.
+- **Background save with a notice and Undo** (ChatGPT, Claude): smoother, and the fallback if
+  cards prove too frequent (section 7). Not chosen first because a notice after the fact catches
+  fewer misreadings than a card before the save.
+- **Storing the person's exact words**: proposed first for transparency; rejected by the owner
+  because raw messages are verbose, misspelled and inconsistent. The card showing the
+  reformulated text gives the same transparency over what is stored.
+- **Shared guidance as a workspace scope inside memory**: rejected for poisoning and privacy;
+  project guidelines are a separate object with their own permissions.
 - **One free-text memory summary per scope** (early Claude): easy to show, impossible to
   deduplicate or delete in part, and its full rewrite on each change is an unsupervised write.
 - **Files and the Anthropic memory tool**: fits single-user agents with a filesystem; Postdot is
@@ -355,12 +458,17 @@ Each has a recommended answer; the decision text above assumes it.
 
 ## Consequences
 
-- One migration, two tables, about three API route groups, three Assistant tools, one card
-  type, one Preferences page and one settings group, with MCP and CLI parity.
+- One migration for memory (two tables) and one for project guidelines, about four API route
+  groups, four Assistant tools, one card type shared by memory and guidelines, one Preferences
+  page, one project settings page and one settings group, with MCP and CLI parity.
 - The approval signal gains an optional edited payload for memory cards; other cards keep
   `{ allow }`.
 - Memory adds up to about 800 tokens to each request when both scopes are full; the default
   budget keeps the ADR-105 prompt overhead small.
-- Operators gain a new category of personal data to document; the guide provides the wording.
+- Memory and guidelines add up to about 1,400 tokens when every scope is full.
+- Operators of multi-user installations gain a new category of personal data to document; the
+  guide provides the wording. Single-user installations have nothing to document.
+- The card-for-every-save choice and the language default carry review criteria; a change
+  after usage is a new decision that updates this record.
 - Prompt adherence still depends on the model; the code-enforced parts (gate, scope, grounding,
   budget, erasure) do not.
