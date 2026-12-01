@@ -1,7 +1,11 @@
 import type { JSONContent } from '@tiptap/core'
 import { Fragment, type ReactNode } from 'react'
 
-import { ASSISTANT_MEDIA_NODE, ASSISTANT_MENTION_NODE } from '@/lib/assistant-composer-doc'
+import {
+    ASSISTANT_MEDIA_NODE,
+    ASSISTANT_MENTION_NODE,
+    isComposerLinkHref,
+} from '@/lib/assistant-composer-doc'
 
 /** Renders one node of a parsed user message, mirroring what the composer showed when it was sent. */
 export function renderUserNode(
@@ -66,7 +70,12 @@ export function renderUserNode(
             return renderReference(node, key)
         case 'text': {
             let content: ReactNode = node.text ?? ''
+            let href: string | undefined
             for (const mark of node.marks ?? []) {
+                if (mark.type === 'link' && typeof mark.attrs?.href === 'string') {
+                    href = mark.attrs.href
+                    continue
+                }
                 if (mark.type === 'bold') content = <strong>{content}</strong>
                 else if (mark.type === 'italic') content = <em>{content}</em>
                 else if (mark.type === 'strike') content = <s>{content}</s>
@@ -76,6 +85,20 @@ export function renderUserNode(
                             {content}
                         </code>
                     )
+            }
+            // ADR-105: only explicit http(s) addresses link, and the destination host stays visible.
+            if (href && isComposerLinkHref(href)) {
+                const url = new URL(href)
+                return (
+                    <a
+                        key={key}
+                        href={url.href}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        className="text-primary underline">
+                        {content} (<bdi dir="ltr">{url.host}</bdi>)
+                    </a>
+                )
             }
             return <Fragment key={key}>{content}</Fragment>
         }

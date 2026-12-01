@@ -42,3 +42,10 @@ test('keeps reference chips in place between formatted text', () => {
     expect(html).toContain('Spring')
     expect(html).toContain('please')
 })
+
+test('links only explicit web addresses and shows their host', () => {
+    const html = render('See [the guide](https://docs.example.com/a) and [x](javascript:alert(1))')
+    expect(html).toContain('href="https://docs.example.com/a"')
+    expect(html).toContain('docs.example.com</bdi>')
+    expect(html).not.toContain('href="javascript:')
+})

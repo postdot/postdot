@@ -34,20 +34,29 @@ export const assistantComposerStrikePasteRegex = /(?:^|\s)(~~(?!\s)([^~]*[^~\s])
 
 // Same opening rule as the input rules, so a restored draft shows what typing would have shown.
 const inlineMarkdownPattern =
-    /(?<!`)`([^`\n]+)`|(?<!\S)\*\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*\*|(?<!\S)\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*|(?<!\S)~~([^~\s](?:[^~\n]*[^~\s])?)~~|(?<!\S)\*([^*\s](?:[^*\n]*[^*\s])?)\*/g
+    /(?<![@\\])\[([^\]\n]+)\]\((https?:\/\/[^\s()]+)\)|(?<!`)`([^`\n]+)`|(?<!\S)\*\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*\*|(?<!\S)\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*|(?<!\S)~~([^~\s](?:[^~\n]*[^~\s])?)~~|(?<!\S)\*([^*\s](?:[^*\n]*[^*\s])?)\*/g
 
 function parseInlineMarkdownText(text: string): JSONContent[] {
     if (text.length === 0) return []
     const nodes: JSONContent[] = []
     let cursor = 0
-    inlineMarkdownPattern.lastIndex = 0
-    let match = inlineMarkdownPattern.exec(text)
+    // A fresh matcher per call: link labels parse recursively and must not reset the caller's.
+    const pattern = new RegExp(inlineMarkdownPattern.source, 'g')
+    let match = pattern.exec(text)
     while (match !== null) {
         if (match.index > cursor) {
             nodes.push({ type: 'text', text: text.slice(cursor, match.index) })
         }
-        const [, codeText, boldItalicText, boldText, strikeText, italicText] = match
-        if (codeText !== undefined) {
+        const [, linkText, linkHref, codeText, boldItalicText, boldText, strikeText, italicText] =
+            match
+        if (linkText !== undefined && linkHref !== undefined) {
+            for (const node of parseInlineMarkdownText(linkText)) {
+                nodes.push({
+                    ...node,
+                    marks: [...(node.marks ?? []), { type: 'link', attrs: { href: linkHref } }],
+                })
+            }
+        } else if (codeText !== undefined) {
             nodes.push({ type: 'text', text: codeText, marks: [{ type: 'code' }] })
         } else if (boldItalicText !== undefined) {
             nodes.push({
@@ -63,7 +72,7 @@ function parseInlineMarkdownText(text: string): JSONContent[] {
             nodes.push({ type: 'text', text: italicText, marks: [{ type: 'italic' }] })
         }
         cursor = match.index + match[0].length
-        match = inlineMarkdownPattern.exec(text)
+        match = pattern.exec(text)
     }
     if (cursor < text.length) {
         nodes.push({ type: 'text', text: text.slice(cursor) })
@@ -233,6 +242,25 @@ export function parseAssistantComposerDoc(raw: string): JSONContent {
     }
 }
 
+/** Links in the composer are explicit http(s) addresses without credentials, nothing else. */
+export function isComposerLinkHref(href: string): boolean {
+    if (!/^https?:\/\//i.test(href)) return false
+    try {
+        const url = new URL(href)
+        return !url.username && !url.password
+    } catch {
+        return false
+    }
+}
+
+function decodeURISafe(value: string): string {
+    try {
+        return decodeURI(value)
+    } catch {
+        return value
+    }
+}
+
 function wrapMarkedText(text: string, markTypes: ReadonlySet<InlineMarkType>): string {
     if (text.length === 0 || markTypes.size === 0) return text
     let output = text
@@ -292,11 +320,41 @@ function serializeInlineNode(node: JSONContent): string {
     return node.content?.map(serializeInlineNode).join('') ?? ''
 }
 
+function linkHrefOf(node: JSONContent): string | undefined {
+    const href = (node.marks ?? []).find(mark => mark.type === 'link')?.attrs?.href
+    return typeof href === 'string' && isComposerLinkHref(href) ? href : undefined
+}
+
+/** Serializes inline content, writing one Markdown link around each run sharing an address. */
+function serializeInline(nodes: readonly JSONContent[]): string {
+    let output = ''
+    let index = 0
+    while (index < nodes.length) {
+        const href = linkHrefOf(nodes[index]!)
+        if (href === undefined) {
+            output += serializeInlineNode(nodes[index]!)
+            index += 1
+            continue
+        }
+        let label = ''
+        while (index < nodes.length && linkHrefOf(nodes[index]!) === href) {
+            label += serializeInlineNode(nodes[index]!)
+            index += 1
+        }
+        // Only explicit web addresses become Markdown links; an empty label stays nothing.
+        output +=
+            label.trim() === ''
+                ? label
+                : `[${label.replaceAll(']', '\\]')}](${encodeURI(decodeURISafe(href))})`
+    }
+    return output
+}
+
 function serializeBlockNode(block: JSONContent): string {
     if (block.type === 'heading') {
         const rawLevel = typeof block.attrs?.level === 'number' ? block.attrs.level : 2
         const level = Math.min(3, Math.max(1, Math.round(rawLevel)))
-        const inline = (block.content ?? []).map(serializeInlineNode).join('')
+        const inline = serializeInline(block.content ?? [])
         return `${'#'.repeat(level)} ${inline}`
     }
     if (block.type === 'bulletList') {
@@ -333,7 +391,7 @@ function serializeBlockNode(block: JSONContent): string {
         const text = (block.content ?? []).map(child => child.text ?? '').join('')
         return `\`\`\`${lang}\n${text}\n\`\`\``
     }
-    return (block.content ?? []).map(serializeInlineNode).join('')
+    return serializeInline(block.content ?? [])
 }
 
 /** Serializes a TipTap JSON document back to the wire string with Markdown and inline reference tokens. */
