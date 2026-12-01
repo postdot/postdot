@@ -43,6 +43,7 @@ export function seo({
             { property: 'og:image:height', content: '630' },
             { property: 'og:image:alt', content: alt },
             { name: 'twitter:card', content: 'summary_large_image' },
+            { name: 'twitter:site', content: '@postdotapp' },
             { name: 'twitter:title', content: title },
             ...(description ? [{ name: 'twitter:description', content: description }] : []),
             { name: 'twitter:image', content: imageUrl },

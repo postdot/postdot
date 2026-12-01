@@ -84,6 +84,7 @@ Playwright
 pnpm
 postbot
 Postdot
+postdotapp
 postdotmeasure
 postfa
 PostFast

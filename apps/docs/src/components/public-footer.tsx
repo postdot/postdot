@@ -52,12 +52,9 @@ export function PublicFooter() {
                             <GitHub width="20" height="20" aria-hidden="true" />
                             GitHub
                         </a>
-                        <span
-                            className="home-footer-social-unavailable"
-                            aria-disabled="true"
-                            title="Project account not available">
+                        <a href="https://x.com/postdotapp" className="home-footer-social-link">
                             <X width="18" height="18" aria-hidden="true" />X
-                        </span>
+                        </a>
                         <span
                             className="home-footer-social-unavailable"
                             aria-disabled="true"

@@ -10,7 +10,8 @@
   <a href="https://postdot.app/docs/installation/">Get started</a> ·
   <a href="https://postdot.app">Website</a> ·
   <a href="https://postdot.app/docs/">Documentation</a> ·
-  <a href="https://postdot.app/docs/releases/">Release notes</a>
+  <a href="https://postdot.app/docs/releases/">Release notes</a> ·
+  <a href="https://x.com/postdotapp">X</a>
 </p>
 
 ![Postdot Studio: composing a publication with channel previews](apps/docs/public/product/compose-light.webp)
