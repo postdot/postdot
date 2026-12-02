@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
+import { createCustomHttpTransport } from '@postdot/custom-http'
 import {
     createAccessStore,
     createManualStore,
@@ -18,7 +19,14 @@ import { createPublicationRemoteRemovalService } from './publication-remote-remo
 type Mode = 'success' | 'gone' | 'unauthorized' | 'hang' | 'limit_middle_message'
 
 /** A published Mastodon channel version with a mocked Mastodon server; no network. */
-async function fixture({ thread = false } = {}) {
+async function fixture({
+    thread = false,
+    customRetraction,
+}: { thread?: boolean; customRetraction?: boolean } = {}) {
+    const custom = customRetraction !== undefined
+    const providerId = custom ? 'custom_http' : 'mastodon'
+    const endpointUrl = custom ? 'https://receiver.example/' : 'https://social.example'
+    const retractions: string[] = []
     const database = (await openTestDatabase()).database
     const baseURL = 'http://localhost:3000'
     const auth = createAuth(database, {
@@ -62,7 +70,21 @@ async function fixture({ thread = false } = {}) {
             },
         },
     })
-    const service = createPublicationRemoteRemovalService({ database, publisher, timeoutMs: 50 })
+    const service = createPublicationRemoteRemovalService({
+        database,
+        publisher,
+        timeoutMs: 50,
+        customHttpTransport: createCustomHttpTransport({
+            resolveHostname: async () => [{ address: '8.8.8.8', family: 4 }],
+            requester: {
+                async request(input) {
+                    retractions.push(input.headers['x-postdot-delivery-id']!)
+                    expect(input.url.href).toBe(endpointUrl)
+                    return { status: 204, headers: {}, body: '', bodyTruncated: false }
+                },
+            },
+        }),
+    })
     const app = createApp({
         auth,
         database,
@@ -106,17 +128,46 @@ async function fixture({ thread = false } = {}) {
         projectId: project.id,
         subjectId: owner.id,
         name: 'Mastodon',
-        profile: thread ? mastodonThreadChannelProfile : mastodonChannelProfile,
+        profile: custom
+            ? {
+                  ...mastodonChannelProfile,
+                  origin: 'custom',
+                  contentSchema: {
+                      $schema: 'https://json-schema.org/draft/2020-12/schema',
+                      type: 'object',
+                      properties: { text: { type: 'string', maxLength: 500 } },
+                      required: ['text'],
+                      additionalProperties: false,
+                  },
+                  capabilities: {
+                      ...mastodonChannelProfile.capabilities,
+                      mediaFields: [],
+                      relations: [],
+                  },
+                  fieldBindings: [{ id: 'text', semantic: 'primary_text', path: '/text' }],
+                  execution: {
+                      kind: 'declarative_http',
+                      contractId: 'custom-webhook',
+                      revision: '1',
+                      mode: 'postdot_webhook',
+                      ...(customRetraction ? { retraction: true } : {}),
+                  },
+              }
+            : thread
+              ? mastodonThreadChannelProfile
+              : mastodonChannelProfile,
     }))!
     const actorId = (await publisher.publisherStore.getProjectActorId(project.id, owner.id))!
     const credential = await publisher.credentialStore.createPublisherCredential({
         projectId: project.id,
         connectedByActorId: actorId,
-        providerId: 'mastodon',
+        providerId,
         scopes: ['read:accounts', 'write:statuses'],
         externalAccountId: '10',
         externalAccountName: 'owner.test',
-        accessToken: 'synthetic-removal-token',
+        accessToken: custom
+            ? 'synthetic-connection-secret-for-retractions'
+            : 'synthetic-removal-token',
         providerSession: JSON.stringify({
             version: 1,
             instanceUrl: 'https://social.example',
@@ -132,8 +183,9 @@ async function fixture({ thread = false } = {}) {
                 projectId: project.id,
                 channelId: channel.id,
                 subjectId: owner.id,
-                kind: 'mastodon',
-                endpointUrl: 'https://social.example',
+                kind: providerId,
+                endpointUrl,
+                ...(custom ? { authentication: { kind: 'none' } } : {}),
                 credentialId: credential.credential.id,
             })
         ).kind
@@ -205,6 +257,13 @@ async function fixture({ thread = false } = {}) {
             "update publications set state = 'published', delivery_mode = 'automatic', external_id = '100', external_url = 'https://social.example/@owner/100', published_at = ?1, published_by_actor_id = created_by_actor_id where id = ?2"
         )
         .run(Date.now(), publicationId)
+    if (custom) {
+        await database.sql
+            .statement(
+                'update publications set external_id = null, external_url = null where id = ?'
+            )
+            .run(publicationId)
+    }
     const path = `/api/projects/${project.id}/publications/${publicationId}/remove-remote`
     async function remove(path: string, cookie: string) {
         return app.handle(
@@ -221,6 +280,7 @@ async function fixture({ thread = false } = {}) {
         publicationId,
         path,
         deletes,
+        retractions,
         setMode(value: Mode) {
             mode = value
         },
@@ -502,6 +562,32 @@ test('a running removal keeps the post out of the trash until its lease expires'
         // A server that stopped mid-removal leaves an expired claim that no longer holds the post.
         await claim(1)
         expect((await f.remove(postPath, f.owner.cookie)).status).toBe(200)
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('retracts a configured webhook by publication ID when it returned no platform ID', async () => {
+    const f = await fixture({ customRetraction: true })
+    try {
+        const result = await f.request(f.path, f.owner.cookie, {})
+        expect(await result.json()).toMatchObject({ remoteRemoval: { state: 'removed' } })
+        expect(result.status).toBe(200)
+        expect((await f.request(f.path, f.owner.cookie, {})).status).toBe(200)
+        expect(f.retractions).toEqual([`${f.publicationId}:retraction`])
+        expect(await auditActions(f.database, f.publicationId)).toEqual(['publication.removed'])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('refuses a custom webhook that did not opt in to retraction', async () => {
+    const f = await fixture({ customRetraction: false })
+    try {
+        const response = await f.request(f.path, f.owner.cookie, {})
+        expect(response.status).toBe(409)
+        expect(f.retractions).toEqual([])
+        expect(await auditActions(f.database, f.publicationId)).toEqual([])
     } finally {
         await closeTestDatabase(f.database)
     }
