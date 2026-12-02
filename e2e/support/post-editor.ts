@@ -36,13 +36,35 @@ export async function openAllChannels(page: Page): Promise<Locator> {
     return composerText(page)
 }
 
-/** Opens a channel's tab and returns its text editor. */
-export async function openChannel(page: Page, channelName: string): Promise<Locator> {
+/**
+ * Opens a channel's tab and returns its text editor. A channel published by hand or finished
+ * opens as the platform shows it (UX-772); `edit` switches an editable one to its editor.
+ */
+export async function openChannel(
+    page: Page,
+    channelName: string,
+    { edit = true }: { readonly edit?: boolean } = {}
+): Promise<Locator> {
     const tab = page.locator('[data-channel-selected-button]').filter({
         has: page.getByText(channelName, { exact: true }),
     })
     if ((await tab.getAttribute('aria-pressed')) !== 'true') await tab.click()
     await expect(tab).toHaveAttribute('aria-pressed', 'true')
+    if (edit) await editActiveChannel(page)
+    return composerText(page)
+}
+
+/**
+ * Switches the active channel from its read view to its editor when it opened in one (a
+ * channel published by hand). A draft already opens in its editor.
+ */
+export async function editActiveChannel(page: Page): Promise<Locator> {
+    const edit = page.locator('[data-channel-edit]')
+    await page.locator('[data-channel-active]').waitFor()
+    if (await edit.isVisible()) {
+        await edit.click()
+        await expect(page.locator('[data-channel-read-view]')).toHaveCount(0)
+    }
     return composerText(page)
 }
 

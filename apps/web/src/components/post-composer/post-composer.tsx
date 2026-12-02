@@ -86,6 +86,16 @@ export interface PostComposerProps {
      * channel's; the post title stays on "All channels".
      */
     readonly channelTitle?: (target: PostCompositionTarget) => ReactNode
+    /**
+     * The active channel shown as the platform shows it instead of its editor (UX-772). Null
+     * keeps the editor; a read view also takes the place of the side preview.
+     */
+    readonly channelReadView?: (target: PostCompositionTarget) => ReactNode
+    /**
+     * Whether the editor says if a channel shares the post text, with its reset. The post page
+     * shows that state on the channel itself and puts the reset in the channel menu.
+     */
+    readonly channelTextMode?: boolean
     readonly pickerTags: TagPickerProps['tags']
     readonly onCreateProjectTag?: TagPickerProps['onCreateTag']
     readonly mediaDisabled: boolean
@@ -112,6 +122,8 @@ export function PostComposer({
     channelContinuation,
     channelStatus,
     channelTitle,
+    channelReadView,
+    channelTextMode = true,
     channelNavigation,
     headlineVisible,
     preview,
@@ -231,6 +243,8 @@ export function PostComposer({
         .map(selection => availableMedia.find(asset => asset.asset.id === selection.assetId))
         .filter((asset): asset is MediaReference => asset !== undefined)
     const [pendingRemovalId, setPendingRemovalId] = useState<string | null>(null)
+    const readView =
+        activeContentTarget && channelReadView ? channelReadView(activeContentTarget) : null
 
     function requestTargetRemoval(targetId: string) {
         const target = publicationTargets.find(item => item.id === targetId)
@@ -277,248 +291,267 @@ export function PostComposer({
                     )
                 }
                 editor={
-                    <div className="min-w-0">
+                    // A channel being read keeps the measure of the post it shows.
+                    <div className={cn('min-w-0', readView !== null && 'max-w-[40rem]')}>
                         {activeContentTarget && channelStatus ? (
                             <div className="mb-4">{channelStatus(activeContentTarget)}</div>
                         ) : null}
-                        {activeContentTarget && channelTitle ? (
-                            channelTitle(activeContentTarget)
-                        ) : showHeadline ? (
-                            <DashboardFormField
-                                htmlFor="new-post-title"
-                                label={
-                                    textFields?.headline?.field.required
-                                        ? m.builder_title_required()
-                                        : m.builder_title_optional()
-                                }>
-                                <Input
-                                    id="new-post-title"
-                                    disabled={contentReadOnly || disabled || pending}
-                                    aria-invalid={headlineCount?.invalid || undefined}
-                                    aria-describedby={
-                                        headlineCount ? 'new-post-title-count' : undefined
-                                    }
-                                    value={postTitle}
-                                    onChange={event => onPostTitleChange(event.target.value)}
-                                    placeholder={m.publication_new_post_title()}
-                                />
-                                {textFields?.headline &&
-                                textFields.headline.field.maxLength !== null &&
-                                headlineCount &&
-                                // Like the body: a long limit appears only when it is near.
-                                (headlineCount.invalid ||
-                                    textFields.headline.field.maxLength <= 500 ||
-                                    headlineCount.characters >=
-                                        textFields.headline.field.maxLength * 0.8) ? (
-                                    <p
-                                        id="new-post-title-count"
-                                        className={cn(
-                                            'text-xs',
-                                            headlineCount.invalid
-                                                ? 'text-destructive'
-                                                : 'text-muted-foreground'
-                                        )}>
-                                        {m.composer_character_count({
-                                            count: formatNumber(headlineCount.characters, locale),
-                                            limit: formatNumber(
-                                                textFields.headline.field.maxLength,
-                                                locale
-                                            ),
-                                        })}
-                                    </p>
-                                ) : null}
-                            </DashboardFormField>
-                        ) : null}
-                        {activePreviewChannel && profileQuery.isPending ? (
-                            <p role="status" className="mb-2 text-xs text-muted-foreground">
-                                {m.composer_constraints_loading()}
-                            </p>
-                        ) : profileQuery.isError ? (
-                            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-                                <span role="status">{m.composer_constraints_unavailable()}</span>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={profileQuery.isFetching}
-                                    onClick={() => void profileQuery.refetch()}>
-                                    {m.common_retry()}
-                                </Button>
-                            </div>
-                        ) : null}
-
-                        <div
-                            data-new-publication-editor="true"
-                            className="overflow-hidden rounded-xl bg-surface-field shadow-surface focus-within:shadow-control">
-                            {activeContentTarget !== undefined && !contentReadOnly ? (
-                                <div
-                                    className="flex min-h-9 items-center justify-between gap-2 px-4 pt-2"
-                                    data-channel-text-mode={
-                                        activeContentTargetUsesSharedContent ? 'shared' : 'own'
+                        {readView}
+                        {/* The editors stay mounted while reading so the work in them survives. */}
+                        <div hidden={readView !== null} data-channel-editing>
+                            {activeContentTarget && channelTitle ? (
+                                channelTitle(activeContentTarget)
+                            ) : showHeadline ? (
+                                <DashboardFormField
+                                    htmlFor="new-post-title"
+                                    label={
+                                        textFields?.headline?.field.required
+                                            ? m.builder_title_required()
+                                            : m.builder_title_optional()
                                     }>
-                                    <span className="text-xs text-muted-foreground">
-                                        {activeContentTargetUsesSharedContent
-                                            ? m.composer_channel_shared_text()
-                                            : m.composer_channel_own_text()}
-                                    </span>
-                                    {activeContentTargetUsesSharedContent ? null : (
-                                        <IconButton
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon-xs"
-                                            disabled={pending || contentReadOnly}
-                                            label={m.publication_new_reset_channel_content({
-                                                channel: activePreviewChannel?.name ?? '',
+                                    <Input
+                                        id="new-post-title"
+                                        disabled={contentReadOnly || disabled || pending}
+                                        aria-invalid={headlineCount?.invalid || undefined}
+                                        aria-describedby={
+                                            headlineCount ? 'new-post-title-count' : undefined
+                                        }
+                                        value={postTitle}
+                                        onChange={event => onPostTitleChange(event.target.value)}
+                                        placeholder={m.publication_new_post_title()}
+                                    />
+                                    {textFields?.headline &&
+                                    textFields.headline.field.maxLength !== null &&
+                                    headlineCount &&
+                                    // Like the body: a long limit appears only when it is near.
+                                    (headlineCount.invalid ||
+                                        textFields.headline.field.maxLength <= 500 ||
+                                        headlineCount.characters >=
+                                            textFields.headline.field.maxLength * 0.8) ? (
+                                        <p
+                                            id="new-post-title-count"
+                                            className={cn(
+                                                'text-xs',
+                                                headlineCount.invalid
+                                                    ? 'text-destructive'
+                                                    : 'text-muted-foreground'
+                                            )}>
+                                            {m.composer_character_count({
+                                                count: formatNumber(
+                                                    headlineCount.characters,
+                                                    locale
+                                                ),
+                                                limit: formatNumber(
+                                                    textFields.headline.field.maxLength,
+                                                    locale
+                                                ),
                                             })}
-                                            onClick={() =>
-                                                useSharedTargetContent(activeContentTarget.id)
-                                            }>
-                                            <RestartIcon aria-hidden="true" />
-                                        </IconButton>
-                                    )}
+                                        </p>
+                                    ) : null}
+                                </DashboardFormField>
+                            ) : null}
+                            {activePreviewChannel && profileQuery.isPending ? (
+                                <p role="status" className="mb-2 text-xs text-muted-foreground">
+                                    {m.composer_constraints_loading()}
+                                </p>
+                            ) : profileQuery.isError ? (
+                                <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                                    <span role="status">
+                                        {m.composer_constraints_unavailable()}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={profileQuery.isFetching}
+                                        onClick={() => void profileQuery.refetch()}>
+                                        {m.common_retry()}
+                                    </Button>
                                 </div>
                             ) : null}
-                            <div>
-                                {configuredEditor ? (
-                                    <Suspense
-                                        fallback={
-                                            <div className="min-h-56 p-4 text-muted-foreground">
-                                                {m.common_loading()}
-                                            </div>
-                                        }>
-                                        {[
-                                            {
-                                                id: publicationSharedTabId,
-                                                channelId: '',
-                                                content: postContent,
-                                                locked: sharedReadOnly,
-                                            },
-                                            ...publicationTargets,
-                                        ]
-                                            .filter(scope => renderedEditorScopes.has(scope.id))
-                                            .map(scope => {
-                                                const channel = activeChannels.find(
-                                                    item => item.id === scope.channelId
-                                                )
-                                                const profile =
-                                                    scope.id === publicationSharedTabId
-                                                        ? 'plain'
-                                                        : getNativeEditorProfile(channel?.execution)
-                                                const shared =
-                                                    scope.id === publicationSharedTabId ||
-                                                    !customizedContentTargetIds.has(scope.id)
-                                                const visible =
-                                                    scope.id === resolvedActiveContentScopeId
-                                                return (
-                                                    <div
-                                                        key={`${project.id}:${scope.id}:${profile}`}
-                                                        hidden={!visible}
-                                                        data-editor-scope={scope.id}>
-                                                        {scope.locked ? (
-                                                            <p className="whitespace-pre-wrap p-4">
-                                                                {scope.content}
-                                                            </p>
-                                                        ) : (
-                                                            <ConfiguredPublicationEditor
-                                                                onToolbarMount={
-                                                                    visible
-                                                                        ? setMediaToolbar
-                                                                        : undefined
-                                                                }
-                                                                id={
-                                                                    visible
-                                                                        ? 'new-post-content'
-                                                                        : undefined
-                                                                }
-                                                                profile={profile}
-                                                                value={
-                                                                    shared
-                                                                        ? postContent
-                                                                        : scope.content
-                                                                }
-                                                                label={
-                                                                    scope.id ===
-                                                                    publicationSharedTabId
-                                                                        ? m.publication_new_source_content()
-                                                                        : m.publication_new_channel_copy()
-                                                                }
-                                                                disabled={
-                                                                    pending || disabled || readOnly
-                                                                }
-                                                                describedBy={
-                                                                    visible &&
-                                                                    (usesWeightedTextRules ||
-                                                                        bodyCount !== null)
-                                                                        ? 'new-post-content-weighted-count'
-                                                                        : undefined
-                                                                }
-                                                                invalid={
-                                                                    visible && activeTextInvalid
-                                                                }
-                                                                onValueChange={text =>
-                                                                    editScopeText(scope.id, text)
-                                                                }
-                                                            />
-                                                        )}
-                                                    </div>
-                                                )
-                                            })}
-                                    </Suspense>
-                                ) : (
-                                    <PublicationTextEditor
-                                        appearance="composer"
-                                        onToolbarMount={setMediaToolbar}
-                                        id="new-post-content"
-                                        aria-label={
-                                            activeContentTarget === undefined
-                                                ? m.publication_new_source_content()
-                                                : m.publication_new_channel_copy()
-                                        }
-                                        aria-describedby={
-                                            usesWeightedTextRules || bodyCount !== null
-                                                ? 'new-post-content-weighted-count'
-                                                : undefined
-                                        }
-                                        aria-invalid={activeTextInvalid || undefined}
-                                        value={activeText}
-                                        disabled={pending || disabled || contentReadOnly}
-                                        onValueChange={editActiveText}
-                                        placeholder={m.publication_new_source_placeholder()}
-                                        rows={9}
-                                    />
-                                )}
-                                {activeTextValidation !== null && TextCount ? (
-                                    <div className="px-4 pb-3">
-                                        <TextCount
-                                            id="new-post-content-weighted-count"
-                                            invalid={activeTextInvalid}
-                                            result={activeTextValidation}
-                                        />
-                                    </div>
-                                ) : bodyCount && textFields?.body ? (
-                                    <PublicationTextCount
-                                        id="new-post-content-weighted-count"
-                                        result={bodyCount}
-                                        constraint={textFields.body}
-                                    />
-                                ) : null}
-                            </div>
 
-                            <MediaAttachmentPicker
-                                variant="publication-new-inline"
-                                triggerContainer={mediaToolbar}
-                                projectId={project.id}
-                                value={sourceMedia}
-                                onChange={onSourceMediaChange}
-                                onAssetsChange={setAvailableMedia}
-                                onPreparationChange={onMediaPreparationChange}
-                                onError={onError}
-                                disabled={mediaDisabled || contentReadOnly}
-                                readOnly={mediaReadOnly || contentReadOnly}
-                            />
-                            {activeContentTarget && channelContinuation
-                                ? channelContinuation(activeContentTarget)
-                                : null}
+                            <div
+                                data-new-publication-editor="true"
+                                className="overflow-hidden rounded-xl bg-surface-field shadow-surface focus-within:shadow-control">
+                                {channelTextMode &&
+                                activeContentTarget !== undefined &&
+                                !contentReadOnly ? (
+                                    <div
+                                        className="flex min-h-9 items-center justify-between gap-2 px-4 pt-2"
+                                        data-channel-text-mode={
+                                            activeContentTargetUsesSharedContent ? 'shared' : 'own'
+                                        }>
+                                        <span className="text-xs text-muted-foreground">
+                                            {activeContentTargetUsesSharedContent
+                                                ? m.composer_channel_shared_text()
+                                                : m.composer_channel_own_text()}
+                                        </span>
+                                        {activeContentTargetUsesSharedContent ? null : (
+                                            <IconButton
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-xs"
+                                                disabled={pending || contentReadOnly}
+                                                label={m.publication_new_reset_channel_content({
+                                                    channel: activePreviewChannel?.name ?? '',
+                                                })}
+                                                onClick={() =>
+                                                    useSharedTargetContent(activeContentTarget.id)
+                                                }>
+                                                <RestartIcon aria-hidden="true" />
+                                            </IconButton>
+                                        )}
+                                    </div>
+                                ) : null}
+                                <div>
+                                    {configuredEditor ? (
+                                        <Suspense
+                                            fallback={
+                                                <div className="min-h-56 p-4 text-muted-foreground">
+                                                    {m.common_loading()}
+                                                </div>
+                                            }>
+                                            {[
+                                                {
+                                                    id: publicationSharedTabId,
+                                                    channelId: '',
+                                                    content: postContent,
+                                                    locked: sharedReadOnly,
+                                                },
+                                                ...publicationTargets,
+                                            ]
+                                                .filter(scope => renderedEditorScopes.has(scope.id))
+                                                .map(scope => {
+                                                    const channel = activeChannels.find(
+                                                        item => item.id === scope.channelId
+                                                    )
+                                                    const profile =
+                                                        scope.id === publicationSharedTabId
+                                                            ? 'plain'
+                                                            : getNativeEditorProfile(
+                                                                  channel?.execution
+                                                              )
+                                                    const shared =
+                                                        scope.id === publicationSharedTabId ||
+                                                        !customizedContentTargetIds.has(scope.id)
+                                                    const visible =
+                                                        scope.id === resolvedActiveContentScopeId
+                                                    return (
+                                                        <div
+                                                            key={`${project.id}:${scope.id}:${profile}`}
+                                                            hidden={!visible}
+                                                            data-editor-scope={scope.id}>
+                                                            {scope.locked ? (
+                                                                <p className="whitespace-pre-wrap p-4">
+                                                                    {scope.content}
+                                                                </p>
+                                                            ) : (
+                                                                <ConfiguredPublicationEditor
+                                                                    onToolbarMount={
+                                                                        visible
+                                                                            ? setMediaToolbar
+                                                                            : undefined
+                                                                    }
+                                                                    id={
+                                                                        visible
+                                                                            ? 'new-post-content'
+                                                                            : undefined
+                                                                    }
+                                                                    profile={profile}
+                                                                    value={
+                                                                        shared
+                                                                            ? postContent
+                                                                            : scope.content
+                                                                    }
+                                                                    label={
+                                                                        scope.id ===
+                                                                        publicationSharedTabId
+                                                                            ? m.publication_new_source_content()
+                                                                            : m.publication_new_channel_copy()
+                                                                    }
+                                                                    disabled={
+                                                                        pending ||
+                                                                        disabled ||
+                                                                        readOnly
+                                                                    }
+                                                                    describedBy={
+                                                                        visible &&
+                                                                        (usesWeightedTextRules ||
+                                                                            bodyCount !== null)
+                                                                            ? 'new-post-content-weighted-count'
+                                                                            : undefined
+                                                                    }
+                                                                    invalid={
+                                                                        visible && activeTextInvalid
+                                                                    }
+                                                                    onValueChange={text =>
+                                                                        editScopeText(
+                                                                            scope.id,
+                                                                            text
+                                                                        )
+                                                                    }
+                                                                />
+                                                            )}
+                                                        </div>
+                                                    )
+                                                })}
+                                        </Suspense>
+                                    ) : (
+                                        <PublicationTextEditor
+                                            appearance="composer"
+                                            onToolbarMount={setMediaToolbar}
+                                            id="new-post-content"
+                                            aria-label={
+                                                activeContentTarget === undefined
+                                                    ? m.publication_new_source_content()
+                                                    : m.publication_new_channel_copy()
+                                            }
+                                            aria-describedby={
+                                                usesWeightedTextRules || bodyCount !== null
+                                                    ? 'new-post-content-weighted-count'
+                                                    : undefined
+                                            }
+                                            aria-invalid={activeTextInvalid || undefined}
+                                            value={activeText}
+                                            disabled={pending || disabled || contentReadOnly}
+                                            onValueChange={editActiveText}
+                                            placeholder={m.publication_new_source_placeholder()}
+                                            rows={9}
+                                        />
+                                    )}
+                                    {activeTextValidation !== null && TextCount ? (
+                                        <div className="px-4 pb-3">
+                                            <TextCount
+                                                id="new-post-content-weighted-count"
+                                                invalid={activeTextInvalid}
+                                                result={activeTextValidation}
+                                            />
+                                        </div>
+                                    ) : bodyCount && textFields?.body ? (
+                                        <PublicationTextCount
+                                            id="new-post-content-weighted-count"
+                                            result={bodyCount}
+                                            constraint={textFields.body}
+                                        />
+                                    ) : null}
+                                </div>
+
+                                <MediaAttachmentPicker
+                                    variant="publication-new-inline"
+                                    triggerContainer={mediaToolbar}
+                                    projectId={project.id}
+                                    value={sourceMedia}
+                                    onChange={onSourceMediaChange}
+                                    onAssetsChange={setAvailableMedia}
+                                    onPreparationChange={onMediaPreparationChange}
+                                    onError={onError}
+                                    disabled={mediaDisabled || contentReadOnly}
+                                    readOnly={mediaReadOnly || contentReadOnly}
+                                />
+                                {activeContentTarget && channelContinuation
+                                    ? channelContinuation(activeContentTarget)
+                                    : null}
+                            </div>
                         </div>
 
                         {activeContentTarget && channelPanel
@@ -549,7 +582,7 @@ export function PostComposer({
                 }
                 footer={footer}
                 preview={
-                    preview !== undefined ? (
+                    readView !== null ? undefined : preview !== undefined ? (
                         preview
                     ) : activePreviewChannel !== undefined ? (
                         <PublicationDraftPreview

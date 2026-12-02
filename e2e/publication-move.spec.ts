@@ -61,8 +61,10 @@ for (const [locale, messages] of [
         const original = publications[0]!
         await page.addInitScript(value => localStorage.setItem('PARAGLIDE_LOCALE', value), locale)
         await page.goto(`/dashboard/projects/${project.id}/publications/${original.id}`)
+        // UX-772: changing channel is in the channel's menu.
+        await page.locator('[data-channel-active] [data-publication-row-actions]').click()
         await page
-            .getByRole('button', { name: messages.publication_move_action, exact: true })
+            .getByRole('menuitem', { name: messages.publication_move_action, exact: true })
             .click()
         const dialog = page.getByRole('dialog').filter({
             has: page.getByRole('heading', {

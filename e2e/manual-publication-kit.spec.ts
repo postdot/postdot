@@ -84,25 +84,32 @@ test('copies the text and media of a manual publication from the post page', asy
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     }
     await page.goto(`/dashboard/projects/${project.id}/publications/${publications[0]!.id}`)
-    const kit = page.locator('[data-manual-publication-kit="true"]')
-    await expect(
-        kit.getByRole('heading', { name: 'Content to copy into Hand channel' })
-    ).toBeVisible()
+    // UX-772: the content is shown once, as the platform shows it, and each block carries its
+    // own copy action (no separate "content to copy" block).
+    const view = page.locator('[data-channel-read-view]')
+    await expect(view).toBeVisible()
+    await expect(page.locator('[data-manual-publication-kit]')).toHaveCount(0)
 
     const accessibility = await new AxeBuilder({ page })
-        .include('[data-manual-publication-kit]')
+        .include('[data-channel-read-view]')
         .withRules(['label-content-name-mismatch'])
         .analyze()
     expect(accessibility.violations).toEqual([])
 
-    await kit.getByRole('button', { name: 'Copy text', exact: true }).click()
-    await expect(kit.getByRole('status')).toHaveText('Copied')
+    // The copy action appears on hover and stays reachable from the keyboard.
+    const copyText = view.getByRole('button', { name: 'Copy text', exact: true })
+    await expect(copyText).toHaveCSS('opacity', '0')
+    await copyText.focus()
+    await expect(copyText).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Enter')
+    await expect(view.getByRole('status').filter({ hasText: 'Copied' })).toHaveCount(1)
     if (browserName === 'chromium') {
         // Line breaks survive, so the post reads the same on the platform.
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text)
     }
 
-    const item = kit.locator(`[data-manual-kit-item="${assetId}"]`)
+    const item = view.locator(`[data-preview-media-tools="${assetId}"]`)
+    await item.hover()
     const download = page.waitForEvent('download')
     await item.getByRole('button', { name: 'Download portrait.jpg' }).click()
     expect((await download).suggestedFilename()).toBe('portrait.jpg')
@@ -121,13 +128,17 @@ test('copies the text and media of a manual publication from the post page', asy
                 )
             )
             .toContain('image/png')
-        await expect(kit.getByRole('status')).toHaveText('Copied')
     }
 
-    // One image: no "download all", which would only repeat the single download.
-    await expect(kit.locator('[data-manual-kit-action="download-all"]')).toHaveCount(0)
+    // One image: no "download all" in the channel menu, which would only repeat the download.
+    await page.locator('[data-channel-active] [data-publication-row-actions]').click()
+    await expect(page.locator('[data-manual-kit-action="download-all"]')).toHaveCount(0)
+    await page.keyboard.press('Escape')
 
     await page.locator('[data-publication-action="record-published"]').click()
+    await page.locator('[data-channel-active] [data-publication-row-actions]').click()
     await expect(page.locator('[data-publication-action="undo-publish"]')).toBeVisible()
-    await expect(kit).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    // Published work is no longer copied by hand.
+    await expect(view.locator('[data-preview-copy]')).toHaveCount(0)
 })

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
-import { composerText, saveButton } from './support/post-editor'
+import { composerText, editActiveChannel, saveButton } from './support/post-editor'
 
 // Seeded local copies are written in UTC; the project must share that time zone.
 test.use({ timezoneId: 'UTC' })
@@ -61,7 +61,15 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
         'aria-current',
         'page'
     )
+    // UX-772: a channel published by hand opens as the platform shows it, with Edit and its
+    // next action in view; cancelling is in the channel menu.
+    await expect(page.locator('[data-channel-read-view]')).toBeVisible()
+    await expect(composerText(page)).toBeHidden()
+    await page.locator('[data-channel-active] [data-publication-row-actions]').click()
     await expect(page.locator('[data-publication-action="cancel"]')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.locator('[data-channel-edit]').click()
+    await expect(page.locator('[data-channel-read-view]')).toHaveCount(0)
     // SPEC-013: the publication opens in the shared post editor on its channel tab. The
     // schedule is one labelled field in that channel's settings, the one save action sits in
     // the composer actions, and the editor holds this channel's text.
@@ -91,6 +99,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     expect(detailWidth.scroll).toBeLessThanOrEqual(detailWidth.client)
     await page.setViewportSize({ width: 1280, height: 720 })
 
+    await page.locator('[data-channel-active] [data-publication-row-actions]').click()
     await page.locator('[data-publication-action="cancel"]').click()
     await expect(
         page.getByRole('heading', { name: 'Cancel publication?', exact: true })
@@ -103,7 +112,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await page.locator('[data-publication-cancel-confirm="true"]').click()
     await expect(page.getByText('Publication cancelled.', { exact: true })).toBeVisible()
     await expect(page.locator('[data-publication-action="cancel"]')).toHaveCount(0)
-    await expect(page.locator('[data-publication-lifecycle="true"]')).toContainText('Cancelled')
+    await expect(page.locator('[data-channel-active]')).toContainText('Cancelled')
     // A cancelled channel is read-only: its tab shows the content without a text box.
     await expect(composerText(page)).toHaveCount(0)
     await expect(page.locator('[data-publication-draft-preview="true"]')).toBeVisible()
@@ -172,9 +181,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(editorNotice).toHaveAttribute('role', 'status')
     await expect(editorNotice).toContainText('The publication changed in the background.')
     await expect(editorNotice).not.toContainText('Editor status')
-    await expect(page.locator('[data-publication-lifecycle="true"]')).toContainText(
-        'Publish by hand'
-    )
+    await expect(page.locator('[data-channel-active]')).toContainText('Publish by hand')
 
     await page.screenshot({
         path: testInfo.outputPath('manual-detail-desktop.png'),
@@ -253,7 +260,7 @@ test('shows the active-profile refusal when promotion rejects a superseded draft
 
     const action = saveButton(page)
     await expect(action).toHaveCount(0)
-    const bodyField = composerText(page)
+    const bodyField = await editActiveChannel(page)
     await expect(bodyField).toHaveText(initialBody)
 
     const profileResponse = await page.request.get(
@@ -287,6 +294,7 @@ test('shows the active-profile refusal when promotion rejects a superseded draft
     expect(activationResponse.status()).toBe(200)
 
     await page.reload()
+    await editActiveChannel(page)
     const replacementBody = 'Active profile body two'
     await bodyField.fill(replacementBody)
     await expect(action).toBeEnabled()

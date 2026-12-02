@@ -8,6 +8,7 @@ import { Suspense } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
+import { CopyableText, MediaCopyTools } from '@/components/preview-copy'
 import { PublicationArticleBody } from '@/components/publication-article-body'
 import { PublicationDiscordBody } from '@/components/publication-discord-body'
 import type { Channel, ChannelListItem, MediaReference } from '@/lib/api'
@@ -30,6 +31,11 @@ interface PublicationDraftPreviewProps {
     readonly poll?: unknown
     readonly target?: Readonly<Record<string, unknown>>
     readonly targetContent?: string
+    /**
+     * The channel is published by hand: every text block and media item offers its copy
+     * action, so the preview is also what the person copies from (ISSUE-208).
+     */
+    readonly copyable?: boolean
 }
 
 export function PublicationDraftPreview({
@@ -43,6 +49,7 @@ export function PublicationDraftPreview({
     targetContent,
     target,
     poll: pollValue,
+    copyable = false,
 }: PublicationDraftPreviewProps) {
     useLanguage()
 
@@ -108,7 +115,7 @@ export function PublicationDraftPreview({
                     <div
                         key={`${asset.asset.id}-${index}`}
                         className={cn(
-                            'min-h-0 min-w-0 overflow-hidden bg-surface-inset',
+                            'group/copy relative min-h-0 min-w-0 overflow-hidden bg-surface-inset',
                             fittedMosaic && media.length === 3 && index === 0 ? 'row-span-2' : '',
                             spacedMosaic && media.length === 4 ? 'aspect-[3/2]' : '',
                             professional ? 'rounded-sm' : 'rounded-md'
@@ -139,10 +146,122 @@ export function PublicationDraftPreview({
                                         : 'aspect-[4/3] object-cover'
                             )}
                         />
+                        {copyable ? (
+                            <MediaCopyTools
+                                asset={asset}
+                                accessibilityText={
+                                    mediaSelections?.find(
+                                        selection => selection.assetId === asset.asset.id
+                                    )?.accessibilityText ??
+                                    asset.asset.defaultAccessibilityText ??
+                                    ''
+                                }
+                            />
+                        ) : null}
                     </div>
                 ))}
             </div>
         ) : null
+
+    const postBody = (
+        <>
+            {devtoDraft || devtoSeries ? (
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {devtoDraft ? (
+                        <span className="rounded bg-surface-inset px-1.5 py-0.5 font-medium">
+                            {m.publication_preview_devto_draft()}
+                        </span>
+                    ) : null}
+                    {devtoSeries ? (
+                        <span>{m.publication_preview_devto_series({ series: devtoSeries })}</span>
+                    ) : null}
+                </div>
+            ) : null}
+            {preview.showTitle && preview.title !== '' ? (
+                <CopyableText
+                    action="copy-title"
+                    label={m.manual_kit_copy_title()}
+                    text={copyable ? preview.title : undefined}>
+                    <h2 className="break-words text-2xl font-bold leading-tight tracking-tight">
+                        {preview.title}
+                    </h2>
+                </CopyableText>
+            ) : null}
+            {devtoTags.length > 0 ? (
+                <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
+                    {devtoTags.map((tag, index) => (
+                        <li key={`${tag}-${index}`}>#{tag}</li>
+                    ))}
+                </ul>
+            ) : null}
+
+            {preview.hasText ? (
+                <CopyableText
+                    action="copy-text"
+                    label={m.manual_kit_copy_text()}
+                    text={copyable ? preview.body : undefined}>
+                    {article ? (
+                        <PublicationArticleBody body={preview.body} />
+                    ) : message ? (
+                        <PublicationDiscordBody body={preview.body} />
+                    ) : (
+                        <p
+                            data-publication-preview-content="true"
+                            className={`${preview.showTitle && preview.title !== '' ? 'mt-3' : ''} whitespace-pre-wrap break-words text-sm ${professional ? 'leading-5' : 'leading-6'}`}>
+                            {preview.body}
+                        </p>
+                    )}
+                </CopyableText>
+            ) : null}
+
+            {Poll ? <Poll poll={pollValue} /> : null}
+            {ProviderMedia ? (
+                <Suspense fallback={renderDefaultMedia()}>
+                    <ProviderMedia
+                        media={media}
+                        mediaSelections={mediaSelections}
+                        target={target}
+                        renderFallback={renderDefaultMedia}
+                    />
+                </Suspense>
+            ) : (
+                renderDefaultMedia()
+            )}
+
+            {!preview.hasText && media.length === 0 ? (
+                <div
+                    data-publication-preview-empty="true"
+                    aria-hidden="true"
+                    className="space-y-2 py-4">
+                    <div
+                        className={cn(
+                            'h-2 w-4/5 rounded',
+                            professional ? 'bg-[#e5e9ec]' : 'bg-surface-inset'
+                        )}
+                    />
+                    <div
+                        className={cn(
+                            'h-2 w-3/5 rounded',
+                            professional ? 'bg-[#e5e9ec]' : 'bg-surface-inset'
+                        )}
+                    />
+                </div>
+            ) : null}
+        </>
+    )
+    const socialActions = Footer ? (
+        <Footer />
+    ) : (
+        <>
+            <FeedPreviewGlyph profile={platform} action="reply" />
+            <FeedPreviewGlyph profile={platform} action="repost" />
+            <FeedPreviewGlyph profile={platform} action="like" />
+            <FeedPreviewGlyph profile={platform} action="share" />
+        </>
+    )
+    // X, Bluesky and Mastodon draw a self-thread as one conversation: the first post with its
+    // actions, then each reply under it, avatars joined by the thread line.
+    const threadLayout = social && !professional && thread.length > 0
 
     return (
         <section
@@ -162,146 +281,88 @@ export function PublicationDraftPreview({
                             ? 'rounded-md bg-white text-[#171717] dark:bg-[#171717] dark:text-[#f5f5f5] [&_.text-muted-foreground]:text-[#575757] dark:[&_.text-muted-foreground]:text-[#a3a3a3]'
                             : 'rounded-lg'
                 )}>
-                <header
-                    className={cn(
-                        'flex min-w-0 items-center gap-2.5',
-                        professional ? 'px-3 pt-3 pb-1' : 'px-4 pt-4 pb-2'
-                    )}>
-                    <ChannelAvatar channel={channel} size="lg" className="rounded-full" />
-                    <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{authorName}</p>
-                    </div>
-                    {social ? (
-                        <MenuDotsVerticalIcon
-                            aria-hidden="true"
+                {threadLayout ? (
+                    <ol data-thread-preview aria-label={m.thread_title()} className="px-4 pt-4">
+                        <li className="flex gap-3" data-thread-first>
+                            <ThreadGutter channel={channel} continues />
+                            <div className="min-w-0 flex-1 pb-5">
+                                <ThreadAuthor name={authorName} />
+                                <div className="mt-0.5">{postBody}</div>
+                                <div
+                                    aria-hidden="true"
+                                    data-publication-preview-social-actions
+                                    className="mt-3 flex max-w-sm items-center justify-between text-muted-foreground [&_svg]:size-[1.125rem]">
+                                    {socialActions}
+                                </div>
+                            </div>
+                        </li>
+                        {thread.map((reply, index) => (
+                            <li key={index} className="flex gap-3" data-thread-message={index + 2}>
+                                <ThreadGutter
+                                    channel={channel}
+                                    continues={index < thread.length - 1}
+                                />
+                                <div className="min-w-0 flex-1 pb-5">
+                                    <ThreadAuthor name={authorName} />
+                                    <CopyableText
+                                        action={`copy-message-${index + 2}`}
+                                        label={m.preview_copy_message({ number: index + 2 })}
+                                        text={copyable ? reply.text : undefined}>
+                                        <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6">
+                                            {reply.text}
+                                        </p>
+                                    </CopyableText>
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
+                ) : (
+                    <>
+                        <header
                             className={cn(
-                                'size-5',
-                                professional ? 'text-[#666c72]' : 'text-muted-foreground'
-                            )}
-                        />
-                    ) : null}
-                </header>
-
-                <div
-                    className={cn(
-                        'min-w-0',
-                        (social && !professional && !wideContent) || message
-                            ? 'pl-16 pr-4 pb-4 pt-2'
-                            : professional
-                              ? 'px-3 pb-2 pt-1'
-                              : 'px-4 pb-4 pt-2'
-                    )}>
-                    {devtoDraft || devtoSeries ? (
-                        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            {devtoDraft ? (
-                                <span className="rounded bg-surface-inset px-1.5 py-0.5 font-medium">
-                                    {m.publication_preview_devto_draft()}
-                                </span>
+                                'flex min-w-0 items-center gap-2.5',
+                                professional ? 'px-3 pt-3 pb-1' : 'px-4 pt-4 pb-2'
+                            )}>
+                            <ChannelAvatar channel={channel} size="lg" className="rounded-full" />
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold">{authorName}</p>
+                            </div>
+                            {social ? (
+                                <MenuDotsVerticalIcon
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'size-5',
+                                        professional ? 'text-[#666c72]' : 'text-muted-foreground'
+                                    )}
+                                />
                             ) : null}
-                            {devtoSeries ? (
-                                <span>
-                                    {m.publication_preview_devto_series({ series: devtoSeries })}
-                                </span>
-                            ) : null}
-                        </div>
-                    ) : null}
-                    {preview.showTitle && preview.title !== '' ? (
-                        <h2 className="break-words text-2xl font-bold leading-tight tracking-tight">
-                            {preview.title}
-                        </h2>
-                    ) : null}
-                    {devtoTags.length > 0 ? (
-                        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
-                            {devtoTags.map((tag, index) => (
-                                <li key={`${tag}-${index}`}>#{tag}</li>
-                            ))}
-                        </ul>
-                    ) : null}
+                        </header>
 
-                    {preview.hasText && article ? (
-                        <PublicationArticleBody body={preview.body} />
-                    ) : preview.hasText && message ? (
-                        <PublicationDiscordBody body={preview.body} />
-                    ) : preview.hasText ? (
-                        <p
-                            data-publication-preview-content="true"
-                            className={`${preview.showTitle && preview.title !== '' ? 'mt-3' : ''} whitespace-pre-wrap break-words text-sm ${professional ? 'leading-5' : 'leading-6'}`}>
-                            {preview.body}
-                        </p>
-                    ) : null}
-
-                    {Poll ? <Poll poll={pollValue} /> : null}
-                    {ProviderMedia ? (
-                        <Suspense fallback={renderDefaultMedia()}>
-                            <ProviderMedia
-                                media={media}
-                                mediaSelections={mediaSelections}
-                                target={target}
-                                renderFallback={renderDefaultMedia}
-                            />
-                        </Suspense>
-                    ) : (
-                        renderDefaultMedia()
-                    )}
-
-                    {thread.length ? (
-                        <ol
-                            data-thread-preview
-                            className="mt-4 space-y-4 border-t border-border pt-4"
-                            aria-label={m.thread_title()}>
-                            {thread.map((message, index) => (
-                                <li key={index} className="min-w-0 space-y-1">
-                                    <p className="text-xs text-muted-foreground">
-                                        {m.thread_message({ number: index + 2 })}
-                                    </p>
-                                    <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                                        {message.text}
-                                    </p>
-                                </li>
-                            ))}
-                        </ol>
-                    ) : null}
-                    {!preview.hasText && media.length === 0 ? (
                         <div
-                            data-publication-preview-empty="true"
-                            aria-hidden="true"
-                            className="space-y-2 py-4">
-                            <div
-                                className={cn(
-                                    'h-2 w-4/5 rounded',
-                                    professional ? 'bg-[#e5e9ec]' : 'bg-surface-inset'
-                                )}
-                            />
-                            <div
-                                className={cn(
-                                    'h-2 w-3/5 rounded',
-                                    professional ? 'bg-[#e5e9ec]' : 'bg-surface-inset'
-                                )}
-                            />
+                            className={cn(
+                                'min-w-0',
+                                (social && !professional && !wideContent) || message
+                                    ? 'pl-16 pr-4 pb-4 pt-2'
+                                    : professional
+                                      ? 'px-3 pb-2 pt-1'
+                                      : 'px-4 pb-4 pt-2'
+                            )}>
+                            {postBody}
                         </div>
-                    ) : null}
-                </div>
-                {social ? (
-                    <div
-                        aria-hidden="true"
-                        data-publication-preview-social-actions
-                        className={cn(
-                            'flex items-center justify-between text-muted-foreground [&_svg]:size-4',
-                            definition?.preview.footerClassName ??
-                                'max-w-sm px-5 pb-4 pl-16 [&_svg]:size-5'
-                        )}>
-                        {Footer ? (
-                            <Footer />
-                        ) : (
-                            <>
-                                <FeedPreviewGlyph profile={platform} action="reply" />
-                                <FeedPreviewGlyph profile={platform} action="repost" />
-                                <FeedPreviewGlyph profile={platform} action="like" />
-                                <FeedPreviewGlyph profile={platform} action="share" />
-                            </>
-                        )}
-                    </div>
-                ) : null}
+                        {social ? (
+                            <div
+                                aria-hidden="true"
+                                data-publication-preview-social-actions
+                                className={cn(
+                                    'flex items-center justify-between text-muted-foreground [&_svg]:size-4',
+                                    definition?.preview.footerClassName ??
+                                        'max-w-sm px-5 pb-4 pl-16 [&_svg]:size-5'
+                                )}>
+                                {socialActions}
+                            </div>
+                        ) : null}
+                    </>
+                )}
             </article>
         </section>
     )
@@ -332,5 +393,35 @@ function FeedPreviewGlyph({
         <HeartIcon />
     ) : (
         <ShareIcon />
+    )
+}
+
+function ThreadGutter({
+    channel,
+    continues,
+}: {
+    readonly channel: Channel
+    readonly continues: boolean
+}) {
+    return (
+        <div className="flex w-10 shrink-0 flex-col items-center">
+            <ChannelAvatar channel={channel} size="lg" className="rounded-full" />
+            {continues ? (
+                <span
+                    aria-hidden="true"
+                    data-thread-line
+                    className="mt-1 -mb-1 w-0.5 flex-1 rounded-full bg-border"
+                />
+            ) : null}
+        </div>
+    )
+}
+
+function ThreadAuthor({ name }: { readonly name: string }) {
+    return (
+        <div className="flex min-w-0 items-center gap-2">
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</p>
+            <MenuDotsVerticalIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+        </div>
     )
 }

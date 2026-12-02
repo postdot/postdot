@@ -510,13 +510,17 @@ function PublicationListItem({
 }
 
 export function PublicationRowMenu({
+    dangerItems,
+    items,
     publication,
     pending,
     onDeleteDraft,
     onDuplicateDraft,
-    onMove,
 }: {
-    readonly onMove?: () => void
+    /** Further actions of the surface, after the link. */
+    readonly items?: ReactNode
+    /** Actions that stop or undo something, after a separator. */
+    readonly dangerItems?: ReactNode
     readonly publication: PublicationSummary
     readonly pending: boolean
     readonly onDeleteDraft?: (publication: PublicationSummary) => void
@@ -563,11 +567,7 @@ export function PublicationRowMenu({
                         <LinkIcon aria-hidden="true" />
                         {m.publication_copy_link()}
                     </DropdownMenuItem>
-                    {onMove ? (
-                        <DropdownMenuItem onClick={onMove}>
-                            {m.publication_move_action()}
-                        </DropdownMenuItem>
-                    ) : null}
+                    {items}
                     {isDraft && onDuplicateDraft ? (
                         <DropdownMenuItem
                             disabled={pending}
@@ -576,9 +576,10 @@ export function PublicationRowMenu({
                             {m.queue_duplicate_draft()}
                         </DropdownMenuItem>
                     ) : null}
+                    {dangerItems || (isDraft && onDeleteDraft) ? <DropdownMenuSeparator /> : null}
+                    {dangerItems}
                     {isDraft && onDeleteDraft ? (
                         <>
-                            <DropdownMenuSeparator />
                             <DropdownMenuItem
                                 disabled={pending}
                                 onClick={() => onDeleteDraft(publication)}

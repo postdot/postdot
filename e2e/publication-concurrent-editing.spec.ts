@@ -4,7 +4,13 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page, type Request } from '@playwright/test'
 import type { PublicationEditorState } from '@postdot/client'
 
-import { composerText, compositionSaved, openAllChannels, saveButton } from './support/post-editor'
+import {
+    composerText,
+    compositionSaved,
+    editActiveChannel,
+    openAllChannels,
+    saveButton,
+} from './support/post-editor'
 
 // Seeded local copies are written in UTC; the project must share that time zone.
 test.use({ timezoneId: 'UTC' })
@@ -225,7 +231,8 @@ test('catches up missed draft signals on visibility return and SSE reconnect', a
 // SPEC-013: a channel tab edits the channel text in its editor and keeps media and other
 // channel fields in Content options.
 async function openCustomization(page: Page) {
-    await expect(composerText(page)).toBeVisible()
+    // A scheduled channel published by hand opens in its read view (UX-772).
+    await expect(await editActiveChannel(page)).toBeVisible()
 }
 
 /** The post text, on the "All channels" tab. */

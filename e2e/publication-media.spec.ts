@@ -427,9 +427,9 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
             `a[data-publication-edit-link][href$="/publications/${draftResult.publications[0]?.id}"]`
         )
         .click()
-    await expect(page.locator('[data-publication-lifecycle="true"]')).toBeVisible()
+    // UX-772: the channel chip carries the state.
     await expect(
-        page.locator('[data-publication-lifecycle="true"]').getByText('Draft', { exact: true })
+        page.locator('[data-channel-active]').getByText('Draft', { exact: true })
     ).toBeVisible()
     await expect(saveButton(page)).toHaveCount(0)
     await page.getByRole('link', { name: /Back to queue/ }).click()
