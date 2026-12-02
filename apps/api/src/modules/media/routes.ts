@@ -653,6 +653,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 response: {
                     200: videoRetentionSchema,
                     401: errorResponse,
+                    403: errorResponse,
                     404: errorResponse,
                     503: errorResponse,
                 },

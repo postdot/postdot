@@ -1641,6 +1641,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/media/uploads/{intentId}',
                 '/api/projects/{projectId}/media/uploads/{intentId}/finalize',
                 '/api/projects/{projectId}/media/imports/url',
+                '/api/settings/media',
                 '/api/projects/{projectId}/media/{assetId}/retention',
                 '/api/projects/{projectId}/media/upload-policy',
                 '/api/projects/{projectId}/media/sources',

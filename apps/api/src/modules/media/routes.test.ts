@@ -668,6 +668,25 @@ describe('media HTTP routes', () => {
             expect(await refusedBody.json()).toMatchObject({
                 error: { code: 'media_capacity_exhausted' },
             })
+
+            // An administrator raises the budget at runtime; the refused upload then fits.
+            const settings = await jsonRequest(app, '/api/settings/media', cookie)
+            expect(await settings.json()).toEqual({
+                maxSourceBytes: uploadLimit * 3 + 1024,
+                temporaryVideoRetentionDays: 7,
+            })
+            const saved = await jsonRequest(app, '/api/settings/media', cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    maxSourceBytes: uploadLimit * 6,
+                    temporaryVideoRetentionDays: 3,
+                }),
+            })
+            expect(await saved.json()).toEqual({
+                maxSourceBytes: uploadLimit * 6,
+                temporaryVideoRetentionDays: 3,
+            })
+            expect((await reserveVideo()).status).toBe(201)
         } finally {
             await closeTestDatabase(database)
             await rm(rootDirectory, { recursive: true, force: true })
