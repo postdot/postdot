@@ -496,7 +496,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         openWorld: true,
         guidance:
-            'Removes a published channel version from its platform, where the provider supports it. Thread publications remove every recorded message. Does not move the post to Postdot trash. Name the platform and channel account and get agreement first. Pass expectedExternalId when known.',
+            'Removes a published channel version from its platform, where the provider supports it. Thread publications remove every recorded message. On DEV, returns the article to draft. On a Custom HTTP channel with retraction enabled, sends its configured request. Does not move the post to Postdot trash. Name the platform and channel account and get agreement first. Pass expectedExternalId when known.',
     },
     {
         operationId: 'restorePost',

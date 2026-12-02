@@ -94,6 +94,10 @@ and X. Telegram lets bots delete messages only within 48 hours of sending. After
 that, delete the post in Telegram. Facebook restricts Page post deletion to
 eligible apps. If your app lacks access, use Facebook's Page tools.
 Mastodon asks other servers to delete their copies but cannot guarantee it.
+Instagram supports deletion through Facebook Login with content management access.
+Choose **Unpublish on DEV** to return an article to drafts on DEV. Custom HTTP
+channels offer **Retract from Custom HTTP** when [retraction is configured](/docs/channels/#retract-a-published-version).
+
 Bluesky channels connected before this option existed must be reconnected once
 to allow deletion. If Postdot cannot confirm the result, for example after a
 timeout, the channel says so: check the platform, then try again. If the
