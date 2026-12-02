@@ -1344,7 +1344,6 @@ describe('Postdot API', () => {
                 '/api/diagnostics/problems',
                 '/api/diagnostics/report',
                 '/api/settings/assistant',
-                '/api/settings/assistant/test',
                 '/api/settings/assistant/connections',
                 '/api/settings/assistant/connections/{id}',
                 '/api/settings/assistant/connections/test',

@@ -1158,6 +1158,12 @@ const fixtures = [
         },
     ],
     [
+        ['publications', 'list', '--project', 'test-projectId', '--post', 'test-postId'],
+        'GET /api/projects/test-projectId/publications',
+        { limit: '100', postId: 'test-postId' },
+        null,
+    ],
+    [
         ['publications', 'approvals', 'list', '--project', 'test-projectId'],
         'GET /api/projects/test-projectId/publications/approval-requests',
         {},

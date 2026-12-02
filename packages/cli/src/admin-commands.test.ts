@@ -68,7 +68,6 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'memory',
         'models',
         'set',
-        'test',
         'transcription',
     ])
     expect(
@@ -78,7 +77,11 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         completionCandidates(program, ['postdot', 'settings', 'assistant', 'connections', ''], 4)
     ).toEqual(['add', 'delete', 'help', 'list', 'remove', 'test', 'update'])
     expect(
-        completionCandidates(program, ['postdot', 'settings', 'assistant', 'set', '--server'], 4)
+        completionCandidates(
+            program,
+            ['postdot', 'settings', 'assistant', 'connections', 'add', '--server'],
+            5
+        )
     ).toEqual(['--server-url'])
     expect(
         completionCandidates(
@@ -621,21 +624,32 @@ test('settings assistant transcription keeps omitted values and reads the key fr
     }
 })
 
-test('settings assistant uses --server-url without colliding with global --base-url', async () => {
+test('settings assistant set updates general settings and rejects removed legacy flags', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-assistant-'))
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
     const bodies: unknown[] = []
     const current = {
         enabled: true,
+        defaultConnectionId: 'conn-1',
+        defaultModel: 'qwen3:8b',
         provider: 'openai-compatible',
         baseUrl: 'http://ollama:11434/v1',
         model: 'qwen3:8b',
         models: [{ id: 'qwen3:8b' }],
         contextWindow: null,
+        connections: [],
         limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
         hasApiKey: false,
         source: 'database',
+        memory: {
+            enabled: true,
+            entryCount: 0,
+            maxEntriesAllProjects: 20,
+            maxEntriesPerProject: 20,
+            maxCharactersAllProjects: 2000,
+            maxCharactersPerProject: 2000,
+        },
     }
     try {
         await withMockServer(
@@ -654,16 +668,24 @@ test('settings assistant uses --server-url without colliding with global --base-
                         ['--config-dir', dir, '--base-url', origin, '--json', ...args],
                         { from: 'user' }
                     )
-                // Omitting --server-url keeps the model server URL instead of inheriting --base-url.
                 await captureStdout(() => run(['settings', 'assistant', 'set', '--max-turns', '8']))
-                expect(bodies[0]).toMatchObject({
-                    baseUrl: 'http://ollama:11434/v1',
-                    limits: { maxTurns: 8 },
+                expect(bodies[0]).toEqual({
+                    enabled: true,
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'qwen3:8b',
+                    limits: {
+                        maxRunning: 4,
+                        maxTurns: 8,
+                        answerTimeoutSeconds: 120,
+                        retentionDays: 90,
+                    },
                 })
-                await captureStdout(() =>
+                await expect(
+                    run(['settings', 'assistant', 'set', '--provider', 'openai'])
+                ).rejects.toMatchObject({ code: 'commander.unknownOption' })
+                await expect(
                     run(['settings', 'assistant', 'set', '--server-url', 'http://vllm:8000/v1'])
-                )
-                expect(bodies[1]).toMatchObject({ baseUrl: 'http://vllm:8000/v1' })
+                ).rejects.toMatchObject({ code: 'commander.unknownOption' })
             }
         )
     } finally {
