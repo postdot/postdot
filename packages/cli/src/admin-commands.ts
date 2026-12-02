@@ -35,6 +35,8 @@ const allCapabilities = [
     'instance:admin',
     'memory:read',
     'memory:write',
+    'guidelines:read',
+    'guidelines:write',
 ] as const satisfies readonly UserApiKeyCapability[]
 
 const capabilitySet = new Set<string>(allCapabilities)

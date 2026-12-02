@@ -27,3 +27,27 @@ export interface ProjectGuideline {
     readonly createdAt: number
     readonly updatedAt: number
 }
+
+export interface ProjectGuidelineSnapshot {
+    readonly kind: 'guideline'
+    readonly project: { readonly id: string; readonly name: string }
+    readonly topic: ProjectGuidelineTopic
+    readonly statement: string
+    readonly channels?: readonly { readonly id: string; readonly name: string }[]
+    readonly replaces: readonly Pick<ProjectGuideline, 'id' | 'statement' | 'revision'>[]
+    readonly basisMessageId: string
+    readonly basis: string
+}
+
+export function isProjectGuidelineSnapshot(value: unknown): value is ProjectGuidelineSnapshot {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        (value as ProjectGuidelineSnapshot).kind === 'guideline' &&
+        Array.isArray((value as ProjectGuidelineSnapshot).replaces)
+    )
+}
+
+export function projectGuidelineReference(id: string) {
+    return `g${id.slice(0, 8)}`
+}

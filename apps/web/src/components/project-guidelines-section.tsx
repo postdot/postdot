@@ -1,0 +1,366 @@
+import {
+    projectGuidelineMaxLength,
+    projectGuidelineTopics,
+    type ProjectGuidelineTopic,
+} from '@postdot/core'
+import { Button } from '@postdot/ui/components/button'
+import { Textarea } from '@postdot/ui/components/textarea'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useId, useState } from 'react'
+
+import { SettingsCard, SettingsErrorState, SettingsSection } from '@/components/settings-layout'
+import { ApiError, client, unwrap } from '@/lib/api-transport'
+import { guidelineTopicLabel } from '@/lib/assistant-memory'
+import { useProjectDashboard } from '@/lib/dashboard-context'
+import { formatDate } from '@/lib/format'
+import { useLanguage } from '@/lib/i18n'
+import * as m from '@/paraglide/messages.js'
+
+export const projectGuidelinesKey = (projectId: string) =>
+    ['project-guidelines', projectId] as const
+
+function guidelineRoute(projectId: string) {
+    return client.api.projects({ projectId }).guidelines
+}
+
+async function listGuidelines(projectId: string) {
+    return unwrap(await guidelineRoute(projectId).get())
+}
+
+type Entry = Awaited<ReturnType<typeof listGuidelines>>['guidelines'][number]
+type GuidelineInput = {
+    topic: ProjectGuidelineTopic
+    statement: string
+    channelIds: string[] | null
+}
+
+function GuidelineForm({
+    entry,
+    channels,
+    onSave,
+    onCancel,
+    pending,
+}: {
+    entry?: Entry
+    channels: readonly { id: string; name: string }[]
+    onSave: (value: GuidelineInput) => void
+    onCancel: () => void
+    pending: boolean
+}) {
+    const id = useId()
+    const [topic, setTopic] = useState<ProjectGuidelineTopic>(entry?.topic ?? 'tone')
+    const [statement, setStatement] = useState(entry?.statement ?? '')
+    const [selected, setSelected] = useState(entry?.channelIds ?? [])
+    const options = [
+        ...channels,
+        ...(entry?.channelIds ?? [])
+            .filter(id => !channels.some(channel => channel.id === id))
+            .map(id => ({ id, name: m.guideline_unavailable_channel() })),
+    ]
+    return (
+        <form
+            className="space-y-3 px-4 py-3"
+            onSubmit={event => {
+                event.preventDefault()
+                onSave({ topic, statement, channelIds: selected.length === 0 ? null : selected })
+            }}>
+            <div className="space-y-1">
+                <label htmlFor={`${id}-topic`} className="block text-sm font-medium">
+                    {m.memory_topic_label()}
+                </label>
+                <select
+                    id={`${id}-topic`}
+                    className="h-9 rounded-md bg-surface-inset px-3 text-sm"
+                    disabled={pending}
+                    value={topic}
+                    onChange={event => setTopic(event.target.value as ProjectGuidelineTopic)}>
+                    {projectGuidelineTopics.map(topic => (
+                        <option key={topic} value={topic}>
+                            {guidelineTopicLabel(topic)}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            <div className="space-y-1">
+                <label htmlFor={id} className="block text-sm font-medium">
+                    {m.guideline_statement()}
+                </label>
+                <Textarea
+                    id={id}
+                    required
+                    disabled={pending}
+                    value={statement}
+                    maxLength={projectGuidelineMaxLength}
+                    placeholder={m.guideline_example()}
+                    onChange={event => setStatement(event.target.value)}
+                />
+            </div>
+            {options.length > 0 ? (
+                <details className="text-sm">
+                    <summary className="cursor-pointer">
+                        {selected.length
+                            ? m.guideline_selected_channels({ count: selected.length })
+                            : m.guideline_all_channels()}
+                    </summary>
+                    <ul className="mt-2 space-y-1">
+                        {options.map(channel => (
+                            <li key={channel.id}>
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={selected.includes(channel.id)}
+                                        disabled={
+                                            pending ||
+                                            (selected.length >= 10 &&
+                                                !selected.includes(channel.id))
+                                        }
+                                        onChange={() =>
+                                            setSelected(current =>
+                                                current.includes(channel.id)
+                                                    ? current.filter(id => id !== channel.id)
+                                                    : [...current, channel.id]
+                                            )
+                                        }
+                                    />
+                                    <bdi>{channel.name}</bdi>
+                                </label>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+                <Button type="submit" size="sm" disabled={pending || !statement.trim()}>
+                    {m.common_save()}
+                </Button>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={onCancel}>
+                    {m.common_cancel()}
+                </Button>
+            </div>
+        </form>
+    )
+}
+
+export function ProjectGuidelinesSection() {
+    const { project, activeChannels, access } = useProjectDashboard()
+    const { locale } = useLanguage()
+    const queryClient = useQueryClient()
+    const queryKey = projectGuidelinesKey(project.id)
+    const query = useQuery({ queryKey, queryFn: () => listGuidelines(project.id) })
+    const [editing, setEditing] = useState<Entry | 'new' | null>(null)
+    const [deleting, setDeleting] = useState<Entry | null>(null)
+
+    const mutation = useMutation({
+        mutationFn: async (
+            change: { input: GuidelineInput; entry?: Entry } | { remove: Entry }
+        ) => {
+            const route = guidelineRoute(project.id)
+            if ('remove' in change) {
+                unwrap(
+                    await route({ guidelineId: change.remove.id }).delete(undefined, {
+                        query: { revision: change.remove.revision },
+                    })
+                )
+            } else if (change.entry) {
+                unwrap(
+                    await route({ guidelineId: change.entry.id }).patch({
+                        ...change.input,
+                        revision: change.entry.revision,
+                    })
+                )
+            } else {
+                unwrap(await route.post(change.input))
+            }
+        },
+        onSuccess: async () => {
+            setEditing(null)
+            setDeleting(null)
+            await queryClient.invalidateQueries({ queryKey })
+        },
+        onError: error => {
+            access.reportRefusal(error)
+            void queryClient.invalidateQueries({ queryKey })
+        },
+    })
+    const canManage = query.data?.canManage === true && access.canWrite()
+    const entries = query.data?.guidelines ?? []
+    const cancel = () => {
+        setEditing(null)
+        setDeleting(null)
+        mutation.reset()
+    }
+    const error = mutation.error instanceof ApiError ? mutation.error : null
+    return (
+        <SettingsSection
+            id="project-guidelines"
+            title={m.guideline_title()}
+            description={m.guideline_description()}
+            action={
+                canManage ? (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={editing !== null || deleting !== null || mutation.isPending}
+                        onClick={() => {
+                            mutation.reset()
+                            setEditing('new')
+                        }}>
+                        {m.guideline_add()}
+                    </Button>
+                ) : undefined
+            }>
+            {query.isPending ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                    {m.common_loading()}
+                </p>
+            ) : null}
+            {query.isError ? (
+                <SettingsErrorState
+                    message={m.guideline_load_error()}
+                    onRetry={() => void query.refetch()}
+                    retryLabel={m.common_retry()}
+                />
+            ) : null}
+            {query.isSuccess && entries.length === 0 && editing !== 'new' ? (
+                <p className="text-sm text-muted-foreground">{m.guideline_empty()}</p>
+            ) : null}
+            {editing === 'new' && canManage ? (
+                <SettingsCard>
+                    <GuidelineForm
+                        channels={activeChannels}
+                        pending={mutation.isPending}
+                        onSave={input => mutation.mutate({ input })}
+                        onCancel={cancel}
+                    />
+                </SettingsCard>
+            ) : null}
+            {projectGuidelineTopics.map(topic => {
+                const group = entries.filter(entry => entry.topic === topic)
+                if (group.length === 0) return null
+                return (
+                    <div key={topic} className="space-y-2">
+                        <h3 className="text-sm font-medium">{guidelineTopicLabel(topic)}</h3>
+                        <SettingsCard>
+                            <ul>
+                                {group.map(entry => (
+                                    <li key={entry.id}>
+                                        {typeof editing === 'object' &&
+                                        editing?.id === entry.id &&
+                                        canManage ? (
+                                            <GuidelineForm
+                                                entry={editing}
+                                                channels={activeChannels}
+                                                pending={mutation.isPending}
+                                                onSave={input =>
+                                                    mutation.mutate({ input, entry: editing })
+                                                }
+                                                onCancel={cancel}
+                                            />
+                                        ) : (
+                                            <div className="space-y-1 px-4 py-3">
+                                                <p className="text-sm break-words">
+                                                    <bdi>{entry.statement}</bdi>
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {entry.updatedByName === null
+                                                        ? formatDate(
+                                                              entry.updatedAt,
+                                                              project.timeZone,
+                                                              locale
+                                                          )
+                                                        : m.guideline_updated({
+                                                              name: entry.updatedByName,
+                                                              date: formatDate(
+                                                                  entry.updatedAt,
+                                                                  project.timeZone,
+                                                                  locale
+                                                              ),
+                                                          })}
+                                                </p>
+                                                {entry.channelIds ? (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {activeChannels
+                                                            .filter(channel =>
+                                                                entry.channelIds?.includes(
+                                                                    channel.id
+                                                                )
+                                                            )
+                                                            .map(channel => channel.name)
+                                                            .join(', ')}
+                                                    </p>
+                                                ) : null}
+                                                {canManage && editing === null ? (
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {deleting?.id === entry.id ? (
+                                                            <>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="destructive"
+                                                                    disabled={mutation.isPending}
+                                                                    onClick={() =>
+                                                                        mutation.mutate({
+                                                                            remove: deleting,
+                                                                        })
+                                                                    }>
+                                                                    {m.guideline_confirm_delete()}
+                                                                </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    disabled={mutation.isPending}
+                                                                    onClick={cancel}>
+                                                                    {m.common_cancel()}
+                                                                </Button>
+                                                            </>
+                                                        ) : deleting === null ? (
+                                                            <>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    onClick={() => {
+                                                                        mutation.reset()
+                                                                        setEditing(entry)
+                                                                    }}>
+                                                                    {m.common_edit()}
+                                                                </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    onClick={() => {
+                                                                        mutation.reset()
+                                                                        setDeleting(entry)
+                                                                    }}>
+                                                                    {m.common_delete()}
+                                                                </Button>
+                                                            </>
+                                                        ) : null}
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </SettingsCard>
+                    </div>
+                )
+            })}
+            {mutation.isError ? (
+                <SettingsErrorState
+                    message={
+                        error?.code === 'guidelines_full'
+                            ? m.guideline_full()
+                            : error?.code === 'guideline_changed'
+                              ? m.guideline_changed()
+                              : m.guideline_save_error()
+                    }
+                />
+            ) : null}
+        </SettingsSection>
+    )
+}

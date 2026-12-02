@@ -61,6 +61,8 @@ import { createChannelAccessPolicy } from './channel-access-policy'
 import { registerChannelProfilePresetRoutes } from './channel-profile-preset-routes'
 import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
+import { registerProjectGuidelineRoutes } from './guideline-routes'
+import type { ProjectGuidelineService } from './guidelines'
 import { registerMastodonAnalyticsRoutes } from './mastodon-analytics-routes'
 import { registerProjectMemberRoutes } from './member-routes'
 import { registerNotificationRoutes } from './notification-routes'
@@ -153,6 +155,7 @@ export interface ProjectModuleOptions {
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
     readonly transcriptionSettings?: TranscriptionSettingsService
+    readonly guidelines: ProjectGuidelineService
     readonly assistantMemory?: AssistantMemoryService
     readonly emailAlerts?: {
         store: NotificationEmailStore
@@ -254,6 +257,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 }
                 return true
             }
+            const guidelinePath = `/api/projects/${encodeURIComponent(projectId)}/guidelines`
+            if (requestPath === guidelinePath || requestPath.startsWith(`${guidelinePath}/`)) {
+                return requestContext?.method === 'GET'
+                    ? options.guidelines.canRead(userId, projectId)
+                    : options.guidelines.canManage(userId, projectId)
+            }
             if (!isProjectAccessPath(projectId, requestPath)) return false
             const workspaceId = await options.access.getProjectWorkspaceId(projectId)
             return (
@@ -290,7 +299,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
             options.transcriptionSettings
         ),
         options.access,
-        options.assistantMemory
+        options.assistantMemory,
+        options.guidelines
     )
     const accessRoutes = registerAccessRoutes(
         securitySettingsRoutes,
@@ -333,7 +343,11 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         options.resourceLifecycle
     )
-    const searchRoutes = registerSearchRoutes(projectRoutes, options.manualStore, options.access)
+    const searchRoutes = registerSearchRoutes(
+        registerProjectGuidelineRoutes(projectRoutes, options.guidelines, options.access),
+        options.manualStore,
+        options.access
+    )
     const projectMemberRoutes = registerProjectMemberRoutes(
         searchRoutes,
         options.auth,
