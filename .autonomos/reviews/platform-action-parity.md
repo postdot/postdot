@@ -219,7 +219,7 @@ Surface abbreviations: **S** = Studio, **A** = API, **M** = MCP, **C** = CLI.
 
 Follow ADR-107's fenced external effect model (ADR-090) with outcomes `removed`, `failed`, and `uncertain`, explicit capability declaration per provider (ADR-091), `publication:dispatch` + ADR-107 deletion authority, account-naming confirmation, thread-wide removal, and Studio/API/MCP/CLI parity.
 
-Implement #94 in three provider waves:
+Implement #94 in three provider waves (delivered: PROV-769, PROV-771 and PROV-773):
 
 1. **Wave 1 (simplest APIs and shared foundation):**
    - **Shared removal framework** (capability contract, fenced removal job/receipt/journal facts, API/MCP/CLI/Studio per-channel "Remove from {platform}" action).

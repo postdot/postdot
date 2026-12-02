@@ -782,3 +782,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[MAINT-768]** Fix Assistant composer image feedback (#80), calendar week/day overlap (#87) and docs noindex/redirects (#97) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02` [worklog](../../worklogs/2026-12-02-MAINT-768.md)
 - [x] **[MAINT-772]** Fix post-scoped loading flake (#120), YouTube upload status (#111), and video retention (#109, #110) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02` [Worklog](../../worklogs/2026-12-02-MAINT-772.md)
 - [x] **[PROV-771]** Extend platform removal to Discord, Telegram, LinkedIn and Facebook Page (#94) `Priority: 🔵` `Complexity: M` `Completed: 2026-12-02`
+- [x] **[PROV-773]** Complete platform removal with Instagram, DEV and Custom HTTP (#94) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02` [Worklog](../../worklogs/2026-12-02-PROV-773.md)

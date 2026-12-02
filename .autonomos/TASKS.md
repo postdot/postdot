@@ -8,8 +8,6 @@
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[PROV-773]** Complete platform removal with Instagram, DEV and Custom HTTP `Priority: 🟠` `Complexity: M`
-
 ## Current direction
 
 The current published image is `0.1.0-alpha.14` (`ef5c42743`, `RELEASE-747`), with native
@@ -22,8 +20,8 @@ policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 an
 UX-743 adds post-level Cancel all and Duplicate as draft; CONTENT-764 adds local post deletion
 with a trash, restore and permanent deletion ([ADR-107](decisions/ADR-107-deleting-posts.md)).
 Platform removal for GitHub #94 covers Mastodon, X and Bluesky (PROV-769), plus
-Discord, Telegram, LinkedIn and Facebook Page (PROV-771). Wave 3 remains, including
-DEV unpublish and Custom HTTP retraction. See the [parity audit](reviews/platform-action-parity.md) (#95).
+Discord, Telegram, LinkedIn and Facebook Page (PROV-771), then Instagram with Facebook
+Login, the DEV unpublish and opt-in Custom HTTP retraction (PROV-773). See the [parity audit](reviews/platform-action-parity.md) (#95).
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
