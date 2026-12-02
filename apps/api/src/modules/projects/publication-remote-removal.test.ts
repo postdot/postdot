@@ -393,13 +393,11 @@ test('concurrent requests contact the platform once', async () => {
 test('a running removal keeps the post out of the trash until its lease expires', async () => {
     const f = await fixture()
     try {
-        const postId = (
-            await f.database.sql
-                .statement<{ postId: string }, [string]>(
-                    'select post_id as postId from publications where id = ?1'
-                )
-                .get(f.publicationId)
-        )!.postId
+        const postId = (await f.database.sql
+            .statement<{ postId: string }, [string]>(
+                'select post_id as postId from publications where id = ?1'
+            )
+            .get(f.publicationId))!.postId
         const claim = (leaseExpiresAt: number) =>
             f.database.sql
                 .statement(
