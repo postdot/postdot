@@ -92,7 +92,9 @@ Postdot published. A post already deleted on the platform counts as removed.
 Mastodon asks other servers to delete their copies but cannot guarantee it.
 Bluesky channels connected before this option existed must be reconnected once
 to allow deletion. If Postdot cannot confirm the result, for example after a
-timeout, the channel says so: check the platform, then try again. The same
+timeout, the channel says so: check the platform, then try again. If the
+channel is now connected to a different account than the one that published the
+post, Postdot refuses: delete that post on the platform itself. The same
 people who can remove published posts from Postdot can delete them on the
 platform.
 

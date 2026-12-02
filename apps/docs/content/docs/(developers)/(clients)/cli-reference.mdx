@@ -210,7 +210,9 @@ The response's `remoteRemoval.state` is `removed`, `failed` (with
 `requiresReconnect` when the channel must be reconnected, for example a Bluesky
 connection made before deletion was requested) or `ambiguous` when Postdot could
 not confirm the result. Running the command again is safe: a post already gone
-counts as removed. It needs a key with `publication:remove_remote`, a project
+counts as removed. A channel now connected to a different account or server
+than the one that published the post is refused with `destination_changed`; remove
+that post on the platform directly. It needs a key with `publication:remove_remote`, a project
 owner (or an editor when the project policy allows removing published posts)
 and a Postdot 0.1.0-alpha.15 server.
 

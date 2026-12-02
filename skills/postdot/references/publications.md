@@ -112,7 +112,10 @@ refused with `write_conflict`.
 connection without delete permission) or `ambiguous` (the result is unknown:
 ask the person to check the platform before retrying). Retrying is safe and
 never deletes a different post. Success emits the `publication.removed`
-webhook. Other providers answer `remote_removal_unsupported`.
+webhook. Other providers answer `remote_removal_unsupported`. When the channel
+is now connected to a different account or server than the one that published
+the post, the request is refused with `destination_changed`: the person removes
+it on the platform directly.
 
 ## Unknown, failed or manual outcomes
 
