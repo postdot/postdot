@@ -12,6 +12,7 @@ function segment(id: string): EventCalendarSegment {
             start,
             end: start,
             allDay: false,
+            isRecurring: false,
             event: {
                 id,
                 title: `Post ${id}`,
@@ -23,6 +24,8 @@ function segment(id: string): EventCalendarSegment {
         day: start,
         isStart: true,
         isEnd: true,
+        continuesBefore: false,
+        continuesAfter: false,
         startMin: 600,
         endMin: 600,
     }

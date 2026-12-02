@@ -776,3 +776,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[AI-765]** Integrate Assistant memory with post deletion on main `Priority: 🟠` `Complexity: S` `Completed: 2026-12-02`
 - [x] **[AI-763]** Project guidelines: editor with API/MCP/CLI, then Assistant-proposed additions via the card `Priority: 🔵` `Complexity: L` `Completed: 2026-12-02` Proposals need AI-762. [ADR-106](../../decisions/ADR-106-assistant-memory.md) section 11
 - [x] **[MAINT-767]** Fix post publication loading (#88), PostgreSQL bootstrap transaction (#102) and legacy assistant aliases (#79) `Priority: 🟠` `Complexity: M` Completed: 2026-12-02 [worklog](../../worklogs/2026-12-02-MAINT-767.md)
+- [x] **[MAINT-768]** Fix Assistant composer image feedback (#80), calendar week/day overlap (#87) and docs noindex/redirects (#97) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02` [worklog](../../worklogs/2026-12-02-MAINT-768.md)
