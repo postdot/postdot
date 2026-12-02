@@ -27,13 +27,13 @@ type GuidelineOptions = {
 
 export function registerProjectGuidelineCommands(program: Command) {
     const list = useProject(
-        commandAt(program, 'project guidelines list', 'Read the project guidelines.')
+        commandAt(program, 'projects guidelines list', 'Read the project guidelines.')
     )
     runOperation(list, 'project', ({ client, projectId }) =>
         client.api.projects({ projectId }).guidelines.get()
     )
 
-    const add = useProject(commandAt(program, 'project guidelines add', 'Add a project guideline.'))
+    const add = useProject(commandAt(program, 'projects guidelines add', 'Add a project guideline.'))
         .addOption(
             new Option('--topic <topic>', 'Guideline topic').choices(topics).makeOptionMandatory()
         )
@@ -53,7 +53,7 @@ export function registerProjectGuidelineCommands(program: Command) {
     )
 
     const edit = useProject(
-        commandAt(program, 'project guidelines edit', 'Edit a project guideline.')
+        commandAt(program, 'projects guidelines edit', 'Edit a project guideline.')
     )
         .requiredOption('--id <id>', 'Guideline identifier')
         .requiredOption('--revision <number>', 'Revision from the list command')
@@ -78,7 +78,7 @@ export function registerProjectGuidelineCommands(program: Command) {
     )
 
     const remove = useProject(
-        commandAt(program, 'project guidelines remove', 'Delete a project guideline.')
+        commandAt(program, 'projects guidelines remove', 'Delete a project guideline.')
     ).requiredOption('--id <id>', 'Guideline identifier')
     requireConfirmation(remove)
     runOperation<Pick<GuidelineOptions, 'id'>>(
