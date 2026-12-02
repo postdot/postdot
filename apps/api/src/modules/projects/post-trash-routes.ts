@@ -1,3 +1,4 @@
+import { DomainInvariantError } from '@postdot/core'
 import type { AccessStore, InstallationTrashSettingsStore, TrashedPost } from '@postdot/db'
 import {
     isValidPostRetentionDays,
@@ -166,12 +167,25 @@ export function registerPostTrashRoutes<const Routes extends Record<string, unkn
             async ({ params, body, user, status }) => {
                 const role = await roleOf(params.projectId, user.id)
                 if (role !== 'owner' && role !== 'editor') return status(403, editorRequired)
-                const result = await manualStore.deletePost({
-                    ...params,
-                    subjectId: user.id,
-                    actorRole: role,
-                    expectedPublishedPublicationIds: body?.expectedPublishedPublicationIds,
-                })
+                let result
+                try {
+                    result = await manualStore.deletePost({
+                        ...params,
+                        subjectId: user.id,
+                        actorRole: role,
+                        expectedPublishedPublicationIds: body?.expectedPublishedPublicationIds,
+                    })
+                } catch (error) {
+                    if (error instanceof DomainInvariantError && error.code === 'claim_mismatch') {
+                        return status(409, {
+                            error: {
+                                code: 'write_conflict',
+                                message: 'This post changed while deleting it; try again',
+                            },
+                        })
+                    }
+                    throw error
+                }
                 switch (result.kind) {
                     case 'not_found':
                         return status(404, notFound)

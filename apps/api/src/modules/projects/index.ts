@@ -86,6 +86,14 @@ import { registerWorkspaceChannelRoutes } from './workspace-channel-routes'
  * A post in the trash, and its channels, answer only to the trash routes (ADR-107): reading or
  * changing them otherwise says the post is in the trash, which Studio shows with Restore.
  */
+function decodePathSegment(segment: string): string | null {
+    try {
+        return decodeURIComponent(segment)
+    } catch {
+        return null
+    }
+}
+
 async function isTrashedPostRequest(
     manualStore: ManualStore,
     projectId: string,
@@ -96,13 +104,15 @@ async function isTrashedPostRequest(
         requestPath
     )
     if (!match) return false
-    const [, resource, id, action] = match
+    const [, resource, rawId, action] = match
+    const id = decodePathSegment(rawId!)
+    if (id === null) return false
     if (resource === 'posts') {
         if (action === 'restore' || action === 'purge') return false
         if (action === undefined && method.toUpperCase() === 'DELETE') return false
-        return manualStore.isPostInTrash(projectId, decodeURIComponent(id!))
+        return manualStore.isPostInTrash(projectId, id)
     }
-    return manualStore.isPublicationInTrash(projectId, decodeURIComponent(id!))
+    return manualStore.isPublicationInTrash(projectId, id)
 }
 
 function isProjectAccessPath(projectId: string, requestPath: string): boolean {
