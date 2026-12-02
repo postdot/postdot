@@ -36,8 +36,8 @@ test('persists shared project guidelines and cascades only with the project', as
             revision: 1,
             createdAt: 100,
             updatedAt: 100,
-        } as const
-        await store.save({ ...entry, channelIds: [...entry.channelIds] })
+        } satisfies Parameters<typeof store.save>[0]
+        await store.save(entry)
         expect(await store.list('project')).toEqual([{ ...entry, updatedByName: 'Ada' }])
         expect(await store.list('other')).toEqual([])
         expect(await store.limits()).toEqual({ maxEntries: 30, maxCharacters: 2400 })
