@@ -163,4 +163,82 @@ describe('ApprovalCard', () => {
         expect(html).toContain(`<bdi>${rightToLeftOverride}evil</bdi>`)
         expect(html).toContain('<bdi>photo.png</bdi>')
     })
+
+    test('renders post-level cancel, duplicate, delete and restore cards with published notice', () => {
+        const post = { id: 'post1', title: 'Autumn release', sourceRevision: 2 }
+        const published = target('pub-live', {
+            channelName: 'Bluesky',
+            state: 'published',
+            scheduledAt: null,
+            publishedAt: Date.UTC(2026, 10, 19, 14),
+            externalUrl: 'https://bsky.app/profile/postdot/post/123',
+        })
+        const scheduled = target('pub-sched', {
+            channelName: 'Newsletter',
+            state: 'scheduled',
+            scheduledAt: Date.UTC(2026, 11, 1, 9),
+        })
+
+        expect(
+            loadApprovalDetails({
+                name: 'cancel_post',
+                arguments: {},
+                snapshot: { project, post, targets: [published] },
+            })?.canApprove
+        ).toBe(false)
+        expect(
+            loadApprovalDetails({
+                name: 'cancel_post',
+                arguments: {},
+                snapshot: { project, post, targets: [scheduled, published] },
+            })?.canApprove
+        ).toBe(true)
+
+        expect(
+            loadApprovalDetails({
+                name: 'duplicate_post',
+                arguments: {},
+                snapshot: { project, post, targets: [published], channels: [] },
+            })?.canApprove
+        ).toBe(false)
+        expect(
+            loadApprovalDetails({
+                name: 'duplicate_post',
+                arguments: {},
+                snapshot: {
+                    project,
+                    post,
+                    targets: [published],
+                    channels: [{ id: 'ch1', name: 'Bluesky', profileId: 'bluesky' }],
+                },
+            })?.canApprove
+        ).toBe(true)
+
+        const deletePublishedHtml = render('delete_post', {
+            project,
+            post,
+            targets: [scheduled, published],
+        })
+        expect(deletePublishedHtml).toContain('<bdi>Autumn release</bdi>')
+        expect(deletePublishedHtml).toContain('data-approval-published-stays')
+        expect(deletePublishedHtml).toContain('https://bsky.app/profile/postdot/post/123')
+        expect(deletePublishedHtml).toContain('(bsky.app)')
+        expect(deletePublishedHtml).toContain('href="/dashboard/projects/p1/posts/post1"')
+
+        const deleteDraftHtml = render('delete_post', {
+            project,
+            post,
+            targets: [scheduled],
+        })
+        expect(deleteDraftHtml).not.toContain('data-approval-published-stays')
+
+        const restoreHtml = render('restore_post', {
+            project,
+            post: { id: 'post1', title: 'Autumn release', deletedAt: 500 },
+            targets: [published],
+        })
+        expect(restoreHtml).toContain('<bdi>Autumn release</bdi>')
+        expect(restoreHtml).not.toContain('data-approval-published-stays')
+        expect(restoreHtml).not.toContain('disabled=""')
+    })
 })

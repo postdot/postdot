@@ -2069,6 +2069,103 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
     expect(leaked.publications).toEqual([])
 })
 
+test('reviews and approves post-level delete and restore cards through the fake provider', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+    const editions = (
+        await (await page.request.get(`/api/projects/${projectId}/publications?limit=100`)).json()
+    ).publications as { id: string; postId: string }[]
+    const postId = editions[0]!.postId
+    const published = await page.request.post(
+        `/api/projects/${projectId}/publications/${editions[0]!.id}/publish`,
+        { data: { externalUrl: 'https://news.example.test/issue/1' } }
+    )
+    expect(published.ok()).toBe(true)
+
+    const model = await fakeChatModel({
+        DELETE_POST: {
+            name: 'delete_post',
+            args: { project: projectId, post: postId },
+        },
+        RESTORE_POST: {
+            name: 'restore_post',
+            args: { project: projectId, post: postId },
+        },
+    })
+    expect(
+        (
+            await page.request.put('/api/settings/assistant', {
+                data: {
+                    enabled: true,
+                    provider: 'openai-compatible',
+                    baseUrl: model.url,
+                    model: 'editorial',
+                    models: [{ id: 'editorial' }],
+                    contextWindow: null,
+                    limits: {
+                        maxRunning: 4,
+                        maxTurns: 12,
+                        answerTimeoutSeconds: 120,
+                        retentionDays: 90,
+                    },
+                },
+            })
+        ).ok()
+    ).toBe(true)
+    restoreSettings = async () => {
+        await resetAssistantSettings(page)
+        await model.close()
+    }
+
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+    const approval = page.getByRole('region', { name: en.assistant_approval_title })
+    const approve = approval.getByRole('button', { name: en.assistant_approve, exact: true })
+    const ask = async (text: string) => {
+        await draft.fill(text)
+        await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+        await expect(approval).toBeVisible({ timeout: 15_000 })
+    }
+
+    // delete_post: shows the published copy, platform link and stays-on-platform notice.
+    await ask('DELETE_POST this post')
+    await expect(approval).toContainText(en.assistant_action_delete_post)
+    await expect(approval).toContainText('December field notes and community events')
+    await expect(approval).toContainText('Community newsletter')
+    await expect(approval).toContainText(en.post_delete_published_stays)
+    await expect(approval).toContainText('news.example.test')
+    await expect(approve).toBeEnabled()
+    await approve.click()
+    await expect(approval).toBeHidden()
+    await expect
+        .poll(async () => {
+            const trash = await (
+                await page.request.get(`/api/projects/${projectId}/trash/posts`)
+            ).json()
+            return (trash.posts as { id: string }[]).some(post => post.id === postId)
+        })
+        .toBe(true)
+
+    // restore_post: shows the trashed post and restores it on approval.
+    await ask('RESTORE_POST this post')
+    await expect(approval).toContainText(en.assistant_action_restore_post)
+    await expect(approval).toContainText('December field notes and community events')
+    await expect(approve).toBeEnabled()
+    await approve.click()
+    await expect(approval).toBeHidden()
+    await expect
+        .poll(async () => {
+            const response = await page.request.get(`/api/projects/${projectId}/posts/${postId}`)
+            return response.status()
+        })
+        .toBe(200)
+})
+
 test('renders light markdown live, preserves markdown on send, and keeps a single toolbar row in wide and narrow layouts', async ({
     page,
 }) => {

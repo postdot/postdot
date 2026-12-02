@@ -46,7 +46,9 @@ test('assembles a short Postdot prompt with the scope and trust boundary', () =>
     expect(assistantSystemPrompt).toContain(
         'attaching media to existing posts and creating drafts in another project require approval'
     )
-    expect(assistantSystemPrompt.split(' ').length).toBeLessThan(300)
+    expect(assistantSystemPrompt).toContain('cancel_post')
+    expect(assistantSystemPrompt).toContain('Never cancel or delete without the person asking.')
+    expect(assistantSystemPrompt.split(' ').length).toBeLessThan(350)
 })
 
 test('keeps editable names on one removable Studio context line', () => {

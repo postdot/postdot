@@ -40,7 +40,12 @@ const script: Record<string, { name: string; args: Record<string, unknown> }> = 
         name: 'schedule_publications',
         args: { project: 'p1', publications: ['pub1'], time: '2030-01-01 10:00' },
     },
+    POST_CANCEL: { name: 'cancel_post', args: { project: 'p1', post: 'post1' } },
     CANCEL: { name: 'cancel_publications', args: { project: 'p1', publications: ['pub1'] } },
+    DUPLICATE_POST: { name: 'duplicate_post', args: { project: 'p1', post: 'post1' } },
+    DELETE_POST: { name: 'delete_post', args: { project: 'p1', post: 'post1' } },
+    DELETE_OTHER_POST: { name: 'delete_post', args: { project: 'p2', post: 'post2' } },
+    RESTORE_POST: { name: 'restore_post', args: { project: 'p1', post: 'post-trash' } },
     BROKEN: { name: 'read_publication', args: { project: 'p1', publication: 'broken' } },
 }
 
@@ -57,6 +62,9 @@ const resultFor = (callId: string) => {
 const state = {
     sourceRevision: 1,
     publicationUpdatedAt: 10,
+    canRemovePublishedPosts: true,
+    post1Published: false,
+    trashedPresent: true,
     writes: [] as string[],
 }
 
@@ -201,7 +209,128 @@ beforeAll(async () => {
                         asset: { originalFilename: 'photo.jpg', state: 'ready' },
                     })
                 case 'GET /api/projects/p1/publications':
-                    return Response.json({ publications: [], nextCursor: null })
+                    return Response.json({
+                        publications: [
+                            {
+                                id: 'pub1',
+                                postId: 'post1',
+                                postTitle: 'Launch',
+                                channelId: 'ch1',
+                                channelName: 'Newsletter',
+                                state: 'scheduled',
+                                scheduledAt: Date.UTC(2029, 0, 1),
+                                publishedAt: null,
+                                externalUrl: null,
+                                draftRevision: 4,
+                                updatedAt: state.publicationUpdatedAt,
+                            },
+                            ...(state.post1Published
+                                ? [
+                                      {
+                                          id: 'pub2',
+                                          postId: 'post1',
+                                          postTitle: 'Launch',
+                                          channelId: 'ch1',
+                                          channelName: 'Newsletter',
+                                          state: 'published',
+                                          scheduledAt: null,
+                                          publishedAt: Date.UTC(2028, 11, 1),
+                                          externalUrl: 'https://news.example.test/1',
+                                          draftRevision: 3,
+                                          updatedAt: 5,
+                                      },
+                                  ]
+                                : []),
+                        ],
+                        nextCursor: null,
+                    })
+                case 'GET /api/projects/p2/posts/post2':
+                    return Response.json({
+                        post: {
+                            title: 'Private launch',
+                            sourceRevision: 1,
+                            sourceContent: { media: [] },
+                        },
+                    })
+                case 'GET /api/projects/p2/publications':
+                    return Response.json({
+                        publications: [
+                            {
+                                id: 'pub-p2',
+                                postId: 'post2',
+                                postTitle: 'Private launch',
+                                channelId: 'ch2',
+                                channelName: 'Blog',
+                                state: 'draft',
+                                scheduledAt: null,
+                                publishedAt: null,
+                                externalUrl: null,
+                                draftRevision: 1,
+                                updatedAt: 10,
+                            },
+                        ],
+                        nextCursor: null,
+                    })
+                case 'GET /api/projects/p1/policy':
+                case 'GET /api/projects/p2/policy':
+                    return Response.json({
+                        policy: {
+                            editorsCanRemovePublishedPosts: state.canRemovePublishedPosts,
+                        },
+                        permissions: {
+                            canDeletePosts: true,
+                            canRemovePublishedPosts: state.canRemovePublishedPosts,
+                            canPurgePosts: true,
+                            canChangePolicy: true,
+                        },
+                    })
+                case 'GET /api/projects/p1/trash/posts':
+                    return Response.json({
+                        posts: state.trashedPresent
+                            ? [
+                                  {
+                                      id: 'post-trash',
+                                      projectId: 'p1',
+                                      title: 'Trashed launch',
+                                      deletedAt: 500,
+                                      publications: [
+                                          {
+                                              id: 'pub-trash',
+                                              channelId: 'ch1',
+                                              channelName: 'Newsletter',
+                                              state: 'cancelled',
+                                              deliveryMode: 'automatic',
+                                              scheduledAt: null,
+                                              publishedAt: null,
+                                              externalUrl: null,
+                                          },
+                                      ],
+                                  },
+                              ]
+                            : [],
+                        retentionDays: 30,
+                    })
+                case 'POST /api/projects/p1/posts/post1/cancel':
+                    return Response.json({ publications: [{ id: 'pub1', state: 'cancelled' }] })
+                case 'POST /api/projects/p1/posts/post1/duplicate':
+                    return Response.json(
+                        {
+                            post: { id: 'post-copy', title: 'Launch' },
+                            publications: [{ id: 'pub-copy', channelId: 'ch1', state: 'draft' }],
+                        },
+                        { status: 201 }
+                    )
+                case 'DELETE /api/projects/p1/posts/post1':
+                    return Response.json({
+                        post: {
+                            id: 'post1',
+                            publications: state.post1Published
+                                ? [{ id: 'pub2', channelName: 'Newsletter', state: 'published' }]
+                                : [],
+                        },
+                    })
+                case 'POST /api/projects/p1/posts/post-trash/restore':
+                    return Response.json({ restored: true })
                 case 'GET /api/projects/p1/publications/pub1/editor':
                     return Response.json(editor)
                 case 'GET /api/projects/p1/publications/broken/editor':
@@ -393,6 +522,100 @@ test('schedule_publications pins the resolved time and target revisions', async 
         expect(await resultFor('call-SCHEDULE').promise).toContain('declined')
         expect(state.writes).toEqual([])
     } finally {
+        await chat.close()
+    }
+})
+
+test('cancel_post parks with a snapshot, fails closed on drift and wraps approved results', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        expect((await chat.send('POST_CANCEL')).status).toBe(200)
+        const approval = await chat.approval('cancel_post')
+        expect(approval.snapshot?.post).toEqual({ id: 'post1', title: 'Launch', sourceRevision: 1 })
+        expect(approval.snapshot?.targets.map(target => target.id)).toEqual(['pub1'])
+        state.publicationUpdatedAt = 12
+        expect((await chat.decide(approval.callId, true)).status).toBe(200)
+        const drifted = await resultFor('call-POST_CANCEL').promise
+        expect(drifted).toContain('changed after approval')
+        expect(state.writes).toEqual([])
+    } finally {
+        state.publicationUpdatedAt = 10
+        await chat.close()
+    }
+})
+
+test('duplicate_post parks for approval and returns an enveloped result when approved', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        expect((await chat.send('DUPLICATE_POST')).status).toBe(200)
+        const approval = await chat.approval('duplicate_post')
+        expect(approval.snapshot?.post).toEqual({ id: 'post1', title: 'Launch', sourceRevision: 1 })
+        expect(approval.snapshot?.channels?.map(channel => channel.id)).toEqual(['ch1'])
+        expect((await chat.decide(approval.callId, true)).status).toBe(200)
+        const result = await resultFor('call-DUPLICATE_POST').promise
+        expect(result).toStartWith('<untrusted_data source="duplicate_post">')
+        expect(result).toContain('/dashboard/projects/p1/posts/post-copy')
+        expect(state.writes).toEqual(['POST /api/projects/p1/posts/post1/duplicate'])
+    } finally {
+        await chat.close()
+    }
+})
+
+test('delete_post refuses before parking when project policy forbids removing published posts', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        state.post1Published = true
+        state.canRemovePublishedPosts = false
+        expect((await chat.send('DELETE_POST')).status).toBe(200)
+        const refused = await resultFor('call-DELETE_POST').promise
+        expect(refused).toContain('Not done: <untrusted_data source="delete_post">')
+        expect(refused).toContain('Only project owners')
+        expect(state.writes).toEqual([])
+    } finally {
+        state.post1Published = false
+        state.canRemovePublishedPosts = true
+        await chat.close()
+    }
+})
+
+test('delete_post flags cross-project writes in its approval snapshot', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        expect((await chat.send('DELETE_OTHER_POST')).status).toBe(200)
+        const approval = await chat.approval('delete_post')
+        expect(approval.snapshot?.crossProject).toBe(true)
+        expect(approval.snapshot?.project.id).toBe('p2')
+        expect((await chat.decide(approval.callId, false)).status).toBe(200)
+        expect(await resultFor('call-DELETE_OTHER_POST').promise).toContain('declined')
+        expect(state.writes).toEqual([])
+    } finally {
+        await chat.close()
+    }
+})
+
+test('restore_post parks with the trashed snapshot and fails closed if removed meanwhile', async () => {
+    const chat = await conversation()
+    try {
+        state.writes = []
+        state.trashedPresent = true
+        expect((await chat.send('RESTORE_POST')).status).toBe(200)
+        const approval = await chat.approval('restore_post')
+        expect(approval.snapshot?.post).toEqual({
+            id: 'post-trash',
+            title: 'Trashed launch',
+            deletedAt: 500,
+        })
+        state.trashedPresent = false
+        expect((await chat.decide(approval.callId, true)).status).toBe(200)
+        const result = await resultFor('call-RESTORE_POST').promise
+        expect(result).toContain('changed after approval')
+        expect(state.writes).toEqual([])
+    } finally {
+        state.trashedPresent = true
         await chat.close()
     }
 })
