@@ -305,7 +305,7 @@
     "nav_project_management_navigation": "Projektnavigation",
     "nav_settings": "Einstellungen",
     "installation_general_title": "Allgemein",
-    "installation_general_description": "Prüfen Sie die installierte Version und den Wiederherstellungsstatus.",
+    "installation_general_description": "Legen Sie fest, wie lange gelöschte Beiträge aufbewahrt werden, und prüfen Sie die installierte Version und den Wiederherstellungsstatus.",
     "installation_security_title": "Anmeldung und Sicherheit",
     "installation_security_description": "Verwalten Sie die Zwei-Faktor-Authentifizierung und Single Sign-on.",
     "installation_email_title": "E-Mail",
@@ -596,7 +596,7 @@
     "publication_outcome_mark_published": "Als veröffentlicht markieren",
     "publication_outcome_mark_failed": "Als fehlgeschlagen markieren",
     "publication_outcome_saving": "Wird gespeichert…",
-    "publication_outcome_failed": "Der Status auf der Plattform konnte nicht bestätigt werden",
+    "publication_outcome_marked_failed": "Nach Prüfung der Plattform als fehlgeschlagen markiert",
     "publication_activity_title": "Aktivität",
     "publication_activity_created": "Veröffentlichung erstellt",
     "publication_activity_target_promoted": "Änderungen gespeichert",
@@ -3403,5 +3403,264 @@
     "assistant_doing": "Wird ausgeführt: {action}…",
     "assistant_duration_seconds": "{seconds} s",
     "assistant_duration_minutes": "{minutes} Min.",
-    "assistant_duration_minutes_seconds": "{minutes} Min. {seconds} s"
+    "assistant_duration_minutes_seconds": "{minutes} Min. {seconds} s",
+    "nav_preferences_assistant_memory": "Gedächtnis des Assistenten",
+    "search_aliases_assistant_memory": "Gedächtnis Vorlieben merken Assistent Stil Ton",
+    "memory_page_description": "Vorlieben, die der Assistent anwendet, wenn er für Sie arbeitet. Ohne Ihre Bestätigung wird nichts gespeichert.",
+    "memory_switch_title": "Den Assistenten meine Vorlieben merken lassen",
+    "memory_switch_description": "Ausgeschaltet wird nichts angewendet oder gespeichert. Ihre gespeicherten Vorlieben bleiben erhalten.",
+    "memory_installation_off": "Ein Administrator hat das Gedächtnis des Assistenten für diese Installation nicht eingeschaltet.",
+    "memory_section_title": "Gespeicherte Vorlieben",
+    "memory_retention": "Vorlieben bleiben erhalten, bis Sie sie löschen, auch nachdem das Gespräch gelöscht wurde, aus dem sie stammen.",
+    "memory_add": "Vorliebe hinzufügen",
+    "memory_download": "Herunterladen",
+    "memory_delete_all": "Alle löschen",
+    "memory_empty_title": "Keine gespeicherten Vorlieben",
+    "memory_empty_description": "Der Assistent kann sich merken, wie Sie arbeiten möchten, etwa Ihren Ton oder die Länge Ihrer Posts. Er fragt immer vor dem Speichern, und Sie können hier alles ändern oder löschen.",
+    "memory_scope_all": "Alle meine Projekte",
+    "memory_scope_project": "Nur in {project}",
+    "memory_scope_label": "Gilt für",
+    "memory_topic_label": "Thema",
+    "memory_topic_language": "Sprache",
+    "memory_topic_tone": "Ton",
+    "memory_topic_length": "Länge",
+    "memory_topic_format": "Formatierung",
+    "memory_topic_audience": "Zielgruppe",
+    "memory_topic_channels": "Kanäle",
+    "memory_topic_scheduling": "Planung",
+    "memory_topic_workflow": "Arbeitsweise",
+    "memory_topic_other": "Sonstiges",
+    "memory_statement_label": "Vorliebe",
+    "memory_statement_placeholder": "Posts unter 200 Zeichen halten.",
+    "memory_statement_hint": "Eine Vorliebe, höchstens 200 Zeichen.",
+    "memory_channels_label": "Kanäle",
+    "memory_channels_hint": "Leer lassen, um sie auf alle Kanäle des Projekts anzuwenden.",
+    "memory_from_conversation": "Aus einem Gespräch vom {date}",
+    "memory_added_on": "Hinzugefügt am {date}",
+    "memory_basis": "Aus Ihrer Nachricht: {text}",
+    "memory_until": "Bis {date}",
+    "memory_manage": "Aktionen für diese Vorliebe",
+    "memory_edit_title": "Vorliebe bearbeiten",
+    "memory_delete_title": "Diese Vorliebe löschen?",
+    "memory_delete_all_title": "Alle Ihre Vorlieben löschen?",
+    "memory_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dadurch wird {count} Vorliebe sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+                "countPlural=other": "Dadurch werden {count} Vorlieben sofort gelöscht. Das lässt sich nicht rückgängig machen."
+            }
+        }
+    ],
+    "memory_load_failed": "Ihre gespeicherten Vorlieben konnten nicht geladen werden.",
+    "memory_error_full": "Das Gedächtnis ist hier voll. Löschen oder ersetzen Sie zuerst eine Vorliebe.",
+    "memory_error_credential": "Eine Vorliebe darf kein Passwort, keinen Schlüssel und kein Token enthalten.",
+    "memory_error_off": "Schalten Sie zuerst das Gedächtnis ein.",
+    "memory_error_generic": "Die Vorliebe konnte nicht gespeichert werden.",
+    "memory_file_title": "Gedächtnis des Assistenten",
+    "memory_file_downloaded": "Heruntergeladen am {date}",
+    "memory_settings_title": "Gedächtnis",
+    "memory_settings_description": "Mitglieder können den Assistenten ihre Vorlieben merken lassen. Jede Person schaltet es für sich ein und bestätigt jedes Speichern.",
+    "memory_settings_switch": "Mitgliedern das Gedächtnis des Assistenten erlauben",
+    "memory_settings_notice": "Das Gedächtnis speichert Vorlieben je Person. Wenn diese Installation anderen Menschen dient, erwähnen Sie es in Ihren Datenschutzhinweisen. Beim Ausschalten bleiben gespeicherte Vorlieben erhalten.",
+    "memory_settings_entries_all": "Einträge für alle Projekte",
+    "memory_settings_entries_project": "Einträge pro Projekt",
+    "memory_settings_characters_all": "Zeichen für alle Projekte",
+    "memory_settings_characters_project": "Zeichen pro Projekt",
+    "memory_settings_limits_hint": "Pro Person. Einträge: 5 bis 50. Zeichen: 400 bis 4.000.",
+    "memory_settings_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} gespeicherte Vorliebe auf dieser Installation",
+                "countPlural=other": "{count} gespeicherte Vorlieben auf dieser Installation"
+            }
+        }
+    ],
+    "memory_settings_delete_all": "Alle Gedächtnisse löschen",
+    "memory_settings_delete_all_title": "Das Gedächtnis aller Mitglieder löschen?",
+    "memory_settings_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dadurch wird {count} gespeicherte Vorliebe aller Mitglieder sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+                "countPlural=other": "Dadurch werden {count} gespeicherte Vorlieben aller Mitglieder sofort gelöscht. Das lässt sich nicht rückgängig machen."
+            }
+        }
+    ],
+    "memory_settings_save_failed": "Die Einstellungen des Gedächtnisses konnten nicht gespeichert werden.",
+    "memory_member_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} gespeicherte Vorliebe für den Assistenten",
+                "countPlural=other": "{count} gespeicherte Vorlieben für den Assistenten"
+            }
+        }
+    ],
+    "memory_member_delete": "Gedächtnis des Assistenten löschen",
+    "memory_member_delete_title": "Gedächtnis des Assistenten von {name} löschen?",
+    "memory_member_delete_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dadurch wird {count} gespeicherte Vorliebe gelöscht. Ihren Text sehen Sie nie.",
+                "countPlural=other": "Dadurch werden {count} gespeicherte Vorlieben gelöscht. Ihren Text sehen Sie nie."
+            }
+        }
+    ],
+    "memory_card_title": "In Ihrem Gedächtnis speichern?",
+    "memory_card_forget_title": "Aus Ihrem Gedächtnis löschen?",
+    "memory_card_opt_in": "Das Gedächtnis ist aus. Einschalten und dies speichern?",
+    "memory_card_opt_in_installation": "Das Gedächtnis ist auf dieser Installation aus. Für Mitglieder und für Sie einschalten und dies speichern?",
+    "memory_card_opt_in_explanation": "Der Assistent wendet Ihre gespeicherten Vorlieben dann in Ihren Gesprächen an. Sie können sie in den Einstellungen prüfen oder löschen.",
+    "memory_card_replaces": "Ersetzt",
+    "memory_card_full": "Das Gedächtnis ist hier voll. Wählen Sie Vorlieben aus, die gelöscht werden, um Platz zu schaffen.",
+    "memory_card_links": "Links zu {hosts}",
+    "memory_card_save": "Speichern",
+    "memory_card_not_now": "Nicht jetzt",
+    "memory_card_saving": "Ihre Vorliebe wird gespeichert…",
+    "memory_card_deleting": "Wird gelöscht…",
+    "memory_saved": "In Ihrem Gedächtnis gespeichert",
+    "memory_undone": "Aus Ihrem Gedächtnis entfernt",
+    "memory_undo_failed": "Dieses Speichern lässt sich nicht mehr rückgängig machen.",
+    "memory_review": "In den Einstellungen prüfen",
+    "assistant_action_remember": "Vorliebe speichern",
+    "assistant_action_forget": "Vorlieben löschen",
+    "assistant_action_list_memories": "Gespeicherte Vorlieben lesen",
+    "api_keys_action_read_memory": "Ihr Gedächtnis des Assistenten lesen",
+    "api_keys_action_write_memory": "Ihr Gedächtnis des Assistenten ändern",
+    "webhook_event_post_deleted": "Beitrag gelöscht",
+    "webhook_event_post_restored": "Beitrag wiederhergestellt",
+    "api_keys_action_delete_posts": "Beiträge löschen und wiederherstellen",
+    "queue_deleted": "Gelöscht",
+    "post_delete": "Beitrag löschen",
+    "post_delete_title": "Diesen Beitrag in den Papierkorb verschieben?",
+    "post_delete_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Er bleibt {days} Tag im Papierkorb und wird dann dauerhaft gelöscht. Bis dahin können Sie ihn wiederherstellen.",
+                "daysPlural=other": "Er bleibt {days} Tage im Papierkorb und wird dann dauerhaft gelöscht. Bis dahin können Sie ihn wiederherstellen."
+            }
+        }
+    ],
+    "post_delete_description_default": "Er bleibt eine Weile im Papierkorb und wird dann dauerhaft gelöscht. Bis dahin können Sie ihn wiederherstellen.",
+    "post_delete_scheduled_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dieser geplante Kanal wird abgebrochen:",
+                "countPlural=other": "Diese {count} geplanten Kanäle werden abgebrochen:"
+            }
+        }
+    ],
+    "post_delete_published_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Auf diesem Kanal veröffentlicht:",
+                "countPlural=other": "Auf diesen {count} Kanälen veröffentlicht:"
+            }
+        }
+    ],
+    "post_delete_published_stays": "Der Beitrag bleibt auf der Plattform. Postdot entfernt nur seine eigene Kopie. Löschen Sie ihn auf der Plattform, wenn er auch dort verschwinden soll.",
+    "post_delete_view_on_platform": "Auf der Plattform ansehen",
+    "post_delete_submit": "In den Papierkorb",
+    "post_delete_done": "Beitrag in den Papierkorb verschoben.",
+    "post_delete_refused_sending": "Ein Kanal wird gerade gesendet. Versuchen Sie es gleich noch einmal.",
+    "post_delete_refused_needs_answer": "Ein Kanal wartet darauf, dass Sie festhalten, was passiert ist. Beantworten Sie das zuerst und löschen Sie dann den Beitrag.",
+    "post_delete_refused_published": "Dieser Beitrag wurde veröffentlicht. Nur Projektinhaber können ihn aus Postdot entfernen, es sei denn, sie erlauben es Bearbeitern in den Zugriffseinstellungen des Projekts.",
+    "post_restore": "Wiederherstellen",
+    "post_restore_done": "Beitrag wiederhergestellt.",
+    "post_purge": "Dauerhaft löschen",
+    "post_purge_title": "Diesen Beitrag dauerhaft löschen?",
+    "post_purge_description": "Der Beitrag, seine Kanäle und deren Verlauf werden gelöscht. Das kann nicht rückgängig gemacht werden. Die Versandzahlen bleiben in der Analyse.",
+    "post_purge_published_stays": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Er wurde auf {count} Kanal veröffentlicht und bleibt auf dieser Plattform.",
+                "countPlural=other": "Er wurde auf {count} Kanälen veröffentlicht und bleibt auf diesen Plattformen."
+            }
+        }
+    ],
+    "post_purge_submit": "Dauerhaft löschen",
+    "post_purge_done": "Beitrag dauerhaft gelöscht.",
+    "post_trash_empty_title": "Der Papierkorb ist leer",
+    "post_trash_empty_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Gelöschte Beiträge bleiben {days} Tag hier, bevor sie dauerhaft gelöscht werden.",
+                "daysPlural=other": "Gelöschte Beiträge bleiben {days} Tage hier, bevor sie dauerhaft gelöscht werden."
+            }
+        }
+    ],
+    "post_trash_intro": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Gelöschte Beiträge bleiben {days} Tag hier. Stellen Sie einen wieder her, um ihn unverändert zurückzuholen. Abgebrochene Kanäle bleiben abgebrochen.",
+                "daysPlural=other": "Gelöschte Beiträge bleiben {days} Tage hier. Stellen Sie einen wieder her, um ihn unverändert zurückzuholen. Abgebrochene Kanäle bleiben abgebrochen."
+            }
+        }
+    ],
+    "post_trash_deleted_by": "Gelöscht von {name} am {date}",
+    "post_trash_deleted_at": "Gelöscht am {date}",
+    "post_trash_purge_at": "Aufbewahrt bis {date}",
+    "post_trash_notice_title": "Dieser Beitrag ist im Papierkorb",
+    "post_trash_notice_description": "Stellen Sie ihn wieder her, um ihn wieder anzusehen und zu bearbeiten. Abgebrochene Kanäle bleiben abgebrochen.",
+    "post_trash_open": "Papierkorb öffnen",
+    "project_policy_title": "Projektregeln",
+    "project_policy_editors_remove_published": "Bearbeiter können veröffentlichte Beiträge aus Postdot entfernen",
+    "project_policy_editors_remove_published_description": "Wenn Sie einen Beitrag aus Postdot entfernen, wird er nie auf der Plattform gelöscht: Die veröffentlichte Kopie bleibt.",
+    "project_policy_owner_only": "Nur Projektinhaber und Verwalter des Arbeitsbereichs können dies ändern.",
+    "trash_settings_title": "Gelöschte Beiträge",
+    "trash_settings_retention": "Im Papierkorb behalten",
+    "trash_settings_retention_description": "Wie lange ein gelöschter Beitrag wiederhergestellt werden kann, bevor er dauerhaft gelöscht wird, in allen Projekten. Ein kürzerer Zeitraum gilt sofort auch für Beiträge, die schon im Papierkorb sind.",
+    "trash_settings_days_unit": "Tage",
+    "trash_settings_saved": "Aufbewahrungsdauer gespeichert.",
+    "trash_settings_load_failed": "Die Aufbewahrungsdauer konnte nicht geladen werden.",
+    "trash_settings_invalid": "Geben Sie eine ganze Zahl von Tagen zwischen {min} und {max} ein.",
+    "guideline_title": "Richtlinien",
+    "guideline_description": "Legen Sie Ton, Sprache und Stil fest, die der Assistent für Inhalte dieses Projekts verwendet.",
+    "guideline_empty": "Dieses Projekt hat noch keine Richtlinien. Versuchen Sie es mit „Schreiben Sie herzlich und direkt“ oder „Verzichten Sie in Ankündigungen auf Emojis“.",
+    "guideline_statement": "Richtlinie",
+    "guideline_example": "Schreiben Sie herzlich und direkt.",
+    "guideline_add": "Richtlinie hinzufügen",
+    "guideline_confirm_delete": "Richtlinie löschen",
+    "guideline_load_error": "Die Richtlinien konnten nicht geladen werden.",
+    "guideline_save_error": "Die Änderung konnte nicht gespeichert werden.",
+    "guideline_full": "Die Richtlinien dieses Projekts haben das Limit erreicht. Kürzen oder entfernen Sie eine Richtlinie, um Platz zu schaffen.",
+    "guideline_changed": "Diese Richtlinie wurde geändert. Öffnen Sie sie erneut, um den aktuellen Text zu sehen.",
+    "guideline_updated": "Geändert von {name} am {date}",
+    "guideline_all_channels": "Alle Kanäle",
+    "guideline_selected_channels": "Ausgewählte Kanäle ({count})",
+    "guideline_topic_emoji": "Emojis",
+    "guideline_topic_vocabulary": "Wortwahl",
+    "guideline_cap_read": "Projektrichtlinien lesen",
+    "guideline_cap_write": "Projektrichtlinien bearbeiten",
+    "guideline_card_title": "Zu den Richtlinien von {project} hinzufügen?",
+    "guideline_updating": "Die Projektrichtlinien werden aktualisiert…",
+    "guideline_saved": "Projektrichtlinien aktualisiert",
+    "guideline_undone": "Änderung der Richtlinie rückgängig gemacht",
+    "guideline_undo_failed": "Die Änderung der Richtlinie konnte nicht rückgängig gemacht werden.",
+    "guideline_settings_title": "Limits für Projektrichtlinien",
+    "guideline_settings_description": "Niedrigere Limits können die Zahl der gespeicherten Richtlinien verringern, die der Assistent anwendet.",
+    "guideline_settings_entries": "Richtlinien pro Projekt",
+    "guideline_settings_characters": "Zeichen pro Projekt",
+    "guideline_unavailable_channel": "Nicht verfügbarer Kanal",
+    "guideline_action": "Eine Richtlinie vorschlagen"
 }

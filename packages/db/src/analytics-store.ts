@@ -55,6 +55,7 @@ export const nonMetricPublicationActions = new Set<string>([
     'publication.approval_superseded',
     'publication.deleted',
     'publication.delivery_mode_changed',
+    'publication.purged',
     'publication.draft.rebased',
     'publication.profile_adopted',
     'publication.rescheduled',
@@ -530,6 +531,9 @@ export function createAnalyticsStore(
                      )
                ) then 1 else 0 end as hasExecutionHistory
         from publications
+        inner join posts
+            on posts.project_id = publications.project_id
+           and posts.id = publications.post_id
         inner join project_channel_contexts as channels
             on channels.project_id = publications.project_id
            and channels.id = publications.channel_id
@@ -537,6 +541,8 @@ export function createAnalyticsStore(
             on publishers.project_id = publications.project_id
            and publishers.channel_id = publications.channel_id
         where publications.project_id = ?1
+          -- Posts in the trash leave the reports until restored (ADR-107).
+          and posts.deleted_at is null
         -- The current snapshot is aggregate-only; callers do not observe row order.
     `
     )
@@ -610,16 +616,28 @@ export function createAnalyticsStore(
                audit_events.entity_id as entityId,
                audit_events.metadata_json as metadataJson,
                audit_events.created_at as occurredAt,
-               publications.channel_id as channelId,
+               coalesce(publications.channel_id, purged.channel_id) as channelId,
                channels.name as channelName,
-               publications.delivery_mode as deliveryMode
+               coalesce(publications.delivery_mode, purged.delivery_mode) as deliveryMode
         from audit_events
         left join publications
             on publications.project_id = audit_events.project_id
            and publications.id = audit_events.entity_id
+        -- A purged publication keeps its channel through its purge fact (ADR-107).
+        left join (
+            select facts.entity_id,
+                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['channelId'])} as channel_id,
+                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['deliveryMode'])} as delivery_mode
+            from audit_events as facts
+            where facts.project_id = ?1
+              and facts.entity_type = 'publication'
+              and facts.action = 'publication.purged'
+        ) as purged
+            on publications.id is null
+           and purged.entity_id = audit_events.entity_id
         left join project_channel_contexts as channels
             on channels.project_id = audit_events.project_id
-           and channels.id = publications.channel_id
+           and channels.id = coalesce(publications.channel_id, purged.channel_id)
         where audit_events.project_id = ?1
           and audit_events.entity_type = 'publication'
           and audit_events.created_at >= ?2

@@ -123,6 +123,18 @@ export function createPublicationReplyStore(
         where state = 'running'
           and lease_expires_at < ?1
     `)
+    const replyPostNotInTrash = `
+        not exists (
+            select 1
+            from publications
+            inner join posts
+                on posts.project_id = publications.project_id
+               and posts.id = publications.post_id
+            where publications.project_id = publication_comment_replies.project_id
+              and publications.id = publication_comment_replies.publication_id
+              and posts.deleted_at is not null
+        )
+    `
     const selectNextDueReplyStatement = sql.statement<
         PublicationReply,
         [projectId: string | null]
@@ -137,6 +149,7 @@ export function createPublicationReplyStore(
                 and resource_id = publication_comment_replies.project_id
                 and state <> 'active'
           )
+          and ${replyPostNotInTrash}
           and (cast(?1 as text) is null or project_id = ?1)
         order by created_at asc, id asc
         limit 1
@@ -301,6 +314,7 @@ export function createPublicationReplyStore(
                   and resource_id = publication_comment_replies.project_id
                   and state <> 'active'
             )
+            and ${replyPostNotInTrash}
         ) or state = 'running'
     `)
 
@@ -337,11 +351,13 @@ export function createPublicationReplyStore(
                     [string, string, string, string, string, string, string, string | null]
                 >(`
             select p.id from publications p
+            inner join posts on posts.project_id = p.project_id and posts.id = p.post_id
             inner join project_channel_publishers cp on cp.project_id = p.project_id and cp.channel_id = p.channel_id
             inner join publishers b on b.channel_id = cp.channel_id and b.id = cp.publisher_id
             inner join publisher_connections c on c.workspace_id = b.workspace_id and c.publisher_id = b.id
             inner join publisher_credentials k on k.workspace_id = c.workspace_id and k.id = c.credential_id
             where p.project_id = ?1 and p.id = ?2 and p.state = 'published' and p.external_id = ?3
+              and posts.deleted_at is null
               and c.id = ?4 and c.credential_id = ?5 and b.kind = ?7 and k.provider_id = ?7
               and k.external_account_id = ?6 and k.state = 'active'
               and (cast(?8 as text) is null or c.endpoint_url = ?8)

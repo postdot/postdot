@@ -305,7 +305,7 @@
     "nav_project_management_navigation": "Project navigation",
     "nav_settings": "Settings",
     "installation_general_title": "General",
-    "installation_general_description": "Check your installed version and recovery status.",
+    "installation_general_description": "Set how long deleted posts are kept, and check your installed version and recovery status.",
     "installation_security_title": "Sign-in and security",
     "installation_security_description": "Manage two-factor requirements and single sign-on.",
     "installation_email_title": "Email",
@@ -596,7 +596,7 @@
     "publication_outcome_mark_published": "Mark as published",
     "publication_outcome_mark_failed": "Mark as failed",
     "publication_outcome_saving": "Saving…",
-    "publication_outcome_failed": "Could not confirm what happened on the platform",
+    "publication_outcome_marked_failed": "Marked as failed after checking the platform",
     "publication_activity_title": "Activity",
     "publication_activity_created": "Publication created",
     "publication_activity_target_promoted": "Changes saved",
@@ -3403,5 +3403,264 @@
     "assistant_doing": "Running: {action}…",
     "assistant_duration_seconds": "{seconds}s",
     "assistant_duration_minutes": "{minutes}m",
-    "assistant_duration_minutes_seconds": "{minutes}m {seconds}s"
+    "assistant_duration_minutes_seconds": "{minutes}m {seconds}s",
+    "nav_preferences_assistant_memory": "Assistant memory",
+    "search_aliases_assistant_memory": "memory preferences remember assistant style tone",
+    "memory_page_description": "Preferences the Assistant applies when it works for you. Nothing is saved without your confirmation.",
+    "memory_switch_title": "Let the Assistant remember my preferences",
+    "memory_switch_description": "When off, nothing is applied or saved. Your saved preferences are kept.",
+    "memory_installation_off": "An administrator has not turned on Assistant memory for this installation.",
+    "memory_section_title": "Saved preferences",
+    "memory_retention": "Preferences stay until you delete them, even after the conversation they came from is deleted.",
+    "memory_add": "Add a preference",
+    "memory_download": "Download",
+    "memory_delete_all": "Delete all",
+    "memory_empty_title": "No saved preferences",
+    "memory_empty_description": "The Assistant can remember how you like it to work, such as your tone or the length of your posts. It always asks before saving, and you can change or delete everything here.",
+    "memory_scope_all": "All my projects",
+    "memory_scope_project": "Only in {project}",
+    "memory_scope_label": "Applies to",
+    "memory_topic_label": "Topic",
+    "memory_topic_language": "Language",
+    "memory_topic_tone": "Tone",
+    "memory_topic_length": "Length",
+    "memory_topic_format": "Format",
+    "memory_topic_audience": "Audience",
+    "memory_topic_channels": "Channels",
+    "memory_topic_scheduling": "Scheduling",
+    "memory_topic_workflow": "Way of working",
+    "memory_topic_other": "Other",
+    "memory_statement_label": "Preference",
+    "memory_statement_placeholder": "Keep posts under 200 characters.",
+    "memory_statement_hint": "One preference, at most 200 characters.",
+    "memory_channels_label": "Channels",
+    "memory_channels_hint": "Leave empty to apply it to every channel of the project.",
+    "memory_from_conversation": "From a conversation on {date}",
+    "memory_added_on": "Added on {date}",
+    "memory_basis": "From what you said: {text}",
+    "memory_until": "Until {date}",
+    "memory_manage": "Actions for this preference",
+    "memory_edit_title": "Edit preference",
+    "memory_delete_title": "Delete this preference?",
+    "memory_delete_all_title": "Delete all your preferences?",
+    "memory_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This deletes {count} preference at once. It cannot be undone.",
+                "countPlural=other": "This deletes {count} preferences at once. It cannot be undone."
+            }
+        }
+    ],
+    "memory_load_failed": "Your saved preferences could not be loaded.",
+    "memory_error_full": "Memory is full here. Delete or replace a preference first.",
+    "memory_error_credential": "A preference cannot hold a password, key or token.",
+    "memory_error_off": "Turn on memory first.",
+    "memory_error_generic": "The preference could not be saved.",
+    "memory_file_title": "Assistant memory",
+    "memory_file_downloaded": "Downloaded on {date}",
+    "memory_settings_title": "Memory",
+    "memory_settings_description": "Members can let the Assistant remember their preferences. Each person turns it on for themselves and confirms every save.",
+    "memory_settings_switch": "Let members use Assistant memory",
+    "memory_settings_notice": "Memory stores preferences for each person. If this installation serves other people, mention it in your privacy information. Turning it off keeps saved preferences.",
+    "memory_settings_entries_all": "Entries for all projects",
+    "memory_settings_entries_project": "Entries per project",
+    "memory_settings_characters_all": "Characters for all projects",
+    "memory_settings_characters_project": "Characters per project",
+    "memory_settings_limits_hint": "Per person. Entries: 5 to 50. Characters: 400 to 4,000.",
+    "memory_settings_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} saved preference on this installation",
+                "countPlural=other": "{count} saved preferences on this installation"
+            }
+        }
+    ],
+    "memory_settings_delete_all": "Delete all memories",
+    "memory_settings_delete_all_title": "Delete every member’s memory?",
+    "memory_settings_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This deletes {count} saved preference of every member at once. It cannot be undone.",
+                "countPlural=other": "This deletes {count} saved preferences of every member at once. It cannot be undone."
+            }
+        }
+    ],
+    "memory_settings_save_failed": "The memory settings could not be saved.",
+    "memory_member_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} saved Assistant preference",
+                "countPlural=other": "{count} saved Assistant preferences"
+            }
+        }
+    ],
+    "memory_member_delete": "Delete Assistant memory",
+    "memory_member_delete_title": "Delete {name}’s Assistant memory?",
+    "memory_member_delete_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This deletes {count} saved preference. You never see its text.",
+                "countPlural=other": "This deletes {count} saved preferences. You never see their text."
+            }
+        }
+    ],
+    "memory_card_title": "Save to your memory?",
+    "memory_card_forget_title": "Delete from your memory?",
+    "memory_card_opt_in": "Memory is off. Turn it on and save this?",
+    "memory_card_opt_in_installation": "Memory is off on this installation. Turn it on for members and for you, and save this?",
+    "memory_card_opt_in_explanation": "The Assistant then applies your saved preferences in your conversations. You can review or delete them in Preferences.",
+    "memory_card_replaces": "Replaces",
+    "memory_card_full": "Memory is full here. Choose preferences to delete to make room.",
+    "memory_card_links": "Links to {hosts}",
+    "memory_card_save": "Save",
+    "memory_card_not_now": "Not now",
+    "memory_card_saving": "Saving your preference…",
+    "memory_card_deleting": "Deleting…",
+    "memory_saved": "Saved to your memory",
+    "memory_undone": "Removed from your memory",
+    "memory_undo_failed": "This save can no longer be undone.",
+    "memory_review": "Review in Preferences",
+    "assistant_action_remember": "Save a preference",
+    "assistant_action_forget": "Delete preferences",
+    "assistant_action_list_memories": "Read saved preferences",
+    "api_keys_action_read_memory": "Read your Assistant memory",
+    "api_keys_action_write_memory": "Change your Assistant memory",
+    "webhook_event_post_deleted": "Post deleted",
+    "webhook_event_post_restored": "Post restored",
+    "api_keys_action_delete_posts": "Delete and restore posts",
+    "queue_deleted": "Deleted",
+    "post_delete": "Delete post",
+    "post_delete_title": "Move this post to the trash?",
+    "post_delete_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "It stays in the trash for {days} day, then it is deleted permanently. You can restore it until then.",
+                "daysPlural=other": "It stays in the trash for {days} days, then it is deleted permanently. You can restore it until then."
+            }
+        }
+    ],
+    "post_delete_description_default": "It stays in the trash for a while, then it is deleted permanently. You can restore it until then.",
+    "post_delete_scheduled_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This scheduled channel is cancelled:",
+                "countPlural=other": "These {count} scheduled channels are cancelled:"
+            }
+        }
+    ],
+    "post_delete_published_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Published on this channel:",
+                "countPlural=other": "Published on these {count} channels:"
+            }
+        }
+    ],
+    "post_delete_published_stays": "The post stays on the platform. Postdot only removes its own copy. Delete it on the platform if you want it gone there too.",
+    "post_delete_view_on_platform": "View on the platform",
+    "post_delete_submit": "Move to trash",
+    "post_delete_done": "Post moved to the trash.",
+    "post_delete_refused_sending": "A channel is being sent. Try again in a moment.",
+    "post_delete_refused_needs_answer": "A channel is waiting for you to record what happened. Answer it first, then delete the post.",
+    "post_delete_refused_published": "This post was published. Only project owners can remove it from Postdot, unless they let editors do it in the project access settings.",
+    "post_restore": "Restore",
+    "post_restore_done": "Post restored.",
+    "post_purge": "Delete permanently",
+    "post_purge_title": "Delete this post permanently?",
+    "post_purge_description": "The post, its channels and their history are deleted. This cannot be undone. Delivery counts stay in analytics.",
+    "post_purge_published_stays": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "It was published on {count} channel: it stays on that platform.",
+                "countPlural=other": "It was published on {count} channels: it stays on those platforms."
+            }
+        }
+    ],
+    "post_purge_submit": "Delete permanently",
+    "post_purge_done": "Post deleted permanently.",
+    "post_trash_empty_title": "The trash is empty",
+    "post_trash_empty_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Deleted posts stay here for {days} day before they are deleted permanently.",
+                "daysPlural=other": "Deleted posts stay here for {days} days before they are deleted permanently."
+            }
+        }
+    ],
+    "post_trash_intro": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Deleted posts stay here for {days} day. Restore one to bring it back as it was. Cancelled channels stay cancelled.",
+                "daysPlural=other": "Deleted posts stay here for {days} days. Restore one to bring it back as it was. Cancelled channels stay cancelled."
+            }
+        }
+    ],
+    "post_trash_deleted_by": "Deleted by {name} {date}",
+    "post_trash_deleted_at": "Deleted {date}",
+    "post_trash_purge_at": "Kept until {date}",
+    "post_trash_notice_title": "This post is in the trash",
+    "post_trash_notice_description": "Restore it to see and edit it again. Cancelled channels stay cancelled.",
+    "post_trash_open": "Open the trash",
+    "project_policy_title": "Project policy",
+    "project_policy_editors_remove_published": "Editors can remove published posts from Postdot",
+    "project_policy_editors_remove_published_description": "Removing a post from Postdot never deletes it on the platform: the published copy stays.",
+    "project_policy_owner_only": "Only project owners and workspace managers can change this.",
+    "trash_settings_title": "Deleted posts",
+    "trash_settings_retention": "Keep in the trash",
+    "trash_settings_retention_description": "How long a deleted post can be restored before it is deleted permanently, in every project. A shorter period applies at once to posts already in the trash.",
+    "trash_settings_days_unit": "days",
+    "trash_settings_saved": "Trash retention saved.",
+    "trash_settings_load_failed": "The trash retention could not be loaded.",
+    "trash_settings_invalid": "Enter a whole number of days between {min} and {max}.",
+    "guideline_title": "Guidelines",
+    "guideline_description": "Set the voice, language, and style the Assistant uses for this project’s content.",
+    "guideline_empty": "This project has no guidelines yet. Try “Use a warm, direct tone” or “Avoid emoji in announcements.”",
+    "guideline_statement": "Guideline",
+    "guideline_example": "Use a warm, direct tone.",
+    "guideline_add": "Add guideline",
+    "guideline_confirm_delete": "Delete guideline",
+    "guideline_load_error": "Guidelines could not be loaded.",
+    "guideline_save_error": "The change could not be saved.",
+    "guideline_full": "The project guidelines are full. Shorten or remove a guideline to make room.",
+    "guideline_changed": "This guideline changed. Reopen it to see the latest text.",
+    "guideline_updated": "Updated by {name} on {date}",
+    "guideline_all_channels": "All channels",
+    "guideline_selected_channels": "Selected channels ({count})",
+    "guideline_topic_emoji": "Emoji",
+    "guideline_topic_vocabulary": "Vocabulary",
+    "guideline_cap_read": "Read project guidelines",
+    "guideline_cap_write": "Edit project guidelines",
+    "guideline_card_title": "Add to {project} guidelines?",
+    "guideline_updating": "Updating the project guidelines…",
+    "guideline_saved": "Project guidelines updated",
+    "guideline_undone": "Guideline change undone",
+    "guideline_undo_failed": "The guideline change could not be undone.",
+    "guideline_settings_title": "Project guideline limits",
+    "guideline_settings_description": "Lower limits can reduce how many saved guidelines the Assistant applies.",
+    "guideline_settings_entries": "Guidelines per project",
+    "guideline_settings_characters": "Characters per project",
+    "guideline_unavailable_channel": "Unavailable channel",
+    "guideline_action": "Propose a guideline"
 }

@@ -17,6 +17,7 @@ import { PublicationStatus, formatSchedule } from '@/components/dashboard-public
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { LanguageCombobox } from '@/components/language-combobox'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
+import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostSourceReview } from '@/components/post-source-review'
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
@@ -31,7 +32,11 @@ import {
 import { useDashboardUserId, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { countStaleChannelVersions } from '@/lib/post-source-review'
-import { useProjectPublicationActions } from '@/lib/project-publication-actions'
+import {
+    useProjectPostPolicy,
+    useProjectPublicationActions,
+    useTrashedPosts,
+} from '@/lib/project-publication-actions'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { shortExcerpt } from '@/lib/publication-identity'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
@@ -106,6 +111,9 @@ function ExistingPostEditor({
     const [mediaPending, setMediaPending] = useState(false)
     const postActions = useProjectPublicationActions()
     const [cancelAllOpen, setCancelAllOpen] = useState(false)
+    const [deleteOpen, setDeleteOpen] = useState(false)
+    const policy = useProjectPostPolicy(project.id, !readOnly)
+    const trash = useTrashedPosts(project.id, deleteOpen)
     const scheduledEditors = data.editors.filter(editor => editor.publication.state === 'scheduled')
     // Nothing on "All channels" can reach a channel any more: show the post, offer reuse.
     const everyChannelLocked =
@@ -293,6 +301,13 @@ function ExistingPostEditor({
                                         {m.post_duplicate_as_draft()}
                                     </Button>
                                 ) : null}
+                                <Button
+                                    variant="ghost"
+                                    data-post-delete-action
+                                    disabled={blocked || postActions.pending || postChangesPending}
+                                    onClick={() => setDeleteOpen(true)}>
+                                    {m.post_delete()}
+                                </Button>
                                 {scheduledEditors.length > 0 ? (
                                     <Button
                                         variant="ghost"
@@ -337,7 +352,7 @@ function ExistingPostEditor({
                             : m.post_all_locked_notice()}
                     </p>
                 ) : null}
-                {postActions.error && !cancelAllOpen ? (
+                {postActions.error && !cancelAllOpen && !deleteOpen ? (
                     <p role="alert" className="mb-3 text-sm text-state-failed">
                         {postActions.error}
                     </p>
@@ -359,6 +374,29 @@ function ExistingPostEditor({
                         )
                         if (epoch === access.getAccessEpoch()) await session.reload()
                         return cancelled
+                    }}
+                />
+                <PostDeletionDialog
+                    open={deleteOpen}
+                    onOpenChange={setDeleteOpen}
+                    pending={postActions.pending}
+                    error={postActions.error}
+                    canRemovePublished={policy.data?.permissions.canRemovePublishedPosts ?? false}
+                    complete={policy.data !== undefined}
+                    retentionDays={trash.data?.retentionDays}
+                    channels={data.editors.map(editor => ({
+                        publication: editor.publication,
+                        channel: editor.channel,
+                    }))}
+                    onConfirm={async publishedIds => {
+                        const deleted = await postActions.onDeletePost(data.post.id, publishedIds)
+                        if (deleted)
+                            await navigate({
+                                to: '/dashboard/projects/$projectId/queue',
+                                params: { projectId: project.id },
+                                search: { filter: undefined, sort: undefined, tagIds: undefined },
+                            })
+                        return deleted
                     }}
                 />
                 {/* A background update is told after the work it updated, never above it.

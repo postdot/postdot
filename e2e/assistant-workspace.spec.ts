@@ -331,6 +331,54 @@ async function resetAssistantSettings(page: Page) {
     }
 }
 
+async function configureAssistantConnection(
+    page: Page,
+    options: {
+        readonly baseUrl: string
+        readonly models: readonly { readonly id: string; readonly note?: string }[]
+        readonly defaultModel?: string
+        readonly limits?: {
+            readonly maxRunning: number
+            readonly maxTurns: number
+            readonly answerTimeoutSeconds: number
+            readonly retentionDays: number
+        }
+        readonly memory?: Record<string, unknown>
+    }
+): Promise<string> {
+    await resetAssistantSettings(page)
+    const defaultModel = options.defaultModel ?? options.models[0]!.id
+    const created = await page.request.post('/api/settings/assistant/connections', {
+        data: {
+            provider: 'openai-compatible',
+            label: 'Test server',
+            baseUrl: options.baseUrl,
+            enabled: true,
+            models: options.models,
+            contextWindow: null,
+            defaultModel,
+        },
+    })
+    expect(created.ok(), await created.text()).toBe(true)
+    const { connection } = (await created.json()) as { connection: { id: string } }
+    const saved = await page.request.put('/api/settings/assistant', {
+        data: {
+            enabled: true,
+            defaultConnectionId: connection.id,
+            defaultModel,
+            limits: options.limits ?? {
+                maxRunning: 4,
+                maxTurns: 12,
+                answerTimeoutSeconds: 120,
+                retentionDays: 90,
+            },
+            ...(options.memory === undefined ? {} : { memory: options.memory }),
+        },
+    })
+    expect(saved.ok(), await saved.text()).toBe(true)
+    return connection.id
+}
+
 test('opens the unconfigured assistant and enables it without reloading', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const workspaceStreamRequests: string[] = []
@@ -659,19 +707,15 @@ test('manages history and models and inserts references from the keyboard', asyn
     const settingsPath = '/api/settings/assistant'
     const initial = await page.request.get(settingsPath)
     expect(initial.ok()).toBe(true)
-    const settings = {
-        enabled: true,
-        provider: 'openai-compatible',
+    const models = [
+        { id: 'editorial', note: 'Long posts' },
+        { id: 'quick', note: 'Fast' },
+    ]
+    const connectionId = await configureAssistantConnection(page, {
         baseUrl: 'http://127.0.0.1:1/v1',
-        model: 'editorial',
-        models: [
-            { id: 'editorial', note: 'Long posts' },
-            { id: 'quick', note: 'Fast' },
-        ],
-        contextWindow: null,
-        limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
-    }
-    expect((await page.request.put(settingsPath, { data: settings })).ok()).toBe(true)
+        models,
+        defaultModel: 'editorial',
+    })
     restoreSettings = () => resetAssistantSettings(page)
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
@@ -706,7 +750,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await expect(page.getByRole('option', { name: /quick/ })).toContainText('Fast')
     await capture(page, 'model-picker')
     await page.getByRole('button', { name: en.assistant_manage_models }).click()
-    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    await page.getByRole('button', { name: /Test server/ }).click()
     const modelDialog = page.getByRole('dialog', { name: en.assistant_connection_edit })
     await expect(modelDialog).toBeVisible()
     // Cancelling the connection dialog closes it without reopening the model picker.
@@ -715,7 +759,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await expect(page.getByRole('combobox', { name: en.assistant_search_models })).toBeHidden()
     await picker.click()
     await page.getByRole('button', { name: en.assistant_manage_models }).click()
-    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    await page.getByRole('button', { name: /Test server/ }).click()
     await expect(modelDialog).toBeVisible()
     await modelDialog.getByRole('button', { name: en.assistant_add_model }).click()
     await modelDialog
@@ -790,9 +834,19 @@ test('manages history and models and inserts references from the keyboard', asyn
 
     expect(
         (
-            await page.request.put(settingsPath, {
-                data: { ...settings, models: settings.models.slice(0, 1) },
-            })
+            await page.request.put(
+                `/api/settings/assistant/connections/${encodeURIComponent(connectionId)}`,
+                {
+                    data: {
+                        provider: 'openai-compatible',
+                        label: 'Test server',
+                        baseUrl: 'http://127.0.0.1:1/v1',
+                        enabled: true,
+                        models: models.slice(0, 1),
+                        contextWindow: null,
+                    },
+                }
+            )
         ).ok()
     ).toBe(true)
     await page.reload()
@@ -830,7 +884,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await expect(editDialog).toBeHidden()
     await expect
         .poll(async () => (await (await page.request.get(settingsPath)).json()).models)
-        .toEqual(settings.models)
+        .toEqual(models)
 })
 
 test('configures two provider connections, switches models and reasoning across reload, and confirms removing one in use', async ({
@@ -1033,9 +1087,11 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     )
     await expect(page.getByRole('log').locator('strong')).toHaveText('UTC')
     await expect(page.getByRole('log').locator('script')).toHaveCount(0)
-    await expect(page.getByRole('log').locator('p').first()).toContainText(
-        'You can change this in Project settings.'
-    )
+    // The answer's first paragraph; sent messages render their own paragraphs too.
+    const answerParagraphs = page
+        .getByRole('log')
+        .locator(':not([data-assistant-user-message]) > p')
+    await expect(answerParagraphs.first()).toContainText('You can change this in Project settings.')
     await expect(
         page.getByRole('log').locator('p').getByRole('button', { name: en.assistant_open_beside })
     ).toHaveCount(0)
@@ -1432,17 +1488,7 @@ for (const width of [1440, 390]) {
         const assetId = await uploadImage(page, projectId, 'venue-doors.jpg')
         const secondAssetId = await uploadImage(page, projectId, 'stage-lights.jpg')
         const transcriber = await fakeTranscriptionServer()
-        const assistantPath = '/api/settings/assistant'
         const dictationPath = '/api/settings/assistant/transcription'
-        const settings = {
-            enabled: true,
-            provider: 'openai-compatible',
-            baseUrl: 'http://127.0.0.1:1/v1',
-            model: 'editorial',
-            models: [{ id: 'editorial' }],
-            contextWindow: null,
-            limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
-        }
         const dictation = {
             enabled: true,
             provider: 'openai-compatible',
@@ -1450,7 +1496,10 @@ for (const width of [1440, 390]) {
             model: 'fake-whisper',
             maxSeconds: 30,
         }
-        expect((await page.request.put(assistantPath, { data: settings })).ok()).toBe(true)
+        await configureAssistantConnection(page, {
+            baseUrl: 'http://127.0.0.1:1/v1',
+            models: [{ id: 'editorial' }],
+        })
         restoreSettings = async () => {
             await page.request.put(dictationPath, { data: { ...dictation, enabled: false } })
             await resetAssistantSettings(page)
@@ -1620,16 +1669,10 @@ test('renders mention and inline image chips in history, supports pasted images,
     const projectId = base.split('/').at(-1)!
     const firstAssetId = await uploadImage(page, projectId, 'first-frame.jpg')
     const secondAssetId = await uploadImage(page, projectId, 'second-frame.jpg')
-    const settings = {
-        enabled: true,
-        provider: 'openai-compatible',
+    await configureAssistantConnection(page, {
         baseUrl: 'http://127.0.0.1:1/v1',
-        model: 'editorial',
         models: [{ id: 'editorial' }],
-        contextWindow: null,
-        limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
-    }
-    expect((await page.request.put('/api/settings/assistant', { data: settings })).ok()).toBe(true)
+    })
 
     // Demote this user to member to verify non-admin dictation setup permissions too.
     const access = await (await page.request.get('/api/access')).json()
@@ -1770,7 +1813,9 @@ test('renders mention and inline image chips in history, supports pasted images,
  * An OpenAI-compatible chat model on the loopback interface. Each person message names a scripted
  * tool call by keyword; after a tool result the model answers in text.
  */
-async function fakeChatModel(script: Record<string, { name: string; args: object }>) {
+async function fakeChatModel(
+    script: Record<string, { name: string; args: object | ((text: string) => object) }>
+) {
     let calls = 0
     const server = createServer((request, response) => {
         let raw = ''
@@ -1807,7 +1852,11 @@ async function fakeChatModel(script: Record<string, { name: string; args: object
                                   type: 'function',
                                   function: {
                                       name: call.name,
-                                      arguments: JSON.stringify(call.args),
+                                      arguments: JSON.stringify(
+                                          typeof call.args === 'function'
+                                              ? call.args(text)
+                                              : call.args
+                                      ),
                                   },
                               },
                           ],
@@ -1826,6 +1875,96 @@ async function fakeChatModel(script: Record<string, { name: string; args: object
         close: () => new Promise<void>(resolve => server.close(() => resolve())),
     }
 }
+
+test('confirms, edits and undoes Assistant memory in Studio', async ({ page }) => {
+    test.setTimeout(120_000)
+    const base = await prepare(page, null)
+    const model = await fakeChatModel({
+        'Remember to keep the newsletter short': {
+            name: 'remember',
+            args: text => ({
+                scope: 'project',
+                topic: 'length',
+                statement: 'Keep newsletter posts short.',
+                basisMessageId: /message id ([a-z0-9]+)/i.exec(text)?.[1],
+            }),
+        },
+    })
+    const current = await (await page.request.get('/api/settings/assistant')).json()
+    const { entryCount: _entryCount, ...memory } = current.memory
+    restoreSettings = async () => {
+        try {
+            await resetAssistantSettings(page)
+            const response = await page.request.put('/api/settings/assistant', {
+                data: { enabled: false, limits: current.limits, memory },
+            })
+            expect(response.ok()).toBe(true)
+        } finally {
+            await model.close()
+        }
+    }
+    await configureAssistantConnection(page, {
+        baseUrl: model.url,
+        models: [{ id: 'editorial' }],
+        limits: current.limits,
+        memory: { ...memory, enabled: false },
+    })
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await page
+        .getByRole('textbox', { name: en.assistant_placeholder })
+        .fill('Remember to keep the newsletter short')
+    await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+
+    const card = page.getByRole('region', { name: en.memory_card_opt_in_installation })
+    await expect(card).toContainText('Remember to keep the newsletter short')
+    const preference = card.getByRole('textbox', { name: en.memory_statement_label })
+    await expect(preference).toHaveValue('Keep newsletter posts short.')
+    await expect(card).toContainText('Field Notes Editorial')
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme })
+            await expect(page.locator('html')).toHaveClass(new RegExp(colorScheme))
+            await expect(
+                card.getByRole('button', { name: en.memory_card_save, exact: true })
+            ).toBeVisible()
+            expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+        }
+    }
+
+    await preference.fill('Keep newsletter posts under 100 words.')
+    await card.getByRole('button', { name: en.memory_card_save, exact: true }).click()
+    await expect(page.getByText(en.memory_saved, { exact: true })).toBeVisible()
+    const memories = () =>
+        page.request.get('/api/assistant/memories').then(response => response.json())
+    expect((await memories()).memories).toEqual([
+        expect.objectContaining({ statement: 'Keep newsletter posts under 100 words.' }),
+    ])
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.getByRole('button', { name: en.memory_review, exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard\/preferences\/assistant-memory/)
+    await page.getByRole('button', { name: /^From a conversation on / }).click()
+    await page.getByRole('button', { name: en.common_undo, exact: true }).click()
+    await expect(page.getByText(en.memory_undone, { exact: true })).toBeVisible()
+    expect((await memories()).memories).toEqual([])
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/dashboard/preferences/assistant-memory')
+    await page.getByRole('button', { name: en.memory_add, exact: true }).click()
+    const add = page.getByRole('dialog', { name: en.memory_add })
+    await add.getByRole('textbox', { name: en.memory_statement_label }).fill('Use a warm tone.')
+    await add.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(add).toBeHidden()
+
+    const row = page.getByRole('listitem').filter({ hasText: 'Use a warm tone.' })
+    await row.getByRole('button', { name: en.memory_manage }).click()
+    await page.getByRole('menuitem', { name: en.common_edit, exact: true }).click()
+    const editor = page.getByRole('main').getByRole('textbox', { name: en.memory_statement_label })
+    await expect(editor).toHaveValue('Use a warm tone.')
+    await editor.fill('Use a warm and direct tone.')
+    await page.getByRole('main').getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(page.getByText('Use a warm and direct tone.', { exact: true })).toBeVisible()
+})
 
 test('reviews server-pinned approvals and refuses writes that changed after approval', async ({
     page,
@@ -1874,26 +2013,10 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
             },
         },
     })
-    expect(
-        (
-            await page.request.put('/api/settings/assistant', {
-                data: {
-                    enabled: true,
-                    provider: 'openai-compatible',
-                    baseUrl: model.url,
-                    model: 'editorial',
-                    models: [{ id: 'editorial' }],
-                    contextWindow: null,
-                    limits: {
-                        maxRunning: 4,
-                        maxTurns: 12,
-                        answerTimeoutSeconds: 120,
-                        retentionDays: 90,
-                    },
-                },
-            })
-        ).ok()
-    ).toBe(true)
+    await configureAssistantConnection(page, {
+        baseUrl: model.url,
+        models: [{ id: 'editorial' }],
+    })
     restoreSettings = async () => {
         await resetAssistantSettings(page)
         await model.close()
@@ -2315,26 +2438,10 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     })
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
-    expect(
-        (
-            await page.request.put('/api/settings/assistant', {
-                data: {
-                    enabled: true,
-                    provider: 'openai-compatible',
-                    baseUrl: url,
-                    model: 'editorial-reasoner',
-                    models: [{ id: 'editorial-reasoner' }],
-                    contextWindow: null,
-                    limits: {
-                        maxRunning: 4,
-                        maxTurns: 12,
-                        answerTimeoutSeconds: 120,
-                        retentionDays: 90,
-                    },
-                },
-            })
-        ).ok()
-    ).toBe(true)
+    await configureAssistantConnection(page, {
+        baseUrl: url,
+        models: [{ id: 'editorial-reasoner' }],
+    })
     restoreSettings = async () => {
         thinkingGate.resolve()
         reasoningGate.resolve()
@@ -2450,4 +2557,100 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(completedReasoning).toBeVisible()
     await capture(page, 'activity-completed-mobile')
+})
+
+test('edits project guidelines in settings and confirms and undoes an Assistant proposal', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+    const path = `/api/projects/${projectId}/guidelines`
+    const model = await fakeChatModel({
+        'Use emoji sparingly in this project': {
+            name: 'propose_guideline',
+            args: text => ({
+                topic: 'emoji',
+                statement: 'Use emoji sparingly.',
+                basisMessageId: /message id ([a-z0-9]+)/i.exec(text)?.[1],
+            }),
+        },
+    })
+    restoreSettings = async () => {
+        try {
+            await resetAssistantSettings(page)
+        } finally {
+            await model.close()
+        }
+    }
+    const current = await (await page.request.get('/api/settings/assistant')).json()
+    await configureAssistantConnection(page, {
+        baseUrl: model.url,
+        models: [{ id: 'editorial' }],
+        limits: current.limits,
+    })
+
+    await page.goto(`${base}/settings`)
+    const section = page.getByRole('region', { name: en.guideline_title })
+    await section.getByRole('button', { name: en.guideline_add }).click()
+    await section
+        .getByRole('textbox', { name: en.guideline_statement })
+        .fill('Use a warm, direct tone.')
+    await section.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(section.getByText('Use a warm, direct tone.', { exact: true })).toBeVisible()
+
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await page
+        .getByRole('textbox', { name: en.assistant_placeholder })
+        .fill('Use emoji sparingly in this project')
+    await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+    const card = page.getByRole('region', { name: 'Add to Field Notes Editorial guidelines?' })
+    const edit = card.getByRole('textbox', { name: en.guideline_statement })
+    await expect(edit).toHaveValue('Use emoji sparingly.')
+    await expect(card).toContainText('Use emoji sparingly in this project')
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme })
+            await expect(page.locator('html')).toHaveClass(new RegExp(colorScheme))
+            await expect(
+                card.getByRole('button', { name: en.memory_card_save, exact: true })
+            ).toBeVisible()
+            expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+        }
+    }
+    const guidelines = async () => (await (await page.request.get(path)).json()).guidelines
+    expect(await guidelines()).toHaveLength(1)
+    await edit.fill('Avoid emoji in announcements.')
+    let finishApproval!: () => void
+    const approvalGate = new Promise<void>(resolve => {
+        finishApproval = resolve
+    })
+    await page.route(
+        '**/api/assistant/approvals?*',
+        async route => {
+            await approvalGate
+            await route.continue()
+        },
+        { times: 1 }
+    )
+    await card.getByRole('button', { name: en.memory_card_save, exact: true }).click()
+    try {
+        await expect(card.getByRole('status')).toHaveText(en.guideline_updating)
+    } finally {
+        finishApproval()
+    }
+    await expect(page.getByText(en.guideline_saved, { exact: true })).toBeVisible()
+    expect(await guidelines()).toEqual(
+        expect.arrayContaining([
+            expect.objectContaining({
+                statement: 'Avoid emoji in announcements.',
+                source: 'assistant',
+            }),
+        ])
+    )
+    await page.getByRole('button', { name: en.common_undo, exact: true }).click()
+    await expect(page.getByText(en.guideline_undone, { exact: true })).toBeVisible()
+    expect(await guidelines()).toHaveLength(1)
 })

@@ -751,6 +751,7 @@ export const taxonomyListQuery = Type.Object({
 
 export const publicationListQuery = Type.Object({
     channelId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
+    postId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** Accepts both ?tagIds=a&tagIds=b and ?tagIds=a,b. */
     tagIds: Type.Optional(
         Type.Union([
@@ -1128,5 +1129,7 @@ export const errorResponse = Type.Object({
         ),
         code: Type.String(),
         message: Type.String(),
+        /** The channels that blocked the request, when it names some. */
+        publicationIds: Type.Optional(Type.Array(Type.String())),
     }),
 })

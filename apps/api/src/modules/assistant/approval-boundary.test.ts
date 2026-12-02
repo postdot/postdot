@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import type { PostdotAuth } from '@postdot/auth'
+import type { AssistantApprovalSnapshot } from '@postdot/core'
 import { createAssistantConversationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
@@ -262,7 +263,10 @@ async function conversation() {
                     if (!line.startsWith('data: ')) continue
                     const frame = JSON.parse(line.slice(6)) as AssistantFrame
                     const found = frame.approvals?.find(item => item.name === name)
-                    if (found) return found
+                    if (found)
+                        return found as typeof found & {
+                            readonly snapshot?: AssistantApprovalSnapshot
+                        }
                 }
             }
         },

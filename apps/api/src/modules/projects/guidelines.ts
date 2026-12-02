@@ -1,0 +1,262 @@
+import {
+    looksLikeAssistantMemoryCredential,
+    normalizeAssistantMemoryText,
+    projectGuidelineMaxLength,
+    sameAssistantMemoryChannels,
+    type AssistantMemorySource,
+    type ProjectGuideline,
+    type ProjectGuidelineTopic,
+} from '@postdot/core'
+import type { AccessStore, AssistantMemoryStore, ProjectGuidelineStore } from '@postdot/db'
+
+export class GuidelineError extends Error {
+    constructor(
+        readonly status: 400 | 403 | 404 | 409,
+        readonly code: string,
+        message: string
+    ) {
+        super(message)
+    }
+}
+
+export function checkedGuidelineStatement(value: string) {
+    const statement = normalizeAssistantMemoryText(value)
+    if (!statement || [...statement].length > projectGuidelineMaxLength)
+        throw new GuidelineError(
+            400,
+            'guideline_invalid',
+            'Write a guideline of 1 to 300 characters.'
+        )
+    if (looksLikeAssistantMemoryCredential(statement))
+        throw new GuidelineError(
+            400,
+            'guideline_invalid',
+            'A guideline cannot hold a password, key or token.'
+        )
+    return statement
+}
+
+type Changes = {
+    topic?: ProjectGuidelineTopic
+    statement?: string
+    channelIds?: string[] | null
+    source: AssistantMemorySource
+    sourceRef?: string | null
+    basisMessageId?: string
+    basis?: string
+}
+type Revision = Pick<ProjectGuideline, 'id' | 'revision'>
+
+function changed() {
+    return new GuidelineError(409, 'guideline_changed', 'The guideline has changed. Read it again.')
+}
+
+export function publicGuideline({
+    basis: _basis,
+    basisMessageId: _basisMessageId,
+    sourceRef: _sourceRef,
+    ...entry
+}: ProjectGuideline) {
+    return entry
+}
+
+export function createProjectGuidelineService({
+    store,
+    access,
+    context,
+    active,
+    onChange,
+}: {
+    store: ProjectGuidelineStore
+    access: Pick<
+        AccessStore,
+        'canAccessProject' | 'isInstanceAdmin' | 'getProjectWorkspaceId' | 'canManageWorkspace'
+    >
+    context: Pick<AssistantMemoryStore, 'projectName' | 'projectChannels'>
+    active: (projectId: string) => Promise<boolean>
+    onChange?: (event: {
+        userId: string
+        projectId: string
+        entryId: string
+        source: AssistantMemorySource
+        action: 'save' | 'delete' | 'undo'
+        at: number
+    }) => void
+}) {
+    async function canManage(userId: string, projectId: string) {
+        if (!(await active(projectId))) return false
+        if (await access.canAccessProject(projectId, userId, 'owner')) return true
+        const workspaceId = await access.getProjectWorkspaceId(projectId)
+        return workspaceId !== null && (await access.canManageWorkspace(workspaceId, userId))
+    }
+
+    async function canRead(userId: string, projectId: string) {
+        return (
+            (await context.projectName(projectId)) !== null &&
+            ((await access.canAccessProject(projectId, userId)) ||
+                (await access.isInstanceAdmin(userId)) ||
+                (await canManage(userId, projectId)))
+        )
+    }
+
+    async function requireManager(userId: string, projectId: string) {
+        if (!(await canManage(userId, projectId)))
+            throw new GuidelineError(
+                403,
+                'forbidden',
+                'Ask a project owner to update the guidelines.'
+            )
+    }
+
+    return {
+        canManage,
+        canRead,
+        channels: context.projectChannels,
+        limits: store.limits,
+        setLimits: store.setLimits,
+        async list(userId: string, projectId: string) {
+            if (!(await canRead(userId, projectId)))
+                throw new GuidelineError(404, 'not_found', 'Project not found.')
+            return store.list(projectId)
+        },
+        async effective(userId: string, projectId: string) {
+            if (!(await active(projectId)) || !(await canRead(userId, projectId))) return []
+            const limits = await store.limits()
+            let characters = 0
+            return (await store.list(projectId)).slice(0, limits.maxEntries).filter(entry => {
+                characters += [...entry.statement].length
+                return characters <= limits.maxCharacters
+            })
+        },
+        async save(userId: string, projectId: string, input: Changes, previous?: Revision) {
+            const result = await store.transaction(async () => {
+                await requireManager(userId, projectId)
+                const entries = await store.list(projectId)
+                const current = previous && entries.find(entry => entry.id === previous.id)
+                if (previous && (!current || current.revision !== previous.revision))
+                    throw changed()
+                const topic = input.topic ?? current?.topic
+                if (topic === undefined)
+                    throw new GuidelineError(400, 'guideline_invalid', 'Choose a guideline topic.')
+                const statement = checkedGuidelineStatement(
+                    input.statement ?? current?.statement ?? ''
+                )
+                const selectedChannels =
+                    input.channelIds === undefined ? current?.channelIds : input.channelIds
+                const channelIds = selectedChannels?.length
+                    ? [...new Set(selectedChannels)].sort()
+                    : null
+                if (
+                    channelIds &&
+                    input.channelIds !== undefined &&
+                    !sameAssistantMemoryChannels(channelIds, current?.channelIds ?? null)
+                ) {
+                    const available = new Set(
+                        (await context.projectChannels(projectId)).map(channel => channel.id)
+                    )
+                    if (channelIds.length > 10 || channelIds.some(id => !available.has(id)))
+                        throw new GuidelineError(
+                            400,
+                            'guideline_invalid',
+                            'Choose up to 10 active project channels.'
+                        )
+                }
+                const kept = entries.filter(entry => entry.id !== current?.id)
+                const limits = await store.limits()
+                const total =
+                    [...statement].length +
+                    kept.reduce((sum, entry) => sum + [...entry.statement].length, 0)
+                const reducesOverage =
+                    current !== undefined && [...statement].length <= [...current.statement].length
+                if (
+                    !reducesOverage &&
+                    (kept.length + 1 > limits.maxEntries || total > limits.maxCharacters)
+                )
+                    throw new GuidelineError(
+                        409,
+                        'guidelines_full',
+                        'The project guidelines are full.'
+                    )
+                const now = Date.now()
+                const id = current?.id ?? crypto.randomUUID()
+                await store.save({
+                    id,
+                    projectId,
+                    topic,
+                    statement,
+                    channelIds,
+                    source: input.source,
+                    sourceRef: input.sourceRef ?? null,
+                    basisMessageId: input.basisMessageId ?? null,
+                    basis: input.basis ?? null,
+                    createdBy: current?.createdBy ?? (current ? null : userId),
+                    updatedBy: userId,
+                    revision: (current?.revision ?? 0) + 1,
+                    createdAt: current?.createdAt ?? now,
+                    updatedAt: now,
+                })
+                return {
+                    entry: (await store.list(projectId)).find(entry => entry.id === id)!,
+                    previous: current ?? null,
+                }
+            })
+            onChange?.({
+                userId,
+                projectId,
+                entryId: result.entry.id,
+                source: input.source,
+                action: 'save',
+                at: result.entry.updatedAt,
+            })
+            return result
+        },
+        async remove(
+            userId: string,
+            projectId: string,
+            id: string,
+            source: AssistantMemorySource,
+            revision?: number
+        ) {
+            await store.transaction(async () => {
+                await requireManager(userId, projectId)
+                const current = (await store.list(projectId)).find(entry => entry.id === id)
+                if (!current) throw new GuidelineError(404, 'not_found', 'Guideline not found.')
+                if (revision !== undefined && current.revision !== revision) throw changed()
+                await store.remove(projectId, id)
+            })
+            onChange?.({ userId, projectId, entryId: id, source, action: 'delete', at: Date.now() })
+        },
+        async undo(
+            userId: string,
+            projectId: string,
+            revision: Revision,
+            previous: ProjectGuideline | null
+        ) {
+            await store.transaction(async () => {
+                await requireManager(userId, projectId)
+                const current = (await store.list(projectId)).find(
+                    entry => entry.id === revision.id
+                )
+                if (current?.revision !== revision.revision) throw changed()
+                if (previous === null) await store.remove(projectId, revision.id)
+                else
+                    await store.save({
+                        ...previous,
+                        updatedBy: userId,
+                        updatedAt: Date.now(),
+                        revision: current.revision + 1,
+                    })
+            })
+            onChange?.({
+                userId,
+                projectId,
+                entryId: revision.id,
+                source: 'assistant',
+                action: 'undo',
+                at: Date.now(),
+            })
+        },
+    }
+}
+
+export type ProjectGuidelineService = ReturnType<typeof createProjectGuidelineService>

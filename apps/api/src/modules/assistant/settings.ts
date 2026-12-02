@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto'
 
-import type {
-    AssistantConnectionRecord,
-    AssistantConnectionsStore,
-    AssistantConnectionWriteInput,
-    AssistantInstallationConfigRecord,
-    AssistantInstallationConfigWriteInput,
-    createInstallationAssistantSettingsStore,
+import { assistantMemoryLimitRanges } from '@postdot/core'
+import {
+    defaultAssistantMemoryInstallationConfig,
+    type AssistantConnectionRecord,
+    type AssistantConnectionsStore,
+    type AssistantConnectionWriteInput,
+    type AssistantInstallationConfigRecord,
+    type AssistantInstallationConfigWriteInput,
+    type AssistantMemoryInstallationConfig,
+    type AssistantMemoryStore,
+    type createInstallationAssistantSettingsStore,
 } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 import { Value } from 'typebox/value'
@@ -159,19 +163,54 @@ export const assistantConnectionsListSchema = Type.Object({
 })
 export type AssistantConnectionsListView = Static<typeof assistantConnectionsListSchema>
 
-export const assistantSettingsInputSchema = Type.Object({
+const memoryLimit = (key: keyof typeof assistantMemoryLimitRanges) =>
+    Type.Integer(assistantMemoryLimitRanges[key])
+
+/** Assistant memory for the installation (ADR-106 §8): off by default, with the §5 limits. */
+export const assistantMemorySettingsSchema = Type.Object({
     enabled: Type.Boolean(),
-    defaultConnectionId: Type.Optional(Type.String({ maxLength: 100 })),
-    defaultModel: Type.Optional(Type.String({ maxLength: 200 })),
-    limits: assistantLimitsSchema,
-    // Legacy single-provider fields (thin alias of the default connection for one release).
-    provider: Type.Optional(assistantProviderKindSchema),
-    baseUrl: Type.Optional(Type.String({ maxLength: 2048 })),
-    model: Type.Optional(Type.String({ maxLength: 200 })),
-    models: Type.Optional(modelList),
-    contextWindow: Type.Optional(contextWindowSchema),
-    apiKey: Type.Optional(apiKeyInputSchema),
+    maxEntriesAllProjects: memoryLimit('maxEntriesAllProjects'),
+    maxEntriesPerProject: memoryLimit('maxEntriesPerProject'),
+    maxCharactersAllProjects: memoryLimit('maxCharactersAllProjects'),
+    maxCharactersPerProject: memoryLimit('maxCharactersPerProject'),
 })
+export type AssistantMemorySettings = Static<typeof assistantMemorySettingsSchema>
+
+export const assistantMemorySettingsViewSchema = Type.Object({
+    ...assistantMemorySettingsSchema.properties,
+    /** Entries stored for every member; their text is never shown to administrators. */
+    entryCount: Type.Integer({ minimum: 0 }),
+})
+
+export function memorySettingsOf(
+    config: AssistantMemoryInstallationConfig
+): AssistantMemorySettings {
+    return { enabled: config.enabled, ...config.limits }
+}
+
+function memoryConfigOf(settings: AssistantMemorySettings): AssistantMemoryInstallationConfig {
+    return {
+        enabled: settings.enabled,
+        limits: {
+            maxEntriesAllProjects: settings.maxEntriesAllProjects,
+            maxEntriesPerProject: settings.maxEntriesPerProject,
+            maxCharactersAllProjects: settings.maxCharactersAllProjects,
+            maxCharactersPerProject: settings.maxCharactersPerProject,
+        },
+    }
+}
+
+export const assistantSettingsInputSchema = Type.Object(
+    {
+        enabled: Type.Boolean(),
+        defaultConnectionId: Type.Optional(Type.String({ maxLength: 100 })),
+        defaultModel: Type.Optional(Type.String({ maxLength: 200 })),
+        limits: assistantLimitsSchema,
+        /** Assistant memory for the installation; omit it to keep the current values. */
+        memory: Type.Optional(assistantMemorySettingsSchema),
+    },
+    { additionalProperties: false }
+)
 export type AssistantSettingsInput = Static<typeof assistantSettingsInputSchema>
 
 export const assistantSettingsSchema = Type.Object({
@@ -192,6 +231,7 @@ export const assistantSettingsSchema = Type.Object({
     models: modelList,
     contextWindow: contextWindowSchema,
     hasApiKey: Type.Boolean(),
+    memory: assistantMemorySettingsViewSchema,
 })
 export type AssistantSettingsView = Static<typeof assistantSettingsSchema>
 
@@ -510,6 +550,8 @@ function resolveDefaultAfterChange(
 export async function createAssistantSettingsService(options: {
     readonly connectionsStore: AssistantConnectionsStore
     readonly legacyStore?: ReturnType<typeof createInstallationAssistantSettingsStore>
+    /** Reads and writes the memory columns of the installation settings (ADR-106 §3). */
+    readonly memoryStore?: AssistantMemoryStore
     readonly initial?: AssistantInitialSettings
     readonly onChange?: () => void
     readonly now?: () => number
@@ -568,10 +610,13 @@ export async function createAssistantSettingsService(options: {
 
     let storedConfig: AssistantInstallationConfigRecord | null = null
     let storedConnections: InternalConnection[] = []
+    let storedMemory: AssistantMemoryInstallationConfig = defaultAssistantMemoryInstallationConfig
 
     async function loadFromStore(): Promise<void> {
         await migrateFromLegacyIfNeeded()
         storedConfig = await options.connectionsStore.readConfig()
+        storedMemory =
+            (await options.memoryStore?.installation()) ?? defaultAssistantMemoryInstallationConfig
         storedConnections = (await options.connectionsStore.listConnections()).map(
             toInternalConnection
         )
@@ -690,6 +735,10 @@ export async function createAssistantSettingsService(options: {
             models: primary ? [...primary.models] : [],
             contextWindow: primary?.contextWindow ?? null,
             hasApiKey: primary?.apiKey !== undefined,
+            memory: {
+                ...memorySettingsOf(storedMemory),
+                entryCount: (await options.memoryStore?.countAll()) ?? 0,
+            },
         }
     }
 
@@ -769,25 +818,6 @@ export async function createAssistantSettingsService(options: {
         }
     }
 
-    function candidate(input: AssistantSettingsInput): AssistantProviderConfig {
-        const state = effectiveState()
-        const primary =
-            state.connections.find(item => item.id === state.config?.defaultConnectionId) ??
-            state.connections[0]
-        const provider = input.provider ?? primary?.provider ?? 'openai-compatible'
-        const model = (input.model ?? input.defaultModel ?? state.config?.defaultModel ?? '').trim()
-        const baseUrl = input.baseUrl ?? primary?.baseUrl ?? ''
-        const connectionId = input.defaultConnectionId ?? primary?.id
-        return candidateConnection({
-            ...(connectionId === undefined ? {} : { connectionId }),
-            provider,
-            baseUrl,
-            model,
-            contextWindow: input.contextWindow ?? primary?.contextWindow ?? null,
-            ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey }),
-        })
-    }
-
     let tail: Promise<unknown> = Promise.resolve()
     function serialize<T>(run: () => Promise<T>): Promise<T> {
         const operation = tail.then(run)
@@ -842,11 +872,54 @@ export async function createAssistantSettingsService(options: {
         await options.legacyStore.write(JSON.stringify(legacyPayload))
     }
 
+    /**
+     * Saves the memory columns. Without a stored row, the effective settings (environment seed
+     * or defaults) are saved first, as any other change to the Assistant settings does.
+     */
+    async function writeMemory(memory: AssistantMemorySettings): Promise<void> {
+        const store = options.memoryStore
+        if (store === undefined) return
+        const config = memoryConfigOf(memory)
+        if (await store.writeInstallation(config)) return
+        const state = effectiveState()
+        const connectionsToWrite = materializedSeedConnections()
+        const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
+        const limits = limitsOf(state.config)
+        await options.connectionsStore.saveSnapshot({
+            config: {
+                enabled: state.config?.enabled ?? false,
+                defaultConnectionId: state.config?.defaultConnectionId ?? '',
+                defaultModel: state.config?.defaultModel ?? '',
+                maxRunning: limits.maxRunning,
+                maxTurns: limits.maxTurns,
+                answerTimeoutSeconds: limits.answerTimeoutSeconds,
+                retentionDays: limits.retentionDays,
+            },
+            connections: connectionsToWrite,
+            ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
+        })
+        if (!(await store.writeInstallation(config)))
+            throw new Error('The Assistant settings row was not saved')
+    }
+
     return {
         view,
         listConnections,
         current,
-        candidate,
+
+        /** Assistant memory for the installation, whether or not the Assistant is configured. */
+        memory(): AssistantMemoryInstallationConfig {
+            return storedMemory
+        },
+
+        /** Changes only the memory switch and limits, for example from an opt-in card. */
+        async saveMemory(memory: AssistantMemorySettings): Promise<void> {
+            await serialize(async () => {
+                await writeMemory(memory)
+                await loadFromStore()
+                options.onChange?.()
+            })
+        },
         candidateConnection,
 
         async reload() {
@@ -856,152 +929,17 @@ export async function createAssistantSettingsService(options: {
         async save(input: AssistantSettingsInput): Promise<AssistantSettingsView> {
             await serialize(async () => {
                 const state = effectiveState()
-                const isLegacyPayload = input.provider !== undefined
-
-                if (isLegacyPayload) {
-                    const provider = input.provider!
-                    const baseUrl = providerNeedsBaseUrl(provider)
-                        ? (input.baseUrl ?? '').trim()
-                        : ''
-                    const model = (input.model ?? '').trim()
-                    const existing =
-                        state.connections.find(
-                            item => item.id === state.config?.defaultConnectionId
-                        ) ?? state.connections[0]
-                    const connectionId = existing?.id ?? createId()
-                    const apiKey = resolveApiKey(input.apiKey, existing, provider, baseUrl)
-                    const models =
-                        input.models !== undefined
-                            ? normalizeModels(input.models)
-                            : existing !== undefined &&
-                                existing.provider === provider &&
-                                existing.baseUrl === baseUrl &&
-                                existing.models.some(item => item.id === model)
-                              ? [...existing.models]
-                              : model !== ''
-                                ? [{ id: model }]
-                                : []
-
-                    if (input.enabled) {
-                        if (model === '')
-                            throw new AssistantSettingsError(
-                                'missing_fields',
-                                'Choose the model the assistant uses'
-                            )
-                        if (!models.some(item => item.id === model))
-                            throw new AssistantSettingsError(
-                                'missing_fields',
-                                'Choose a default from the enabled models'
-                            )
-                        validateConnection(
-                            {
-                                provider,
-                                baseUrl,
-                                enabled: true,
-                                models,
-                                ...(apiKey === undefined ? {} : { apiKey }),
-                            },
-                            { requireModel: true }
-                        )
-                    } else {
-                        validateConnection({
-                            provider,
-                            baseUrl,
-                            enabled: false,
-                            models,
-                            ...(apiKey === undefined ? {} : { apiKey }),
-                        })
-                    }
-
-                    const shouldPersistConnection =
-                        existing !== undefined ||
-                        input.enabled ||
-                        models.length > 0 ||
-                        apiKey !== undefined ||
-                        baseUrl !== ''
-                    const timestamp = now()
-                    const nextConnection: InternalConnection | undefined = shouldPersistConnection
-                        ? {
-                              id: connectionId,
-                              provider,
-                              label: existing?.label ?? '',
-                              baseUrl,
-                              enabled: input.enabled ? true : (existing?.enabled ?? true),
-                              models,
-                              contextWindow: input.contextWindow ?? existing?.contextWindow ?? null,
-                              ...(apiKey === undefined ? {} : { apiKey }),
-                              createdAt: existing?.createdAt ?? timestamp,
-                              updatedAt: timestamp,
-                          }
-                        : undefined
-
-                    const nextConnections = nextConnection
-                        ? [
-                              ...state.connections.filter(item => item.id !== connectionId),
-                              nextConnection,
-                          ]
-                        : state.connections
-                    const nextDefault =
-                        nextConnection && hasEnabledModel(nextConnections, connectionId, model)
-                            ? { defaultConnectionId: connectionId, defaultModel: model }
-                            : resolveDefaultAfterChange(
-                                  nextConnections,
-                                  state.config?.defaultConnectionId ?? '',
-                                  state.config?.defaultModel ?? ''
-                              )
-
-                    const isUpdatingStored = storedConfig !== null && existing !== undefined
-                    const connectionsToWrite = [
-                        ...materializedSeedConnections(connectionId),
-                        ...(!isUpdatingStored && nextConnection
-                            ? [toWriteInput(nextConnection)]
-                            : []),
-                    ]
-                    const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
-                    const applied = await options.connectionsStore.saveSnapshot({
-                        config: {
-                            enabled: input.enabled,
-                            defaultConnectionId: nextDefault.defaultConnectionId,
-                            defaultModel: nextDefault.defaultModel,
-                            maxRunning: input.limits.maxRunning,
-                            maxTurns: input.limits.maxTurns,
-                            answerTimeoutSeconds: input.limits.answerTimeoutSeconds,
-                            retentionDays: input.limits.retentionDays,
-                        },
-                        connections: connectionsToWrite,
-                        ...(isUpdatingStored && nextConnection
-                            ? { updateConnections: [toWriteInput(nextConnection)] }
-                            : {}),
-                        ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
-                    })
-                    if (!applied) {
-                        await loadFromStore()
-                        throw new AssistantSettingsError(
-                            'connection_missing',
-                            'This provider connection was not found'
-                        )
-                    }
-                    await loadFromStore()
-                    await syncLegacyStore()
-                    options.onChange?.()
-                    return
-                }
 
                 // General settings update (enabled, defaultConnectionId, defaultModel, limits).
                 const connections = state.connections
                 const requestedConnectionId =
                     input.defaultConnectionId ?? state.config?.defaultConnectionId ?? ''
-                const requestedModel =
-                    input.defaultModel ?? input.model ?? state.config?.defaultModel ?? ''
+                const requestedModel = input.defaultModel ?? state.config?.defaultModel ?? ''
 
                 let defaultConnectionId = requestedConnectionId
                 let defaultModel = requestedModel
 
-                if (
-                    input.defaultConnectionId !== undefined ||
-                    input.defaultModel !== undefined ||
-                    input.model !== undefined
-                ) {
+                if (input.defaultConnectionId !== undefined || input.defaultModel !== undefined) {
                     if (defaultConnectionId !== '' || defaultModel !== '') {
                         if (!hasEnabledModel(connections, defaultConnectionId, defaultModel)) {
                             throw new AssistantSettingsError(
@@ -1047,6 +985,7 @@ export async function createAssistantSettingsService(options: {
                     connections: connectionsToWrite,
                     ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
                 })
+                if (input.memory !== undefined) await writeMemory(input.memory)
                 await loadFromStore()
                 await syncLegacyStore()
                 options.onChange?.()

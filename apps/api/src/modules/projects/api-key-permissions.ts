@@ -4,6 +4,7 @@ export const postdotApiKeyCapabilities = [
     'project:permanently_delete',
     'publication:manage',
     'publication:dispatch',
+    'publication:delete',
     'channel:manage',
     'channel:share',
     'media:manage',
@@ -15,6 +16,10 @@ export const postdotApiKeyCapabilities = [
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
+    'memory:read',
+    'memory:write',
+    'guidelines:read',
+    'guidelines:write',
 ] as const
 
 export type PostdotApiKeyCapability = (typeof postdotApiKeyCapabilities)[number]
@@ -26,6 +31,7 @@ export function apiKeyHasCapability(
 ): boolean {
     if (permissions === null) return true
 
+    if (capability === 'guidelines:read' && permissions.project?.includes('read')) return true
     const [resource, action] = capabilityStatements[capability]
     return permissions[resource]?.includes(action) ?? false
 }
@@ -36,6 +42,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'project:permanently_delete': ['project', 'permanently_delete'],
     'publication:manage': ['publication', 'manage'],
     'publication:dispatch': ['publication', 'dispatch'],
+    'publication:delete': ['publication', 'delete'],
     'channel:manage': ['channel', 'manage'],
     'channel:share': ['channel', 'share'],
     'media:manage': ['media', 'manage'],
@@ -47,6 +54,10 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'workspace:manage': ['workspace', 'manage'],
     'api_key:manage': ['api_key', 'manage'],
     'instance:admin': ['instance', 'admin'],
+    'memory:read': ['memory', 'read'],
+    'memory:write': ['memory', 'write'],
+    'guidelines:read': ['guidelines', 'read'],
+    'guidelines:write': ['guidelines', 'write'],
 }
 
 export function permissionsForCapabilities(
@@ -179,6 +190,31 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'assistant') {
+        // Assistant memory (ADR-106): the key owner's own preferences only.
+        if (segments[2] === 'memories') {
+            if (segments.length === 3) {
+                if (normalizedMethod === 'GET') return 'memory:read'
+                if (normalizedMethod === 'POST' || normalizedMethod === 'DELETE')
+                    return 'memory:write'
+                return null
+            }
+            if (segments.length === 4 && segments[3] === 'export')
+                return normalizedMethod === 'GET' ? 'memory:read' : null
+            if (
+                segments.length === 4 &&
+                (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE')
+            )
+                return 'memory:write'
+            return null
+        }
+        if (segments[2] === 'memory-settings' && segments.length === 3) {
+            if (normalizedMethod === 'GET') return 'memory:read'
+            if (normalizedMethod === 'PUT') return 'memory:write'
+        }
+        return null
+    }
+
     if (segments[1] === 'settings') {
         if (segments[2] === 'email') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
@@ -188,6 +224,10 @@ export function requiredApiKeyCapability(
             return null
         }
         if (segments[2] === 'assistant') {
+            if (segments.length === 4 && segments[3] === 'guideline-limits')
+                return normalizedMethod === 'GET' || normalizedMethod === 'PUT'
+                    ? 'instance:admin'
+                    : null
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             if (segments.length === 4 && segments[3] === 'test' && normalizedMethod === 'POST')
@@ -216,6 +256,12 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             if (
                 segments.length === 4 &&
+                segments[3] === 'memories' &&
+                (normalizedMethod === 'GET' || normalizedMethod === 'DELETE')
+            )
+                return 'instance:admin'
+            if (
+                segments.length === 4 &&
                 segments[3] === 'transcription' &&
                 (normalizedMethod === 'GET' || normalizedMethod === 'PUT')
             )
@@ -230,6 +276,11 @@ export function requiredApiKeyCapability(
             return null
         }
         if (segments[2] === 'single-sign-on') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'trash') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             return null
@@ -365,6 +416,14 @@ export function requiredApiKeyCapability(
 
     if (resource === undefined) {
         return normalizedMethod === 'PATCH' ? 'project:manage' : null
+    }
+
+    if (resource === 'guidelines') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'guidelines:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'guidelines:write'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'guidelines:write'
+        return null
     }
 
     if (resource === 'website') {
@@ -547,7 +606,27 @@ export function requiredApiKeyCapability(
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cancel' && normalizedMethod === 'POST')
             return 'publication:dispatch'
+        // Moving to the trash, restoring and deleting forever (ADR-107).
+        if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:delete'
+        if (
+            detail.length === 2 &&
+            (detail[1] === 'restore' || detail[1] === 'purge') &&
+            normalizedMethod === 'POST'
+        )
+            return 'publication:delete'
         return null
+    }
+
+    if (resource === 'trash') {
+        return detail.length === 1 && detail[0] === 'posts' && normalizedMethod === 'GET'
+            ? 'project:read'
+            : null
+    }
+
+    if (resource === 'policy') {
+        if (detail.length !== 0) return null
+        if (normalizedMethod === 'GET') return 'project:read'
+        return normalizedMethod === 'PUT' ? 'project:access_manage' : null
     }
 
     if (resource === 'publications') {

@@ -19,6 +19,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, ApiError, type ChannelListItem } from '@/lib/api'
+import { loadPostPublications } from '@/lib/post-publications'
 import * as m from '@/paraglide/messages.js'
 
 export function AddPostDestination({
@@ -91,19 +92,7 @@ function DestinationForm({
     })
     const destinationQuery = useQuery({
         queryKey: ['project', projectId, 'post-destinations', postId],
-        queryFn: async () => {
-            const result = []
-            let cursor: string | undefined
-            do {
-                const page = await api.listPublications(projectId, {
-                    limit: 100,
-                    ...(cursor ? { cursor } : {}),
-                })
-                result.push(...page.publications.filter(item => item.postId === postId))
-                cursor = page.nextCursor ?? undefined
-            } while (cursor)
-            return result
-        },
+        queryFn: () => loadPostPublications(projectId, postId),
         staleTime: 0,
     })
     const automaticAllowed =

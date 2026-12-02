@@ -1,4 +1,5 @@
 import { IdentityImageSection } from '@/components/identity-image-section'
+import { ProjectGuidelinesSection } from '@/components/project-guidelines-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
 import { ProjectWebhooksSection } from '@/components/project-webhooks-section'
 import { ResourceLifecycleSection } from '@/components/resource-lifecycle-section'
@@ -24,6 +25,7 @@ export function ProjectSettingsPage() {
                     onRefusal={access.reportRefusal}
                 />
                 <ProjectTimeZoneSection />
+                <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
                 <ProjectWebhooksSection
                     projectId={project.id}
                     timeZone={project.timeZone}

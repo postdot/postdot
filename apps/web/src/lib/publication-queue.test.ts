@@ -5,6 +5,7 @@ import {
     groupQueuePublicationsByPost,
     filterQueueByTags,
     filterQueuePublications,
+    isQueueFilter,
     prioritizeQueuePublications,
 } from '@/lib/publication-queue'
 
@@ -44,6 +45,11 @@ describe('publication queue filters', () => {
         publication('failed', { scheduledAt: 4, state: 'failed' }),
         publication('review', { draftReviewState: 'review_required' }),
     ]
+
+    test('lists no channel under the trash filter, which shows deleted posts instead', () => {
+        expect(isQueueFilter('deleted')).toBe(true)
+        expect(filterQueuePublications(publications, new Set(['due']), 'deleted')).toEqual([])
+    })
 
     test('keeps the source order for the all filter', () => {
         expect(filterQueuePublications(publications, new Set(['due']), 'all')).toEqual(publications)

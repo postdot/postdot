@@ -128,7 +128,8 @@ export function DashboardShell({
     const isUserPreferences =
         activeSection === 'preferences' ||
         activeSection === 'preferences-api-keys' ||
-        activeSection === 'preferences-account'
+        activeSection === 'preferences-account' ||
+        activeSection === 'preferences-assistant-memory'
     const isWorkspaceSettings =
         activeSection === 'settings-workspace' || activeSection === 'settings-workspace-settings'
     const isInstanceSettings =

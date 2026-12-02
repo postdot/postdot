@@ -311,6 +311,14 @@ export type {
     DuplicatePostInput,
     DuplicatePostResult,
     CancelPostPublicationsInput,
+    DeletePostInput,
+    DeletePostResult,
+    PostTrashActorRole,
+    ProjectPostPolicy,
+    PurgePostResult,
+    RestorePostResult,
+    TrashedPost,
+    TrashedPostPublication,
     PublicationTargetRevision,
     SavePublicationDraftInput,
     SavePostSourceInput,
@@ -417,10 +425,26 @@ export {
     type AssistantPeopleStore,
 } from './assistant-people-store'
 export {
+    createAssistantMemoryStore,
+    defaultAssistantMemoryInstallationConfig,
+    type AssistantMemoryInstallationConfig,
+    type AssistantMemoryRecord,
+    type AssistantMemoryStore,
+} from './assistant-memory-store'
+export {
     createInstallationSecuritySettingsStore,
     type InstallationSecuritySettings,
     type InstallationSecuritySettingsStore,
 } from './installation-security-settings-store'
+export {
+    createInstallationTrashSettingsStore,
+    defaultPostRetentionDays,
+    isValidPostRetentionDays,
+    maximumPostRetentionDays,
+    minimumPostRetentionDays,
+    type InstallationTrashSettings,
+    type InstallationTrashSettingsStore,
+} from './installation-trash-settings-store'
 export {
     createInstallationProblemsStore,
     genericProblemMessage,
@@ -566,3 +590,5 @@ export {
     type AssistantInstallationConfigRecord,
     type AssistantInstallationConfigWriteInput,
 } from './assistant-connections-store'
+
+export * from './project-guideline-store'

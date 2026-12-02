@@ -37,6 +37,14 @@ describe('user API-key capability policy', () => {
         ['PUT', '/api/projects/project-1/posts/post-1/composition', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts/post-1/cancel', 'publication:dispatch'],
         ['POST', '/api/projects/project-1/posts/post-1/duplicate', 'publication:manage'],
+        ['DELETE', '/api/projects/project-1/posts/post-1', 'publication:delete'],
+        ['POST', '/api/projects/project-1/posts/post-1/restore', 'publication:delete'],
+        ['POST', '/api/projects/project-1/posts/post-1/purge', 'publication:delete'],
+        ['GET', '/api/projects/project-1/trash/posts', 'project:read'],
+        ['GET', '/api/projects/project-1/policy', 'project:read'],
+        ['PUT', '/api/projects/project-1/policy', 'project:access_manage'],
+        ['GET', '/api/settings/trash', 'instance:admin'],
+        ['PUT', '/api/settings/trash', 'instance:admin'],
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/draft/promote',
@@ -244,11 +252,24 @@ describe('user API-key capability policy', () => {
             '/api/projects/project-1/channels/channel-1/profile-drafts/version-1/activate',
             'channel:manage',
         ],
+        ['GET', '/api/assistant/memories', 'memory:read'],
+        ['GET', '/api/assistant/memories/export', 'memory:read'],
+        ['POST', '/api/assistant/memories', 'memory:write'],
+        ['PATCH', '/api/assistant/memories/memory-1', 'memory:write'],
+        ['DELETE', '/api/assistant/memories/memory-1', 'memory:write'],
+        ['DELETE', '/api/assistant/memories', 'memory:write'],
+        ['GET', '/api/assistant/memory-settings', 'memory:read'],
+        ['PUT', '/api/assistant/memory-settings', 'memory:write'],
+        ['GET', '/api/settings/assistant/memories', 'instance:admin'],
+        ['DELETE', '/api/settings/assistant/memories', 'instance:admin'],
     ] as const)('maps %s %s to %s', (method, path, expected) => {
         expect(requiredApiKeyCapability(method, path)).toBe(expected)
     })
 
     it.each([
+        ['GET', '/api/assistant/conversations'],
+        ['POST', '/api/assistant/memory-undo'],
+        ['PATCH', '/api/assistant/memories'],
         ['PUT', '/api/projects/project-1/publications/publication-1/first-comment/extra'],
         ['POST', '/api/projects/project-1/publications/publication-1/first-comment'],
         ['POST', '/api/projects/project-1/publications/publication-1/first-comment/cancel/extra'],
@@ -366,22 +387,27 @@ describe('user API-key capability policy', () => {
             'media:permanently_delete',
             'project:access_manage',
             'publication:approve',
+            'publication:delete',
             'webhook:manage',
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'memory:read',
+            'memory:write',
         ])
         expect(permissions).toEqual({
             project: ['read', 'access_manage'],
             media: ['manage', 'permanently_delete'],
-            publication: ['approve'],
+            publication: ['approve', 'delete'],
             webhook: ['manage'],
             workspace: ['manage'],
             api_key: ['manage'],
             instance: ['admin'],
+            memory: ['read', 'write'],
         })
         expect(capabilitiesForPermissions(permissions)).toEqual([
             'project:read',
+            'publication:delete',
             'media:manage',
             'media:permanently_delete',
             'project:access_manage',
@@ -390,6 +416,8 @@ describe('user API-key capability policy', () => {
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'memory:read',
+            'memory:write',
         ])
         expect(capabilitiesForPermissions(null)).toBe('all')
         expect(capabilitiesForPermissions({ unknown: ['admin'] })).toEqual([])

@@ -67,15 +67,13 @@ images, dictation audio (up to 12 MiB) and MCP keep their own bounds.
   `DELETE /api/settings/assistant/connections/:id` and
   `POST /api/settings/assistant/connections/test`. From alpha.14, a model on an
   OpenAI-compatible connection may set `"images": true` when it accepts image input
-  (off by default; catalog providers use their catalog capability). The single-provider fields of
-  `PUT /api/settings/assistant` and `POST /api/settings/assistant/test` remain for
-  one release as aliases of the default connection.
+  (off by default; catalog providers use their catalog capability).
 - MCP offers `get_assistant_settings`, `save_assistant_settings`,
-  `test_assistant_settings`, `list_assistant_models` and, from alpha.12,
+  `list_assistant_models` and, from alpha.12,
   `list_assistant_connections`, `create_assistant_connection`,
   `update_assistant_connection`, `delete_assistant_connection` and
   `test_assistant_connection`. The CLI uses `postdot settings assistant
-  get|set|test|models` and `postdot settings assistant connections
+  get|set|models` and `postdot settings assistant connections
   list|add|update|test|remove`; choose the installation default with
   `--default-connection` and `--default-model`, and an OpenAI-compatible model
   server address with `--server-url` (`--base-url` selects the Postdot server).

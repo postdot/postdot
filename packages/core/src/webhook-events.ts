@@ -3,6 +3,8 @@ import type { DeliveryMode } from './model'
 export const webhookEventTypes = [
     'post.created',
     'post.updated',
+    'post.deleted',
+    'post.restored',
     'publication.scheduled',
     'publication.cancelled',
     'publication.review_requested',
@@ -146,6 +148,16 @@ export function mapJournalEventToWebhookEvent(
             return {
                 id: eventId,
                 type: 'post.created',
+                createdAt,
+                projectId,
+                data: { postId: row.entityId },
+                links: buildPostLinks(projectId, row.entityId, options.studioOrigin),
+            }
+        }
+        if (row.action === 'post.deleted' || row.action === 'post.restored') {
+            return {
+                id: eventId,
+                type: row.action,
                 createdAt,
                 projectId,
                 data: { postId: row.entityId },

@@ -108,6 +108,8 @@ const environmentDefinitions = {
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
+    // Initial trash retention for deleted posts; Studio, the API, MCP and the CLI replace it once saved.
+    POSTDOT_POST_TRASH_RETENTION_DAYS: env.optionalInteger({ minimum: 1, maximum: 3650 }),
     // Initial assistant provider; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_ASSISTANT_PROVIDER: env.optionalEnum([
         'openai-compatible',
@@ -272,6 +274,10 @@ export interface PostdotConfig {
     }
     readonly mcp: {
         readonly enabled: boolean
+    }
+    /** Initial values only: administrators change the retention at runtime (ADR-107). */
+    readonly trash: {
+        readonly initialPostRetentionDays?: number
     }
     readonly assistant: {
         /** Each person's conversation file lives here. */
@@ -638,6 +644,10 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             ? { metrics: { bearerToken: environment.POSTDOT_METRICS_TOKEN! } }
             : {}),
         mcp: { enabled: environment.POSTDOT_MCP_ENABLED },
+        trash:
+            environment.POSTDOT_POST_TRASH_RETENTION_DAYS === undefined
+                ? {}
+                : { initialPostRetentionDays: environment.POSTDOT_POST_TRASH_RETENTION_DAYS },
         assistant: createAssistantConfig(environment),
         bootstrap: createBootstrapConfig(environment),
     }

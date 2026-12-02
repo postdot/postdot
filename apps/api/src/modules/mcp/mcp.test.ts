@@ -1080,3 +1080,48 @@ it('manages assistant provider connections through MCP without exposing secrets'
         await closeTestDatabase(f.database)
     }
 })
+
+it('reads project guidelines with project read access and requires confirmation for writes', async () => {
+    const f = await setup()
+    const projectId = await f.project('Editorial')
+    const reader = await connect(f.app, await f.apiKey({ actionAccess: ['project:read'] }))
+    const manager = await connect(
+        f.app,
+        await f.apiKey({ actionAccess: ['guidelines:read', 'guidelines:write'] })
+    )
+    try {
+        expect((await reader.client.listTools()).tools.map(tool => tool.name)).toContain(
+            'get_project_guidelines'
+        )
+        expect((await reader.client.listTools()).tools.map(tool => tool.name)).not.toContain(
+            'save_project_guideline'
+        )
+        const input = { projectId, topic: 'tone', statement: 'Write in a warm, direct tone.' }
+        const unconfirmed = await manager.client.callTool({
+            name: 'save_project_guideline',
+            arguments: input,
+        })
+        expect(unconfirmed.isError).toBe(true)
+        const made = await manager.client.callTool({
+            name: 'save_project_guideline',
+            arguments: { ...input, confirm: true },
+        })
+        expect(made.isError).toBe(false)
+        const { id: guidelineId } = JSON.parse(textOf(made)) as { id: string }
+        const listed = await reader.client.callTool({
+            name: 'get_project_guidelines',
+            arguments: { projectId },
+        })
+        expect(listed.isError).toBe(false)
+        expect(textOf(listed)).toContain(input.statement)
+        const removed = await manager.client.callTool({
+            name: 'delete_project_guideline',
+            arguments: { projectId, guidelineId, confirm: true },
+        })
+        expect(removed.isError).toBe(false)
+    } finally {
+        await reader.client.close()
+        await manager.client.close()
+        await closeTestDatabase(f.database)
+    }
+})

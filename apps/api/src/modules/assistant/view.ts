@@ -1,6 +1,9 @@
 import {
+    isProjectGuidelineSnapshot,
     readAssistantBlock,
     type AssistantApprovalSnapshot,
+    type AssistantMemorySnapshot,
+    type ProjectGuidelineSnapshot,
     type AssistantBlock,
 } from '@postdot/core'
 
@@ -56,7 +59,10 @@ export interface AssistantApprovalView {
     readonly callId: string
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
-    readonly snapshot?: AssistantApprovalSnapshot
+    readonly snapshot?:
+        | AssistantApprovalSnapshot
+        | AssistantMemorySnapshot
+        | ProjectGuidelineSnapshot
 }
 
 export interface AssistantFrame {
@@ -342,7 +348,10 @@ export class AssistantFrameTracker {
             readonly entries: readonly unknown[]
             readonly docs: Json
         },
-        snapshots?: ReadonlyMap<string, AssistantApprovalSnapshot>
+        snapshots?: ReadonlyMap<
+            string,
+            AssistantApprovalSnapshot | AssistantMemorySnapshot | ProjectGuidelineSnapshot
+        >
     ): AssistantFrame | null {
         const frame: {
             entries?: AssistantEntryView[]
@@ -532,7 +541,9 @@ export class AssistantFrameTracker {
                 slot =>
                     isRecord(slot) &&
                     slot.status === 'sleeping' &&
-                    this.approvalTools.has(String(slot.name))
+                    this.approvalTools.has(String(slot.name)) &&
+                    (slot.name !== 'propose_guideline' ||
+                        isProjectGuidelineSnapshot(snapshots?.get(String(slot.callId))))
             )
             .map(slot => {
                 const callId = String((slot as Json).callId)

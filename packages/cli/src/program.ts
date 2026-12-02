@@ -2,6 +2,7 @@ import { Command } from 'commander'
 
 import manifest from '../../../integrations/cli/package.json'
 import { registerAdminCommands } from './admin-commands'
+import { registerAssistantMemoryCommands } from './assistant-memory-commands'
 import { registerChannelOperations } from './channel-operations'
 import { registerCompletionCommands } from './completion'
 import { registerConfigurationCommands } from './configuration-commands'
@@ -10,6 +11,7 @@ import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
+import { registerProjectGuidelineCommands } from './project-guideline-commands'
 import { registerProjectOperations } from './project-operations'
 import { registerPublicationCommands } from './publication-commands'
 import { registerPublicationOperations } from './publication-operations'
@@ -47,8 +49,10 @@ export function createProgram({
     registerWebhookCommands(program)
     registerConfigurationCommands(program)
     registerAdminCommands(program)
+    registerAssistantMemoryCommands(program)
     registerDiagnosticsCommands(program)
     registerProjectOperations(program)
+    registerProjectGuidelineCommands(program)
     registerWorkspaceOperations(program)
     registerChannelOperations(program)
     registerPublicationOperations(program)

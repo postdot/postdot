@@ -159,6 +159,40 @@ refuse the request when that set changed meanwhile. It needs a key with
 per channel that is still active. Use it to reuse a cancelled or published post;
 the original is not changed. It needs `publication:manage`.
 
+## Delete, restore, or permanently delete a post
+
+```sh
+postdot posts delete --project "$PROJECT_ID" --post "$POST_ID" --expected-published "$PUBLISHED_IDS" --json
+postdot posts trash --project "$PROJECT_ID" --json
+postdot posts restore --project "$PROJECT_ID" --post "$POST_ID" --json
+postdot posts purge --project "$PROJECT_ID" --post "$POST_ID" --confirm --json
+```
+
+`posts delete` moves the post to the trash. Channels still scheduled are
+cancelled in the same step, and a pending retry of a failed channel stops. It is
+refused while a channel is being sent, and while a channel waits for someone to
+record what happened. A published channel stays on its platform: Postdot only
+removes its own copy. Pass `--expected-published` with the published
+publication IDs you reviewed to refuse the request when that set changed.
+
+Posts stay in the trash for the retention period (30 days by default), then
+they are deleted permanently. `posts restore` brings a post back as it was;
+cancelled channels stay cancelled. `posts purge` deletes a post in the trash
+permanently, with its channels and their history, and is for project owners.
+Administrators change the retention in Studio (**Settings > General**), with
+`postdot settings trash set --post-retention-days <days>`, the API or MCP;
+`POSTDOT_POST_TRASH_RETENTION_DAYS` only sets its initial value.
+
+These commands need a key with `publication:delete` and a Postdot
+0.1.0-alpha.15 server. Editors can delete and restore posts with no published
+channel. A post with a published channel needs a project owner, or an editor
+when the project policy allows it:
+
+```sh
+postdot projects policy get --project "$PROJECT_ID" --json
+postdot projects policy set --project "$PROJECT_ID" --editors-remove-published on --confirm
+```
+
 ## Inspect and schedule
 
 ```sh
@@ -465,9 +499,10 @@ and live roles:
 | `settings email \| recovery \| provider-applications`                                                                        | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`provider-applications list \| create \| update \| usage`, `instance:admin`)                                                          |
 | `webhooks list \| show \| create \| update \| pause \| resume \| rotate-secret \| delete \| deliveries \| test \| redeliver` | Send a project's events to your tools; `create` and `rotate-secret` print the signing secret once (`webhook:manage`, project owners)                                                                                                                                                           |
 | `diagnostics checks \| problems \| report [--output <file>]`                                                                 | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                            |
+| `settings trash get \| set`                                                                                                  | Read or change how many days deleted posts stay in the trash (`--post-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                                                                            |
 | `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                 |
 | `settings single-sign-on get \| set`                                                                                         | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                 |
-| `settings assistant get \| set \| test \| models`                                                                            | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`), plus legacy single-provider flags (`instance:admin`)                                                     |
+| `settings assistant get \| set \| models`                                                                                    | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, and limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`) (`instance:admin`)                                                                                    |
 | `settings assistant connections list \| add \| update \| test \| remove`                                                     | Manage multiple provider connections: `--provider`, `--label`, `--server-url`, `--model` / `--models`, `--default-model`, `--context-window`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` checks a connection without saving (`instance:admin`) |
 | `settings assistant transcription get \| set \| test`                                                                        | Configure dictation: `--provider` (`openai` or `openai-compatible`), `--server-url`, `--model`, `--max-seconds`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` sends one second of silence without saving (`instance:admin`)                      |
 

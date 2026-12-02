@@ -323,7 +323,15 @@ export type WebApiRequests = {
     listPublications: Omit<
         Pick<
             RequestQuery<ProjectRoute['publications']['get']>,
-            'tagIds' | 'channelId' | 'cursor' | 'limit' | 'sort' | 'state' | 'from' | 'to'
+            | 'tagIds'
+            | 'channelId'
+            | 'postId'
+            | 'cursor'
+            | 'limit'
+            | 'sort'
+            | 'state'
+            | 'from'
+            | 'to'
         >,
         'tagIds'
     > & {

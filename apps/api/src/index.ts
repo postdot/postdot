@@ -9,11 +9,14 @@ import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
     createAssistantConnectionsStore,
+    createAssistantMemoryStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
+    createInstallationTrashSettingsStore,
+    createManualStore,
     createSecretCipher,
 } from '@postdot/db'
 import {
@@ -324,8 +327,10 @@ async function startServerWithRuntimeLock(
         keyId: config.security.publisherEncryptionKeyId,
         key: decodeHexKey(config.security.publisherEncryptionKey),
     })
+    const assistantMemoryStore = createAssistantMemoryStore(database)
     const assistantSettings = await createAssistantSettingsService({
         connectionsStore: createAssistantConnectionsStore(database, assistantCipher),
+        memoryStore: assistantMemoryStore,
         legacyStore: createInstallationAssistantSettingsStore(database, assistantCipher),
         ...(config.assistant.initial === undefined ? {} : { initial: config.assistant.initial }),
         // Every server rereads the settings; open conversations switch to the new model.
@@ -506,9 +511,28 @@ async function startServerWithRuntimeLock(
         await resourceLifecycle.reconcile(objectStorage)
     }
     if (coordination.mode === 'single') await reconcileAtStart()
+    const trashSettings = createInstallationTrashSettingsStore(database, {
+        initialPostRetentionDays: config.trash.initialPostRetentionDays,
+    })
+    const postTrash = createManualStore(database)
     const mediaMaintenance = createMediaReconciliationRuntime(
         {
             reconcile: async () => {
+                // Posts past the trash retention are deleted forever first, so the media they
+                // held is released in the same pass (ADR-107).
+                try {
+                    const { postRetentionDays } = await trashSettings.read()
+                    await postTrash.purgeExpiredPosts({
+                        deletedBefore: Date.now() - postRetentionDays * 24 * 60 * 60 * 1000,
+                    })
+                } catch (error) {
+                    console.error('[postdot-trash] purge failed', error)
+                    problemRecorder.record({
+                        source: 'worker',
+                        code: 'post_trash_purge_error',
+                        error,
+                    })
+                }
                 const result = await media.reconcile()
                 await avatars.reconcile()
                 await identityImages.cleanupUnreferenced()
@@ -690,6 +714,7 @@ async function startServerWithRuntimeLock(
         identityImageResolver,
         accountOrigins: [config.web.origin, config.auth.baseURL],
         mcp: { enabled: config.mcp.enabled },
+        trashSettings,
         assistant: {
             settings: assistantSettings,
             transcription: transcriptionSettings,

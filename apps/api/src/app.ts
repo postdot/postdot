@@ -8,7 +8,12 @@ import {
 } from '@postdot/bluesky'
 import { ChannelProfileCompiler } from '@postdot/core'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
-import { createAssistantConversationStore, createResourceLifecycleStore } from '@postdot/db'
+import {
+    createAssistantConversationStore,
+    createAssistantMemoryStore,
+    createProjectGuidelineStore,
+    createResourceLifecycleStore,
+} from '@postdot/db'
 import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
     createManualStore,
@@ -17,6 +22,7 @@ import {
     createIdentityImageStore,
     createInstallationProblemsStore,
     createInstallationSecuritySettingsStore,
+    createInstallationTrashSettingsStore,
     createNotificationStore,
     createProviderAnalyticsStore,
     createPublicationCommentStore,
@@ -27,6 +33,7 @@ import {
     type IdentityImageStore,
     type InstallationProblemsStore,
     type InstallationSecuritySettingsStore,
+    type InstallationTrashSettingsStore,
     type ManualStoreOptions,
     type MediaAssetStore,
     type NotificationStore,
@@ -68,6 +75,10 @@ import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
+import {
+    createAssistantMemoryService,
+    type AssistantMemoryService,
+} from './modules/assistant/memory'
 import { createAssistantRelay, type AssistantRelay } from './modules/assistant/relay'
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
@@ -95,6 +106,10 @@ import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
 import { createProjectModule } from './modules/projects'
+import {
+    createProjectGuidelineService,
+    type ProjectGuidelineService,
+} from './modules/projects/guidelines'
 import {
     createPublicationFirstCommentService,
     type PublicationFirstCommentService,
@@ -179,6 +194,8 @@ export interface PostdotAppOptions {
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
     readonly securitySettings?: InstallationSecuritySettingsStore
+    /** How long deleted posts stay in the trash; seeded from the environment at startup. */
+    readonly trashSettings?: InstallationTrashSettingsStore
     readonly installationProblems?: InstallationProblemsStore
     readonly mediaStore?: MediaStore
     readonly mediaDriver?: 'local' | 's3'
@@ -237,6 +254,7 @@ function createDomainApp({
     runtime,
     access,
     securitySettings,
+    trashSettings,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -273,9 +291,13 @@ function createDomainApp({
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    assistantMemory,
+    guidelines,
 }: PostdotAppOptions & {
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
+    guidelines: ProjectGuidelineService
+    assistantMemory?: AssistantMemoryService
 }) {
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
@@ -517,12 +539,14 @@ function createDomainApp({
         .use(
             createProjectModule({
                 resourceLifecycle: createResourceLifecycleStore(database),
+                guidelines,
                 auth,
                 emailAlerts,
                 emailSettings,
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
+                ...(assistantMemory === undefined ? {} : { assistantMemory }),
                 recovery,
                 manualStore,
                 publisher,
@@ -538,6 +562,11 @@ function createDomainApp({
                 devtoFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
+                trashSettings:
+                    trashSettings ??
+                    createInstallationTrashSettingsStore(database, {
+                        now: manualStoreOptions?.now,
+                    }),
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
                 diagnosticsReport: resolvedDiagnosticsReport,
@@ -602,6 +631,7 @@ export function createApp({
     runtime,
     access,
     securitySettings,
+    trashSettings,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -635,6 +665,37 @@ export function createApp({
     telegramFetcher,
     devtoFetcher,
 }: PostdotAppOptions) {
+    const lifecycle = createResourceLifecycleStore(database)
+    const assistantSettingsService = assistant?.settings
+    const assistantAccess = access ?? createAccessStore(database)
+    const memoryStore = createAssistantMemoryStore(database)
+    const guidelines = createProjectGuidelineService({
+        store: createProjectGuidelineStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
+    })
+    const assistantMemory = createAssistantMemoryService({
+        store: memoryStore,
+        access: assistantAccess,
+        projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        ...(assistantSettingsService === undefined
+            ? {}
+            : {
+                  installation: {
+                      read: () => assistantSettingsService.memory(),
+                      save: config =>
+                          assistantSettingsService.saveMemory({
+                              enabled: config.enabled,
+                              ...config.limits,
+                          }),
+                  },
+              }),
+        // The audit trail of ISSUE-240 will take these; until then the server log keeps them.
+        onEvent: event => console.info(`[postdot-assistant-memory] ${JSON.stringify(event)}`),
+    })
+
     function startAssistant(
         settings: NonNullable<PostdotAppOptions['assistant']>
     ): AssistantRuntime {
@@ -649,6 +710,8 @@ export function createApp({
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,
+            memory: assistantMemory,
+            guidelines,
             dispatch: (request): Promise<Response> => app.handle(request),
             onError(error) {
                 leadership?.recordError()
@@ -722,6 +785,7 @@ export function createApp({
         runtime,
         access,
         securitySettings,
+        trashSettings,
         installationProblems,
         mediaStore,
         mediaDriver,
@@ -730,6 +794,8 @@ export function createApp({
         diagnosticsReport,
         assistantRelay: relay,
         assistantState,
+        assistantMemory,
+        guidelines,
         notifications,
         emailAlerts,
         emailSettings,

@@ -1,9 +1,10 @@
 import { toast } from '@postdot/ui/components/toast'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, type Publication } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useProjectAction } from '@/lib/project-action'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import { refreshPublicationResources } from '@/lib/project-resources'
 import * as m from '@/paraglide/messages.js'
 
@@ -116,9 +117,55 @@ export function useProjectPublicationActions() {
         return succeeded ? duplicatedPostId : null
     }
 
+    /**
+     * Moves a post to the trash (ADR-107). The toast offers Undo, as for any one-click change
+     * from a list (ADR-103 §6); the trash keeps it for the retention period after that.
+     */
+    async function handleDeletePost(
+        postId: string,
+        publishedPublicationIds: readonly string[]
+    ): Promise<boolean> {
+        const deleted = await runAction(async () => {
+            await api.deletePost(project.id, postId, publishedPublicationIds)
+            await refreshProject()
+        })
+        if (deleted)
+            toast.add({
+                actionProps: {
+                    children: m.common_undo(),
+                    onClick: () => void handleRestorePost(postId),
+                },
+                timeout: 10_000,
+                title: m.post_delete_done(),
+                type: 'success',
+            })
+        return deleted
+    }
+
+    async function handleRestorePost(postId: string): Promise<boolean> {
+        const restored = await runAction(async () => {
+            await api.restorePost(project.id, postId)
+            await refreshProject()
+        })
+        if (restored) toast.add({ title: m.post_restore_done(), type: 'success' })
+        return restored
+    }
+
+    async function handlePurgePost(postId: string): Promise<boolean> {
+        const purged = await runAction(async () => {
+            await api.purgePost(project.id, postId)
+            await refreshProject()
+        })
+        if (purged) toast.add({ title: m.post_purge_done(), type: 'success' })
+        return purged
+    }
+
     return {
         error,
         onCancelPost: handleCancelPost,
+        onDeletePost: handleDeletePost,
+        onRestorePost: handleRestorePost,
+        onPurgePost: handlePurgePost,
         onDuplicatePost: handleDuplicatePost,
         pending,
         onPublish: handlePublish,
@@ -129,4 +176,24 @@ export function useProjectPublicationActions() {
         onCancelPublications: handleCancelPublications,
         onReschedulePublications: handleReschedulePublications,
     }
+}
+
+/** The project policy and what the person may do with posts under it (ADR-107). */
+export function useProjectPostPolicy(projectId: string, enabled = true) {
+    return useQuery({
+        queryKey: projectQueryKeys.postPolicy(projectId),
+        queryFn: () => api.getProjectPolicy(projectId),
+        enabled,
+        staleTime: 30_000,
+    })
+}
+
+/** The posts in the trash and how long they stay there (ADR-107). */
+export function useTrashedPosts(projectId: string, enabled = true) {
+    return useQuery({
+        queryKey: projectQueryKeys.trashedPosts(projectId),
+        queryFn: () => api.listTrashedPosts(projectId),
+        enabled,
+        staleTime: 30_000,
+    })
 }

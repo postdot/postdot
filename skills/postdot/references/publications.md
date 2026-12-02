@@ -72,6 +72,28 @@ channels stay, and nothing is deleted. Cancelled work cannot be scheduled again;
 POST `/api/projects/{projectId}/posts/{postId}/duplicate` (CLI `posts duplicate`,
 MCP `duplicate_post`) starts a new post with unscheduled drafts instead.
 
+## Deleting a post
+
+From `0.1.0-alpha.15`, DELETE `/api/projects/{projectId}/posts/{postId}` (CLI
+`posts delete`, MCP `delete_post`) moves a post to the trash and cancels its
+scheduled channels in the same step. It needs `publication:delete` and the
+person's agreement. Read the post first, then name the channels it cancels and
+the published channels Postdot forgets, and say plainly that a published post
+stays on the platform. Pass those published IDs as
+`expectedPublishedPublicationIds` so a changed set is refused. It is refused with
+`post_sending` while a channel is being sent and with `post_needs_answer` while a
+channel waits for its outcome to be recorded; settle those first.
+
+Removing a post with a published channel needs a project owner, or an editor
+when the project policy `editorsCanRemovePublishedPosts` is on
+(GET/PUT `/api/projects/{projectId}/policy`, CLI `projects policy`). The trash
+keeps a post for the installation retention (30 days by default,
+`/api/settings/trash`). GET `/api/projects/{projectId}/trash/posts` lists it,
+POST `.../posts/{postId}/restore` brings it back unchanged (cancelled channels
+stay cancelled), and POST `.../posts/{postId}/purge` deletes it permanently for
+project owners only. A post in the trash answers other routes with
+`post_in_trash`. Nothing here removes anything from a platform.
+
 ## Unknown, failed or manual outcomes
 
 In `@postdot/cli` (or `bun run postdot`), `posts compose` saves post text and

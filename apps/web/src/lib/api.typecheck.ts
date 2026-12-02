@@ -269,6 +269,7 @@ export type InferredUserApiKeyContracts = [
             | 'project:read'
             | 'publication:manage'
             | 'publication:dispatch'
+            | 'publication:delete'
             | 'channel:manage'
             | 'channel:share'
             | 'media:manage'
@@ -282,6 +283,10 @@ export type InferredUserApiKeyContracts = [
             | 'workspace:manage'
             | 'api_key:manage'
             | 'instance:admin'
+            | 'memory:read'
+            | 'memory:write'
+            | 'guidelines:read'
+            | 'guidelines:write'
         >
     >,
     Assert<

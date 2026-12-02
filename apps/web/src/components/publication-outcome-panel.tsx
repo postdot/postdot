@@ -63,7 +63,9 @@ export function PublicationOutcomePanel({
                       }
                     : {}),
                 ...(resolution === 'failed'
-                    ? { errorMessage: publication.errorMessage ?? m.publication_outcome_failed() }
+                    ? // The person checked and recorded a failure: the ambiguous provider message no longer
+                      // describes the state, and stays in the activity history.
+                      { errorMessage: m.publication_outcome_marked_failed() }
                     : {}),
             })
         } catch (caughtError) {

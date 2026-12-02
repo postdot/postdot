@@ -21,6 +21,7 @@ import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { ListIcon } from '@solar-icons/react/linear/list'
+import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
 import { TagIcon } from '@solar-icons/react/linear/tag'
@@ -77,6 +78,7 @@ export type DashboardSection =
     | 'preferences'
     | 'preferences-api-keys'
     | 'preferences-account'
+    | 'preferences-assistant-memory'
 
 interface DashboardSidebarProps {
     readonly activeSection: DashboardSection
@@ -279,6 +281,16 @@ export function DashboardSidebar({
                                             destination="preferences-api-keys"
                                             icon={<KeyMinimalisticIcon aria-hidden="true" />}
                                             label={m.nav_preferences_api_keys()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
+                                        <WorkspaceMenuItem
+                                            active={
+                                                activeSection === 'preferences-assistant-memory'
+                                            }
+                                            destination="preferences-assistant-memory"
+                                            icon={<NotebookBookmarkIcon aria-hidden="true" />}
+                                            label={m.nav_preferences_assistant_memory()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
@@ -535,6 +547,8 @@ export function DashboardSidebar({
 export function workspaceSection(pathname: string): DashboardSection {
     if (pathname === '/dashboard/preferences/account') return 'preferences-account'
     if (pathname === '/dashboard/preferences/api-keys') return 'preferences-api-keys'
+    if (pathname === '/dashboard/preferences/assistant-memory')
+        return 'preferences-assistant-memory'
     if (pathname === '/dashboard/preferences') return 'preferences'
     if (pathname === '/dashboard/settings/archives') return 'settings-archives'
     if (pathname === '/dashboard/settings/help') return 'settings-help'
@@ -583,6 +597,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'preferences') return m.nav_preferences_general()
     if (section === 'preferences-account') return m.nav_preferences_account()
     if (section === 'preferences-api-keys') return m.nav_preferences_api_keys()
+    if (section === 'preferences-assistant-memory') return m.nav_preferences_assistant_memory()
     return m.nav_overview()
 }
 
@@ -796,6 +811,21 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/api-keys"
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
+                activeOptions={{ exact: true }}
+                aria-label={ariaLabel}
+                aria-current={active ? 'page' : undefined}
+            />
+        )
+    }
+
+    if (destination === 'preferences-assistant-memory') {
+        return (
+            <Link
+                to="/dashboard/preferences/assistant-memory"
                 search={{
                     workspaceId: workspaceId ?? undefined,
                     projectId: projectId ?? 'none',

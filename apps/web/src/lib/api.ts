@@ -151,6 +151,12 @@ function parsePublicationComposerDraft(
 }
 
 export type ProjectAnalytics = Awaited<ReturnType<typeof api.getProjectAnalytics>>
+export type TrashedPost = Awaited<ReturnType<typeof api.listTrashedPosts>>['posts'][number]
+export type ProjectPolicy = Awaited<ReturnType<typeof api.getProjectPolicy>>
+export type AssistantMemory = Awaited<
+    ReturnType<typeof api.listAssistantMemories>
+>['memories'][number]
+export type AssistantMemoryTopic = AssistantMemory['topic']
 
 export const api = {
     async getProjectAnalytics(
@@ -353,12 +359,6 @@ export const api = {
         return unwrap(await client.api.settings.assistant.put(input))
     },
 
-    async testAssistantSettings(
-        input: Parameters<(typeof client.api.settings)['assistant']['test']['post']>[0]
-    ) {
-        return unwrap(await client.api.settings.assistant.test.post(input))
-    },
-
     async listAssistantConnections() {
         return unwrap(await client.api.settings.assistant.connections.get())
     },
@@ -412,6 +412,58 @@ export const api = {
         >[0]
     ) {
         return unwrap(await client.api.settings.assistant.transcription.test.post(input))
+    },
+
+    // Assistant memory (ADR-106): the person's own preferences.
+    async listAssistantMemories(project?: string) {
+        return unwrap(
+            await client.api.assistant.memories.get({
+                query: project === undefined ? {} : { project },
+            })
+        )
+    },
+
+    async saveAssistantMemory(
+        input: Parameters<(typeof client.api.assistant)['memories']['post']>[0]
+    ) {
+        return unwrap(await client.api.assistant.memories.post(input))
+    },
+
+    async updateAssistantMemory(
+        memoryId: string,
+        input: Parameters<ReturnType<(typeof client.api.assistant)['memories']>['patch']>[0]
+    ) {
+        return unwrap(await client.api.assistant.memories({ memoryId }).patch(input))
+    },
+
+    async deleteAssistantMemory(memoryId: string) {
+        return unwrap(await client.api.assistant.memories({ memoryId }).delete())
+    },
+
+    async clearAssistantMemories() {
+        return unwrap(
+            await client.api.assistant.memories.delete(undefined, { query: { confirm: 'true' } })
+        )
+    },
+
+    async getAssistantMemorySettings() {
+        return unwrap(await client.api.assistant['memory-settings'].get())
+    },
+
+    async saveAssistantMemorySettings(enabled: boolean) {
+        return unwrap(await client.api.assistant['memory-settings'].put({ enabled }))
+    },
+
+    async listAssistantMemoryCounts() {
+        return unwrap(await client.api.settings.assistant.memories.get())
+    },
+
+    async eraseAssistantMemories(userId?: string) {
+        return unwrap(
+            await client.api.settings.assistant.memories.delete(undefined, {
+                query: { confirm: 'true', ...(userId === undefined ? {} : { userId }) },
+            })
+        )
     },
 
     async getSingleSignOnSettings() {
@@ -1537,6 +1589,7 @@ export const api = {
             ...(options.limit === undefined ? {} : { limit: options.limit }),
             ...(options.sort === undefined ? {} : { sort: options.sort }),
             ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+            ...(options.postId === undefined ? {} : { postId: options.postId }),
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),
@@ -1780,6 +1833,53 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
     },
 
+    /**
+     * Moves a post to the trash (ADR-107). The published channels the person confirmed guard
+     * against one being published meanwhile.
+     */
+    async deletePost(
+        projectId: string,
+        postId: string,
+        expectedPublishedPublicationIds: readonly string[]
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .delete({ expectedPublishedPublicationIds: [...expectedPublishedPublicationIds] })
+        )
+    },
+
+    async restorePost(projectId: string, postId: string) {
+        return unwrap(await client.api.projects({ projectId }).posts({ postId }).restore.post())
+    },
+
+    async purgePost(projectId: string, postId: string) {
+        return unwrap(await client.api.projects({ projectId }).posts({ postId }).purge.post())
+    },
+
+    async listTrashedPosts(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).trash.posts.get())
+    },
+
+    async getProjectPolicy(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).policy.get())
+    },
+
+    async updateProjectPolicy(projectId: string, editorsCanRemovePublishedPosts: boolean) {
+        return unwrap(
+            await client.api.projects({ projectId }).policy.put({ editorsCanRemovePublishedPosts })
+        )
+    },
+
+    async getTrashSettings() {
+        return unwrap(await client.api.settings.trash.get())
+    },
+
+    async saveTrashSettings(postRetentionDays: number) {
+        return unwrap(await client.api.settings.trash.put({ postRetentionDays }))
+    },
+
     async deleteDraftPublication(projectId: string, publicationId: string) {
         return unwrap(
             await client.api.projects({ projectId }).publications({ publicationId }).delete()
@@ -2010,6 +2110,14 @@ function apiErrorMessage(code: string): string | null {
             return m.api_invalid_transition()
         case 'write_conflict':
             return m.api_write_conflict()
+        case 'post_in_trash':
+            return m.post_trash_notice_title()
+        case 'post_sending':
+            return m.post_delete_refused_sending()
+        case 'post_needs_answer':
+            return m.post_delete_refused_needs_answer()
+        case 'published_post_removal_forbidden':
+            return m.post_delete_refused_published()
         case 'account_changed':
             return m.api_account_changed()
         case 'provider_unavailable':

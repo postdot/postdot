@@ -764,6 +764,32 @@ describe('manual workflow store', () => {
                     nextCursor: null,
                     summary: { total: 0 },
                 })
+                const byPost = await store.listPublicationSummaryPage(
+                    project.project.id,
+                    'user-1',
+                    {
+                        postId: unscheduled?.post.id,
+                        sort,
+                    }
+                )
+                expect(byPost?.publications.map(publication => publication.id)).toEqual([
+                    unscheduled?.publications[0]?.id ?? '',
+                ])
+                expect(byPost?.nextCursor).toBeNull()
+                expect(byPost?.summary).toMatchObject({ total: 1, draft: 1 })
+                const missingPost = await store.listPublicationSummaryPage(
+                    project.project.id,
+                    'user-1',
+                    {
+                        postId: 'missing-post',
+                        sort,
+                    }
+                )
+                expect(missingPost).toMatchObject({
+                    publications: [],
+                    nextCursor: null,
+                    summary: { total: 0 },
+                })
             }
 
             await expect(

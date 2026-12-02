@@ -118,6 +118,99 @@ export function registerPublicationCommands(program: Command) {
             )
         })
 
+    posts
+        .command('delete')
+        .description(
+            'Move a post to the trash; scheduled channels are cancelled. Published posts stay on the platform.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .option(
+            '--expected-published <ids>',
+            'Comma-separated published publication identifiers you reviewed; refuses if they changed',
+            commaSeparatedIds
+        )
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot posts delete --post <id>\nThe post stays in the trash for the retention period; restore it with posts restore.\nRemoving a post from Postdot never removes it from the platform it was published on.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { post: string; expectedPublished?: string[] }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .delete(
+                        options.expectedPublished === undefined
+                            ? {}
+                            : { expectedPublishedPublicationIds: options.expectedPublished }
+                    )
+            )
+            output(
+                body,
+                `Post ${body.post.id} moved to the trash until ${new Date(body.post.purgeAt).toISOString()}.`,
+                options
+            )
+        })
+
+    posts
+        .command('restore')
+        .description('Restore a post from the trash; cancelled channels stay cancelled.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { post: string }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).posts({ postId: options.post }).restore.post()
+            )
+            output(body, `Post ${options.post} restored.`, options)
+        })
+
+    posts
+        .command('purge')
+        .description(
+            'Delete a post in the trash forever. Project owners only; it cannot be undone.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .addOption(
+            new Option('--confirm', 'Acknowledge that this cannot be undone').makeOptionMandatory()
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { post: string }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).posts({ postId: options.post }).purge.post()
+            )
+            output(body, `Post ${options.post} deleted forever.`, options)
+        })
+
+    posts
+        .command('trash')
+        .description('List the posts in the trash with when they will be deleted forever.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(client.api.projects({ projectId }).trash.posts.get())
+            output(
+                body,
+                body.posts.length === 0
+                    ? 'The trash is empty.'
+                    : body.posts
+                          .map(
+                              post =>
+                                  `${post.id}  ${post.title ?? post.sourceExcerpt ?? ''}  deleted ${new Date(post.deletedAt).toISOString()}, forever on ${new Date(post.purgeAt).toISOString()}`
+                          )
+                          .join('\n'),
+                options
+            )
+        })
+
     const publications = program
         .command('publications')
         .description('Inspect, prepare and control destination publications.')
@@ -133,6 +226,7 @@ export function registerPublicationCommands(program: Command) {
         .option('--cursor <cursor>', 'Next-page cursor')
         .option('--limit <n>', 'Page size', positiveInteger, 100)
         .option('--channel <id>', 'Channel identifier')
+        .option('--post <id>', 'Source post identifier')
         .option('--tags <ids>', 'Comma-separated tag identifiers', commaSeparatedIds)
         .option('--from <epoch-ms>', 'Start of the schedule range', nonnegativeInteger)
         .option('--to <epoch-ms>', 'End of the schedule range', nonnegativeInteger)
@@ -161,6 +255,7 @@ export function registerPublicationCommands(program: Command) {
                     state?: 'draft' | 'scheduled' | 'published'
                     limit: number
                     channel?: string
+                    post?: string
                     tags?: string[]
                     from?: number
                     to?: number
@@ -182,6 +277,7 @@ export function registerPublicationCommands(program: Command) {
                         cursor: options.cursor,
                         state: options.state,
                         channelId: options.channel,
+                        postId: options.post,
                         tagIds: options.tags,
                         from: options.from,
                         to: options.to,

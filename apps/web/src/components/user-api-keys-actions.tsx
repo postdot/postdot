@@ -14,12 +14,17 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'publication:manage',
     'publication:approve',
     'publication:dispatch',
+    'publication:delete',
     'channel:manage',
     'channel:share',
     'media:manage',
     'media:permanently_delete',
     'analytics:refresh',
     'webhook:manage',
+    'memory:read',
+    'memory:write',
+    'guidelines:read',
+    'guidelines:write',
 ]
 
 const adminCapabilities: readonly UserApiKeyCapability[] = [
@@ -49,6 +54,8 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_approve_publications()
         case 'publication:dispatch':
             return m.api_keys_action_dispatch_publications()
+        case 'publication:delete':
+            return m.api_keys_action_delete_posts()
         case 'channel:manage':
             return m.api_keys_action_manage_channels()
         case 'channel:share':
@@ -67,6 +74,14 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_manage_api_keys()
         case 'instance:admin':
             return m.api_keys_action_administer_instance()
+        case 'guidelines:read':
+            return m.guideline_cap_read()
+        case 'guidelines:write':
+            return m.guideline_cap_write()
+        case 'memory:read':
+            return m.api_keys_action_read_memory()
+        case 'memory:write':
+            return m.api_keys_action_write_memory()
     }
 }
 
