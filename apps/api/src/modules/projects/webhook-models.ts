@@ -11,6 +11,7 @@ export const webhookEventTypeSchema = Type.Union([
     Type.Literal('publication.review_decided'),
     Type.Literal('publication.due'),
     Type.Literal('publication.published'),
+    Type.Literal('publication.removed'),
     Type.Literal('publication.failed'),
     Type.Literal('publication.needs_review'),
 ])

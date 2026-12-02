@@ -380,6 +380,7 @@ async function performExternalEffect(input: {
 
     await input.assertActive()
     return adapter.execute({
+        claimToken: job.claimToken,
         signal: input.signal,
         assertActive: input.assertActive,
         target,

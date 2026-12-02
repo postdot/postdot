@@ -11,6 +11,7 @@ export const webhookEventTypes = [
     'publication.review_decided',
     'publication.due',
     'publication.published',
+    'publication.removed',
     'publication.failed',
     'publication.needs_review',
 ] as const
@@ -334,6 +335,22 @@ export function mapJournalEventToWebhookEvent(
                     deliveryMode:
                         optionalDeliveryMode(metadata.deliveryMode) ??
                         (row.action === 'publication.execution.succeeded' ? 'automatic' : 'manual'),
+                    externalUrl: optionalNonBlankString(metadata.externalUrl),
+                }),
+                links,
+            }
+        }
+
+        case 'publication.removed': {
+            return {
+                id: eventId,
+                type: 'publication.removed',
+                createdAt,
+                projectId,
+                data: publicationData(publicationId, metadata, {
+                    state: 'removed',
+                    scheduledAt: optionalIsoTimestamp(metadata.scheduledAt),
+                    deliveryMode: optionalDeliveryMode(metadata.deliveryMode) ?? 'automatic',
                     externalUrl: optionalNonBlankString(metadata.externalUrl),
                 }),
                 links,

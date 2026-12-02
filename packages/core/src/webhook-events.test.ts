@@ -42,11 +42,41 @@ describe('webhook event catalogue and journal mapping', () => {
             'publication.review_decided',
             'publication.due',
             'publication.published',
+            'publication.removed',
             'publication.failed',
             'publication.needs_review',
         ])
         expect(isWebhookEventType('publication.due')).toBe(true)
+        expect(isWebhookEventType('publication.removed')).toBe(true)
         expect(isWebhookEventType('channel.created')).toBe(false)
+    })
+
+    it('maps publication.removed to an identifier-only webhook event', () => {
+        const event = mapJournalEventToWebhookEvent(
+            row({
+                id: 'a-pub-removed',
+                action: 'publication.removed',
+                entityType: 'publication',
+                entityId: 'pub-42',
+                metadata: {
+                    postId: 'post-9',
+                    channelId: 'ch-3',
+                    deliveryMode: 'automatic',
+                    externalUrl: 'https://mastodon.example/@user/123',
+                },
+            })
+        )
+        expect(event).toMatchObject({
+            type: 'publication.removed',
+            data: {
+                postId: 'post-9',
+                publicationId: 'pub-42',
+                channelId: 'ch-3',
+                state: 'removed',
+                deliveryMode: 'automatic',
+                externalUrl: 'https://mastodon.example/@user/123',
+            },
+        })
     })
 
     it('maps post deletion and restoration to identifier-only events', () => {

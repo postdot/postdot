@@ -1043,6 +1043,16 @@ export const api = {
         )
     },
 
+    async getVideoRetention(projectId: string, assetId: string) {
+        return unwrap(await client.api.projects({ projectId }).media({ assetId }).retention.get())
+    },
+
+    async setVideoRetention(projectId: string, assetId: string, temporary: boolean) {
+        return unwrap(
+            await client.api.projects({ projectId }).media({ assetId }).retention.put({ temporary })
+        )
+    },
+
     async getMediaUsage(projectId: string, assetId: string) {
         return unwrap(await client.api.projects({ projectId }).media({ assetId }).usage.get())
     },
@@ -1833,6 +1843,19 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
     },
 
+    async removePublicationFromPlatform(
+        projectId: string,
+        publicationId: string,
+        input?: { readonly expectedExternalId?: string }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['remove-remote'].post(input ?? {})
+        )
+    },
+
     /**
      * Moves a post to the trash (ADR-107). The published channels the person confirmed guard
      * against one being published meanwhile.
@@ -1878,6 +1901,17 @@ export const api = {
 
     async saveTrashSettings(postRetentionDays: number) {
         return unwrap(await client.api.settings.trash.put({ postRetentionDays }))
+    },
+
+    async getMediaSettings() {
+        return unwrap(await client.api.settings.media.get())
+    },
+
+    async saveMediaSettings(input: {
+        maxSourceBytes: number | null
+        temporaryVideoRetentionDays: number
+    }) {
+        return unwrap(await client.api.settings.media.put(input))
     },
 
     async deleteDraftPublication(projectId: string, publicationId: string) {
@@ -2071,6 +2105,8 @@ function channelLifecycleBlockerLabel(blocker: string): string {
 
 function apiErrorMessage(code: string): string | null {
     switch (code) {
+        case 'destination_changed':
+            return m.publication_remote_removal_destination_changed()
         case 'stale_impact':
             return m.lifecycle_error_stale()
         case 'cancellation_required':
@@ -2122,6 +2158,8 @@ function apiErrorMessage(code: string): string | null {
             return m.api_account_changed()
         case 'provider_unavailable':
             return m.api_provider_unavailable()
+        case 'media_capacity_exhausted':
+            return m.media_capacity_exhausted()
         case 'publisher_exists':
             return m.api_publisher_exists()
         case 'credential_exists':

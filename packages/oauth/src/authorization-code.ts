@@ -217,6 +217,10 @@ export async function exchangeAuthorizationCode(
     return toTokenSet(await oauth.processAuthorizationCodeResponse(metadata, client, response))
 }
 
+export function isInvalidOAuthGrant(error: unknown): boolean {
+    return error instanceof oauth.ResponseBodyError && error.error === 'invalid_grant'
+}
+
 export async function refreshAccessToken(input: RefreshAccessTokenInput): Promise<OAuthTokenSet> {
     const metadata = authorizationServerMetadata(input.authorizationServer)
     const client = clientMetadata(input.clientId)

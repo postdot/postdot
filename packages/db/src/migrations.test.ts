@@ -60,6 +60,9 @@ describe('database migrations', () => {
                     'installation_trash_settings',
                     'assistant_memories',
                     'assistant_memory_settings',
+                    'youtube_upload_checkpoints',
+                    'temporary_video_retention',
+                    'installation_media_settings',
                 ])
             )
             expect(

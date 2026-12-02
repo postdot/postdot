@@ -183,7 +183,8 @@ Administrators change the retention in Studio (**Settings > General**), with
 `postdot settings trash set --post-retention-days <days>`, the API or MCP;
 `POSTDOT_POST_TRASH_RETENTION_DAYS` only sets its initial value.
 
-These commands need a key with `publication:delete` and a Postdot
+Moving posts to the trash and restoring them need a key with `publication:delete`
+(`posts purge` needs `publication:permanently_delete`) and a Postdot
 0.1.0-alpha.15 server. Editors can delete and restore posts with no published
 channel. A post with a published channel needs a project owner, or an editor
 when the project policy allows it:
@@ -192,6 +193,28 @@ when the project policy allows it:
 postdot projects policy get --project "$PROJECT_ID" --json
 postdot projects policy set --project "$PROJECT_ID" --editors-remove-published on --confirm
 ```
+
+## Delete a published post on its platform
+
+```sh
+postdot publications remove-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --expected-external-id "$EXTERNAL_ID" --confirm --json
+```
+
+`publications remove-remote` deletes a published Mastodon, X or Bluesky channel
+version on the platform itself, every message of a thread included. The post
+and its history stay in Postdot; this is separate from `posts delete`. Pass
+`--expected-external-id` with the platform identifier you reviewed
+(`externalId` in `publications show`) so a changed publication is refused.
+
+The response's `remoteRemoval.state` is `removed`, `failed` (with
+`requiresReconnect` when the channel must be reconnected, for example a Bluesky
+connection made before deletion was requested) or `ambiguous` when Postdot could
+not confirm the result. Running the command again is safe: a post already gone
+counts as removed. A channel now connected to a different account or server
+than the one that published the post is refused with `destination_changed`; remove
+that post on the platform directly. It needs a key with `publication:remove_remote`, a project
+owner (or an editor when the project policy allows removing published posts)
+and a Postdot 0.1.0-alpha.15 server.
 
 ## Inspect and schedule
 
@@ -279,6 +302,9 @@ Use `media restore --asset ID` to restore an asset, or
 `media purge --asset ID --confirm` to request permanent deletion with
 `media:permanently_delete`. Downloads require a new output path and support
 `--variant thumbnail` and `--variant preview`.
+Use `media retention get --asset ID` to see whether a video moves to the trash after
+confirmed delivery, and `media retention set --asset ID --temporary on|off` to change it
+with `media:manage`.
 
 ## Discover a destination contract
 
@@ -500,6 +526,7 @@ and live roles:
 | `webhooks list \| show \| create \| update \| pause \| resume \| rotate-secret \| delete \| deliveries \| test \| redeliver` | Send a project's events to your tools; `create` and `rotate-secret` print the signing secret once (`webhook:manage`, project owners)                                                                                                                                                           |
 | `diagnostics checks \| problems \| report [--output <file>]`                                                                 | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                            |
 | `settings trash get \| set`                                                                                                  | Read or change how many days deleted posts stay in the trash (`--post-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                                                                            |
+| `settings media get \| set`                                                                                                  | Read or change the media budget (`--max-source-bytes`, `--no-budget`) and how long temporary videos stay after delivery (`--video-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                |
 | `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                 |
 | `settings single-sign-on get \| set`                                                                                         | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                 |
 | `settings assistant get \| set \| models`                                                                                    | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, and limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`) (`instance:admin`)                                                                                    |

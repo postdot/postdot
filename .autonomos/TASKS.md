@@ -5,6 +5,7 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction
@@ -18,7 +19,9 @@ the rich composer with inline images (`AI-742`). Distribution notices remain pac
 policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 and #80.
 UX-743 adds post-level Cancel all and Duplicate as draft; CONTENT-764 adds local post deletion
 with a trash, restore and permanent deletion ([ADR-107](decisions/ADR-107-deleting-posts.md)).
-Next: platform removal (GitHub #94) and the platform-action parity audit (#95).
+PROV-769 adds platform removal wave 1 (Mastodon, X, Bluesky; GitHub #94). Next: #94 waves 2
+and 3 (LinkedIn, Facebook Page, Discord, Telegram, then the DEV unpublish and a Custom HTTP
+retraction event), following the parity audit in `reviews/platform-action-parity.md` (#95).
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),

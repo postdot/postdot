@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { InstallationSettingsPage } from '@/components/installation-settings-page'
+import { MediaSettings } from '@/components/media-settings'
 import { RecoverySettings } from '@/components/recovery-settings'
 import { ReleaseSettings } from '@/components/release-settings'
 import { TrashSettings } from '@/components/trash-settings'
@@ -21,6 +22,7 @@ function GeneralSettingsRoute() {
             title={m.installation_general_title()}
             description={m.installation_general_description()}>
             <TrashSettings />
+            <MediaSettings />
             <RecoverySettings />
             <ReleaseSettings />
         </InstallationSettingsPage>

@@ -38,6 +38,7 @@ const ConfiguredEditor = lazy(() =>
 )
 
 interface TargetFieldControlProps {
+    readonly target?: Readonly<Record<string, unknown>>
     readonly error?: string
     readonly editorProfile?: 'discord' | 'article'
     readonly field: TargetEditorField
@@ -50,6 +51,7 @@ interface TargetFieldControlProps {
 }
 
 export function TargetFieldControl({
+    target,
     error,
     editorProfile,
     field,
@@ -87,6 +89,7 @@ export function TargetFieldControl({
         return (
             <ProviderFieldControl
                 definition={extension}
+                target={target}
                 fieldId={fieldId}
                 value={value}
                 disabled={disabled}

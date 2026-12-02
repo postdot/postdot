@@ -66,6 +66,25 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
                 (snapshot.media?.length ?? 0) > 0
             path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
             break
+        case 'cancel_post':
+            canApprove =
+                snapshot.post !== undefined &&
+                recordId.test(snapshot.post.id) &&
+                targets.some(target => target.state === 'scheduled')
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
+        case 'duplicate_post':
+            canApprove =
+                snapshot.post !== undefined &&
+                recordId.test(snapshot.post.id) &&
+                (snapshot.channels?.length ?? 0) > 0
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
+        case 'delete_post':
+        case 'restore_post':
+            canApprove = snapshot.post !== undefined && recordId.test(snapshot.post.id)
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
         case 'schedule_publications':
             canApprove = targets.length > 0 && typeof snapshot.scheduledAt === 'number'
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'

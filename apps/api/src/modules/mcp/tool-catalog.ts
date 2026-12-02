@@ -107,6 +107,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Sets how many days deleted posts stay in the trash before they are deleted forever, for every project. A shorter period applies at once to posts already in the trash.',
     },
+    { operationId: 'getMediaSettings' },
+    {
+        operationId: 'saveMediaSettings',
+        confirm: true,
+        guidance:
+            'Sets the budget for original media across all projects (null removes it) and how many days a video marked temporary stays after confirmed delivery. A lower budget refuses new uploads; it never deletes files.',
+    },
     { operationId: 'getAssistantSettings' },
     {
         operationId: 'saveAssistantSettings',
@@ -484,6 +491,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Moves the post to the trash for the retention period, cancelling its scheduled channels. A published channel stays on the platform: Postdot only forgets it. Read the post first, then name its scheduled and published channels and get agreement. Pass expectedPublishedPublicationIds with the published channels you named.',
     },
     {
+        operationId: 'removePublicationFromPlatform',
+        destructive: true,
+        confirm: true,
+        openWorld: true,
+        guidance:
+            'Removes a published channel version from its platform, where the provider supports it. Thread publications remove every recorded message. Does not move the post to Postdot trash. Name the platform and channel account and get agreement first. Pass expectedExternalId when known.',
+    },
+    {
         operationId: 'restorePost',
         confirm: true,
         guidance:
@@ -575,6 +590,12 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'requestMediaDeletion', destructive: true },
     { operationId: 'requestMediaDeletions', destructive: true },
     { operationId: 'restoreProjectMedia' },
+    { operationId: 'getProjectVideoRetention' },
+    {
+        operationId: 'setProjectVideoRetention',
+        guidance:
+            'Temporary videos move to the trash after the installation retention period that follows confirmed delivery; drafts and shared uses keep them.',
+    },
 
     // Analytics
     { operationId: 'getBlueskyProviderAnalytics' },

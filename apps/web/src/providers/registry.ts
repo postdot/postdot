@@ -10,6 +10,7 @@ import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
 import { telegramProvider } from './telegram/definition'
 import { xProvider } from './x/definition'
+import { youtubeProvider } from './youtube/definition'
 
 export const installedProviders = [
     linkedinProvider,
@@ -21,6 +22,7 @@ export const installedProviders = [
     facebookProvider,
     instagramProvider,
     devtoProvider,
+    youtubeProvider,
 ] as const
 export type BuiltInProviderId = (typeof installedProviders)[number]['id']
 

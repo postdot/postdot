@@ -273,3 +273,10 @@ post:
    ([#94](https://github.com/postdot/postdot/issues/94); audit in
    [#95](https://github.com/postdot/postdot/issues/95)). Bluesky, Mastodon and X come first as
    the simplest APIs.
+
+## API key capability amendment (2026-12-02)
+
+Platform removal requires the dedicated `publication:remove_remote` API key capability.
+This supersedes the earlier `publication:dispatch` requirement for platform removal.
+Deleting a post on a platform is irreversible. Keys granted only dispatch access for
+scheduling must explicitly receive the new capability before they can remove a published post.

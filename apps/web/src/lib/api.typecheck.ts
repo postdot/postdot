@@ -270,6 +270,8 @@ export type InferredUserApiKeyContracts = [
             | 'publication:manage'
             | 'publication:dispatch'
             | 'publication:delete'
+            | 'publication:permanently_delete'
+            | 'publication:remove_remote'
             | 'channel:manage'
             | 'channel:share'
             | 'media:manage'
@@ -323,6 +325,7 @@ export type InferredProviderApplicationContracts = [
                 xCallbackUri: string
                 facebookCallbackUri: string
                 instagramCallbackUri: string
+                youtubeCallbackUri: string
             }
         >
     >,
@@ -339,7 +342,10 @@ export type InferredProviderApplicationContracts = [
         >
     >,
     Assert<
-        Equal<ProviderApplicationProvider, 'linkedin' | 'bluesky' | 'x' | 'facebook' | 'instagram'>
+        Equal<
+            ProviderApplicationProvider,
+            'linkedin' | 'bluesky' | 'x' | 'facebook' | 'instagram' | 'youtube'
+        >
     >,
     Assert<Equal<ProviderApplicationState, 'active' | 'disabled'>>,
     Assert<Equal<ProviderApplicationOAuthMode, 'loopback' | 'web'>>,

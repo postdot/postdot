@@ -15,6 +15,8 @@ export const mastodonProvider = {
     suggestedName: 'Mastodon',
     profileLabel: () => m.channel_mastodon_profile(),
     editor: 'plain',
+    supportsRemoteRemoval: true,
+    remoteRemovalNote: () => m.publication_remote_removal_mastodon_note(),
     fields: [
         threadField('mastodon', 'status-v4'),
         {

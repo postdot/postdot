@@ -67,6 +67,8 @@ function eventLabel(type: WebhookEventType): string {
             return m.webhook_event_due()
         case 'publication.published':
             return m.webhook_event_published()
+        case 'publication.removed':
+            return m.webhook_event_removed()
         case 'publication.failed':
             return m.webhook_event_failed()
         case 'publication.needs_review':

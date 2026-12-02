@@ -57,6 +57,7 @@ import type { MediaStore } from '@postdot/media'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
+import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
 import type { Registry } from '@prometheus-io/client'
 import { Elysia, setupTypebox } from 'elysia'
 import { Type } from 'typebox'
@@ -79,6 +80,7 @@ import {
     createAssistantMemoryService,
     type AssistantMemoryService,
 } from './modules/assistant/memory'
+import { createPostActionTransaction } from './modules/assistant/post-action-transaction'
 import { createAssistantRelay, type AssistantRelay } from './modules/assistant/relay'
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
@@ -114,6 +116,10 @@ import {
     createPublicationFirstCommentService,
     type PublicationFirstCommentService,
 } from './modules/projects/publication-first-comment-service'
+import {
+    createPublicationRemoteRemovalService,
+    type PublicationRemoteRemovalService,
+} from './modules/projects/publication-remote-removal-service'
 import {
     createPublicationRepliesService,
     type PublicationRepliesService,
@@ -222,6 +228,7 @@ export interface PostdotAppOptions {
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
+    readonly publicationRemoteRemoval?: PublicationRemoteRemovalService
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
@@ -280,6 +287,7 @@ function createDomainApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
     mastodonAnalyticsReader,
@@ -368,6 +376,7 @@ function createDomainApp({
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
                     instagramChannelProfileValidationAdapter,
+                    youtubeChannelProfileValidationAdapter,
                     mastodonChannelProfileValidationAdapter,
                 ],
             }),
@@ -585,6 +594,13 @@ function createDomainApp({
                 publicationFirstComments:
                     publicationFirstComments ??
                     createPublicationFirstCommentService({ database, publisher }),
+                publicationRemoteRemoval:
+                    publicationRemoteRemoval ??
+                    createPublicationRemoteRemovalService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                    }),
                 blueskyCommentsReader,
                 mastodonCommentsReader,
                 mastodonAnalyticsReader,
@@ -653,6 +669,7 @@ export function createApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
     mastodonAnalyticsReader,
@@ -713,6 +730,7 @@ export function createApp({
             memory: assistantMemory,
             guidelines,
             dispatch: (request): Promise<Response> => app.handle(request),
+            postActionTransaction: createPostActionTransaction(database.sql),
             onError(error) {
                 leadership?.recordError()
                 localAssistantHadError = true
@@ -815,6 +833,7 @@ export function createApp({
         webhookStudioOrigin,
         publicationReplies,
         publicationFirstComments,
+        publicationRemoteRemoval,
         blueskyCommentsReader,
         mastodonCommentsReader,
         mastodonAnalyticsReader,
