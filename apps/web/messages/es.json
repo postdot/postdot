@@ -3698,7 +3698,7 @@
     "media_video_retention_cancel": "Conservar en la biblioteca",
     "media_video_retention_error": "No se pudo actualizar la conservación del vídeo.",
     "project_video_retention_title": "Conservación de vídeos",
-    "project_video_retention_description": "Mueve los vídeos publicados de este proyecto a la papelera multimedia tras un número de días definido. Desactivado por defecto; puedes conservar cada vídeo por separado.",
+    "project_video_retention_description": "Elige cuándo mover los vídeos publicados a la papelera. Puedes conservar cada vídeo en la biblioteca.",
     "project_video_retention_toggle": "Mover los vídeos publicados a la papelera",
     "project_video_retention_days": "Conservar los vídeos publicados durante",
     "project_video_retention_saved": "Conservación de vídeos guardada.",

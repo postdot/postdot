@@ -3698,7 +3698,7 @@
     "media_video_retention_cancel": "Conserver dans la bibliothèque",
     "media_video_retention_error": "La conservation de la vidéo n’a pas pu être modifiée.",
     "project_video_retention_title": "Conservation des vidéos",
-    "project_video_retention_description": "Met à la corbeille les vidéos publiées de ce projet après un nombre de jours défini. Désactivé par défaut ; chaque vidéo peut être conservée individuellement.",
+    "project_video_retention_description": "Choisissez quand déplacer les vidéos publiées vers la corbeille. Vous pouvez conserver chaque vidéo dans la bibliothèque.",
     "project_video_retention_toggle": "Mettre les vidéos publiées à la corbeille",
     "project_video_retention_days": "Conserver les vidéos publiées pendant",
     "project_video_retention_saved": "Conservation des vidéos enregistrée.",

@@ -3698,7 +3698,7 @@
     "media_video_retention_cancel": "In der Mediathek behalten",
     "media_video_retention_error": "Die Videoaufbewahrung konnte nicht geändert werden.",
     "project_video_retention_title": "Videoaufbewahrung",
-    "project_video_retention_description": "Verschiebt veröffentlichte Videos dieses Projekts nach einer festgelegten Anzahl von Tagen in den Medien-Papierkorb. Standardmäßig aus; einzelne Videos können Sie weiterhin behalten.",
+    "project_video_retention_description": "Legen Sie fest, wann veröffentlichte Videos in den Papierkorb verschoben werden. Einzelne Videos können Sie in der Mediathek behalten.",
     "project_video_retention_toggle": "Veröffentlichte Videos in den Papierkorb verschieben",
     "project_video_retention_days": "Veröffentlichte Videos behalten für",
     "project_video_retention_saved": "Videoaufbewahrung gespeichert.",
