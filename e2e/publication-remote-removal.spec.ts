@@ -226,7 +226,8 @@ test('explains why an older Telegram publication cannot be deleted before confir
 
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
-    const action = page.getByRole('button', { name: 'Delete on Telegram' })
+    const action = page.locator('[data-publication-action="remove-remote"]')
+    await expect(action).toHaveAccessibleName('Delete on Telegram')
     await action.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Telegram lets bots delete messages only within 48 hours')
