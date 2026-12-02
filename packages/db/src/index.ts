@@ -117,7 +117,7 @@ export type {
 } from './provider-analytics-store'
 export { createManualStore } from './manual-store'
 export { channelLifecycleBlockerCodes } from './manual-store/channel-lifecycle-store'
-export { createMediaAssetStore } from './media-asset-store'
+export { createMediaAssetStore, MediaSourceCapacityError } from './media-asset-store'
 export { createNotificationStore } from './notification-store'
 export { createNotificationDeliveryStore } from './notification-delivery-store'
 export { createNotificationDestinationSecretStore } from './notification-destination-secret-store'
@@ -590,3 +590,9 @@ export {
     type AssistantInstallationConfigRecord,
     type AssistantInstallationConfigWriteInput,
 } from './assistant-connections-store'
+
+export {
+    createYouTubeUploadCheckpointStore,
+    type YouTubeUploadClaim,
+    type YouTubeUploadCheckpoint,
+} from './youtube-upload-checkpoints'

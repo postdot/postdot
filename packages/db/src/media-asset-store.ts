@@ -39,9 +39,11 @@ import {
 import { likeCaseInsensitiveSql } from './sql/dialect'
 import type { SqlDatabase, SqlDialect } from './sql/port'
 import { mapSequential } from './sql/sequential'
+import { createTemporaryVideoRetention } from './temporary-video-retention'
 
 const DEFAULT_UPLOAD_INTENT_TTL_MS = 15 * 60 * 1_000
 const DEFAULT_DELETION_GRACE_PERIOD_MS = 24 * 60 * 60 * 1_000
+const DEFAULT_TEMPORARY_VIDEO_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
 const DEFAULT_MEDIA_LIST_LIMIT = 24
 const MAX_MEDIA_LIST_LIMIT = 100
 const MAX_MEDIA_SEARCH_LENGTH = 255
@@ -82,8 +84,17 @@ export interface MediaAssetStoreOptions {
     readonly now?: () => number
     readonly createId?: () => string
     readonly uploadIntentTtlMs?: number
+    readonly maxSourceBytes?: number
+    readonly temporaryVideoRetentionMs?: number
     readonly inspectionLimits?: MediaInspectionLimits
     readonly deletionGracePeriodMs?: number
+}
+
+export class MediaSourceCapacityError extends Error {
+    constructor() {
+        super('The installation media budget is full. Free media storage or raise the budget.')
+        this.name = 'MediaSourceCapacityError'
+    }
 }
 
 export interface ReserveMediaUploadInput {
@@ -499,9 +510,15 @@ export function createMediaAssetStore(
     const now = options.now ?? Date.now
     const createId = options.createId ?? (() => crypto.randomUUID())
     const uploadIntentTtlMs = options.uploadIntentTtlMs ?? DEFAULT_UPLOAD_INTENT_TTL_MS
+    const maxSourceBytes = options.maxSourceBytes
+    if (maxSourceBytes !== undefined) validateDuration(maxSourceBytes, 'maxSourceBytes', false)
     const inspectionLimits = options.inspectionLimits ?? defaultMediaInspectionLimits
     const deletionGracePeriodMs = options.deletionGracePeriodMs ?? DEFAULT_DELETION_GRACE_PERIOD_MS
     const inspectors = new MediaInspectionRegistry()
+    const temporaryVideoRetentionMs =
+        options.temporaryVideoRetentionMs ?? DEFAULT_TEMPORARY_VIDEO_RETENTION_MS
+    validateDuration(temporaryVideoRetentionMs, 'temporaryVideoRetentionMs', false)
+    const retention = createTemporaryVideoRetention(sql)
 
     validateDuration(uploadIntentTtlMs, 'uploadIntentTtlMs', false)
     validateDuration(deletionGracePeriodMs, 'deletionGracePeriodMs', true)
@@ -854,6 +871,17 @@ export function createMediaAssetStore(
           and entity_id = ?2
     `)
 
+    const allocatedSourceBytes = sql.statement<{ bytes: string }, [string]>(`
+        select cast(coalesce(sum(coalesce(representation.byte_size, intent.expected_size, intent.max_bytes)), 0) as text) as bytes
+        from media_representations representation
+        left join media_upload_intents intent
+          on intent.project_id = representation.project_id and intent.representation_id = representation.id
+        where representation.store_id = ?1
+          and representation.kind = 'original'
+          and representation.state <> 'deleted'
+          and coalesce(representation.failure_code, representation.deletion_restore_failure_code, '') <> 'storage_missing'
+    `)
+
     const insertAssetStatement = sql.statement<
         void,
         [string, string, string, string | null, string, number]
@@ -943,6 +971,11 @@ export function createMediaAssetStore(
         update media_representations
         set state = 'failed', failure_code = ?2, failure_message = ?3, updated_at = ?1
         where project_id = ?4 and id = ?5 and state in ('reserved', 'stored', 'inspecting')
+    `)
+    const recordFailedSourceSize = sql.statement<void, [string, string, number]>(`
+        update media_representations
+        set byte_size = ?3
+        where project_id = ?1 and id = ?2 and state = 'failed'
     `)
     const markAssetFailedStatement = sql.statement<void, [number, string, string, string, string]>(`
         update media_assets
@@ -1130,6 +1163,16 @@ export function createMediaAssetStore(
             readonly createdAt: number
             readonly expiresAt: number
         }): Promise<MediaUploadReservation> => {
+            let maxBytes = mediaStore.maxObjectBytes
+            if (maxSourceBytes !== undefined) {
+                // Both database profiles serialize this check with the intent insert.
+                const usage = await allocatedSourceBytes.get(mediaStore.storeId)
+                const remainingBytes = maxSourceBytes - Number(usage?.bytes ?? 0)
+                maxBytes = Math.min(maxBytes, remainingBytes)
+                if (maxBytes <= 0 || (input.expectedSize ?? 0) > maxBytes) {
+                    throw new MediaSourceCapacityError()
+                }
+            }
             const assetId = requireGeneratedId(createId(), 'asset id')
             const representationId = requireGeneratedId(createId(), 'representation id')
             const intentId = requireGeneratedId(createId(), 'upload intent id')
@@ -1158,7 +1201,7 @@ export function createMediaAssetStore(
                 assetId,
                 representationId,
                 input.expectedSize,
-                mediaStore.maxObjectBytes,
+                maxBytes,
                 input.contentType,
                 input.expiresAt,
                 input.createdAt
@@ -1223,6 +1266,7 @@ export function createMediaAssetStore(
             readonly reservation: MediaUploadReservation
             readonly code: string
             readonly message: string
+            readonly storedByteSize?: number
         }) => {
             await markIntentFailedStatement.run(
                 input.at,
@@ -1238,6 +1282,13 @@ export function createMediaAssetStore(
                 input.projectId,
                 input.reservation.representation.id
             )
+            if (input.storedByteSize !== undefined) {
+                await recordFailedSourceSize.run(
+                    input.projectId,
+                    input.reservation.representation.id,
+                    input.storedByteSize
+                )
+            }
             await markAssetFailedStatement.run(
                 input.at,
                 input.code,
@@ -1328,6 +1379,11 @@ export function createMediaAssetStore(
                 input.projectId,
                 input.reservation.representation.id
             )
+            await recordFailedSourceSize.run(
+                input.projectId,
+                input.reservation.representation.id,
+                0
+            )
             await markAssetFailedStatement.run(
                 input.at,
                 'upload_expired',
@@ -1335,22 +1391,6 @@ export function createMediaAssetStore(
                 input.projectId,
                 input.reservation.asset.id
             )
-        }
-    )
-    const requestDeletionTransaction = defineTransaction(
-        database,
-        async (input: {
-            readonly at: number
-            readonly projectId: string
-            readonly assetId: string
-        }) => {
-            await requestDeletionAssetStatement.run(input.at, input.projectId, input.assetId)
-            await requestDeletionRepresentationsStatement.run(
-                input.at,
-                input.projectId,
-                input.assetId
-            )
-            await expireAssetIntentsStatement.run(input.at, input.projectId, input.assetId)
         }
     )
     const restoreDeletionTransaction = defineTransaction(
@@ -1428,6 +1468,7 @@ export function createMediaAssetStore(
                 )
             }
 
+            await retention.keep(input.projectId, input.assetId)
             const media = await readMedia(input.projectId, input.assetId)
             return media === null ? { kind: 'not_found' } : { kind: 'restored', media }
         }
@@ -1536,7 +1577,11 @@ export function createMediaAssetStore(
             range,
             maxBytes: mediaStore.maxObjectBytes,
         })
-        if (opened === null || opened.metadata.size !== representation.byteSize) return null
+        if (opened === null) return null
+        if (opened.metadata.size !== representation.byteSize) {
+            await opened.stream.cancel().catch(() => undefined)
+            return null
+        }
 
         return {
             representation,
@@ -1554,7 +1599,8 @@ export function createMediaAssetStore(
         reservation: MediaUploadReservation,
         at: number,
         code: string,
-        message: string
+        message: string,
+        storedByteSize?: number
     ): Promise<FinalizeMediaUploadResult> {
         await failUploadTransaction.immediate({
             at,
@@ -1562,6 +1608,7 @@ export function createMediaAssetStore(
             reservation,
             code: normalizeFailureCode(code),
             message,
+            storedByteSize,
         })
         const failed = await loadReservation(projectId, intentId)
         return failed === null ? { kind: 'not_found' } : { kind: 'failed', reservation: failed }
@@ -1862,7 +1909,8 @@ export function createMediaAssetStore(
                 inspecting,
                 timestamp,
                 'storage_missing',
-                'The stored media object is no longer available'
+                'The stored media object is no longer available',
+                0
             )
         }
 
@@ -1875,7 +1923,8 @@ export function createMediaAssetStore(
                     inspecting,
                     timestamp,
                     'size_mismatch',
-                    'The stored media size changed during verification'
+                    'The stored media size changed during verification',
+                    opened.metadata.size
                 )
             }
             if (
@@ -1888,7 +1937,8 @@ export function createMediaAssetStore(
                     inspecting,
                     timestamp,
                     'size_mismatch',
-                    'The stored media does not match the expected upload size'
+                    'The stored media does not match the expected upload size',
+                    opened.metadata.size
                 )
             }
 
@@ -1900,7 +1950,8 @@ export function createMediaAssetStore(
                     inspecting,
                     timestamp,
                     'unsupported_format',
-                    'The stored bytes do not match a verified supported media format'
+                    'The stored bytes do not match a verified supported media format',
+                    opened.metadata.size
                 )
             }
 
@@ -1958,11 +2009,47 @@ export function createMediaAssetStore(
                     inspecting,
                     timestamp,
                     error.code,
-                    publicMediaStoreFailureMessage(error)
+                    publicMediaStoreFailureMessage(error),
+                    opened.metadata.size
                 )
             }
             throw error
         }
+    }
+
+    async function temporaryVideoExpiry(projectId: string, assetId: string) {
+        return retention.expiry(projectId, assetId, temporaryVideoRetentionMs, async postId => {
+            const key = [projectId, assetId] as const
+            for (const statement of [
+                listSourceUsageStatement,
+                listDraftUsageStatement,
+                listTargetUsageStatement,
+                listExecutionUsageStatement,
+            ]) {
+                if ((await statement.all(...key)).some(use => use.postId !== postId)) return true
+            }
+            return false
+        })
+    }
+
+    async function trashTemporaryVideo(projectId: string, assetId: string, at: number) {
+        await assetSection(assetId, () =>
+            sql.transaction(async () => {
+                const policy = await retention.get(projectId, assetId)
+                if (
+                    policy?.trashedAt !== null ||
+                    (await loadAssetStatement.get(projectId, assetId))?.state !== 'ready'
+                ) {
+                    return
+                }
+                const expiry = await temporaryVideoExpiry(projectId, assetId)
+                if (expiry === null || at < expiry) return
+                await requestDeletionAssetStatement.run(at, projectId, assetId)
+                await requestDeletionRepresentationsStatement.run(at, projectId, assetId)
+                await expireAssetIntentsStatement.run(at, projectId, assetId)
+                await retention.markTrashed(projectId, assetId, at)
+            }, 'immediate')
+        )
     }
 
     function purgeInternal(
@@ -1981,33 +2068,54 @@ export function createMediaAssetStore(
         at: number,
         gracePeriodMs: number
     ): Promise<PurgeMediaAssetResult> {
-        if ((await activeBackupFenceStatement.get(at)) !== null) {
-            return { kind: 'blocked', reason: 'backup_in_progress' }
-        }
-        const media = await readMedia(projectId, assetId)
-        if (media === null) return { kind: 'not_found' }
-        const purgeWasClaimed = media.asset.state === 'deleted'
-        if (!purgeWasClaimed && media.asset.state !== 'deletion_requested') {
-            return { kind: 'not_found' }
-        }
-        if (!purgeWasClaimed) {
-            if (
-                media.asset.deletionRequestedAt === null ||
-                at <
-                    safeAdd(media.asset.deletionRequestedAt, gracePeriodMs, 'deletion grace period')
-            ) {
-                return { kind: 'blocked', reason: 'grace_period' }
+        const cleanup = await sql.transaction<
+            | {
+                  kind: 'claimed'
+                  media: MediaAssetReference
+              }
+            | PurgeMediaAssetResult
+        >(async () => {
+            if ((await activeBackupFenceStatement.get(at)) !== null) {
+                return { kind: 'blocked', reason: 'backup_in_progress' }
             }
-            if (await hasMediaReference(sql, projectId, assetId)) {
-                return { kind: 'blocked', reason: 'referenced' }
+            const media = await readMedia(projectId, assetId)
+            if (media === null) return { kind: 'not_found' }
+            const purgeWasClaimed = media.asset.state === 'deleted'
+            if (!purgeWasClaimed && media.asset.state !== 'deletion_requested') {
+                return { kind: 'not_found' }
+            }
+            if (!purgeWasClaimed) {
+                if (
+                    media.asset.deletionRequestedAt === null ||
+                    at <
+                        safeAdd(
+                            media.asset.deletionRequestedAt,
+                            gracePeriodMs,
+                            'deletion grace period'
+                        )
+                ) {
+                    return { kind: 'blocked', reason: 'grace_period' }
+                }
+                const policy = await retention.get(projectId, assetId)
+                if (policy && policy.trashedAt === media.asset.deletionRequestedAt) {
+                    const expiry = await temporaryVideoExpiry(projectId, assetId)
+                    if (expiry === null || expiry > at)
+                        return { kind: 'blocked', reason: 'referenced' }
+                } else if (await hasMediaReference(sql, projectId, assetId)) {
+                    return { kind: 'blocked', reason: 'referenced' }
+                }
+
+                const claimed = await claimAssetPurgeStatement.run(at, projectId, assetId)
+                if (claimed.changes !== 1) return { kind: 'not_found' }
+            } else if (!media.representations.some(item => item.state === 'deletion_requested')) {
+                return { kind: 'not_found' }
             }
 
-            const claimed = await claimAssetPurgeStatement.run(at, projectId, assetId)
-            if (claimed.changes !== 1) return { kind: 'not_found' }
-        } else if (!media.representations.some(item => item.state === 'deletion_requested')) {
-            return { kind: 'not_found' }
-        }
+            return { kind: 'claimed', media }
+        }, 'immediate')
+        if (cleanup.kind !== 'claimed') return cleanup
 
+        const { media } = cleanup
         for (const representation of media.representations) {
             if (representation.state === 'deletion_requested') {
                 await mediaStore.delete(representation.objectKey)
@@ -2102,7 +2210,10 @@ export function createMediaAssetStore(
 
             return {
                 allowedContentTypes: [...defaultMediaUploadContentTypes],
-                maxFileSize: mediaStore.maxObjectBytes,
+                maxFileSize: Math.min(
+                    mediaStore.maxObjectBytes,
+                    maxSourceBytes ?? mediaStore.maxObjectBytes
+                ),
             }
         },
 
@@ -2181,6 +2292,7 @@ export function createMediaAssetStore(
                             error instanceof MediaStoreError ? error.code : 'upload_failed'
                         ),
                         message: publicMediaStoreFailureMessage(error),
+                        storedByteSize: 0,
                     })
                 } else if (removed) {
                     await resetUploadingTransaction.immediate({
@@ -2188,6 +2300,13 @@ export function createMediaAssetStore(
                         projectId,
                         reservation,
                     })
+                }
+                if (
+                    error instanceof MediaStoreError &&
+                    error.code === 'write_limit_exceeded' &&
+                    reservation.intent.maxBytes < mediaStore.maxObjectBytes
+                ) {
+                    throw new MediaSourceCapacityError()
                 }
                 throw error
             }
@@ -2322,7 +2441,8 @@ export function createMediaAssetStore(
         async openRepresentationContent(
             projectId: string,
             assetId: string,
-            representationId: string
+            representationId: string,
+            range?: { readonly start: number; readonly end: number }
         ): Promise<MediaAssetContent | null> {
             const normalizedProjectId = requireNonBlank(projectId, 'projectId')
             const normalizedAssetId = requireNonBlank(assetId, 'assetId')
@@ -2338,7 +2458,7 @@ export function createMediaAssetStore(
             )
             return representation === undefined
                 ? null
-                : openRepresentationContent(media, representation.id)
+                : openRepresentationContent(media, representation.id, range)
         },
 
         async openPublicRepresentationContent(
@@ -2514,28 +2634,33 @@ export function createMediaAssetStore(
             ) {
                 return { kind: 'not_found' }
             }
-            const media = await readMedia(normalizedProjectId, normalizedAssetId)
-            if (media === null) return { kind: 'not_found' }
-            if (media.asset.state === 'deletion_requested') {
-                return { kind: 'already_requested', media }
-            }
-            if (media.asset.state === 'deleted') return { kind: 'not_found' }
-            if (await hasMediaReference(sql, normalizedProjectId, normalizedAssetId)) {
-                return { kind: 'blocked', reason: 'referenced' }
-            }
-            assertMediaAssetTransition(media.asset.state, 'deletion_requested')
-            for (const representation of media.representations) {
-                assertMediaRepresentationTransition(representation.state, 'deletion_requested')
-            }
-            await requestDeletionTransaction.immediate({
-                at: requireTimestamp(now(), 'now'),
-                projectId: normalizedProjectId,
-                assetId: normalizedAssetId,
-            })
-            const requested = await readMedia(normalizedProjectId, normalizedAssetId)
-            return requested === null
-                ? { kind: 'not_found' }
-                : { kind: 'requested', media: requested }
+            return sql.transaction(async () => {
+                const media = await readMedia(normalizedProjectId, normalizedAssetId)
+                if (media === null) return { kind: 'not_found' }
+                if (media.asset.state === 'deletion_requested') {
+                    return { kind: 'already_requested', media }
+                }
+                if (media.asset.state === 'deleted') return { kind: 'not_found' }
+                if (await hasMediaReference(sql, normalizedProjectId, normalizedAssetId)) {
+                    return { kind: 'blocked', reason: 'referenced' }
+                }
+                assertMediaAssetTransition(media.asset.state, 'deletion_requested')
+                for (const representation of media.representations) {
+                    assertMediaRepresentationTransition(representation.state, 'deletion_requested')
+                }
+                const at = requireTimestamp(now(), 'now')
+                await requestDeletionAssetStatement.run(at, normalizedProjectId, normalizedAssetId)
+                await requestDeletionRepresentationsStatement.run(
+                    at,
+                    normalizedProjectId,
+                    normalizedAssetId
+                )
+                await expireAssetIntentsStatement.run(at, normalizedProjectId, normalizedAssetId)
+                const requested = await readMedia(normalizedProjectId, normalizedAssetId)
+                return requested === null
+                    ? { kind: 'not_found' }
+                    : { kind: 'requested', media: requested }
+            }, 'immediate')
         },
 
         async restoreDeletion(
@@ -2619,6 +2744,57 @@ export function createMediaAssetStore(
             }
         },
 
+        async getVideoRetention(projectId: string, assetId: string, subjectId: string) {
+            return sql.transaction(async () => {
+                if (!(await hasProjectAccess(projectId, subjectId))) return null
+                const media = await readMedia(projectId, assetId)
+                if (
+                    !media ||
+                    !['ready', 'deletion_requested'].includes(media.asset.state) ||
+                    !media.representations.some(
+                        item => item.kind === 'original' && item.family === 'video'
+                    )
+                )
+                    return null
+                const policy = await retention.get(projectId, assetId)
+                return {
+                    temporary: policy !== null,
+                    retentionMs: temporaryVideoRetentionMs,
+                    expiresAt: policy ? await temporaryVideoExpiry(projectId, assetId) : null,
+                }
+            }, 'deferred')
+        },
+
+        async setVideoRetention(
+            projectId: string,
+            assetId: string,
+            subjectId: string,
+            temporary: boolean
+        ) {
+            return sql.transaction(async () => {
+                if (!(await hasProjectAccess(projectId, subjectId))) return null
+                const media = await readMedia(projectId, assetId)
+                if (
+                    !media ||
+                    media.asset.state !== 'ready' ||
+                    !media.representations.some(
+                        item =>
+                            item.kind === 'original' &&
+                            item.state === 'ready' &&
+                            item.family === 'video'
+                    )
+                )
+                    return null
+                if (temporary) await retention.enable(projectId, assetId)
+                else await retention.keep(projectId, assetId)
+                return {
+                    temporary,
+                    retentionMs: temporaryVideoRetentionMs,
+                    expiresAt: temporary ? await temporaryVideoExpiry(projectId, assetId) : null,
+                }
+            }, 'immediate')
+        },
+
         async reconcile(at?: number): Promise<ReconcileMediaResult> {
             const timestamp = requireTimestamp(at ?? now(), 'at')
             let expiredUploads = 0
@@ -2641,6 +2817,10 @@ export function createMediaAssetStore(
                 if ((await mediaStore.stat(representation.objectKey)) !== null) continue
                 await markMissingTransaction.immediate({ at: timestamp, representation })
                 missingObjects += 1
+            }
+
+            for (const { projectId, assetId } of await retention.listCandidates()) {
+                await trashTemporaryVideo(projectId, assetId, timestamp)
             }
 
             const deletionCutoff = timestamp - deletionGracePeriodMs
@@ -2879,7 +3059,7 @@ function buildReservation(
     asset: MediaAssetRow,
     representation: MediaRepresentationRow,
     intent: MediaUploadIntentRow,
-    maxBytes: number
+    maxObjectBytes: number
 ): MediaUploadReservation {
     return {
         asset: toMediaAsset(asset),
@@ -2888,7 +3068,7 @@ function buildReservation(
         upload: {
             storeId: representation.storeId,
             objectKey: representation.objectKey,
-            maxBytes,
+            maxBytes: Math.min(maxObjectBytes, intent.maxBytes),
             expectedSize: intent.expectedSize,
             contentType: intent.contentTypeHint,
         },
@@ -3109,6 +3289,7 @@ async function hasMediaReference(
         ['publication_draft_adoptions', 'local_content_json'],
         ['posts', 'source_content'],
         ['publication_working_drafts', 'content_json'],
+        ['publication_composer_drafts', 'content_json'],
         ['publication_target_revisions', 'content_json'],
         ['publication_execution_revisions', 'content_json'],
     ] as const

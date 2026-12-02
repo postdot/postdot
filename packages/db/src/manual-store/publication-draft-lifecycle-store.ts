@@ -1,4 +1,11 @@
-import { DomainInvariantError, requireNonBlank, type Publication } from '@postdot/core'
+import {
+    DomainInvariantError,
+    omitTargetMediaAssets,
+    requireNonBlank,
+    type Post,
+    type Publication,
+    type TargetContent,
+} from '@postdot/core'
 
 import { defineTransaction, type DatabaseHandle } from '../client'
 import type { CreatePostInput, CreatedPost, PublicationEditorState } from '../manual-store'
@@ -87,6 +94,54 @@ export function createPublicationDraftLifecycleStore(
     options: PublicationDraftLifecycleStoreOptions
 ) {
     const sql = database.sql
+    const listExpiredPostVideos = sql.statement<{ assetId: string }, [string, string]>(`
+        select distinct m.asset_id as assetId
+        from publications p
+        join jobs j on j.project_id = p.project_id and j.publication_id = p.id
+        join youtube_upload_checkpoints receipt on receipt.project_id = j.project_id and receipt.job_id = j.id
+        join publication_execution_revision_media m
+          on m.project_id = receipt.project_id and m.execution_revision_id = receipt.execution_revision_id
+        join temporary_video_retention t on t.project_id = m.project_id and t.asset_id = m.asset_id
+        where p.project_id = ?1 and p.post_id = ?2 and t.trashed_at is not null
+    `)
+
+    function copyTarget(
+        editor: PublicationEditorState,
+        expired: ReadonlySet<string> = new Set()
+    ): TargetContent {
+        const selected = editor.publication.state === 'draft' ? null : editor.selectedTarget
+        const profile = (
+            selected && editor.selectedTargetProfile ? editor.selectedTargetProfile : editor.profile
+        ).profile
+        const content = omitTargetMediaAssets(
+            profile,
+            selected?.content ?? editor.draft.content,
+            expired
+        )
+        const execution = profile.execution
+        if (execution.kind !== 'built_in' || execution.contractId !== 'youtube') return content
+        const { agreeToYouTubeUploadTerms: _previousConsent, ...copy } = content
+        return copy
+    }
+
+    function copySource(
+        post: Post,
+        expired: ReadonlySet<string>,
+        targets: readonly TargetContent[]
+    ) {
+        const source = post.sourceContent
+        const media = source.media.filter(item => !expired.has(item.assetId))
+        if (media.length === source.media.length) return source
+        if (source.body || media.length > 0) return { ...source, media }
+        // The source requires text once its only attachment has expired. Use existing copy.
+        const title =
+            source.headline ??
+            post.title ??
+            targets.find(target => typeof target.title === 'string' && target.title.trim())?.title
+        return typeof title === 'string' && title.trim()
+            ? { ...source, media, body: { format: 'plain_text' as const, text: title } }
+            : source
+    }
     const deletePublicationStatement = sql.statement<
         { changes: number },
         [projectId: string, publicationId: string]
@@ -226,6 +281,9 @@ export function createPublicationDraftLifecycleStore(
                     if (editor === null) return { kind: 'not_found' }
                     editors.push(editor)
                 }
+                const expired = new Set(
+                    (await listExpiredPostVideos.all(projectId, postId)).map(row => row.assetId)
+                )
                 const copies = []
                 const sources: { readonly id: string; readonly channelId: string }[] = []
                 for (const editor of editors) {
@@ -239,10 +297,7 @@ export function createPublicationDraftLifecycleStore(
                     copies.push({
                         channelId: editor.publication.channelId,
                         // A draft's latest words, otherwise what the channel had (or published).
-                        targetContent:
-                            editor.publication.state === 'draft'
-                                ? editor.draft.content
-                                : (editor.selectedTarget?.content ?? editor.draft.content),
+                        targetContent: copyTarget(editor, expired),
                         deliveryMode: editor.publication.deliveryMode,
                         scheduledAt: null,
                         tagIds: (
@@ -259,7 +314,11 @@ export function createPublicationDraftLifecycleStore(
                     projectId,
                     subjectId,
                     title: source.title,
-                    sourceContent: source.sourceContent,
+                    sourceContent: copySource(
+                        source,
+                        expired,
+                        copies.map(copy => copy.targetContent)
+                    ),
                     publications: copies,
                 })
                 if (created === null) return { kind: 'not_found' }
@@ -316,7 +375,7 @@ export function createPublicationDraftLifecycleStore(
                     publications: [
                         {
                             channelId: editor.publication.channelId,
-                            targetContent: editor.draft.content,
+                            targetContent: copyTarget(editor),
                             deliveryMode: editor.publication.deliveryMode,
                             scheduledAt: null,
                             tagIds,
