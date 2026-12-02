@@ -2559,3 +2559,109 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await expect(completedReasoning).toBeVisible()
     await capture(page, 'activity-completed-mobile')
 })
+
+test('edits project guidelines in settings and confirms and undoes an Assistant proposal', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+    const path = `/api/projects/${projectId}/guidelines`
+    const model = await fakeChatModel({
+        'Use emoji sparingly in this project': {
+            name: 'propose_guideline',
+            args: text => ({
+                topic: 'emoji',
+                statement: 'Use emoji sparingly.',
+                basisMessageId: /message id ([a-z0-9]+)/i.exec(text)?.[1],
+            }),
+        },
+    })
+    restoreSettings = async () => {
+        try {
+            await resetAssistantSettings(page)
+        } finally {
+            await model.close()
+        }
+    }
+    const current = await (await page.request.get('/api/settings/assistant')).json()
+    expect(
+        (
+            await page.request.put('/api/settings/assistant', {
+                data: {
+                    enabled: true,
+                    provider: 'openai-compatible',
+                    baseUrl: model.url,
+                    model: 'editorial',
+                    models: [{ id: 'editorial' }],
+                    contextWindow: null,
+                    limits: current.limits,
+                },
+            })
+        ).ok()
+    ).toBe(true)
+
+    await page.goto(`${base}/settings`)
+    const section = page.getByRole('region', { name: en.guideline_title })
+    await section.getByRole('button', { name: en.guideline_add }).click()
+    await section
+        .getByRole('textbox', { name: en.guideline_statement })
+        .fill('Use a warm, direct tone.')
+    await section.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(section.getByText('Use a warm, direct tone.', { exact: true })).toBeVisible()
+
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await page
+        .getByRole('textbox', { name: en.assistant_placeholder })
+        .fill('Use emoji sparingly in this project')
+    await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+    const card = page.getByRole('region', { name: 'Add to Field Notes Editorial guidelines?' })
+    const edit = card.getByRole('textbox', { name: en.guideline_statement })
+    await expect(edit).toHaveValue('Use emoji sparingly.')
+    await expect(card).toContainText('Use emoji sparingly in this project')
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme })
+            await expect(page.locator('html')).toHaveClass(new RegExp(colorScheme))
+            await expect(
+                card.getByRole('button', { name: en.memory_card_save, exact: true })
+            ).toBeVisible()
+            expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+        }
+    }
+    const guidelines = async () => (await (await page.request.get(path)).json()).guidelines
+    expect(await guidelines()).toHaveLength(1)
+    await edit.fill('Avoid emoji in announcements.')
+    let finishApproval!: () => void
+    const approvalGate = new Promise<void>(resolve => {
+        finishApproval = resolve
+    })
+    await page.route(
+        '**/api/assistant/approvals?*',
+        async route => {
+            await approvalGate
+            await route.continue()
+        },
+        { times: 1 }
+    )
+    await card.getByRole('button', { name: en.memory_card_save, exact: true }).click()
+    try {
+        await expect(card.getByRole('status')).toHaveText(en.guideline_updating)
+    } finally {
+        finishApproval()
+    }
+    await expect(page.getByText(en.guideline_saved, { exact: true })).toBeVisible()
+    expect(await guidelines()).toEqual(
+        expect.arrayContaining([
+            expect.objectContaining({
+                statement: 'Avoid emoji in announcements.',
+                source: 'assistant',
+            }),
+        ])
+    )
+    await page.getByRole('button', { name: en.common_undo, exact: true }).click()
+    await expect(page.getByText(en.guideline_undone, { exact: true })).toBeVisible()
+    expect(await guidelines()).toHaveLength(1)
+})
