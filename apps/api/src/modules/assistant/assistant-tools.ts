@@ -426,8 +426,7 @@ async function listPostPublicationsBounded(
 
 const APPROVAL_CONFLICT_MESSAGE =
     'One or more publications changed after approval. Review them and ask again.'
-const POST_APPROVAL_CONFLICT_MESSAGE =
-    'This post changed after approval. Review it and ask again.'
+const POST_APPROVAL_CONFLICT_MESSAGE = 'This post changed after approval. Review it and ask again.'
 const postParameter = {
     type: 'string',
     description: 'The post id from read_reference, read_publication or create_draft.',
@@ -568,7 +567,8 @@ function assertSameTargetSet(
     pinned: readonly AssistantApprovalTarget[],
     current: readonly AssistantApprovalTarget[]
 ): void {
-    if (current.length !== pinned.length) throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+    if (current.length !== pinned.length)
+        throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
     const byId = new Map(current.map(target => [target.id, target]))
     for (const target of pinned) {
         const live = byId.get(target.id)

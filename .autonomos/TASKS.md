@@ -7,7 +7,6 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 - [ ] **[AI-763]** Project guidelines: editor with API/MCP/CLI, then Assistant-proposed additions via the card `Priority: 🔵` `Complexity: L` Proposals need AI-762. [ADR-106](decisions/ADR-106-assistant-memory.md) section 11
-- [/] **[AI-766]** Add Assistant post-level action tools (cancel, duplicate, delete, restore) `Priority: 🟠` `Complexity: M` — GitHub #90, [ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), [ADR-107](decisions/ADR-107-deleting-posts.md).
 
 ## Current direction
 

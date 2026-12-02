@@ -493,14 +493,16 @@ describe('post-level action tools', () => {
     const scheduledAt = Date.UTC(2026, 10, 22, 9, 0)
     const publishedAt = Date.UTC(2026, 10, 19, 14, 0)
 
-    function postRoutes(overrides: Partial<{
-        sourceRevision: number
-        title: string
-        publications: Record<string, unknown>[]
-        channels: Record<string, unknown>[]
-        permissions: { canDeletePosts: boolean; canRemovePublishedPosts: boolean }
-        trashedPosts: Record<string, unknown>[]
-    }> = {}) {
+    function postRoutes(
+        overrides: Partial<{
+            sourceRevision: number
+            title: string
+            publications: Record<string, unknown>[]
+            channels: Record<string, unknown>[]
+            permissions: { canDeletePosts: boolean; canRemovePublishedPosts: boolean }
+            trashedPosts: Record<string, unknown>[]
+        }> = {}
+    ) {
         const current = {
             sourceRevision: overrides.sourceRevision ?? 2,
             title: overrides.title ?? 'Autumn release',
@@ -667,7 +669,11 @@ describe('post-level action tools', () => {
 
         // Matching state succeeds with expectedPublicationIds.
         current.publications[0] = { ...current.publications[0], scheduledAt }
-        const result = await tool('cancel_post').run({ project: 'p1', post: 'post1' }, api, snapshot)
+        const result = await tool('cancel_post').run(
+            { project: 'p1', post: 'post1' },
+            api,
+            snapshot
+        )
         expect(result).toContain('Cancelled 1 scheduled channel')
         expect(calls.find(call => call.method === 'POST')?.body).toEqual({
             expectedPublicationIds: ['pub-sched'],
@@ -751,7 +757,11 @@ describe('post-level action tools', () => {
             ...current.publications[1],
             externalUrl: 'https://bsky.app/profile/postdot/post/123',
         }
-        const result = await tool('delete_post').run({ project: 'p1', post: 'post1' }, api, snapshot)
+        const result = await tool('delete_post').run(
+            { project: 'p1', post: 'post1' },
+            api,
+            snapshot
+        )
         expect(result).toContain('Moved post to the trash.')
         expect(result).toContain('stay on their platforms')
         expect(calls.find(call => call.method === 'DELETE')?.body).toEqual({
