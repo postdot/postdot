@@ -242,9 +242,11 @@ describe('offline administrator bootstrap', () => {
             const input = join(directory, 'credentials.json')
             await writeFile(input, JSON.stringify(credentials), { mode: 0o600 })
             const schemaName = `bootstrap_test_${crypto.randomUUID().replaceAll('-', '_')}`
+            const coldSchemaName = `bootstrap_cold_${crypto.randomUUID().replaceAll('-', '_')}`
             const adminDb = createPostgresDatabase(postgresTestUrl!, { max: 1 })
             try {
                 await adminDb.sql.statement(`create schema if not exists "${schemaName}"`).run()
+                await adminDb.sql.statement(`create schema if not exists "${coldSchemaName}"`).run()
                 const pgUrl = new URL(postgresTestUrl!)
                 pgUrl.searchParams.set('options', `-c search_path=${schemaName}`)
                 const result = await runLocalAccountBootstrap([
@@ -273,8 +275,52 @@ describe('offline administrator bootstrap', () => {
                         input,
                     ])
                 ).rejects.toThrow('already configured')
+
+                // Also verify from a cold process where Better Auth's expired-key cleanup
+                // throttle has not fired yet (issue #102).
+                const coldUrl = new URL(postgresTestUrl!)
+                coldUrl.searchParams.set('options', `-c search_path=${coldSchemaName}`)
+                const child = Bun.spawn(
+                    [
+                        process.execPath,
+                        '-e',
+                        `import { runLocalAccountBootstrap } from './local-account-bootstrap.ts'; await runLocalAccountBootstrap(process.argv.slice(1));`,
+                        'account',
+                        'bootstrap',
+                        '--database-url',
+                        coldUrl.toString(),
+                        '--input',
+                        input,
+                        '--issue-api-key',
+                        '--api-key-name',
+                        'pg-bootstrap-cold',
+                        '--json',
+                    ],
+                    {
+                        cwd: import.meta.dir,
+                        stdout: 'pipe',
+                        stderr: 'pipe',
+                    }
+                )
+                const [stdout, stderr, exitCode] = await Promise.all([
+                    new Response(child.stdout).text(),
+                    new Response(child.stderr).text(),
+                    child.exited,
+                ])
+                expect(exitCode, stderr).toBe(0)
+                const coldResult = JSON.parse(stdout.trim()) as {
+                    user: { role: string }
+                    instanceState: string
+                    apiKey?: { token?: string }
+                }
+                expect(coldResult.user.role).toBe('admin')
+                expect(coldResult.instanceState).toBe('claimed')
+                expect(coldResult.apiKey?.token?.startsWith('postdot_pat_')).toBe(true)
             } finally {
                 await adminDb.sql.statement(`drop schema if exists "${schemaName}" cascade`).run()
+                await adminDb.sql
+                    .statement(`drop schema if exists "${coldSchemaName}" cascade`)
+                    .run()
                 await closePostgresDatabase(adminDb)
                 await rm(directory, { recursive: true, force: true })
             }

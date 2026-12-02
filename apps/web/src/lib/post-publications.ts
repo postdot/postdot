@@ -1,19 +1,20 @@
 import { api, type PublicationSummary } from './api'
 
-type PublicationPage = Awaited<ReturnType<typeof api.listPublications>>
-
-/** A source's destinations may be older than the project's first result page. */
+/** Loads every destination publication belonging to one source post. */
 export async function loadPostPublications(
     projectId: string,
-    postId: string,
-    initialPage?: PublicationPage
+    postId: string
 ): Promise<PublicationSummary[]> {
-    let page = initialPage ?? (await api.listPublications(projectId, { limit: 100 }))
+    let page = await api.listPublications(projectId, { postId, limit: 100 })
     const publications: PublicationSummary[] = []
     for (;;) {
-        publications.push(...page.publications.filter(item => item.postId === postId))
+        publications.push(...page.publications)
         if (page.nextCursor === null) return publications.sort(compareDestinations)
-        page = await api.listPublications(projectId, { limit: 100, cursor: page.nextCursor })
+        page = await api.listPublications(projectId, {
+            postId,
+            limit: 100,
+            cursor: page.nextCursor,
+        })
     }
 }
 

@@ -359,12 +359,6 @@ export const api = {
         return unwrap(await client.api.settings.assistant.put(input))
     },
 
-    async testAssistantSettings(
-        input: Parameters<(typeof client.api.settings)['assistant']['test']['post']>[0]
-    ) {
-        return unwrap(await client.api.settings.assistant.test.post(input))
-    },
-
     async listAssistantConnections() {
         return unwrap(await client.api.settings.assistant.connections.get())
     },
@@ -1595,6 +1589,7 @@ export const api = {
             ...(options.limit === undefined ? {} : { limit: options.limit }),
             ...(options.sort === undefined ? {} : { sort: options.sort }),
             ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+            ...(options.postId === undefined ? {} : { postId: options.postId }),
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),

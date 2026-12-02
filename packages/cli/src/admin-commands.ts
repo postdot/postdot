@@ -1085,17 +1085,8 @@ export function registerAdminCommands(program: Command) {
         return parsed
     }
     type AssistantOptions = Options & {
-        provider?: AssistantProvider
-        serverUrl?: string
-        model?: string
-        models?: string
         defaultConnection?: string
         defaultModel?: string
-        contextWindow?: number
-        defaultContextWindow?: boolean
-        apiKeyFile?: string
-        apiKeyStdin?: boolean
-        removeApiKey?: boolean
         maxRunning?: number
         maxTurns?: number
         answerTimeout?: number
@@ -1126,21 +1117,8 @@ export function registerAdminCommands(program: Command) {
     }
     const withAssistantOptions = (target: Command) =>
         target
-            .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
-            // Not --base-url: that global option names the Postdot server.
-            .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
-            .option('--model <name>', 'Default model name, for example gpt-5-mini or qwen3:8b')
-            .option(
-                '--models <json>',
-                'Replace the enabled models with a JSON array of objects with id, optional note and optional images (true when an OpenAI-compatible model accepts images)'
-            )
             .option('--default-connection <id>', 'ID of the default provider connection')
             .option('--default-model <name>', 'Default model ID on the default provider connection')
-            .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
-            .option('--default-context-window', 'Use the model’s own window (or 32,000)')
-            .option('--api-key-file <path>', 'Read the provider API key from a file')
-            .option('--api-key-stdin', 'Read the provider API key from stdin')
-            .option('--remove-api-key', 'Remove the stored provider API key')
             .option('--max-running <count>', 'Conversations answering at once', parseCount)
             .option('--max-turns <count>', 'Steps one answer may take', parseCount)
             .option('--answer-timeout <seconds>', 'Time limit of one model response', parseCount)
@@ -1171,40 +1149,13 @@ export function registerAdminCommands(program: Command) {
     async function assistantInput(options: AssistantOptions) {
         if (options.enable && options.disable)
             throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
-        if (options.contextWindow !== undefined && options.defaultContextWindow)
-            throw new CliError(
-                'Pass --context-window or --default-context-window, not both.',
-                'invalid_input',
-                2
-            )
         const current = await result(connection(options).api.settings.assistant.get())
-        const key = await resolveOptionalSecret(
-            'API key',
-            undefined,
-            options.apiKeyStdin,
-            options.apiKeyFile,
-            undefined,
-            undefined
-        )
-        if (key.value !== undefined && options.removeApiKey)
-            throw new CliError('Pass an API key or --remove-api-key, not both.', 'invalid_input', 2)
-        const models = options.models === undefined ? undefined : parseModelsJson(options.models)
         const limits = {
             maxRunning: options.maxRunning ?? current.limits.maxRunning,
             maxTurns: options.maxTurns ?? current.limits.maxTurns,
             answerTimeoutSeconds: options.answerTimeout ?? current.limits.answerTimeoutSeconds,
             retentionDays: options.retentionDays ?? current.limits.retentionDays,
         }
-        const generalOnly =
-            (options.defaultConnection !== undefined || options.defaultModel !== undefined) &&
-            options.provider === undefined &&
-            options.serverUrl === undefined &&
-            options.model === undefined &&
-            models === undefined &&
-            options.contextWindow === undefined &&
-            !options.defaultContextWindow &&
-            key.value === undefined &&
-            !options.removeApiKey
         // Assistant memory for the installation (ADR-106 §8); omitted options keep their value.
         const memoryChanged =
             options.memory !== undefined ||
@@ -1230,42 +1181,12 @@ export function registerAdminCommands(program: Command) {
                   },
               }
             : {}
-        if (
-            generalOnly ||
-            (memoryChanged &&
-                options.provider === undefined &&
-                options.serverUrl === undefined &&
-                options.model === undefined &&
-                models === undefined &&
-                key.value === undefined &&
-                !options.removeApiKey &&
-                options.contextWindow === undefined &&
-                !options.defaultContextWindow)
-        ) {
-            return {
-                enabled: options.disable ? false : options.enable ? true : current.enabled,
-                defaultConnectionId: options.defaultConnection ?? current.defaultConnectionId,
-                defaultModel: options.defaultModel ?? current.defaultModel,
-                limits,
-                ...memory,
-            }
-        }
         return {
-            ...memory,
             enabled: options.disable ? false : options.enable ? true : current.enabled,
-            provider: options.provider ?? current.provider,
-            baseUrl: options.serverUrl ?? current.baseUrl,
-            model: options.model ?? current.model,
-            ...(models === undefined ? {} : { models }),
-            contextWindow: options.defaultContextWindow
-                ? null
-                : (options.contextWindow ?? current.contextWindow),
+            defaultConnectionId: options.defaultConnection ?? current.defaultConnectionId,
+            defaultModel: options.defaultModel ?? current.defaultModel,
             limits,
-            ...(options.removeApiKey
-                ? { apiKey: null }
-                : key.value === undefined
-                  ? {}
-                  : { apiKey: key.value }),
+            ...memory,
         }
     }
     assistant
@@ -1329,25 +1250,6 @@ export function registerAdminCommands(program: Command) {
                 : 'Assistant settings saved. The assistant is off.',
             options
         )
-    })
-    withAssistantOptions(
-        assistant
-            .command('test')
-            .description(
-                'Check that the default provider answers with these settings; saves nothing.'
-            )
-    ).action(async (_options, command: Command) => {
-        const options = command.optsWithGlobals<AssistantOptions>()
-        const body = await result(
-            connection(options).api.settings.assistant.test.post(await assistantInput(options))
-        )
-        if (!body.ok)
-            throw new CliError(
-                `The model did not answer: ${body.message}`,
-                'assistant_unreachable',
-                1
-            )
-        output(body, `The model ${body.model} answered in ${body.latencyMs} ms.`, options)
     })
     const assistantMemory = assistant
         .command('memory')

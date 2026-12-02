@@ -226,6 +226,7 @@ export function registerPublicationCommands(program: Command) {
         .option('--cursor <cursor>', 'Next-page cursor')
         .option('--limit <n>', 'Page size', positiveInteger, 100)
         .option('--channel <id>', 'Channel identifier')
+        .option('--post <id>', 'Source post identifier')
         .option('--tags <ids>', 'Comma-separated tag identifiers', commaSeparatedIds)
         .option('--from <epoch-ms>', 'Start of the schedule range', nonnegativeInteger)
         .option('--to <epoch-ms>', 'End of the schedule range', nonnegativeInteger)
@@ -254,6 +255,7 @@ export function registerPublicationCommands(program: Command) {
                     state?: 'draft' | 'scheduled' | 'published'
                     limit: number
                     channel?: string
+                    post?: string
                     tags?: string[]
                     from?: number
                     to?: number
@@ -275,6 +277,7 @@ export function registerPublicationCommands(program: Command) {
                         cursor: options.cursor,
                         state: options.state,
                         channelId: options.channel,
+                        postId: options.post,
                         tagIds: options.tags,
                         from: options.from,
                         to: options.to,
