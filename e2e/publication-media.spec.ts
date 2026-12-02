@@ -122,7 +122,15 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     await page.goto('/dashboard?projectId=none')
     await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
     await expect(dashboardLogo).toHaveAttribute('viewBox', '0 0 128 128')
-    await expect(dashboardLogo.locator('[fill="currentColor"]')).toHaveCount(5)
+    // The sidebar shows the two-tone brand mark: a solid head over a
+    // reduced-opacity tail, both following the theme through currentColor.
+    const logoHead = dashboardLogo.locator('path[data-part="head"]')
+    const logoTail = dashboardLogo.locator('path[data-part="tail"]')
+    await expect(logoHead).toHaveAttribute('fill', 'currentColor')
+    await expect(logoHead).not.toHaveAttribute('opacity', /.*/)
+    await expect(logoTail).toHaveAttribute('fill', 'currentColor')
+    await expect(logoTail).toHaveAttribute('opacity', '0.42')
+    await expect(dashboardLogo.locator('path:not([fill="currentColor"])')).toHaveCount(0)
     await expect(page.locator('a[aria-label="Postdot workspace"]')).toHaveCSS(
         'background-color',
         'rgba(0, 0, 0, 0)'
