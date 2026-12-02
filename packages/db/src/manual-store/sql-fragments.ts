@@ -25,6 +25,7 @@ export const publicationColumns = `
     publications.remote_removal_error as remoteRemovalError,
     publications.remote_removal_requires_reconnect as remoteRemovalRequiresReconnect,
     publications.remote_removal_requested_at as remoteRemovalRequestedAt,
+    publications.remote_removal_lease_expires_at as remoteRemovalLeaseExpiresAt,
     publications.created_at as createdAt,
     publications.updated_at as updatedAt
 `

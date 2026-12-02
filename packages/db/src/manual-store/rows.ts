@@ -84,6 +84,7 @@ export interface PublicationRow {
     readonly remoteRemovalError?: string | null
     readonly remoteRemovalRequiresReconnect?: number | boolean | null
     readonly remoteRemovalRequestedAt?: number | null
+    readonly remoteRemovalLeaseExpiresAt?: number | null
     readonly createdAt: number
     readonly updatedAt: number
 }
