@@ -23,6 +23,7 @@ import {
     type AssistantApi,
 } from './assistant-tools'
 import { assistantApiKeyName, createAssistantCredentials } from './credentials'
+import { createPostActionTransaction } from './post-action-transaction'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -135,6 +136,8 @@ async function createTestHarness() {
         return body.project
     }
 
+    const postActionTransaction = createPostActionTransaction(database.sql)
+
     return {
         database,
         auth,
@@ -143,6 +146,7 @@ async function createTestHarness() {
         store,
         people,
         credentials,
+        postActionTransaction,
         signUp,
         createProject,
         createApiClient,
@@ -152,8 +156,15 @@ async function createTestHarness() {
 
 describe('assistant post action review fixes', () => {
     it('keeps the drift check and write atomic in one transaction and refuses concurrent changes', async () => {
-        const { database, store, credentials, signUp, createProject, createApiClient, tool } =
-            await createTestHarness()
+        const {
+            store,
+            credentials,
+            postActionTransaction,
+            signUp,
+            createProject,
+            createApiClient,
+            tool,
+        } = await createTestHarness()
         const owner = await signUp('Ada', 'ada@postdot.test')
         const token = await credentials.ensure(owner.userId)
         const api = createApiClient(token)
@@ -183,10 +194,8 @@ describe('assistant post action review fixes', () => {
         expect(created).not.toBeNull()
         const postId = created!.post.id
 
-        const snapshot = await database.sql.transaction(
-            () =>
-                captureApprovalSnapshot('cancel_post', { project: project.id, post: postId }, api),
-            'immediate'
+        const snapshot = await postActionTransaction(() =>
+            captureApprovalSnapshot('cancel_post', { project: project.id, post: postId }, api)
         )
         expect(snapshot.targets).toHaveLength(1)
 
@@ -204,9 +213,9 @@ describe('assistant post action review fixes', () => {
         expect(updated).not.toBeNull()
 
         await expect(
-            database.sql.transaction(
+            postActionTransaction(
                 () => tool('cancel_post').run({ project: project.id, post: postId }, api, snapshot),
-                'immediate'
+                { projectId: project.id, postId }
             )
         ).rejects.toThrow('changed after approval')
 
@@ -219,10 +228,8 @@ describe('assistant post action review fixes', () => {
 
         // Re-capture on the new revision and verify a competing writer from an independent async
         // context cannot interleave between verifyPinnedPost and POST /cancel.
-        const freshSnapshot = await database.sql.transaction(
-            () =>
-                captureApprovalSnapshot('cancel_post', { project: project.id, post: postId }, api),
-            'immediate'
+        const freshSnapshot = await postActionTransaction(() =>
+            captureApprovalSnapshot('cancel_post', { project: project.id, post: postId }, api)
         )
         const order: string[] = []
         let triggerCompetingWrite!: () => void
@@ -260,19 +267,167 @@ describe('assistant post action review fixes', () => {
             },
         }
 
-        const result = await database.sql.transaction(
+        const result = await postActionTransaction(
             () =>
                 tool('cancel_post').run(
                     { project: project.id, post: postId },
                     observedApi,
                     freshSnapshot
                 ),
-            'immediate'
+            { projectId: project.id, postId }
         )
         await competingWrite
         expect(result).toContain('Cancelled 1 scheduled channel')
         // The competing write had to wait until after the atomic check+cancel transaction committed.
         expect(order).toEqual(['checked', 'cancelled', 'racing_write_committed'])
+    })
+
+    it('serializes duplicate_post against racing source and working draft edits', async () => {
+        const {
+            store,
+            credentials,
+            postActionTransaction,
+            signUp,
+            createProject,
+            createApiClient,
+            tool,
+        } = await createTestHarness()
+        const owner = await signUp('Ada', 'ada@postdot.test')
+        const token = await credentials.ensure(owner.userId)
+        const api = createApiClient(token)
+
+        const project = await createProject(owner.cookie, 'Editorial')
+        const channel = await store.createChannel({
+            projectId: project.id,
+            subjectId: owner.userId,
+            name: 'Newsletter',
+        })
+        expect(channel).not.toBeNull()
+
+        const created = await store.createPost({
+            projectId: project.id,
+            subjectId: owner.userId,
+            title: 'Original title',
+            sourceContent: { body: { text: 'Approved copy', format: 'plain_text' }, media: [] },
+            publications: [
+                {
+                    channelId: channel!.id,
+                    targetContent: { body: 'Approved channel copy', media: [] },
+                    deliveryMode: 'manual',
+                },
+            ],
+        })
+        expect(created).not.toBeNull()
+        const postId = created!.post.id
+        const publicationId = created!.publications[0]!.id
+
+        const snapshot = await postActionTransaction(() =>
+            captureApprovalSnapshot('duplicate_post', { project: project.id, post: postId }, api)
+        )
+
+        const sourceOrder: string[] = []
+        let triggerSourceWrite!: () => void
+        const waitForSourceCheck = new Promise<void>(resolve => {
+            triggerSourceWrite = resolve
+        })
+        const competingSourceWrite = waitForSourceCheck.then(async () => {
+            await store.savePostSource({
+                projectId: project.id,
+                postId,
+                subjectId: owner.userId,
+                expectedSourceRevision: 1,
+                sourceContent: {
+                    body: { text: 'Racing source edit', format: 'plain_text' },
+                    media: [],
+                },
+            })
+            sourceOrder.push('racing_source_committed')
+        })
+
+        const observedSourceApi: AssistantApi = {
+            now: api.now,
+            async call(method, path, body) {
+                const response = await api.call(method, path, body)
+                if (method === 'GET' && path.includes('includePublications=true')) {
+                    sourceOrder.push('checked')
+                    triggerSourceWrite()
+                    await Bun.sleep(10)
+                }
+                if (method === 'POST' && path.endsWith('/duplicate')) {
+                    sourceOrder.push('duplicated')
+                }
+                return response
+            },
+        }
+
+        const sourceResult = await postActionTransaction(
+            () =>
+                tool('duplicate_post').run(
+                    { project: project.id, post: postId },
+                    observedSourceApi,
+                    snapshot
+                ),
+            { projectId: project.id, postId }
+        )
+        await competingSourceWrite
+        expect(sourceResult).toContain('Duplicated as a new draft')
+        expect(sourceOrder).toEqual(['checked', 'duplicated', 'racing_source_committed'])
+
+        // Also verify racing publication_working_drafts updates wait until duplicate_post commits.
+        await store.rebasePublicationDraft({
+            projectId: project.id,
+            publicationId,
+            subjectId: owner.userId,
+            expectedRevision: 1,
+            targetContent: { body: 'Rebased copy', media: [] },
+        })
+        const draftSnapshot = await postActionTransaction(() =>
+            captureApprovalSnapshot('duplicate_post', { project: project.id, post: postId }, api)
+        )
+        const draftOrder: string[] = []
+        let triggerDraftWrite!: () => void
+        const waitForDraftCheck = new Promise<void>(resolve => {
+            triggerDraftWrite = resolve
+        })
+        const competingDraftWrite = waitForDraftCheck.then(async () => {
+            await store.savePublicationDraft({
+                projectId: project.id,
+                publicationId,
+                subjectId: owner.userId,
+                expectedRevision: 2,
+                targetContent: { body: 'Racing draft edit', media: [] },
+            })
+            draftOrder.push('racing_draft_committed')
+        })
+
+        const observedDraftApi: AssistantApi = {
+            now: api.now,
+            async call(method, path, body) {
+                const response = await api.call(method, path, body)
+                if (method === 'GET' && path.includes('includePublications=true')) {
+                    draftOrder.push('checked')
+                    triggerDraftWrite()
+                    await Bun.sleep(10)
+                }
+                if (method === 'POST' && path.endsWith('/duplicate')) {
+                    draftOrder.push('duplicated')
+                }
+                return response
+            },
+        }
+
+        const draftResult = await postActionTransaction(
+            () =>
+                tool('duplicate_post').run(
+                    { project: project.id, post: postId },
+                    observedDraftApi,
+                    draftSnapshot
+                ),
+            { projectId: project.id, postId }
+        )
+        await competingDraftWrite
+        expect(draftResult).toContain('Duplicated as a new draft')
+        expect(draftOrder).toEqual(['checked', 'duplicated', 'racing_draft_committed'])
     })
 
     it('loads every publication of a post directly even past five pages of project history', async () => {
@@ -432,8 +587,17 @@ describe('assistant post action review fixes', () => {
     })
 
     it('enforces the editors-can-remove-published-posts policy at execution time after parking', async () => {
-        const { database, app, store, credentials, signUp, createProject, createApiClient, tool } =
-            await createTestHarness()
+        const {
+            database,
+            app,
+            store,
+            credentials,
+            postActionTransaction,
+            signUp,
+            createProject,
+            createApiClient,
+            tool,
+        } = await createTestHarness()
         const owner = await signUp('Ada', 'ada@postdot.test')
         const editor = await signUp('Ben', 'ben@postdot.test')
 
@@ -494,14 +658,8 @@ describe('assistant post action review fixes', () => {
         const editorToken = await credentials.ensure(editor.userId)
         const editorApi = createApiClient(editorToken)
 
-        const deleteSnapshot = await database.sql.transaction(
-            () =>
-                captureApprovalSnapshot(
-                    'delete_post',
-                    { project: project.id, post: postId },
-                    editorApi
-                ),
-            'immediate'
+        const deleteSnapshot = await postActionTransaction(() =>
+            captureApprovalSnapshot('delete_post', { project: project.id, post: postId }, editorApi)
         )
         expect(deleteSnapshot.targets[0]?.state).toBe('published')
 
@@ -509,14 +667,14 @@ describe('assistant post action review fixes', () => {
         await setPolicy(false)
 
         await expect(
-            database.sql.transaction(
+            postActionTransaction(
                 () =>
                     tool('delete_post').run(
                         { project: project.id, post: postId },
                         editorApi,
                         deleteSnapshot
                     ),
-                'immediate'
+                { projectId: project.id, postId }
             )
         ).rejects.toThrow('Only project owners can remove a post with a published channel')
 
@@ -531,28 +689,26 @@ describe('assistant post action review fixes', () => {
             subjectId: owner.userId,
             actorRole: 'owner',
         })
-        const restoreSnapshot = await database.sql.transaction(
-            () =>
-                captureApprovalSnapshot(
-                    'restore_post',
-                    { project: project.id, post: postId },
-                    editorApi
-                ),
-            'immediate'
+        const restoreSnapshot = await postActionTransaction(() =>
+            captureApprovalSnapshot(
+                'restore_post',
+                { project: project.id, post: postId },
+                editorApi
+            )
         )
 
         // Owner turns policy OFF before editor approves restore_post.
         await setPolicy(false)
 
         await expect(
-            database.sql.transaction(
+            postActionTransaction(
                 () =>
                     tool('restore_post').run(
                         { project: project.id, post: postId },
                         editorApi,
                         restoreSnapshot
                     ),
-                'immediate'
+                { projectId: project.id, postId }
             )
         ).rejects.toThrow('Only project owners can remove a post with a published channel')
 

@@ -49,6 +49,7 @@ import {
     type GuidelineUndo,
 } from './guideline-tools'
 import { AssistantMemoryError, type AssistantMemoryService } from './memory'
+import type { PostActionTransaction } from './post-action-transaction'
 import {
     assistantMemorySection,
     assistantProjectMemorySection,
@@ -123,7 +124,7 @@ export interface AssistantRuntimeOptions {
     readonly origin: string
     readonly dispatch: (request: Request) => Promise<Response>
     /** Shares one database transaction across the pinned read and its in-process mutation. */
-    readonly postActionTransaction?: <T>(operation: () => Promise<T>) => Promise<T>
+    readonly postActionTransaction?: PostActionTransaction
     readonly idleCloseMs?: number
     readonly now?: () => number
     readonly onError?: (error: unknown) => void
@@ -484,9 +485,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         )
                     try {
                         const run = () => tool.run(args, client.api, snapshot)
+                        const lockTarget =
+                            snapshot?.post !== undefined
+                                ? { projectId: snapshot.project.id, postId: snapshot.post.id }
+                                : undefined
                         const result =
                             postActionTools.has(tool.name) && options.postActionTransaction
-                                ? await options.postActionTransaction(run)
+                                ? await options.postActionTransaction(run, lockTarget)
                                 : await run()
                         const text =
                             typeof result === 'string'
