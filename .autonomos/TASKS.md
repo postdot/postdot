@@ -6,6 +6,7 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
+- [/] **[PROV-769]** Remove published posts from the platform per channel (wave 1: Mastodon, X, Bluesky) `Priority: 🟠` `Complexity: L` — GitHub #94, [ADR-091](decisions/ADR-091-static-provider-integration-modules.md), [ADR-107](decisions/ADR-107-deleting-posts.md).
 
 ## Current direction
 
