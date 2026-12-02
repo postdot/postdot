@@ -120,6 +120,7 @@ export function PostChannelPanel({
         !blocked &&
         canRemovePublished &&
         publication.state === 'published' &&
+        publication.deliveryMode === 'automatic' &&
         provider?.supportsRemoteRemoval === true &&
         publication.remoteRemoval?.state !== 'removed'
 

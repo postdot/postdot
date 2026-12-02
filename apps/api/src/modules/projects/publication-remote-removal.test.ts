@@ -117,7 +117,7 @@ async function fixture() {
     })
     await database.sql
         .statement(
-            "update publications set state = 'published', external_id = '100', external_url = 'https://social.example/@owner/100', published_at = ?1, published_by_actor_id = created_by_actor_id where id = ?2"
+            "update publications set state = 'published', delivery_mode = 'automatic', external_id = '100', external_url = 'https://social.example/@owner/100', published_at = ?1, published_by_actor_id = created_by_actor_id where id = ?2"
         )
         .run(Date.now(), publicationId)
     const actorId = (await publisher.publisherStore.getProjectActorId(project.id, owner.id))!
@@ -272,6 +272,17 @@ test('refuses a stale identifier, editors without the policy and viewers, withou
     try {
         const stale = await f.request(f.path, f.owner.cookie, { expectedExternalId: '999' })
         expect(stale.status).toBe(409)
+
+        // Postdot only removes what it sent itself; a version published by hand is refused.
+        await f.database.sql
+            .statement("update publications set delivery_mode = 'manual' where id = ?1")
+            .run(f.publicationId)
+        const byHand = await f.request(f.path, f.owner.cookie, {})
+        expect(byHand.status).toBe(409)
+        expect(await byHand.json()).toMatchObject({ error: { code: 'remote_removal_unsupported' } })
+        await f.database.sql
+            .statement("update publications set delivery_mode = 'automatic' where id = ?1")
+            .run(f.publicationId)
 
         const access = createAccessStore(f.database)
         const editor = await f.signup('removal-editor@postdot.local')

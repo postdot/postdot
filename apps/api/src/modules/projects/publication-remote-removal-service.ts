@@ -73,6 +73,14 @@ export function createPublicationRemoteRemovalService(
                         'This channel does not support removing published posts from the platform',
                 }
             }
+            if (editor.publication.deliveryMode !== 'automatic') {
+                // Postdot only vouches for platform identifiers it recorded while sending.
+                return {
+                    kind: 'unsupported',
+                    message:
+                        'This channel version was published by hand; delete it on the platform directly',
+                }
+            }
             const removalAdapter = providerRemoval(execution.contractId)
             if (!removalAdapter) {
                 return {
