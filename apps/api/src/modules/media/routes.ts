@@ -174,6 +174,12 @@ const mediaUploadPolicySchema = Type.Object({
     maxFileSize: Type.Integer({ minimum: 1 }),
 })
 
+const videoRetentionSchema = Type.Object({
+    temporary: Type.Boolean(),
+    retentionMs: Type.Integer({ minimum: 1 }),
+    expiresAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+})
+
 const mediaImportSourceSchema = Type.Object({
     id: Type.Union([Type.Literal('device'), Type.Literal('webcam'), Type.Literal('url')]),
     transfer: Type.Union([Type.Literal('browser'), Type.Literal('server')]),
@@ -324,6 +330,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
+                    409: errorResponse,
                     503: errorResponse,
                 },
                 detail: {
@@ -568,6 +575,79 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                         error: { code: error.code, message: error.message },
                     })
                 }
+            }
+        )
+        .get(
+            '/api/projects/:projectId/media/:assetId/retention',
+            {
+                auth: true,
+                params: mediaAssetParams,
+                response: {
+                    200: videoRetentionSchema,
+                    401: errorResponse,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'getProjectVideoRetention',
+                    summary: 'Read the retention policy for a project video',
+                    tags: ['Media'],
+                },
+            },
+            async ({ params, status, user }) => {
+                if (!media) return status(503, mediaUnavailableError())
+                const policy = await media.getVideoRetention(
+                    params.projectId,
+                    params.assetId,
+                    user.id
+                )
+                if (!policy)
+                    return status(404, { error: { code: 'not_found', message: 'Video not found' } })
+                return policy
+            }
+        )
+        .put(
+            '/api/projects/:projectId/media/:assetId/retention',
+            {
+                auth: true,
+                params: mediaAssetParams,
+                body: Type.Object({ temporary: Type.Boolean() }),
+                response: {
+                    200: videoRetentionSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'setProjectVideoRetention',
+                    summary: 'Choose whether to retain a project video after confirmed delivery',
+                    tags: ['Media'],
+                },
+            },
+            async ({ params, status, user, authMethod, body }) => {
+                if (!media) return status(503, mediaUnavailableError())
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                )
+                    return status(403, forbiddenProjectMutation())
+                const policy = await media.setVideoRetention(
+                    params.projectId,
+                    params.assetId,
+                    user.id,
+                    body.temporary
+                )
+                if (!policy)
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Ready video not found' },
+                    })
+                return policy
             }
         )
         .get(

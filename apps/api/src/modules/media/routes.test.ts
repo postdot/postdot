@@ -98,6 +98,7 @@ describe('media HTTP routes', () => {
                 return () => `media-id-${++value}`
             })(),
             deletionGracePeriodMs: 60_000,
+            maxSourceBytes: uploadLimit * 3 + 1024,
         })
         const app = createApp({
             auth,
@@ -627,6 +628,46 @@ describe('media HTTP routes', () => {
                         : { error: { code: 'payload_too_large' } }
                 )
             }
+
+            const reserveVideo = () =>
+                jsonRequest(app, `/api/projects/${projectBody.project.id}/media/uploads`, cookie, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        originalFilename: 'clip.mp4',
+                        expectedSize: uploadLimit,
+                    }),
+                })
+            expect((await reserveVideo()).status).toBe(201)
+            const rejectedVideo = await reserveVideo()
+            expect(rejectedVideo.status).toBe(409)
+            expect(await rejectedVideo.json()).toMatchObject({
+                error: { code: 'media_capacity_exhausted' },
+            })
+            const unknownSize = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/uploads`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({ originalFilename: 'clip.mp4' }) }
+            )
+            expect(unknownSize.status).toBe(201)
+            const { intent } = (await unknownSize.json()) as {
+                intent: { id: string; maxBytes: number }
+            }
+            expect(intent.maxBytes).toBeLessThan(uploadLimit)
+            const refusedBody = await app.handle(
+                new Request(
+                    `${baseURL}/api/projects/${projectBody.project.id}/media/uploads/${intent.id}`,
+                    {
+                        method: 'PUT',
+                        headers: { cookie, 'content-type': 'application/octet-stream' },
+                        body: new Uint8Array(intent.maxBytes + 1),
+                    }
+                )
+            )
+            expect(refusedBody.status).toBe(409)
+            expect(await refusedBody.json()).toMatchObject({
+                error: { code: 'media_capacity_exhausted' },
+            })
         } finally {
             await closeTestDatabase(database)
             await rm(rootDirectory, { recursive: true, force: true })

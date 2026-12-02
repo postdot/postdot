@@ -84,7 +84,7 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         providerApplicationStore,
         webhookSecretCipher,
         listConfiguredApplicationProviders,
-        ...createProviderRuntime({ options, providerApplicationStore, now }),
+        ...createProviderRuntime({ database, options, providerApplicationStore, now }),
     }
 }
 export type PublisherRuntime = ReturnType<typeof createPublisherRuntime>

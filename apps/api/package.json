@@ -51,6 +51,7 @@
         "@postdot/oauth": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/x": "workspace:*",
+        "@postdot/youtube": "workspace:*",
         "@prometheus-io/client": "0.16.1",
         "@sinclair/typebox": "^0.34.52",
         "elysia": "2.0.0-exp.64",
