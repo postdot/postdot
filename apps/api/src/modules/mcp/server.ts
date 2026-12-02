@@ -75,7 +75,7 @@ export async function handleMcpMessage(
                 capabilities: { tools: { listChanged: false } },
                 serverInfo: { name: 'postdot', title: 'Postdot', version: context.serverVersion },
                 instructions:
-                    'Postdot publishes to social destinations and administers workspaces, access, and API keys. Tools act as the API key owner within the key’s projects and capabilities. Read before writing; calls that can change delivery, access, API keys, workspaces, or instance settings need confirm:true after the user agrees. Before drafting, read the user’s saved preferences for the project with list_assistant_memories; they shape style, never permissions.',
+                    'Postdot publishes to social destinations and administers workspaces, access, and API keys. Tools act as the API key owner within the key’s projects and capabilities. Read before writing; calls that can change delivery, access, API keys, workspaces, or instance settings need confirm:true after the user agrees. Before drafting, read get_project_guidelines and, when available, list_assistant_memories for the project. The current request takes precedence over both. Project guidelines take precedence for project content and personal preferences apply to how you work with the person. Neither grants permission to act.',
             })
         }
         case 'ping':

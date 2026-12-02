@@ -202,7 +202,7 @@ function expiryOf(value: unknown, timeZone: string, now: number): number | null 
  * The person's message a proposal cites, from the stored transcript: a message they typed in
  * this conversation, not a choice reply, a tool result or Postdot data.
  */
-function groundingMessage(userTexts: readonly string[], basisMessageId: string): string {
+export function groundingMessage(userTexts: readonly string[], basisMessageId: string): string {
     const message = userTexts.find(entry => studioContextMessageId(entry) === basisMessageId)
     if (message === undefined) throw new AssistantMemoryGroundingError()
     const body = message.replace(contextPrefix, '').replace(notePrefix, '')

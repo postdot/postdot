@@ -66,6 +66,12 @@ export const assistantBlockSchema = Type.Union([
     }),
     // A preference saved from a memory card (ADR-106); Undo is answered from the server copy.
     Type.Object({
+        kind: Type.Literal('guideline-saved'),
+        entryId: id,
+        statement: Type.String({ minLength: 1, maxLength: 600 }),
+        projectName: Type.String({ minLength: 1, maxLength: 200 }),
+    }),
+    Type.Object({
         kind: Type.Literal('memory-saved'),
         entryId: id,
         statement: Type.String({ minLength: 1, maxLength: 400 }),
