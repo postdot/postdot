@@ -767,3 +767,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[UX-760]** Lay out Studio pages by their own width beside the Assistant `Priority: 🟠` `Complexity: M` Completed: 2026-11-30 [worklog](../../worklogs/2026-11-30-UX-760.md)
 - [x] **[AI-747]** Add live thinking, reasoning and tool activity feedback to the Studio Assistant `Priority: 🟠` `Complexity: M` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-AI-747.md)
 - [x] **[UX-765]** Review follow-ups from PRs #84, #86 and #92 `Priority: 🔵` `Complexity: M` `Completed: 2026-12-02` [Worklog](../../worklogs/2026-12-02-UX-765.md)
+
+## Closed 2026-12-02
+
+- [x] **[CONTENT-764]** Delete posts locally: trash, restore, purge, retention setting, editor policy toggle, `publication:delete`, `post.deleted`/`post.restored` webhooks `Priority: 🟠` `Complexity: L` Completed: 2026-12-02 [ADR-107](../../decisions/ADR-107-deleting-posts.md) [worklog](../../worklogs/2026-12-02-CONTENT-764.md)

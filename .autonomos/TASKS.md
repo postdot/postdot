@@ -6,7 +6,6 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
-- [ ] **[CONTENT-764]** Delete posts locally: trash, restore, purge, retention setting, editor policy toggle, `publication:delete`, `post.deleted`/`post.restored` webhooks `Priority: 🟠` `Complexity: L` [ADR-107](decisions/ADR-107-deleting-posts.md)
 - [ ] **[AI-761]** Assistant memory phase 1: store, Preferences page, admin settings, API/MCP/CLI and prompt injection `Priority: 🔵` `Complexity: L` [ADR-106](decisions/ADR-106-assistant-memory.md) [ISSUE-242](ISSUES.md#issue-242-assistant-memory-of-preferences)
 - [ ] **[AI-762]** Assistant memory phase 2: remember/forget tools, confirm card with grounding and Undo, opt-in card `Priority: 🔵` `Complexity: L` Needs AI-761; ships with it. [ADR-106](decisions/ADR-106-assistant-memory.md)
 - [ ] **[AI-763]** Project guidelines: editor with API/MCP/CLI, then Assistant-proposed additions via the card `Priority: 🔵` `Complexity: L` Proposals need AI-762. [ADR-106](decisions/ADR-106-assistant-memory.md) section 11
@@ -20,9 +19,9 @@ model picker and token usage (`ASSIST-951`), Assistant write scope and approvals
 ([ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), `AI-744`) and
 the rich composer with inline images (`AI-742`). Distribution notices remain packaged; release
 policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 and #80.
-UX-743 adds post-level Cancel all and Duplicate as draft; post deletion, no longer awaiting the
-owner's decision (GitHub #91), follows the accepted [ADR-107](decisions/ADR-107-deleting-posts.md)
-under CONTENT-764; platform removal is GitHub #94 and the platform-action parity audit #95.
+UX-743 adds post-level Cancel all and Duplicate as draft; CONTENT-764 adds local post deletion
+with a trash, restore and permanent deletion ([ADR-107](decisions/ADR-107-deleting-posts.md)).
+Next: platform removal (GitHub #94) and the platform-action parity audit (#95).
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
