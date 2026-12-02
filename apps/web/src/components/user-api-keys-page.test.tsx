@@ -8,8 +8,8 @@ import {
     editableCapabilities,
 } from './user-api-keys-actions'
 
-test('exposes all 20 API key capabilities with non-empty labels', () => {
-    expect(editableCapabilities).toHaveLength(20)
+test('exposes all 22 API key capabilities with non-empty labels', () => {
+    expect(editableCapabilities).toHaveLength(22)
     expect(editableCapabilities).toEqual(
         expect.arrayContaining([
             'project:access_manage',
@@ -22,6 +22,8 @@ test('exposes all 20 API key capabilities with non-empty labels', () => {
             'instance:admin',
             'memory:read',
             'memory:write',
+            'guidelines:read',
+            'guidelines:write',
         ])
     )
     for (const capability of editableCapabilities) {

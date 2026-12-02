@@ -52,6 +52,8 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('instance:admin'),
     Type.Literal('memory:read'),
     Type.Literal('memory:write'),
+    Type.Literal('guidelines:read'),
+    Type.Literal('guidelines:write'),
 ])
 const userApiKeyActionAccessSchema = Type.Union([
     Type.Literal('all'),

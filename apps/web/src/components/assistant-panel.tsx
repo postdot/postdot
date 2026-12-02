@@ -70,6 +70,7 @@ const actionLabels: Record<string, () => string> = {
     retry_failed: m.assistant_action_retry_failed,
     delete_draft: m.assistant_action_delete_draft,
     remember: m.assistant_action_remember,
+    propose_guideline: m.guideline_action,
     forget: m.assistant_action_forget,
     list_memories: m.assistant_action_list_memories,
 }
@@ -676,13 +677,17 @@ function EntryRow({
     readonly onChoose: (option: string) => void
     readonly onUndoMemory: (callId: string) => Promise<boolean>
 }) {
-    if (entry.block?.kind === 'memory-saved') {
+    if (entry.block?.kind === 'memory-saved' || entry.block?.kind === 'guideline-saved') {
         const callId = entry.toolCallId
         return (
             <li className="min-w-0">
                 <AssistantMemorySaved
                     block={entry.block}
-                    preferences={<AssistantMemoryPreferencesButton />}
+                    preferences={
+                        entry.block.kind === 'memory-saved' ? (
+                            <AssistantMemoryPreferencesButton />
+                        ) : undefined
+                    }
                     onUndo={() =>
                         callId === undefined ? Promise.resolve(false) : onUndoMemory(callId)
                     }

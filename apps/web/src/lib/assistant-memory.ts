@@ -1,3 +1,4 @@
+import type { ProjectGuidelineTopic } from '@postdot/core'
 import {
     assistantMemoryTopics,
     type AssistantMemoryScope,
@@ -81,4 +82,10 @@ export function assistantMemoryText(
         lines.push('')
     }
     return lines.join('\n')
+}
+
+export function guidelineTopicLabel(topic: ProjectGuidelineTopic) {
+    if (topic === 'emoji') return m.guideline_topic_emoji()
+    if (topic === 'vocabulary') return m.guideline_topic_vocabulary()
+    return memoryTopicLabel(topic)
 }

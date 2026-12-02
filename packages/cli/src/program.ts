@@ -11,6 +11,7 @@ import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
+import { registerProjectGuidelineCommands } from './project-guideline-commands'
 import { registerProjectOperations } from './project-operations'
 import { registerPublicationCommands } from './publication-commands'
 import { registerPublicationOperations } from './publication-operations'
@@ -51,6 +52,7 @@ export function createProgram({
     registerAssistantMemoryCommands(program)
     registerDiagnosticsCommands(program)
     registerProjectOperations(program)
+    registerProjectGuidelineCommands(program)
     registerWorkspaceOperations(program)
     registerChannelOperations(program)
     registerPublicationOperations(program)

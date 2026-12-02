@@ -590,3 +590,5 @@ export {
     type AssistantInstallationConfigRecord,
     type AssistantInstallationConfigWriteInput,
 } from './assistant-connections-store'
+
+export * from './project-guideline-store'

@@ -2,6 +2,9 @@ import { assistantMemoryLimitRanges } from '@postdot/core'
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { apiKeyHasCapability } from '../projects/api-key-permissions'
+import { guidelineSchema } from '../projects/guideline-routes'
+import { publicGuideline, type ProjectGuidelineService } from '../projects/guidelines'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import {
@@ -55,6 +58,7 @@ export const assistantMemorySchema = Type.Object({
 
 const memoryList = Type.Object({
     memories: Type.Array(assistantMemorySchema),
+    guidelines: Type.Optional(Type.Array(guidelineSchema)),
     /** Whether the Assistant and agents apply memory for this person now. */
     active: Type.Boolean(),
 })
@@ -136,7 +140,8 @@ function allowsProject(projectIds: readonly string[] | null | undefined, project
 export function registerAssistantMemoryRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     access: AccessStore,
-    service?: AssistantMemoryService
+    service?: AssistantMemoryService,
+    guidelines?: ProjectGuidelineService
 ) {
     return app
         .get(
@@ -159,7 +164,7 @@ export function registerAssistantMemoryRoutes<const Routes extends Record<string
                     tags: ['Assistant memory'],
                 },
             },
-            async ({ user, query, status, apiKeyProjectIds }) => {
+            async ({ user, query, status, apiKeyProjectIds, apiKeyPermissions, authMethod }) => {
                 if (!service) return status(503, unavailable)
                 if (query.project !== undefined) {
                     if (
@@ -170,7 +175,19 @@ export function registerAssistantMemoryRoutes<const Routes extends Record<string
                             error: { code: 'not_found', message: 'Project not found' },
                         })
                     const memories = (await service.effective(user.id, query.project)).map(json)
-                    return { memories, active: (await service.status(user.id)).active }
+                    return {
+                        memories,
+                        active: (await service.status(user.id)).active,
+                        ...(guidelines !== undefined &&
+                        (authMethod === 'session' ||
+                            apiKeyHasCapability(apiKeyPermissions ?? null, 'guidelines:read'))
+                            ? {
+                                  guidelines: (
+                                      await guidelines.effective(user.id, query.project)
+                                  ).map(publicGuideline),
+                              }
+                            : {}),
+                    }
                 }
                 const memories = (await service.list(user.id))
                     .filter(visibleTo(apiKeyProjectIds))

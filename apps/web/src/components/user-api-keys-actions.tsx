@@ -24,6 +24,8 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'webhook:manage',
     'memory:read',
     'memory:write',
+    'guidelines:read',
+    'guidelines:write',
 ]
 
 const adminCapabilities: readonly UserApiKeyCapability[] = [
@@ -75,6 +77,10 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_manage_api_keys()
         case 'instance:admin':
             return m.api_keys_action_administer_instance()
+        case 'guidelines:read':
+            return m.guideline_cap_read()
+        case 'guidelines:write':
+            return m.guideline_cap_write()
         case 'memory:read':
             return m.api_keys_action_read_memory()
         case 'memory:write':
