@@ -427,9 +427,14 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
                 if (job !== null) jobs.set(row.id, job)
             }
 
-            // A channel being sent, or one whose outcome nobody recorded yet, keeps the post.
+            // A channel being sent, removing remotely, or waiting for an answer keeps the post.
             const sending = rows
-                .filter(row => row.state === 'publishing' || jobs.get(row.id)?.state === 'running')
+                .filter(
+                    row =>
+                        row.state === 'publishing' ||
+                        row.remoteRemovalState === 'running' ||
+                        jobs.get(row.id)?.state === 'running'
+                )
                 .map(row => row.id)
             if (sending.length > 0) return { kind: 'sending', publicationIds: sending }
             const ambiguous = rows.filter(row => row.state === 'ambiguous').map(row => row.id)

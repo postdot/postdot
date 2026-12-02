@@ -124,6 +124,21 @@ export function toPublication(row: PublicationRow): Publication {
                 'publication profile assessment issues'
             ),
         ],
+        remoteRemoval: row.remoteRemovalState
+            ? {
+                  state: row.remoteRemovalState,
+                  removedAt: row.remoteRemovedAt ?? null,
+                  removedBy: row.remoteRemovedByActorId
+                      ? {
+                            id: row.remoteRemovedByActorId,
+                            displayName: row.remoteRemovedByDisplayName ?? row.remoteRemovedByActorId,
+                        }
+                      : null,
+                  errorMessage: row.remoteRemovalError ?? null,
+                  requiresReconnect: Boolean(row.remoteRemovalRequiresReconnect),
+                  requestedAt: row.remoteRemovalRequestedAt ?? null,
+              }
+            : null,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }

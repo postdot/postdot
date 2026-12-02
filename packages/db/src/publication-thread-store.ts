@@ -23,6 +23,7 @@ export interface PublicationThreadMessage {
     readonly externalUrl: string | null
     readonly externalCid: string | null
     readonly errorMessage: string | null
+    readonly remoteRemovedAt?: number | null
 }
 
 export interface ThreadMessageIdentity {
@@ -33,7 +34,7 @@ export interface ThreadMessageIdentity {
 
 const columns = `execution_revision_id as executionRevisionId, position, state,
     external_id as externalId, external_url as externalUrl, external_cid as externalCid,
-    error_message as errorMessage`
+    error_message as errorMessage, remote_removed_at as remoteRemovedAt`
 
 export function createPublicationThreadStore(database: DatabaseHandle) {
     const sql = database.sql

@@ -109,6 +109,21 @@ export const channelListItemSchema = Type.Intersect([
 ])
 export const postSchema = Type.Unsafe<Post>(postRowSchema)
 const publicationPersistenceSchema = publicationRowSchema
+export const publicationRemoteRemovalSchema = Type.Object({
+    state: Type.Enum(['running', 'removed', 'failed', 'ambiguous']),
+    removedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    removedBy: Type.Union([
+        Type.Object({
+            id: Type.String({ minLength: 1 }),
+            displayName: Type.String(),
+        }),
+        Type.Null(),
+    ]),
+    errorMessage: Type.Union([Type.String(), Type.Null()]),
+    requiresReconnect: Type.Boolean(),
+    requestedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+})
+
 export const publicationSchema = Type.Unsafe<Publication>(
     Type.Intersect([
         Type.Omit(publicationPersistenceSchema, [
@@ -119,6 +134,7 @@ export const publicationSchema = Type.Unsafe<Publication>(
             profileAssessmentIssues: Type.Unsafe<readonly Record<string, unknown>[]>(
                 Type.Array(Type.Record(Type.String(), Type.Unknown()))
             ),
+            remoteRemoval: Type.Optional(Type.Union([publicationRemoteRemovalSchema, Type.Null()])),
         }),
     ])
 )

@@ -573,6 +573,7 @@ export * from './transfer'
 export { isPostgresTransactionConflict } from './sql/postgres-adapter'
 
 export * from './publication-thread-store'
+export * from './publication-remote-removal-store'
 
 export { PostCompositionConflictError } from './manual-store/post-composition-conflict'
 

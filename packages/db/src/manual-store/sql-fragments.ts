@@ -18,6 +18,13 @@ export const publicationColumns = `
     publications.published_by_actor_id as publishedByActorId,
     publications.last_assessed_profile_version_id as lastAssessedProfileVersionId,
     publications.profile_assessment_issues_json as profileAssessmentIssuesJson,
+    publications.remote_removal_state as remoteRemovalState,
+    publications.remote_removed_at as remoteRemovedAt,
+    publications.remote_removed_by_actor_id as remoteRemovedByActorId,
+    (select a.display_name from actors a where a.project_id = publications.project_id and a.id = publications.remote_removed_by_actor_id) as remoteRemovedByDisplayName,
+    publications.remote_removal_error as remoteRemovalError,
+    publications.remote_removal_requires_reconnect as remoteRemovalRequiresReconnect,
+    publications.remote_removal_requested_at as remoteRemovalRequestedAt,
     publications.created_at as createdAt,
     publications.updated_at as updatedAt
 `

@@ -6,6 +6,7 @@ export const postdotApiKeyCapabilities = [
     'publication:dispatch',
     'publication:delete',
     'publication:permanently_delete',
+    'publication:remove_remote',
     'channel:manage',
     'channel:share',
     'media:manage',
@@ -45,6 +46,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'publication:dispatch': ['publication', 'dispatch'],
     'publication:delete': ['publication', 'delete'],
     'publication:permanently_delete': ['publication', 'permanently_delete'],
+    'publication:remove_remote': ['publication', 'remove_remote'],
     'channel:manage': ['channel', 'manage'],
     'channel:share': ['channel', 'share'],
     'media:manage': ['media', 'manage'],
@@ -630,6 +632,8 @@ export function requiredApiKeyCapability(
     }
 
     if (resource === 'publications') {
+        if (detail.length === 2 && detail[1] === 'remove-remote' && normalizedMethod === 'POST')
+            return 'publication:remove_remote'
         if (detail.length === 2 && detail[1] === 'move' && normalizedMethod === 'POST')
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cadence' && normalizedMethod === 'GET')
