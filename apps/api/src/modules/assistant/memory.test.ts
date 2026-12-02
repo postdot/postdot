@@ -290,4 +290,58 @@ describe('assistant memory service', () => {
             })
         ).not.toContain('<saved_preferences')
     })
+
+    it('rejects stale revisions and ignores expired entries during updates', async () => {
+        const memory = service()
+        await memory.setEnabled('ada', true)
+        const { entry } = await memory.add('ada', {
+            projectId: null,
+            topic: 'tone',
+            statement: 'Warm.',
+            source: 'studio',
+        })
+        const updated = await memory.update(
+            'ada',
+            entry.id,
+            { statement: 'Direct.', revision: entry.revision },
+            'studio'
+        )
+        expect(updated.revision).toBe(2)
+        await expect(
+            memory.update(
+                'ada',
+                entry.id,
+                { statement: 'Stale write.', revision: entry.revision },
+                'studio'
+            )
+        ).rejects.toMatchObject({ code: 'memory_changed' })
+
+        // Fill the remaining budget with expired entries, then confirm updating still succeeds.
+        const store = createAssistantMemoryStore(opened.database)
+        for (let index = 0; index < installation.limits.maxEntriesAllProjects; index++) {
+            await store.insert({
+                id: `expired-${index}`,
+                userId: 'ada',
+                projectId: null,
+                topic: 'other',
+                statement: `Expired ${index}.`,
+                channelIds: null,
+                expiresAt: now - 1,
+                basisMessageId: null,
+                basis: null,
+                source: 'studio',
+                sourceRef: null,
+                revision: 1,
+                createdAt: now - 10,
+                updatedAt: now - 10,
+            })
+        }
+        const refreshed = await memory.update(
+            'ada',
+            entry.id,
+            { statement: 'Concise.', revision: updated.revision },
+            'studio'
+        )
+        expect(refreshed.statement).toBe('Concise.')
+    })
 })

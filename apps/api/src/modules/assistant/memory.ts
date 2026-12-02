@@ -414,12 +414,15 @@ export function createAssistantMemoryService(options: AssistantMemoryServiceOpti
                     : expiryOf(patch.expiresAt)
         const removed = await store.transaction(async () => {
             const live = await store.read(userId, id)
-            if (live === null || current.revision !== live.revision)
+            const expectedRevision = patch.revision ?? current.revision
+            if (live === null || live.revision !== expectedRevision)
                 throw new AssistantMemoryError(
                     'memory_changed',
                     'This preference changed meanwhile. Reload and try again.'
                 )
-            const scope = (await store.scope(userId, projectId)).filter(item => item.id !== id)
+            const scope = (await store.scope(userId, projectId)).filter(
+                item => item.id !== id && (item.expiresAt === null || item.expiresAt > now())
+            )
             const leaving = new Set<string>()
             if (assistantMemorySingleValueTopics.has(topic)) {
                 for (const item of scope) {
