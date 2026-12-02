@@ -386,7 +386,7 @@ describe('post trash', () => {
             })
             expect(submitted?.state).toBe('pending')
 
-            const providerAnalytics = createProviderAnalyticsStore(database, { now: () => now })
+            const providerAnalytics = createProviderAnalyticsStore(database)
             await providerAnalytics.recordObservations({
                 projectId,
                 subjectId: 'user-1',
@@ -396,12 +396,17 @@ describe('post trash', () => {
                         provider: 'bluesky',
                         subjectType: 'content',
                         providerSubjectId: 'at://did:example:1/app.bsky.feed.post/1',
+                        providerSubjectLabel: null,
+                        providerContentRevisionId: null,
                         postdotEntityType: 'publication',
                         postdotEntityId: publications[0]!.id,
                         metricName: 'likes',
                         value: 12,
                         unit: 'count',
                         aggregation: 'total',
+                        reportingPeriodStart: null,
+                        reportingPeriodEnd: null,
+                        observedAt: null,
                         availability: 'measured',
                         freshness: 'fresh',
                         provenance: 'provider_api',
