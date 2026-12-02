@@ -175,6 +175,38 @@ describe('installation source media budget', () => {
         )
     })
 
+    it('applies a saved media budget at runtime over its initial value', async () => {
+        await withFixture(
+            async ({ media, projectId, subjectId }) => {
+                const input = { projectId, subjectId, originalFilename: 'clip.mp4' }
+                expect(await media.readMediaSettings()).toMatchObject({
+                    maxSourceBytes: 100,
+                    updatedAt: null,
+                })
+                await media.writeMediaSettings({
+                    maxSourceBytes: 40,
+                    temporaryVideoRetentionDays: 3,
+                })
+                await expect(
+                    media.reserveUpload({ ...input, expectedSize: 41 })
+                ).rejects.toBeInstanceOf(MediaSourceCapacityError)
+                expect(await media.getUploadPolicy(projectId, subjectId)).toMatchObject({
+                    maxFileSize: 40,
+                })
+                await media.writeMediaSettings({
+                    maxSourceBytes: null,
+                    temporaryVideoRetentionDays: 3,
+                })
+                expect(await media.readMediaSettings()).toMatchObject({
+                    maxSourceBytes: null,
+                    temporaryVideoRetentionMs: 3 * 86_400_000,
+                })
+                expect(await media.reserveUpload({ ...input, expectedSize: 41 })).not.toBeNull()
+            },
+            { maxSourceBytes: 100 }
+        )
+    })
+
     it('accounts for the actual bytes of an invalid source retained after inspection', async () => {
         await withFixture(
             async ({ media, projectId, subjectId }) => {

@@ -1,5 +1,10 @@
 import { mediaImportSourceDefinitions } from '@postdot/core'
-import type { AccessStore, MediaAssetStore } from '@postdot/db'
+import {
+    maximumTemporaryVideoRetentionDays,
+    minimumTemporaryVideoRetentionDays,
+    type AccessStore,
+    type MediaAssetStore,
+} from '@postdot/db'
 import type { OpenAPIV3 } from 'openapi-types'
 import { Type, type Static } from 'typebox'
 
@@ -173,6 +178,22 @@ const mediaUploadPolicySchema = Type.Object({
     allowedContentTypes: Type.Array(Type.String({ minLength: 1 })),
     maxFileSize: Type.Integer({ minimum: 1 }),
 })
+
+const mediaSettingsSchema = Type.Object({
+    maxSourceBytes: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()], {
+        description:
+            'Budget for original media across all projects in bytes, or null for no budget.',
+    }),
+    temporaryVideoRetentionDays: Type.Integer({
+        minimum: minimumTemporaryVideoRetentionDays,
+        maximum: maximumTemporaryVideoRetentionDays,
+        description: 'Days a temporary video stays in the library after confirmed delivery.',
+    }),
+})
+
+const adminRequired = {
+    error: { code: 'forbidden', message: 'An administrator role is required' },
+}
 
 const videoRetentionSchema = Type.Object({
     temporary: Type.Boolean(),
@@ -575,6 +596,53 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                         error: { code: error.code, message: error.message },
                     })
                 }
+            }
+        )
+        .get(
+            '/api/settings/media',
+            {
+                auth: true,
+                response: {
+                    200: mediaSettingsSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'getMediaSettings',
+                    summary: 'Read the media budget and temporary video retention',
+                    tags: ['Configuration'],
+                },
+            },
+            async ({ user, status }) => {
+                if (!media) return status(503, mediaUnavailableError())
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, adminRequired)
+                return mediaSettingsResponse(await media.readMediaSettings())
+            }
+        )
+        .put(
+            '/api/settings/media',
+            {
+                auth: true,
+                body: mediaSettingsSchema,
+                response: {
+                    200: mediaSettingsSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'saveMediaSettings',
+                    summary: 'Change the media budget and temporary video retention',
+                    tags: ['Configuration'],
+                    description:
+                        'Sets the budget for original media across all projects and how long a video marked temporary stays in the library after confirmed delivery. Changes apply at once; a lower budget refuses new uploads without removing files.',
+                },
+            },
+            async ({ user, body, status }) => {
+                if (!media) return status(503, mediaUnavailableError())
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, adminRequired)
+                return mediaSettingsResponse(await media.writeMediaSettings(body))
             }
         )
         .get(
@@ -1267,5 +1335,18 @@ function toRepresentationResponse(
         failureMessage: representation.failureMessage,
         createdAt: representation.createdAt,
         updatedAt: representation.updatedAt,
+    }
+}
+
+function mediaSettingsResponse(settings: {
+    readonly maxSourceBytes: number | null
+    readonly temporaryVideoRetentionMs: number
+}): Static<typeof mediaSettingsSchema> {
+    return {
+        maxSourceBytes: settings.maxSourceBytes,
+        temporaryVideoRetentionDays: Math.max(
+            minimumTemporaryVideoRetentionDays,
+            Math.round(settings.temporaryVideoRetentionMs / 86_400_000)
+        ),
     }
 }

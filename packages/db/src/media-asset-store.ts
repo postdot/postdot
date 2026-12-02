@@ -39,6 +39,10 @@ import {
 import { likeCaseInsensitiveSql } from './sql/dialect'
 import type { SqlDatabase, SqlDialect } from './sql/port'
 import { mapSequential } from './sql/sequential'
+import {
+    createInstallationMediaSettingsStore,
+    type InstallationMediaSettingsWrite,
+} from './installation-media-settings-store'
 import { createTemporaryVideoRetention } from './temporary-video-retention'
 
 const DEFAULT_UPLOAD_INTENT_TTL_MS = 15 * 60 * 1_000
@@ -510,14 +514,20 @@ export function createMediaAssetStore(
     const now = options.now ?? Date.now
     const createId = options.createId ?? (() => crypto.randomUUID())
     const uploadIntentTtlMs = options.uploadIntentTtlMs ?? DEFAULT_UPLOAD_INTENT_TTL_MS
-    const maxSourceBytes = options.maxSourceBytes
-    if (maxSourceBytes !== undefined) validateDuration(maxSourceBytes, 'maxSourceBytes', false)
+    if (options.maxSourceBytes !== undefined)
+        validateDuration(options.maxSourceBytes, 'maxSourceBytes', false)
     const inspectionLimits = options.inspectionLimits ?? defaultMediaInspectionLimits
     const deletionGracePeriodMs = options.deletionGracePeriodMs ?? DEFAULT_DELETION_GRACE_PERIOD_MS
     const inspectors = new MediaInspectionRegistry()
-    const temporaryVideoRetentionMs =
+    const initialTemporaryVideoRetentionMs =
         options.temporaryVideoRetentionMs ?? DEFAULT_TEMPORARY_VIDEO_RETENTION_MS
-    validateDuration(temporaryVideoRetentionMs, 'temporaryVideoRetentionMs', false)
+    validateDuration(initialTemporaryVideoRetentionMs, 'temporaryVideoRetentionMs', false)
+    // The options seed the runtime settings until an administrator saves them.
+    const mediaSettings = createInstallationMediaSettingsStore(database, {
+        now,
+        initialMaxSourceBytes: options.maxSourceBytes ?? null,
+        initialTemporaryVideoRetentionMs,
+    })
     const retention = createTemporaryVideoRetention(sql)
 
     validateDuration(uploadIntentTtlMs, 'uploadIntentTtlMs', false)
@@ -1164,7 +1174,8 @@ export function createMediaAssetStore(
             readonly expiresAt: number
         }): Promise<MediaUploadReservation> => {
             let maxBytes = mediaStore.maxObjectBytes
-            if (maxSourceBytes !== undefined) {
+            const { maxSourceBytes } = await mediaSettings.read()
+            if (maxSourceBytes !== null) {
                 // Both database profiles serialize this check with the intent insert.
                 const usage = await allocatedSourceBytes.get(mediaStore.storeId)
                 const remainingBytes = maxSourceBytes - Number(usage?.bytes ?? 0)
@@ -2017,8 +2028,14 @@ export function createMediaAssetStore(
         }
     }
 
-    async function temporaryVideoExpiry(projectId: string, assetId: string) {
-        return retention.expiry(projectId, assetId, temporaryVideoRetentionMs, async postId => {
+    async function temporaryVideoExpiry(
+        projectId: string,
+        assetId: string,
+        retentionMs?: number
+    ) {
+        const intervalMs =
+            retentionMs ?? (await mediaSettings.read()).temporaryVideoRetentionMs
+        return retention.expiry(projectId, assetId, intervalMs, async postId => {
             const key = [projectId, assetId] as const
             for (const statement of [
                 listSourceUsageStatement,
@@ -2207,6 +2224,7 @@ export function createMediaAssetStore(
             const normalizedProjectId = requireNonBlank(projectId, 'projectId')
             const normalizedSubjectId = requireNonBlank(subjectId, 'subjectId')
             if (!(await hasProjectAccess(normalizedProjectId, normalizedSubjectId))) return null
+            const { maxSourceBytes } = await mediaSettings.read()
 
             return {
                 allowedContentTypes: [...defaultMediaUploadContentTypes],
@@ -2744,6 +2762,9 @@ export function createMediaAssetStore(
             }
         },
 
+        readMediaSettings: () => mediaSettings.read(),
+        writeMediaSettings: (input: InstallationMediaSettingsWrite) => mediaSettings.write(input),
+
         async getVideoRetention(projectId: string, assetId: string, subjectId: string) {
             return sql.transaction(async () => {
                 if (!(await hasProjectAccess(projectId, subjectId))) return null
@@ -2757,10 +2778,13 @@ export function createMediaAssetStore(
                 )
                     return null
                 const policy = await retention.get(projectId, assetId)
+                const { temporaryVideoRetentionMs } = await mediaSettings.read()
                 return {
                     temporary: policy !== null,
                     retentionMs: temporaryVideoRetentionMs,
-                    expiresAt: policy ? await temporaryVideoExpiry(projectId, assetId) : null,
+                    expiresAt: policy
+                        ? await temporaryVideoExpiry(projectId, assetId, temporaryVideoRetentionMs)
+                        : null,
                 }
             }, 'deferred')
         },
@@ -2787,10 +2811,13 @@ export function createMediaAssetStore(
                     return null
                 if (temporary) await retention.enable(projectId, assetId)
                 else await retention.keep(projectId, assetId)
+                const { temporaryVideoRetentionMs } = await mediaSettings.read()
                 return {
                     temporary,
                     retentionMs: temporaryVideoRetentionMs,
-                    expiresAt: temporary ? await temporaryVideoExpiry(projectId, assetId) : null,
+                    expiresAt: temporary
+                        ? await temporaryVideoExpiry(projectId, assetId, temporaryVideoRetentionMs)
+                        : null,
                 }
             }, 'immediate')
         },

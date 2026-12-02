@@ -107,6 +107,8 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/media/asset-1/permanent', 'media:permanently_delete'],
         ['GET', '/api/projects/project-1/media/asset-1/retention', 'project:read'],
         ['PUT', '/api/projects/project-1/media/asset-1/retention', 'media:manage'],
+        ['GET', '/api/settings/media', 'instance:admin'],
+        ['PUT', '/api/settings/media', 'instance:admin'],
         ['GET', '/api/projects/project-1/analytics/provider/devto', 'project:read'],
         ['GET', '/api/projects/project-1/analytics/provider/mastodon/latest', 'project:read'],
         [

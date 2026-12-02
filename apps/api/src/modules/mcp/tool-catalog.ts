@@ -107,6 +107,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Sets how many days deleted posts stay in the trash before they are deleted forever, for every project. A shorter period applies at once to posts already in the trash.',
     },
+    { operationId: 'getMediaSettings' },
+    {
+        operationId: 'saveMediaSettings',
+        confirm: true,
+        guidance:
+            'Sets the budget for original media across all projects (null removes it) and how many days a video marked temporary stays after confirmed delivery. A lower budget refuses new uploads; it never deletes files.',
+    },
     { operationId: 'getAssistantSettings' },
     {
         operationId: 'saveAssistantSettings',

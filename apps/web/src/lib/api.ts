@@ -1890,6 +1890,17 @@ export const api = {
         return unwrap(await client.api.settings.trash.put({ postRetentionDays }))
     },
 
+    async getMediaSettings() {
+        return unwrap(await client.api.settings.media.get())
+    },
+
+    async saveMediaSettings(input: {
+        maxSourceBytes: number | null
+        temporaryVideoRetentionDays: number
+    }) {
+        return unwrap(await client.api.settings.media.put(input))
+    },
+
     async deleteDraftPublication(projectId: string, publicationId: string) {
         return unwrap(
             await client.api.projects({ projectId }).publications({ publicationId }).delete()

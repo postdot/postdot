@@ -22,7 +22,7 @@ the intended YouTube channel.
    `https://postdot.example/api/oauth/youtube/callback`. For a separate Studio
    deployment, use the API callback shown here.
 4. In Google's **Clients** page, create a **Web application** client. Paste the
-   exact URL into **Authorized redirect URIs**. For a remote instance, use
+   exact URL into **Authorized redirect URIs**. For a remote installation, use
    HTTPS. Google checks the scheme, host, port and path against the registered
    URI, including any trailing slash.
 5. In the Postdot form, enter Google's client ID and client secret, then save an
@@ -89,9 +89,10 @@ delivery is confirmed, all publications on that post have finished, and the
 retention period has elapsed. Drafts, unfinished delivery and use by another
 post can keep the file in the library.
 
-The operator can set `POSTDOT_TEMPORARY_VIDEO_RETENTION_DAYS` in the API
-environment. The default is seven days from the last confirmed publication for
-the post. The separate `POSTDOT_MEDIA_DELETION_GRACE_MS` setting gives you time
+An administrator sets the retention period in **Settings > General > Media
+storage**, with `postdot settings media set --video-retention-days <days>`, the API
+or MCP. The default is seven days from the last confirmed publication for the post;
+`POSTDOT_TEMPORARY_VIDEO_RETENTION_DAYS` only sets the initial value. The separate `POSTDOT_MEDIA_DELETION_GRACE_MS` setting gives you time
 to restore from trash before permanent deletion. By default, you have 24 hours.
 Restoring an automatically trashed video turns off its automatic expiry. The
 video on YouTube and the recorded delivery in Postdot survive source deletion.

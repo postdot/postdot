@@ -299,10 +299,12 @@ available. Configuration validation alone does not prove storage compatibility.
 
 ### Set a budget for media uploads
 
-Set `POSTDOT_MEDIA_MAX_SOURCE_BYTES` in `.env` and recreate the container to limit
-the space allocated to original media across all projects. For example, set
-`POSTDOT_MEDIA_MAX_SOURCE_BYTES=10000000000` for a 10 GB budget on the active
-local or S3-compatible store.
+An administrator can limit the space allocated to original media across all
+projects in Studio (**Settings > General > Media storage**), with
+`postdot settings media set --max-source-bytes <bytes>`, the API or MCP. The budget
+applies to the active local or S3-compatible store and takes effect at once. A lower
+budget refuses new uploads and never removes files. `POSTDOT_MEDIA_MAX_SOURCE_BYTES`
+only sets the initial value, for example `10000000000` for 10 GB.
 
 The budget includes completed files, files in the trash and space reserved for
 unfinished imports. Permanently delete eligible files to free space when an

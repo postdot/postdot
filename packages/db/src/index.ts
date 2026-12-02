@@ -446,6 +446,17 @@ export {
     type InstallationTrashSettingsStore,
 } from './installation-trash-settings-store'
 export {
+    createInstallationMediaSettingsStore,
+    defaultTemporaryVideoRetentionDays,
+    isValidMediaSourceBudget,
+    isValidTemporaryVideoRetentionDays,
+    maximumTemporaryVideoRetentionDays,
+    minimumTemporaryVideoRetentionDays,
+    type InstallationMediaSettings,
+    type InstallationMediaSettingsStore,
+    type InstallationMediaSettingsWrite,
+} from './installation-media-settings-store'
+export {
     createInstallationProblemsStore,
     genericProblemMessage,
     INSTALLATION_PROBLEM_CODE_MAX_LENGTH,
