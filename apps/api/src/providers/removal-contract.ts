@@ -1,4 +1,4 @@
-import type { RemoteRemovalOutcome } from '@postdot/core'
+import type { CustomHttpAuthentication, RemoteRemovalOutcome } from '@postdot/core'
 
 import type { PublisherRuntime } from '../modules/publishers/runtime'
 
@@ -18,6 +18,7 @@ export interface ProviderRemovalTarget {
     readonly publishedAt?: number | null
     readonly externalAccountId: string
     readonly endpointUrl: string | null
+    readonly authentication?: CustomHttpAuthentication | null
     readonly scopes: readonly string[]
     readonly items: readonly RemovalTargetItem[]
     readonly externalUrl: string | null
@@ -34,13 +35,18 @@ export interface RemovalExecutionContext {
 }
 
 export interface ProviderRemovalEligibilityFailure {
-    readonly code: 'delete_permission_required' | 'invalid_request' | 'removal_window_expired'
+    readonly code:
+        | 'delete_permission_required'
+        | 'invalid_request'
+        | 'removal_window_expired'
+        | 'unsupported'
     readonly errorMessage: string
 }
 
 export interface ProviderRemoval {
     readonly id: string
     readonly supportsRemoteRemoval: true
+    readonly acceptsPublicationId?: boolean
     readonly checkEligibility?: (
         target: ProviderRemovalTarget,
         now: number

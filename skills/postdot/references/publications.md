@@ -100,7 +100,7 @@ POST
 `/api/projects/{projectId}/publications/{publicationId}/remove-remote` (CLI
 `publications remove-remote --confirm`, MCP `remove_publication_from_platform`)
 deletes a published channel version on Bluesky, Mastodon, X, Discord, Telegram,
-LinkedIn or a Facebook Page. It deletes all recorded thread and album messages.
+LinkedIn, a Facebook Page or Instagram with Facebook Login and content management access. It deletes all recorded thread and album messages.
 The post stays in Postdot. It needs `publication:remove_remote`, the same
 authority as removing a published post (project owner, or editor under the
 project policy) and the person's agreement naming the platform and account.
@@ -112,6 +112,11 @@ Telegram allows bot deletion only within 48 hours of sending. For an older post,
 tell the person to delete it in Telegram. The API reports `removal_window_expired`
 when the window has closed. Facebook restricts Page post deletion to eligible
 apps. If access is unavailable, direct the person to Facebook's Page tools.
+
+The same action returns a DEV article to drafts or sends a configured Custom HTTP
+retraction. A successful DEV unpublish is recorded as `removed` and emits
+`publication.removed`. Delete posts from direct Instagram Login connections
+in Instagram.
 
 `remoteRemoval.state` is `removed` (also when the post was already gone),
 `failed` (`requiresReconnect` asks for a reconnect, for example a Bluesky

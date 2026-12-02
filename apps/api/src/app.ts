@@ -7,7 +7,11 @@ import {
     type BlueskyThreadReader,
 } from '@postdot/bluesky'
 import { ChannelProfileCompiler } from '@postdot/core'
-import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
+import {
+    createCustomHttpTransport,
+    type CustomHttpEgressOptions,
+    type PrivateDestinationRule,
+} from '@postdot/custom-http'
 import {
     createAssistantConversationStore,
     createAssistantMemoryStore,
@@ -600,6 +604,10 @@ function createDomainApp({
                         database,
                         publisher,
                         onWorkScheduled,
+                        customHttpTransport: createCustomHttpTransport({
+                            privateDestinations: webhookPrivateDestinations,
+                            resolveHostname: webhookResolveHostname,
+                        }),
                     }),
                 blueskyCommentsReader,
                 mastodonCommentsReader,
