@@ -45,6 +45,8 @@ network. Addresses inside the instance's network are refused otherwise.
 | ------------------------------ | ------------------------------------------------------------ |
 | `post.created`                 | A post and its first publications were created               |
 | `post.updated`                 | The post text, title or media changed                        |
+| `post.deleted`                 | A post was moved to the trash                                |
+| `post.restored`                | A post was restored from the trash                           |
 | `publication.scheduled`        | A publication got a date, or its date changed                |
 | `publication.cancelled`        | A scheduled publication was cancelled                        |
 | `publication.review_requested` | A publication was submitted for approval                     |
@@ -54,6 +56,11 @@ network. Addresses inside the instance's network are refused otherwise.
 | `publication.failed`           | An automatic delivery failed with no retry left              |
 | `publication.needs_review`     | Postdot could not confirm whether a delivery happened        |
 | `webhook.test`                 | You sent a test event from Studio or the API                 |
+
+Deleting a post sends `publication.cancelled` for each channel that was still
+scheduled, then `post.deleted`. Deleting a post permanently, by hand or when its
+time in the trash ends, sends nothing more. A published post stays on the
+platform in every case.
 
 ## What a request contains
 
