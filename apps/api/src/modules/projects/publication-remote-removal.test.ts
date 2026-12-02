@@ -170,7 +170,7 @@ async function auditActions(database: DatabaseHandle, publicationId: string) {
     return (
         await database.sql
             .statement<{ action: string; actorId: string | null }, [string]>(
-                "select action, actor_id as actorId from audit_events where entity_id = ?1 and action like 'publication.remov%' order by sequence"
+                "select action, actor_id as actorId from audit_events where entity_id = ?1 and action in ('publication.removed', 'publication.removal_failed', 'publication.removal_ambiguous') order by sequence"
             )
             .all(publicationId)
     ).map(row => row.action)
