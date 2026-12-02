@@ -48,11 +48,16 @@ export function PublicFooter() {
                         <h2>Find Postdot</h2>
                         <a
                             href="https://github.com/postdot/postdot"
-                            className="home-footer-social-link">
+                            className="home-footer-social-link"
+                            rel="noopener noreferrer">
                             <GitHub width="20" height="20" aria-hidden="true" />
                             GitHub
                         </a>
-                        <a href="https://x.com/postdotapp" className="home-footer-social-link">
+                        <a
+                            href="https://x.com/postdotapp"
+                            className="home-footer-social-link"
+                            rel="noopener noreferrer"
+                            aria-label="Postdot on X (@postdotapp)">
                             <X width="18" height="18" aria-hidden="true" />X
                         </a>
                         <span
