@@ -370,6 +370,12 @@ export function createProviderAnalyticsStore(
         where publications.project_id = ?1
           and publications.channel_id = ?2
           and publications.external_id is not null
+          and not exists (
+              select 1 from posts
+              where posts.project_id = publications.project_id
+                and posts.id = publications.post_id
+                and posts.deleted_at is not null
+          )
         order by publications.published_at desc,
                  publications.created_at desc,
                  publications.id desc
@@ -390,6 +396,12 @@ export function createProviderAnalyticsStore(
             where publications.project_id = ?1
               and publications.channel_id = ?2
               and publications.external_id is not null
+              and not exists (
+                  select 1 from posts
+                  where posts.project_id = publications.project_id
+                    and posts.id = publications.post_id
+                    and posts.deleted_at is not null
+              )
               and publications.id in (${publicationIds.map((_, index) => `?${index + 4}`).join(', ')})
             order by publications.published_at desc,
                      publications.created_at desc,

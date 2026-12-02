@@ -23,6 +23,7 @@ import { createChannelLifecycleStore } from './manual-store/channel-lifecycle-st
 import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
+import { createPostTrashStore } from './manual-store/post-trash-store'
 import { createProjectChannelStore } from './manual-store/project-channel-store'
 import { createPublicationAuthoringStore } from './manual-store/publication-authoring-store'
 import { createPublicationCancellationStore } from './manual-store/publication-cancellation-store'
@@ -86,6 +87,19 @@ export type {
     PublicationComposerDraftContent,
     SavePublicationComposerDraftInput,
 } from './manual-store/publication-composer-draft-store'
+export type {
+    DeletePostInput,
+    DeletePostResult,
+    PostTrashActorRole,
+    ProjectPostPolicy,
+    PurgePostInput,
+    PurgePostResult,
+    RestorePostInput,
+    RestorePostResult,
+    TrashedPost,
+    TrashedPostPublication,
+    UpdateProjectPostPolicyInput,
+} from './manual-store/post-trash-store'
 export type {
     DeleteDraftPublicationInput,
     DeleteDraftPublicationResult,
@@ -1137,6 +1151,32 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const postTrashStore = createPostTrashStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        loadActiveJob: async (projectId, publicationId) =>
+            await loadActiveJobStatement.get(projectId, publicationId),
+        loadProvider: async (projectId, channelId) =>
+            (await loadChannelStatement.get(projectId, channelId))?.publisherKind ?? null,
+        cancelPendingJob: async (projectId, jobId, completedAt) =>
+            (await cancelPendingJobStatement.run(completedAt, projectId, jobId)).changes === 1,
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
     const cadence = createChannelCadenceStore(database)
     return {
         async getPublicationCadence(input: {
@@ -1180,6 +1220,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         ...publicationRetryStore,
         ...publicationComposerDraftStore,
         ...publicationDraftLifecycleStore,
+        ...postTrashStore,
         ...createPublicationMoveStore(database, {
             now,
             createId,
