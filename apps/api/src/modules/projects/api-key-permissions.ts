@@ -18,6 +18,8 @@ export const postdotApiKeyCapabilities = [
     'instance:admin',
     'memory:read',
     'memory:write',
+    'guidelines:read',
+    'guidelines:write',
 ] as const
 
 export type PostdotApiKeyCapability = (typeof postdotApiKeyCapabilities)[number]
@@ -29,6 +31,7 @@ export function apiKeyHasCapability(
 ): boolean {
     if (permissions === null) return true
 
+    if (capability === 'guidelines:read' && permissions.project?.includes('read')) return true
     const [resource, action] = capabilityStatements[capability]
     return permissions[resource]?.includes(action) ?? false
 }
@@ -53,6 +56,8 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'instance:admin': ['instance', 'admin'],
     'memory:read': ['memory', 'read'],
     'memory:write': ['memory', 'write'],
+    'guidelines:read': ['guidelines', 'read'],
+    'guidelines:write': ['guidelines', 'write'],
 }
 
 export function permissionsForCapabilities(
@@ -219,6 +224,10 @@ export function requiredApiKeyCapability(
             return null
         }
         if (segments[2] === 'assistant') {
+            if (segments.length === 4 && segments[3] === 'guideline-limits')
+                return normalizedMethod === 'GET' || normalizedMethod === 'PUT'
+                    ? 'instance:admin'
+                    : null
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             if (segments.length === 4 && segments[3] === 'test' && normalizedMethod === 'POST')
@@ -407,6 +416,14 @@ export function requiredApiKeyCapability(
 
     if (resource === undefined) {
         return normalizedMethod === 'PATCH' ? 'project:manage' : null
+    }
+
+    if (resource === 'guidelines') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'guidelines:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'guidelines:write'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'guidelines:write'
+        return null
     }
 
     if (resource === 'website') {

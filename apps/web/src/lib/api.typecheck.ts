@@ -285,6 +285,8 @@ export type InferredUserApiKeyContracts = [
             | 'instance:admin'
             | 'memory:read'
             | 'memory:write'
+            | 'guidelines:read'
+            | 'guidelines:write'
         >
     >,
     Assert<

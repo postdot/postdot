@@ -63,6 +63,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
     expect(completionCandidates(program, ['postdot', 'settings', 'assistant', ''], 3)).toEqual([
         'connections',
         'get',
+        'guideline-limits',
         'help',
         'memory',
         'models',
@@ -1004,6 +1005,125 @@ test('assistant memory commands manage the caller’s preferences and administra
                         'PUT /api/settings/assistant',
                     ])
                 )
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('projects guidelines and guideline-limits commands call the expected endpoints', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-guidelines-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_guidelines'
+    const calls: string[] = []
+    const bodies: unknown[] = []
+    const entry = {
+        id: 'g1',
+        projectId: 'p1',
+        topic: 'emoji',
+        statement: 'Avoid emoji in announcements.',
+        channelIds: ['c1'],
+        source: 'api',
+        createdBy: 'u1',
+        updatedBy: 'u1',
+        updatedByName: 'Ada',
+        revision: 1,
+        createdAt: 100,
+        updatedAt: 100,
+    }
+    try {
+        await withMockServer(
+            async (request, url) => {
+                calls.push(`${request.method} ${url.pathname}${url.search}`)
+                if (request.method !== 'GET' && request.method !== 'DELETE')
+                    bodies.push(await request.json())
+                if (url.pathname === '/api/projects/p1/guidelines' && request.method === 'GET')
+                    return jsonResponse({ guidelines: [entry], canManage: true })
+                if (url.pathname === '/api/projects/p1/guidelines' && request.method === 'POST')
+                    return jsonResponse(entry, 201)
+                if (url.pathname === '/api/projects/p1/guidelines/g1')
+                    return jsonResponse(request.method === 'DELETE' ? { deleted: true } : entry)
+                if (url.pathname === '/api/settings/assistant/guideline-limits')
+                    return jsonResponse({ maxEntries: 20, maxCharacters: 1800 })
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    captureStdout(() =>
+                        createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                            ['--config-dir', dir, '--base-url', origin, ...args],
+                            { from: 'user' }
+                        )
+                    )
+                await run(['projects', 'guidelines', 'list', '--project', 'p1'])
+                await run([
+                    'projects',
+                    'guidelines',
+                    'add',
+                    '--project',
+                    'p1',
+                    '--topic',
+                    'emoji',
+                    '--statement',
+                    'Avoid emoji.',
+                    '--channels',
+                    'c1,c2',
+                ])
+                expect(bodies.at(-1)).toEqual({
+                    topic: 'emoji',
+                    statement: 'Avoid emoji.',
+                    channelIds: ['c1', 'c2'],
+                })
+                await run([
+                    'projects',
+                    'guidelines',
+                    'edit',
+                    '--project',
+                    'p1',
+                    '--id',
+                    'g1',
+                    '--revision',
+                    '1',
+                    '--statement',
+                    'Use emoji sparingly.',
+                ])
+                expect(bodies.at(-1)).toEqual({
+                    revision: 1,
+                    statement: 'Use emoji sparingly.',
+                })
+                await run([
+                    'projects',
+                    'guidelines',
+                    'remove',
+                    '--project',
+                    'p1',
+                    '--id',
+                    'g1',
+                    '--confirm',
+                ])
+                await run(['settings', 'assistant', 'guideline-limits', 'get'])
+                await run([
+                    'settings',
+                    'assistant',
+                    'guideline-limits',
+                    'set',
+                    '--entries',
+                    '20',
+                    '--characters',
+                    '1800',
+                ])
+                expect(bodies.at(-1)).toEqual({ maxEntries: 20, maxCharacters: 1800 })
+                expect(calls).toEqual([
+                    'GET /api/projects/p1/guidelines',
+                    'POST /api/projects/p1/guidelines',
+                    'PATCH /api/projects/p1/guidelines/g1',
+                    'DELETE /api/projects/p1/guidelines/g1',
+                    'GET /api/settings/assistant/guideline-limits',
+                    'PUT /api/settings/assistant/guideline-limits',
+                ])
             }
         )
     } finally {

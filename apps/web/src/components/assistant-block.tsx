@@ -19,7 +19,7 @@ import { defaultPublicationQueueSort } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
-type DataBlock = Exclude<AssistantBlock, { kind: 'choices' | 'memory-saved' }>
+type DataBlock = Exclude<AssistantBlock, { kind: 'choices' | 'memory-saved' | 'guideline-saved' }>
 type PublicationBlock = Extract<DataBlock, { kind: 'calendar-extract' | 'publication-list' }>
 const emptySelection = new Set<string>()
 const noop = () => {}
@@ -48,7 +48,7 @@ export function AssistantBlockView({
                 <PreviewBlock block={block} />
             ) : block.kind === 'performance-chart' ? (
                 <PerformanceBlock block={block} />
-            ) : block.kind === 'memory-saved' ? null : (
+            ) : block.kind === 'memory-saved' || block.kind === 'guideline-saved' ? null : (
                 <PublicationBlockView block={block} />
             )}
         </div>
