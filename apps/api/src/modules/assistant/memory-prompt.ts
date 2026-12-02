@@ -40,7 +40,12 @@ function entryLine(entry: AssistantMemoryView): string {
         entry.channels === null || entry.channels.length === 0
             ? ''
             : `, channels ${entry.channels
-                  .map(channel => untrustedData('channel_name', channel.name.slice(0, 100)))
+                  .map(channel =>
+                      untrustedData(
+                          'channel_name',
+                          normalizeAssistantMemoryText(channel.name.slice(0, 100))
+                      )
+                  )
                   .join(', ')}`
     return `[${assistantMemoryShortId(entry.id)}] ${entry.topic}${channels}: ${normalizeAssistantMemoryText(entry.statement)}`
 }
