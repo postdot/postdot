@@ -28,6 +28,10 @@ await writeFile(
         '/compare/ /alternatives 301',
         '/compare/:slug /alternatives/:slug 301',
         '/compare/:slug/ /alternatives/:slug 301',
+        '/docs/reference/search/searchPostbot /docs/reference/search/searchPostdot 301',
+        '/docs/reference/search/searchPostbot/ /docs/reference/search/searchPostdot 301',
+        '/docs/reference/configuration/testAssistantSettings /docs/reference/configuration/testAssistantConnection 301',
+        '/docs/reference/configuration/testAssistantSettings/ /docs/reference/configuration/testAssistantConnection 301',
         '',
     ].join('\n')
 )
