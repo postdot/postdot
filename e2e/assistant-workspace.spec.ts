@@ -750,7 +750,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await expect(page.getByRole('option', { name: /quick/ })).toContainText('Fast')
     await capture(page, 'model-picker')
     await page.getByRole('button', { name: en.assistant_manage_models }).click()
-    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    await page.getByRole('button', { name: /Test server/ }).click()
     const modelDialog = page.getByRole('dialog', { name: en.assistant_connection_edit })
     await expect(modelDialog).toBeVisible()
     // Cancelling the connection dialog closes it without reopening the model picker.
@@ -759,7 +759,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await expect(page.getByRole('combobox', { name: en.assistant_search_models })).toBeHidden()
     await picker.click()
     await page.getByRole('button', { name: en.assistant_manage_models }).click()
-    await page.getByRole('button', { name: /127\.0\.0\.1/ }).click()
+    await page.getByRole('button', { name: /Test server/ }).click()
     await expect(modelDialog).toBeVisible()
     await modelDialog.getByRole('button', { name: en.assistant_add_model }).click()
     await modelDialog
