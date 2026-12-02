@@ -1029,8 +1029,11 @@ test('keeps a concurrent channel acknowledgement and reports its revision confli
     expect((await pair.read(page, pair.second)).draft.content).toEqual(secondBefore.draft.content)
     expect((await pair.read(page, pair.first)).draft.content.text).toBe('Changed post')
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    // The prompt goes once the refreshed editor state arrives, which can take a realtime round
+    // trip on a loaded runner; the assertion is about the outcome, not the latency.
     await expect(page.getByRole('button', { name: 'Review and update', exact: true })).toHaveCount(
-        0
+        0,
+        { timeout: 15_000 }
     )
 })
 
