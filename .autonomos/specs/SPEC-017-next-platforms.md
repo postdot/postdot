@@ -86,10 +86,9 @@ requirement plainly, and the "Out" verdicts above become "supported, with this p
 requirement".
 
 Corrections:
-- YouTube: the owner published public videos through the API a few months ago. Google's
-  `videos.insert` reference pages disagree across locales about the private lock for
-  unaudited projects. Verify with a real test project before writing the guide; do not
-  treat YouTube as closed.
+- YouTube (2026-12-02): Google's [November 2 revision](https://developers.google.com/youtube/data/revision_history#november-2-2026)
+  removes the private-only condition in the historical table. [SPEC-020](SPEC-020-youtube-publishing.md)
+  tracks the integration proposal and live verification before release.
 - TikTok: a test-mode application reaches only the developer's own audience and is
   harmful to use on a real channel; approval needs a website and a demo video, which suits
   a hosted service, not an individual. Document this when TikTok is added.
