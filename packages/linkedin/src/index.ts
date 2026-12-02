@@ -12,3 +12,4 @@ export {
 } from './channel-profile'
 
 export { createLinkedInVideoPublisher, type LinkedInVideoPublisher } from './video'
+export * from './removal'
