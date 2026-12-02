@@ -34,7 +34,9 @@ export async function deleteDiscordMessage({
         )
         if (response.status === 204) return { type: 'removed' }
         if (response.status === 404) {
-            const body = await response.json().catch(() => null)
+            const body = (await response.json().catch(() => null)) as {
+                readonly code?: unknown
+            } | null
             if (body?.code === 10008) return { type: 'removed', alreadyGone: true }
             if (body?.code === 10003)
                 return failure(

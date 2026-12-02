@@ -76,7 +76,8 @@ export function createRecordedItemRemoval<Item>(options: {
             }
             if (context.signal.aborted || !(await context.onEffectStart())) return inactive
 
-            const fetcher = effectFetcher(context.signal, context.fetcher, async () => {
+            // The request URL can contain a credential. Use an untraced default fetcher.
+            const fetcher = effectFetcher(context.signal, context.fetcher ?? fetch, async () => {
                 if (!(await context.stillEligible())) throw new Error(inactive.errorMessage)
             })
             let allAlreadyGone = true

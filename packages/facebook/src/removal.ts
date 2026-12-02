@@ -30,7 +30,10 @@ export async function deleteFacebookPagePost({
                 signal,
             }
         )
-        const body = await response.json().catch(() => null)
+        const body = (await response.json().catch(() => null)) as {
+            readonly success?: unknown
+            readonly error?: { readonly code?: unknown; readonly error_subcode?: unknown }
+        } | null
         if (response.ok && body?.success === true) return { type: 'removed' }
         const code = body?.error?.code
         if (code === 190 || code === 102 || response.status === 401)
@@ -38,7 +41,7 @@ export async function deleteFacebookPagePost({
                 'authentication_required',
                 'Reconnect the Facebook Page before removing this post'
             )
-        if ([10, 200, 283].includes(code)) {
+        if (typeof code === 'number' && [10, 200, 283].includes(code)) {
             return failure(
                 'delete_permission_required',
                 'Check that the Facebook app and Page allow post deletion, then reconnect'
@@ -57,7 +60,7 @@ export async function deleteFacebookPagePost({
         if (response.status === 404 && code === undefined) {
             return { type: 'removed', alreadyGone: true }
         }
-        if ([4, 17, 32, 613, 80001].includes(code)) {
+        if (typeof code === 'number' && [4, 17, 32, 613, 80001].includes(code)) {
             return {
                 type: 'retryable_failure',
                 code: 'rate_limited',
@@ -65,11 +68,6 @@ export async function deleteFacebookPagePost({
             }
         }
         signal.throwIfAborted()
-        if (response.status === 401)
-            return failure(
-                'authentication_required',
-                'Reconnect the Facebook channel before removing this post'
-            )
         if (response.status === 403)
             return failure(
                 'delete_permission_required',

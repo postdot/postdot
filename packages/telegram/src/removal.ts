@@ -41,7 +41,12 @@ export async function deleteTelegramMessage({
             redirect: 'error',
             signal,
         })
-        const body = await response.json().catch(() => null)
+        const body = (await response.json().catch(() => null)) as {
+            readonly ok?: unknown
+            readonly result?: unknown
+            readonly error_code?: unknown
+            readonly description?: unknown
+        } | null
         if (response.ok && body?.ok === true && body.result === true) return { type: 'removed' }
         if (
             body?.ok === false &&
