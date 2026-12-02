@@ -353,8 +353,8 @@ async function claimInstanceInDatabase(
         'immediate'
     )
 
-    // Run API key issuance outside the claim transaction: @better-auth/api-key starts an
-    // unawaited expired-key cleanup alongside createApiKey, which inherits any ambient
+    // Run API key issuance outside the claim transaction: @better-auth/api-key starts a
+    // background expired-key cleanup alongside createApiKey, which inherits any ambient
     // transaction and collides with its savepoint on PostgreSQL. Running the cleanup first
     // also drains it before this command closes its database connection.
     let apiKeySummary: LocalAccountBootstrapResult['apiKey']

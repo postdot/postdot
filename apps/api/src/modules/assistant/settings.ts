@@ -939,10 +939,7 @@ export async function createAssistantSettingsService(options: {
                 let defaultConnectionId = requestedConnectionId
                 let defaultModel = requestedModel
 
-                if (
-                    input.defaultConnectionId !== undefined ||
-                    input.defaultModel !== undefined
-                ) {
+                if (input.defaultConnectionId !== undefined || input.defaultModel !== undefined) {
                     if (defaultConnectionId !== '' || defaultModel !== '') {
                         if (!hasEnabledModel(connections, defaultConnectionId, defaultModel)) {
                             throw new AssistantSettingsError(

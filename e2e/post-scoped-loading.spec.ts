@@ -111,9 +111,7 @@ test('opening a post loads only its own publications instead of the project list
 
     // Verify opening the publication route directly also scopes its publication list request.
     listRequests.length = 0
-    await page.goto(
-        `/dashboard/projects/${project.id}/publications/${targetPublications[0].id}`
-    )
+    await page.goto(`/dashboard/projects/${project.id}/publications/${targetPublications[0].id}`)
     await expect(composerText(page)).toHaveText(targetText)
     expect(listRequests.length).toBeGreaterThan(0)
     for (const item of listRequests) {

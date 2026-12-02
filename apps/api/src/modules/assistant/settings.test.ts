@@ -7,7 +7,6 @@ import {
     createSecretCipher,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
-
 import { Value } from 'typebox/value'
 
 import {
@@ -604,15 +603,15 @@ describe('assistant settings', () => {
             expect(
                 await reason({ ...ollamaConnection, baseUrl: 'http://user:pass@ollama:11434/v1' })
             ).toBe('invalid_base_url')
-            expect(await reason({ ...ollamaConnection, baseUrl: 'http://ollama:11434/v1?x=1' })).toBe(
-                'invalid_base_url'
-            )
+            expect(
+                await reason({ ...ollamaConnection, baseUrl: 'http://ollama:11434/v1?x=1' })
+            ).toBe('invalid_base_url')
             expect(
                 await reason({ ...ollamaConnection, baseUrl: 'http://ollama:11434/v1#frag' })
             ).toBe('invalid_base_url')
-            expect(await reason({ ...ollamaConnection, baseUrl: 'http://169.254.169.254/v1' })).toBe(
-                'invalid_base_url'
-            )
+            expect(
+                await reason({ ...ollamaConnection, baseUrl: 'http://169.254.169.254/v1' })
+            ).toBe('invalid_base_url')
             expect(await reason({ ...ollamaConnection, baseUrl: 'http://169.254.1.2/v1' })).toBe(
                 'invalid_base_url'
             )
@@ -626,7 +625,10 @@ describe('assistant settings', () => {
                 'invalid_base_url'
             )
             expect(
-                await reason({ ...ollamaConnection, baseUrl: 'http://metadata.google.internal./v1' })
+                await reason({
+                    ...ollamaConnection,
+                    baseUrl: 'http://metadata.google.internal./v1',
+                })
             ).toBe('invalid_base_url')
             expect(await reason({ ...ollamaConnection, baseUrl: 'http://metadata.goog./v1' })).toBe(
                 'invalid_base_url'
