@@ -1,10 +1,61 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page, type Request, type Response } from '@playwright/test'
 
 import { composerText } from './support/post-editor'
 
 test.use({ timezoneId: 'UTC' })
+
+async function capturePublicationListResponses(
+    page: Page,
+    projectId: string,
+    targetUrl: string,
+    targetText: string
+) {
+    const pathname = `/api/projects/${projectId}/publications`
+    const issuedRequests = new Set<Request>()
+    const responses: Array<{ url: string; status: number; count: number }> = []
+    const pending: Array<Promise<void>> = []
+
+    const onRequest = (request: Request) => {
+        if (request.method() !== 'GET') return
+        if (new URL(request.url()).pathname === pathname) {
+            issuedRequests.add(request)
+        }
+    }
+
+    const onResponse = (response: Response) => {
+        if (!issuedRequests.has(response.request())) return
+        const url = new URL(response.url())
+        pending.push(
+            (async () => {
+                const parsed = (await response.json()) as { publications?: unknown[] }
+                responses.push({
+                    url: `${url.pathname}${url.search}`,
+                    status: response.status(),
+                    count: parsed.publications?.length ?? 0,
+                })
+            })()
+        )
+    }
+
+    page.on('request', onRequest)
+    page.on('response', onResponse)
+    try {
+        const firstListResponse = page.waitForResponse(
+            response => issuedRequests.has(response.request()) && response.ok()
+        )
+        await page.goto(targetUrl)
+        await firstListResponse
+        await expect(composerText(page)).toHaveText(targetText)
+        await Promise.all(pending)
+    } finally {
+        page.off('request', onRequest)
+        page.off('response', onResponse)
+    }
+
+    return responses
+}
 
 test('opening a post loads only its own publications instead of the project list', async ({
     page,
@@ -75,47 +126,38 @@ test('opening a post loads only its own publications instead of the project list
         })
     }
 
-    const listRequests: Array<{ url: string; bytes: number; count: number }> = []
-    page.on('response', async response => {
-        const url = new URL(response.url())
-        if (
-            response.request().method() === 'GET' &&
-            url.pathname === `/api/projects/${project.id}/publications`
-        ) {
-            const text = await response.text().catch(() => '')
-            let count = 0
-            try {
-                const parsed = JSON.parse(text) as { publications?: unknown[] }
-                count = parsed.publications?.length ?? 0
-            } catch {
-                count = 0
-            }
-            listRequests.push({
-                url: `${url.pathname}${url.search}`,
-                bytes: Buffer.byteLength(text, 'utf8'),
-                count,
-            })
-        }
-    })
+    const postListRequests = await capturePublicationListResponses(
+        page,
+        project.id,
+        `/dashboard/projects/${project.id}/posts/${targetPost.id}`,
+        targetText
+    )
 
-    await page.goto(`/dashboard/projects/${project.id}/posts/${targetPost.id}`)
-    await expect(composerText(page)).toHaveText(targetText)
-
-    expect(listRequests.length).toBeGreaterThan(0)
-    for (const item of listRequests) {
+    expect(postListRequests.length).toBeGreaterThan(0)
+    for (const item of postListRequests) {
         const parsed = new URL(item.url, 'http://localhost')
+        expect(item.status).toBe(200)
         expect(parsed.searchParams.get('postId')).toBe(targetPost.id)
         expect(parsed.searchParams.get('cursor')).toBeNull()
         expect(item.count).toBe(targetPublications.length)
     }
 
+    // Unload the post page before starting the second capture so background refetches from
+    // the previous document cannot be evicted mid-read during the direct route navigation.
+    await page.goto('about:blank')
+
     // Verify opening the publication route directly also scopes its publication list request.
-    listRequests.length = 0
-    await page.goto(`/dashboard/projects/${project.id}/publications/${targetPublications[0].id}`)
-    await expect(composerText(page)).toHaveText(targetText)
-    expect(listRequests.length).toBeGreaterThan(0)
-    for (const item of listRequests) {
+    const publicationListRequests = await capturePublicationListResponses(
+        page,
+        project.id,
+        `/dashboard/projects/${project.id}/publications/${targetPublications[0].id}`,
+        targetText
+    )
+
+    expect(publicationListRequests.length).toBeGreaterThan(0)
+    for (const item of publicationListRequests) {
         const parsed = new URL(item.url, 'http://localhost')
+        expect(item.status).toBe(200)
         expect(parsed.searchParams.get('postId')).toBe(targetPost.id)
         expect(parsed.searchParams.get('cursor')).toBeNull()
         expect(item.count).toBe(targetPublications.length)
