@@ -7,6 +7,11 @@ export const publisherCallbackResults = [
     'provider_unavailable',
     'publisher_exists',
     'incompatible_profile',
+    'channel_mismatch',
+    'channel_missing',
+    'channel_ambiguous',
+    'insufficient_scopes',
+    'missing_refresh_token',
 ] as const
 
 export type PublisherCallbackResult = (typeof publisherCallbackResults)[number]

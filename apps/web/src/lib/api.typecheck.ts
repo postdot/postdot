@@ -324,6 +324,7 @@ export type InferredProviderApplicationContracts = [
                 xCallbackUri: string
                 facebookCallbackUri: string
                 instagramCallbackUri: string
+                youtubeCallbackUri: string
             }
         >
     >,
@@ -340,7 +341,10 @@ export type InferredProviderApplicationContracts = [
         >
     >,
     Assert<
-        Equal<ProviderApplicationProvider, 'linkedin' | 'bluesky' | 'x' | 'facebook' | 'instagram'>
+        Equal<
+            ProviderApplicationProvider,
+            'linkedin' | 'bluesky' | 'x' | 'facebook' | 'instagram' | 'youtube'
+        >
     >,
     Assert<Equal<ProviderApplicationState, 'active' | 'disabled'>>,
     Assert<Equal<ProviderApplicationOAuthMode, 'loopback' | 'web'>>,

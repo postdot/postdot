@@ -117,7 +117,7 @@ export type {
 } from './provider-analytics-store'
 export { createManualStore } from './manual-store'
 export { channelLifecycleBlockerCodes } from './manual-store/channel-lifecycle-store'
-export { createMediaAssetStore } from './media-asset-store'
+export { createMediaAssetStore, MediaSourceCapacityError } from './media-asset-store'
 export { createNotificationStore } from './notification-store'
 export { createNotificationDeliveryStore } from './notification-delivery-store'
 export { createNotificationDestinationSecretStore } from './notification-destination-secret-store'
@@ -446,6 +446,17 @@ export {
     type InstallationTrashSettingsStore,
 } from './installation-trash-settings-store'
 export {
+    createInstallationMediaSettingsStore,
+    defaultTemporaryVideoRetentionDays,
+    isValidMediaSourceBudget,
+    isValidTemporaryVideoRetentionDays,
+    maximumTemporaryVideoRetentionDays,
+    minimumTemporaryVideoRetentionDays,
+    type InstallationMediaSettings,
+    type InstallationMediaSettingsStore,
+    type InstallationMediaSettingsWrite,
+} from './installation-media-settings-store'
+export {
     createInstallationProblemsStore,
     genericProblemMessage,
     INSTALLATION_PROBLEM_CODE_MAX_LENGTH,
@@ -591,4 +602,9 @@ export {
     type AssistantInstallationConfigWriteInput,
 } from './assistant-connections-store'
 
+export {
+    createYouTubeUploadCheckpointStore,
+    type YouTubeUploadClaim,
+    type YouTubeUploadCheckpoint,
+} from './youtube-upload-checkpoints'
 export * from './project-guideline-store'

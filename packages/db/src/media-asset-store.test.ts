@@ -8,7 +8,11 @@ import { createLocalMediaStore } from '@postdot/media'
 import { type DatabaseHandle } from './client'
 import { previewFixturePng } from './image-preview-fixture'
 import { createManualStore } from './manual-store'
-import { createMediaAssetStore, type MediaAssetStoreOptions } from './media-asset-store'
+import {
+    createMediaAssetStore,
+    MediaSourceCapacityError,
+    type MediaAssetStoreOptions,
+} from './media-asset-store'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace, toDbValue } from './testing'
 
 const now = 1_800_000_000_000
@@ -51,6 +55,7 @@ interface MediaFixtureOptions {
     readonly onVideoReady?: MediaAssetStoreOptions['onVideoReady']
     readonly now?: () => number
     readonly uploadIntentTtlMs?: number
+    readonly maxSourceBytes?: number
     readonly deletionGracePeriodMs?: number
 }
 
@@ -83,6 +88,7 @@ async function withFixture<T>(
             return () => `media-id-${++value}`
         })(),
         uploadIntentTtlMs: options.uploadIntentTtlMs,
+        maxSourceBytes: options.maxSourceBytes,
         deletionGracePeriodMs: options.deletionGracePeriodMs ?? 0,
     })
 
@@ -100,7 +106,204 @@ async function withFixture<T>(
     }
 }
 
+describe('installation source media budget', () => {
+    it('rejects concurrent reservations across projects and releases an expired reservation', async () => {
+        let current = now
+        await withFixture(
+            async ({ database, media, projectId, subjectId }) => {
+                const other = await seedProject(database, 'other')
+                const input = { originalFilename: 'clip.mp4', expectedSize: 61 }
+                const reservations = await Promise.allSettled([
+                    media.reserveUpload({ projectId, subjectId, ...input }),
+                    media.reserveUpload({ ...other, ...input }),
+                ])
+                const succeeded = reservations.filter(result => result.status === 'fulfilled')
+                const rejected = reservations.filter(result => result.status === 'rejected')
+                expect(succeeded).toHaveLength(1)
+                expect(succeeded[0]?.value?.intent.expectedSize).toBe(61)
+                expect(rejected).toHaveLength(1)
+                expect(rejected[0]?.reason).toBeInstanceOf(MediaSourceCapacityError)
+
+                current += 61_000
+                expect((await media.reconcile()).expiredUploads).toBe(1)
+                expect(await media.reserveUpload({ ...other, ...input })).not.toBeNull()
+            },
+            { maxSourceBytes: 100, uploadIntentTtlMs: 60_000, now: () => current }
+        )
+    })
+
+    it('charges stored assets in trash until the original is physically purged', async () => {
+        await withFixture(
+            async ({ media, projectId, subjectId }) => {
+                const bytes = createPng()
+                const input = {
+                    projectId,
+                    subjectId,
+                    originalFilename: 'cover.png',
+                    expectedSize: bytes.length,
+                }
+                const reservation = await media.reserveUpload(input)
+                if (!reservation) throw new Error('Missing media reservation')
+                const intentId = reservation.intent.id
+                const assetId = reservation.asset.id
+                expect(
+                    (
+                        await media.upload({
+                            projectId,
+                            subjectId,
+                            intentId,
+                            source: streamOf(bytes),
+                        })
+                    ).kind
+                ).toBe('uploaded')
+                expect((await media.finalizeUpload({ projectId, subjectId, intentId })).kind).toBe(
+                    'ready'
+                )
+                expect((await media.requestDeletion(projectId, assetId, subjectId)).kind).toBe(
+                    'requested'
+                )
+
+                await expect(media.reserveUpload(input)).rejects.toBeInstanceOf(
+                    MediaSourceCapacityError
+                )
+                expect(
+                    (await media.permanentlyDeleteAsset(projectId, assetId, subjectId)).kind
+                ).toBe('deleted')
+                expect(await media.reserveUpload(input)).not.toBeNull()
+            },
+            { maxSourceBytes: 50 }
+        )
+    })
+
+    it('applies a saved media budget at runtime over its initial value', async () => {
+        await withFixture(
+            async ({ media, projectId, subjectId }) => {
+                const input = { projectId, subjectId, originalFilename: 'clip.mp4' }
+                expect(await media.readMediaSettings()).toMatchObject({
+                    maxSourceBytes: 100,
+                    updatedAt: null,
+                })
+                await media.writeMediaSettings({
+                    maxSourceBytes: 40,
+                    temporaryVideoRetentionDays: 3,
+                })
+                await expect(
+                    media.reserveUpload({ ...input, expectedSize: 41 })
+                ).rejects.toBeInstanceOf(MediaSourceCapacityError)
+                expect(await media.getUploadPolicy(projectId, subjectId)).toMatchObject({
+                    maxFileSize: 40,
+                })
+                await media.writeMediaSettings({
+                    maxSourceBytes: null,
+                    temporaryVideoRetentionDays: 3,
+                })
+                expect(await media.readMediaSettings()).toMatchObject({
+                    maxSourceBytes: null,
+                    temporaryVideoRetentionMs: 3 * 86_400_000,
+                })
+                expect(await media.reserveUpload({ ...input, expectedSize: 41 })).not.toBeNull()
+            },
+            { maxSourceBytes: 100 }
+        )
+    })
+
+    it('accounts for the actual bytes of an invalid source retained after inspection', async () => {
+        await withFixture(
+            async ({ media, projectId, subjectId }) => {
+                const input = { projectId, subjectId, originalFilename: 'clip.mp4' }
+                const reservation = await media.reserveUpload(input)
+                if (!reservation) throw new Error('Missing media reservation')
+                const upload = { projectId, subjectId, intentId: reservation.intent.id }
+                await media.upload({ ...upload, source: streamOf(new Uint8Array(10)) })
+                const failed = await media.finalizeUpload(upload)
+                expect(failed).toMatchObject({
+                    kind: 'failed',
+                    reservation: { representation: { byteSize: 10 } },
+                })
+                await expect(
+                    media.reserveUpload({ ...input, expectedSize: 91 })
+                ).rejects.toBeInstanceOf(MediaSourceCapacityError)
+                expect(await media.reserveUpload({ ...input, expectedSize: 90 })).not.toBeNull()
+            },
+            { maxSourceBytes: 100 }
+        )
+    })
+
+    it.each(['finalize', 'reconcile'] as const)(
+        'releases the budget of a missing source during %s',
+        async operation => {
+            await withFixture(
+                async ({ media, store, projectId, subjectId }) => {
+                    const bytes = createPng()
+                    const input = {
+                        projectId,
+                        subjectId,
+                        originalFilename: 'cover.png',
+                        expectedSize: bytes.length,
+                    }
+                    const reservation = await media.reserveUpload(input)
+                    if (!reservation) throw new Error('Missing media reservation')
+                    const upload = { projectId, subjectId, intentId: reservation.intent.id }
+                    await media.upload({ ...upload, source: streamOf(bytes) })
+                    if (operation === 'reconcile') {
+                        expect((await media.finalizeUpload(upload)).kind).toBe('ready')
+                    }
+                    await store.delete(reservation.representation.objectKey)
+                    if (operation === 'reconcile') {
+                        expect((await media.reconcile()).missingObjects).toBe(1)
+                    } else {
+                        expect((await media.finalizeUpload(upload)).kind).toBe('failed')
+                    }
+                    expect(await media.reserveUpload(input)).not.toBeNull()
+                },
+                { maxSourceBytes: 50 }
+            )
+        }
+    )
+
+    it('bounds unknown-size uploads by the remaining capacity', async () => {
+        await withFixture(
+            async ({ media, projectId, subjectId }) => {
+                const input = { projectId, subjectId, originalFilename: 'cover.png' }
+                await media.reserveUpload({ ...input, expectedSize: 60 })
+                const reservation = await media.reserveUpload(input)
+                if (!reservation) throw new Error('Missing media reservation')
+                expect(reservation.upload.maxBytes).toBe(40)
+                const upload = { projectId, subjectId, intentId: reservation.intent.id }
+                await expect(
+                    media.upload({ ...upload, source: streamOf(new Uint8Array(41)) })
+                ).rejects.toBeInstanceOf(MediaSourceCapacityError)
+                expect(await media.reserveUpload({ ...input, expectedSize: 40 })).not.toBeNull()
+            },
+            { maxSourceBytes: 100 }
+        )
+    })
+})
+
 describe('project media lifecycle', () => {
+    it('protects media referenced by an unpublished composer draft', async () => {
+        await withFixture(async ({ database, media, projectId, subjectId }) => {
+            const reservation = await media.reserveUpload({
+                projectId,
+                subjectId,
+                originalFilename: 'clip.mp4',
+            })
+            if (!reservation) throw new Error('Missing media reservation')
+            const assetId = reservation.asset.id
+            const manual = createManualStore(database, { now: () => now, media })
+            await manual.savePublicationComposerDraft({
+                projectId,
+                subjectId,
+                expectedRevision: 0,
+                content: { sourceMedia: [{ assetId }] },
+            })
+            expect(await media.requestDeletion(projectId, assetId, subjectId)).toEqual({
+                kind: 'blocked',
+                reason: 'referenced',
+            })
+        })
+    })
+
     it('moves deleted assets out of the library and restores them from the trash before expiry', async () => {
         let current = now
         await withFixture(
@@ -493,6 +696,16 @@ describe('project media lifecycle', () => {
             })
             expect(finalized.reservation.representation.sha256).toMatch(/^[a-f0-9]{64}$/)
             expect(finalized.reservation.intent.state).toBe('consumed')
+            const selected = await media.openRepresentationContent(
+                projectId,
+                finalized.reservation.asset.id,
+                finalized.reservation.representation.id,
+                { start: 5, end: 9 }
+            )
+            expect(selected?.size).toBe(bytes.byteLength)
+            expect(new Uint8Array(await new Response(selected?.stream).arrayBuffer())).toEqual(
+                bytes.slice(5, 9)
+            )
         })
     })
 

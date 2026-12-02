@@ -297,6 +297,21 @@ uses the persistent `/data` volume when media uses S3. After configuration, uplo
 an image through Media, reopen it, restart the container and verify that it remains
 available. Configuration validation alone does not prove storage compatibility.
 
+### Set a budget for media uploads
+
+An administrator can limit the space allocated to original media across all
+projects in Studio (**Settings > General > Media storage**), with
+`postdot settings media set --max-source-bytes <bytes>`, the API or MCP. The budget
+applies to the active local or S3-compatible store and takes effect at once. A lower
+budget refuses new uploads and never removes files. `POSTDOT_MEDIA_MAX_SOURCE_BYTES`
+only sets the initial value, for example `10000000000` for 10 GB.
+
+The budget includes completed files, files in the trash and space reserved for
+unfinished imports. Permanently delete eligible files to free space when an
+import is refused. Allow additional storage for previews, temporary local files,
+backups and objects outside Postdot. Use `POSTDOT_MEDIA_MAX_OBJECT_BYTES` to set the
+limit for a single upload.
+
 ### PostgreSQL database
 
 SQLite in the `/data` volume is the default and needs no setup. The same image can

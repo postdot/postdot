@@ -115,6 +115,7 @@ export interface ProviderDefinition {
 }
 
 export interface ProviderFieldProps {
+    readonly target?: Readonly<Record<string, unknown>>
     readonly value: unknown
     readonly disabled: boolean
     readonly fieldId: string
@@ -129,7 +130,7 @@ export interface ProviderFieldDefinition {
     readonly label: (locale?: Locale) => string
     readonly supports: (profile: unknown) => boolean
     readonly loadControl: () => Promise<{ default: ComponentType<ProviderFieldProps> }>
-    readonly summarize: (value: unknown) => string
+    readonly summarize: (value: unknown, target?: Readonly<Record<string, unknown>>) => string
 }
 
 export interface ProviderTextValidation {

@@ -9,6 +9,7 @@ import linkedinIcon from '@iconify-icons/logos/linkedin-icon'
 import mastodonIcon from '@iconify-icons/logos/mastodon-icon'
 import telegramIcon from '@iconify-icons/logos/telegram'
 import xIcon from '@iconify-icons/logos/x'
+import youtubeIcon from '@iconify-icons/logos/youtube-icon'
 import { Icon } from '@iconify/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@postdot/ui/components/avatar'
 import { cn } from '@postdot/ui/lib/utils'
@@ -29,6 +30,7 @@ const channelIcons = {
     linkedin: linkedinIcon,
     mastodon: mastodonIcon,
     x: xIcon,
+    youtube: youtubeIcon,
 } as const
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId' | 'imageUrl'>

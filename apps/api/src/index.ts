@@ -48,6 +48,7 @@ import {
     createPostdotMaintenanceConfig,
     createPostdotTransferConfig,
     decodeHexKey,
+    defaultMaxMediaObjectBytes,
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
@@ -480,6 +481,8 @@ async function startServerWithRuntimeLock(
             })
         },
         uploadIntentTtlMs: config.media.uploadIntentTtlMs,
+        maxSourceBytes: config.media.maxSourceBytes,
+        temporaryVideoRetentionMs: config.media.temporaryVideoRetentionMs,
         deletionGracePeriodMs: config.media.deletionGracePeriodMs,
     })
     posterRuntime = createVideoPosterRuntime({
@@ -611,7 +614,8 @@ async function startServerWithRuntimeLock(
     })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
         privateDestinations: config.network.privateDestinations,
-        maxResponseBytes: config.media.maxObjectBytes + 1,
+        // URL imports buffer the upstream response. Larger media uses the streaming PUT.
+        maxResponseBytes: Math.min(config.media.maxObjectBytes, defaultMaxMediaObjectBytes) + 1,
     })
     const mediaUrlImporter = createMediaUrlImporter({
         media,
@@ -930,7 +934,11 @@ async function startServerWithRuntimeLock(
         })
         if (shutdownRequested()) return
     }
-    app.listen(config.server.port)
+    app.listen({
+        port: config.server.port,
+        // The API body guard and dedicated binary routes still enforce smaller limits.
+        maxRequestBodySize: Math.max(128 * 1024 * 1024, config.media.maxObjectBytes),
+    })
     registerServingHandle(app.server)
 }
 

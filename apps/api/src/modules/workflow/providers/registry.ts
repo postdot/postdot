@@ -62,6 +62,7 @@ export interface ProviderMediaDeliveryPort {
 }
 
 export interface BuiltInProviderExecutionInput {
+    readonly claimToken?: string
     readonly threadStore?: PublicationThreadPort
     readonly threadMessage?: ThreadMessageContext
     readonly signal?: AbortSignal

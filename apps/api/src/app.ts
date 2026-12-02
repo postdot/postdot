@@ -57,6 +57,7 @@ import type { MediaStore } from '@postdot/media'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
+import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
 import type { Registry } from '@prometheus-io/client'
 import { Elysia, setupTypebox } from 'elysia'
 import { Type } from 'typebox'
@@ -369,6 +370,7 @@ function createDomainApp({
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
                     instagramChannelProfileValidationAdapter,
+                    youtubeChannelProfileValidationAdapter,
                     mastodonChannelProfileValidationAdapter,
                 ],
             }),

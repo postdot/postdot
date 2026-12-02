@@ -51,7 +51,7 @@ export async function openVerifiedPinnedMedia(
     return opened
 }
 
-function matchesPinnedMediaMetadata(
+export function matchesPinnedMediaMetadata(
     opened: OpenedMediaContent,
     targetMedia: PinnedMedia
 ): opened is NonNullable<OpenedMediaContent> {

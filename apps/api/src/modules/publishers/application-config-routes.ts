@@ -69,6 +69,7 @@ const applicationListSchema = Type.Object({
     xCallbackUri: Type.String({ minLength: 1 }),
     facebookCallbackUri: Type.String({ minLength: 1 }),
     instagramCallbackUri: Type.String({ minLength: 1 }),
+    youtubeCallbackUri: Type.String({ minLength: 1 }),
 })
 const applicationResponseSchema = Type.Object({ application: applicationSchema })
 const applicationUsageSchema = Type.Object({
@@ -120,6 +121,7 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                     xCallbackUri: publisher.xCallbackUri,
                     facebookCallbackUri: publisher.facebookCallbackUri,
                     instagramCallbackUri: publisher.instagramCallbackUri,
+                    youtubeCallbackUri: publisher.youtubeCallbackUri,
                 }
             }
         )

@@ -54,6 +54,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'assistant',
         'email',
         'help',
+        'media',
         'provider-applications',
         'recovery',
         'security',

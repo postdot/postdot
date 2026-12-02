@@ -15,6 +15,7 @@ describes available formats and engagement support.
 | LinkedIn  | Configured OAuth application and member or organization access           | [Connect LinkedIn](/docs/providers/linkedin/)                                                                              |
 | X         | Configured OAuth 2.0 application with publishing access                  | [Connect X](/docs/providers/x/)                                                                                            |
 | Instagram | Configured OAuth application with Unified Login and professional account | [Connect Instagram](/docs/providers/instagram/)                                                                            |
+| YouTube   | Configured Google OAuth application and access to a YouTube channel      | [Connect YouTube](/docs/providers/youtube/)                                                                                |
 | Discord   | Bot token and destination channel ID                                     | [Connect Discord](/docs/providers/discord/)                                                                                |
 | Telegram  | Bot token and channel administrator posting rights                       | [Setup requirements](/docs/providers/setup-effort/#compare-the-supported-destinations)                                     |
 | Facebook  | Configured Meta app and access to the target Page                        | [Own-business and external access](/docs/providers/setup-effort/#facebook-and-instagram-your-accounts-or-other-businesses) |
@@ -23,12 +24,12 @@ describes available formats and engagement support.
 ## Who configures what?
 
 The installation administrator manages the OAuth applications for Bluesky, LinkedIn,
-X, Facebook and Instagram. Project members with the required editing access connect publishing accounts
+X, Facebook, Instagram and YouTube. Project members with the required editing access connect publishing accounts
 from their channels. A configured application is not a connected social account:
 you still authorize the account you want that channel to use.
 
-Interactive OAuth providers (Bluesky, Mastodon, LinkedIn, X, Facebook and
-Instagram) connect from **Channels** in Studio with a human browser session.
+Interactive OAuth providers (Bluesky, Mastodon, LinkedIn, X, Facebook, Instagram
+and YouTube) connect from **Channels** in Studio with a human browser session.
 Non-OAuth providers (`custom-http`, `devto`, `discord` and `telegram`) can be
 connected in Studio or through the HTTP API and MCP using an API key with
 `channel:manage`. A Postdot API key never replaces an interactive OAuth session

@@ -67,6 +67,7 @@
         "@postdot/oauth": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/x": "workspace:*",
+        "@postdot/youtube": "workspace:*",
         "@prometheus-io/client": "0.16.1",
         "@sinclair/typebox": "^0.34.52",
         "elysia": "2.0.0-exp.64",
@@ -144,6 +145,7 @@
         "@postdot/telegram": "workspace:*",
         "@postdot/ui": "workspace:*",
         "@postdot/x": "workspace:*",
+        "@postdot/youtube": "workspace:*",
         "@simplewebauthn/browser": "13.3.0",
         "@solar-icons/react": "2.8.0",
         "@tanstack/hotkeys": "0.10.1",
@@ -476,6 +478,19 @@
         "@tala-tools/tsconfig": "0.1.2",
         "@types/bun": "1.4.4",
         "@types/twitter-text": "3.1.10",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/youtube": {
+      "name": "@postdot/youtube",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+        "@postdot/oauth": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.1.2",
+        "@types/bun": "1.4.4",
         "typescript": "7.0.2",
       },
     },
@@ -1482,6 +1497,8 @@
     "@postdot/web": ["@postdot/web@workspace:apps/web"],
 
     "@postdot/x": ["@postdot/x@workspace:packages/x"],
+
+    "@postdot/youtube": ["@postdot/youtube@workspace:packages/youtube"],
 
     "@prometheus-io/client": ["@prometheus-io/client@0.16.1", "", { "dependencies": { "@opentelemetry/api": "^1.4.0", "tdigest": "^0.1.1" } }, "sha512-XkFPsGFGoSs/UMg/vh0QLDpanl/tsrOV5PLHdpGe8Ho+ir/Llhytr15j6y8ZwLrpIGzK9gTVVpIalA6C4UjUZw=="],
 

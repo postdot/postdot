@@ -41,6 +41,10 @@
       "path": "packages/instagram",
     },
     {
+      "name": "youtube",
+      "path": "packages/youtube",
+    },
+    {
       "name": "telegram",
       "path": "packages/telegram",
     },
