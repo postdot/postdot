@@ -13,7 +13,7 @@ export const instagramProvider = {
     id: 'instagram',
     supportsRemoteRemoval: true,
     remoteRemovalUnsupported: connection =>
-        connection.scopes?.includes('instagram_basic')
+        connection?.scopes?.includes('instagram_basic')
             ? undefined
             : m.publication_remote_removal_instagram_login(),
     name: 'Instagram',

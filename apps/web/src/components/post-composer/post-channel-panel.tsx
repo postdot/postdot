@@ -125,9 +125,7 @@ export function PostChannelPanel({
     const unpublish = provider?.unpublishesOnRemoteRemoval === true
     const channelConnection =
         connections.find(connection => connection.channelId === editor.channel.id) ?? null
-    const unsupportedRemoval = channelConnection
-        ? provider?.remoteRemovalUnsupported?.(channelConnection)
-        : undefined
+    const unsupportedRemoval = provider?.remoteRemovalUnsupported?.(channelConnection)
 
     const canRemoveOnPlatform =
         !blocked &&
