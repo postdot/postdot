@@ -54,6 +54,7 @@ import {
     serializeAssistantComposerDoc,
     settlePendingMediaTransaction,
     shouldPasteClipboardFiles,
+    isComposerLinkHref,
     validateComposerMediaFile,
     type AssistantPendingUpload,
 } from '@/lib/assistant-composer-doc'
@@ -451,7 +452,15 @@ export function AssistantMentionComposer({
                 heading: { levels: [1, 2, 3] },
                 horizontalRule: false,
                 italic: {},
-                link: false,
+                // Pasted links keep their address; they never open while editing.
+                link: {
+                    autolink: false,
+                    linkOnPaste: true,
+                    openOnClick: false,
+                    enableClickSelection: false,
+                    isAllowedUri: url => isComposerLinkHref(url),
+                    HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: null },
+                },
                 listItem: {},
                 listKeymap: {},
                 orderedList: {},

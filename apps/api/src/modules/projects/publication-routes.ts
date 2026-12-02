@@ -4,6 +4,7 @@ import { Type } from 'typebox'
 
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
+import { copyFirstComments } from './duplicate-first-comments'
 import {
     duePublicationSchema,
     errorResponse,
@@ -34,6 +35,7 @@ import {
     approvePublicationRequestBody,
     rejectPublicationRequestBody,
 } from './models'
+import type { PublicationFirstCommentService } from './publication-first-comment-service'
 import type { ProjectRealtimeHub } from './realtime-runtime'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
@@ -57,6 +59,7 @@ const destinationStateSchema = Type.Unsafe<PublicationDestinationState>(
 export interface PublicationRouteOptions {
     readonly projectChanges?: ProjectRealtimeHub
     readonly onWorkScheduled?: () => void
+    readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
 }
 
 export function registerPublicationRoutes<const Routes extends Record<string, unknown>>(
@@ -774,6 +777,16 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         },
                     })
                 }
+                await copyFirstComments(options.firstComments, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    pairs: [
+                        {
+                            sourcePublicationId: params.publicationId,
+                            publicationId: result.publication.id,
+                        },
+                    ],
+                })
                 return status(201, { post: result.post, publication: result.publication })
             }
         )

@@ -596,7 +596,7 @@
     "publication_outcome_mark_published": "Marquer comme publiée",
     "publication_outcome_mark_failed": "Marquer comme échouée",
     "publication_outcome_saving": "Enregistrement…",
-    "publication_outcome_failed": "Impossible de confirmer le statut sur la plateforme",
+    "publication_outcome_marked_failed": "Marquée comme échouée après vérification sur la plateforme",
     "publication_activity_title": "Activité",
     "publication_activity_created": "Publication créée",
     "publication_activity_target_promoted": "Modifications enregistrées",

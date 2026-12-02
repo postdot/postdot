@@ -596,7 +596,7 @@
     "publication_outcome_mark_published": "Als veröffentlicht markieren",
     "publication_outcome_mark_failed": "Als fehlgeschlagen markieren",
     "publication_outcome_saving": "Wird gespeichert…",
-    "publication_outcome_failed": "Der Status auf der Plattform konnte nicht bestätigt werden",
+    "publication_outcome_marked_failed": "Nach Prüfung der Plattform als fehlgeschlagen markiert",
     "publication_activity_title": "Aktivität",
     "publication_activity_created": "Veröffentlichung erstellt",
     "publication_activity_target_promoted": "Änderungen gespeichert",

@@ -14,6 +14,7 @@ import {
     assistantComposerItalicPasteRegex,
     assistantComposerStrikeInputRegex,
     detectMentionTrigger,
+    isComposerLinkHref,
     hasUploadingAssistantMedia,
     isAssistantComposerDocEmpty,
     parseAssistantComposerDoc,
@@ -34,6 +35,19 @@ describe('assistant composer document codec', () => {
     } as const
     const photoA = { kind: 'media', projectId: 'p1', id: 'img-1', title: 'before.jpg' } as const
     const photoB = { kind: 'media', projectId: 'p1', id: 'img-2', title: 'after.png' } as const
+
+    test('round-trips explicit web links and leaves other brackets as text', () => {
+        const raw =
+            'Read [the **guide**](https://docs.example.com/a?b=1) and [x](ftp://host) or [y]'
+        const doc = parseAssistantComposerDoc(raw)
+        expect(serializeAssistantComposerDoc(doc)).toBe(raw)
+        const linked = (doc.content?.[0]?.content ?? []).filter(node =>
+            node.marks?.some(mark => mark.type === 'link')
+        )
+        expect(linked.map(node => node.text)).toEqual(['the ', 'guide'])
+        expect(isComposerLinkHref('https://user:pw@example.com')).toBe(false)
+        expect(isComposerLinkHref('javascript:alert(1)')).toBe(false)
+    })
 
     test('round-trips multiline text with interleaved mentions and inline images', () => {
         const raw = [

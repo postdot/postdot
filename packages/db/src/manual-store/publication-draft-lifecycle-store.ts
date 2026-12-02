@@ -56,6 +56,11 @@ export type DuplicatePostResult =
           readonly kind: 'duplicated'
           readonly post: CreatedPost['post']
           readonly publications: readonly Publication[]
+          /** Which original each new publication copies, for data kept outside the post. */
+          readonly copiedFrom: readonly {
+              readonly sourcePublicationId: string
+              readonly publicationId: string
+          }[]
       }
     | { readonly kind: 'not_found' }
     | { readonly kind: 'no_channels' }
@@ -222,10 +227,15 @@ export function createPublicationDraftLifecycleStore(
                     editors.push(editor)
                 }
                 const copies = []
+                const sources: { readonly id: string; readonly channelId: string }[] = []
                 for (const editor of editors) {
                     // A moved original lives on as its replacement; copy the destination once.
                     if (editor.movement?.toPublicationId) continue
                     if (editor.channel.state !== 'active') continue
+                    sources.push({
+                        id: editor.publication.id,
+                        channelId: editor.publication.channelId,
+                    })
                     copies.push({
                         channelId: editor.publication.channelId,
                         // A draft's latest words, otherwise what the channel had (or published).
@@ -253,10 +263,18 @@ export function createPublicationDraftLifecycleStore(
                     publications: copies,
                 })
                 if (created === null) return { kind: 'not_found' }
+                // Each copy has its own channel, so the channel pairs a copy with its original.
+                const copiedFrom = created.publications.flatMap(publication => {
+                    const source = sources.find(item => item.channelId === publication.channelId)
+                    return source === undefined
+                        ? []
+                        : [{ sourcePublicationId: source.id, publicationId: publication.id }]
+                })
                 return {
                     kind: 'duplicated',
                     post: created.post,
                     publications: created.publications,
+                    copiedFrom,
                 }
             }, 'immediate')
         },

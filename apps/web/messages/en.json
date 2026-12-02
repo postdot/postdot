@@ -596,7 +596,7 @@
     "publication_outcome_mark_published": "Mark as published",
     "publication_outcome_mark_failed": "Mark as failed",
     "publication_outcome_saving": "Saving…",
-    "publication_outcome_failed": "Could not confirm what happened on the platform",
+    "publication_outcome_marked_failed": "Marked as failed after checking the platform",
     "publication_activity_title": "Activity",
     "publication_activity_created": "Publication created",
     "publication_activity_target_promoted": "Changes saved",

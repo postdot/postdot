@@ -233,6 +233,15 @@ export function useExistingPostComposition({
         restoredRecovery.current = true
         const epoch = accessEpoch
         const before = current.current.composition
+        // A post whose every channel is locked (cancelled, published) takes no writes: an old
+        // local draft would only re-save text nobody can deliver, so it is dropped instead.
+        if (
+            before.publicationTargets.length > 0 &&
+            before.publicationTargets.every(target => target.locked)
+        ) {
+            localStorage.removeItem(recoveryKey)
+            return
+        }
         const restored = restorePostRecovery(before, recovery)
         persistRecovery(restored)
         composition.restoreComposition(restored)

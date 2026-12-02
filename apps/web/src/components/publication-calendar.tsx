@@ -173,17 +173,22 @@ export function PublicationCalendar({
     // A dropped entry stays where it was dropped while the move is saved, instead of jumping
     // back until the refreshed list arrives.
     const [movedTimes, setMovedTimes] = useState<ReadonlyMap<string, number>>(new Map())
+    // Cancelled work leaves the plan, as in the Queue, where it waits under its own filter.
+    const livePublications = useMemo(
+        () => publications.filter(publication => publication.state !== 'cancelled'),
+        [publications]
+    )
     const shownPublications = useMemo(
         () =>
             movedTimes.size === 0
-                ? publications
-                : publications.map(publication => {
+                ? livePublications
+                : livePublications.map(publication => {
                       const scheduledAt = movedTimes.get(publication.id)
                       return scheduledAt === undefined
                           ? publication
                           : { ...publication, scheduledAt }
                   }),
-        [movedTimes, publications]
+        [livePublications, movedTimes]
     )
     const draggable = !readOnly && onReschedule !== undefined
     const publicationEvents = useMemo(

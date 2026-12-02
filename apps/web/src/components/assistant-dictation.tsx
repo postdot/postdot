@@ -244,10 +244,13 @@ export function AssistantDictation({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="rounded-full"
+                        className="rounded-full @max-[460px]/composer:size-8 @max-[460px]/composer:px-0"
                         onClick={() => stop(true)}>
                         <StopIcon aria-hidden="true" />
-                        {m.assistant_dictation_stop()}
+                        {/* Icon-only in a narrow composer so German labels never push the row over. */}
+                        <span className="sr-only @[460px]/composer:not-sr-only">
+                            {m.assistant_dictation_stop()}
+                        </span>
                     </Button>
                     <Button
                         type="button"

@@ -1,4 +1,4 @@
-import { splitAssistantMessageParts, type AssistantReferenceKind } from '@postdot/core'
+import type { AssistantReferenceKind } from '@postdot/core'
 import {
     Tooltip,
     TooltipContent,
@@ -11,9 +11,16 @@ import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
-import { useState } from 'react'
+import type { JSONContent } from '@tiptap/core'
+import { useState, type ReactNode } from 'react'
 
+import { renderUserNode } from '@/components/assistant-user-message-render'
 import { api } from '@/lib/api'
+import {
+    ASSISTANT_MEDIA_NODE,
+    isAssistantReferenceKind,
+    parseAssistantComposerDoc,
+} from '@/lib/assistant-composer-doc'
 import * as m from '@/paraglide/messages.js'
 
 export function assistantReferenceKindLabel(kind: AssistantReferenceKind): string {
@@ -185,40 +192,44 @@ export function AssistantMediaChip({
     )
 }
 
-/** Renders a sent user message in conversation history with mention and inline media chips in place. */
+function renderUserReference(node: JSONContent, key: string): ReactNode {
+    const attrs = node.attrs ?? {}
+    if (node.type === ASSISTANT_MEDIA_NODE) {
+        return (
+            <AssistantMediaChip
+                key={key}
+                projectId={String(attrs.projectId ?? '')}
+                id={String(attrs.id ?? '')}
+                title={String(attrs.title ?? '')}
+                variant="history"
+            />
+        )
+    }
+    return (
+        <AssistantMentionChip
+            key={key}
+            kind={isAssistantReferenceKind(attrs.kind) ? attrs.kind : 'post'}
+            title={String(attrs.title ?? '')}
+            focusable
+        />
+    )
+}
+
+/**
+ * Renders a sent user message in conversation history with the same light Markdown the composer
+ * showed, and mention and inline media chips in place. Raw HTML never renders: text stays text.
+ */
 export function AssistantUserMessage({ text }: { readonly text: string }) {
-    const parts = splitAssistantMessageParts(text)
-    if (parts.length === 0) return null
+    if (text.trim() === '') return null
+    const doc = parseAssistantComposerDoc(text)
     return (
         <TooltipProvider delay={450}>
             <div
                 data-assistant-user-message="true"
-                className="rounded-lg bg-muted px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap group-data-[assistant-docked=true]/panel:bg-surface-raised">
-                {parts.map((part, index) => {
-                    if (part.type === 'text') {
-                        return <span key={`text-${index}`}>{part.text}</span>
-                    }
-                    const ref = part.reference
-                    if (ref.kind === 'media') {
-                        return (
-                            <AssistantMediaChip
-                                key={`media-${ref.projectId}-${ref.id}-${index}`}
-                                projectId={ref.projectId}
-                                id={ref.id}
-                                title={ref.title}
-                                variant="history"
-                            />
-                        )
-                    }
-                    return (
-                        <AssistantMentionChip
-                            key={`ref-${ref.kind}-${ref.projectId}-${ref.id}-${index}`}
-                            kind={ref.kind}
-                            title={ref.title}
-                            focusable
-                        />
-                    )
-                })}
+                className="space-y-1.5 rounded-lg bg-muted px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap group-data-[assistant-docked=true]/panel:bg-surface-raised">
+                {(doc.content ?? []).map((node, index) =>
+                    renderUserNode(node, `n-${index}`, renderUserReference)
+                )}
             </div>
         </TooltipProvider>
     )

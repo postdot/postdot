@@ -228,5 +228,7 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
             })
         ).toHaveCount(0)
         expect(requests).toHaveLength(3)
+        // A refetch still in flight when the test ends must not fail it after the fact.
+        await page.unrouteAll({ behavior: 'ignoreErrors' })
     })
 }
