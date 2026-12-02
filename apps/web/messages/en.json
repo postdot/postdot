@@ -3441,7 +3441,7 @@
             }
         }
     ],
-    "post_delete_published_stays": "The post stays on the platform. Postdot only removes its own copy; delete it on the platform if you want it gone there too.",
+    "post_delete_published_stays": "The post stays on the platform. Postdot only removes its own copy. Delete it on the platform if you want it gone there too.",
     "post_delete_view_on_platform": "View on the platform",
     "post_delete_submit": "Move to trash",
     "post_delete_done": "Post moved to the trash.",
@@ -3481,8 +3481,8 @@
             "declarations": ["input days", "local daysPlural = days: plural"],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Deleted posts stay here for {days} day. Restore one to bring it back as it was; cancelled channels stay cancelled.",
-                "daysPlural=other": "Deleted posts stay here for {days} days. Restore one to bring it back as it was; cancelled channels stay cancelled."
+                "daysPlural=one": "Deleted posts stay here for {days} day. Restore one to bring it back as it was. Cancelled channels stay cancelled.",
+                "daysPlural=other": "Deleted posts stay here for {days} days. Restore one to bring it back as it was. Cancelled channels stay cancelled."
             }
         }
     ],

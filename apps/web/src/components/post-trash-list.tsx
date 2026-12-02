@@ -75,7 +75,7 @@ export function PostTrashList({
                 </p>
             ) : null}
             <ul
-                className="mt-3 space-y-1 rounded-lg bg-surface-raised p-1"
+                className="mt-3 space-y-1 rounded-lg border border-border bg-surface-raised p-1"
                 data-post-trash-list="true">
                 {posts.map(post => {
                     const hasPublished = post.publications.some(item => item.state === 'published')
@@ -84,7 +84,7 @@ export function PostTrashList({
                         <li
                             key={post.id}
                             data-post-trash-item={post.id}
-                            className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-md px-3 py-2.5 hover:bg-muted/50">
+                            className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-md px-3 py-2.5 hover:bg-surface-hover">
                             <div className="min-w-0 flex-1 basis-64 space-y-1">
                                 <p className="truncate text-sm font-medium">
                                     {post.title || post.sourceExcerpt || m.search_untitled_post()}
@@ -178,6 +178,11 @@ export function PostTrashList({
                     {purgePublished.length > 0 ? (
                         <p className="text-sm text-muted-foreground">
                             {m.post_purge_published_stays({ count: purgePublished.length })}
+                        </p>
+                    ) : null}
+                    {error ? (
+                        <p role="alert" className="text-sm text-state-failed">
+                            {error}
                         </p>
                     ) : null}
                     <DialogFooter>

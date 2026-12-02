@@ -3441,7 +3441,7 @@
             }
         }
     ],
-    "post_delete_published_stays": "Le post reste sur la plateforme. Postdot ne supprime que sa propre copie ; supprimez-le sur la plateforme si vous voulez qu’il y disparaisse aussi.",
+    "post_delete_published_stays": "Le post reste sur la plateforme. Postdot ne supprime que sa propre copie. Supprimez-le sur la plateforme si vous voulez qu’il y disparaisse aussi.",
     "post_delete_view_on_platform": "Voir sur la plateforme",
     "post_delete_submit": "Mettre à la corbeille",
     "post_delete_done": "Post mis à la corbeille.",
@@ -3481,8 +3481,8 @@
             "declarations": ["input days", "local daysPlural = days: plural"],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Les posts supprimés restent ici {days} jour. Restaurez-en un pour le retrouver tel quel ; les canaux annulés restent annulés.",
-                "daysPlural=other": "Les posts supprimés restent ici {days} jours. Restaurez-en un pour le retrouver tel quel ; les canaux annulés restent annulés."
+                "daysPlural=one": "Les posts supprimés restent ici {days} jour. Restaurez-en un pour le retrouver tel quel. Les canaux annulés restent annulés.",
+                "daysPlural=other": "Les posts supprimés restent ici {days} jours. Restaurez-en un pour le retrouver tel quel. Les canaux annulés restent annulés."
             }
         }
     ],

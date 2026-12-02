@@ -36,10 +36,7 @@ export function TrashSettings() {
                     retryLabel={m.common_retry()}
                 />
             ) : (
-                <TrashSettingsForm
-                    key={query.data.postRetentionDays}
-                    initialDays={query.data.postRetentionDays}
-                />
+                <TrashSettingsForm initialDays={query.data.postRetentionDays} />
             )}
         </SettingsSection>
     )
@@ -47,10 +44,15 @@ export function TrashSettings() {
 
 function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
     const client = useQueryClient()
+    const [syncedInitialDays, setSyncedInitialDays] = useState(initialDays)
     const [value, setValue] = useState(String(initialDays))
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
+    if (syncedInitialDays !== initialDays) {
+        setSyncedInitialDays(initialDays)
+        setValue(String(initialDays))
+    }
     const days = Number(value)
     const valid = Number.isSafeInteger(days) && days >= minimumDays && days <= maximumDays
 

@@ -3441,7 +3441,7 @@
             }
         }
     ],
-    "post_delete_published_stays": "Der Beitrag bleibt auf der Plattform. Postdot entfernt nur seine eigene Kopie; löschen Sie ihn auf der Plattform, wenn er auch dort verschwinden soll.",
+    "post_delete_published_stays": "Der Beitrag bleibt auf der Plattform. Postdot entfernt nur seine eigene Kopie. Löschen Sie ihn auf der Plattform, wenn er auch dort verschwinden soll.",
     "post_delete_view_on_platform": "Auf der Plattform ansehen",
     "post_delete_submit": "In den Papierkorb",
     "post_delete_done": "Beitrag in den Papierkorb verschoben.",
@@ -3481,8 +3481,8 @@
             "declarations": ["input days", "local daysPlural = days: plural"],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Gelöschte Beiträge bleiben {days} Tag hier. Stellen Sie einen wieder her, um ihn unverändert zurückzuholen; abgebrochene Kanäle bleiben abgebrochen.",
-                "daysPlural=other": "Gelöschte Beiträge bleiben {days} Tage hier. Stellen Sie einen wieder her, um ihn unverändert zurückzuholen; abgebrochene Kanäle bleiben abgebrochen."
+                "daysPlural=one": "Gelöschte Beiträge bleiben {days} Tag hier. Stellen Sie einen wieder her, um ihn unverändert zurückzuholen. Abgebrochene Kanäle bleiben abgebrochen.",
+                "daysPlural=other": "Gelöschte Beiträge bleiben {days} Tage hier. Stellen Sie einen wieder her, um ihn unverändert zurückzuholen. Abgebrochene Kanäle bleiben abgebrochen."
             }
         }
     ],
