@@ -299,6 +299,7 @@ export function createProjectModule(options: ProjectModuleOptions) {
     const postRoutes = registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
         onWorkScheduled: options.onWorkScheduled,
         projectChanges: options.projectChanges,
+        firstComments: options.publicationFirstComments,
     })
     const publicationRoutes = registerPublicationRoutes(
         postRoutes,
@@ -307,6 +308,7 @@ export function createProjectModule(options: ProjectModuleOptions) {
         {
             onWorkScheduled: options.onWorkScheduled,
             projectChanges: options.projectChanges,
+            firstComments: options.publicationFirstComments,
         }
     )
     const mediaRoutes = registerMediaRoutes(publicationRoutes, options.media, options.access, {
