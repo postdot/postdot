@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { toast } from '@postdot/ui/components/toast'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
@@ -17,6 +18,7 @@ import {
     type PublicationOutcomeResolutionInput,
 } from '@/components/publication-outcome-panel'
 import { PublicationProfileAdoption } from '@/components/publication-profile-adoption'
+import { PublicationRemoteRemovalDialog } from '@/components/publication-remote-removal-dialog'
 import { PublicationThreadProgress } from '@/components/publication-thread-progress'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -33,6 +35,7 @@ export function PostChannelPanel({
     part,
     editor,
     backToCalendar,
+    canRemovePublished = false,
     content,
     locked,
     blocked,
@@ -49,6 +52,7 @@ export function PostChannelPanel({
      */
     readonly part: 'status' | 'details'
     readonly backToCalendar?: { readonly date?: string; readonly view?: PublicationCalendarView }
+    readonly canRemovePublished?: boolean
     readonly editor: PublicationEditorState
     readonly content: Record<string, unknown>
     readonly locked: boolean
@@ -69,6 +73,10 @@ export function PostChannelPanel({
     const [notice, setNotice] = useState<'retry' | 'cancelled' | null>(null)
     const [cancelOpen, setCancelOpen] = useState(false)
     const [moveOpen, setMoveOpen] = useState(false)
+    const [removeRemoteOpen, setRemoveRemoteOpen] = useState(false)
+    const [removeRemotePending, setRemoveRemotePending] = useState(false)
+    const [removeRemoteError, setRemoveRemoteError] = useState<string | null>(null)
+    const [removeRemoteReconnect, setRemoveRemoteReconnect] = useState(false)
     const [adoptionOpen, setAdoptionOpen] = useState(false)
     const [optionsOpen, setOptionsOpen] = useState(editor.draft.reviewState !== 'compatible')
     const { publication } = editor
@@ -108,21 +116,85 @@ export function PostChannelPanel({
         if (getAccessEpoch() !== epoch) return
         await onRefresh()
     }
+    const canRemoveOnPlatform =
+        !blocked &&
+        canRemovePublished &&
+        publication.state === 'published' &&
+        publication.deliveryMode === 'automatic' &&
+        provider?.supportsRemoteRemoval === true &&
+        publication.remoteRemoval?.state !== 'removed'
+
+    async function confirmRemoteRemoval() {
+        if (!provider || removeRemotePending) return
+        const epoch = getAccessEpoch()
+        setRemoveRemotePending(true)
+        setRemoveRemoteError(null)
+        setRemoveRemoteReconnect(false)
+        try {
+            const response = await api.removePublicationFromPlatform(
+                publication.projectId,
+                publication.id,
+                publication.externalId ? { expectedExternalId: publication.externalId } : undefined
+            )
+            if (getAccessEpoch() !== epoch) return
+            await onRefresh()
+            if (getAccessEpoch() !== epoch) return
+            if (response.remoteRemoval.state === 'removed') {
+                setRemoveRemoteOpen(false)
+                toast.add({
+                    title: m.publication_remote_removal_toast_removed({ platform: provider.name }),
+                    type: 'success',
+                })
+            } else {
+                setRemoveRemoteError(
+                    response.remoteRemoval.requiresReconnect
+                        ? response.remoteRemoval.errorCode === 'delete_permission_required'
+                            ? m.publication_remote_removal_reconnect({ platform: provider.name })
+                            : m.publication_remote_removal_reconnect_continue()
+                        : response.remoteRemoval.state === 'ambiguous'
+                          ? m.publication_remote_removal_ambiguous({ platform: provider.name })
+                          : (response.remoteRemoval.errorMessage ??
+                            m.publication_remote_removal_failed({ platform: provider.name }))
+                )
+                setRemoveRemoteReconnect(response.remoteRemoval.requiresReconnect)
+            }
+        } catch (caught) {
+            if (getAccessEpoch() !== epoch) return
+            if (caught instanceof ApiError && [403, 404].includes(caught.status)) onAccessRefused()
+            setRemoveRemoteError(formatApiError(caught))
+        } finally {
+            setRemoveRemotePending(false)
+        }
+    }
+
     if (part === 'status') {
+        const channelConnection =
+            connections.find(connection => connection.channelId === editor.channel.id) ?? null
+        const channelAccountLabel =
+            provider && channelConnection
+                ? `${editor.channel.name} (${provider.accountLabel(channelConnection)})`
+                : editor.channel.name
         return (
             <div className="min-w-0 space-y-3" data-post-channel-status={publication.id}>
                 <PublicationLifecyclePanel
                     publication={publication}
                     timeZone={timeZone}
-                    connection={
-                        connections.find(
-                            connection => connection.channelId === editor.channel.id
-                        ) ?? null
-                    }
+                    connection={channelConnection}
                     readOnly={blocked}
-                    pending={lifecycleBlocked}
+                    pending={lifecycleBlocked || removeRemotePending}
                     cancelDisabled={lifecycleBlocked}
                     retryDisabled={lifecycleBlocked}
+                    remoteRemovalPlatform={provider?.name}
+                    remoteRemovalDisabled={lifecycleBlocked || removeRemotePending}
+                    onRemoveRemote={
+                        canRemoveOnPlatform
+                            ? () => {
+                                  setRemoveRemoteError(null)
+                                  setRemoveRemoteReconnect(false)
+                                  setRemoveRemoteOpen(true)
+                              }
+                            : undefined
+                    }
                     onPublish={
                         blocked ? undefined : () => run(() => actions.onPublish(publication.id))
                     }
@@ -172,6 +244,29 @@ export function PostChannelPanel({
                         )
                     }
                 />
+                {provider?.supportsRemoteRemoval ? (
+                    <PublicationRemoteRemovalDialog
+                        open={removeRemoteOpen}
+                        onOpenChange={nextOpen => {
+                            if (removeRemotePending) return
+                            setRemoveRemoteOpen(nextOpen)
+                            if (!nextOpen) {
+                                setRemoveRemoteError(null)
+                                setRemoveRemoteReconnect(false)
+                            }
+                        }}
+                        pending={removeRemotePending}
+                        platformName={provider.name}
+                        platformNote={provider.remoteRemovalNote?.()}
+                        channelId={editor.channel.id}
+                        channelLabel={channelAccountLabel}
+                        projectId={publication.projectId}
+                        isThread={(editor.threadMessages?.length ?? 0) > 1}
+                        error={removeRemoteError}
+                        requiresReconnect={removeRemoteReconnect}
+                        onConfirm={confirmRemoteRemoval}
+                    />
+                ) : null}
                 {moveOpen ? (
                     <PublicationMoveDialog
                         editor={editor}

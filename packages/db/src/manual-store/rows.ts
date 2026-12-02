@@ -5,6 +5,7 @@ import type {
     DeliveryMode,
     IdentityImageSource,
     Publication,
+    PublicationRemoteRemovalState,
     PublicationReviewState,
     MediaRepresentation,
     TargetMediaReference,
@@ -76,6 +77,15 @@ export interface PublicationRow {
     readonly publishedByActorId: string | null
     readonly lastAssessedProfileVersionId: string | null
     readonly profileAssessmentIssuesJson: string
+    readonly remoteRemovalState?: PublicationRemoteRemovalState | null
+    readonly remoteRemovedAt?: number | null
+    readonly remoteRemovedByActorId?: string | null
+    readonly remoteRemovedByDisplayName?: string | null
+    readonly remoteRemovalError?: string | null
+    readonly remoteRemovalErrorCode?: string | null
+    readonly remoteRemovalRequiresReconnect?: number | boolean | null
+    readonly remoteRemovalRequestedAt?: number | null
+    readonly remoteRemovalLeaseExpiresAt?: number | null
     readonly createdAt: number
     readonly updatedAt: number
 }

@@ -53,6 +53,7 @@ network. Addresses inside the instance's network are refused otherwise.
 | `publication.review_decided`   | An approval request was approved or rejected                 |
 | `publication.due`              | A manual publication reached its time                        |
 | `publication.published`        | A publication went out, or was recorded as published by hand |
+| `publication.removed`          | A published publication was deleted on its platform          |
 | `publication.failed`           | An automatic delivery failed with no retry left              |
 | `publication.needs_review`     | Postdot could not confirm whether a delivery happened        |
 | `webhook.test`                 | You sent a test event from Studio or the API                 |
@@ -60,7 +61,9 @@ network. Addresses inside the instance's network are refused otherwise.
 Deleting a post sends `publication.cancelled` for each channel that was still
 scheduled, then `post.deleted`. Deleting a post permanently, by hand or when its
 time in the trash ends, sends nothing more. A published post stays on the
-platform in every case.
+platform in every case. Deleting it on the platform is a separate action that
+sends `publication.removed` once the platform confirms it, or when the post was
+already gone.
 
 ## What a request contains
 

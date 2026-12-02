@@ -1843,6 +1843,19 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
     },
 
+    async removePublicationFromPlatform(
+        projectId: string,
+        publicationId: string,
+        input?: { readonly expectedExternalId?: string }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['remove-remote'].post(input ?? {})
+        )
+    },
+
     /**
      * Moves a post to the trash (ADR-107). The published channels the person confirmed guard
      * against one being published meanwhile.
@@ -2092,6 +2105,8 @@ function channelLifecycleBlockerLabel(blocker: string): string {
 
 function apiErrorMessage(code: string): string | null {
     switch (code) {
+        case 'destination_changed':
+            return m.publication_remote_removal_destination_changed()
         case 'stale_impact':
             return m.lifecycle_error_stale()
         case 'cancellation_required':

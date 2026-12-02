@@ -1,0 +1,105 @@
+import { Button, buttonVariants } from '@postdot/ui/components/button'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
+import { Link } from '@tanstack/react-router'
+
+import { useLanguage } from '@/lib/i18n'
+import * as m from '@/paraglide/messages.js'
+
+export function PublicationRemoteRemovalDialog({
+    channelId,
+    channelLabel,
+    error,
+    isThread = false,
+    onConfirm,
+    onOpenChange,
+    open,
+    pending,
+    platformName,
+    platformNote,
+    projectId,
+    requiresReconnect = false,
+}: {
+    readonly channelId: string
+    readonly channelLabel: string
+    readonly error?: string | null
+    readonly isThread?: boolean
+    readonly onConfirm: () => Promise<void>
+    readonly onOpenChange: (open: boolean) => void
+    readonly open: boolean
+    readonly pending: boolean
+    readonly platformName: string
+    readonly platformNote?: string
+    readonly projectId: string
+    readonly requiresReconnect?: boolean
+}) {
+    useLanguage()
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-md" data-publication-remote-removal-dialog="true">
+                <DialogHeader>
+                    <DialogTitle>
+                        {m.publication_remote_removal_title({ platform: platformName })}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {m.publication_remote_removal_description({
+                            platform: platformName,
+                            channel: channelLabel,
+                        })}
+                    </DialogDescription>
+                </DialogHeader>
+                {isThread ? (
+                    <p className="text-sm text-muted-foreground">
+                        {m.publication_remote_removal_thread_note({ platform: platformName })}
+                    </p>
+                ) : null}
+                {platformNote ? (
+                    <p className="text-sm text-muted-foreground">{platformNote}</p>
+                ) : null}
+                {error ? (
+                    <div className="space-y-2" role="alert">
+                        <p className="text-sm text-state-failed">{error}</p>
+                        {requiresReconnect ? (
+                            <Link
+                                data-publication-remote-removal-reconnect="true"
+                                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                                to="/dashboard/projects/$projectId/channels"
+                                params={{ projectId }}
+                                hash={`publisher-connection-${channelId}`}
+                                onClick={() => onOpenChange(false)}>
+                                {m.publication_reconnect_channel()}
+                            </Link>
+                        ) : null}
+                    </div>
+                ) : null}
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => onOpenChange(false)}
+                        disabled={pending}>
+                        {m.common_cancel()}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        data-publication-remote-removal-confirm="true"
+                        disabled={pending}
+                        aria-busy={pending}
+                        onClick={() => void onConfirm()}>
+                        {pending
+                            ? m.publication_remote_removal_removing({ platform: platformName })
+                            : m.publication_remote_removal_confirm({ platform: platformName })}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}

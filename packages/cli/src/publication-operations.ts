@@ -515,4 +515,32 @@ export function registerPublicationOperations(program: Command) {
                     ['first-comment'].cancel.post({ expectedRevision: options.expectedRevision })
         )
     }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications remove-remote',
+                'Remove a published publication from its remote platform.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <value>', 'Publication id')
+        command.option(
+            '--expected-external-id <value>',
+            'Expected remote post identifier to verify before removing'
+        )
+        runOperation<{ publication: string; expectedExternalId?: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['remove-remote'].post(
+                        options.expectedExternalId
+                            ? { expectedExternalId: options.expectedExternalId }
+                            : {}
+                    )
+        )
+    }
 }

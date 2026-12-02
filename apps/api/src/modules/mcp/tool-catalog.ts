@@ -491,6 +491,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Moves the post to the trash for the retention period, cancelling its scheduled channels. A published channel stays on the platform: Postdot only forgets it. Read the post first, then name its scheduled and published channels and get agreement. Pass expectedPublishedPublicationIds with the published channels you named.',
     },
     {
+        operationId: 'removePublicationFromPlatform',
+        destructive: true,
+        confirm: true,
+        openWorld: true,
+        guidance:
+            'Removes a published channel version from its platform, where the provider supports it. Thread publications remove every recorded message. Does not move the post to Postdot trash. Name the platform and channel account and get agreement first. Pass expectedExternalId when known.',
+    },
+    {
         operationId: 'restorePost',
         confirm: true,
         guidance:

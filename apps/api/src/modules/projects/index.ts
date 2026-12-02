@@ -72,6 +72,8 @@ import { registerProviderAnalyticsRoutes } from './provider-analytics-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
 import { registerPublicationFirstCommentRoutes } from './publication-first-comment-routes'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
+import { registerPublicationRemoteRemovalRoutes } from './publication-remote-removal-routes'
+import type { PublicationRemoteRemovalService } from './publication-remote-removal-service'
 import { registerPublicationRepliesRoutes } from './publication-replies-routes'
 import type { PublicationRepliesService } from './publication-replies-service'
 import { registerPublicationRoutes } from './publication-routes'
@@ -165,6 +167,7 @@ export interface ProjectModuleOptions {
     readonly analytics: AnalyticsStore
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
+    readonly publicationRemoteRemoval: PublicationRemoteRemovalService
     readonly publicationComments: PublicationCommentStore
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
@@ -393,14 +396,15 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.trashSettings,
         { onWorkScheduled: options.onWorkScheduled }
     )
-    const publicationRoutes = registerPublicationRoutes(
-        postRoutes,
-        options.manualStore,
-        options.access,
-        {
+    const publicationRoutes = registerPublicationRemoteRemovalRoutes(
+        registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
             onWorkScheduled: options.onWorkScheduled,
             projectChanges: options.projectChanges,
             firstComments: options.publicationFirstComments,
+        }),
+        {
+            remoteRemoval: options.publicationRemoteRemoval,
+            access: options.access,
         }
     )
     const mediaRoutes = registerMediaRoutes(publicationRoutes, options.media, options.access, {

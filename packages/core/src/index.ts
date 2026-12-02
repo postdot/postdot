@@ -22,6 +22,7 @@ export * from './validation'
 
 export * from './provider-application-policy'
 export * from './provider-comment-policy'
+export * from './remote-removal'
 
 export * from './thread'
 

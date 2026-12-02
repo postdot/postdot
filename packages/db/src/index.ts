@@ -584,6 +584,12 @@ export * from './transfer'
 export { isPostgresTransactionConflict } from './sql/postgres-adapter'
 
 export * from './publication-thread-store'
+export * from './publication-remote-removal-store'
+export {
+    destinationIdentity,
+    sameDestination,
+    type ChannelDestinationIdentity,
+} from './channel-destination'
 
 export { PostCompositionConflictError } from './manual-store/post-composition-conflict'
 

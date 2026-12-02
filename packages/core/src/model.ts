@@ -4,6 +4,7 @@ import {
     requireSameProject,
     requireTimestamp,
 } from './invariants'
+import type { PublicationRemoteRemoval } from './remote-removal'
 import { validateSourceContent, type SourceContent } from './source-content'
 import { requireProjectTimeZone, type ProjectTimeZone } from './time-zone'
 
@@ -128,6 +129,7 @@ export interface Publication extends ProjectEntity {
     readonly publishedByActorId: string | null
     readonly lastAssessedProfileVersionId: string | null
     readonly profileAssessmentIssues: readonly Record<string, unknown>[]
+    readonly remoteRemoval?: PublicationRemoteRemoval | null
 }
 
 export interface PublicationApprovalRequest extends ProjectEntity {

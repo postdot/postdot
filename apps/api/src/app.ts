@@ -117,6 +117,10 @@ import {
     type PublicationFirstCommentService,
 } from './modules/projects/publication-first-comment-service'
 import {
+    createPublicationRemoteRemovalService,
+    type PublicationRemoteRemovalService,
+} from './modules/projects/publication-remote-removal-service'
+import {
     createPublicationRepliesService,
     type PublicationRepliesService,
 } from './modules/projects/publication-replies-service'
@@ -224,6 +228,7 @@ export interface PostdotAppOptions {
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
+    readonly publicationRemoteRemoval?: PublicationRemoteRemovalService
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
@@ -282,6 +287,7 @@ function createDomainApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
     mastodonAnalyticsReader,
@@ -588,6 +594,13 @@ function createDomainApp({
                 publicationFirstComments:
                     publicationFirstComments ??
                     createPublicationFirstCommentService({ database, publisher }),
+                publicationRemoteRemoval:
+                    publicationRemoteRemoval ??
+                    createPublicationRemoteRemovalService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                    }),
                 blueskyCommentsReader,
                 mastodonCommentsReader,
                 mastodonAnalyticsReader,
@@ -656,6 +669,7 @@ export function createApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
     mastodonAnalyticsReader,
@@ -819,6 +833,7 @@ export function createApp({
         webhookStudioOrigin,
         publicationReplies,
         publicationFirstComments,
+        publicationRemoteRemoval,
         blueskyCommentsReader,
         mastodonCommentsReader,
         mastodonAnalyticsReader,

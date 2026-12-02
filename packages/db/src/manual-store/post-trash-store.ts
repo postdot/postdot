@@ -436,12 +436,17 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
                 if (job !== null) jobs.set(row.id, job)
             }
 
-            // A channel being sent, or one whose outcome nobody recorded yet, keeps the post.
+            // A channel being sent or removed on its platform, or one whose outcome nobody
+            // recorded yet, keeps the post. A removal claim past its lease was abandoned by a
+            // stopped server and no longer holds the post.
+            const checkedAt = options.now()
             const sending: string[] = []
             for (const row of rows) {
                 const job = jobs.get(row.id)
                 if (
                     row.state === 'publishing' ||
+                    (row.remoteRemovalState === 'running' &&
+                        (row.remoteRemovalLeaseExpiresAt ?? 0) >= checkedAt) ||
                     job?.state === 'running' ||
                     (job?.state === 'pending' &&
                         (await resumableUploadStatement.get(input.projectId, job.id)) !== null)
