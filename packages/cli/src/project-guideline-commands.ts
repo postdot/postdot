@@ -33,7 +33,9 @@ export function registerProjectGuidelineCommands(program: Command) {
         client.api.projects({ projectId }).guidelines.get()
     )
 
-    const add = useProject(commandAt(program, 'projects guidelines add', 'Add a project guideline.'))
+    const add = useProject(
+        commandAt(program, 'projects guidelines add', 'Add a project guideline.')
+    )
         .addOption(
             new Option('--topic <topic>', 'Guideline topic').choices(topics).makeOptionMandatory()
         )
