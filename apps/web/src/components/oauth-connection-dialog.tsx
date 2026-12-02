@@ -36,7 +36,7 @@ export function OAuthConnectionDialog({
     onConnect,
 }: {
     readonly channel: Channel
-    readonly provider: 'LinkedIn' | 'X' | 'Facebook' | 'Instagram'
+    readonly provider: 'LinkedIn' | 'X' | 'Facebook' | 'Instagram' | 'YouTube'
     readonly disabled: boolean
     readonly reconnect: boolean
     readonly applications: readonly ProviderApplication[]

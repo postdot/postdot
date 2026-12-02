@@ -141,6 +141,7 @@ async function createFixture(
         readonly emailAlerts?: boolean
         readonly linkedin?: PublisherRuntimeOptions['linkedin']
         readonly x?: PublisherRuntimeOptions['x']
+        readonly youtube?: PublisherRuntimeOptions['youtube']
         readonly apiOrigin?: string
         readonly webOrigin?: string
         readonly runtime?: HealthRuntime
@@ -161,6 +162,7 @@ async function createFixture(
         publisherEncryptionKeyId: 'test-v1',
         linkedin: options.linkedin,
         x: options.x,
+        youtube: options.youtube,
         bluesky: {
             clientMetadataUrl: 'https://postdot.example.test/oauth/bluesky/client-metadata.json',
             handleResolver: 'https://bsky.social',
@@ -929,7 +931,7 @@ describe('Postdot API', () => {
         }
     })
 
-    for (const providerId of ['linkedin', 'instagram'] as const) {
+    for (const providerId of ['linkedin', 'instagram', 'youtube'] as const) {
         it(`${providerId}: manages runtime provider applications without exposing client secrets`, async () => {
             const { app, database } = await createFixture()
             const clientSecret = `${providerId}-client-secret`
@@ -946,7 +948,9 @@ describe('Postdot API', () => {
                             providerId,
                             name: `Postdot ${providerId}`,
                             clientId:
-                                providerId === 'instagram' ? '123456789' : 'linkedin-client-id',
+                                providerId === 'instagram'
+                                    ? '123456789'
+                                    : `test-${providerId}-client-id`,
                             clientSecret: clientSecret,
                         }),
                     }
@@ -978,6 +982,7 @@ describe('Postdot API', () => {
                     xCallbackUri: `${baseURL}/api/oauth/x/callback`,
                     facebookCallbackUri: `${baseURL}/api/oauth/facebook/callback`,
                     instagramCallbackUri: `${baseURL}/api/oauth/instagram/callback`,
+                    youtubeCallbackUri: `${baseURL}/api/oauth/youtube/callback`,
                 })
 
                 const usageResponse = await jsonRequest(
@@ -1025,6 +1030,144 @@ describe('Postdot API', () => {
         })
     }
 
+    it('connects a YouTube channel through OAuth and protects its identity during reconnection', async () => {
+        const originalChannelId = 'UC1111111111111111111111'
+        let googleChannelId = originalChannelId
+        let tokenRequests = 0
+        const { app, database, publisher } = await createFixture({
+            youtube: {
+                fetcher: async (target, init) => {
+                    const url = new URL(String(target))
+                    if (url.origin === 'https://oauth2.googleapis.com') {
+                        tokenRequests++
+                        expect(
+                            new URLSearchParams(String(init?.body)).get('code_verifier')
+                        ).toBeTruthy()
+                        return Response.json({
+                            access_token: `test-access-${tokenRequests}`,
+                            refresh_token: 'test-refresh',
+                            token_type: 'Bearer',
+                            expires_in: 3600,
+                        })
+                    }
+                    expect(url.pathname).toBe('/youtube/v3/channels')
+                    return Response.json({
+                        items: [{ id: googleChannelId, snippet: { title: 'Release notes' } }],
+                    })
+                },
+            },
+        })
+
+        try {
+            const email = 'youtube-publisher@postdot.local'
+            const cookie = await signUp(app, email)
+            const user = await database.sql
+                .statement<{ id: string }, [string]>('select id from "user" where email = ?1')
+                .get(email)
+            if (!user) throw new Error('Missing fixture user')
+            const configuration = await jsonRequest(
+                app,
+                '/api/settings/provider-applications',
+                cookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        providerId: 'youtube',
+                        name: 'YouTube',
+                        clientId: 'test-client',
+                        clientSecret: 'test-secret',
+                    }),
+                }
+            )
+            expect(configuration.status).toBe(201)
+            const project = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Video releases' }),
+            })
+            expect(project.status).toBe(201)
+            const {
+                project: { id: projectId },
+            } = (await project.json()) as { project: { id: string } }
+            const channel = await jsonRequest(app, `/api/projects/${projectId}/channels`, cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Video channel', profile: 'youtube' }),
+            })
+            expect(channel.status).toBe(201)
+            const {
+                channel: { id: channelId },
+            } = (await channel.json()) as { channel: { id: string } }
+
+            async function start() {
+                const response = await jsonRequest(
+                    app,
+                    `/api/projects/${projectId}/channels/${channelId}/publisher/youtube/connect`,
+                    cookie,
+                    { method: 'POST' }
+                )
+                const payload = await response.json()
+                expect({ status: response.status, payload }).toMatchObject({ status: 200 })
+                const { url } = payload as { url: string }
+                const request = new URL(url)
+                expect(request.origin).toBe('https://accounts.google.com')
+                expect(request.searchParams.get('access_type')).toBe('offline')
+                const state = request.searchParams.get('state')
+                if (!state) throw new Error('Missing OAuth state')
+                const callback = new URL('/api/oauth/youtube/callback', baseURL)
+                callback.search = new URLSearchParams({ state, code: 'test-code' }).toString()
+                return callback
+            }
+
+            async function complete(callback: URL, result: string) {
+                const response = await app.handle(
+                    new Request(callback.toString(), { headers: { cookie } })
+                )
+                expect(response.status).toBe(303)
+                expect(
+                    new URL(response.headers.get('location') ?? '').searchParams.get('publisher')
+                ).toBe(result)
+            }
+
+            const callback = await start()
+            await complete(callback, 'connected')
+            const connection = await publisher.publisherStore.getPublisherConnection(
+                projectId,
+                channelId,
+                user.id
+            )
+            expect(connection).toMatchObject({
+                state: 'active',
+                destination: { type: 'channel', id: originalChannelId },
+            })
+            if (!connection) throw new Error('Missing publisher connection')
+            await complete(callback, 'invalid_callback')
+            expect(tokenRequests).toBe(1)
+
+            await publisher.credentialStore.markPublisherCredentialReconnectRequired(
+                projectId,
+                connection.credentialId
+            )
+            googleChannelId = 'UC2222222222222222222222'
+            await complete(await start(), 'channel_mismatch')
+            expect(
+                await publisher.publisherStore.getPublisherConnection(projectId, channelId, user.id)
+            ).toMatchObject({
+                id: connection.id,
+                state: 'reconnect_required',
+                externalAccountId: originalChannelId,
+            })
+            googleChannelId = originalChannelId
+            await complete(await start(), 'connected')
+            expect(
+                await publisher.publisherStore.getPublisherConnection(projectId, channelId, user.id)
+            ).toMatchObject({
+                state: 'active',
+                externalAccountId: originalChannelId,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('lists provider-owned channel profile presets for authenticated clients', async () => {
         const { app, database } = await createFixture()
 
@@ -1060,6 +1203,7 @@ describe('Postdot API', () => {
                 'instagram',
                 'devto',
                 'x',
+                'youtube',
             ])
             for (const preset of body.presets) {
                 expect(preset.profile).toMatchObject({
@@ -1435,6 +1579,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/channels/{channelId}/profile-drafts/{profileVersionId}/activate',
                 '/api/projects/{projectId}/publishers',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/custom-http/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/youtube/connect',
+                '/api/oauth/youtube/callback',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/facebook/connect',
                 '/api/oauth/facebook/callback',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/facebook/pages',
@@ -1496,6 +1642,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/media/uploads/{intentId}',
                 '/api/projects/{projectId}/media/uploads/{intentId}/finalize',
                 '/api/projects/{projectId}/media/imports/url',
+                '/api/settings/media',
+                '/api/projects/{projectId}/media/{assetId}/retention',
                 '/api/projects/{projectId}/media/upload-policy',
                 '/api/projects/{projectId}/media/sources',
                 '/api/projects/{projectId}/media',

@@ -1043,6 +1043,16 @@ export const api = {
         )
     },
 
+    async getVideoRetention(projectId: string, assetId: string) {
+        return unwrap(await client.api.projects({ projectId }).media({ assetId }).retention.get())
+    },
+
+    async setVideoRetention(projectId: string, assetId: string, temporary: boolean) {
+        return unwrap(
+            await client.api.projects({ projectId }).media({ assetId }).retention.put({ temporary })
+        )
+    },
+
     async getMediaUsage(projectId: string, assetId: string) {
         return unwrap(await client.api.projects({ projectId }).media({ assetId }).usage.get())
     },
@@ -1893,6 +1903,17 @@ export const api = {
         return unwrap(await client.api.settings.trash.put({ postRetentionDays }))
     },
 
+    async getMediaSettings() {
+        return unwrap(await client.api.settings.media.get())
+    },
+
+    async saveMediaSettings(input: {
+        maxSourceBytes: number | null
+        temporaryVideoRetentionDays: number
+    }) {
+        return unwrap(await client.api.settings.media.put(input))
+    },
+
     async deleteDraftPublication(projectId: string, publicationId: string) {
         return unwrap(
             await client.api.projects({ projectId }).publications({ publicationId }).delete()
@@ -2135,6 +2156,8 @@ function apiErrorMessage(code: string): string | null {
             return m.api_account_changed()
         case 'provider_unavailable':
             return m.api_provider_unavailable()
+        case 'media_capacity_exhausted':
+            return m.media_capacity_exhausted()
         case 'publisher_exists':
             return m.api_publisher_exists()
         case 'credential_exists':

@@ -19,6 +19,7 @@ export function channelVariant(channelId: string, channels: readonly ChannelIden
             'devto',
             'facebook',
             'instagram',
+            'youtube',
         ].includes(channel.profileId)
     )
         return undefined

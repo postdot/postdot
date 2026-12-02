@@ -55,6 +55,7 @@ export function ProviderApplicationForm({
     xCallbackUri,
     facebookCallbackUri,
     instagramCallbackUri,
+    youtubeCallbackUri,
 }: {
     readonly editingApplication?: ProviderApplication
     readonly editingId: string | null
@@ -64,6 +65,7 @@ export function ProviderApplicationForm({
     readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void
     readonly pending: boolean
     readonly instagramCallbackUri?: string
+    readonly youtubeCallbackUri?: string
     readonly facebookCallbackUri?: string
     readonly xCallbackUri: string
 }) {
@@ -83,6 +85,7 @@ export function ProviderApplicationForm({
                         xCallbackUri={xCallbackUri}
                         facebookCallbackUri={facebookCallbackUri}
                         instagramCallbackUri={instagramCallbackUri}
+                        youtubeCallbackUri={youtubeCallbackUri}
                         preserveSecret={editingApplication?.hasClientSecret === true}
                     />
 

@@ -289,6 +289,11 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        if (segments[2] === 'media') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'security') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
@@ -797,6 +802,10 @@ export function requiredApiKeyCapability(
         }
         if (detail.length === 2 && detail[1] === 'restore') {
             return normalizedMethod === 'POST' ? 'media:manage' : null
+        }
+        if (detail.length === 2 && detail[1] === 'retention') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'PUT' ? 'media:manage' : null
         }
         return null
     }

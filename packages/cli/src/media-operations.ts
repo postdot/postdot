@@ -69,6 +69,46 @@ export function registerMediaOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(
+                program,
+                'media retention get',
+                'Show whether a video moves to the trash after confirmed delivery.'
+            )
+        )
+        command.requiredOption('--asset <value>', 'Asset id')
+        runOperation<{ asset: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).media({ assetId: options.asset }).retention.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'media retention set',
+                'Choose whether a video moves to the trash after confirmed delivery.'
+            )
+        )
+        command.requiredOption('--asset <value>', 'Asset id')
+        command.addOption(
+            new Option(
+                '--temporary <state>',
+                'Move the video to the trash after the retention period that follows delivery'
+            )
+                .choices(['on', 'off'])
+                .makeOptionMandatory()
+        )
+        runOperation<{ asset: string; temporary: 'on' | 'off' }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .media({ assetId: options.asset })
+                    .retention.put({ temporary: options.temporary === 'on' })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(program, 'analytics project', 'Read provider-neutral publication analytics.')
         )
         command.option('--days <value>', 'Days', nonnegativeInteger)

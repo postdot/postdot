@@ -16,6 +16,7 @@ import { registerLinkedInPublisherRoutes } from './linkedin/routes'
 import { registerMastodonPublisherRoutes } from './mastodon/routes'
 import { registerTelegramPublisherRoutes } from './telegram/routes'
 import { registerXPublisherRoutes } from './x/routes'
+import { registerYouTubePublisherRoutes } from './youtube/routes'
 export interface ProviderConnectionRouteOptions {
     readonly channels: Pick<ReturnType<typeof createManualStore>, 'listChannels'>
     readonly canManageChannel: (
@@ -44,7 +45,11 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
                         registerTelegramPublisherRoutes(
                             registerLinkedInPublisherRoutes(
                                 registerInstagramPublisherRoutes(
-                                    registerFacebookPublisherRoutes(app, publisher, options),
+                                    registerFacebookPublisherRoutes(
+                                        registerYouTubePublisherRoutes(app, publisher, options),
+                                        publisher,
+                                        options
+                                    ),
                                     publisher,
                                     options
                                 ),

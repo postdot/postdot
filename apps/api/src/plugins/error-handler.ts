@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { DomainInvariantError } from '@postdot/core'
-import { CadenceConflictError, ResourceLifecycleError } from '@postdot/db'
+import { CadenceConflictError, MediaSourceCapacityError, ResourceLifecycleError } from '@postdot/db'
 import { isResourceReadOnlyTriggerError } from '@postdot/db'
 import { MediaStoreError } from '@postdot/media'
 import { Elysia, NotFound, ValidationError } from 'elysia'
@@ -82,6 +82,11 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
                     message: 'The requested resource was not found',
                 },
             }
+        }
+
+        if (error instanceof MediaSourceCapacityError) {
+            set.status = 409
+            return { error: { code: 'media_capacity_exhausted', message: error.message } }
         }
 
         if (error instanceof MediaStoreError) {

@@ -843,7 +843,7 @@ export function registerAdminCommands(program: Command) {
     const settings = program
         .command('settings')
         .description(
-            'Manage instance-level SMTP email, sign-in security, trash retention, single sign-on, recovery, and OAuth provider apps.'
+            'Manage instance-level SMTP email, sign-in security, trash retention, media storage, single sign-on, recovery, and OAuth provider apps.'
         )
 
     const email = settings
@@ -970,6 +970,66 @@ export function registerAdminCommands(program: Command) {
                 `Deleted posts now stay in the trash for ${body.postRetentionDays} days.`,
                 options
             )
+        })
+
+    const mediaSettings = settings
+        .command('media')
+        .description('Inspect and set the media budget and temporary video retention.')
+    const describeMediaSettings = (body: {
+        maxSourceBytes: number | null
+        temporaryVideoRetentionDays: number
+    }) =>
+        `${body.maxSourceBytes === null ? 'No media budget' : `Media budget: ${body.maxSourceBytes} bytes`}. Temporary videos stay ${body.temporaryVideoRetentionDays} days after delivery.`
+    mediaSettings
+        .command('get')
+        .description('Show the media budget and how long temporary videos stay after delivery.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.media.get())
+            output(body, describeMediaSettings(body), options)
+        })
+    mediaSettings
+        .command('set')
+        .description(
+            'Change the media budget or video retention; omitted options keep their current value.'
+        )
+        .option(
+            '--max-source-bytes <bytes>',
+            'Budget for original media across all projects, in bytes',
+            nonnegativeInteger
+        )
+        .option('--no-budget', 'Remove the media budget')
+        .option(
+            '--video-retention-days <days>',
+            'Days a temporary video stays after confirmed delivery (1 to 3650)',
+            nonnegativeInteger
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    maxSourceBytes?: number
+                    budget: boolean
+                    videoRetentionDays?: number
+                }
+            >()
+            if (options.maxSourceBytes !== undefined && !options.budget)
+                throw new CliError(
+                    'Use either --max-source-bytes or --no-budget, not both.',
+                    'invalid_input',
+                    2
+                )
+            const route = connection(options).api.settings.media
+            const current = await result(route.get())
+            const body = await result(
+                route.put({
+                    maxSourceBytes: !options.budget
+                        ? null
+                        : (options.maxSourceBytes ?? current.maxSourceBytes),
+                    temporaryVideoRetentionDays:
+                        options.videoRetentionDays ?? current.temporaryVideoRetentionDays,
+                })
+            )
+            output(body, describeMediaSettings(body), options)
         })
 
     const singleSignOn = settings

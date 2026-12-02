@@ -16,6 +16,9 @@ import type { ProviderRuntimeContext } from './runtime-context'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
 import { xModule, createXAdapters } from './x/module'
 import { createXRuntime, type XRuntimeOptions } from './x/runtime'
+import { createYouTubeAdapters, youtubeModule } from './youtube/module'
+import { createYouTubeRuntime, type YouTubeRuntimeOptions } from './youtube/runtime'
+
 export const serverProviders = [
     linkedinModule,
     blueskyModule,
@@ -26,6 +29,7 @@ export const serverProviders = [
     instagramModule,
     devtoModule,
     xModule,
+    youtubeModule,
 ] as const
 export const providerApplicationPolicies = serverProviders.flatMap(provider =>
     'application' in provider ? [provider.application] : []
@@ -48,7 +52,8 @@ export type ProviderRuntimeOptions = LinkedInRuntimeOptions &
     MastodonRuntimeOptions &
     XRuntimeOptions &
     FacebookRuntimeOptions &
-    InstagramRuntimeOptions
+    InstagramRuntimeOptions &
+    YouTubeRuntimeOptions
 export function createProviderRuntime(context: ProviderRuntimeContext) {
     return {
         ...createLinkedInRuntime(context),
@@ -57,6 +62,7 @@ export function createProviderRuntime(context: ProviderRuntimeContext) {
         ...createXRuntime(context),
         ...createFacebookRuntime(context),
         ...createInstagramRuntime(context),
+        ...createYouTubeRuntime(context),
     }
 }
 export type ProviderApplicationId = (typeof providerApplicationPolicies)[number]['id']
@@ -71,6 +77,7 @@ export const providerWorkerFactories = [
     createFacebookAdapters,
     createInstagramAdapters,
     createDevtoAdapters,
+    createYouTubeAdapters,
 ] as const
 
 export function validateThreadReceipt(input: ThreadReceiptValidationInput): boolean {

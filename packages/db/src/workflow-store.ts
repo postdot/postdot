@@ -198,6 +198,10 @@ export function createWorkflowStore(
         readonly details?: Readonly<Record<string, unknown>>
     }): Promise<void> => {
         recordDatabaseCommitProject(database, input.projectId)
+        const provider =
+            (await loadPublisherKindStatement.get(input.projectId, input.publicationId))?.kind ??
+            null
+        const { externalId, externalUrl, ...details } = input.details ?? {}
         await insertExecutionAuditEventStatement.run(
             input.id,
             input.projectId,
@@ -205,11 +209,11 @@ export function createWorkflowStore(
             input.action,
             input.publicationId,
             serializeAutomaticExecutionAuditMetadata({
-                ...input.details,
+                ...details,
+                // YouTube API data belongs in mutable delivery records, outside the journal.
+                ...(provider === 'youtube' ? {} : { externalId, externalUrl }),
                 deliveryMode: 'automatic',
-                provider:
-                    (await loadPublisherKindStatement.get(input.projectId, input.publicationId))
-                        ?.kind ?? null,
+                provider,
                 jobId: input.jobId,
                 attempt: input.attempt,
                 occurredAt: input.occurredAt,
@@ -1316,6 +1320,11 @@ export function createWorkflowStore(
         order by jobs.lease_expires_at, jobs.id
     `)
 
+    const hasYouTubeCheckpoint = sql.statement<{ found: number }, [string, string]>(`
+        select 1 as found from youtube_upload_checkpoints
+        where project_id = ?1 and job_id = ?2
+    `)
+
     const requeueExpiredClaimStatement = sql.statement<
         { changes: number },
         [now: number, jobId: string, claimToken: string]
@@ -1336,7 +1345,11 @@ export function createWorkflowStore(
           and state = 'running'
           and claim_token = ?3
           and lease_expires_at <= ?1
-          and effect_started_at is null
+          and (effect_started_at is null or exists (
+              select 1 from youtube_upload_checkpoints
+              where youtube_upload_checkpoints.project_id = jobs.project_id
+                and youtube_upload_checkpoints.job_id = jobs.id
+          ))
     `)
 
     const ambiguousError = 'Worker claim expired after the external-effect boundary'
@@ -1428,7 +1441,24 @@ export function createWorkflowStore(
             }[] = []
 
             for (const claim of await loadExpiredClaimsStatement.all(now)) {
-                if (claim.effectStartedAt === null) {
+                const hasResumableUpload =
+                    claim.effectStartedAt !== null &&
+                    (await hasYouTubeCheckpoint.get(claim.projectId, claim.id)) !== null
+                if (claim.effectStartedAt === null || hasResumableUpload) {
+                    if (hasResumableUpload) {
+                        const publication = await readyPublicationForRetryStatement.run(
+                            now,
+                            claim.claimedByActorId,
+                            claim.projectId,
+                            claim.publicationId
+                        )
+                        if (publication.changes !== 1) {
+                            throw new DomainInvariantError(
+                                'invalid_transition',
+                                'The YouTube publication is not publishing during recovery'
+                            )
+                        }
+                    }
                     const requeued = await requeueExpiredClaimStatement.run(
                         now,
                         claim.id,
@@ -1454,7 +1484,9 @@ export function createWorkflowStore(
                             toState: 'pending',
                             recoveredAt: now,
                             runAt: now,
-                            reason: 'lease_expired_before_effect_boundary',
+                            reason: hasResumableUpload
+                                ? 'lease_expired_with_youtube_checkpoint'
+                                : 'lease_expired_before_effect_boundary',
                         },
                     })
                     requeuedJobIds.push(claim.id)

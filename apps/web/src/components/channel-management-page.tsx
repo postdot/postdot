@@ -368,6 +368,19 @@ function publisherCallbackCopy(result: PublisherCallbackResult): {
                 description: m.publisher_callback_publisher_exists_description(),
                 title: m.publisher_callback_publisher_exists_title(),
             }
+        case 'channel_mismatch':
+            return {
+                title: m.youtube_channel_mismatch_title(),
+                description: m.youtube_channel_mismatch_description(),
+            }
+        case 'channel_missing':
+        case 'channel_ambiguous':
+        case 'insufficient_scopes':
+        case 'missing_refresh_token':
+            return {
+                title: m.youtube_connection_incomplete_title(),
+                description: m.youtube_connection_incomplete_description(),
+            }
         case 'incompatible_profile':
             return {
                 description: m.publisher_callback_incompatible_profile_description(),

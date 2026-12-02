@@ -22,6 +22,7 @@ const defaultMigrationsDirectory = fileURLToPath(
 )
 const defaultWebAssetsDirectory = fileURLToPath(new URL('../../../apps/web/dist', import.meta.url))
 export const defaultMediaDirectory = fileURLToPath(new URL('../../../data/media', import.meta.url))
+export const defaultMaxMediaObjectBytes = 100_000_000
 const exampleBetterAuthSecret = 'replace-with-a-random-secret-of-at-least-32-characters'
 const exampleMediaPublicUrlSecret = 'replace-with-a-random-secret-of-at-least-32-characters'
 const examplePublisherEncryptionKey = 'replace-with-64-hex-characters'
@@ -32,8 +33,14 @@ const mediaEnvironmentDefinitions = {
     POSTDOT_MEDIA_DIRECTORY: env.string({ defaultValue: defaultMediaDirectory, minLength: 1 }),
     POSTDOT_MEDIA_STORE_ID: env.string({ defaultValue: 'local-default', minLength: 1 }),
     POSTDOT_MEDIA_MAX_OBJECT_BYTES: env.integer({
-        defaultValue: 100_000_000,
+        defaultValue: defaultMaxMediaObjectBytes,
         minimum: 1,
+    }),
+    POSTDOT_MEDIA_MAX_SOURCE_BYTES: env.optionalInteger({ minimum: 1 }),
+    POSTDOT_TEMPORARY_VIDEO_RETENTION_DAYS: env.integer({
+        defaultValue: 7,
+        minimum: 1,
+        maximum: 3650,
     }),
     POSTDOT_MEDIA_UPLOAD_TTL_MS: env.integer({
         defaultValue: 15 * 60 * 1_000,
@@ -209,6 +216,8 @@ export interface PostdotConfig {
         readonly directory: string
         readonly storeId: string
         readonly maxObjectBytes: number
+        readonly maxSourceBytes?: number
+        readonly temporaryVideoRetentionMs: number
         readonly uploadIntentTtlMs: number
         readonly deletionGracePeriodMs: number
         readonly publicUrlLifetimeMs: number
@@ -686,6 +695,8 @@ function createMediaConfig(environment: PostdotMediaEnvironment): PostdotConfig[
         directory: environment.POSTDOT_MEDIA_DIRECTORY,
         storeId: environment.POSTDOT_MEDIA_STORE_ID,
         maxObjectBytes: environment.POSTDOT_MEDIA_MAX_OBJECT_BYTES,
+        maxSourceBytes: environment.POSTDOT_MEDIA_MAX_SOURCE_BYTES,
+        temporaryVideoRetentionMs: environment.POSTDOT_TEMPORARY_VIDEO_RETENTION_DAYS * 86_400_000,
         uploadIntentTtlMs: environment.POSTDOT_MEDIA_UPLOAD_TTL_MS,
         deletionGracePeriodMs: environment.POSTDOT_MEDIA_DELETION_GRACE_MS,
         publicUrlLifetimeMs: environment.POSTDOT_MEDIA_PUBLIC_URL_TTL_MS,
