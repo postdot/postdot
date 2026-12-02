@@ -8,6 +8,12 @@ import {
     type RemoteRemovalOutcome,
 } from '@postdot/core'
 
+import {
+    publicationDestinationConfirmed,
+    readChannelDestination,
+    sameDestination,
+    type ChannelDestinationIdentity,
+} from './channel-destination'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { createPublicationThreadStore } from './publication-thread-store'
@@ -30,6 +36,11 @@ export interface ClaimedRemoteRemoval {
     readonly actorId: string
     readonly actorDisplayName: string
     readonly items: readonly RemoteRemovalItem[]
+    /**
+     * The channel destination verified at claim time to be the one that published this version.
+     * Null when the channel has no connection; the removal then fails with a reconnect prompt.
+     */
+    readonly destination: ChannelDestinationIdentity | null
 }
 
 export type ClaimRemoteRemovalResult =
@@ -41,6 +52,7 @@ export type ClaimRemoteRemovalResult =
     | { readonly kind: 'in_progress' }
     | { readonly kind: 'external_id_mismatch' }
     | { readonly kind: 'missing_external_id' }
+    | { readonly kind: 'destination_changed' }
     | { readonly kind: 'claimed'; readonly claim: ClaimedRemoteRemoval }
 
 interface PublicationRemovalRow {
@@ -148,6 +160,43 @@ export function createPublicationRemoteRemovalStore(
           and subject_id = ?2
         limit 1
     `)
+
+    const loadPublishedDestinationStatement = sql.statement<
+        { readonly json: string | null },
+        [projectId: string, publicationId: string]
+    >(`
+        select destination_snapshot_json as json
+        from publication_execution_revisions
+        where project_id = ?1
+          and publication_id = ?2
+        order by created_at desc, id desc
+        limit 1
+    `)
+
+    /**
+     * Only the account that published this version may be asked to delete it. A channel
+     * reconnected to another account (or server) would otherwise answer "not found" for a post
+     * that is still live, which the providers report as already gone.
+     */
+    async function verifiedDestination(
+        projectId: string,
+        publicationId: string,
+        channelId: string
+    ): Promise<{ readonly ok: boolean; readonly destination: ChannelDestinationIdentity | null }> {
+        const current = await readChannelDestination(database, projectId, channelId)
+        if (current === null) return { ok: true, destination: null }
+        if (await publicationDestinationConfirmed(database, projectId, publicationId)) {
+            return { ok: true, destination: current }
+        }
+        // The channel destination changed since publishing; accept only a return to the same one.
+        const snapshot = (await loadPublishedDestinationStatement.get(projectId, publicationId))
+            ?.json
+        if (!snapshot) return { ok: false, destination: null }
+        const published = JSON.parse(snapshot) as ChannelDestinationIdentity
+        return sameDestination(published, current)
+            ? { ok: true, destination: current }
+            : { ok: false, destination: null }
+    }
 
     const listExpiredClaimsStatement = sql.statement<PublicationRemovalRow, [now: number]>(`
         select publications.id,
@@ -306,6 +355,9 @@ export function createPublicationRemoteRemovalStore(
                 return { kind: 'external_id_mismatch' }
             }
 
+            const verified = await verifiedDestination(projectId, publicationId, row.channelId)
+            if (!verified.ok) return { kind: 'destination_changed' }
+
             const threadMessages = await threadStore.listPublication(projectId, publicationId)
             const items: RemoteRemovalItem[] = []
             if (threadMessages.length > 0) {
@@ -404,6 +456,7 @@ export function createPublicationRemoteRemovalStore(
                     actorId: actor.id,
                     actorDisplayName: actor.displayName,
                     items,
+                    destination: verified.destination,
                 },
             }
         }

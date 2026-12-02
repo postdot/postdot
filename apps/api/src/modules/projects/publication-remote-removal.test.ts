@@ -151,9 +151,15 @@ async function fixture() {
         ).kind
     ).toBe('created')
     const path = `/api/projects/${project.id}/publications/${publicationId}/remove-remote`
+    async function remove(path: string, cookie: string) {
+        return app.handle(
+            new Request(baseURL + path, { method: 'DELETE', headers: { cookie, origin: baseURL } })
+        )
+    }
     return {
         database,
         request,
+        remove,
         signup,
         owner,
         project,
@@ -342,6 +348,74 @@ test('recovers an expired claim as ambiguous once the platform was contacted', a
         expect(await auditActions(f.database, f.publicationId)).toEqual([
             'publication.removal_ambiguous',
         ])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('refuses when the channel now points at another account, without contacting the platform', async () => {
+    const f = await fixture()
+    try {
+        // Reconnecting the channel to another account moves its destination revision on.
+        await f.database.sql
+            .statement(
+                "update publisher_credentials set external_account_id = '99' where provider_id = 'mastodon'"
+            )
+            .run()
+        await f.database.sql
+            .statement('update channels set destination_revision = destination_revision + 1')
+            .run()
+        const response = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
+        expect(response.status).toBe(409)
+        expect(await response.json()).toMatchObject({ error: { code: 'destination_changed' } })
+        expect(f.deletes).toEqual([])
+        expect(await auditActions(f.database, f.publicationId)).toEqual([])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('concurrent requests contact the platform once', async () => {
+    const f = await fixture()
+    try {
+        const responses = await Promise.all([
+            f.request(f.path, f.owner.cookie, {}),
+            f.request(f.path, f.owner.cookie, {}),
+        ])
+        for (const response of responses) expect([200, 409]).toContain(response.status)
+        expect(f.deletes).toEqual(['100'])
+        expect(await auditActions(f.database, f.publicationId)).toEqual(['publication.removed'])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('a running removal keeps the post out of the trash until its lease expires', async () => {
+    const f = await fixture()
+    try {
+        const postId = (
+            await f.database.sql
+                .statement<{ postId: string }, [string]>(
+                    'select post_id as postId from publications where id = ?1'
+                )
+                .get(f.publicationId)
+        )!.postId
+        const claim = (leaseExpiresAt: number) =>
+            f.database.sql
+                .statement(
+                    "update publications set remote_removal_state = 'running', remote_removal_claim_token = 'claim', remote_removal_lease_expires_at = ?1 where id = ?2"
+                )
+                .run(leaseExpiresAt, f.publicationId)
+        const postPath = `/api/projects/${f.project.id}/posts/${postId}`
+
+        await claim(Date.now() + 60_000)
+        const refused = await f.remove(postPath, f.owner.cookie)
+        expect(refused.status).toBe(409)
+        expect(await refused.json()).toMatchObject({ error: { code: 'post_sending' } })
+
+        // A server that stopped mid-removal leaves an expired claim that no longer holds the post.
+        await claim(1)
+        expect((await f.remove(postPath, f.owner.cookie)).status).toBe(200)
     } finally {
         await closeTestDatabase(f.database)
     }

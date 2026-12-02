@@ -31,7 +31,7 @@ export function registerPublicationRemoteRemovalRoutes<
                 summary: 'Remove a published publication from its platform',
                 tags: ['Publications'],
                 description:
-                    'Removes a published channel version from the remote platform (for example Mastodon, X or Bluesky). Thread publications remove every recorded message. Deleting something already gone on the platform succeeds idempotently. Keeps the post and publication record in Postdot (separate from moving the post to the trash). Requires a project owner, or an editor when the project policy editorsCanRemovePublishedPosts is enabled. Emits publication.removed on success. API keys need publication:remove_remote.',
+                    'Removes a published channel version from the remote platform, on channels whose provider supports it. Thread publications remove every recorded message. Deleting something already gone on the platform succeeds idempotently. Keeps the post and publication record in Postdot (separate from moving the post to the trash). Requires a project owner, or an editor when the project policy editorsCanRemovePublishedPosts is enabled. Emits publication.removed on success. API keys need publication:remove_remote.',
             },
             params: publicationParams,
             body: Type.Optional(
@@ -119,6 +119,14 @@ export function registerPublicationRemoteRemovalRoutes<
                         error: {
                             code: 'missing_external_id',
                             message: 'No remote post identifier is recorded for this publication',
+                        },
+                    })
+                case 'destination_changed':
+                    return status(409, {
+                        error: {
+                            code: 'destination_changed',
+                            message:
+                                'This channel is now connected to a different account than the one that published this post; remove it on the platform directly',
                         },
                     })
                 case 'completed':

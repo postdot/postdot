@@ -1,4 +1,3 @@
-import type { restoreBlueskySession } from '@postdot/bluesky'
 import type { RemoteRemovalOutcome } from '@postdot/core'
 
 import type { PublisherRuntime } from '../modules/publishers/runtime'
@@ -29,7 +28,6 @@ export interface RemovalExecutionContext {
     readonly onEffectStart: () => Promise<boolean>
     readonly onItemRemoved?: (item: RemovalTargetItem) => Promise<void>
     readonly fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
-    readonly restoreBlueskySession?: typeof restoreBlueskySession
 }
 
 export interface ProviderRemovalEligibilityFailure {

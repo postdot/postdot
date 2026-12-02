@@ -1,8 +1,9 @@
-import type { restoreBlueskySession } from '@postdot/bluesky'
 import type { PublicationRemoteRemoval, RemoteRemovalOutcome } from '@postdot/core'
 import {
     createManualStore,
     createPublicationRemoteRemovalStore,
+    destinationIdentity,
+    sameDestination,
     type DatabaseHandle,
 } from '@postdot/db'
 
@@ -21,6 +22,7 @@ export type RemoteRemovalServiceResult =
     | { readonly kind: 'in_progress' }
     | { readonly kind: 'external_id_mismatch' }
     | { readonly kind: 'missing_external_id' }
+    | { readonly kind: 'destination_changed' }
     | {
           readonly kind: 'completed'
           readonly remoteRemoval: PublicationRemoteRemoval
@@ -34,7 +36,6 @@ export interface PublicationRemoteRemovalServiceOptions {
     readonly leaseDurationMs?: number
     readonly timeoutMs?: number
     readonly fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
-    readonly restoreBlueskySession?: typeof restoreBlueskySession
     readonly onWorkScheduled?: () => void
 }
 
@@ -110,6 +111,7 @@ export function createPublicationRemoteRemovalService(
                 case 'in_progress':
                 case 'external_id_mismatch':
                 case 'missing_external_id':
+                case 'destination_changed':
                     return claimed
                 case 'already_removed':
                     return {
@@ -140,6 +142,28 @@ export function createPublicationRemoteRemovalService(
                         code: 'reconnect_required',
                         errorMessage:
                             'Reconnect this channel before removing the published post from the platform',
+                    }
+                } else if (
+                    claim.destination === null ||
+                    !sameDestination(
+                        claim.destination,
+                        destinationIdentity({
+                            providerId: connected.providerId,
+                            externalAccountId: connected.externalAccountId,
+                            externalAccountName: connected.externalAccountName,
+                            destinationType: connected.destination?.type ?? null,
+                            destinationId: connected.destination?.id ?? null,
+                            destinationName: connected.destination?.name ?? null,
+                            endpointUrl: connected.endpointUrl,
+                        })
+                    )
+                ) {
+                    // The channel was reconnected while this removal was being claimed.
+                    outcome = {
+                        type: 'permanent_failure',
+                        code: 'invalid_request',
+                        errorMessage:
+                            'This channel is now connected to a different account than the one that published this post',
                     }
                 } else {
                     const target = {
@@ -203,7 +227,6 @@ export function createPublicationRemoteRemovalService(
                                     }
                                 },
                                 fetcher: options.fetcher,
-                                restoreBlueskySession: options.restoreBlueskySession,
                             })
                         } finally {
                             clearTimeout(timer)

@@ -57,7 +57,6 @@ export const blueskyRemoval: ProviderRemoval = {
                 accountId: target.externalAccountId,
                 credentials: context.publisher.credentialStore,
                 resolveOAuth: context.publisher.resolveBlueskyOAuth,
-                restoreSession: context.restoreBlueskySession,
                 signal: context.signal,
             })
         } catch {
