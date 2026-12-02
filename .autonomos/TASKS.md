@@ -8,6 +8,8 @@
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [/] **[PROV-773]** Complete platform removal with Instagram, DEV and Custom HTTP `Priority: 🟠` `Complexity: M`
+
 ## Current direction
 
 The current published image is `0.1.0-alpha.14` (`ef5c42743`, `RELEASE-747`), with native
