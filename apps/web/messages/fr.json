@@ -305,7 +305,7 @@
     "nav_project_management_navigation": "Navigation du projet",
     "nav_settings": "Réglages",
     "installation_general_title": "Général",
-    "installation_general_description": "Vérifiez la version installée et l’état de la récupération.",
+    "installation_general_description": "Réglez la durée de conservation des posts supprimés, et vérifiez la version installée et l’état de la récupération.",
     "installation_security_title": "Connexion et sécurité",
     "installation_security_description": "Gérez l’authentification à deux facteurs et la connexion unique.",
     "installation_email_title": "E-mail",
@@ -3534,5 +3534,104 @@
     "assistant_action_forget": "Supprimer des préférences",
     "assistant_action_list_memories": "Lire les préférences enregistrées",
     "api_keys_action_read_memory": "Lire votre mémoire de l’Assistant",
-    "api_keys_action_write_memory": "Modifier votre mémoire de l’Assistant"
+    "api_keys_action_write_memory": "Modifier votre mémoire de l’Assistant",
+    "webhook_event_post_deleted": "Post supprimé",
+    "webhook_event_post_restored": "Post restauré",
+    "api_keys_action_delete_posts": "Supprimer et restaurer des posts",
+    "queue_deleted": "Supprimés",
+    "post_delete": "Supprimer le post",
+    "post_delete_title": "Mettre ce post à la corbeille ?",
+    "post_delete_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Il reste {days} jour dans la corbeille, puis il est supprimé définitivement. Vous pouvez le restaurer d’ici là.",
+                "daysPlural=other": "Il reste {days} jours dans la corbeille, puis il est supprimé définitivement. Vous pouvez le restaurer d’ici là."
+            }
+        }
+    ],
+    "post_delete_description_default": "Il reste un temps dans la corbeille, puis il est supprimé définitivement. Vous pouvez le restaurer d’ici là.",
+    "post_delete_scheduled_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Ce canal programmé est annulé :",
+                "countPlural=other": "Ces {count} canaux programmés sont annulés :"
+            }
+        }
+    ],
+    "post_delete_published_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Publié sur ce canal :",
+                "countPlural=other": "Publié sur ces {count} canaux :"
+            }
+        }
+    ],
+    "post_delete_published_stays": "Le post reste sur la plateforme. Postdot ne supprime que sa propre copie. Supprimez-le sur la plateforme si vous voulez qu’il y disparaisse aussi.",
+    "post_delete_view_on_platform": "Voir sur la plateforme",
+    "post_delete_submit": "Mettre à la corbeille",
+    "post_delete_done": "Post mis à la corbeille.",
+    "post_delete_refused_sending": "Un canal est en cours d’envoi. Réessayez dans un instant.",
+    "post_delete_refused_needs_answer": "Un canal attend que vous indiquiez ce qui s’est passé. Répondez d’abord, puis supprimez le post.",
+    "post_delete_refused_published": "Ce post a été publié. Seuls les propriétaires du projet peuvent le retirer de Postdot, sauf s’ils l’autorisent aux éditeurs dans les accès du projet.",
+    "post_restore": "Restaurer",
+    "post_restore_done": "Post restauré.",
+    "post_purge": "Supprimer définitivement",
+    "post_purge_title": "Supprimer définitivement ce post ?",
+    "post_purge_description": "Le post, ses canaux et leur historique sont supprimés. C’est irréversible. Les décomptes d’envoi restent dans les statistiques.",
+    "post_purge_published_stays": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Il a été publié sur {count} canal : il reste sur cette plateforme.",
+                "countPlural=other": "Il a été publié sur {count} canaux : il reste sur ces plateformes."
+            }
+        }
+    ],
+    "post_purge_submit": "Supprimer définitivement",
+    "post_purge_done": "Post supprimé définitivement.",
+    "post_trash_empty_title": "La corbeille est vide",
+    "post_trash_empty_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Les posts supprimés restent ici {days} jour avant leur suppression définitive.",
+                "daysPlural=other": "Les posts supprimés restent ici {days} jours avant leur suppression définitive."
+            }
+        }
+    ],
+    "post_trash_intro": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Les posts supprimés restent ici {days} jour. Restaurez-en un pour le retrouver tel quel. Les canaux annulés restent annulés.",
+                "daysPlural=other": "Les posts supprimés restent ici {days} jours. Restaurez-en un pour le retrouver tel quel. Les canaux annulés restent annulés."
+            }
+        }
+    ],
+    "post_trash_deleted_by": "Supprimé par {name} le {date}",
+    "post_trash_deleted_at": "Supprimé le {date}",
+    "post_trash_purge_at": "Conservé jusqu’au {date}",
+    "post_trash_notice_title": "Ce post est dans la corbeille",
+    "post_trash_notice_description": "Restaurez-le pour le revoir et le modifier. Les canaux annulés restent annulés.",
+    "post_trash_open": "Ouvrir la corbeille",
+    "project_policy_title": "Règles du projet",
+    "project_policy_editors_remove_published": "Les éditeurs peuvent retirer de Postdot les posts publiés",
+    "project_policy_editors_remove_published_description": "Retirer un post de Postdot ne le supprime jamais sur la plateforme : la copie publiée reste.",
+    "project_policy_owner_only": "Seuls les propriétaires du projet et les gestionnaires de l’espace de travail peuvent modifier ce réglage.",
+    "trash_settings_title": "Posts supprimés",
+    "trash_settings_retention": "Conserver dans la corbeille",
+    "trash_settings_retention_description": "Durée pendant laquelle un post supprimé peut être restauré avant sa suppression définitive, dans tous les projets. Une durée plus courte s’applique aussitôt aux posts déjà dans la corbeille.",
+    "trash_settings_days_unit": "jours",
+    "trash_settings_saved": "Durée de conservation enregistrée.",
+    "trash_settings_load_failed": "Impossible de charger la durée de conservation.",
+    "trash_settings_invalid": "Saisissez un nombre entier de jours entre {min} et {max}."
 }

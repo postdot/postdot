@@ -100,6 +100,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Updates instance sign-in security policy, including whether two-factor authentication is required for everyone.',
     },
+    { operationId: 'getTrashSettings' },
+    {
+        operationId: 'saveTrashSettings',
+        confirm: true,
+        guidance:
+            'Sets how many days deleted posts stay in the trash before they are deleted forever, for every project. A shorter period applies at once to posts already in the trash.',
+    },
     { operationId: 'getAssistantSettings' },
     {
         operationId: 'saveAssistantSettings',
@@ -342,6 +349,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
 
     // Project membership, invitations, and grants
     { operationId: 'getProjectMembership' },
+    { operationId: 'getProjectPolicy' },
+    {
+        operationId: 'updateProjectPolicy',
+        confirm: true,
+        guidance:
+            'Lets project editors remove posts with a published channel from Postdot, or stops them. The post always stays on the platform. Get the owner’s agreement first.',
+    },
     { operationId: 'listProjectMembers' },
     { operationId: 'updateProjectMemberRole', confirm: true },
     { operationId: 'removeProjectMember', destructive: true, confirm: true },
@@ -458,6 +472,27 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Cancels every scheduled channel of the post at once; drafts, published and failed channels stay. Name the channels and get agreement first.',
     },
+    {
+        operationId: 'deletePost',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Moves the post to the trash for the retention period, cancelling its scheduled channels. A published channel stays on the platform: Postdot only forgets it. Read the post first, then name its scheduled and published channels and get agreement. Pass expectedPublishedPublicationIds with the published channels you named.',
+    },
+    {
+        operationId: 'restorePost',
+        confirm: true,
+        guidance:
+            'Brings a post back from the trash as it was; cancelled channels stay cancelled. Find it with list_trashed_posts.',
+    },
+    {
+        operationId: 'purgePost',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Deletes a post in the trash forever, with its channels and their history. It cannot be undone and removes nothing from any platform. Name the post and its published channels, then get agreement. Project owners only.',
+    },
+    { operationId: 'listTrashedPosts' },
     {
         operationId: 'duplicatePost',
         guidance:

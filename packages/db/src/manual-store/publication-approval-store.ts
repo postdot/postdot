@@ -128,6 +128,17 @@ export function createPublicationApprovalStore(
     >(`${selectApprovalRequest}
         where project_id = ?1
           and state = 'pending'
+          -- Requests of posts in the trash wait there with their post (ADR-107).
+          and not exists (
+              select 1
+              from publications
+              inner join posts
+                  on posts.project_id = publications.project_id
+                 and posts.id = publications.post_id
+              where publications.project_id = publication_approval_requests.project_id
+                and publications.id = publication_approval_requests.publication_id
+                and posts.deleted_at is not null
+          )
         order by proposed_scheduled_at, created_at, id`)
     const rejectRequestStatement = sql.statement<
         { changes: number },

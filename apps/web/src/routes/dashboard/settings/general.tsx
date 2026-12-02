@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { InstallationSettingsPage } from '@/components/installation-settings-page'
 import { RecoverySettings } from '@/components/recovery-settings'
 import { ReleaseSettings } from '@/components/release-settings'
+import { TrashSettings } from '@/components/trash-settings'
 import { validateConfigurationSettingsSearch } from '@/lib/configuration-settings-search'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -19,6 +20,7 @@ function GeneralSettingsRoute() {
         <InstallationSettingsPage
             title={m.installation_general_title()}
             description={m.installation_general_description()}>
+            <TrashSettings />
             <RecoverySettings />
             <ReleaseSettings />
         </InstallationSettingsPage>

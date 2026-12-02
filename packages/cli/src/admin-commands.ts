@@ -21,6 +21,7 @@ const allCapabilities = [
     'project:permanently_delete',
     'publication:manage',
     'publication:dispatch',
+    'publication:delete',
     'channel:manage',
     'channel:share',
     'media:manage',
@@ -838,7 +839,7 @@ export function registerAdminCommands(program: Command) {
     const settings = program
         .command('settings')
         .description(
-            'Manage instance-level SMTP email, sign-in security, single sign-on, recovery, and OAuth provider apps.'
+            'Manage instance-level SMTP email, sign-in security, trash retention, single sign-on, recovery, and OAuth provider apps.'
         )
 
     const email = settings
@@ -928,6 +929,43 @@ export function registerAdminCommands(program: Command) {
                 })
             )
             output(body, 'Sign-in security policy saved.', options)
+        })
+
+    const trash = settings
+        .command('trash')
+        .description('Inspect and set how long deleted posts stay in the trash.')
+    trash
+        .command('get')
+        .description('Show how many days deleted posts stay in the trash.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.trash.get())
+            output(
+                body,
+                `Deleted posts stay in the trash for ${body.postRetentionDays} days.`,
+                options
+            )
+        })
+    trash
+        .command('set')
+        .description('Set how many days deleted posts stay in the trash, for every project.')
+        .requiredOption(
+            '--post-retention-days <days>',
+            'Days before a deleted post is deleted forever (1 to 3650)',
+            nonnegativeInteger
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { postRetentionDays: number }>()
+            const body = await result(
+                connection(options).api.settings.trash.put({
+                    postRetentionDays: options.postRetentionDays,
+                })
+            )
+            output(
+                body,
+                `Deleted posts now stay in the trash for ${body.postRetentionDays} days.`,
+                options
+            )
         })
 
     const singleSignOn = settings

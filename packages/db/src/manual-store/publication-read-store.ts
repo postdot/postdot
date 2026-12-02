@@ -264,6 +264,7 @@ export function createPublicationReadStore(
            and target_revisions.id = publications.target_revision_id
            and target_revisions.publication_id = publications.id
         where publications.project_id = ?1
+          and posts.deleted_at is null
           and (
               not exists (select 1 from selected_tag_ids)
               or exists (
@@ -375,6 +376,7 @@ export function createPublicationReadStore(
     `
     const publicationSummaryCommonFilter = `
         where publications.project_id = ?1
+          and posts.deleted_at is null
           and (
               not exists (select 1 from selected_tag_ids)
               or exists (
@@ -673,6 +675,7 @@ export function createPublicationReadStore(
                 on working_drafts.project_id = publications.project_id
                and working_drafts.publication_id = publications.id
             where publications.project_id = ?1
+              and posts.deleted_at is null
               and (
                   not exists (select 1 from selected_tag_ids)
                   or exists (

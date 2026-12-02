@@ -14,6 +14,7 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'publication:manage',
     'publication:approve',
     'publication:dispatch',
+    'publication:delete',
     'channel:manage',
     'channel:share',
     'media:manage',
@@ -51,6 +52,8 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_approve_publications()
         case 'publication:dispatch':
             return m.api_keys_action_dispatch_publications()
+        case 'publication:delete':
+            return m.api_keys_action_delete_posts()
         case 'channel:manage':
             return m.api_keys_action_manage_channels()
         case 'channel:share':

@@ -33,7 +33,13 @@ export function createSearchStore(database: DatabaseHandle) {
                             : kind === 'channel'
                               ? 'project_channel_contexts'
                               : 'posts'
-                    const active = kind === 'channel' ? "and item.attachment_state = 'active'" : ''
+                    // Channels are searched while attached; posts in the trash are not found (ADR-107).
+                    const active =
+                        kind === 'channel'
+                            ? "and item.attachment_state = 'active'"
+                            : kind === 'post'
+                              ? 'and item.deleted_at is null'
+                              : ''
                     const title =
                         kind === 'post'
                             ? `coalesce(${jsonExtractTextSql(dialect, 'item.source_content', ['headline'])}, item.title, '')`
@@ -73,6 +79,7 @@ export function createSearchStore(database: DatabaseHandle) {
                             join projects project on project.id = item.project_id
                             join channels channel on channel.id = item.channel_id
                             where item.project_id in (${parameters})
+                              and post.deleted_at is null
                               and (${containsCaseInsensitiveSql(dialect, title, '?')}
                                 or ${containsCaseInsensitiveSql(dialect, 'channel.name', '?')})
                             order by item.updated_at desc, item.id asc limit 10

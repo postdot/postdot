@@ -10,6 +10,7 @@ import type {
     IdentityImageStore,
     InstallationProblemsStore,
     InstallationSecuritySettingsStore,
+    InstallationTrashSettingsStore,
     MediaAssetStore,
     NotificationStore,
     ProviderAnalyticsStore,
@@ -64,6 +65,7 @@ import { registerMastodonAnalyticsRoutes } from './mastodon-analytics-routes'
 import { registerProjectMemberRoutes } from './member-routes'
 import { registerNotificationRoutes } from './notification-routes'
 import { registerPostRoutes } from './post-routes'
+import { registerPostTrashRoutes } from './post-trash-routes'
 import { registerProviderAnalyticsRoutes } from './provider-analytics-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
 import { registerPublicationFirstCommentRoutes } from './publication-first-comment-routes'
@@ -82,12 +84,47 @@ import type { ManualStore, PublisherRuntime } from './types'
 import { registerWebhookRoutes } from './webhook-routes'
 import { registerWorkspaceChannelRoutes } from './workspace-channel-routes'
 
+/**
+ * A post in the trash, and its channels, answer only to the trash routes (ADR-107): reading or
+ * changing them otherwise says the post is in the trash, which Studio shows with Restore.
+ */
+function decodePathSegment(segment: string): string | null {
+    try {
+        return decodeURIComponent(segment)
+    } catch {
+        return null
+    }
+}
+
+async function isTrashedPostRequest(
+    manualStore: ManualStore,
+    projectId: string,
+    requestPath: string,
+    method: string
+): Promise<boolean> {
+    const match = /^\/api\/projects\/[^/]+\/(posts|publications)\/([^/]+)(?:\/([^/]+))?/.exec(
+        requestPath
+    )
+    if (!match) return false
+    const [, resource, rawId, action] = match
+    const id = decodePathSegment(rawId!)
+    if (id === null) return false
+    if (resource === 'posts') {
+        if (action === 'restore' || action === 'purge') return false
+        if (action === undefined && method.toUpperCase() === 'DELETE') return false
+        return manualStore.isPostInTrash(projectId, id)
+    }
+    return manualStore.isPublicationInTrash(projectId, id)
+}
+
 function isProjectAccessPath(projectId: string, requestPath: string): boolean {
     const basePath = `/api/projects/${projectId}/`
-    return ['members', 'user-grants', 'team-grants', 'invitations', 'lifecycle'].some(segment => {
-        const path = `${basePath}${segment}`
-        return requestPath === path || requestPath.startsWith(`${path}/`)
-    })
+    return ['members', 'user-grants', 'team-grants', 'invitations', 'lifecycle', 'policy'].some(
+        segment => {
+            const path = `${basePath}${segment}`
+            return requestPath === path || requestPath.startsWith(`${path}/`)
+        }
+    )
 }
 
 export interface ProjectModuleOptions {
@@ -107,6 +144,7 @@ export interface ProjectModuleOptions {
     readonly devtoFetcher?: DevtoFetcher
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
+    readonly trashSettings: InstallationTrashSettingsStore
     readonly installationProblems: InstallationProblemsStore
     readonly diagnosticsChecks: DiagnosticsChecksService
     readonly diagnosticsReport: DiagnosticsReportService
@@ -176,6 +214,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
             (await options.resourceLifecycle.canReadReceipt('project', projectId, userId)),
         authenticateBetterAuthProjectApiKey: createUserApiKeyAuthenticator(options.auth),
         authorizeUserApiKeyRequest: canApiKeyAccessRequest,
+        isInTrash: (projectId, requestPath, method) =>
+            isTrashedPostRequest(options.manualStore, projectId, requestPath, method),
         // One shared decision for sessions and API keys: live project access
         // first, then the documented workspace-manager reach limited to the
         // project access surface.
@@ -328,11 +368,17 @@ export function createProjectModule(input: ProjectModuleOptions) {
         telegramFetcher: options.telegramFetcher,
         devtoFetcher: options.devtoFetcher,
     })
-    const postRoutes = registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
-        onWorkScheduled: options.onWorkScheduled,
-        projectChanges: options.projectChanges,
-        firstComments: options.publicationFirstComments,
-    })
+    const postRoutes = registerPostTrashRoutes(
+        registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+            onWorkScheduled: options.onWorkScheduled,
+            projectChanges: options.projectChanges,
+            firstComments: options.publicationFirstComments,
+        }),
+        options.manualStore,
+        options.access,
+        options.trashSettings,
+        { onWorkScheduled: options.onWorkScheduled }
+    )
     const publicationRoutes = registerPublicationRoutes(
         postRoutes,
         options.manualStore,

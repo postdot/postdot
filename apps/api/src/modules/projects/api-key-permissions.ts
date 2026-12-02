@@ -4,6 +4,7 @@ export const postdotApiKeyCapabilities = [
     'project:permanently_delete',
     'publication:manage',
     'publication:dispatch',
+    'publication:delete',
     'channel:manage',
     'channel:share',
     'media:manage',
@@ -38,6 +39,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'project:permanently_delete': ['project', 'permanently_delete'],
     'publication:manage': ['publication', 'manage'],
     'publication:dispatch': ['publication', 'dispatch'],
+    'publication:delete': ['publication', 'delete'],
     'channel:manage': ['channel', 'manage'],
     'channel:share': ['channel', 'share'],
     'media:manage': ['media', 'manage'],
@@ -265,6 +267,11 @@ export function requiredApiKeyCapability(
             return null
         }
         if (segments[2] === 'single-sign-on') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'trash') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             return null
@@ -582,7 +589,27 @@ export function requiredApiKeyCapability(
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cancel' && normalizedMethod === 'POST')
             return 'publication:dispatch'
+        // Moving to the trash, restoring and deleting forever (ADR-107).
+        if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:delete'
+        if (
+            detail.length === 2 &&
+            (detail[1] === 'restore' || detail[1] === 'purge') &&
+            normalizedMethod === 'POST'
+        )
+            return 'publication:delete'
         return null
+    }
+
+    if (resource === 'trash') {
+        return detail.length === 1 && detail[0] === 'posts' && normalizedMethod === 'GET'
+            ? 'project:read'
+            : null
+    }
+
+    if (resource === 'policy') {
+        if (detail.length !== 0) return null
+        if (normalizedMethod === 'GET') return 'project:read'
+        return normalizedMethod === 'PUT' ? 'project:access_manage' : null
     }
 
     if (resource === 'publications') {

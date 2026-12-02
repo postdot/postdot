@@ -58,6 +58,12 @@ export interface AuthenticatedElysiaOptions {
             readonly apiKeyPermissions?: PostdotApiKeyPermissions
         }
     ) => Promise<boolean>
+    /** Whether the request targets a post in the trash, or one of its channels (ADR-107). */
+    readonly isInTrash?: (
+        projectId: string,
+        requestPath: string,
+        method: string
+    ) => Promise<boolean>
     /** When true, this cookie-authenticated person must set up two-factor first. */
     readonly isTwoFactorRequired?: (userId: string) => Promise<boolean>
 }
@@ -153,6 +159,14 @@ export function createAuthenticatedElysia(
         if (writing && projectId) releases.set(request, lifecycle.beginRequest(projectId))
         return false
     }
+    async function guardTrash(request: Request): Promise<boolean> {
+        const projectId = readProjectIdFromRequest(request.url)
+        if (projectId === null || options.isInTrash === undefined) return false
+        return options.isInTrash(projectId, new URL(request.url).pathname, request.method)
+    }
+    const postInTrash = {
+        error: { code: 'post_in_trash', message: 'This post is in the trash' },
+    }
     const authenticated = new Elysia()
         .afterResponse(({ request }) => {
             releases.get(request)?.()
@@ -238,6 +252,7 @@ export function createAuthenticatedElysia(
                                     message: 'Resource is archived or retirement is in progress',
                                 },
                             })
+                        if (await guardTrash(request)) return status(404, postInTrash)
                         return {
                             user: {
                                 id: authentication.ownerUserId,
@@ -311,6 +326,7 @@ export function createAuthenticatedElysia(
                                 message: 'Resource is archived or retirement is in progress',
                             },
                         })
+                    if (await guardTrash(request)) return status(404, postInTrash)
                     return {
                         user: {
                             id: session.user.id,

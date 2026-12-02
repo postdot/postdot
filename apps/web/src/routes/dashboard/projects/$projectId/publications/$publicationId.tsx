@@ -84,16 +84,23 @@ function PublicationUnavailable({ error, reset }: ErrorComponentProps) {
     const { from, date, view } = Route.useSearch()
     const router = useRouter()
     const unavailable = error instanceof ApiError && (error.status === 403 || error.status === 404)
+    const inTrash = error instanceof ApiError && error.code === 'post_in_trash'
     return (
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             <div className="mx-auto grid max-w-md justify-items-center gap-4 px-6 py-12 text-center">
                 <h1 className="font-heading text-xl font-semibold">
-                    {unavailable ? m.notifications_subject_unavailable() : m.common_error_title()}
+                    {inTrash
+                        ? m.post_trash_notice_title()
+                        : unavailable
+                          ? m.notifications_subject_unavailable()
+                          : m.common_error_title()}
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                    {unavailable
-                        ? m.detail_unavailable_description()
-                        : m.common_error_description()}
+                    {inTrash
+                        ? m.post_trash_notice_description()
+                        : unavailable
+                          ? m.detail_unavailable_description()
+                          : m.common_error_description()}
                 </p>
                 <div className="flex flex-wrap justify-center gap-3">
                     <Link
@@ -114,6 +121,15 @@ function PublicationUnavailable({ error, reset }: ErrorComponentProps) {
                             ? m.editor_back_to_calendar()
                             : m.editor_back_to_queue()}
                     </Link>
+                    {inTrash ? (
+                        <Link
+                            className={buttonVariants({ variant: 'default' })}
+                            to="/dashboard/projects/$projectId/queue"
+                            search={{ filter: 'deleted', sort: undefined, tagIds: undefined }}
+                            params={{ projectId }}>
+                            {m.post_trash_open()}
+                        </Link>
+                    ) : null}
                     {unavailable ? null : (
                         <Button
                             onClick={() => {
