@@ -3636,7 +3636,7 @@
     "trash_settings_invalid": "Escribe un número entero de días entre {min} y {max}.",
     "guideline_title": "Pautas",
     "guideline_description": "Define el tono, el idioma y el estilo que usa el asistente para el contenido de este proyecto.",
-    "guideline_empty": "Este proyecto aún no tiene pautas. Prueba «Usa un tono cercano y directo» o «Evita los emojis en los anuncios».",
+    "guideline_empty": "Este proyecto aún no tiene pautas. Prueba “Usa un tono cercano y directo” o “Evita los emojis en los anuncios”.",
     "guideline_statement": "Pauta",
     "guideline_example": "Usa un tono cercano y directo.",
     "guideline_add": "Añadir pauta",

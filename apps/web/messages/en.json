@@ -3653,7 +3653,7 @@
     "guideline_cap_read": "Read project guidelines",
     "guideline_cap_write": "Edit project guidelines",
     "guideline_card_title": "Add to {project} guidelines?",
-    "guideline_updating": "Updating the project guidelines...",
+    "guideline_updating": "Updating the project guidelines…",
     "guideline_saved": "Project guidelines updated",
     "guideline_undone": "Guideline change undone",
     "guideline_undo_failed": "The guideline change could not be undone.",
