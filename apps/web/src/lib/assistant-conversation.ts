@@ -1,6 +1,7 @@
 import {
     assistantDisplayToolNames,
     type AssistantApprovalSnapshot,
+    type AssistantMemorySnapshot,
     type AssistantBlock,
 } from '@postdot/core'
 
@@ -169,8 +170,8 @@ interface ApprovalView {
     readonly callId: string
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
-    /** Server-captured details the card renders and execution re-verifies (ADR-105). */
-    readonly snapshot?: AssistantApprovalSnapshot
+    /** Server-captured details the card renders and execution re-verifies (ADR-105, ADR-106). */
+    readonly snapshot?: AssistantApprovalSnapshot | AssistantMemorySnapshot
 }
 
 export interface AssistantUsage {

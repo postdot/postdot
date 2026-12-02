@@ -6,8 +6,6 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
-- [ ] **[AI-761]** Assistant memory phase 1: store, Preferences page, admin settings, API/MCP/CLI and prompt injection `Priority: 🔵` `Complexity: L` [ADR-106](decisions/ADR-106-assistant-memory.md) [ISSUE-242](ISSUES.md#issue-242-assistant-memory-of-preferences)
-- [ ] **[AI-762]** Assistant memory phase 2: remember/forget tools, confirm card with grounding and Undo, opt-in card `Priority: 🔵` `Complexity: L` Needs AI-761; ships with it. [ADR-106](decisions/ADR-106-assistant-memory.md)
 - [ ] **[AI-763]** Project guidelines: editor with API/MCP/CLI, then Assistant-proposed additions via the card `Priority: 🔵` `Complexity: L` Proposals need AI-762. [ADR-106](decisions/ADR-106-assistant-memory.md) section 11
 
 ## Current direction

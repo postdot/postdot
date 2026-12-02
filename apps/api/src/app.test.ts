@@ -8,6 +8,7 @@ import { createAuth } from '@postdot/auth'
 import type { ChannelProfileDefinition } from '@postdot/core'
 import {
     createAssistantConnectionsStore,
+    createAssistantMemoryStore,
     createInstallationEmailSettingsStore,
     createSecretCipher,
     createAccessStore,
@@ -202,6 +203,7 @@ async function createFixture(
                                   key: new Uint8Array(32).fill(7),
                               })
                           ),
+                          memoryStore: createAssistantMemoryStore(database),
                       }),
                       transcription: options.transcription,
                       people: {} as AssistantPeopleStore,
@@ -1349,6 +1351,11 @@ describe('Postdot API', () => {
                 '/api/settings/assistant/models',
                 '/api/settings/assistant/transcription',
                 '/api/settings/assistant/transcription/test',
+                '/api/assistant/memories',
+                '/api/assistant/memories/export',
+                '/api/assistant/memories/{memoryId}',
+                '/api/assistant/memory-settings',
+                '/api/settings/assistant/memories',
                 '/api/access',
                 '/api/access/members',
                 '/api/access/members/{userId}',
@@ -6972,6 +6979,155 @@ it('saves the standalone post source with revision guards and no destination cha
                 })
             ).status
         ).toBe(400)
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('keeps Assistant memory personal and off by default, with key capabilities and counts only for administrators', async () => {
+    const transcription = await createTranscriptionSettingsService({ store: memoryStore() })
+    const { app, access, database } = await createFixture({
+        transcription,
+        allowAdditionalSignups: true,
+    })
+    try {
+        const cookie = await signUp(app, 'memory-admin@postdot.local')
+        const settings = await jsonRequest(app, '/api/assistant/memory-settings', cookie)
+        expect(await settings.json()).toMatchObject({
+            enabled: false,
+            active: false,
+            installation: { enabled: false, maxEntriesAllProjects: 20 },
+        })
+        const refused = await jsonRequest(app, '/api/assistant/memories', cookie, {
+            method: 'POST',
+            body: JSON.stringify({ projectId: null, topic: 'tone', statement: 'Warm.' }),
+        })
+        expect(refused.status).toBe(409)
+        expect(await refused.json()).toMatchObject({ error: { code: 'memory_off' } })
+
+        const current = (await (
+            await jsonRequest(app, '/api/settings/assistant', cookie)
+        ).json()) as { limits: object; memory: object }
+        expect(current.memory).toMatchObject({ enabled: false, entryCount: 0 })
+        const installation = await jsonRequest(app, '/api/settings/assistant', cookie, {
+            method: 'PUT',
+            body: JSON.stringify({
+                enabled: false,
+                limits: current.limits,
+                memory: {
+                    enabled: true,
+                    maxEntriesAllProjects: 20,
+                    maxEntriesPerProject: 20,
+                    maxCharactersAllProjects: 1_600,
+                    maxCharactersPerProject: 1_600,
+                },
+            }),
+        })
+        expect(installation.status).toBe(200)
+        expect(await installation.json()).toMatchObject({
+            memory: { enabled: true, entryCount: 0 },
+        })
+        const personal = await jsonRequest(app, '/api/assistant/memory-settings', cookie, {
+            method: 'PUT',
+            body: JSON.stringify({ enabled: true }),
+        })
+        expect(await personal.json()).toMatchObject({ enabled: true, active: true })
+
+        const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+            method: 'POST',
+            body: JSON.stringify({ name: 'Memory project' }),
+        })
+        const projectId = ((await projectResponse.json()) as { project: { id: string } }).project.id
+        for (const body of [
+            { projectId: null, topic: 'tone', statement: 'Warm, no exclamation marks.' },
+            { projectId, topic: 'length', statement: 'Keep posts short.' },
+        ]) {
+            const created = await jsonRequest(app, '/api/assistant/memories', cookie, {
+                method: 'POST',
+                body: JSON.stringify(body),
+            })
+            expect(created.status).toBe(201)
+            expect(await created.json()).toMatchObject({ memory: { source: 'studio' } })
+        }
+        const effective = await jsonRequest(
+            app,
+            `/api/assistant/memories?project=${projectId}`,
+            cookie
+        )
+        expect(
+            ((await effective.json()) as { memories: { statement: string }[] }).memories.map(
+                entry => entry.statement
+            )
+        ).toEqual(['Warm, no exclamation marks.', 'Keep posts short.'])
+
+        const createKey = async (actionAccess: readonly string[] | null) => {
+            const response = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ actionAccess }),
+            })
+            expect(response.status).toBe(201)
+            return ((await response.json()) as { token: string }).token
+        }
+        const call = (key: string, method: string, path: string, body?: object) =>
+            app.handle(
+                new Request(`${baseURL}${path}`, {
+                    method,
+                    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                })
+            )
+        // Restricted keys never receive memory unless it is granted.
+        const restricted = await createKey(['project:read'])
+        expect((await call(restricted, 'GET', '/api/assistant/memories')).status).toBe(403)
+        const reader = await createKey(['memory:read'])
+        expect((await call(reader, 'GET', '/api/assistant/memories')).status).toBe(200)
+        expect(
+            (
+                await call(reader, 'POST', '/api/assistant/memories', {
+                    projectId: null,
+                    topic: 'format',
+                    statement: 'Lists.',
+                })
+            ).status
+        ).toBe(403)
+        const everything = await createKey(null)
+        const written = await call(everything, 'POST', '/api/assistant/memories', {
+            projectId: null,
+            topic: 'format',
+            statement: 'Use short lists.',
+        })
+        expect(written.status).toBe(201)
+        expect(await written.json()).toMatchObject({ memory: { source: 'api' } })
+
+        const memberCookie = await signUpFixtureAdditionalUser(app, 'memory-member@postdot.local')
+        const memberId = (await access.listInstanceMemberships()).find(
+            member => member.email === 'memory-member@postdot.local'
+        )!.userId
+        await jsonRequest(app, `/api/access/members/${memberId}`, cookie, {
+            method: 'PATCH',
+            body: JSON.stringify({ role: 'member' }),
+        })
+        // Members see only their own entries; administrators see counts, never text.
+        const memberList = await jsonRequest(app, '/api/assistant/memories', memberCookie)
+        expect(await memberList.json()).toEqual({ memories: [], active: false })
+        expect(
+            (await jsonRequest(app, '/api/settings/assistant/memories', memberCookie)).status
+        ).toBe(403)
+        const counts = await jsonRequest(app, '/api/settings/assistant/memories', cookie)
+        const countsText = await counts.text()
+        expect(countsText).not.toContain('Warm')
+        expect(JSON.parse(countsText)).toMatchObject({ total: 3 })
+        const unconfirmed = await jsonRequest(app, '/api/settings/assistant/memories', cookie, {
+            method: 'DELETE',
+        })
+        expect(unconfirmed.status).toBe(400)
+        const erased = await jsonRequest(
+            app,
+            '/api/settings/assistant/memories?confirm=true',
+            cookie,
+            { method: 'DELETE' }
+        )
+        expect(await erased.json()).toEqual({ deleted: 3 })
     } finally {
         await closeTestDatabase(database)
     }

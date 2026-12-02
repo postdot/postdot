@@ -9,6 +9,7 @@ import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
     createAssistantConnectionsStore,
+    createAssistantMemoryStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
@@ -326,8 +327,10 @@ async function startServerWithRuntimeLock(
         keyId: config.security.publisherEncryptionKeyId,
         key: decodeHexKey(config.security.publisherEncryptionKey),
     })
+    const assistantMemoryStore = createAssistantMemoryStore(database)
     const assistantSettings = await createAssistantSettingsService({
         connectionsStore: createAssistantConnectionsStore(database, assistantCipher),
+        memoryStore: assistantMemoryStore,
         legacyStore: createInstallationAssistantSettingsStore(database, assistantCipher),
         ...(config.assistant.initial === undefined ? {} : { initial: config.assistant.initial }),
         // Every server rereads the settings; open conversations switch to the new model.

@@ -20,6 +20,26 @@ async function portableSchema(
 }
 
 describe('portable schema parity (ADR-097 §6)', () => {
+    for (const engine of testEngines) {
+        test(`applies Assistant memory after post trash on ${engine.name}`, async () => {
+            const migrations = loadPortableMigrations()
+            const opened = await engine.open()
+            try {
+                const applied = await runPortableMigrations(
+                    opened.database,
+                    migrations.slice(0, 18)
+                )
+                expect(applied.applied.at(-1)).toBe('0017_post_trash')
+
+                const upgraded = await runPortableMigrations(opened.database, migrations)
+                expect(upgraded.applied[0]).toBe('0018_assistant_memory')
+                expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
+            } finally {
+                await opened.close()
+            }
+        })
+    }
+
     test('the portable baseline reproduces the frozen legacy chain exactly', async () => {
         const legacy = createDatabase(':memory:')
         try {

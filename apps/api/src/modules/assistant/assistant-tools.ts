@@ -1224,6 +1224,8 @@ export const assistantKeyCapabilities = [
     'project:read',
     'publication:manage',
     'publication:dispatch',
+    'memory:read',
+    'memory:write',
 ] as const
 
 interface DisplayResult {

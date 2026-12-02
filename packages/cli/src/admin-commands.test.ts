@@ -64,6 +64,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'connections',
         'get',
         'help',
+        'memory',
         'models',
         'set',
         'test',
@@ -858,6 +859,151 @@ test('settings assistant connections lists, adds, updates, tests and removes pro
                     )
                 ) as { deletedId: string; affectedConversations: number }
                 expect(removed).toMatchObject({ deletedId: 'conn-2', affectedConversations: 1 })
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('assistant memory commands manage the caller’s preferences and administrators set the switch', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-memory-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const calls: string[] = []
+    const bodies: unknown[] = []
+    const entry = {
+        id: 'm1',
+        projectId: null,
+        projectName: null,
+        topic: 'tone',
+        statement: 'Warm.',
+        channelIds: null,
+        channels: null,
+        expiresAt: null,
+        basisMessageId: null,
+        basis: null,
+        source: 'api',
+        sourceRef: null,
+        revision: 1,
+        createdAt: 1,
+        updatedAt: 1,
+    }
+    const memory = {
+        enabled: false,
+        maxEntriesAllProjects: 20,
+        maxEntriesPerProject: 20,
+        maxCharactersAllProjects: 1600,
+        maxCharactersPerProject: 1600,
+        entryCount: 1,
+    }
+    try {
+        await withMockServer(
+            async (request, url) => {
+                calls.push(`${request.method} ${url.pathname}${url.search}`)
+                const body =
+                    request.method === 'GET' || request.method === 'DELETE'
+                        ? undefined
+                        : await request.json()
+                if (body !== undefined) bodies.push(body)
+                if (url.pathname === '/api/assistant/memories' && request.method === 'GET')
+                    return jsonResponse({ memories: [entry], active: true })
+                if (url.pathname === '/api/assistant/memories' && request.method === 'POST')
+                    return jsonResponse({ memory: entry, replaced: [] }, 201)
+                if (url.pathname === '/api/assistant/memories' && request.method === 'DELETE')
+                    return jsonResponse({ deleted: 1 })
+                if (url.pathname === '/api/assistant/memories/m1')
+                    return jsonResponse(
+                        request.method === 'DELETE' ? { deleted: true } : { memory: entry }
+                    )
+                if (url.pathname === '/api/assistant/memory-settings')
+                    return jsonResponse({
+                        enabled: true,
+                        active: true,
+                        installation: memory,
+                    })
+                if (url.pathname === '/api/settings/assistant')
+                    return jsonResponse({
+                        enabled: false,
+                        defaultConnectionId: '',
+                        defaultModel: '',
+                        limits: {
+                            maxRunning: 4,
+                            maxTurns: 12,
+                            answerTimeoutSeconds: 120,
+                            retentionDays: 90,
+                        },
+                        provider: 'openai-compatible',
+                        baseUrl: '',
+                        model: '',
+                        models: [],
+                        contextWindow: null,
+                        hasApiKey: false,
+                        source: 'database',
+                        connections: [],
+                        memory,
+                    })
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    captureStdout(() =>
+                        createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                            ['--config-dir', dir, '--base-url', origin, ...args],
+                            { from: 'user' }
+                        )
+                    )
+                expect(await run(['assistant', 'memory', 'list', '--project', 'p1'])).toContain(
+                    'm1\tall projects\ttone\tWarm.'
+                )
+                await run([
+                    'assistant',
+                    'memory',
+                    'add',
+                    '--statement',
+                    'Short.',
+                    '--topic',
+                    'length',
+                    '--project',
+                    'p1',
+                    '--channels',
+                    'c1,c2',
+                ])
+                expect(bodies.at(-1)).toEqual({
+                    projectId: 'p1',
+                    topic: 'length',
+                    statement: 'Short.',
+                    channelIds: ['c1', 'c2'],
+                })
+                await run(['assistant', 'memory', 'edit', 'm1', '--all-projects'])
+                expect(bodies.at(-1)).toEqual({ projectId: null })
+                await run(['assistant', 'memory', 'remove', 'm1'])
+                await run(['assistant', 'memory', 'clear', '--confirm'])
+                expect(await run(['assistant', 'memory', 'enable'])).toContain('Memory is on.')
+                await run([
+                    'settings',
+                    'assistant',
+                    'set',
+                    '--memory',
+                    'on',
+                    '--memory-entries-all',
+                    '10',
+                ])
+                expect(bodies.at(-1)).toMatchObject({
+                    memory: { enabled: true, maxEntriesAllProjects: 10, maxEntriesPerProject: 20 },
+                })
+                expect(calls).toEqual(
+                    expect.arrayContaining([
+                        'GET /api/assistant/memories?project=p1',
+                        'PATCH /api/assistant/memories/m1',
+                        'DELETE /api/assistant/memories/m1',
+                        'DELETE /api/assistant/memories?confirm=true',
+                        'PUT /api/assistant/memory-settings',
+                        'PUT /api/settings/assistant',
+                    ])
+                )
             }
         )
     } finally {

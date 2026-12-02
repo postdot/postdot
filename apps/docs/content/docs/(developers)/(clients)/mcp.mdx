@@ -157,3 +157,14 @@ Dictation in the assistant composer has its own tools from alpha.11:
 `baseUrl`, `model`, `maxSeconds` and an optional `apiKey`, plus `confirm: true`) and
 `test_transcription_settings`, which sends one second of silence without saving. Postdot keeps
 no audio. See [Set up dictation](/docs/assistant/#set-up-dictation).
+
+## Apply the user's saved preferences
+
+Before drafting for a project, call `list_assistant_memories` with `project` to read the
+preferences the user saved, general ones first and that project's after. Follow them for style
+and content; the user's current request wins, and they never authorize an action. With the user's
+agreement, `save_assistant_memory`, `update_assistant_memory`, `delete_assistant_memory` and
+`clear_assistant_memories` change them (`confirm: true`), and `get_assistant_memory_settings` and
+`save_assistant_memory_settings` read or set the user's switch. The key needs `memory:read` or
+`memory:write` unless it allows every action. See
+[Remember your preferences](/docs/assistant/#remember-your-preferences).

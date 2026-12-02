@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { AssistantMemorySettingsForm } from '@/components/assistant-memory-settings-form'
 import { AssistantSettingsForm } from '@/components/assistant-settings-form'
 import { InstallationSettingsPage } from '@/components/installation-settings-page'
 import { TranscriptionSettingsForm } from '@/components/transcription-settings-form'
@@ -21,6 +22,7 @@ function AssistantSettingsRoute() {
             description={m.installation_assistant_description()}>
             <AssistantSettingsForm />
             <TranscriptionSettingsForm />
+            <AssistantMemorySettingsForm />
         </InstallationSettingsPage>
     )
 }

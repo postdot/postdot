@@ -34,6 +34,8 @@ import { registerAccessRoutes } from '../access/routes'
 import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
+import type { AssistantMemoryService } from '../assistant/memory'
+import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
@@ -151,6 +153,7 @@ export interface ProjectModuleOptions {
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
     readonly transcriptionSettings?: TranscriptionSettingsService
+    readonly assistantMemory?: AssistantMemoryService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -178,7 +181,31 @@ export interface ProjectModuleOptions {
     readonly userChanges?: UserRealtimeHub
 }
 
-export function createProjectModule(options: ProjectModuleOptions) {
+/**
+ * A person who leaves a project loses their Assistant memory for it (ADR-106 §4). Grant removals
+ * erase at once; other ways of losing access are caught when memory is next read and by the
+ * daily sweep. The prototype keeps the store's own `this` bindings.
+ */
+function withMemoryErasure(access: AccessStore, memory: AssistantMemoryService): AccessStore {
+    const wrapped: AccessStore = Object.create(access)
+    wrapped.removeProjectUserAccess = async (projectId, userId) => {
+        const removed = await access.removeProjectUserAccess(projectId, userId)
+        if (removed) await memory.prune(userId, projectId)
+        return removed
+    }
+    wrapped.removeProjectTeamAccess = async (projectId, teamId) => {
+        const removed = await access.removeProjectTeamAccess(projectId, teamId)
+        if (removed) await memory.prune(undefined, projectId)
+        return removed
+    }
+    return wrapped
+}
+
+export function createProjectModule(input: ProjectModuleOptions) {
+    const options =
+        input.assistantMemory === undefined
+            ? input
+            : { ...input, access: withMemoryErasure(input.access, input.assistantMemory) }
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
         isTwoFactorRequired: userId => options.securitySettings.requiresTwoFactorSetup(userId),
@@ -235,31 +262,35 @@ export function createProjectModule(options: ProjectModuleOptions) {
             )
         },
     })
-    const securitySettingsRoutes = registerAssistantSettingsRoutes(
-        registerDiagnosticsRoutes(
-            registerOidcSettingsRoutes(
-                registerSecuritySettingsRoutes(
-                    registerEmailSettingsRoutes(
-                        registerRecoveryRoutes(authenticated, options.access, options.recovery),
+    const securitySettingsRoutes = registerAssistantMemoryRoutes(
+        registerAssistantSettingsRoutes(
+            registerDiagnosticsRoutes(
+                registerOidcSettingsRoutes(
+                    registerSecuritySettingsRoutes(
+                        registerEmailSettingsRoutes(
+                            registerRecoveryRoutes(authenticated, options.access, options.recovery),
+                            options.access,
+                            options.emailSettings
+                        ),
                         options.access,
-                        options.emailSettings
+                        options.securitySettings
                     ),
                     options.access,
-                    options.securitySettings
+                    options.oidcSettings
                 ),
                 options.access,
-                options.oidcSettings
+                {
+                    checks: options.diagnosticsChecks,
+                    installationProblems: options.installationProblems,
+                    report: options.diagnosticsReport,
+                }
             ),
             options.access,
-            {
-                checks: options.diagnosticsChecks,
-                installationProblems: options.installationProblems,
-                report: options.diagnosticsReport,
-            }
+            options.assistantSettings,
+            options.transcriptionSettings
         ),
         options.access,
-        options.assistantSettings,
-        options.transcriptionSettings
+        options.assistantMemory
     )
     const accessRoutes = registerAccessRoutes(
         securitySettingsRoutes,
@@ -278,7 +309,8 @@ export function createProjectModule(options: ProjectModuleOptions) {
         userApiKeyRoutes,
         options.auth,
         options.access,
-        options.resourceLifecycle
+        options.resourceLifecycle,
+        options.assistantMemory?.prune
     )
     const providerApplicationRoutes = registerProviderApplicationRoutes(
         registerWorkspaceChannelRoutes(

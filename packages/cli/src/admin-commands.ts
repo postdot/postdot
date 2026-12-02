@@ -33,6 +33,8 @@ const allCapabilities = [
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
+    'memory:read',
+    'memory:write',
 ] as const satisfies readonly UserApiKeyCapability[]
 
 const capabilitySet = new Set<string>(allCapabilities)
@@ -1097,6 +1099,16 @@ export function registerAdminCommands(program: Command) {
         retentionDays?: number
         enable?: boolean
         disable?: boolean
+        memory?: 'on' | 'off'
+        memoryEntriesAll?: number
+        memoryEntriesProject?: number
+        memoryCharactersAll?: number
+        memoryCharactersProject?: number
+    }
+    const parseSwitch = (value: string): 'on' | 'off' => {
+        if (value !== 'on' && value !== 'off')
+            throw new CliError('Pass on or off.', 'invalid_input', 2)
+        return value
     }
     const parseModelsJson = (raw: string): { id: string; note?: string; images?: boolean }[] => {
         let parsed: unknown
@@ -1132,6 +1144,27 @@ export function registerAdminCommands(program: Command) {
             .option('--retention-days <days>', 'Delete conversations unused this long', parseCount)
             .option('--enable', 'Offer the assistant in Studio')
             .option('--disable', 'Hide the assistant from Studio')
+            .option('--memory <on|off>', 'Let members use Assistant memory', parseSwitch)
+            .option(
+                '--memory-entries-all <count>',
+                'Entries per person for all projects (5-50)',
+                parseCount
+            )
+            .option(
+                '--memory-entries-project <count>',
+                'Entries per person and project (5-50)',
+                parseCount
+            )
+            .option(
+                '--memory-characters-all <count>',
+                'Characters per person for all projects (400-4000)',
+                parseCount
+            )
+            .option(
+                '--memory-characters-project <count>',
+                'Characters per person and project (400-4000)',
+                parseCount
+            )
     async function assistantInput(options: AssistantOptions) {
         if (options.enable && options.disable)
             throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
@@ -1169,15 +1202,53 @@ export function registerAdminCommands(program: Command) {
             !options.defaultContextWindow &&
             key.value === undefined &&
             !options.removeApiKey
-        if (generalOnly) {
+        // Assistant memory for the installation (ADR-106 §8); omitted options keep their value.
+        const memoryChanged =
+            options.memory !== undefined ||
+            options.memoryEntriesAll !== undefined ||
+            options.memoryEntriesProject !== undefined ||
+            options.memoryCharactersAll !== undefined ||
+            options.memoryCharactersProject !== undefined
+        const memory = memoryChanged
+            ? {
+                  memory: {
+                      enabled:
+                          options.memory === undefined
+                              ? current.memory.enabled
+                              : options.memory === 'on',
+                      maxEntriesAllProjects:
+                          options.memoryEntriesAll ?? current.memory.maxEntriesAllProjects,
+                      maxEntriesPerProject:
+                          options.memoryEntriesProject ?? current.memory.maxEntriesPerProject,
+                      maxCharactersAllProjects:
+                          options.memoryCharactersAll ?? current.memory.maxCharactersAllProjects,
+                      maxCharactersPerProject:
+                          options.memoryCharactersProject ?? current.memory.maxCharactersPerProject,
+                  },
+              }
+            : {}
+        if (
+            generalOnly ||
+            (memoryChanged &&
+                options.provider === undefined &&
+                options.serverUrl === undefined &&
+                options.model === undefined &&
+                models === undefined &&
+                key.value === undefined &&
+                !options.removeApiKey &&
+                options.contextWindow === undefined &&
+                !options.defaultContextWindow)
+        ) {
             return {
                 enabled: options.disable ? false : options.enable ? true : current.enabled,
                 defaultConnectionId: options.defaultConnection ?? current.defaultConnectionId,
                 defaultModel: options.defaultModel ?? current.defaultModel,
                 limits,
+                ...memory,
             }
         }
         return {
+            ...memory,
             enabled: options.disable ? false : options.enable ? true : current.enabled,
             provider: options.provider ?? current.provider,
             baseUrl: options.serverUrl ?? current.baseUrl,
@@ -1232,6 +1303,7 @@ export function registerAdminCommands(program: Command) {
                     `Steps per answer: ${body.limits.maxTurns}`,
                     `Answer time limit: ${body.limits.answerTimeoutSeconds} s`,
                     `Keep conversations: ${body.limits.retentionDays} days`,
+                    `Memory: ${body.memory.enabled ? 'on' : 'off'} (${body.memory.entryCount} saved preferences; ${body.memory.maxEntriesAllProjects}/${body.memory.maxEntriesPerProject} entries, ${body.memory.maxCharactersAllProjects}/${body.memory.maxCharactersPerProject} characters for all projects/per project)`,
                 ].join('\n'),
                 options
             )
@@ -1274,6 +1346,41 @@ export function registerAdminCommands(program: Command) {
             )
         output(body, `The model ${body.model} answered in ${body.latencyMs} ms.`, options)
     })
+    const assistantMemory = assistant
+        .command('memory')
+        .description('Count or erase members’ Assistant memory; administrators never see its text.')
+    assistantMemory
+        .command('counts')
+        .description('Show how many preferences each member saved.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.assistant.memories.get())
+            output(
+                body,
+                [
+                    `Saved preferences: ${body.total}`,
+                    ...body.members.map(member => `${member.userId}\t${member.count}`),
+                ].join('\n'),
+                options
+            )
+        })
+    assistantMemory
+        .command('erase')
+        .description('Delete one member’s Assistant memory, or every member’s without --user.')
+        .option('--user <id>', 'The member whose memory to delete')
+        .requiredOption('--confirm', 'Confirm the deletion; it cannot be undone')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { user?: string }>()
+            const body = await result(
+                connection(options).api.settings.assistant.memories.delete(undefined, {
+                    query: {
+                        confirm: 'true',
+                        ...(options.user === undefined ? {} : { userId: options.user }),
+                    },
+                })
+            )
+            output(body, `Deleted ${body.deleted} saved preferences.`, options)
+        })
     assistant
         .command('models')
         .description('List the models Postdot knows for a provider, with their context window.')

@@ -8,7 +8,11 @@ import {
 } from '@postdot/bluesky'
 import { ChannelProfileCompiler } from '@postdot/core'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
-import { createAssistantConversationStore, createResourceLifecycleStore } from '@postdot/db'
+import {
+    createAssistantConversationStore,
+    createAssistantMemoryStore,
+    createResourceLifecycleStore,
+} from '@postdot/db'
 import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
     createManualStore,
@@ -70,6 +74,10 @@ import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
+import {
+    createAssistantMemoryService,
+    type AssistantMemoryService,
+} from './modules/assistant/memory'
 import { createAssistantRelay, type AssistantRelay } from './modules/assistant/relay'
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
@@ -278,9 +286,11 @@ function createDomainApp({
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    assistantMemory,
 }: PostdotAppOptions & {
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
+    assistantMemory?: AssistantMemoryService
 }) {
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
@@ -528,6 +538,7 @@ function createDomainApp({
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
+                ...(assistantMemory === undefined ? {} : { assistantMemory }),
                 recovery,
                 manualStore,
                 publisher,
@@ -646,6 +657,28 @@ export function createApp({
     telegramFetcher,
     devtoFetcher,
 }: PostdotAppOptions) {
+    const lifecycle = createResourceLifecycleStore(database)
+    const assistantSettingsService = assistant?.settings
+    const assistantMemory = createAssistantMemoryService({
+        store: createAssistantMemoryStore(database),
+        access: access ?? createAccessStore(database),
+        projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        ...(assistantSettingsService === undefined
+            ? {}
+            : {
+                  installation: {
+                      read: () => assistantSettingsService.memory(),
+                      save: config =>
+                          assistantSettingsService.saveMemory({
+                              enabled: config.enabled,
+                              ...config.limits,
+                          }),
+                  },
+              }),
+        // The audit trail of ISSUE-240 will take these; until then the server log keeps them.
+        onEvent: event => console.info(`[postdot-assistant-memory] ${JSON.stringify(event)}`),
+    })
+
     function startAssistant(
         settings: NonNullable<PostdotAppOptions['assistant']>
     ): AssistantRuntime {
@@ -660,6 +693,7 @@ export function createApp({
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,
+            memory: assistantMemory,
             dispatch: (request): Promise<Response> => app.handle(request),
             onError(error) {
                 leadership?.recordError()
@@ -742,6 +776,7 @@ export function createApp({
         diagnosticsReport,
         assistantRelay: relay,
         assistantState,
+        assistantMemory,
         notifications,
         emailAlerts,
         emailSettings,

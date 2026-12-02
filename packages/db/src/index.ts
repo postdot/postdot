@@ -425,6 +425,13 @@ export {
     type AssistantPeopleStore,
 } from './assistant-people-store'
 export {
+    createAssistantMemoryStore,
+    defaultAssistantMemoryInstallationConfig,
+    type AssistantMemoryInstallationConfig,
+    type AssistantMemoryRecord,
+    type AssistantMemoryStore,
+} from './assistant-memory-store'
+export {
     createInstallationSecuritySettingsStore,
     type InstallationSecuritySettings,
     type InstallationSecuritySettingsStore,

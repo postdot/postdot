@@ -771,3 +771,6 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## Closed 2026-12-02
 
 - [x] **[CONTENT-764]** Delete posts locally: trash, restore, purge, retention setting, editor policy toggle, `publication:delete`, `post.deleted`/`post.restored` webhooks `Priority: 🟠` `Complexity: L` Completed: 2026-12-02 [ADR-107](../../decisions/ADR-107-deleting-posts.md) [worklog](../../worklogs/2026-12-02-CONTENT-764.md)
+- [x] **[AI-761]** Assistant memory phase 1: store, Preferences page, admin settings, API/MCP/CLI and prompt injection `Priority: 🔵` `Complexity: L` `Completed: 2026-12-02` [ADR-106](../../decisions/ADR-106-assistant-memory.md) [ISSUE-242](../../ISSUES.md#issue-242-assistant-memory-of-preferences)
+- [x] **[AI-762]** Assistant memory phase 2: remember/forget tools, confirm card with grounding and Undo, opt-in card `Priority: 🔵` `Complexity: L` `Completed: 2026-12-02` Needs AI-761; ships with it. [ADR-106](../../decisions/ADR-106-assistant-memory.md)
+- [x] **[AI-765]** Integrate Assistant memory with post deletion on main `Priority: 🟠` `Complexity: S` `Completed: 2026-12-02`

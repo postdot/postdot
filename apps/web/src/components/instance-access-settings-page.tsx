@@ -2,6 +2,7 @@ import { Alert, AlertDescription } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -23,6 +24,7 @@ import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
@@ -83,6 +85,16 @@ export function InstanceAccessSettingsPage({
     const [loading, setLoading] = useState(true)
     const [inviteOpen, setInviteOpen] = useState(false)
     const [memberToDisable, setMemberToDisable] = useState<AccessInstanceMembership | null>(null)
+    // Administrators see how many preferences each member saved, never their text (ADR-106 §8).
+    const queryClient = useQueryClient()
+    const memoryCounts = useQuery({
+        queryKey: ['assistant-memory-counts'],
+        queryFn: api.listAssistantMemoryCounts,
+        retry: false,
+    })
+    const memoryCount = (userId: string) =>
+        memoryCounts.data?.members.find(item => item.userId === userId)?.count ?? 0
+    const [memoryToErase, setMemoryToErase] = useState<AccessInstanceMembership | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
 
     useEffect(() => {
@@ -396,7 +408,11 @@ export function InstanceAccessSettingsPage({
                                                                 />
                                                             }
                                                             title={member.name}
-                                                            description={member.email}
+                                                            description={
+                                                                memoryCount(member.userId) > 0
+                                                                    ? `${member.email} · ${m.memory_member_count({ count: memoryCount(member.userId) })}`
+                                                                    : member.email
+                                                            }
                                                             control={
                                                                 <div className="flex items-center gap-3">
                                                                     <span
@@ -500,6 +516,19 @@ export function InstanceAccessSettingsPage({
                                                                                         ? m.access_state_disabled()
                                                                                         : m.access_state_enabled()}
                                                                                 </DropdownMenuItem>
+                                                                                {memoryCount(
+                                                                                    member.userId
+                                                                                ) > 0 ? (
+                                                                                    <DropdownMenuItem
+                                                                                        variant="destructive"
+                                                                                        onClick={() =>
+                                                                                            setMemoryToErase(
+                                                                                                member
+                                                                                            )
+                                                                                        }>
+                                                                                        {m.memory_member_delete()}
+                                                                                    </DropdownMenuItem>
+                                                                                ) : null}
                                                                             </DropdownMenuContent>
                                                                         </DropdownMenu>
                                                                     )}
@@ -716,6 +745,47 @@ export function InstanceAccessSettingsPage({
                     ) : null}
                 </>
             )}
+            <Dialog
+                open={memoryToErase !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setMemoryToErase(null)
+                }}>
+                <DialogContent className="bg-surface-raised">
+                    <DialogHeader>
+                        <DialogTitle>
+                            {m.memory_member_delete_title({ name: memoryToErase?.name ?? '' })}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {m.memory_member_delete_description({
+                                count:
+                                    memoryToErase === null ? 0 : memoryCount(memoryToErase.userId),
+                            })}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose render={<Button type="button" variant="ghost" />}>
+                            {m.common_cancel()}
+                        </DialogClose>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                const member = memoryToErase
+                                if (member === null) return
+                                void runAction(`memory:${member.userId}`, async () => {
+                                    await api.eraseAssistantMemories(member.userId)
+                                    await queryClient.invalidateQueries({
+                                        queryKey: ['assistant-memory-counts'],
+                                    })
+                                    setMemoryToErase(null)
+                                })
+                            }}>
+                            {m.memory_member_delete()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </SettingsPage>
     )
 }

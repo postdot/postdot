@@ -6,6 +6,7 @@ type PostdotApiKeyPermissions = PostdotApiKeyRecord['permissions']
 export type PostdotAuthenticatedApiKeyPermissions = PostdotApiKeyPermissions
 
 interface UserApiKeyAuthentication {
+    readonly keyId?: string
     /** null means all projects currently available to the key owner. */
     readonly projectIds: readonly string[] | null
     readonly ownerUserId: string
@@ -117,6 +118,7 @@ function createAuthenticatedElysiaContract(auth: PostdotAuth) {
                     },
                     session: session.session as PostdotAuthSession['session'] | null,
                     authMethod: 'session' as PostdotAuthenticationMethod,
+                    apiKeyId: undefined as string | undefined,
                     apiKeyProjectIds: undefined as readonly string[] | null | undefined,
                     apiKeyPermissions: undefined as PostdotApiKeyPermissions | undefined,
                 }
@@ -260,6 +262,7 @@ export function createAuthenticatedElysia(
                             },
                             session: null,
                             authMethod: 'user_api_key' as const,
+                            apiKeyId: authentication.keyId,
                             apiKeyProjectIds: authentication.projectIds,
                             apiKeyPermissions: authentication.permissions,
                         }

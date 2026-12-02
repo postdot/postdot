@@ -3404,6 +3404,137 @@
     "assistant_duration_seconds": "{seconds} s",
     "assistant_duration_minutes": "{minutes} Min.",
     "assistant_duration_minutes_seconds": "{minutes} Min. {seconds} s",
+    "nav_preferences_assistant_memory": "Gedächtnis des Assistenten",
+    "search_aliases_assistant_memory": "Gedächtnis Vorlieben merken Assistent Stil Ton",
+    "memory_page_description": "Vorlieben, die der Assistent anwendet, wenn er für Sie arbeitet. Ohne Ihre Bestätigung wird nichts gespeichert.",
+    "memory_switch_title": "Den Assistenten meine Vorlieben merken lassen",
+    "memory_switch_description": "Ausgeschaltet wird nichts angewendet oder gespeichert. Ihre gespeicherten Vorlieben bleiben erhalten.",
+    "memory_installation_off": "Ein Administrator hat das Gedächtnis des Assistenten für diese Installation nicht eingeschaltet.",
+    "memory_section_title": "Gespeicherte Vorlieben",
+    "memory_retention": "Vorlieben bleiben erhalten, bis Sie sie löschen, auch nachdem das Gespräch gelöscht wurde, aus dem sie stammen.",
+    "memory_add": "Vorliebe hinzufügen",
+    "memory_download": "Herunterladen",
+    "memory_delete_all": "Alle löschen",
+    "memory_empty_title": "Keine gespeicherten Vorlieben",
+    "memory_empty_description": "Der Assistent kann sich merken, wie Sie arbeiten möchten, etwa Ihren Ton oder die Länge Ihrer Posts. Er fragt immer vor dem Speichern, und Sie können hier alles ändern oder löschen.",
+    "memory_scope_all": "Alle meine Projekte",
+    "memory_scope_project": "Nur in {project}",
+    "memory_scope_label": "Gilt für",
+    "memory_topic_label": "Thema",
+    "memory_topic_language": "Sprache",
+    "memory_topic_tone": "Ton",
+    "memory_topic_length": "Länge",
+    "memory_topic_format": "Formatierung",
+    "memory_topic_audience": "Zielgruppe",
+    "memory_topic_channels": "Kanäle",
+    "memory_topic_scheduling": "Planung",
+    "memory_topic_workflow": "Arbeitsweise",
+    "memory_topic_other": "Sonstiges",
+    "memory_statement_label": "Vorliebe",
+    "memory_statement_placeholder": "Posts unter 200 Zeichen halten.",
+    "memory_statement_hint": "Eine Vorliebe, höchstens 200 Zeichen.",
+    "memory_channels_label": "Kanäle",
+    "memory_channels_hint": "Leer lassen, um sie auf alle Kanäle des Projekts anzuwenden.",
+    "memory_from_conversation": "Aus einem Gespräch vom {date}",
+    "memory_added_on": "Hinzugefügt am {date}",
+    "memory_basis": "Aus Ihrer Nachricht: {text}",
+    "memory_until": "Bis {date}",
+    "memory_manage": "Aktionen für diese Vorliebe",
+    "memory_edit_title": "Vorliebe bearbeiten",
+    "memory_delete_title": "Diese Vorliebe löschen?",
+    "memory_delete_all_title": "Alle Ihre Vorlieben löschen?",
+    "memory_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dadurch wird {count} Vorliebe sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+                "countPlural=other": "Dadurch werden {count} Vorlieben sofort gelöscht. Das lässt sich nicht rückgängig machen."
+            }
+        }
+    ],
+    "memory_load_failed": "Ihre gespeicherten Vorlieben konnten nicht geladen werden.",
+    "memory_error_full": "Das Gedächtnis ist hier voll. Löschen oder ersetzen Sie zuerst eine Vorliebe.",
+    "memory_error_credential": "Eine Vorliebe darf kein Passwort, keinen Schlüssel und kein Token enthalten.",
+    "memory_error_off": "Schalten Sie zuerst das Gedächtnis ein.",
+    "memory_error_generic": "Die Vorliebe konnte nicht gespeichert werden.",
+    "memory_file_title": "Gedächtnis des Assistenten",
+    "memory_file_downloaded": "Heruntergeladen am {date}",
+    "memory_settings_title": "Gedächtnis",
+    "memory_settings_description": "Mitglieder können den Assistenten ihre Vorlieben merken lassen. Jede Person schaltet es für sich ein und bestätigt jedes Speichern.",
+    "memory_settings_switch": "Mitgliedern das Gedächtnis des Assistenten erlauben",
+    "memory_settings_notice": "Das Gedächtnis speichert Vorlieben je Person. Wenn diese Installation anderen Menschen dient, erwähnen Sie es in Ihren Datenschutzhinweisen. Beim Ausschalten bleiben gespeicherte Vorlieben erhalten.",
+    "memory_settings_entries_all": "Einträge für alle Projekte",
+    "memory_settings_entries_project": "Einträge pro Projekt",
+    "memory_settings_characters_all": "Zeichen für alle Projekte",
+    "memory_settings_characters_project": "Zeichen pro Projekt",
+    "memory_settings_limits_hint": "Pro Person. Einträge: 5 bis 50. Zeichen: 400 bis 4.000.",
+    "memory_settings_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} gespeicherte Vorliebe auf dieser Installation",
+                "countPlural=other": "{count} gespeicherte Vorlieben auf dieser Installation"
+            }
+        }
+    ],
+    "memory_settings_delete_all": "Alle Gedächtnisse löschen",
+    "memory_settings_delete_all_title": "Das Gedächtnis aller Mitglieder löschen?",
+    "memory_settings_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dadurch wird {count} gespeicherte Vorliebe aller Mitglieder sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+                "countPlural=other": "Dadurch werden {count} gespeicherte Vorlieben aller Mitglieder sofort gelöscht. Das lässt sich nicht rückgängig machen."
+            }
+        }
+    ],
+    "memory_settings_save_failed": "Die Einstellungen des Gedächtnisses konnten nicht gespeichert werden.",
+    "memory_member_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} gespeicherte Vorliebe für den Assistenten",
+                "countPlural=other": "{count} gespeicherte Vorlieben für den Assistenten"
+            }
+        }
+    ],
+    "memory_member_delete": "Gedächtnis des Assistenten löschen",
+    "memory_member_delete_title": "Gedächtnis des Assistenten von {name} löschen?",
+    "memory_member_delete_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dadurch wird {count} gespeicherte Vorliebe gelöscht. Ihren Text sehen Sie nie.",
+                "countPlural=other": "Dadurch werden {count} gespeicherte Vorlieben gelöscht. Ihren Text sehen Sie nie."
+            }
+        }
+    ],
+    "memory_card_title": "In Ihrem Gedächtnis speichern?",
+    "memory_card_forget_title": "Aus Ihrem Gedächtnis löschen?",
+    "memory_card_opt_in": "Das Gedächtnis ist aus. Einschalten und dies speichern?",
+    "memory_card_opt_in_installation": "Das Gedächtnis ist auf dieser Installation aus. Für Mitglieder und für Sie einschalten und dies speichern?",
+    "memory_card_opt_in_explanation": "Der Assistent wendet Ihre gespeicherten Vorlieben dann in Ihren Gesprächen an. Sie können sie in den Einstellungen prüfen oder löschen.",
+    "memory_card_replaces": "Ersetzt",
+    "memory_card_full": "Das Gedächtnis ist hier voll. Wählen Sie Vorlieben aus, die gelöscht werden, um Platz zu schaffen.",
+    "memory_card_links": "Links zu {hosts}",
+    "memory_card_save": "Speichern",
+    "memory_card_not_now": "Nicht jetzt",
+    "memory_card_saving": "Ihre Vorliebe wird gespeichert…",
+    "memory_card_deleting": "Wird gelöscht…",
+    "memory_saved": "In Ihrem Gedächtnis gespeichert",
+    "memory_undone": "Aus Ihrem Gedächtnis entfernt",
+    "memory_undo_failed": "Dieses Speichern lässt sich nicht mehr rückgängig machen.",
+    "memory_review": "In den Einstellungen prüfen",
+    "assistant_action_remember": "Vorliebe speichern",
+    "assistant_action_forget": "Vorlieben löschen",
+    "assistant_action_list_memories": "Gespeicherte Vorlieben lesen",
+    "api_keys_action_read_memory": "Ihr Gedächtnis des Assistenten lesen",
+    "api_keys_action_write_memory": "Ihr Gedächtnis des Assistenten ändern",
     "webhook_event_post_deleted": "Beitrag gelöscht",
     "webhook_event_post_restored": "Beitrag wiederhergestellt",
     "api_keys_action_delete_posts": "Beiträge löschen und wiederherstellen",

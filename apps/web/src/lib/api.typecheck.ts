@@ -283,6 +283,8 @@ export type InferredUserApiKeyContracts = [
             | 'workspace:manage'
             | 'api_key:manage'
             | 'instance:admin'
+            | 'memory:read'
+            | 'memory:write'
         >
     >,
     Assert<

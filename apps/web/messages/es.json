@@ -3404,6 +3404,137 @@
     "assistant_duration_seconds": "{seconds} s",
     "assistant_duration_minutes": "{minutes} min",
     "assistant_duration_minutes_seconds": "{minutes} min {seconds} s",
+    "nav_preferences_assistant_memory": "Memoria del Asistente",
+    "search_aliases_assistant_memory": "memoria preferencias recordar asistente estilo tono",
+    "memory_page_description": "Las preferencias que el Asistente aplica cuando trabaja para ti. Nada se guarda sin tu confirmación.",
+    "memory_switch_title": "Permitir que el Asistente recuerde mis preferencias",
+    "memory_switch_description": "Si está desactivada, no se aplica ni se guarda nada. Tus preferencias guardadas se conservan.",
+    "memory_installation_off": "Ningún administrador ha activado la memoria del Asistente en esta instalación.",
+    "memory_section_title": "Preferencias guardadas",
+    "memory_retention": "Las preferencias se conservan hasta que las elimines, incluso después de eliminar la conversación de la que proceden.",
+    "memory_add": "Añadir una preferencia",
+    "memory_download": "Descargar",
+    "memory_delete_all": "Eliminar todo",
+    "memory_empty_title": "No hay preferencias guardadas",
+    "memory_empty_description": "El Asistente puede recordar cómo te gusta trabajar, como tu tono o la longitud de tus posts. Siempre pregunta antes de guardar, y aquí puedes cambiar o eliminar todo.",
+    "memory_scope_all": "Todos mis proyectos",
+    "memory_scope_project": "Solo en {project}",
+    "memory_scope_label": "Se aplica a",
+    "memory_topic_label": "Tema",
+    "memory_topic_language": "Idioma",
+    "memory_topic_tone": "Tono",
+    "memory_topic_length": "Longitud",
+    "memory_topic_format": "Formato",
+    "memory_topic_audience": "Audiencia",
+    "memory_topic_channels": "Canales",
+    "memory_topic_scheduling": "Programación",
+    "memory_topic_workflow": "Forma de trabajar",
+    "memory_topic_other": "Otro",
+    "memory_statement_label": "Preferencia",
+    "memory_statement_placeholder": "Mantén los posts por debajo de 200 caracteres.",
+    "memory_statement_hint": "Una sola preferencia, como máximo 200 caracteres.",
+    "memory_channels_label": "Canales",
+    "memory_channels_hint": "Déjalo vacío para aplicarla a todos los canales del proyecto.",
+    "memory_from_conversation": "De una conversación del {date}",
+    "memory_added_on": "Añadida el {date}",
+    "memory_basis": "Según lo que dijiste: {text}",
+    "memory_until": "Hasta el {date}",
+    "memory_manage": "Acciones para esta preferencia",
+    "memory_edit_title": "Editar preferencia",
+    "memory_delete_title": "¿Eliminar esta preferencia?",
+    "memory_delete_all_title": "¿Eliminar todas tus preferencias?",
+    "memory_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Esto elimina {count} preferencia de una vez. No se puede deshacer.",
+                "countPlural=other": "Esto elimina {count} preferencias de una vez. No se puede deshacer."
+            }
+        }
+    ],
+    "memory_load_failed": "No se pudieron cargar tus preferencias guardadas.",
+    "memory_error_full": "La memoria está llena aquí. Elimina o reemplaza antes una preferencia.",
+    "memory_error_credential": "Una preferencia no puede contener una contraseña, una clave o un token.",
+    "memory_error_off": "Activa primero la memoria.",
+    "memory_error_generic": "No se pudo guardar la preferencia.",
+    "memory_file_title": "Memoria del Asistente",
+    "memory_file_downloaded": "Descargado el {date}",
+    "memory_settings_title": "Memoria",
+    "memory_settings_description": "Los miembros pueden permitir que el Asistente recuerde sus preferencias. Cada persona la activa para sí misma y confirma cada guardado.",
+    "memory_settings_switch": "Permitir que los miembros usen la memoria del Asistente",
+    "memory_settings_notice": "La memoria guarda preferencias de cada persona. Si esta instalación da servicio a otras personas, menciónalo en tu información de privacidad. Desactivarla conserva las preferencias guardadas.",
+    "memory_settings_entries_all": "Entradas para todos los proyectos",
+    "memory_settings_entries_project": "Entradas por proyecto",
+    "memory_settings_characters_all": "Caracteres para todos los proyectos",
+    "memory_settings_characters_project": "Caracteres por proyecto",
+    "memory_settings_limits_hint": "Por persona. Entradas: de 5 a 50. Caracteres: de 400 a 4.000.",
+    "memory_settings_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} preferencia guardada en esta instalación",
+                "countPlural=other": "{count} preferencias guardadas en esta instalación"
+            }
+        }
+    ],
+    "memory_settings_delete_all": "Eliminar todas las memorias",
+    "memory_settings_delete_all_title": "¿Eliminar la memoria de todos los miembros?",
+    "memory_settings_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Esto elimina de una vez {count} preferencia guardada de todos los miembros. No se puede deshacer.",
+                "countPlural=other": "Esto elimina de una vez {count} preferencias guardadas de todos los miembros. No se puede deshacer."
+            }
+        }
+    ],
+    "memory_settings_save_failed": "No se pudieron guardar los ajustes de la memoria.",
+    "memory_member_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} preferencia del Asistente guardada",
+                "countPlural=other": "{count} preferencias del Asistente guardadas"
+            }
+        }
+    ],
+    "memory_member_delete": "Eliminar la memoria del Asistente",
+    "memory_member_delete_title": "¿Eliminar la memoria del Asistente de {name}?",
+    "memory_member_delete_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Esto elimina {count} preferencia guardada. Nunca ves su texto.",
+                "countPlural=other": "Esto elimina {count} preferencias guardadas. Nunca ves su texto."
+            }
+        }
+    ],
+    "memory_card_title": "¿Guardar en tu memoria?",
+    "memory_card_forget_title": "¿Eliminar de tu memoria?",
+    "memory_card_opt_in": "La memoria está desactivada. ¿Activarla y guardar esto?",
+    "memory_card_opt_in_installation": "La memoria está desactivada en esta instalación. ¿Activarla para los miembros y para ti, y guardar esto?",
+    "memory_card_opt_in_explanation": "El Asistente aplica entonces tus preferencias guardadas en tus conversaciones. Puedes revisarlas o eliminarlas en Preferencias.",
+    "memory_card_replaces": "Reemplaza",
+    "memory_card_full": "La memoria está llena aquí. Elige preferencias para eliminar y hacer sitio.",
+    "memory_card_links": "Enlaces a {hosts}",
+    "memory_card_save": "Guardar",
+    "memory_card_not_now": "Ahora no",
+    "memory_card_saving": "Guardando tu preferencia…",
+    "memory_card_deleting": "Eliminando…",
+    "memory_saved": "Guardado en tu memoria",
+    "memory_undone": "Quitado de tu memoria",
+    "memory_undo_failed": "Este guardado ya no se puede deshacer.",
+    "memory_review": "Revisar en Preferencias",
+    "assistant_action_remember": "Guardar una preferencia",
+    "assistant_action_forget": "Eliminar preferencias",
+    "assistant_action_list_memories": "Leer las preferencias guardadas",
+    "api_keys_action_read_memory": "Leer tu memoria del Asistente",
+    "api_keys_action_write_memory": "Cambiar tu memoria del Asistente",
     "webhook_event_post_deleted": "Post eliminado",
     "webhook_event_post_restored": "Post restaurado",
     "api_keys_action_delete_posts": "Eliminar y restaurar posts",

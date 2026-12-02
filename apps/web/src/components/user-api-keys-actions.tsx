@@ -21,6 +21,8 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'media:permanently_delete',
     'analytics:refresh',
     'webhook:manage',
+    'memory:read',
+    'memory:write',
 ]
 
 const adminCapabilities: readonly UserApiKeyCapability[] = [
@@ -70,6 +72,10 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_manage_api_keys()
         case 'instance:admin':
             return m.api_keys_action_administer_instance()
+        case 'memory:read':
+            return m.api_keys_action_read_memory()
+        case 'memory:write':
+            return m.api_keys_action_write_memory()
     }
 }
 
