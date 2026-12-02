@@ -273,3 +273,29 @@ test('strips hop-by-hop headers and cancels failed probe bodies', async () => {
     expect(await relay.diagnostics()).toMatchObject({ ready: false, reason: 'leader_unreachable' })
     expect(cancelled).toBe(true)
 })
+
+test('serves Assistant memory on every server and relays memory Undo to the leader', async () => {
+    let relayed = 0
+    const follower = createRelay({
+        authSecret: 'test-secret',
+        isLeader: () => false,
+        findAddress: async () => {
+            relayed++
+            return null
+        },
+        state: () => ({ ready: false }),
+    })
+    const request = (path: string, method = 'GET') =>
+        new Request(`http://studio.test${path}`, { method, headers: { cookie } })
+    // Memory lives in the database: no relay, whatever the caller.
+    for (const path of [
+        '/api/assistant/memories',
+        '/api/assistant/memories/export',
+        '/api/assistant/memories/m1',
+        '/api/assistant/memory-settings',
+    ])
+        expect(await follower.intercept(request(path))).toBeUndefined()
+    expect(relayed).toBe(0)
+    // Undo reads the conversation the leader holds.
+    expect(await follower.intercept(request('/api/assistant/memory-undo', 'POST'))).toBeDefined()
+})

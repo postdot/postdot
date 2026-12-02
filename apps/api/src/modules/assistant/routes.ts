@@ -8,6 +8,7 @@ import {
     AssistantBusyError,
     AssistantChoiceError,
     AssistantModelError,
+    AssistantUndoError,
     AssistantNotFoundError,
     AssistantOffError,
     AssistantRuntimeUnavailableError,
@@ -88,6 +89,8 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                 return problem(429, 'assistant_busy', error.message)
             if (error instanceof AssistantChoiceError)
                 return problem(409, 'assistant_choice_unavailable', error.message)
+            if (error instanceof AssistantUndoError)
+                return problem(409, 'memory_undo_unavailable', error.message)
             if (error instanceof AssistantModelError)
                 return problem(409, 'assistant_model_unavailable', error.message)
             if (error instanceof AssistantNotFoundError)
@@ -301,14 +304,48 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                 const body = await readJson(request)
                 if (typeof body?.callId !== 'string' || typeof body.allow !== 'boolean')
                     return problem(400, 'invalid_decision', 'Expected callId and allow')
+                // A memory card may carry the person's edits (ADR-106 §7).
+                const statement = body.statement
+                const scope = body.scope
+                const remove = body.remove
+                if (
+                    (statement !== undefined &&
+                        (typeof statement !== 'string' || statement.length > 1_000)) ||
+                    (scope !== undefined && scope !== 'all_projects' && scope !== 'project') ||
+                    (remove !== undefined &&
+                        (!Array.isArray(remove) ||
+                            remove.length > 50 ||
+                            remove.some(item => typeof item !== 'string' || item.length > 100)))
+                )
+                    return problem(400, 'invalid_decision', 'Unexpected memory card edits')
                 return (await runtime.decide(
                     userId,
                     await conversationId(request, userId, runtime),
                     body.callId,
-                    body.allow
+                    body.allow,
+                    {
+                        ...(statement === undefined ? {} : { statement: statement as string }),
+                        ...(scope === undefined
+                            ? {}
+                            : { scope: scope as 'all_projects' | 'project' }),
+                        ...(remove === undefined ? {} : { remove: remove as string[] }),
+                    }
                 ))
                     ? { ok: true }
                     : problem(409, 'approval_gone', 'This action no longer waits for approval')
+            })
+        )
+        .post('/api/assistant/memory-undo', hidden, ({ request }) =>
+            guarded(request, async (userId, runtime) => {
+                const body = await readJson(request)
+                if (typeof body?.callId !== 'string' || body.callId.length > 200)
+                    return problem(400, 'invalid_undo', 'Expected callId')
+                await runtime.undoMemory(
+                    userId,
+                    await conversationId(request, userId, runtime),
+                    body.callId
+                )
+                return { ok: true }
             })
         )
         .post('/api/assistant/stop', hidden, ({ request }) =>

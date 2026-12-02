@@ -1,6 +1,7 @@
 import {
     readAssistantBlock,
     type AssistantApprovalSnapshot,
+    type AssistantMemorySnapshot,
     type AssistantBlock,
 } from '@postdot/core'
 
@@ -56,7 +57,7 @@ export interface AssistantApprovalView {
     readonly callId: string
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
-    readonly snapshot?: AssistantApprovalSnapshot
+    readonly snapshot?: AssistantApprovalSnapshot | AssistantMemorySnapshot
 }
 
 export interface AssistantFrame {
@@ -342,7 +343,7 @@ export class AssistantFrameTracker {
             readonly entries: readonly unknown[]
             readonly docs: Json
         },
-        snapshots?: ReadonlyMap<string, AssistantApprovalSnapshot>
+        snapshots?: ReadonlyMap<string, AssistantApprovalSnapshot | AssistantMemorySnapshot>
     ): AssistantFrame | null {
         const frame: {
             entries?: AssistantEntryView[]

@@ -301,7 +301,8 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
     app: AuthenticatedElysia<Routes>,
     auth: PostdotAuth,
     access: AccessStore,
-    lifecycle?: ResourceLifecycleStore
+    lifecycle?: ResourceLifecycleStore,
+    pruneAssistantMemory?: (userId: string) => Promise<void>
 ) {
     const serverActions = createPostdotAuthServerActions(auth)
 
@@ -639,6 +640,7 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                         memberIdOrEmail: member.id,
                         organizationId: workspace.organizationId,
                     })
+                    await pruneAssistantMemory?.(member.userId)
                     return { removed: true }
                 } catch {
                     return status(503, workspaceOperationFailedResponse())
@@ -896,6 +898,7 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                         teamId: team.id,
                         userId: params.userId,
                     })
+                    await pruneAssistantMemory?.(params.userId)
                     return { removed: true }
                 } catch {
                     return status(409, workspaceOperationFailedResponse())

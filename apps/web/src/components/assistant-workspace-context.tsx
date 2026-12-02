@@ -497,6 +497,7 @@ function useWorkspace(userId: string) {
         hasHistory: conversations.length > 0 || status.data?.hasConversation === true,
         conversationId,
         selectConversation,
+        hasConversationId: (id: string) => conversations.some(record => record.id === id),
         createConversation,
         updateConversation,
         deleteConversation,

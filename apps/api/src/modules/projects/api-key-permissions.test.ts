@@ -244,11 +244,24 @@ describe('user API-key capability policy', () => {
             '/api/projects/project-1/channels/channel-1/profile-drafts/version-1/activate',
             'channel:manage',
         ],
+        ['GET', '/api/assistant/memories', 'memory:read'],
+        ['GET', '/api/assistant/memories/export', 'memory:read'],
+        ['POST', '/api/assistant/memories', 'memory:write'],
+        ['PATCH', '/api/assistant/memories/memory-1', 'memory:write'],
+        ['DELETE', '/api/assistant/memories/memory-1', 'memory:write'],
+        ['DELETE', '/api/assistant/memories', 'memory:write'],
+        ['GET', '/api/assistant/memory-settings', 'memory:read'],
+        ['PUT', '/api/assistant/memory-settings', 'memory:write'],
+        ['GET', '/api/settings/assistant/memories', 'instance:admin'],
+        ['DELETE', '/api/settings/assistant/memories', 'instance:admin'],
     ] as const)('maps %s %s to %s', (method, path, expected) => {
         expect(requiredApiKeyCapability(method, path)).toBe(expected)
     })
 
     it.each([
+        ['GET', '/api/assistant/conversations'],
+        ['POST', '/api/assistant/memory-undo'],
+        ['PATCH', '/api/assistant/memories'],
         ['PUT', '/api/projects/project-1/publications/publication-1/first-comment/extra'],
         ['POST', '/api/projects/project-1/publications/publication-1/first-comment'],
         ['POST', '/api/projects/project-1/publications/publication-1/first-comment/cancel/extra'],

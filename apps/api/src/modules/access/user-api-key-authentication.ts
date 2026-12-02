@@ -6,6 +6,7 @@ import { readUserApiKeyMetadata } from './api-key-routes'
 export const userApiKeyPrefixes = ['postdot_pat_', 'postbot_pat_'] as const
 
 export interface AuthenticatedUserApiKey {
+    readonly keyId?: string
     /** null means all projects currently available to the key owner. */
     readonly projectIds: readonly string[] | null
     readonly ownerUserId: string
@@ -33,6 +34,7 @@ export function createUserApiKeyAuthenticator(auth: PostdotAuth) {
             if (metadata === null) return null
 
             return {
+                keyId: verified.key.id,
                 projectIds:
                     metadata.postdotProjectAccess === 'all'
                         ? null

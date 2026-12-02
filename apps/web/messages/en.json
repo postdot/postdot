@@ -3403,5 +3403,136 @@
     "assistant_doing": "Running: {action}…",
     "assistant_duration_seconds": "{seconds}s",
     "assistant_duration_minutes": "{minutes}m",
-    "assistant_duration_minutes_seconds": "{minutes}m {seconds}s"
+    "assistant_duration_minutes_seconds": "{minutes}m {seconds}s",
+    "nav_preferences_assistant_memory": "Assistant memory",
+    "search_aliases_assistant_memory": "memory preferences remember assistant style tone",
+    "memory_page_description": "Preferences the Assistant applies when it works for you. Nothing is saved without your confirmation.",
+    "memory_switch_title": "Let the Assistant remember my preferences",
+    "memory_switch_description": "When off, nothing is applied or saved. Your saved preferences are kept.",
+    "memory_installation_off": "An administrator has not turned on Assistant memory for this installation.",
+    "memory_section_title": "Saved preferences",
+    "memory_retention": "Preferences stay until you delete them, even after the conversation they came from is deleted.",
+    "memory_add": "Add a preference",
+    "memory_download": "Download",
+    "memory_delete_all": "Delete all",
+    "memory_empty_title": "No saved preferences",
+    "memory_empty_description": "The Assistant can remember how you like it to work, such as your tone or the length of your posts. It always asks before saving, and you can change or delete everything here.",
+    "memory_scope_all": "All my projects",
+    "memory_scope_project": "Only in {project}",
+    "memory_scope_label": "Applies to",
+    "memory_topic_label": "Topic",
+    "memory_topic_language": "Language",
+    "memory_topic_tone": "Tone",
+    "memory_topic_length": "Length",
+    "memory_topic_format": "Format",
+    "memory_topic_audience": "Audience",
+    "memory_topic_channels": "Channels",
+    "memory_topic_scheduling": "Scheduling",
+    "memory_topic_workflow": "Way of working",
+    "memory_topic_other": "Other",
+    "memory_statement_label": "Preference",
+    "memory_statement_placeholder": "Keep posts under 200 characters.",
+    "memory_statement_hint": "One preference, at most 200 characters.",
+    "memory_channels_label": "Channels",
+    "memory_channels_hint": "Leave empty to apply it to every channel of the project.",
+    "memory_from_conversation": "From a conversation on {date}",
+    "memory_added_on": "Added on {date}",
+    "memory_basis": "From what you said: {text}",
+    "memory_until": "Until {date}",
+    "memory_manage": "Actions for this preference",
+    "memory_edit_title": "Edit preference",
+    "memory_delete_title": "Delete this preference?",
+    "memory_delete_all_title": "Delete all your preferences?",
+    "memory_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This deletes {count} preference at once. It cannot be undone.",
+                "countPlural=other": "This deletes {count} preferences at once. It cannot be undone."
+            }
+        }
+    ],
+    "memory_load_failed": "Your saved preferences could not be loaded.",
+    "memory_error_full": "Memory is full here. Delete or replace a preference first.",
+    "memory_error_credential": "A preference cannot hold a password, key or token.",
+    "memory_error_off": "Turn on memory first.",
+    "memory_error_generic": "The preference could not be saved.",
+    "memory_file_title": "Assistant memory",
+    "memory_file_downloaded": "Downloaded on {date}",
+    "memory_settings_title": "Memory",
+    "memory_settings_description": "Members can let the Assistant remember their preferences. Each person turns it on for themselves and confirms every save.",
+    "memory_settings_switch": "Let members use Assistant memory",
+    "memory_settings_notice": "Memory stores preferences for each person. If this installation serves other people, mention it in your privacy information. Turning it off keeps saved preferences.",
+    "memory_settings_entries_all": "Entries for all projects",
+    "memory_settings_entries_project": "Entries per project",
+    "memory_settings_characters_all": "Characters for all projects",
+    "memory_settings_characters_project": "Characters per project",
+    "memory_settings_limits_hint": "Per person. Entries: 5 to 50. Characters: 400 to 4,000.",
+    "memory_settings_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} saved preference on this installation",
+                "countPlural=other": "{count} saved preferences on this installation"
+            }
+        }
+    ],
+    "memory_settings_delete_all": "Delete all memories",
+    "memory_settings_delete_all_title": "Delete every member’s memory?",
+    "memory_settings_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This deletes {count} saved preference of every member at once. It cannot be undone.",
+                "countPlural=other": "This deletes {count} saved preferences of every member at once. It cannot be undone."
+            }
+        }
+    ],
+    "memory_settings_save_failed": "The memory settings could not be saved.",
+    "memory_member_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} saved Assistant preference",
+                "countPlural=other": "{count} saved Assistant preferences"
+            }
+        }
+    ],
+    "memory_member_delete": "Delete Assistant memory",
+    "memory_member_delete_title": "Delete {name}’s Assistant memory?",
+    "memory_member_delete_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This deletes {count} saved preference. You never see its text.",
+                "countPlural=other": "This deletes {count} saved preferences. You never see their text."
+            }
+        }
+    ],
+    "memory_card_title": "Save to your memory?",
+    "memory_card_forget_title": "Delete from your memory?",
+    "memory_card_opt_in": "Memory is off. Turn it on and save this?",
+    "memory_card_opt_in_installation": "Memory is off on this installation. Turn it on for members and for you, and save this?",
+    "memory_card_opt_in_explanation": "The Assistant then applies your saved preferences in your conversations. You can review or delete them in Preferences.",
+    "memory_card_replaces": "Replaces",
+    "memory_card_full": "Memory is full here. Choose preferences to delete to make room.",
+    "memory_card_links": "Links to {hosts}",
+    "memory_card_save": "Save",
+    "memory_card_not_now": "Not now",
+    "memory_card_saving": "Saving your preference…",
+    "memory_card_deleting": "Deleting…",
+    "memory_saved": "Saved to your memory",
+    "memory_undone": "Removed from your memory",
+    "memory_undo_failed": "This save can no longer be undone.",
+    "memory_review": "Review in Preferences",
+    "assistant_action_remember": "Save a preference",
+    "assistant_action_forget": "Delete preferences",
+    "assistant_action_list_memories": "Read saved preferences",
+    "api_keys_action_read_memory": "Read your Assistant memory",
+    "api_keys_action_write_memory": "Change your Assistant memory"
 }

@@ -151,6 +151,10 @@ function parsePublicationComposerDraft(
 }
 
 export type ProjectAnalytics = Awaited<ReturnType<typeof api.getProjectAnalytics>>
+export type AssistantMemory = Awaited<
+    ReturnType<typeof api.listAssistantMemories>
+>['memories'][number]
+export type AssistantMemoryTopic = AssistantMemory['topic']
 
 export const api = {
     async getProjectAnalytics(
@@ -412,6 +416,58 @@ export const api = {
         >[0]
     ) {
         return unwrap(await client.api.settings.assistant.transcription.test.post(input))
+    },
+
+    // Assistant memory (ADR-106): the person's own preferences.
+    async listAssistantMemories(project?: string) {
+        return unwrap(
+            await client.api.assistant.memories.get({
+                query: project === undefined ? {} : { project },
+            })
+        )
+    },
+
+    async saveAssistantMemory(
+        input: Parameters<(typeof client.api.assistant)['memories']['post']>[0]
+    ) {
+        return unwrap(await client.api.assistant.memories.post(input))
+    },
+
+    async updateAssistantMemory(
+        memoryId: string,
+        input: Parameters<ReturnType<(typeof client.api.assistant)['memories']>['patch']>[0]
+    ) {
+        return unwrap(await client.api.assistant.memories({ memoryId }).patch(input))
+    },
+
+    async deleteAssistantMemory(memoryId: string) {
+        return unwrap(await client.api.assistant.memories({ memoryId }).delete())
+    },
+
+    async clearAssistantMemories() {
+        return unwrap(
+            await client.api.assistant.memories.delete(undefined, { query: { confirm: 'true' } })
+        )
+    },
+
+    async getAssistantMemorySettings() {
+        return unwrap(await client.api.assistant['memory-settings'].get())
+    },
+
+    async saveAssistantMemorySettings(enabled: boolean) {
+        return unwrap(await client.api.assistant['memory-settings'].put({ enabled }))
+    },
+
+    async listAssistantMemoryCounts() {
+        return unwrap(await client.api.settings.assistant.memories.get())
+    },
+
+    async eraseAssistantMemories(userId?: string) {
+        return unwrap(
+            await client.api.settings.assistant.memories.delete(undefined, {
+                query: { confirm: 'true', ...(userId === undefined ? {} : { userId }) },
+            })
+        )
     },
 
     async getSingleSignOnSettings() {

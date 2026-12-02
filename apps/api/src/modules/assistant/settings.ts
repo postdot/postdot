@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto'
 
-import type {
-    AssistantConnectionRecord,
-    AssistantConnectionsStore,
-    AssistantConnectionWriteInput,
-    AssistantInstallationConfigRecord,
-    AssistantInstallationConfigWriteInput,
-    createInstallationAssistantSettingsStore,
+import { assistantMemoryLimitRanges } from '@postdot/core'
+import {
+    defaultAssistantMemoryInstallationConfig,
+    type AssistantConnectionRecord,
+    type AssistantConnectionsStore,
+    type AssistantConnectionWriteInput,
+    type AssistantInstallationConfigRecord,
+    type AssistantInstallationConfigWriteInput,
+    type AssistantMemoryInstallationConfig,
+    type AssistantMemoryStore,
+    type createInstallationAssistantSettingsStore,
 } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 import { Value } from 'typebox/value'
@@ -159,6 +163,43 @@ export const assistantConnectionsListSchema = Type.Object({
 })
 export type AssistantConnectionsListView = Static<typeof assistantConnectionsListSchema>
 
+const memoryLimit = (key: keyof typeof assistantMemoryLimitRanges) =>
+    Type.Integer(assistantMemoryLimitRanges[key])
+
+/** Assistant memory for the installation (ADR-106 §8): off by default, with the §5 limits. */
+export const assistantMemorySettingsSchema = Type.Object({
+    enabled: Type.Boolean(),
+    maxEntriesAllProjects: memoryLimit('maxEntriesAllProjects'),
+    maxEntriesPerProject: memoryLimit('maxEntriesPerProject'),
+    maxCharactersAllProjects: memoryLimit('maxCharactersAllProjects'),
+    maxCharactersPerProject: memoryLimit('maxCharactersPerProject'),
+})
+export type AssistantMemorySettings = Static<typeof assistantMemorySettingsSchema>
+
+export const assistantMemorySettingsViewSchema = Type.Object({
+    ...assistantMemorySettingsSchema.properties,
+    /** Entries stored for every member; their text is never shown to administrators. */
+    entryCount: Type.Integer({ minimum: 0 }),
+})
+
+export function memorySettingsOf(
+    config: AssistantMemoryInstallationConfig
+): AssistantMemorySettings {
+    return { enabled: config.enabled, ...config.limits }
+}
+
+function memoryConfigOf(settings: AssistantMemorySettings): AssistantMemoryInstallationConfig {
+    return {
+        enabled: settings.enabled,
+        limits: {
+            maxEntriesAllProjects: settings.maxEntriesAllProjects,
+            maxEntriesPerProject: settings.maxEntriesPerProject,
+            maxCharactersAllProjects: settings.maxCharactersAllProjects,
+            maxCharactersPerProject: settings.maxCharactersPerProject,
+        },
+    }
+}
+
 export const assistantSettingsInputSchema = Type.Object({
     enabled: Type.Boolean(),
     defaultConnectionId: Type.Optional(Type.String({ maxLength: 100 })),
@@ -171,6 +212,8 @@ export const assistantSettingsInputSchema = Type.Object({
     models: Type.Optional(modelList),
     contextWindow: Type.Optional(contextWindowSchema),
     apiKey: Type.Optional(apiKeyInputSchema),
+    /** Assistant memory for the installation; omit it to keep the current values. */
+    memory: Type.Optional(assistantMemorySettingsSchema),
 })
 export type AssistantSettingsInput = Static<typeof assistantSettingsInputSchema>
 
@@ -192,6 +235,7 @@ export const assistantSettingsSchema = Type.Object({
     models: modelList,
     contextWindow: contextWindowSchema,
     hasApiKey: Type.Boolean(),
+    memory: assistantMemorySettingsViewSchema,
 })
 export type AssistantSettingsView = Static<typeof assistantSettingsSchema>
 
@@ -510,6 +554,8 @@ function resolveDefaultAfterChange(
 export async function createAssistantSettingsService(options: {
     readonly connectionsStore: AssistantConnectionsStore
     readonly legacyStore?: ReturnType<typeof createInstallationAssistantSettingsStore>
+    /** Reads and writes the memory columns of the installation settings (ADR-106 §3). */
+    readonly memoryStore?: AssistantMemoryStore
     readonly initial?: AssistantInitialSettings
     readonly onChange?: () => void
     readonly now?: () => number
@@ -568,10 +614,13 @@ export async function createAssistantSettingsService(options: {
 
     let storedConfig: AssistantInstallationConfigRecord | null = null
     let storedConnections: InternalConnection[] = []
+    let storedMemory: AssistantMemoryInstallationConfig = defaultAssistantMemoryInstallationConfig
 
     async function loadFromStore(): Promise<void> {
         await migrateFromLegacyIfNeeded()
         storedConfig = await options.connectionsStore.readConfig()
+        storedMemory =
+            (await options.memoryStore?.installation()) ?? defaultAssistantMemoryInstallationConfig
         storedConnections = (await options.connectionsStore.listConnections()).map(
             toInternalConnection
         )
@@ -690,6 +739,10 @@ export async function createAssistantSettingsService(options: {
             models: primary ? [...primary.models] : [],
             contextWindow: primary?.contextWindow ?? null,
             hasApiKey: primary?.apiKey !== undefined,
+            memory: {
+                ...memorySettingsOf(storedMemory),
+                entryCount: (await options.memoryStore?.countAll()) ?? 0,
+            },
         }
     }
 
@@ -842,10 +895,54 @@ export async function createAssistantSettingsService(options: {
         await options.legacyStore.write(JSON.stringify(legacyPayload))
     }
 
+    /**
+     * Saves the memory columns. Without a stored row, the effective settings (environment seed
+     * or defaults) are saved first, as any other change to the Assistant settings does.
+     */
+    async function writeMemory(memory: AssistantMemorySettings): Promise<void> {
+        const store = options.memoryStore
+        if (store === undefined) return
+        const config = memoryConfigOf(memory)
+        if (await store.writeInstallation(config)) return
+        const state = effectiveState()
+        const connectionsToWrite = materializedSeedConnections()
+        const backfillConnectionId = deploymentBackfillId(connectionsToWrite)
+        const limits = limitsOf(state.config)
+        await options.connectionsStore.saveSnapshot({
+            config: {
+                enabled: state.config?.enabled ?? false,
+                defaultConnectionId: state.config?.defaultConnectionId ?? '',
+                defaultModel: state.config?.defaultModel ?? '',
+                maxRunning: limits.maxRunning,
+                maxTurns: limits.maxTurns,
+                answerTimeoutSeconds: limits.answerTimeoutSeconds,
+                retentionDays: limits.retentionDays,
+            },
+            connections: connectionsToWrite,
+            ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
+        })
+        if (!(await store.writeInstallation(config)))
+            throw new Error('The Assistant settings row was not saved')
+    }
+
     return {
         view,
         listConnections,
         current,
+
+        /** Assistant memory for the installation, whether or not the Assistant is configured. */
+        memory(): AssistantMemoryInstallationConfig {
+            return storedMemory
+        },
+
+        /** Changes only the memory switch and limits, for example from an opt-in card. */
+        async saveMemory(memory: AssistantMemorySettings): Promise<void> {
+            await serialize(async () => {
+                await writeMemory(memory)
+                await loadFromStore()
+                options.onChange?.()
+            })
+        },
         candidate,
         candidateConnection,
 
@@ -981,6 +1078,7 @@ export async function createAssistantSettingsService(options: {
                             'This provider connection was not found'
                         )
                     }
+                    if (input.memory !== undefined) await writeMemory(input.memory)
                     await loadFromStore()
                     await syncLegacyStore()
                     options.onChange?.()
@@ -1047,6 +1145,7 @@ export async function createAssistantSettingsService(options: {
                     connections: connectionsToWrite,
                     ...(backfillConnectionId === undefined ? {} : { backfillConnectionId }),
                 })
+                if (input.memory !== undefined) await writeMemory(input.memory)
                 await loadFromStore()
                 await syncLegacyStore()
                 options.onChange?.()

@@ -15,6 +15,8 @@ export const postdotApiKeyCapabilities = [
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
+    'memory:read',
+    'memory:write',
 ] as const
 
 export type PostdotApiKeyCapability = (typeof postdotApiKeyCapabilities)[number]
@@ -47,6 +49,8 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'workspace:manage': ['workspace', 'manage'],
     'api_key:manage': ['api_key', 'manage'],
     'instance:admin': ['instance', 'admin'],
+    'memory:read': ['memory', 'read'],
+    'memory:write': ['memory', 'write'],
 }
 
 export function permissionsForCapabilities(
@@ -179,6 +183,31 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'assistant') {
+        // Assistant memory (ADR-106): the key owner's own preferences only.
+        if (segments[2] === 'memories') {
+            if (segments.length === 3) {
+                if (normalizedMethod === 'GET') return 'memory:read'
+                if (normalizedMethod === 'POST' || normalizedMethod === 'DELETE')
+                    return 'memory:write'
+                return null
+            }
+            if (segments.length === 4 && segments[3] === 'export')
+                return normalizedMethod === 'GET' ? 'memory:read' : null
+            if (
+                segments.length === 4 &&
+                (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE')
+            )
+                return 'memory:write'
+            return null
+        }
+        if (segments[2] === 'memory-settings' && segments.length === 3) {
+            if (normalizedMethod === 'GET') return 'memory:read'
+            if (normalizedMethod === 'PUT') return 'memory:write'
+        }
+        return null
+    }
+
     if (segments[1] === 'settings') {
         if (segments[2] === 'email') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
@@ -212,6 +241,12 @@ export function requiredApiKeyCapability(
                 segments[3] === 'connections' &&
                 segments[4] !== 'test' &&
                 (normalizedMethod === 'PUT' || normalizedMethod === 'DELETE')
+            )
+                return 'instance:admin'
+            if (
+                segments.length === 4 &&
+                segments[3] === 'memories' &&
+                (normalizedMethod === 'GET' || normalizedMethod === 'DELETE')
             )
                 return 'instance:admin'
             if (

@@ -3403,5 +3403,136 @@
     "assistant_doing": "En cours : {action}…",
     "assistant_duration_seconds": "{seconds} s",
     "assistant_duration_minutes": "{minutes} min",
-    "assistant_duration_minutes_seconds": "{minutes} min {seconds} s"
+    "assistant_duration_minutes_seconds": "{minutes} min {seconds} s",
+    "nav_preferences_assistant_memory": "Mémoire de l’Assistant",
+    "search_aliases_assistant_memory": "mémoire préférences retenir assistant style ton",
+    "memory_page_description": "Les préférences que l’Assistant applique quand il travaille pour vous. Rien n’est enregistré sans votre confirmation.",
+    "memory_switch_title": "Laisser l’Assistant retenir mes préférences",
+    "memory_switch_description": "Désactivée, rien n’est appliqué ni enregistré. Vos préférences enregistrées sont conservées.",
+    "memory_installation_off": "Un administrateur n’a pas activé la mémoire de l’Assistant sur cette installation.",
+    "memory_section_title": "Préférences enregistrées",
+    "memory_retention": "Les préférences restent jusqu’à ce que vous les supprimiez, même après la suppression de la conversation d’où elles viennent.",
+    "memory_add": "Ajouter une préférence",
+    "memory_download": "Télécharger",
+    "memory_delete_all": "Tout supprimer",
+    "memory_empty_title": "Aucune préférence enregistrée",
+    "memory_empty_description": "L’Assistant peut retenir votre façon de travailler, comme votre ton ou la longueur de vos posts. Il demande toujours avant d’enregistrer, et vous pouvez tout modifier ou supprimer ici.",
+    "memory_scope_all": "Tous mes projets",
+    "memory_scope_project": "Seulement dans {project}",
+    "memory_scope_label": "S’applique à",
+    "memory_topic_label": "Sujet",
+    "memory_topic_language": "Langue",
+    "memory_topic_tone": "Ton",
+    "memory_topic_length": "Longueur",
+    "memory_topic_format": "Mise en forme",
+    "memory_topic_audience": "Public",
+    "memory_topic_channels": "Canaux",
+    "memory_topic_scheduling": "Planification",
+    "memory_topic_workflow": "Façon de travailler",
+    "memory_topic_other": "Autre",
+    "memory_statement_label": "Préférence",
+    "memory_statement_placeholder": "Garder les posts sous 200 caractères.",
+    "memory_statement_hint": "Une seule préférence, 200 caractères au plus.",
+    "memory_channels_label": "Canaux",
+    "memory_channels_hint": "Laissez vide pour l’appliquer à tous les canaux du projet.",
+    "memory_from_conversation": "Issue d’une conversation du {date}",
+    "memory_added_on": "Ajoutée le {date}",
+    "memory_basis": "D’après ce que vous avez dit : {text}",
+    "memory_until": "Jusqu’au {date}",
+    "memory_manage": "Actions pour cette préférence",
+    "memory_edit_title": "Modifier la préférence",
+    "memory_delete_title": "Supprimer cette préférence ?",
+    "memory_delete_all_title": "Supprimer toutes vos préférences ?",
+    "memory_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Cela supprime {count} préférence d’un coup. C’est définitif.",
+                "countPlural=other": "Cela supprime {count} préférences d’un coup. C’est définitif."
+            }
+        }
+    ],
+    "memory_load_failed": "Vos préférences enregistrées n’ont pas pu être chargées.",
+    "memory_error_full": "La mémoire est pleine ici. Supprimez ou remplacez d’abord une préférence.",
+    "memory_error_credential": "Une préférence ne peut pas contenir de mot de passe, de clé ou de jeton.",
+    "memory_error_off": "Activez d’abord la mémoire.",
+    "memory_error_generic": "La préférence n’a pas pu être enregistrée.",
+    "memory_file_title": "Mémoire de l’Assistant",
+    "memory_file_downloaded": "Téléchargé le {date}",
+    "memory_settings_title": "Mémoire",
+    "memory_settings_description": "Les membres peuvent laisser l’Assistant retenir leurs préférences. Chacun l’active pour lui-même et confirme chaque enregistrement.",
+    "memory_settings_switch": "Permettre aux membres d’utiliser la mémoire de l’Assistant",
+    "memory_settings_notice": "La mémoire enregistre des préférences pour chaque personne. Si cette installation sert d’autres personnes, mentionnez-le dans vos informations de confidentialité. La désactiver conserve les préférences enregistrées.",
+    "memory_settings_entries_all": "Entrées pour tous les projets",
+    "memory_settings_entries_project": "Entrées par projet",
+    "memory_settings_characters_all": "Caractères pour tous les projets",
+    "memory_settings_characters_project": "Caractères par projet",
+    "memory_settings_limits_hint": "Par personne. Entrées : 5 à 50. Caractères : 400 à 4 000.",
+    "memory_settings_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} préférence enregistrée sur cette installation",
+                "countPlural=other": "{count} préférences enregistrées sur cette installation"
+            }
+        }
+    ],
+    "memory_settings_delete_all": "Supprimer toutes les mémoires",
+    "memory_settings_delete_all_title": "Supprimer la mémoire de tous les membres ?",
+    "memory_settings_delete_all_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Cela supprime d’un coup {count} préférence enregistrée de tous les membres. C’est définitif.",
+                "countPlural=other": "Cela supprime d’un coup {count} préférences enregistrées de tous les membres. C’est définitif."
+            }
+        }
+    ],
+    "memory_settings_save_failed": "Les réglages de la mémoire n’ont pas pu être enregistrés.",
+    "memory_member_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} préférence d’Assistant enregistrée",
+                "countPlural=other": "{count} préférences d’Assistant enregistrées"
+            }
+        }
+    ],
+    "memory_member_delete": "Supprimer la mémoire de l’Assistant",
+    "memory_member_delete_title": "Supprimer la mémoire de l’Assistant de {name} ?",
+    "memory_member_delete_description": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Cela supprime {count} préférence enregistrée. Vous ne voyez jamais son texte.",
+                "countPlural=other": "Cela supprime {count} préférences enregistrées. Vous ne voyez jamais leur texte."
+            }
+        }
+    ],
+    "memory_card_title": "Enregistrer dans votre mémoire ?",
+    "memory_card_forget_title": "Supprimer de votre mémoire ?",
+    "memory_card_opt_in": "La mémoire est désactivée. L’activer et enregistrer ceci ?",
+    "memory_card_opt_in_installation": "La mémoire est désactivée sur cette installation. L’activer pour les membres et pour vous, et enregistrer ceci ?",
+    "memory_card_opt_in_explanation": "L’Assistant applique alors vos préférences enregistrées dans vos conversations. Vous pouvez les revoir ou les supprimer dans les Préférences.",
+    "memory_card_replaces": "Remplace",
+    "memory_card_full": "La mémoire est pleine ici. Choisissez des préférences à supprimer pour faire de la place.",
+    "memory_card_links": "Liens vers {hosts}",
+    "memory_card_save": "Enregistrer",
+    "memory_card_not_now": "Pas maintenant",
+    "memory_card_saving": "Enregistrement de votre préférence…",
+    "memory_card_deleting": "Suppression…",
+    "memory_saved": "Enregistré dans votre mémoire",
+    "memory_undone": "Retiré de votre mémoire",
+    "memory_undo_failed": "Cet enregistrement ne peut plus être annulé.",
+    "memory_review": "Revoir dans les Préférences",
+    "assistant_action_remember": "Enregistrer une préférence",
+    "assistant_action_forget": "Supprimer des préférences",
+    "assistant_action_list_memories": "Lire les préférences enregistrées",
+    "api_keys_action_read_memory": "Lire votre mémoire de l’Assistant",
+    "api_keys_action_write_memory": "Modifier votre mémoire de l’Assistant"
 }

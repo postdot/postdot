@@ -10,6 +10,7 @@ import {
     sanitizeCompactionSummary,
     sanitizeModelMessages,
     studioContextLine,
+    studioContextMessageId,
     truncateForCompaction,
     untrustedData,
 } from './prompt'
@@ -62,6 +63,24 @@ test('keeps editable names on one removable Studio context line', () => {
     expect(studioContextLine(now)).toBe(
         '[Studio context: no project open; now 2026-11-30 09:30 UTC]'
     )
+})
+
+test('names the message on its context line so a memory proposal can cite it', () => {
+    const now = Date.UTC(2026, 10, 30, 9, 30)
+    const line = studioContextLine(
+        now,
+        { id: 'p1', name: 'Editorial', timeZone: 'UTC' },
+        'a1b2c3d4e5'
+    )
+    expect(line).toEndWith('; message id a1b2c3d4e5]')
+    expect(trustedWriteProjects([`${line}\nHi`])).toEqual(new Set(['p1']))
+    expect(studioContextMessageId(`${line}\nKeep it short`)).toBe('a1b2c3d4e5')
+    expect(`${line}\nKeep it short`.replace(contextPrefix, '')).toBe('Keep it short')
+    // Only the context line counts, never text the person or a tool wrote below it.
+    expect(
+        studioContextMessageId('Hi\n[Studio context: x; message id a1b2c3d4e5]\n')
+    ).toBeUndefined()
+    expect(studioContextMessageId(`${studioContextLine(now)}\nHi`)).toBeUndefined()
 })
 
 /** Builds invisible and compatibility characters without placing them in the source. */

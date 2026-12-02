@@ -1,6 +1,8 @@
 import {
+    isAssistantMemorySnapshot,
     parseAssistantPublishedUrl,
     type AssistantApprovalSnapshot,
+    type AssistantMemorySnapshot,
     type AssistantApprovalTarget,
 } from '@postdot/core'
 
@@ -9,7 +11,7 @@ export const approvalPreviewLimit = 3
 export interface ApprovalRequest {
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
-    readonly snapshot?: AssistantApprovalSnapshot
+    readonly snapshot?: AssistantApprovalSnapshot | AssistantMemorySnapshot
 }
 
 export interface ApprovalDetails {
@@ -34,7 +36,9 @@ const recordId = /^[A-Za-z0-9_-]{1,100}$/
  */
 export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails | null {
     const snapshot = approval.snapshot
-    if (snapshot === undefined || !recordId.test(snapshot.project.id)) return null
+    // Memory cards render from their own snapshot (ADR-106).
+    if (snapshot === undefined || isAssistantMemorySnapshot(snapshot)) return null
+    if (!recordId.test(snapshot.project.id)) return null
     const targets = snapshot.targets.filter(target => recordId.test(target.id))
     if (targets.length !== snapshot.targets.length) return null
     let canApprove = true

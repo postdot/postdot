@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import type { PostdotAuth } from '@postdot/auth'
+import type { AssistantApprovalSnapshot } from '@postdot/core'
 import { createAssistantConversationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
@@ -179,7 +180,11 @@ test('the Assistant API envelopes publication text and gates attachment to an ex
                 (await request(`/messages${attach}`, { text: 'Add a library image' })).status
             ).toBe(200)
             let received = ''
-            let approval: NonNullable<AssistantFrame['approvals']>[number] | undefined
+            let approval:
+                | (NonNullable<AssistantFrame['approvals']>[number] & {
+                      readonly snapshot?: AssistantApprovalSnapshot
+                  })
+                | undefined
             while (approval === undefined) {
                 const next = await reader.read()
                 if (next.done) throw new Error('Attachment did not wait for approval')
@@ -188,7 +193,9 @@ test('the Assistant API envelopes publication text and gates attachment to an ex
                 for (const line of lines) {
                     if (!line.startsWith('data: ')) continue
                     const frame = JSON.parse(line.slice(6)) as AssistantFrame
-                    approval ??= frame.approvals?.find(item => item.name === 'attach_media')
+                    approval ??= frame.approvals?.find(
+                        item => item.name === 'attach_media'
+                    ) as typeof approval
                 }
             }
             expect(writeCount).toBe(0)

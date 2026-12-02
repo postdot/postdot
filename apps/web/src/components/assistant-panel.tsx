@@ -31,6 +31,12 @@ import {
     assistantMarkdownOptions,
 } from '@/components/assistant-markdown-link'
 import {
+    AssistantMemoryPreferencesButton,
+    AssistantMemorySaved,
+    isMemoryApproval,
+    MemoryApprovalCard,
+} from '@/components/assistant-memory-card'
+import {
     AssistantMentionComposer,
     type AssistantComposerHandle,
 } from '@/components/assistant-mention-composer'
@@ -59,6 +65,9 @@ const actionLabels: Record<string, () => string> = {
     mark_published: m.assistant_action_mark_published,
     retry_failed: m.assistant_action_retry_failed,
     delete_draft: m.assistant_action_delete_draft,
+    remember: m.assistant_action_remember,
+    forget: m.assistant_action_forget,
+    list_memories: m.assistant_action_list_memories,
 }
 
 const actionLabel = (name: string) => actionLabels[name]?.() ?? name
@@ -70,6 +79,7 @@ const readTools = new Set([
     'list_manual_due',
     'read_publication',
     'search',
+    'list_memories',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
@@ -471,6 +481,13 @@ export function AssistantConversation({
                                     onChoose={option =>
                                         void send(undefined, { entryId: entry.id, option })
                                     }
+                                    onUndoMemory={async callId =>
+                                        (
+                                            await post(scoped('/api/assistant/memory-undo'), {
+                                                callId,
+                                            })
+                                        ).ok
+                                    }
                                 />
                             )
                         })}
@@ -489,20 +506,35 @@ export function AssistantConversation({
                         )}
                     </ol>
 
-                    {state.approvals.map(approval => (
-                        <ApprovalCard
-                            key={approval.callId}
-                            approval={approval}
-                            label={actionLabel(approval.name)}
-                            renderOpen={href => <AssistantOpenButton href={href} />}
-                            onDecide={allow =>
-                                void post(scoped('/api/assistant/approvals'), {
-                                    callId: approval.callId,
-                                    allow,
-                                })
-                            }
-                        />
-                    ))}
+                    {state.approvals.map(approval =>
+                        isMemoryApproval(approval) ? (
+                            <MemoryApprovalCard
+                                key={approval.callId}
+                                approval={approval}
+                                preferences={<AssistantMemoryPreferencesButton />}
+                                onDecide={async (allow, edits) => {
+                                    const response = await post(
+                                        scoped('/api/assistant/approvals'),
+                                        { callId: approval.callId, allow, ...edits }
+                                    )
+                                    if (!response.ok) throw new Error('approval failed')
+                                }}
+                            />
+                        ) : (
+                            <ApprovalCard
+                                key={approval.callId}
+                                approval={approval}
+                                label={actionLabel(approval.name)}
+                                renderOpen={href => <AssistantOpenButton href={href} />}
+                                onDecide={allow =>
+                                    void post(scoped('/api/assistant/approvals'), {
+                                        callId: approval.callId,
+                                        allow,
+                                    })
+                                }
+                            />
+                        )
+                    )}
 
                     {state.failure === null || state.running ? null : (
                         <p className="mt-3 text-sm text-destructive">{m.assistant_failure()}</p>
@@ -632,12 +664,28 @@ function EntryRow({
     choice,
     choiceDisabled,
     onChoose,
+    onUndoMemory,
 }: {
     readonly entry: EntryView
     readonly choice?: string
     readonly choiceDisabled: boolean
     readonly onChoose: (option: string) => void
+    readonly onUndoMemory: (callId: string) => Promise<boolean>
 }) {
+    if (entry.block?.kind === 'memory-saved') {
+        const callId = entry.toolCallId
+        return (
+            <li className="min-w-0">
+                <AssistantMemorySaved
+                    block={entry.block}
+                    preferences={<AssistantMemoryPreferencesButton />}
+                    onUndo={() =>
+                        callId === undefined ? Promise.resolve(false) : onUndoMemory(callId)
+                    }
+                />
+            </li>
+        )
+    }
     if (entry.block)
         return (
             <li className="min-w-0">

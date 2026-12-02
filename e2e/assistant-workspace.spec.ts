@@ -1772,7 +1772,9 @@ test('renders mention and inline image chips in history, supports pasted images,
  * An OpenAI-compatible chat model on the loopback interface. Each person message names a scripted
  * tool call by keyword; after a tool result the model answers in text.
  */
-async function fakeChatModel(script: Record<string, { name: string; args: object }>) {
+async function fakeChatModel(
+    script: Record<string, { name: string; args: object | ((text: string) => object) }>
+) {
     let calls = 0
     const server = createServer((request, response) => {
         let raw = ''
@@ -1809,7 +1811,11 @@ async function fakeChatModel(script: Record<string, { name: string; args: object
                                   type: 'function',
                                   function: {
                                       name: call.name,
-                                      arguments: JSON.stringify(call.args),
+                                      arguments: JSON.stringify(
+                                          typeof call.args === 'function'
+                                              ? call.args(text)
+                                              : call.args
+                                      ),
                                   },
                               },
                           ],
@@ -1828,6 +1834,106 @@ async function fakeChatModel(script: Record<string, { name: string; args: object
         close: () => new Promise<void>(resolve => server.close(() => resolve())),
     }
 }
+
+test('confirms, edits and undoes Assistant memory in Studio', async ({ page }) => {
+    test.setTimeout(120_000)
+    const base = await prepare(page, null)
+    const model = await fakeChatModel({
+        'Remember to keep the newsletter short': {
+            name: 'remember',
+            args: text => ({
+                scope: 'project',
+                topic: 'length',
+                statement: 'Keep newsletter posts short.',
+                basisMessageId: /message id ([a-z0-9]+)/i.exec(text)?.[1],
+            }),
+        },
+    })
+    const current = await (await page.request.get('/api/settings/assistant')).json()
+    const { entryCount: _entryCount, ...memory } = current.memory
+    restoreSettings = async () => {
+        try {
+            await resetAssistantSettings(page)
+            const response = await page.request.put('/api/settings/assistant', {
+                data: { enabled: false, limits: current.limits, memory },
+            })
+            expect(response.ok()).toBe(true)
+        } finally {
+            await model.close()
+        }
+    }
+    expect(
+        (
+            await page.request.put('/api/settings/assistant', {
+                data: {
+                    enabled: true,
+                    provider: 'openai-compatible',
+                    baseUrl: model.url,
+                    model: 'editorial',
+                    models: [{ id: 'editorial' }],
+                    contextWindow: null,
+                    limits: current.limits,
+                    memory: { ...memory, enabled: false },
+                },
+            })
+        ).ok()
+    ).toBe(true)
+    await page.goto(`${base}/overview`)
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await page
+        .getByRole('textbox', { name: en.assistant_placeholder })
+        .fill('Remember to keep the newsletter short')
+    await page.getByRole('button', { name: en.assistant_send, exact: true }).click()
+
+    const card = page.getByRole('region', { name: en.memory_card_opt_in_installation })
+    await expect(card).toContainText('Remember to keep the newsletter short')
+    const preference = card.getByRole('textbox', { name: en.memory_statement_label })
+    await expect(preference).toHaveValue('Keep newsletter posts short.')
+    await expect(card).toContainText('Field Notes Editorial')
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme })
+            await expect(page.locator('html')).toHaveClass(new RegExp(colorScheme))
+            await expect(
+                card.getByRole('button', { name: en.memory_card_save, exact: true })
+            ).toBeVisible()
+            expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+        }
+    }
+
+    await preference.fill('Keep newsletter posts under 100 words.')
+    await card.getByRole('button', { name: en.memory_card_save, exact: true }).click()
+    await expect(page.getByText(en.memory_saved, { exact: true })).toBeVisible()
+    const memories = () =>
+        page.request.get('/api/assistant/memories').then(response => response.json())
+    expect((await memories()).memories).toEqual([
+        expect.objectContaining({ statement: 'Keep newsletter posts under 100 words.' }),
+    ])
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.getByRole('button', { name: en.memory_review, exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard\/preferences\/assistant-memory/)
+    await page.getByRole('button', { name: /^From a conversation on / }).click()
+    await page.getByRole('button', { name: en.common_undo, exact: true }).click()
+    await expect(page.getByText(en.memory_undone, { exact: true })).toBeVisible()
+    expect((await memories()).memories).toEqual([])
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/dashboard/preferences/assistant-memory')
+    await page.getByRole('button', { name: en.memory_add, exact: true }).click()
+    const add = page.getByRole('dialog', { name: en.memory_add })
+    await add.getByRole('textbox', { name: en.memory_statement_label }).fill('Use a warm tone.')
+    await add.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(add).toBeHidden()
+
+    const row = page.getByRole('listitem').filter({ hasText: 'Use a warm tone.' })
+    await row.getByRole('button', { name: en.memory_manage }).click()
+    await page.getByRole('menuitem', { name: en.common_edit, exact: true }).click()
+    const editor = page.getByRole('main').getByRole('textbox', { name: en.memory_statement_label })
+    await expect(editor).toHaveValue('Use a warm tone.')
+    await editor.fill('Use a warm and direct tone.')
+    await page.getByRole('main').getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(page.getByText('Use a warm and direct tone.', { exact: true })).toBeVisible()
+})
 
 test('reviews server-pinned approvals and refuses writes that changed after approval', async ({
     page,
