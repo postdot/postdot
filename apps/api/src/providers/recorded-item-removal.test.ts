@@ -47,7 +47,10 @@ test('returns provider_timeout instead of reconnect_required when token preparat
         removeItem: async () => ({ type: 'removed' }),
     })
 
-    const outcome = await removal.removePublication(target, makeContext({ signal: controller.signal }))
+    const outcome = await removal.removePublication(
+        target,
+        makeContext({ signal: controller.signal })
+    )
     expect(outcome).toMatchObject({
         type: 'ambiguous',
         code: 'provider_timeout',
