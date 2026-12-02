@@ -83,10 +83,7 @@ import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
-import {
-    providerPostPublishCheckFactories,
-    providerWorkerFactories,
-} from './providers/registry'
+import { providerPostPublishCheckFactories, providerWorkerFactories } from './providers/registry'
 import { createRecoveryService } from './recovery'
 import { printReleaseVersion } from './release'
 import { registerServingHandle } from './serving'

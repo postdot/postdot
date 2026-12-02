@@ -91,9 +91,7 @@ function ProjectVideoRetentionForm({
     const parsedDays = Number(days)
     const daysValid =
         !enabled ||
-        (Number.isSafeInteger(parsedDays) &&
-            parsedDays >= minimumDays &&
-            parsedDays <= maximumDays)
+        (Number.isSafeInteger(parsedDays) && parsedDays >= minimumDays && parsedDays <= maximumDays)
     const nextValue = enabled ? parsedDays : null
     const changed = nextValue !== initial.videoRetentionDays
 

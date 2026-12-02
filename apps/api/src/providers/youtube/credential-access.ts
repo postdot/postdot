@@ -1,3 +1,4 @@
+import type { OAuthFetcher } from '@postdot/oauth'
 import {
     readYouTubeChannel,
     refreshYouTubeAuthorization,
@@ -25,7 +26,7 @@ export async function resolveYouTubeAccessToken(input: {
     readonly credentialId: string
     readonly expectedChannelId: string
     readonly application: ResolvedYouTubeApplication
-    readonly fetcher: (url: string, init: RequestInit) => Promise<Response>
+    readonly fetcher: OAuthFetcher
     readonly withPublisherCredentialRefresh: CredentialRefreshFn
     readonly signal?: AbortSignal
 }): Promise<YouTubeAccessResult> {

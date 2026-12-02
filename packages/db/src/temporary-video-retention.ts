@@ -62,10 +62,7 @@ export function createTemporaryVideoRetention(sql: SqlDatabase) {
           )
         order by a.project_id, a.id
     `)
-    const get = sql.statement<
-        { trashedAt: number | null; policy: string | null },
-        AssetKey
-    >(`
+    const get = sql.statement<{ trashedAt: number | null; policy: string | null }, AssetKey>(`
         select trashed_at as trashedAt, policy from temporary_video_retention
         where project_id = ?1 and asset_id = ?2
     `)
@@ -115,7 +112,10 @@ export function createTemporaryVideoRetention(sql: SqlDatabase) {
             const row = await getProjectDays.get(projectId)
             return row?.days === null || row?.days === undefined ? null : Number(row.days)
         },
-        async setProjectRetentionDays(projectId: string, days: number | null): Promise<number | null> {
+        async setProjectRetentionDays(
+            projectId: string,
+            days: number | null
+        ): Promise<number | null> {
             if (days !== null && !isValidTemporaryVideoRetentionDays(days)) {
                 throw new RangeError('Project video retention must be between 1 and 3650 days')
             }

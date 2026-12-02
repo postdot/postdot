@@ -92,8 +92,16 @@ test('temporary video retention counts any automatic video provider, not only Yo
     )
     const store = createManualStore(database, { now, media })
     const workflow = createWorkflowStore(database)
+    const credentialStore = createPublisherCredentialStore(database, {
+        now,
+        cipher: createPublisherCredentialCipher({
+            keyId: 'test',
+            key: new Uint8Array(32).fill(3),
+        }),
+    })
     const publisherStore = createPublisherStore(database, {
         now,
+        credentialRevoker: credentialStore,
         connectionPolicies: {
             mastodon: {
                 defaultDestination: credential => ({
@@ -104,13 +112,6 @@ test('temporary video retention counts any automatic video provider, not only Yo
                 validateDestination: destination => destination.id.trim().length > 0,
             },
         },
-    })
-    const credentialStore = createPublisherCredentialStore(database, {
-        now,
-        cipher: createPublisherCredentialCipher({
-            keyId: 'test',
-            key: new Uint8Array(32).fill(3),
-        }),
     })
 
     try {
@@ -206,7 +207,6 @@ test('temporary video retention counts any automatic video provider, not only Yo
         await workflow.completeExternalEffect({
             jobId: claimed.id,
             claimToken: 'custom-http-worker',
-            actorId: systemActorId,
             completedAt: clock,
             outcome: {
                 type: 'published',
@@ -265,8 +265,16 @@ test('ADR-108: retention is off by default, adjustable per project and per video
     )
     const store = createManualStore(database, { now, media })
     const workflow = createWorkflowStore(database)
+    const credentialStore = createPublisherCredentialStore(database, {
+        now,
+        cipher: createPublisherCredentialCipher({
+            keyId: 'test',
+            key: new Uint8Array(32).fill(4),
+        }),
+    })
     const publisherStore = createPublisherStore(database, {
         now,
+        credentialRevoker: credentialStore,
         connectionPolicies: {
             mastodon: {
                 defaultDestination: credential => ({
@@ -277,13 +285,6 @@ test('ADR-108: retention is off by default, adjustable per project and per video
                 validateDestination: destination => destination.id.trim().length > 0,
             },
         },
-    })
-    const credentialStore = createPublisherCredentialStore(database, {
-        now,
-        cipher: createPublisherCredentialCipher({
-            keyId: 'test',
-            key: new Uint8Array(32).fill(4),
-        }),
     })
 
     try {
@@ -409,7 +410,6 @@ test('ADR-108: retention is off by default, adjustable per project and per video
             await workflow.completeExternalEffect({
                 jobId: claimed.id,
                 claimToken,
-                actorId: systemActorId,
                 completedAt: clock,
                 outcome: {
                     type: 'published',

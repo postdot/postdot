@@ -405,7 +405,7 @@ async function setupYouTubeWorkerScenario(input: {
     const directory = await mkdtemp(join(tmpdir(), 'postdot-youtube-processing-'))
     const subjectId = 'operator'
     const youtubeChannelId = 'UC2222222222222222222222'
-    const videoId = 'zyxwvutsrqp'
+    const videoId = 'video123456'
     const sessionUrl = 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=proc-session'
     let clock = 1_800_000_000_000
     const now = () => clock
@@ -672,7 +672,9 @@ test('YouTube publication stays published when post changes during processing', 
         await scenario.worker.processDueEvents(scenario.getClock())
         expect(
             await scenario.database.sql
-                .statement('select state, external_id as externalId from publications where id = ?1')
+                .statement(
+                    'select state, external_id as externalId from publications where id = ?1'
+                )
                 .get(scenario.publicationId)
         ).toEqual({ state: 'published', externalId: scenario.videoId })
 
