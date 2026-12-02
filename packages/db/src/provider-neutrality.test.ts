@@ -16,10 +16,7 @@ const builtInProviderNames = [
     'devto',
 ] as const
 
-const providerImportPattern = new RegExp(
-    `@postdot/(?:${builtInProviderNames.join('|')})\\b`,
-    'i'
-)
+const providerImportPattern = new RegExp(`@postdot/(?:${builtInProviderNames.join('|')})\\b`, 'i')
 const providerNamePattern = new RegExp(
     `\\b(?:${builtInProviderNames.join('|')})(?:_[a-z0-9_]+)?\\b`,
     'i'
