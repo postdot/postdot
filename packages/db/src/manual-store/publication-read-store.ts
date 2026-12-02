@@ -75,6 +75,7 @@ export interface PublicationReadStoreApi {
 
 export interface PublicationSummaryPageOptions {
     readonly channelId?: string | null
+    readonly postId?: string | null
     readonly filter?: PublicationTagFilter
     readonly cursor?: string | null
     readonly limit?: number
@@ -209,6 +210,7 @@ export function createPublicationReadStore(
             state: PublicationListState | null,
             limit: number,
             channelId: string | null,
+            postId: string | null,
         ]
     >(`
         with selected_tag_ids as (
@@ -308,6 +310,7 @@ export function createPublicationReadStore(
           and (cast(?8 as bigint) is null or publications.scheduled_at < ?8)
           and (cast(?9 as text) is null or publications.state = ?9)
           and (cast(?11 as text) is null or publications.channel_id = ?11)
+          and (cast(?12 as text) is null or publications.post_id = ?12)
         order by
             case when publications.scheduled_at is null then 1 else 0 end,
             publications.scheduled_at,
@@ -398,6 +401,7 @@ export function createPublicationReadStore(
             state: PublicationListState | null,
             limit: number,
             channelId: string | null,
+            postId: string | null,
         ]
     >(`
         ${publicationSummaryCommonCtes}
@@ -416,6 +420,7 @@ export function createPublicationReadStore(
           and (cast(?6 as bigint) is null or publications.scheduled_at < ?6)
           and (cast(?7 as text) is null or publications.state = ?7)
           and (cast(?9 as text) is null or publications.channel_id = ?9)
+          and (cast(?10 as text) is null or publications.post_id = ?10)
         order by ${lastActivityAtSql} desc,
                  publications.id
         limit ?8
@@ -432,6 +437,7 @@ export function createPublicationReadStore(
             state: PublicationListState | null,
             limit: number,
             channelId: string | null,
+            postId: string | null,
         ]
     >(`
         ${publicationSummaryCommonCtes}
@@ -450,6 +456,7 @@ export function createPublicationReadStore(
           and (cast(?6 as bigint) is null or publications.scheduled_at < ?6)
           and (cast(?7 as text) is null or publications.state = ?7)
           and (cast(?9 as text) is null or publications.channel_id = ?9)
+          and (cast(?10 as text) is null or publications.post_id = ?10)
         order by ${lastActivityAtSql},
                  publications.id
         limit ?8
@@ -466,6 +473,7 @@ export function createPublicationReadStore(
             state: PublicationListState | null,
             limit: number,
             channelId: string | null,
+            postId: string | null,
         ]
     >(`
         ${publicationSummaryCommonCtes}
@@ -481,6 +489,7 @@ export function createPublicationReadStore(
           and (cast(?6 as bigint) is null or publications.scheduled_at < ?6)
           and (cast(?7 as text) is null or publications.state = ?7)
           and (cast(?9 as text) is null or publications.channel_id = ?9)
+          and (cast(?10 as text) is null or publications.post_id = ?10)
         order by publications.created_at desc, publications.id
         limit ?8
     `)
@@ -496,6 +505,7 @@ export function createPublicationReadStore(
             state: PublicationListState | null,
             limit: number,
             channelId: string | null,
+            postId: string | null,
         ]
     >(`
         ${publicationSummaryCommonCtes}
@@ -511,6 +521,7 @@ export function createPublicationReadStore(
           and (cast(?6 as bigint) is null or publications.scheduled_at < ?6)
           and (cast(?7 as text) is null or publications.state = ?7)
           and (cast(?9 as text) is null or publications.channel_id = ?9)
+          and (cast(?10 as text) is null or publications.post_id = ?10)
         order by publications.created_at, publications.id
         limit ?8
     `)
@@ -528,6 +539,7 @@ export function createPublicationReadStore(
             state: PublicationListState | null,
             limit: number,
             channelId: string | null,
+            postId: string | null,
         ]
     >(`
         ${publicationSummaryCommonCtes}
@@ -569,6 +581,7 @@ export function createPublicationReadStore(
           and (cast(?8 as bigint) is null or publications.scheduled_at < ?8)
           and (cast(?9 as text) is null or publications.state = ?9)
           and (cast(?11 as text) is null or publications.channel_id = ?11)
+          and (cast(?12 as text) is null or publications.post_id = ?12)
         order by case when publications.scheduled_at is null then 1 else 0 end,
                  publications.scheduled_at,
                  ${lastActivityAtSql} desc,
@@ -589,6 +602,7 @@ export function createPublicationReadStore(
             state: PublicationListState | null,
             limit: number,
             channelId: string | null,
+            postId: string | null,
         ]
     >(`
         ${publicationSummaryCommonCtes}
@@ -630,6 +644,7 @@ export function createPublicationReadStore(
           and (cast(?8 as bigint) is null or publications.scheduled_at < ?8)
           and (cast(?9 as text) is null or publications.state = ?9)
           and (cast(?11 as text) is null or publications.channel_id = ?11)
+          and (cast(?12 as text) is null or publications.post_id = ?12)
         order by case when publications.scheduled_at is null then 1 else 0 end,
                  publications.scheduled_at desc,
                  ${lastActivityAtSql} desc,
@@ -644,6 +659,7 @@ export function createPublicationReadStore(
             from: number | null,
             to: number | null,
             channelId: string | null,
+            postId: string | null,
         ]
     >(`
         with selected_tag_ids as (
@@ -687,6 +703,7 @@ export function createPublicationReadStore(
               and (cast(?3 as bigint) is null or publications.scheduled_at >= ?3)
               and (cast(?4 as bigint) is null or publications.scheduled_at < ?4)
               and (cast(?5 as text) is null or publications.channel_id = ?5)
+              and (cast(?6 as text) is null or publications.post_id = ?6)
         )
         select count(*) as total,
                coalesce(sum(case when delivery_mode = 'manual' then 1 else 0 end), 0) as manual,
@@ -740,6 +757,8 @@ export function createPublicationReadStore(
             }
             const normalizedFilter = createPublicationTagFilter(pageOptions.filter?.tagIds ?? [])
             const tagIdsJson = JSON.stringify(normalizedFilter.tagIds)
+            const channelId = pageOptions.channelId ?? null
+            const postId = pageOptions.postId ?? null
             let rows: PublicationSummaryRow[]
             if (sort === 'queue') {
                 const queueCursor = cursor?.sort === 'queue' ? cursor : null
@@ -754,7 +773,8 @@ export function createPublicationReadStore(
                     to,
                     state,
                     limit + 1,
-                    pageOptions.channelId ?? null
+                    channelId,
+                    postId
                 )
             } else if (sort === 'updated_desc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
@@ -767,7 +787,8 @@ export function createPublicationReadStore(
                     to,
                     state,
                     limit + 1,
-                    pageOptions.channelId ?? null
+                    channelId,
+                    postId
                 )
             } else if (sort === 'updated_asc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
@@ -780,7 +801,8 @@ export function createPublicationReadStore(
                     to,
                     state,
                     limit + 1,
-                    pageOptions.channelId ?? null
+                    channelId,
+                    postId
                 )
             } else if (sort === 'created_desc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
@@ -793,7 +815,8 @@ export function createPublicationReadStore(
                     to,
                     state,
                     limit + 1,
-                    pageOptions.channelId ?? null
+                    channelId,
+                    postId
                 )
             } else if (sort === 'created_asc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
@@ -806,7 +829,8 @@ export function createPublicationReadStore(
                     to,
                     state,
                     limit + 1,
-                    pageOptions.channelId ?? null
+                    channelId,
+                    postId
                 )
             } else if (sort === 'scheduled_asc') {
                 const scheduledCursor = cursor?.sort === sort ? cursor : null
@@ -821,7 +845,8 @@ export function createPublicationReadStore(
                     to,
                     state,
                     limit + 1,
-                    pageOptions.channelId ?? null
+                    channelId,
+                    postId
                 )
             } else {
                 const scheduledCursor = cursor?.sort === sort ? cursor : null
@@ -836,7 +861,8 @@ export function createPublicationReadStore(
                     to,
                     state,
                     limit + 1,
-                    pageOptions.channelId ?? null
+                    channelId,
+                    postId
                 )
             }
             const summary = await listPublicationSummaryCountsStatement.get(
@@ -844,7 +870,8 @@ export function createPublicationReadStore(
                 tagIdsJson,
                 from,
                 to,
-                pageOptions.channelId ?? null
+                channelId,
+                postId
             )
             if (summary === null) {
                 throw new DomainInvariantError(
