@@ -226,9 +226,7 @@ function VideoRetention({
     const fieldId = `video-retention-${assetId}`
 
     return (
-        <section
-            className="mt-7 grid gap-2"
-            aria-labelledby={`${fieldId}-heading`}>
+        <section className="mt-7 grid gap-2" aria-labelledby={`${fieldId}-heading`}>
             <h2 id={`${fieldId}-heading`} className="text-sm font-medium">
                 {m.media_video_retention_title()}
             </h2>

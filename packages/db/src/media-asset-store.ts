@@ -30,6 +30,10 @@ import {
     imagePreviewPresets,
     type ImagePreviewVariant,
 } from './image-previews'
+import {
+    createInstallationMediaSettingsStore,
+    type InstallationMediaSettingsWrite,
+} from './installation-media-settings-store'
 import { createMp4Inspection } from './mp4-inspection'
 import {
     jsonContainsTextScalarSql,
@@ -39,10 +43,6 @@ import {
 import { likeCaseInsensitiveSql } from './sql/dialect'
 import type { SqlDatabase, SqlDialect } from './sql/port'
 import { mapSequential } from './sql/sequential'
-import {
-    createInstallationMediaSettingsStore,
-    type InstallationMediaSettingsWrite,
-} from './installation-media-settings-store'
 import { createTemporaryVideoRetention } from './temporary-video-retention'
 
 const DEFAULT_UPLOAD_INTENT_TTL_MS = 15 * 60 * 1_000
@@ -2028,13 +2028,8 @@ export function createMediaAssetStore(
         }
     }
 
-    async function temporaryVideoExpiry(
-        projectId: string,
-        assetId: string,
-        retentionMs?: number
-    ) {
-        const intervalMs =
-            retentionMs ?? (await mediaSettings.read()).temporaryVideoRetentionMs
+    async function temporaryVideoExpiry(projectId: string, assetId: string, retentionMs?: number) {
+        const intervalMs = retentionMs ?? (await mediaSettings.read()).temporaryVideoRetentionMs
         return retention.expiry(projectId, assetId, intervalMs, async postId => {
             const key = [projectId, assetId] as const
             for (const statement of [
