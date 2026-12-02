@@ -46,14 +46,14 @@ test('registration rejects duplicate or blank identities before rendering', () =
     expect(() => createProviderRegistry([{ ...synthetic, id: ' ' }])).toThrow('nonblank')
 })
 
-test('all nine installed modules retain their native presentation and configuration', () => {
-    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(9)
+test('all ten installed modules retain their native presentation and configuration', () => {
+    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(10)
     expect(
         installedProviders
             .filter(provider => 'application' in provider)
             .map(provider => provider.id)
             .sort()
-    ).toEqual(['bluesky', 'facebook', 'instagram', 'linkedin', 'x'])
+    ).toEqual(['bluesky', 'facebook', 'instagram', 'linkedin', 'x', 'youtube'])
     expect(
         providerRegistry.get('bluesky')!.comments!.linkAllowed('https://user@bsky.app/post', null)
     ).toBe(false)

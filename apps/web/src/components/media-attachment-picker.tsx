@@ -2130,6 +2130,7 @@ function MediaAttachmentPickerView({
             />
             <MediaInformationDialog
                 asset={informationAsset}
+                canEdit={canManageLibrary}
                 onOpenChange={open => {
                     if (!open) {
                         setInformationAsset(null)

@@ -79,6 +79,7 @@ export function ProviderApplicationSettingsPage() {
     const [applications, setApplications] = useState<ProviderApplication[] | null>(null)
     const [facebookCallbackUri, setFacebookCallbackUri] = useState('')
     const [instagramCallbackUri, setInstagramCallbackUri] = useState('')
+    const [youtubeCallbackUri, setYouTubeCallbackUri] = useState('')
     const [xCallbackUri, setXCallbackUri] = useState<string | null>(null)
     const [editingId, setEditingId] = useState<string | null>(null)
     const [form, setForm] = useState<ProviderApplicationFormState>(newProviderApplicationForm)
@@ -106,6 +107,7 @@ export function ProviderApplicationSettingsPage() {
                     setXCallbackUri(response.xCallbackUri)
                     setFacebookCallbackUri(response.facebookCallbackUri)
                     setInstagramCallbackUri(response.instagramCallbackUri)
+                    setYouTubeCallbackUri(response.youtubeCallbackUri)
                     setFormOpen(false)
                 }
             })
@@ -262,6 +264,7 @@ export function ProviderApplicationSettingsPage() {
         setXCallbackUri(response.xCallbackUri)
         setFacebookCallbackUri(response.facebookCallbackUri)
         setInstagramCallbackUri(response.instagramCallbackUri)
+        setYouTubeCallbackUri(response.youtubeCallbackUri)
     }
 
     async function runAction(action: () => Promise<void>) {
@@ -363,6 +366,7 @@ export function ProviderApplicationSettingsPage() {
                     xCallbackUri={xCallbackUri ?? ''}
                     facebookCallbackUri={facebookCallbackUri}
                     instagramCallbackUri={instagramCallbackUri}
+                    youtubeCallbackUri={youtubeCallbackUri}
                     onCancel={cancelEdit}
                     onFormChange={setForm}
                     onSubmit={event => void handleSubmit(event)}

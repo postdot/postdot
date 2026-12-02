@@ -89,7 +89,9 @@ export function ChannelOptions({
                             ) : (
                                 <>
                                     <span className="text-muted-foreground">{field.label}</span>
-                                    <span className="truncate">{summarize(field, value)}</span>
+                                    <span className="truncate">
+                                        {summarize(field, value, target)}
+                                    </span>
                                     <AltArrowDownIcon
                                         aria-hidden="true"
                                         className="size-3 shrink-0 text-muted-foreground"
@@ -100,6 +102,7 @@ export function ChannelOptions({
                         <PopoverContent className="w-80 max-w-[calc(100vw-2rem)]">
                             <TargetFieldControl
                                 compact
+                                target={target}
                                 field={field}
                                 fieldId={fieldId}
                                 value={value}
@@ -121,7 +124,11 @@ function unset(value: unknown): boolean {
     return value === undefined || value === null || value === ''
 }
 
-function summarize(field: TargetEditorField, value: unknown): string {
+function summarize(
+    field: TargetEditorField,
+    value: unknown,
+    target: Readonly<Record<string, unknown>>
+): string {
     if (unset(value)) {
         // A choice falls back to the account or platform default; an absent text is just absent.
         const choice =
@@ -131,7 +138,7 @@ function summarize(field: TargetEditorField, value: unknown): string {
         return choice ? m.channel_option_default() : m.channel_option_none()
     }
     const extension = providerField(field.kind)
-    if (extension) return shorten(extension.summarize(value).split('\n')[0] ?? '')
+    if (extension) return shorten(extension.summarize(value, target).split('\n')[0] ?? '')
     if (field.kind === 'boolean') return value ? m.editor_target_yes() : m.editor_target_no()
     if (field.kind === 'enum') return optionLabel(field, value as TargetEditorPrimitive)
     if (Array.isArray(value)) return shorten(value.map(String).join(', '))

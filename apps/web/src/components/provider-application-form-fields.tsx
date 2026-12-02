@@ -20,6 +20,7 @@ export function ProviderApplicationFormFields({
     xCallbackUri,
     facebookCallbackUri,
     instagramCallbackUri,
+    youtubeCallbackUri,
     preserveSecret,
 }: {
     readonly editingId: string | null
@@ -27,6 +28,7 @@ export function ProviderApplicationFormFields({
     readonly onFormChange: Dispatch<SetStateAction<ProviderApplicationFormState>>
     readonly preserveSecret: boolean
     readonly instagramCallbackUri?: string
+    readonly youtubeCallbackUri?: string
     readonly facebookCallbackUri?: string
     readonly xCallbackUri: string
 }) {
@@ -100,6 +102,7 @@ export function ProviderApplicationFormFields({
                         x: xCallbackUri,
                         facebook: facebookCallbackUri,
                         instagram: instagramCallbackUri,
+                        youtube: youtubeCallbackUri,
                     }}
                 />
             ) : null}

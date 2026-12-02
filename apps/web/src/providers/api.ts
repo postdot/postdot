@@ -7,6 +7,7 @@ import { linkedinApi } from './linkedin/api'
 import { mastodonApi } from './mastodon/api'
 import { telegramApi } from './telegram/api'
 import { xApi } from './x/api'
+import { youtubeApi } from './youtube/api'
 export const providerApi = {
     ...devtoApi,
     ...telegramApi,
@@ -17,4 +18,5 @@ export const providerApi = {
     ...linkedinApi,
     ...facebookApi,
     ...instagramApi,
+    ...youtubeApi,
 }
