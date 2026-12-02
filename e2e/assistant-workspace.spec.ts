@@ -2111,26 +2111,16 @@ test('reviews and approves post-level delete and restore cards through the fake 
             args: { project: projectId, post: postId },
         },
     })
-    expect(
-        (
-            await page.request.put('/api/settings/assistant', {
-                data: {
-                    enabled: true,
-                    provider: 'openai-compatible',
-                    baseUrl: model.url,
-                    model: 'editorial',
-                    models: [{ id: 'editorial' }],
-                    contextWindow: null,
-                    limits: {
-                        maxRunning: 4,
-                        maxTurns: 12,
-                        answerTimeoutSeconds: 120,
-                        retentionDays: 90,
-                    },
-                },
-            })
-        ).ok()
-    ).toBe(true)
+    await configureAssistantConnection(page, {
+        baseUrl: model.url,
+        models: [{ id: 'editorial' }],
+        limits: {
+            maxRunning: 4,
+            maxTurns: 12,
+            answerTimeoutSeconds: 120,
+            retentionDays: 90,
+        },
+    })
     restoreSettings = async () => {
         await resetAssistantSettings(page)
         await model.close()
