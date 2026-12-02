@@ -67,14 +67,22 @@ export function createRecordedItemRemoval<Item>(options: {
                           target.credentialId
                       )
                   )?.accessToken
+            if (context.signal.aborted) {
+                return {
+                    type: 'ambiguous',
+                    code: 'provider_timeout',
+                    errorMessage: 'The platform removal request timed out before completion',
+                }
+            }
             if (!accessToken) {
+                if (!(await context.stillEligible())) return inactive
                 return {
                     type: 'permanent_failure',
                     code: 'reconnect_required',
                     errorMessage: 'Reconnect this channel before removing this post',
                 }
             }
-            if (context.signal.aborted || !(await context.onEffectStart())) return inactive
+            if (!(await context.onEffectStart())) return inactive
 
             // The request URL can contain a credential. Use an untraced default fetcher.
             const fetcher = effectFetcher(context.signal, context.fetcher ?? fetch, async () => {

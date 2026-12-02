@@ -12,6 +12,10 @@ export const facebookRemoval = createRecordedItemRemoval({
                   errorMessage: 'Reconnect the Facebook Page with permission to manage posts',
               },
     parseItem: (target, postId) =>
-        isFacebookPagePostId(postId, target.externalAccountId) ? postId : null,
+        target.destinationType === 'channel' &&
+        target.destinationId === target.externalAccountId &&
+        isFacebookPagePostId(postId, target.externalAccountId)
+            ? postId
+            : null,
     removeItem: (postId, input) => deleteFacebookPagePost({ ...input, postId }),
 })

@@ -15,7 +15,11 @@ export const linkedinRemoval = createRecordedItemRemoval({
                   errorMessage: 'Reconnect the LinkedIn channel with permission to manage posts',
               }
     },
-    parseItem: (_target, urn) => (/^urn:li:(ugcPost|share):\d+$/.test(urn) ? urn : null),
+    parseItem: (target, urn) =>
+        (target.destinationType === 'member' || target.destinationType === 'organization') &&
+        /^urn:li:(ugcPost|share):\d+$/.test(urn)
+            ? urn
+            : null,
     async prepareToken(target, context) {
         const prepared = await prepareLinkedInAccessToken(
             {
