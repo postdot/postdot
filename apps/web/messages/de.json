@@ -3542,6 +3542,7 @@
     "webhook_event_post_deleted": "Beitrag gelöscht",
     "webhook_event_post_restored": "Beitrag wiederhergestellt",
     "api_keys_action_delete_posts": "Beiträge löschen und wiederherstellen",
+    "api_keys_action_permanently_delete_posts": "Beiträge dauerhaft löschen",
     "queue_deleted": "Gelöscht",
     "post_delete": "Beitrag löschen",
     "post_delete_title": "Diesen Beitrag in den Papierkorb verschieben?",

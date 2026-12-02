@@ -5,6 +5,7 @@ export const postdotApiKeyCapabilities = [
     'publication:manage',
     'publication:dispatch',
     'publication:delete',
+    'publication:permanently_delete',
     'channel:manage',
     'channel:share',
     'media:manage',
@@ -40,6 +41,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'publication:manage': ['publication', 'manage'],
     'publication:dispatch': ['publication', 'dispatch'],
     'publication:delete': ['publication', 'delete'],
+    'publication:permanently_delete': ['publication', 'permanently_delete'],
     'channel:manage': ['channel', 'manage'],
     'channel:share': ['channel', 'share'],
     'media:manage': ['media', 'manage'],
@@ -589,14 +591,12 @@ export function requiredApiKeyCapability(
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cancel' && normalizedMethod === 'POST')
             return 'publication:dispatch'
-        // Moving to the trash, restoring and deleting forever (ADR-107).
+        // Moving to the trash and restoring are recoverable; deleting forever has its own capability (ADR-107).
         if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:delete'
-        if (
-            detail.length === 2 &&
-            (detail[1] === 'restore' || detail[1] === 'purge') &&
-            normalizedMethod === 'POST'
-        )
+        if (detail.length === 2 && detail[1] === 'restore' && normalizedMethod === 'POST')
             return 'publication:delete'
+        if (detail.length === 2 && detail[1] === 'purge' && normalizedMethod === 'POST')
+            return 'publication:permanently_delete'
         return null
     }
 

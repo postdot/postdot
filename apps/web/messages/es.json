@@ -3542,6 +3542,7 @@
     "webhook_event_post_deleted": "Post eliminado",
     "webhook_event_post_restored": "Post restaurado",
     "api_keys_action_delete_posts": "Eliminar y restaurar posts",
+    "api_keys_action_permanently_delete_posts": "Eliminar posts permanentemente",
     "queue_deleted": "Eliminados",
     "post_delete": "Eliminar post",
     "post_delete_title": "¿Mover este post a la papelera?",

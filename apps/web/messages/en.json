@@ -3542,6 +3542,7 @@
     "webhook_event_post_deleted": "Post deleted",
     "webhook_event_post_restored": "Post restored",
     "api_keys_action_delete_posts": "Delete and restore posts",
+    "api_keys_action_permanently_delete_posts": "Permanently delete posts",
     "queue_deleted": "Deleted",
     "post_delete": "Delete post",
     "post_delete_title": "Move this post to the trash?",

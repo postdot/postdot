@@ -272,7 +272,7 @@ export function registerPostTrashRoutes<const Routes extends Record<string, unkn
                     summary: 'Delete a post in the trash forever',
                     tags: ['Posts'],
                     description:
-                        'Deletes a post that is in the trash, with its channels and their history, at once instead of at the end of the retention period. It cannot be undone, and it never removes anything from a platform. Delivery counts stay in analytics. Project owners only. API keys need publication:delete.',
+                        'Deletes a post that is in the trash, with its channels and their history, at once instead of at the end of the retention period. It cannot be undone, and it never removes anything from a platform. Delivery counts stay in analytics. Project owners only. API keys need publication:permanently_delete.',
                 },
                 params: postParams,
                 response: {

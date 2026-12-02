@@ -22,6 +22,7 @@ const allCapabilities = [
     'publication:manage',
     'publication:dispatch',
     'publication:delete',
+    'publication:permanently_delete',
     'channel:manage',
     'channel:share',
     'media:manage',
