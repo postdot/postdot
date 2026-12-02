@@ -609,7 +609,10 @@ function classifyRetractionResponse(
             errorMessage: 'The Custom HTTP receiver did not confirm retraction in time',
         }
     }
-    if (status === 429 || (status < 500 && mapping?.retryableStatuses.includes(status))) {
+    if (
+        status === 429 ||
+        (status >= 400 && status < 500 && mapping?.retryableStatuses.includes(status))
+    ) {
         return {
             type: 'retryable_failure',
             code: 'rate_limited',
