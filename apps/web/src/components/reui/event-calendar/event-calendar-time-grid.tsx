@@ -4,12 +4,16 @@
 'use client'
 
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import { ScrollArea } from '@postdot/ui/components/scroll-area'
+import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { addDays, addMinutes, format } from 'date-fns'
 import {
     Fragment,
     useCallback,
     useEffect,
+    useId,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -25,6 +29,7 @@ import {
     useEventCalendarDay,
     useEventCalendarNavigation,
     useEventCalendarOccurrences,
+    useEventCalendarSelector,
     useEventCalendarSettings,
     useEventCalendarView,
     useEventCalendarViewConfig,
@@ -52,6 +57,21 @@ const TIME_GUTTER_WIDTH = '3.5rem'
 const DAY_COLUMN_MIN_WIDTH = 152
 const DAY_COLUMN_MAX_WIDTH = 360
 const DAY_COLUMN_RESIZE_STEP = 16
+const MAX_VISIBLE_SLOT_EVENTS = 2
+
+function partitionTimeSlotSegments<TData>(segments: readonly EventCalendarSegment<TData>[]): {
+    readonly visible: readonly EventCalendarSegment<TData>[]
+    readonly overflowCount: number
+} {
+    if (segments.length <= MAX_VISIBLE_SLOT_EVENTS) {
+        return { visible: segments, overflowCount: 0 }
+    }
+    const visibleCount = MAX_VISIBLE_SLOT_EVENTS - 1
+    return {
+        visible: segments.slice(0, visibleCount),
+        overflowCount: segments.length - visibleCount,
+    }
+}
 
 interface EventCalendarTimeSlot {
     readonly endMinute: number
@@ -78,9 +98,10 @@ interface ColumnResizeState {
  * event positioning and resizing stay read-only until they receive a separate
  * product decision.
  *
- * Rows deliberately flow with their content. Every event that starts in an
- * hour gets its own stacked row inside that hour, so simultaneous publications
- * expand the hour instead of being squeezed into a set of fixed-width columns.
+ * Every hour keeps a fixed linear height (ADR-103 §7). Up to two entries stack
+ * full-width inside the slot; three or more collapse into the first entry plus
+ * a "+N more" popover listing every entry in that hour so nothing overlaps or
+ * bleeds into the next hour.
  */
 function EventCalendarTimeGrid<TData = unknown>({
     className,
@@ -641,7 +662,8 @@ function EventCalendarTimeGridSlot<TData>({
     const handleSlotClick = (event: MouseEvent<HTMLDivElement>) => {
         if (
             event.target instanceof Element &&
-            event.target.closest('[data-slot="event-calendar-event"]')
+            (event.target.closest('[data-slot="event-calendar-event"]') ||
+                event.target.closest('[data-slot="event-calendar-more"]'))
         )
             return
         if ((view === 'week' || view === 'day') && timedSegments.length > 0) return
@@ -675,27 +697,29 @@ function EventCalendarTimeGridSlot<TData>({
             onClick={handleAddClick}
         />
     ) : null
-    // Entries sit at their minute within the hour. Up to two share the width; more stack
-    // below the first row so every title stays readable.
-    const columns = Math.min(2, Math.max(1, timedSegments.length))
-    const publicationStack = timedSegments.map((segment, index) => {
-        const minute = (segment.startMin ?? slot.startMinute) - slot.startMinute
-        const span = Math.max(1, slot.endMinute - slot.startMinute)
-        const width = 100 / columns
-        const row = Math.floor(index / columns)
-        return (
-            <div
-                className="pointer-events-none absolute z-20 px-0.5"
-                key={segment.occurrence.key}
-                style={{
-                    insetInlineStart: `${(index % columns) * width}%`,
-                    top: `calc(${(minute / span) * 100}% + ${0.125 + row * 1.625}rem)`,
-                    width: `${width}%`,
-                }}>
-                <EventCalendarTimeGridEvent<TData> segment={segment} />
+    // Up to two entries stack full-width inside the hour slot (2 * 1.5rem + 0.125rem gap + 0.25rem
+    // padding = 3.375rem inside the 3.5rem cell). Three or more show the first entry plus an
+    // anchored "+N more" popover so entries never overlap or spill into the next hour.
+    const { visible: visibleSegments, overflowCount } = partitionTimeSlotSegments(timedSegments)
+    const slotHeaderLabel = `${dayLabel} · ${timeLabel}`
+    const publicationStack =
+        timedSegments.length > 0 ? (
+            <div className="relative z-20 flex h-full min-w-0 flex-col gap-0.5 overflow-hidden p-0.5">
+                {visibleSegments.map(segment => (
+                    <EventCalendarTimeGridEvent<TData>
+                        key={segment.occurrence.key}
+                        segment={segment}
+                    />
+                ))}
+                {overflowCount > 0 ? (
+                    <EventCalendarTimeSlotOverflow<TData>
+                        count={overflowCount}
+                        headerLabel={slotHeaderLabel}
+                        segments={timedSegments}
+                    />
+                ) : null}
             </div>
-        )
-    })
+        ) : null
     return (
         <div
             className={[
@@ -716,6 +740,84 @@ function EventCalendarTimeGridSlot<TData>({
     )
 }
 
+function EventCalendarTimeSlotOverflow<TData>({
+    count,
+    headerLabel,
+    segments,
+}: {
+    readonly count: number
+    readonly headerLabel: string
+    readonly segments: readonly EventCalendarSegment<TData>[]
+}) {
+    const settings = useEventCalendarSettings<TData>()
+    const viewConfig = useEventCalendarViewConfig<TData>()
+    const [open, setOpen] = useState(false)
+    const headerId = useId()
+    const isDragging = useEventCalendarSelector<unknown, boolean>(state => state.drag !== null)
+
+    useEffect(() => {
+        if (isDragging) setOpen(false)
+    }, [isDragging])
+
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger
+                data-slot="event-calendar-more"
+                className={cn(
+                    'text-muted-foreground hover:text-foreground hover:bg-muted/70 flex h-6 w-full cursor-pointer items-center truncate rounded-sm px-1.5 text-start text-[0.6875rem] font-medium transition-colors',
+                    viewConfig.classNames?.moreIndicator
+                )}
+                onClick={(event: MouseEvent) => {
+                    event.stopPropagation()
+                }}>
+                {settings.i18n.labels.more(count)}
+            </PopoverTrigger>
+            <PopoverContent
+                data-slot="event-calendar-more-popover"
+                align={viewConfig.morePopoverAlign}
+                aria-labelledby={headerId}
+                className={cn('w-64 p-2 text-xs', viewConfig.classNames?.morePopover)}
+                onClick={(event: MouseEvent) => event.stopPropagation()}>
+                <div
+                    id={headerId}
+                    className={cn(
+                        'text-muted-foreground px-1 py-1 text-xs font-medium',
+                        viewConfig.classNames?.morePopoverHeader
+                    )}>
+                    {headerLabel}
+                </div>
+                {viewConfig.scrollbars === 'native' ? (
+                    <div
+                        data-ec-native-scroll=""
+                        className="-me-2 max-h-(--ec-more-max-height,16rem) min-h-0 overflow-y-auto">
+                        <div className="flex flex-col gap-1 py-1 ps-1 pe-4">
+                            {segments.map(segment => (
+                                <EventCalendarEvent
+                                    key={segment.occurrence.key}
+                                    segment={segment}
+                                    className="py-0.5"
+                                />
+                            ))}
+                        </div>
+                    </div>
+                ) : (
+                    <ScrollArea className="-me-2 min-h-0 **:data-[slot=scroll-area-viewport]:max-h-(--ec-more-max-height,16rem)">
+                        <div className="flex flex-col gap-1 py-1 ps-1 pe-4">
+                            {segments.map(segment => (
+                                <EventCalendarEvent
+                                    key={segment.occurrence.key}
+                                    segment={segment}
+                                    className="py-0.5"
+                                />
+                            ))}
+                        </div>
+                    </ScrollArea>
+                )}
+            </PopoverContent>
+        </Popover>
+    )
+}
+
 function EventCalendarTimeGridAddButton({
     addLabel,
     occupied,
@@ -730,7 +832,7 @@ function EventCalendarTimeGridAddButton({
             variant="ghost"
             size="icon-xs"
             label={addLabel}
-            className="pointer-events-none absolute end-1 top-1 z-30 flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground opacity-0 shadow-control transition-[background-color,box-shadow,opacity] group-hover/time-slot:pointer-events-auto group-hover/time-slot:opacity-100 group-focus-within/time-slot:pointer-events-auto group-focus-within/time-slot:opacity-100 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="pointer-events-none absolute end-1 top-0.5 z-30 flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground opacity-0 shadow-control transition-[background-color,box-shadow,opacity] group-hover/time-slot:pointer-events-auto group-hover/time-slot:opacity-100 group-focus-within/time-slot:pointer-events-auto group-focus-within/time-slot:opacity-100 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             data-slot="event-calendar-time-slot-add"
             onClick={onClick}
             tabIndex={occupied ? 0 : -1}
@@ -747,7 +849,7 @@ function EventCalendarTimeGridEvent<TData>({
 }) {
     return (
         <EventCalendarEvent
-            className="pointer-events-auto !min-h-0 h-6 items-center overflow-hidden rounded-sm px-1.5 text-[0.6875rem] whitespace-nowrap"
+            className="pointer-events-auto !min-h-0 h-6 shrink-0 items-center overflow-hidden rounded-sm px-1.5 text-[0.6875rem] whitespace-nowrap"
             segment={segment}
         />
     )
@@ -815,4 +917,4 @@ function findVerticalScroller(element: HTMLElement): HTMLElement | null {
     return scrollingElement instanceof HTMLElement ? scrollingElement : null
 }
 
-export { EventCalendarTimeGrid }
+export { EventCalendarTimeGrid, partitionTimeSlotSegments }
