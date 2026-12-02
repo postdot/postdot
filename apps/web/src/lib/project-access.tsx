@@ -47,10 +47,7 @@ export function useProjectAccess(projectId: string, role: ProjectMemberRole) {
             restartProjectRealtime(projectId)
         } catch (error) {
             if (!current()) return
-            const next =
-                error instanceof ApiError && (error.status === 403 || error.status === 404)
-                    ? 'denied'
-                    : 'technical-error'
+            const next = isAccessRefusal(error) ? 'denied' : 'technical-error'
             state.current.status = next
             setStatus(next)
         }
@@ -63,12 +60,7 @@ export function useProjectAccess(projectId: string, role: ProjectMemberRole) {
             if (event.type !== 'updated' || event.action.type !== 'error') return
             const key = event.query.queryKey
             const error = event.query.state.error
-            if (
-                key[0] === 'project' &&
-                key[1] === projectId &&
-                error instanceof ApiError &&
-                (error.status === 403 || error.status === 404)
-            )
+            if (key[0] === 'project' && key[1] === projectId && isAccessRefusal(error))
                 void verify()
         })
         return () => {
@@ -86,8 +78,7 @@ export function useProjectAccess(projectId: string, role: ProjectMemberRole) {
         isCurrent: (epoch: number) =>
             state.current.epoch === epoch && state.current.status === 'confirmed',
         reportRefusal: (error: unknown) => {
-            if (error instanceof ApiError && (error.status === 403 || error.status === 404))
-                void verify()
+            if (isAccessRefusal(error)) void verify()
         },
     }
 }
@@ -100,5 +91,17 @@ function isProjectAccessQuery(key: readonly unknown[], projectId: string) {
     return (
         (key[0] === 'project' && key[1] === projectId) ||
         (key[0] === 'resource-impact' && key[1] === 'project' && key[2] === projectId)
+    )
+}
+
+/**
+ * A refusal that may mean access changed. A post in the trash answers 404 with its own code: that
+ * is the post's state, not the person's access, so it never starts a new access check (ADR-107).
+ */
+function isAccessRefusal(error: unknown) {
+    return (
+        error instanceof ApiError &&
+        (error.status === 403 || error.status === 404) &&
+        error.code !== 'post_in_trash'
     )
 }

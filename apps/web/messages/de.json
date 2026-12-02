@@ -305,7 +305,7 @@
     "nav_project_management_navigation": "Projektnavigation",
     "nav_settings": "Einstellungen",
     "installation_general_title": "Allgemein",
-    "installation_general_description": "Prüfen Sie die installierte Version und den Wiederherstellungsstatus.",
+    "installation_general_description": "Legen Sie fest, wie lange gelöschte Beiträge aufbewahrt werden, und prüfen Sie die installierte Version und den Wiederherstellungsstatus.",
     "installation_security_title": "Anmeldung und Sicherheit",
     "installation_security_description": "Verwalten Sie die Zwei-Faktor-Authentifizierung und Single Sign-on.",
     "installation_email_title": "E-Mail",
@@ -3403,5 +3403,104 @@
     "assistant_doing": "Wird ausgeführt: {action}…",
     "assistant_duration_seconds": "{seconds} s",
     "assistant_duration_minutes": "{minutes} Min.",
-    "assistant_duration_minutes_seconds": "{minutes} Min. {seconds} s"
+    "assistant_duration_minutes_seconds": "{minutes} Min. {seconds} s",
+    "webhook_event_post_deleted": "Beitrag gelöscht",
+    "webhook_event_post_restored": "Beitrag wiederhergestellt",
+    "api_keys_action_delete_posts": "Beiträge löschen und wiederherstellen",
+    "queue_deleted": "Gelöscht",
+    "post_delete": "Beitrag löschen",
+    "post_delete_title": "Diesen Beitrag in den Papierkorb verschieben?",
+    "post_delete_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Er bleibt {days} Tag im Papierkorb und wird dann dauerhaft gelöscht. Bis dahin können Sie ihn wiederherstellen.",
+                "daysPlural=other": "Er bleibt {days} Tage im Papierkorb und wird dann dauerhaft gelöscht. Bis dahin können Sie ihn wiederherstellen."
+            }
+        }
+    ],
+    "post_delete_description_default": "Er bleibt eine Weile im Papierkorb und wird dann dauerhaft gelöscht. Bis dahin können Sie ihn wiederherstellen.",
+    "post_delete_scheduled_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Dieser geplante Kanal wird abgebrochen:",
+                "countPlural=other": "Diese {count} geplanten Kanäle werden abgebrochen:"
+            }
+        }
+    ],
+    "post_delete_published_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Auf diesem Kanal veröffentlicht:",
+                "countPlural=other": "Auf diesen {count} Kanälen veröffentlicht:"
+            }
+        }
+    ],
+    "post_delete_published_stays": "Der Beitrag bleibt auf der Plattform. Postdot entfernt nur seine eigene Kopie; löschen Sie ihn auf der Plattform, wenn er auch dort verschwinden soll.",
+    "post_delete_view_on_platform": "Auf der Plattform ansehen",
+    "post_delete_submit": "In den Papierkorb",
+    "post_delete_done": "Beitrag in den Papierkorb verschoben.",
+    "post_delete_refused_sending": "Ein Kanal wird gerade gesendet. Versuchen Sie es gleich noch einmal.",
+    "post_delete_refused_needs_answer": "Ein Kanal wartet darauf, dass Sie festhalten, was passiert ist. Beantworten Sie das zuerst und löschen Sie dann den Beitrag.",
+    "post_delete_refused_published": "Dieser Beitrag wurde veröffentlicht. Nur Projektinhaber können ihn aus Postdot entfernen, es sei denn, sie erlauben es Bearbeitern in den Zugriffseinstellungen des Projekts.",
+    "post_restore": "Wiederherstellen",
+    "post_restore_done": "Beitrag wiederhergestellt.",
+    "post_purge": "Dauerhaft löschen",
+    "post_purge_title": "Diesen Beitrag dauerhaft löschen?",
+    "post_purge_description": "Der Beitrag, seine Kanäle und deren Verlauf werden gelöscht. Das kann nicht rückgängig gemacht werden. Die Versandzahlen bleiben in der Analyse.",
+    "post_purge_published_stays": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Er wurde auf {count} Kanal veröffentlicht und bleibt auf dieser Plattform.",
+                "countPlural=other": "Er wurde auf {count} Kanälen veröffentlicht und bleibt auf diesen Plattformen."
+            }
+        }
+    ],
+    "post_purge_submit": "Dauerhaft löschen",
+    "post_purge_done": "Beitrag dauerhaft gelöscht.",
+    "post_trash_empty_title": "Der Papierkorb ist leer",
+    "post_trash_empty_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Gelöschte Beiträge bleiben {days} Tag hier, bevor sie dauerhaft gelöscht werden.",
+                "daysPlural=other": "Gelöschte Beiträge bleiben {days} Tage hier, bevor sie dauerhaft gelöscht werden."
+            }
+        }
+    ],
+    "post_trash_intro": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Gelöschte Beiträge bleiben {days} Tag hier. Stellen Sie einen wieder her, um ihn unverändert zurückzuholen; abgebrochene Kanäle bleiben abgebrochen.",
+                "daysPlural=other": "Gelöschte Beiträge bleiben {days} Tage hier. Stellen Sie einen wieder her, um ihn unverändert zurückzuholen; abgebrochene Kanäle bleiben abgebrochen."
+            }
+        }
+    ],
+    "post_trash_deleted_by": "Gelöscht von {name} am {date}",
+    "post_trash_deleted_at": "Gelöscht am {date}",
+    "post_trash_purge_at": "Aufbewahrt bis {date}",
+    "post_trash_notice_title": "Dieser Beitrag ist im Papierkorb",
+    "post_trash_notice_description": "Stellen Sie ihn wieder her, um ihn wieder anzusehen und zu bearbeiten. Abgebrochene Kanäle bleiben abgebrochen.",
+    "post_trash_open": "Papierkorb öffnen",
+    "project_policy_title": "Projektregeln",
+    "project_policy_editors_remove_published": "Bearbeiter können veröffentlichte Beiträge aus Postdot entfernen",
+    "project_policy_editors_remove_published_description": "Wenn Sie einen Beitrag aus Postdot entfernen, wird er nie auf der Plattform gelöscht: Die veröffentlichte Kopie bleibt.",
+    "project_policy_owner_only": "Nur Projektinhaber und Verwalter des Arbeitsbereichs können dies ändern.",
+    "trash_settings_title": "Gelöschte Beiträge",
+    "trash_settings_retention": "Im Papierkorb behalten",
+    "trash_settings_retention_description": "Wie lange ein gelöschter Beitrag wiederhergestellt werden kann, bevor er dauerhaft gelöscht wird, in allen Projekten. Ein kürzerer Zeitraum gilt sofort auch für Beiträge, die schon im Papierkorb sind.",
+    "trash_settings_days_unit": "Tage",
+    "trash_settings_saved": "Aufbewahrungsdauer gespeichert.",
+    "trash_settings_load_failed": "Die Aufbewahrungsdauer konnte nicht geladen werden.",
+    "trash_settings_invalid": "Geben Sie eine ganze Zahl von Tagen zwischen {min} und {max} ein."
 }

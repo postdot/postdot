@@ -51,6 +51,10 @@ function eventLabel(type: WebhookEventType): string {
             return m.webhook_event_post_created()
         case 'post.updated':
             return m.webhook_event_post_updated()
+        case 'post.deleted':
+            return m.webhook_event_post_deleted()
+        case 'post.restored':
+            return m.webhook_event_post_restored()
         case 'publication.scheduled':
             return m.webhook_event_scheduled()
         case 'publication.cancelled':

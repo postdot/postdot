@@ -305,7 +305,7 @@
     "nav_project_management_navigation": "Navegación del proyecto",
     "nav_settings": "Configuración",
     "installation_general_title": "General",
-    "installation_general_description": "Consulta la versión instalada y el estado de la recuperación.",
+    "installation_general_description": "Ajusta cuánto tiempo se conservan los posts eliminados y consulta la versión instalada y el estado de la recuperación.",
     "installation_security_title": "Acceso y seguridad",
     "installation_security_description": "Gestiona la autenticación en dos pasos y el inicio de sesión único.",
     "installation_email_title": "Correo",
@@ -3403,5 +3403,104 @@
     "assistant_doing": "Ejecutando: {action}…",
     "assistant_duration_seconds": "{seconds} s",
     "assistant_duration_minutes": "{minutes} min",
-    "assistant_duration_minutes_seconds": "{minutes} min {seconds} s"
+    "assistant_duration_minutes_seconds": "{minutes} min {seconds} s",
+    "webhook_event_post_deleted": "Post eliminado",
+    "webhook_event_post_restored": "Post restaurado",
+    "api_keys_action_delete_posts": "Eliminar y restaurar posts",
+    "queue_deleted": "Eliminados",
+    "post_delete": "Eliminar post",
+    "post_delete_title": "¿Mover este post a la papelera?",
+    "post_delete_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Permanece {days} día en la papelera y después se elimina permanentemente. Puedes restaurarlo hasta entonces.",
+                "daysPlural=other": "Permanece {days} días en la papelera y después se elimina permanentemente. Puedes restaurarlo hasta entonces."
+            }
+        }
+    ],
+    "post_delete_description_default": "Permanece un tiempo en la papelera y después se elimina permanentemente. Puedes restaurarlo hasta entonces.",
+    "post_delete_scheduled_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Este canal programado se cancela:",
+                "countPlural=other": "Estos {count} canales programados se cancelan:"
+            }
+        }
+    ],
+    "post_delete_published_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Publicado en este canal:",
+                "countPlural=other": "Publicado en estos {count} canales:"
+            }
+        }
+    ],
+    "post_delete_published_stays": "El post se queda en la plataforma. Postdot solo elimina su propia copia; elimínalo en la plataforma si quieres que desaparezca también allí.",
+    "post_delete_view_on_platform": "Ver en la plataforma",
+    "post_delete_submit": "Mover a la papelera",
+    "post_delete_done": "Post movido a la papelera.",
+    "post_delete_refused_sending": "Se está enviando un canal. Vuelve a intentarlo en un momento.",
+    "post_delete_refused_needs_answer": "Un canal espera que registres lo que pasó. Respóndelo primero y después elimina el post.",
+    "post_delete_refused_published": "Este post se publicó. Solo los propietarios del proyecto pueden quitarlo de Postdot, salvo que lo permitan a los editores en el acceso del proyecto.",
+    "post_restore": "Restaurar",
+    "post_restore_done": "Post restaurado.",
+    "post_purge": "Eliminar permanentemente",
+    "post_purge_title": "¿Eliminar este post permanentemente?",
+    "post_purge_description": "Se eliminan el post, sus canales y su historial. No se puede deshacer. Los recuentos de envío se quedan en las estadísticas.",
+    "post_purge_published_stays": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Se publicó en {count} canal: se queda en esa plataforma.",
+                "countPlural=other": "Se publicó en {count} canales: se queda en esas plataformas."
+            }
+        }
+    ],
+    "post_purge_submit": "Eliminar permanentemente",
+    "post_purge_done": "Post eliminado permanentemente.",
+    "post_trash_empty_title": "La papelera está vacía",
+    "post_trash_empty_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Los posts eliminados se quedan aquí {days} día antes de eliminarse permanentemente.",
+                "daysPlural=other": "Los posts eliminados se quedan aquí {days} días antes de eliminarse permanentemente."
+            }
+        }
+    ],
+    "post_trash_intro": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Los posts eliminados se quedan aquí {days} día. Restaura uno para recuperarlo tal como estaba; los canales cancelados siguen cancelados.",
+                "daysPlural=other": "Los posts eliminados se quedan aquí {days} días. Restaura uno para recuperarlo tal como estaba; los canales cancelados siguen cancelados."
+            }
+        }
+    ],
+    "post_trash_deleted_by": "Eliminado por {name} el {date}",
+    "post_trash_deleted_at": "Eliminado el {date}",
+    "post_trash_purge_at": "Se conserva hasta el {date}",
+    "post_trash_notice_title": "Este post está en la papelera",
+    "post_trash_notice_description": "Restáuralo para verlo y editarlo de nuevo. Los canales cancelados siguen cancelados.",
+    "post_trash_open": "Abrir la papelera",
+    "project_policy_title": "Reglas del proyecto",
+    "project_policy_editors_remove_published": "Los editores pueden quitar de Postdot los posts publicados",
+    "project_policy_editors_remove_published_description": "Quitar un post de Postdot nunca lo elimina en la plataforma: la copia publicada se queda.",
+    "project_policy_owner_only": "Solo los propietarios del proyecto y los administradores del espacio de trabajo pueden cambiarlo.",
+    "trash_settings_title": "Posts eliminados",
+    "trash_settings_retention": "Conservar en la papelera",
+    "trash_settings_retention_description": "Cuánto tiempo se puede restaurar un post eliminado antes de eliminarse permanentemente, en todos los proyectos. Un periodo más corto se aplica enseguida a los posts que ya están en la papelera.",
+    "trash_settings_days_unit": "días",
+    "trash_settings_saved": "Periodo de conservación guardado.",
+    "trash_settings_load_failed": "No se pudo cargar el periodo de conservación.",
+    "trash_settings_invalid": "Escribe un número entero de días entre {min} y {max}."
 }
