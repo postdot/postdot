@@ -15,10 +15,25 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
          from project_guidelines g left join "user" u on g.updated_by = u.id
          where g.project_id = ?1 order by g.created_at, g.id`
     )
-    const upsert = sql.statement<void, [
-        string, string, string, string, string | null, string, string | null, string | null,
-        string | null, string | null, string | null, number, number, number
-    ]>(
+    const upsert = sql.statement<
+        void,
+        [
+            string,
+            string,
+            string,
+            string,
+            string | null,
+            string,
+            string | null,
+            string | null,
+            string | null,
+            string | null,
+            string | null,
+            number,
+            number,
+            number,
+        ]
+    >(
         `insert into project_guidelines (id, project_id, topic, statement, channel_ids, source,
             source_ref, basis_message_id, basis, created_by, updated_by, revision, created_at, updated_at)
          values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
@@ -49,7 +64,8 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
         async list(projectId: string): Promise<ProjectGuideline[]> {
             return (await list.all(projectId)).map(row => ({
                 ...row,
-                channelIds: row.channelIds === null ? null : JSON.parse(row.channelIds) as string[],
+                channelIds:
+                    row.channelIds === null ? null : (JSON.parse(row.channelIds) as string[]),
                 revision: Number(row.revision),
                 updatedAt: Number(row.updatedAt),
                 createdAt: Number(row.createdAt),
@@ -57,10 +73,20 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
         },
         async save(entry: GuidelineWrite): Promise<void> {
             await upsert.run(
-                entry.id, entry.projectId, entry.topic, entry.statement,
+                entry.id,
+                entry.projectId,
+                entry.topic,
+                entry.statement,
                 entry.channelIds === null ? null : JSON.stringify(entry.channelIds),
-                entry.source, entry.sourceRef, entry.basisMessageId, entry.basis, entry.createdBy,
-                entry.updatedBy, entry.revision, entry.createdAt, entry.updatedAt
+                entry.source,
+                entry.sourceRef,
+                entry.basisMessageId,
+                entry.basis,
+                entry.createdBy,
+                entry.updatedBy,
+                entry.revision,
+                entry.createdAt,
+                entry.updatedAt
             )
         },
         async remove(projectId: string, id: string): Promise<void> {
