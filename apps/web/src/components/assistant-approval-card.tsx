@@ -1,4 +1,4 @@
-import type { AssistantApprovalTarget } from '@postdot/core'
+import { parseAssistantPublishedUrl, type AssistantApprovalTarget } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import type { ReactNode } from 'react'
 
@@ -9,14 +9,41 @@ import type { PanelState } from '@/lib/assistant-conversation'
 import { formatProjectDateTime } from '@/lib/date-time'
 import * as m from '@/paraglide/messages.js'
 
+const postActionNames = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
+
+function targetStateLabel(state: string): string | null {
+    switch (state) {
+        case 'draft':
+            return m.publication_state_draft()
+        case 'scheduled':
+            return m.publication_state_queued()
+        case 'ready':
+            return m.publication_state_ready()
+        case 'publishing':
+            return m.publication_state_publishing()
+        case 'published':
+            return m.publication_state_published()
+        case 'failed':
+            return m.publication_state_failed()
+        case 'ambiguous':
+            return m.publication_state_needs_review()
+        case 'cancelled':
+            return m.publication_state_cancelled()
+        default:
+            return null
+    }
+}
+
 function ApprovalTargetRow({
     target,
     showTitle,
+    showState,
     showTime,
     timeZone,
 }: {
     readonly target: AssistantApprovalTarget
     readonly showTitle: boolean
+    readonly showState: boolean
     readonly showTime: boolean
     readonly timeZone: string
 }) {
@@ -29,6 +56,18 @@ function ApprovalTargetRow({
                   profileId: target.channelProfileId ?? 'custom',
                   imageUrl: target.channelImageUrl ?? null,
               }
+    const stateLabel = showState ? targetStateLabel(target.state) : null
+    const timeValue =
+        showTime && target.scheduledAt !== null
+            ? target.scheduledAt
+            : showState && target.state === 'published' && typeof target.publishedAt === 'number'
+              ? target.publishedAt
+              : null
+    const externalUrl =
+        showState && target.state === 'published'
+            ? parseAssistantPublishedUrl(target.externalUrl)
+            : undefined
+    const externalHost = externalUrl ? new URL(externalUrl).host : null
     return (
         <li className="flex items-start gap-2">
             {channel ? <ChannelAvatar channel={channel} size="xs" /> : null}
@@ -40,10 +79,22 @@ function ApprovalTargetRow({
                 ) : null}
                 <p className="text-muted-foreground">
                     <bdi>{target.channelName}</bdi>
-                    {showTime && target.scheduledAt !== null
-                        ? ` · ${formatProjectDateTime(target.scheduledAt, timeZone)} (${timeZone})`
+                    {stateLabel ? ` · ${stateLabel}` : null}
+                    {timeValue !== null
+                        ? ` · ${formatProjectDateTime(timeValue, timeZone)} (${timeZone})`
                         : null}
                 </p>
+                {externalUrl && externalHost ? (
+                    <p className="text-xs text-muted-foreground">
+                        <a
+                            href={externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline underline-offset-2 hover:text-foreground">
+                            {m.post_delete_view_on_platform()} ({externalHost})
+                        </a>
+                    </p>
+                ) : null}
             </div>
         </li>
     )
@@ -64,7 +115,11 @@ export function ApprovalCard({
     const data = loadApprovalDetails(approval)
     const snapshot = data?.snapshot
     const project = snapshot?.project
-    const attachMedia = approval.name === 'attach_media'
+    const isPostAction = postActionNames.has(approval.name)
+    const hasPostHeader = snapshot?.post !== undefined
+    const hasPublishedCopies =
+        approval.name === 'delete_post' &&
+        (data?.targets.some(target => target.state === 'published') ?? false)
     const time = snapshot?.scheduledAt
     const href =
         data && project
@@ -79,7 +134,8 @@ export function ApprovalCard({
             <ApprovalTargetRow
                 key={target.id}
                 target={target}
-                showTitle={!attachMedia}
+                showTitle={!hasPostHeader}
+                showState={isPostAction}
                 showTime={time === undefined}
                 timeZone={project.timeZone}
             />
@@ -160,6 +216,11 @@ export function ApprovalCard({
                         </p>
                     ) : null}
                 </div>
+            ) : null}
+            {hasPublishedCopies ? (
+                <p className="mt-2 text-sm text-muted-foreground" data-approval-published-stays>
+                    {m.post_delete_published_stays()}
+                </p>
             ) : null}
             {data?.canApprove ? null : (
                 <p className="text-sm text-muted-foreground" role="status">
