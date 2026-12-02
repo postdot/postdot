@@ -331,6 +331,54 @@ async function resetAssistantSettings(page: Page) {
     }
 }
 
+async function configureAssistantConnection(
+    page: Page,
+    options: {
+        readonly baseUrl: string
+        readonly models: readonly { readonly id: string; readonly note?: string }[]
+        readonly defaultModel?: string
+        readonly limits?: {
+            readonly maxRunning: number
+            readonly maxTurns: number
+            readonly answerTimeoutSeconds: number
+            readonly retentionDays: number
+        }
+        readonly memory?: Record<string, unknown>
+    }
+): Promise<string> {
+    await resetAssistantSettings(page)
+    const defaultModel = options.defaultModel ?? options.models[0]!.id
+    const created = await page.request.post('/api/settings/assistant/connections', {
+        data: {
+            provider: 'openai-compatible',
+            label: 'Test server',
+            baseUrl: options.baseUrl,
+            enabled: true,
+            models: options.models,
+            contextWindow: null,
+            defaultModel,
+        },
+    })
+    expect(created.ok(), await created.text()).toBe(true)
+    const { connection } = (await created.json()) as { connection: { id: string } }
+    const saved = await page.request.put('/api/settings/assistant', {
+        data: {
+            enabled: true,
+            defaultConnectionId: connection.id,
+            defaultModel,
+            limits: options.limits ?? {
+                maxRunning: 4,
+                maxTurns: 12,
+                answerTimeoutSeconds: 120,
+                retentionDays: 90,
+            },
+            ...(options.memory === undefined ? {} : { memory: options.memory }),
+        },
+    })
+    expect(saved.ok(), await saved.text()).toBe(true)
+    return connection.id
+}
+
 test('opens the unconfigured assistant and enables it without reloading', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const workspaceStreamRequests: string[] = []
@@ -659,19 +707,15 @@ test('manages history and models and inserts references from the keyboard', asyn
     const settingsPath = '/api/settings/assistant'
     const initial = await page.request.get(settingsPath)
     expect(initial.ok()).toBe(true)
-    const settings = {
-        enabled: true,
-        provider: 'openai-compatible',
+    const models = [
+        { id: 'editorial', note: 'Long posts' },
+        { id: 'quick', note: 'Fast' },
+    ]
+    const connectionId = await configureAssistantConnection(page, {
         baseUrl: 'http://127.0.0.1:1/v1',
-        model: 'editorial',
-        models: [
-            { id: 'editorial', note: 'Long posts' },
-            { id: 'quick', note: 'Fast' },
-        ],
-        contextWindow: null,
-        limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
-    }
-    expect((await page.request.put(settingsPath, { data: settings })).ok()).toBe(true)
+        models,
+        defaultModel: 'editorial',
+    })
     restoreSettings = () => resetAssistantSettings(page)
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
@@ -790,9 +834,19 @@ test('manages history and models and inserts references from the keyboard', asyn
 
     expect(
         (
-            await page.request.put(settingsPath, {
-                data: { ...settings, models: settings.models.slice(0, 1) },
-            })
+            await page.request.put(
+                `/api/settings/assistant/connections/${encodeURIComponent(connectionId)}`,
+                {
+                    data: {
+                        provider: 'openai-compatible',
+                        label: 'Test server',
+                        baseUrl: 'http://127.0.0.1:1/v1',
+                        enabled: true,
+                        models: models.slice(0, 1),
+                        contextWindow: null,
+                    },
+                }
+            )
         ).ok()
     ).toBe(true)
     await page.reload()
@@ -830,7 +884,7 @@ test('manages history and models and inserts references from the keyboard', asyn
     await expect(editDialog).toBeHidden()
     await expect
         .poll(async () => (await (await page.request.get(settingsPath)).json()).models)
-        .toEqual(settings.models)
+        .toEqual(models)
 })
 
 test('configures two provider connections, switches models and reasoning across reload, and confirms removing one in use', async ({
@@ -1434,17 +1488,7 @@ for (const width of [1440, 390]) {
         const assetId = await uploadImage(page, projectId, 'venue-doors.jpg')
         const secondAssetId = await uploadImage(page, projectId, 'stage-lights.jpg')
         const transcriber = await fakeTranscriptionServer()
-        const assistantPath = '/api/settings/assistant'
         const dictationPath = '/api/settings/assistant/transcription'
-        const settings = {
-            enabled: true,
-            provider: 'openai-compatible',
-            baseUrl: 'http://127.0.0.1:1/v1',
-            model: 'editorial',
-            models: [{ id: 'editorial' }],
-            contextWindow: null,
-            limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
-        }
         const dictation = {
             enabled: true,
             provider: 'openai-compatible',
@@ -1452,7 +1496,10 @@ for (const width of [1440, 390]) {
             model: 'fake-whisper',
             maxSeconds: 30,
         }
-        expect((await page.request.put(assistantPath, { data: settings })).ok()).toBe(true)
+        await configureAssistantConnection(page, {
+            baseUrl: 'http://127.0.0.1:1/v1',
+            models: [{ id: 'editorial' }],
+        })
         restoreSettings = async () => {
             await page.request.put(dictationPath, { data: { ...dictation, enabled: false } })
             await resetAssistantSettings(page)
@@ -1622,16 +1669,10 @@ test('renders mention and inline image chips in history, supports pasted images,
     const projectId = base.split('/').at(-1)!
     const firstAssetId = await uploadImage(page, projectId, 'first-frame.jpg')
     const secondAssetId = await uploadImage(page, projectId, 'second-frame.jpg')
-    const settings = {
-        enabled: true,
-        provider: 'openai-compatible',
+    await configureAssistantConnection(page, {
         baseUrl: 'http://127.0.0.1:1/v1',
-        model: 'editorial',
         models: [{ id: 'editorial' }],
-        contextWindow: null,
-        limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
-    }
-    expect((await page.request.put('/api/settings/assistant', { data: settings })).ok()).toBe(true)
+    })
 
     // Demote this user to member to verify non-admin dictation setup permissions too.
     const access = await (await page.request.get('/api/access')).json()
@@ -1862,22 +1903,12 @@ test('confirms, edits and undoes Assistant memory in Studio', async ({ page }) =
             await model.close()
         }
     }
-    expect(
-        (
-            await page.request.put('/api/settings/assistant', {
-                data: {
-                    enabled: true,
-                    provider: 'openai-compatible',
-                    baseUrl: model.url,
-                    model: 'editorial',
-                    models: [{ id: 'editorial' }],
-                    contextWindow: null,
-                    limits: current.limits,
-                    memory: { ...memory, enabled: false },
-                },
-            })
-        ).ok()
-    ).toBe(true)
+    await configureAssistantConnection(page, {
+        baseUrl: model.url,
+        models: [{ id: 'editorial' }],
+        limits: current.limits,
+        memory: { ...memory, enabled: false },
+    })
     await page.goto(`${base}/overview`)
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await page
@@ -1982,26 +2013,10 @@ test('reviews server-pinned approvals and refuses writes that changed after appr
             },
         },
     })
-    expect(
-        (
-            await page.request.put('/api/settings/assistant', {
-                data: {
-                    enabled: true,
-                    provider: 'openai-compatible',
-                    baseUrl: model.url,
-                    model: 'editorial',
-                    models: [{ id: 'editorial' }],
-                    contextWindow: null,
-                    limits: {
-                        maxRunning: 4,
-                        maxTurns: 12,
-                        answerTimeoutSeconds: 120,
-                        retentionDays: 90,
-                    },
-                },
-            })
-        ).ok()
-    ).toBe(true)
+    await configureAssistantConnection(page, {
+        baseUrl: model.url,
+        models: [{ id: 'editorial' }],
+    })
     restoreSettings = async () => {
         await resetAssistantSettings(page)
         await model.close()
@@ -2423,26 +2438,10 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     })
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
-    expect(
-        (
-            await page.request.put('/api/settings/assistant', {
-                data: {
-                    enabled: true,
-                    provider: 'openai-compatible',
-                    baseUrl: url,
-                    model: 'editorial-reasoner',
-                    models: [{ id: 'editorial-reasoner' }],
-                    contextWindow: null,
-                    limits: {
-                        maxRunning: 4,
-                        maxTurns: 12,
-                        answerTimeoutSeconds: 120,
-                        retentionDays: 90,
-                    },
-                },
-            })
-        ).ok()
-    ).toBe(true)
+    await configureAssistantConnection(page, {
+        baseUrl: url,
+        models: [{ id: 'editorial-reasoner' }],
+    })
     restoreSettings = async () => {
         thinkingGate.resolve()
         reasoningGate.resolve()

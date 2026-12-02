@@ -359,12 +359,6 @@ export const api = {
         return unwrap(await client.api.settings.assistant.put(input))
     },
 
-    async testAssistantSettings(
-        input: Parameters<(typeof client.api.settings)['assistant']['test']['post']>[0]
-    ) {
-        return unwrap(await client.api.settings.assistant.test.post(input))
-    },
-
     async listAssistantConnections() {
         return unwrap(await client.api.settings.assistant.connections.get())
     },

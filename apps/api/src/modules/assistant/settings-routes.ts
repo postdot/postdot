@@ -165,7 +165,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                     summary:
                         'Save installation assistant settings: enabled toggle, default model and limits',
                     description:
-                        'Updates whether the assistant is offered, its default connection and model (`defaultConnectionId`, `defaultModel`), and limits. Legacy single-provider fields (`provider`, `baseUrl`, `model`, `models`, `apiKey`) remain accepted for one release as an alias for the default connection.',
+                        'Updates whether the assistant is offered, its default connection and model (`defaultConnectionId`, `defaultModel`), limits and optional installation memory settings. Manage provider connections under `/api/settings/assistant/connections`.',
                     tags: ['Configuration'],
                 },
             },
@@ -174,41 +174,6 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 if (!service) return status(503, unavailable)
                 try {
                     return await service.save(body)
-                } catch (error) {
-                    if (!(error instanceof AssistantSettingsError)) throw error
-                    if (error.reason === 'connection_missing')
-                        return status(400, {
-                            error: { code: 'assistant_missing_fields', message: error.message },
-                        })
-                    return status(400, invalid({ ...error, reason: error.reason }))
-                }
-            }
-        )
-        .post(
-            '/api/settings/assistant/test',
-            {
-                auth: true,
-                body: assistantSettingsInputSchema,
-                response: {
-                    200: connectionResultSchema,
-                    400: invalidSettings,
-                    401: errorResponse,
-                    403: errorResponse,
-                    503: errorResponse,
-                },
-                detail: {
-                    operationId: 'testAssistantSettings',
-                    summary: 'Check that the default model provider answers, without saving',
-                    description:
-                        'Thin compatibility alias for `POST /api/settings/assistant/connections/test`. Sends one short request using the default connection (or given fields) and reports whether the model answered.',
-                    tags: ['Configuration'],
-                },
-            },
-            async ({ user, body, status }) => {
-                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
-                if (!service) return status(503, unavailable)
-                try {
-                    return await testConnection(service.candidate(body))
                 } catch (error) {
                     if (!(error instanceof AssistantSettingsError)) throw error
                     if (error.reason === 'connection_missing')

@@ -8,12 +8,15 @@ import {
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
+import { Value } from 'typebox/value'
+
 import {
     AssistantSettingsError,
+    assistantSettingsInputSchema,
     createAssistantSettingsService,
     defaultAssistantLimits,
     resolveAssistantSelection,
-    type AssistantSettingsInput,
+    type AssistantConnectionCreateInput,
 } from './settings'
 
 function testCipher() {
@@ -50,14 +53,14 @@ async function openService(
     return { database, cipher, connectionsStore, legacyStore, conversations, service }
 }
 
-const ollama = {
-    enabled: true,
+const ollamaConnection = {
     provider: 'openai-compatible' as const,
+    label: 'Ollama',
     baseUrl: 'http://ollama:11434/v1',
-    model: 'qwen3:8b',
+    enabled: true,
+    models: [{ id: 'qwen3:8b' }],
     contextWindow: 32_000,
-    limits: defaultAssistantLimits,
-} satisfies AssistantSettingsInput
+} satisfies AssistantConnectionCreateInput
 
 describe('assistant settings', () => {
     test('is off with nothing configured', async () => {
@@ -102,7 +105,7 @@ describe('assistant settings', () => {
             })
             expect(service.current()?.connections[0]?.apiKey).toBe('sk-or')
 
-            await service.save({ ...ollama, enabled: false })
+            await service.save({ enabled: false, limits: defaultAssistantLimits })
             expect((await service.view()).source).toBe('database')
             expect(service.current()).toBeUndefined()
         } finally {
@@ -434,7 +437,29 @@ describe('assistant settings', () => {
         }
     })
 
-    test('legacy PUT after deleting all connections creates a fresh UUID instead of reusing default', async () => {
+    test('rejects removed legacy single-provider fields in assistantSettingsInputSchema', () => {
+        const base = {
+            enabled: true,
+            defaultConnectionId: 'conn-1',
+            defaultModel: 'gpt-5',
+            limits: defaultAssistantLimits,
+        }
+        expect(Value.Check(assistantSettingsInputSchema, base)).toBe(true)
+        for (const legacyField of [
+            { provider: 'openai' },
+            { baseUrl: 'http://ollama:11434/v1' },
+            { model: 'gpt-5' },
+            { models: [{ id: 'gpt-5' }] },
+            { contextWindow: 32_000 },
+            { apiKey: 'sk-test' },
+        ]) {
+            expect(Value.Check(assistantSettingsInputSchema, { ...base, ...legacyField })).toBe(
+                false
+            )
+        }
+    })
+
+    test('creating a connection after deleting default uses a fresh UUID instead of reusing default', async () => {
         const { database, conversations, service } = await openService({
             seedLegacy: {
                 enabled: true,
@@ -457,11 +482,17 @@ describe('assistant settings', () => {
 
             await service.deleteConnection('default')
 
+            const created = await service.createConnection({
+                provider: 'openai-compatible',
+                label: 'Local',
+                baseUrl: 'http://ollama:11434/v1',
+                models: [{ id: 'shared-model' }],
+                defaultModel: 'shared-model',
+            })
             const view = await service.save({
                 enabled: true,
-                provider: 'openai-compatible',
-                baseUrl: 'http://ollama:11434/v1',
-                model: 'shared-model',
+                defaultConnectionId: created.connection.id,
+                defaultModel: 'shared-model',
                 limits: defaultAssistantLimits,
             })
 
@@ -515,178 +546,6 @@ describe('assistant settings', () => {
         }
     })
 
-    test('legacy candidate() alias binds stored keys to provider and origin including fallbacks', async () => {
-        // Give each connection a distinct creation time so the local connection sorts first.
-        let timestamp = 0
-        const { database, service } = await openService({ now: () => ++timestamp })
-        try {
-            const local = await service.createConnection({
-                provider: 'openai-compatible',
-                label: 'Local Ollama',
-                baseUrl: 'http://ollama:11434/v1',
-                models: [{ id: 'qwen3:8b' }],
-                apiKey: 'sk-local',
-                defaultModel: 'qwen3:8b',
-            })
-            const hosted = await service.createConnection({
-                provider: 'openai',
-                label: 'OpenAI',
-                models: [{ id: 'gpt-5' }],
-                apiKey: 'sk-openai',
-            })
-            await service.save({
-                enabled: true,
-                defaultConnectionId: local.connection.id,
-                defaultModel: 'qwen3:8b',
-                limits: defaultAssistantLimits,
-            })
-
-            // Omitting provider/baseUrl/model falls back to the default connection and keeps its key.
-            expect(
-                service.candidate({
-                    enabled: true,
-                    limits: defaultAssistantLimits,
-                })
-            ).toMatchObject({
-                connectionId: local.connection.id,
-                provider: 'openai-compatible',
-                baseUrl: 'http://ollama:11434/v1',
-                model: 'qwen3:8b',
-                apiKey: 'sk-local',
-            })
-
-            // Same provider and same origin (different path) keeps the stored key.
-            expect(
-                service.candidate({
-                    enabled: true,
-                    provider: 'openai-compatible',
-                    baseUrl: 'http://ollama:11434/v1/chat',
-                    model: 'qwen3:8b',
-                    limits: defaultAssistantLimits,
-                }).apiKey
-            ).toBe('sk-local')
-
-            // Different origin drops the stored key.
-            expect(
-                service.candidate({
-                    enabled: true,
-                    provider: 'openai-compatible',
-                    baseUrl: 'http://other-host:11434/v1',
-                    model: 'qwen3:8b',
-                    limits: defaultAssistantLimits,
-                }).apiKey
-            ).toBeUndefined()
-
-            // Changing provider drops the stored key (hosted provider requires a key).
-            expect(() =>
-                service.candidate({
-                    enabled: true,
-                    provider: 'openai',
-                    model: 'gpt-5',
-                    limits: defaultAssistantLimits,
-                })
-            ).toThrow(AssistantSettingsError)
-
-            // Targeting a specific connection by defaultConnectionId binds to that connection's key.
-            expect(
-                service.candidate({
-                    enabled: true,
-                    defaultConnectionId: hosted.connection.id,
-                    provider: 'openai',
-                    model: 'gpt-5',
-                    limits: defaultAssistantLimits,
-                }).apiKey
-            ).toBe('sk-openai')
-            expect(() =>
-                service.candidate({
-                    enabled: true,
-                    defaultConnectionId: hosted.connection.id,
-                    provider: 'anthropic',
-                    model: 'claude-sonnet-4-5',
-                    limits: defaultAssistantLimits,
-                })
-            ).toThrow(AssistantSettingsError)
-
-            // When no defaultConnectionId is set, candidate() falls back to the first connection
-            // and still enforces same-provider and same-origin binding.
-            await service.updateConnection(local.connection.id, {
-                provider: 'openai-compatible',
-                label: 'Local Ollama',
-                baseUrl: 'http://ollama:11434/v1',
-                enabled: false,
-                models: [{ id: 'qwen3:8b' }],
-            })
-            await service.updateConnection(hosted.connection.id, {
-                provider: 'openai',
-                label: 'OpenAI',
-                enabled: false,
-                models: [{ id: 'gpt-5' }],
-            })
-            expect(
-                service.candidate({
-                    enabled: true,
-                    model: 'qwen3:8b',
-                    limits: defaultAssistantLimits,
-                })
-            ).toMatchObject({
-                connectionId: local.connection.id,
-                apiKey: 'sk-local',
-            })
-            expect(
-                service.candidate({
-                    enabled: true,
-                    baseUrl: 'http://evil-host:11434/v1',
-                    model: 'qwen3:8b',
-                    limits: defaultAssistantLimits,
-                }).apiKey
-            ).toBeUndefined()
-        } finally {
-            await closeTestDatabase(database)
-        }
-    })
-
-    test('legacy PUT alias drops the stored key when the provider changes', async () => {
-        const { database, service } = await openService()
-        try {
-            await service.save({
-                enabled: true,
-                provider: 'openai',
-                model: 'gpt-5',
-                apiKey: 'sk-openai-initial',
-                limits: defaultAssistantLimits,
-            })
-            expect(service.current()?.connections[0]?.apiKey).toBe('sk-openai-initial')
-
-            // Switching to another hosted provider without a new key must not carry over the old key.
-            let caught: unknown
-            try {
-                await service.save({
-                    enabled: true,
-                    provider: 'anthropic',
-                    model: 'claude-sonnet-4-5',
-                    limits: defaultAssistantLimits,
-                })
-            } catch (error) {
-                caught = error
-            }
-            expect(caught).toBeInstanceOf(AssistantSettingsError)
-            expect((caught as AssistantSettingsError).reason).toBe('missing_api_key')
-
-            // Switching to openai-compatible without apiKey drops the stored OpenAI key.
-            const updated = await service.save({
-                enabled: true,
-                provider: 'openai-compatible',
-                baseUrl: 'http://ollama:11434/v1',
-                model: 'qwen3:8b',
-                limits: defaultAssistantLimits,
-            })
-            expect(updated.hasApiKey).toBe(false)
-            expect(service.current()?.connections[0]?.apiKey).toBeUndefined()
-        } finally {
-            await closeTestDatabase(database)
-        }
-    })
-
     test('concurrent legacy migration from two services leaves one connection and one key', async () => {
         const { database } = await openTestDatabase()
         try {
@@ -727,62 +586,55 @@ describe('assistant settings', () => {
         }
     })
 
-    test('validates server addresses and required fields on connections and legacy saves', async () => {
+    test('validates server addresses and required fields on connections', async () => {
         const { database, service } = await openService()
         try {
-            const reason = async (input: AssistantSettingsInput) => {
+            const reason = async (input: AssistantConnectionCreateInput) => {
                 try {
-                    await service.save(input)
+                    await service.createConnection(input)
                     return 'saved'
                 } catch (error) {
                     return error instanceof AssistantSettingsError ? error.reason : 'other'
                 }
             }
-            expect(await reason({ ...ollama, model: ' ' })).toBe('missing_fields')
-            expect(await reason({ ...ollama, baseUrl: 'ollama:11434' })).toBe('invalid_base_url')
-            expect(await reason({ ...ollama, baseUrl: 'http://user:pass@ollama:11434/v1' })).toBe(
-                'invalid_base_url'
-            )
-            expect(await reason({ ...ollama, baseUrl: 'http://ollama:11434/v1?x=1' })).toBe(
-                'invalid_base_url'
-            )
-            expect(await reason({ ...ollama, baseUrl: 'http://ollama:11434/v1#frag' })).toBe(
-                'invalid_base_url'
-            )
-            expect(await reason({ ...ollama, baseUrl: 'http://169.254.169.254/v1' })).toBe(
-                'invalid_base_url'
-            )
-            expect(await reason({ ...ollama, baseUrl: 'http://169.254.1.2/v1' })).toBe(
-                'invalid_base_url'
-            )
-            expect(await reason({ ...ollama, baseUrl: 'http://[::ffff:169.254.1.2]/v1' })).toBe(
-                'invalid_base_url'
-            )
-            expect(await reason({ ...ollama, baseUrl: 'http://[fe80::1]/v1' })).toBe(
-                'invalid_base_url'
-            )
-            expect(await reason({ ...ollama, baseUrl: 'http://[febf::1]/v1' })).toBe(
+            expect(await reason({ ...ollamaConnection, models: [] })).toBe('missing_fields')
+            expect(await reason({ ...ollamaConnection, baseUrl: 'ollama:11434' })).toBe(
                 'invalid_base_url'
             )
             expect(
-                await reason({ ...ollama, baseUrl: 'http://metadata.google.internal./v1' })
+                await reason({ ...ollamaConnection, baseUrl: 'http://user:pass@ollama:11434/v1' })
             ).toBe('invalid_base_url')
-            expect(await reason({ ...ollama, baseUrl: 'http://metadata.goog./v1' })).toBe(
+            expect(await reason({ ...ollamaConnection, baseUrl: 'http://ollama:11434/v1?x=1' })).toBe(
                 'invalid_base_url'
             )
-            expect(await reason({ ...ollama, provider: 'openai', model: 'gpt-5' })).toBe(
-                'missing_api_key'
+            expect(
+                await reason({ ...ollamaConnection, baseUrl: 'http://ollama:11434/v1#frag' })
+            ).toBe('invalid_base_url')
+            expect(await reason({ ...ollamaConnection, baseUrl: 'http://169.254.169.254/v1' })).toBe(
+                'invalid_base_url'
             )
-            expect(await reason({ ...ollama, enabled: false, model: '' })).toBe('saved')
-
-            // Legacy alias keeps enabled models, notes and default together.
-            const models = [{ id: ollama.model }, { id: 'small', note: 'Fast' }]
-            await service.save({ ...ollama, models })
-            await expect(service.save({ ...ollama, model: 'missing', models })).rejects.toThrow(
-                AssistantSettingsError
+            expect(await reason({ ...ollamaConnection, baseUrl: 'http://169.254.1.2/v1' })).toBe(
+                'invalid_base_url'
             )
-            await service.save({ ...ollama, model: 'small' })
-            expect(await service.view()).toMatchObject({ model: 'small', models })
+            expect(
+                await reason({ ...ollamaConnection, baseUrl: 'http://[::ffff:169.254.1.2]/v1' })
+            ).toBe('invalid_base_url')
+            expect(await reason({ ...ollamaConnection, baseUrl: 'http://[fe80::1]/v1' })).toBe(
+                'invalid_base_url'
+            )
+            expect(await reason({ ...ollamaConnection, baseUrl: 'http://[febf::1]/v1' })).toBe(
+                'invalid_base_url'
+            )
+            expect(
+                await reason({ ...ollamaConnection, baseUrl: 'http://metadata.google.internal./v1' })
+            ).toBe('invalid_base_url')
+            expect(await reason({ ...ollamaConnection, baseUrl: 'http://metadata.goog./v1' })).toBe(
+                'invalid_base_url'
+            )
+            expect(
+                await reason({ ...ollamaConnection, provider: 'openai', models: [{ id: 'gpt-5' }] })
+            ).toBe('missing_api_key')
+            expect(await reason({ ...ollamaConnection, enabled: false, models: [] })).toBe('saved')
         } finally {
             await closeTestDatabase(database)
         }

@@ -114,12 +114,6 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Updates installation-wide Studio assistant settings: enabled toggle, defaultConnectionId, defaultModel and limits (conversations at once, tool rounds, answer time, retention days). Takes effect at once.',
     },
-    {
-        operationId: 'testAssistantSettings',
-        readOnly: true,
-        openWorld: true,
-        guidance: 'Sends one short request to the default provider connection; saves nothing.',
-    },
     { operationId: 'listAssistantConnections' },
     {
         operationId: 'createAssistantConnection',
