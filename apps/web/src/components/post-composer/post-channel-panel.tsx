@@ -1,7 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { toast } from '@postdot/ui/components/toast'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationAdoptionHistory } from '@/components/publication-adoption-history'
@@ -124,8 +124,34 @@ export function PostChannelPanel({
         provider?.supportsRemoteRemoval === true &&
         publication.remoteRemoval?.state !== 'removed'
 
+    const removalWindow = provider?.remoteRemovalWindow
+    const removalDeadline =
+        removalWindow && publication.publishedAt !== null
+            ? publication.publishedAt + removalWindow.durationMs
+            : null
+    const [, refreshRemovalWindow] = useState(0)
+    useEffect(() => {
+        if (!canRemoveOnPlatform || removalDeadline === null || part !== 'status') return
+        const remaining = removalDeadline - Date.now()
+        if (remaining <= 0) return
+        const timer = setTimeout(() => refreshRemovalWindow(value => value + 1), remaining)
+        return () => clearTimeout(timer)
+    }, [canRemoveOnPlatform, part, removalDeadline])
+
+    function removalWindowReason() {
+        return removalWindow && (removalDeadline === null || Date.now() >= removalDeadline)
+            ? removalWindow.unavailable()
+            : undefined
+    }
+    const removalUnavailable = canRemoveOnPlatform ? removalWindowReason() : undefined
+
     async function confirmRemoteRemoval() {
-        if (!provider || removeRemotePending) return
+        if (!provider || !canRemoveOnPlatform || removeRemotePending) return
+        const unavailable = removalWindowReason()
+        if (unavailable) {
+            setRemoveRemoteError(unavailable)
+            return
+        }
         const epoch = getAccessEpoch()
         setRemoveRemotePending(true)
         setRemoveRemoteError(null)
@@ -147,14 +173,16 @@ export function PostChannelPanel({
                 })
             } else {
                 setRemoveRemoteError(
-                    response.remoteRemoval.requiresReconnect
-                        ? response.remoteRemoval.errorCode === 'delete_permission_required'
-                            ? m.publication_remote_removal_reconnect({ platform: provider.name })
-                            : m.publication_remote_removal_reconnect_continue()
-                        : response.remoteRemoval.state === 'ambiguous'
-                          ? m.publication_remote_removal_ambiguous({ platform: provider.name })
-                          : (response.remoteRemoval.errorMessage ??
-                            m.publication_remote_removal_failed({ platform: provider.name }))
+                    response.remoteRemoval.errorCode === 'removal_window_expired' && removalWindow
+                        ? removalWindow.unavailable()
+                        : response.remoteRemoval.requiresReconnect
+                          ? response.remoteRemoval.errorCode === 'delete_permission_required'
+                              ? m.publication_remote_removal_reconnect({ platform: provider.name })
+                              : m.publication_remote_removal_reconnect_continue()
+                          : response.remoteRemoval.state === 'ambiguous'
+                            ? m.publication_remote_removal_ambiguous({ platform: provider.name })
+                            : (response.remoteRemoval.errorMessage ??
+                              m.publication_remote_removal_failed({ platform: provider.name }))
                 )
                 setRemoveRemoteReconnect(response.remoteRemoval.requiresReconnect)
             }
@@ -186,9 +214,14 @@ export function PostChannelPanel({
                     retryDisabled={lifecycleBlocked}
                     remoteRemovalPlatform={provider?.name}
                     remoteRemovalDisabled={lifecycleBlocked || removeRemotePending}
+                    remoteRemovalUnavailable={removalUnavailable}
                     onRemoveRemote={
                         canRemoveOnPlatform
                             ? () => {
+                                  if (removalWindowReason()) {
+                                      refreshRemovalWindow(value => value + 1)
+                                      return
+                                  }
                                   setRemoveRemoteError(null)
                                   setRemoveRemoteReconnect(false)
                                   setRemoveRemoteOpen(true)
@@ -262,7 +295,8 @@ export function PostChannelPanel({
                         channelLabel={channelAccountLabel}
                         projectId={publication.projectId}
                         isThread={(editor.threadMessages?.length ?? 0) > 1}
-                        error={removeRemoteError}
+                        error={removalUnavailable ?? removeRemoteError}
+                        confirmDisabled={Boolean(removalUnavailable)}
                         requiresReconnect={removeRemoteReconnect}
                         onConfirm={confirmRemoteRemoval}
                     />

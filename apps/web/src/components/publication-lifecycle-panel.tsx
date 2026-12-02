@@ -27,6 +27,7 @@ export function PublicationLifecyclePanel({
     publication,
     remoteRemovalDisabled = false,
     remoteRemovalPlatform,
+    remoteRemovalUnavailable,
     retryDisabled = false,
     timeZone,
 }: {
@@ -44,6 +45,7 @@ export function PublicationLifecyclePanel({
     readonly publication: Publication
     readonly remoteRemovalDisabled?: boolean
     readonly remoteRemovalPlatform?: string
+    readonly remoteRemovalUnavailable?: string
     readonly retryDisabled?: boolean
     readonly timeZone: string
 }) {
@@ -185,7 +187,19 @@ export function PublicationLifecyclePanel({
                             })}
                         </p>
                     ) : null}
-                    {publication.state === 'published' && remoteRemoval?.state === 'failed' ? (
+                    {showRemoveRemoteAction && remoteRemovalUnavailable ? (
+                        <p
+                            id={`remote-removal-limit-${publication.id}`}
+                            className="mt-1.5 max-w-2xl text-xs text-muted-foreground">
+                            {remoteRemovalUnavailable}
+                        </p>
+                    ) : null}
+                    {publication.state === 'published' &&
+                    remoteRemoval?.state === 'failed' &&
+                    !(
+                        remoteRemovalUnavailable &&
+                        remoteRemoval.errorCode === 'removal_window_expired'
+                    ) ? (
                         <p
                             className="mt-1.5 max-w-2xl break-words text-xs text-state-failed"
                             data-publication-remote-removal-failed="true">
@@ -270,7 +284,16 @@ export function PublicationLifecyclePanel({
                         {showRemoveRemoteAction ? (
                             <Button
                                 data-publication-action="remove-remote"
-                                disabled={pending || remoteRemovalDisabled}
+                                disabled={
+                                    pending ||
+                                    remoteRemovalDisabled ||
+                                    Boolean(remoteRemovalUnavailable)
+                                }
+                                aria-describedby={
+                                    remoteRemovalUnavailable
+                                        ? `remote-removal-limit-${publication.id}`
+                                        : undefined
+                                }
                                 onClick={onRemoveRemote}
                                 size="sm"
                                 className="text-state-failed hover:bg-destructive/10 hover:text-state-failed"

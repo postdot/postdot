@@ -6,6 +6,7 @@ export const discordProvider = {
     id: 'discord',
     name: 'Discord',
     suggestedName: 'Discord',
+    supportsRemoteRemoval: true,
     profileLabel: () => m.channel_discord_profile(),
     editor: 'discord',
     loadConnection: () => import('./connection'),
