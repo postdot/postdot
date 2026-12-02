@@ -39,7 +39,7 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/posts/post-1/duplicate', 'publication:manage'],
         ['DELETE', '/api/projects/project-1/posts/post-1', 'publication:delete'],
         ['POST', '/api/projects/project-1/posts/post-1/restore', 'publication:delete'],
-        ['POST', '/api/projects/project-1/posts/post-1/purge', 'publication:delete'],
+        ['POST', '/api/projects/project-1/posts/post-1/purge', 'publication:permanently_delete'],
         ['GET', '/api/projects/project-1/trash/posts', 'project:read'],
         ['GET', '/api/projects/project-1/policy', 'project:read'],
         ['PUT', '/api/projects/project-1/policy', 'project:access_manage'],
@@ -388,6 +388,7 @@ describe('user API-key capability policy', () => {
             'project:access_manage',
             'publication:approve',
             'publication:delete',
+            'publication:permanently_delete',
             'webhook:manage',
             'workspace:manage',
             'api_key:manage',
@@ -398,7 +399,7 @@ describe('user API-key capability policy', () => {
         expect(permissions).toEqual({
             project: ['read', 'access_manage'],
             media: ['manage', 'permanently_delete'],
-            publication: ['approve', 'delete'],
+            publication: ['approve', 'delete', 'permanently_delete'],
             webhook: ['manage'],
             workspace: ['manage'],
             api_key: ['manage'],
@@ -408,6 +409,7 @@ describe('user API-key capability policy', () => {
         expect(capabilitiesForPermissions(permissions)).toEqual([
             'project:read',
             'publication:delete',
+            'publication:permanently_delete',
             'media:manage',
             'media:permanently_delete',
             'project:access_manage',

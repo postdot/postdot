@@ -79,6 +79,7 @@ import {
     createAssistantMemoryService,
     type AssistantMemoryService,
 } from './modules/assistant/memory'
+import { createPostActionTransaction } from './modules/assistant/post-action-transaction'
 import { createAssistantRelay, type AssistantRelay } from './modules/assistant/relay'
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
@@ -713,6 +714,7 @@ export function createApp({
             memory: assistantMemory,
             guidelines,
             dispatch: (request): Promise<Response> => app.handle(request),
+            postActionTransaction: createPostActionTransaction(database.sql),
             onError(error) {
                 leadership?.recordError()
                 localAssistantHadError = true

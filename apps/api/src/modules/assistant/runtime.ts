@@ -64,6 +64,7 @@ import {
     readAssistantMemoryUndo,
     runAssistantMemoryTool,
 } from './memory-tools'
+import type { PostActionTransaction } from './post-action-transaction'
 import {
     assistantSystemPrompt,
     compactionSystemPrompt,
@@ -122,6 +123,8 @@ export interface AssistantRuntimeOptions {
     /** The API's own origin, for in-process requests. */
     readonly origin: string
     readonly dispatch: (request: Request) => Promise<Response>
+    /** Shares one database transaction across the pinned read and its in-process mutation. */
+    readonly postActionTransaction?: PostActionTransaction
     readonly idleCloseMs?: number
     readonly now?: () => number
     readonly onError?: (error: unknown) => void
@@ -129,6 +132,8 @@ export interface AssistantRuntimeOptions {
     readonly memory?: AssistantMemoryService
     readonly guidelines?: ProjectGuidelineService
 }
+
+const postActionTools = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
 
 export class AssistantBusyError extends Error {}
 export class AssistantNotFoundError extends Error {}
@@ -370,17 +375,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const api: AssistantApi = {
             now,
             async call(method, path, body) {
-                const response = await options.dispatch(
-                    new Request(`${options.origin}${path}`, {
-                        method,
-                        headers: {
-                            authorization: `Bearer ${token}`,
-                            accept: 'application/json',
-                            ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-                        },
-                        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-                    })
-                )
+                const request = new Request(`${options.origin}${path}`, {
+                    method,
+                    headers: {
+                        authorization: `Bearer ${token}`,
+                        accept: 'application/json',
+                        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+                    },
+                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                })
+                const response = await options.dispatch(request)
                 if (response.status === 401) revoked = true
                 const text = await response.text()
                 let parsed: unknown = null
@@ -470,17 +474,25 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     execApi,
                     context
                 ): Promise<ToolExecutionResult> {
+                    const rawSnapshot = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                    const snapshot = isApprovalSnapshot(rawSnapshot) ? rawSnapshot : undefined
+                    if (tool.approval && snapshot === undefined)
+                        return toolText('Not done: approval details are missing. Ask again.')
                     const client = await createAssistantApi(userId)
                     if (client === null)
                         return toolText(
                             'Not done: the assistant has no access for this person. They can send a new message to restore it.'
                         )
-                    const rawSnapshot = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
-                    const snapshot = isApprovalSnapshot(rawSnapshot) ? rawSnapshot : undefined
-                    if (tool.approval && snapshot === undefined)
-                        return toolText('Not done: approval details are missing. Ask again.')
                     try {
-                        const result = await tool.run(args, client.api, snapshot)
+                        const run = () => tool.run(args, client.api, snapshot)
+                        const lockTarget =
+                            snapshot?.post !== undefined
+                                ? { projectId: snapshot.project.id, postId: snapshot.post.id }
+                                : undefined
+                        const result =
+                            postActionTools.has(tool.name) && options.postActionTransaction
+                                ? await options.postActionTransaction(run, lockTarget)
+                                : await run()
                         const text =
                             typeof result === 'string'
                                 ? result
@@ -787,12 +799,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                     },
                                 }
                             }
-                            const snapshot = await captureApprovalSnapshot(
-                                spec.name,
-                                call.arguments,
-                                client.api,
-                                { crossProject, project }
-                            )
+                            const capture = () =>
+                                captureApprovalSnapshot(spec.name, call.arguments, client.api, {
+                                    crossProject,
+                                    project,
+                                })
+                            const snapshot =
+                                postActionTools.has(spec.name) && options.postActionTransaction
+                                    ? await options.postActionTransaction(capture)
+                                    : await capture()
                             await api.memo(
                                 APPROVAL_SNAPSHOT_MEMO,
                                 snapshot as unknown as JsonValue,
