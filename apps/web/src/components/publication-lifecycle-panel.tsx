@@ -11,6 +11,8 @@ import { useLanguage } from '@/lib/i18n'
 import { canRecordManualPublication, isManualPublicationDue } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
+const REMOTE_REMOVAL_STALE_AFTER_MS = 2 * 60_000
+
 export function PublicationLifecyclePanel({
     cancelDisabled = false,
     connection,
@@ -59,10 +61,16 @@ export function PublicationLifecyclePanel({
         publication.deliveryMode === 'automatic' &&
         onRetry !== undefined
     const remoteRemoval = publication.remoteRemoval ?? null
+    // A claim outlives its lease only when the server stopped mid-removal; the next attempt
+    // recovers it, so an old running state offers the action again.
+    const remoteRemovalRunning =
+        remoteRemoval?.state === 'running' &&
+        remoteRemoval.requestedAt !== null &&
+        Date.now() - remoteRemoval.requestedAt < REMOTE_REMOVAL_STALE_AFTER_MS
     const showRemoveRemoteAction =
         publication.state === 'published' &&
         remoteRemoval?.state !== 'removed' &&
-        remoteRemoval?.state !== 'running' &&
+        !remoteRemovalRunning &&
         remoteRemovalPlatform !== undefined &&
         onRemoveRemote !== undefined
     const showRemoteReconnect =
@@ -168,7 +176,7 @@ export function PublicationLifecyclePanel({
                                 })}
                         </p>
                     ) : null}
-                    {publication.state === 'published' && remoteRemoval?.state === 'running' ? (
+                    {publication.state === 'published' && remoteRemovalRunning ? (
                         <p
                             className="mt-1.5 max-w-2xl text-xs text-muted-foreground"
                             data-publication-remote-removal-running="true">
@@ -266,7 +274,8 @@ export function PublicationLifecyclePanel({
                                 className="text-state-failed hover:bg-destructive/10 hover:text-state-failed"
                                 variant="ghost">
                                 <TrashBinMinimalisticIcon aria-hidden="true" />
-                                {remoteRemoval?.state === 'ambiguous'
+                                {remoteRemoval?.state === 'ambiguous' ||
+                                remoteRemoval?.state === 'running'
                                     ? m.publication_remote_removal_retry_action({
                                           platform: remoteRemovalPlatform,
                                       })

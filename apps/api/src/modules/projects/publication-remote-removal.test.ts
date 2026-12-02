@@ -1,0 +1,337 @@
+import { expect, test } from 'bun:test'
+
+import { createAuth } from '@postdot/auth'
+import { createAccessStore, createManualStore, type DatabaseHandle } from '@postdot/db'
+import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { mastodonChannelProfile } from '@postdot/mastodon'
+
+import { createApp } from '../../app'
+import { createPublisherRuntime } from '../publishers/runtime'
+import { createPublicationRemoteRemovalService } from './publication-remote-removal-service'
+
+type Mode = 'success' | 'gone' | 'unauthorized' | 'hang'
+
+/** A published Mastodon channel version with a mocked Mastodon server; no network. */
+async function fixture() {
+    const database = (await openTestDatabase()).database
+    const baseURL = 'http://localhost:3000'
+    const auth = createAuth(database, {
+        baseURL,
+        secret: 'removal-fixture-secret-which-is-long-enough',
+        allowAdditionalSignups: true,
+    })
+    const deletes: string[] = []
+    let mode: Mode = 'success'
+    const publisher = createPublisherRuntime(database, {
+        apiOrigin: baseURL,
+        webOrigin: 'http://localhost:5173',
+        publisherEncryptionKey: new Uint8Array(32).fill(1),
+        publisherEncryptionKeyId: 'test',
+        mastodon: {
+            fetcher: async (url, init) => {
+                const path = new URL(String(url)).pathname
+                if (init?.method === 'DELETE' && path.startsWith('/api/v1/statuses/')) {
+                    expect(new Headers(init.headers).get('authorization')).toBe(
+                        'Bearer synthetic-removal-token'
+                    )
+                    deletes.push(path.slice('/api/v1/statuses/'.length))
+                    if (mode === 'gone')
+                        return Response.json({ error: 'Record not found' }, { status: 404 })
+                    if (mode === 'unauthorized')
+                        return Response.json(
+                            { error: 'The access token is invalid' },
+                            { status: 401 }
+                        )
+                    if (mode === 'hang')
+                        return new Promise<Response>((_resolve, reject) => {
+                            init.signal?.addEventListener('abort', () =>
+                                reject(new DOMException('Timeout', 'TimeoutError'))
+                            )
+                        })
+                    return Response.json({ id: '100', text: 'Source' })
+                }
+                return Response.json({ id: '10' })
+            },
+        },
+    })
+    const service = createPublicationRemoteRemovalService({ database, publisher, timeoutMs: 50 })
+    const app = createApp({
+        auth,
+        database,
+        publisher,
+        publicationRemoteRemoval: service,
+        allowAdditionalSignups: true,
+    })
+    async function request(path: string, cookie: string, body?: unknown) {
+        return app.handle(
+            new Request(baseURL + path, {
+                method: body === undefined ? 'GET' : 'POST',
+                headers: {
+                    cookie,
+                    origin: baseURL,
+                    ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+                },
+                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            })
+        )
+    }
+    async function signup(email: string) {
+        const response = await request('/api/auth/sign-up/email', '', {
+            email,
+            name: email.split('@')[0],
+            password: 'removal-fixture-password',
+        })
+        expect(response.status).toBe(200)
+        return {
+            id: ((await response.json()) as { user: { id: string } }).user.id,
+            cookie: response.headers.get('set-cookie')!.split(';')[0]!,
+        }
+    }
+    const owner = await signup('removal-owner@postdot.local')
+    const made = await request('/api/projects', owner.cookie, {
+        name: 'Removal project',
+        timeZone: 'UTC',
+    })
+    const { project } = (await made.json()) as { project: { id: string } }
+    const manual = createManualStore(database)
+    const channel = (await manual.createChannel({
+        projectId: project.id,
+        subjectId: owner.id,
+        name: 'Mastodon',
+        profile: mastodonChannelProfile,
+    }))!
+    const created = (await manual.createPost({
+        projectId: project.id,
+        subjectId: owner.id,
+        sourceContent: { body: { format: 'plain_text', text: 'Source' }, media: [] },
+        publications: [{ channelId: channel.id, deliveryMode: 'manual' }],
+    }))!
+    const publicationId = created.publications[0]!.id
+    const editor = (await manual.getPublicationEditorState(project.id, publicationId, owner.id))!
+    await manual.promotePublicationDraft({
+        projectId: project.id,
+        publicationId,
+        subjectId: owner.id,
+        expectedRevision: editor.draft.revision,
+        scheduledAt: Date.now() + 1000,
+    })
+    await database.sql
+        .statement(
+            "update publications set state = 'published', external_id = '100', external_url = 'https://social.example/@owner/100', published_at = ?1, published_by_actor_id = created_by_actor_id where id = ?2"
+        )
+        .run(Date.now(), publicationId)
+    const actorId = (await publisher.publisherStore.getProjectActorId(project.id, owner.id))!
+    const credential = await publisher.credentialStore.createPublisherCredential({
+        projectId: project.id,
+        connectedByActorId: actorId,
+        providerId: 'mastodon',
+        scopes: ['read:accounts', 'write:statuses'],
+        externalAccountId: '10',
+        externalAccountName: 'owner.test',
+        accessToken: 'synthetic-removal-token',
+        providerSession: JSON.stringify({
+            version: 1,
+            instanceUrl: 'https://social.example',
+            clientId: 'test-client',
+            clientSecret: 'test-secret',
+        }),
+        expiresAt: null,
+    })
+    if (credential.kind !== 'created') throw new Error('Fixture credential was not created')
+    expect(
+        (
+            await publisher.publisherStore.createPublisherConnection({
+                projectId: project.id,
+                channelId: channel.id,
+                subjectId: owner.id,
+                kind: 'mastodon',
+                endpointUrl: 'https://social.example',
+                credentialId: credential.credential.id,
+            })
+        ).kind
+    ).toBe('created')
+    const path = `/api/projects/${project.id}/publications/${publicationId}/remove-remote`
+    return {
+        database,
+        request,
+        signup,
+        owner,
+        project,
+        publicationId,
+        path,
+        deletes,
+        setMode(value: Mode) {
+            mode = value
+        },
+    }
+}
+
+async function auditActions(database: DatabaseHandle, publicationId: string) {
+    return (
+        await database.sql
+            .statement<{ action: string; actorId: string | null }, [string]>(
+                "select action, actor_id as actorId from audit_events where entity_id = ?1 and action like 'publication.remov%' order by sequence"
+            )
+            .all(publicationId)
+    ).map(row => row.action)
+}
+
+test('removes a published post once, records who removed it and stays idempotent', async () => {
+    const f = await fixture()
+    try {
+        const response = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({
+            alreadyGone: false,
+            remoteRemoval: {
+                state: 'removed',
+                removedBy: { displayName: 'removal-owner' },
+                requiresReconnect: false,
+            },
+        })
+        expect(f.deletes).toEqual(['100'])
+        expect(await auditActions(f.database, f.publicationId)).toEqual(['publication.removed'])
+
+        // A retry never contacts the platform again and reports the recorded removal.
+        const again = await f.request(f.path, f.owner.cookie, {})
+        expect(again.status).toBe(200)
+        expect(await again.json()).toMatchObject({
+            alreadyGone: true,
+            remoteRemoval: { state: 'removed' },
+        })
+        expect(f.deletes).toEqual(['100'])
+
+        const publication = (await (
+            await f.request(
+                `/api/projects/${f.project.id}/publications/${f.publicationId}/editor`,
+                f.owner.cookie
+            )
+        ).json()) as { editor?: { publication?: { remoteRemoval?: { state: string } } } }
+        expect(publication.editor?.publication?.remoteRemoval?.state).toBe('removed')
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('treats a post already gone on the platform (404) as removed', async () => {
+    const f = await fixture()
+    try {
+        f.setMode('gone')
+        const response = await f.request(f.path, f.owner.cookie, {})
+        expect(await response.json()).toMatchObject({
+            alreadyGone: true,
+            remoteRemoval: { state: 'removed' },
+        })
+        expect(await auditActions(f.database, f.publicationId)).toEqual(['publication.removed'])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('records an authentication failure as failed and asks to reconnect', async () => {
+    const f = await fixture()
+    try {
+        f.setMode('unauthorized')
+        const response = await f.request(f.path, f.owner.cookie, {})
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({
+            alreadyGone: false,
+            remoteRemoval: { state: 'failed', requiresReconnect: true },
+        })
+        expect(await auditActions(f.database, f.publicationId)).toEqual([
+            'publication.removal_failed',
+        ])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('records a timeout as ambiguous, then a retry completes the removal', async () => {
+    const f = await fixture()
+    try {
+        f.setMode('hang')
+        const response = await f.request(f.path, f.owner.cookie, {})
+        expect(await response.json()).toMatchObject({
+            remoteRemoval: { state: 'ambiguous', requiresReconnect: false },
+        })
+        f.setMode('gone')
+        const retried = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
+        expect(await retried.json()).toMatchObject({ remoteRemoval: { state: 'removed' } })
+        expect(f.deletes).toEqual(['100', '100'])
+        expect(await auditActions(f.database, f.publicationId)).toEqual([
+            'publication.removal_ambiguous',
+            'publication.removed',
+        ])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('refuses a stale identifier, editors without the policy and viewers, without contacting the platform', async () => {
+    const f = await fixture()
+    try {
+        const stale = await f.request(f.path, f.owner.cookie, { expectedExternalId: '999' })
+        expect(stale.status).toBe(409)
+
+        const access = createAccessStore(f.database)
+        const editor = await f.signup('removal-editor@postdot.local')
+        const viewer = await f.signup('removal-viewer@postdot.local')
+        for (const [person, role] of [
+            [editor, 'editor'],
+            [viewer, 'viewer'],
+        ] as const) {
+            await access.updateInstanceMembership({
+                actorUserId: f.owner.id,
+                userId: person.id,
+                role: 'member',
+            })
+            await access.grantProjectUserAccess({
+                projectId: f.project.id,
+                userId: person.id,
+                role,
+            })
+        }
+        expect((await f.request(f.path, editor.cookie, {})).status).toBe(403)
+        expect((await f.request(f.path, viewer.cookie, {})).status).toBe(403)
+        expect((await f.request(f.path, '', {})).status).toBe(401)
+        expect(f.deletes).toEqual([])
+
+        // Editors may remove published posts when the project policy allows it.
+        await f.database.sql
+            .statement('update projects set editors_remove_published_posts = 1 where id = ?1')
+            .run(f.project.id)
+        const allowed = await f.request(f.path, editor.cookie, {})
+        expect(await allowed.json()).toMatchObject({
+            remoteRemoval: { state: 'removed', removedBy: { displayName: 'removal-editor' } },
+        })
+        expect(f.deletes).toEqual(['100'])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('recovers an expired claim as ambiguous once the platform was contacted', async () => {
+    const f = await fixture()
+    try {
+        await f.database.sql
+            .statement(
+                "update publications set remote_removal_state = 'running', remote_removal_claim_token = 'stale', remote_removal_lease_expires_at = 1, remote_removal_effect_started_at = 1, remote_removal_requested_by_actor_id = published_by_actor_id where id = ?1"
+            )
+            .run(f.publicationId)
+        const service = createPublicationRemoteRemovalService({
+            database: f.database,
+            publisher: createPublisherRuntime(f.database, {
+                apiOrigin: 'http://localhost:3000',
+                webOrigin: 'http://localhost:5173',
+                publisherEncryptionKey: new Uint8Array(32).fill(1),
+                publisherEncryptionKeyId: 'test',
+            }),
+        })
+        expect(await service.recoverExpiredClaims()).toEqual([f.publicationId])
+        expect(await auditActions(f.database, f.publicationId)).toEqual([
+            'publication.removal_ambiguous',
+        ])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
