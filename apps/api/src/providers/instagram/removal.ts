@@ -24,10 +24,17 @@ export const instagramRemoval = createRecordedItemRemoval({
             target.credentialId
         )
         // The Unified Login session pins the host of the exact token being sent.
-        const session = JSON.parse(secrets?.providerSession ?? 'null') as {
-            readonly graphOrigin?: unknown
-        } | null
-        return session?.graphOrigin === instagramFacebookGraphOrigin ? secrets!.accessToken : null
+        if (!secrets?.providerSession) return null
+        try {
+            const session = JSON.parse(secrets.providerSession) as {
+                readonly graphOrigin?: unknown
+            } | null
+            return session?.graphOrigin === instagramFacebookGraphOrigin
+                ? secrets.accessToken
+                : null
+        } catch {
+            return null
+        }
     },
     removeItem: (mediaId, input) =>
         deleteInstagramMedia({ ...input, mediaId, graphOrigin: instagramFacebookGraphOrigin }),

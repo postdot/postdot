@@ -163,7 +163,20 @@ export function createCustomHttpTransport(
             }
 
             const signal = AbortSignal.any([input.signal, AbortSignal.timeout(timeoutMs)])
-            if (signal.aborted || !(await input.onEffectStart())) return invalid
+            if (signal.aborted) {
+                return {
+                    type: 'retryable_failure',
+                    code: 'provider_unavailable',
+                    errorMessage: 'The Custom HTTP request timed out before dispatch',
+                }
+            }
+            if (!(await input.onEffectStart())) {
+                return {
+                    type: 'permanent_failure',
+                    code: 'invalid_request',
+                    errorMessage: 'The retraction claim is no longer active',
+                }
+            }
             try {
                 signal.throwIfAborted()
                 const response = await requester.request(request, signal)
@@ -393,8 +406,13 @@ async function buildRequestUrl(
             throw new MappingError('HTTP path expressions must resolve to scalar values')
         }
         const normalized = String(value)
-        if (normalized.length === 0 || normalized.includes('\u0000')) {
-            throw new MappingError('HTTP path expressions must not be blank')
+        if (
+            normalized.length === 0 ||
+            normalized === '.' ||
+            normalized === '..' ||
+            normalized.includes('\u0000')
+        ) {
+            throw new MappingError('HTTP path expressions must resolve to valid path segments')
         }
         segments.push(normalized)
     }

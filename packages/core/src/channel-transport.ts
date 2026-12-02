@@ -249,6 +249,16 @@ export function validateDeclarativeHttpExecution(
                     'Retraction requests cannot send multipart media'
                 )
             }
+            if (
+                retraction.response?.externalIdPointer !== undefined ||
+                retraction.response?.externalUrlPointer !== undefined
+            ) {
+                addIssue(
+                    '/execution/retraction/response',
+                    'execution.retraction_invalid',
+                    'Retraction responses cannot replace stored publication identifiers'
+                )
+            }
         }
     }
 
