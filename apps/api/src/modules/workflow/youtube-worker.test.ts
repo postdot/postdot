@@ -241,6 +241,16 @@ test('YouTube worker probes a durable upload after a lost response and an expire
 
         await worker.processDueEvents(clock)
         expect({ starts, uploads, probes }).toEqual({ starts: 1, uploads: 2, probes: 0 })
+        const publicationId = created.publications[0]!.id
+        // A resumable upload in progress keeps its post out of the trash.
+        expect(
+            await store.deletePost({
+                projectId,
+                postId: created.post.id,
+                subjectId,
+                actorRole: 'owner',
+            })
+        ).toEqual({ kind: 'sending', publicationIds: [publicationId] })
         expect((await media.reconcile()).deletedAssets).toBe(0)
         expect(
             (await media.getVideoRetention(projectId, upload.asset.id, subjectId))?.expiresAt
