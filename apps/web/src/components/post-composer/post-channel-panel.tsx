@@ -139,7 +139,10 @@ export function PostChannelPanel({
     }, [canRemoveOnPlatform, part, removalDeadline])
 
     function removalWindowReason() {
-        return removalWindow && (removalDeadline === null || Date.now() >= removalDeadline)
+        return removalWindow &&
+            (publication.remoteRemoval?.errorCode === 'removal_window_expired' ||
+                removalDeadline === null ||
+                Date.now() >= removalDeadline)
             ? removalWindow.unavailable()
             : undefined
     }
