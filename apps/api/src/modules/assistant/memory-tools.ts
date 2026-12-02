@@ -472,8 +472,6 @@ export async function runAssistantMemoryTool(
     }
 
     try {
-        if (snapshot.optIn === 'installation') await memory.enableInstallation(userId)
-        if (snapshot.optIn !== undefined) await memory.setEnabled(userId, true)
         const scope = decision.scope ?? snapshot.scope
         if (scope === 'project' && snapshot.project === null)
             throw new AssistantToolError('No project to save this preference for.')
@@ -482,6 +480,23 @@ export async function runAssistantMemoryTool(
         const review = sameScope ? snapshot : snapshot.alternate
         if (review === undefined)
             throw new AssistantToolError('Approval details are missing. Ask again.')
+        const statement = decision.statement ?? snapshot.statement!
+        const checked = checkAssistantMemoryStatement(statement)
+        if (!checked.ok)
+            throw new AssistantToolError(
+                checked.problem === 'credential'
+                    ? 'A preference cannot hold a password, key or token.'
+                    : checked.problem === 'too_long'
+                      ? 'Keep a preference under 200 characters.'
+                      : 'Write the preference.'
+            )
+        if (snapshot.optIn === 'person' && !(await memory.installation()).enabled)
+            throw new AssistantMemoryError(
+                'memory_off',
+                'Assistant memory is off on this installation.'
+            )
+        if (snapshot.optIn === 'installation') await memory.enableInstallation(userId)
+        if (snapshot.optIn !== undefined) await memory.setEnabled(userId, true)
         const remove = new Set(decision.remove)
         const replacements = [
             ...review.replaces,
@@ -490,7 +505,7 @@ export async function runAssistantMemoryTool(
         const result = await memory.add(userId, {
             projectId,
             topic: snapshot.topic!,
-            statement: decision.statement ?? snapshot.statement!,
+            statement: checked.statement,
             channelIds:
                 sameScope && snapshot.channels !== undefined
                     ? snapshot.channels.map(channel => channel.id)

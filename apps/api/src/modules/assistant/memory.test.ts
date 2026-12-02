@@ -5,6 +5,7 @@ import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot
 
 import { AssistantMemoryError, createAssistantMemoryService } from './memory'
 import { assistantMemorySection, assistantProjectMemorySection } from './memory-prompt'
+import { runAssistantMemoryTool } from './memory-tools'
 
 const now = 1_800_000_000_000
 
@@ -343,5 +344,55 @@ describe('assistant memory service', () => {
             'studio'
         )
         expect(refreshed.statement).toBe('Concise.')
+    })
+
+    it('keeps opt-in switches off when an edited opt-in card fails validation', async () => {
+        installation = { ...installation, enabled: false }
+        const memory = service()
+        const context = {
+            memory,
+            userId: 'admin',
+            conversationId: 'conv-1',
+            api: { now: () => now, call: async () => ({ status: 200, body: {} }) },
+        }
+        await expect(
+            runAssistantMemoryTool(
+                'remember',
+                {},
+                context,
+                {
+                    kind: 'memory',
+                    action: 'remember',
+                    scope: 'all_projects',
+                    project: null,
+                    topic: 'tone',
+                    statement: 'Warm.',
+                    replaces: [],
+                    optIn: 'installation',
+                },
+                { statement: 'My token is sk-abcdefghijklmnopqrstuvwx' }
+            )
+        ).rejects.toThrow('password, key or token')
+        expect((await memory.installation()).enabled).toBe(false)
+        expect((await memory.status('admin')).enabled).toBe(false)
+
+        await expect(
+            runAssistantMemoryTool(
+                'remember',
+                {},
+                { ...context, userId: 'ada' },
+                {
+                    kind: 'memory',
+                    action: 'remember',
+                    scope: 'all_projects',
+                    project: null,
+                    topic: 'tone',
+                    statement: 'Warm.',
+                    replaces: [],
+                    optIn: 'person',
+                }
+            )
+        ).rejects.toThrow('off on this installation')
+        expect((await memory.status('ada')).enabled).toBe(false)
     })
 })
