@@ -6,14 +6,15 @@ export function createTemporaryVideoRetention(sql: SqlDatabase) {
     type AssetKey = [projectId: string, assetId: string]
     const latestConfirmedUse = sql.statement<{ postId: string; publishedAt: number }, AssetKey>(`
         select p.post_id as postId, max(p.published_at) as publishedAt
-        from youtube_upload_checkpoints receipt
-        join jobs j on j.project_id = receipt.project_id and j.id = receipt.job_id
+        from jobs j
         join publications p on p.project_id = j.project_id and p.id = j.publication_id
+        join publication_execution_revisions r
+          on r.project_id = j.project_id and r.job_id = j.id
         join publication_execution_revision_media m
-          on m.project_id = receipt.project_id and m.execution_revision_id = receipt.execution_revision_id
-        where receipt.project_id = ?1 and m.asset_id = ?2 and receipt.video_id is not null
-          and p.state = 'published' and j.state = 'succeeded' and j.completed_at = p.published_at
-          and p.external_id = receipt.video_id
+          on m.project_id = r.project_id and m.execution_revision_id = r.id
+        where j.project_id = ?1 and m.asset_id = ?2
+          and p.state = 'published' and p.published_at is not null
+          and j.state = 'succeeded' and j.completed_at = p.published_at
         group by p.post_id
     `)
     const postIsSettled = sql.statement<{ publishedAt: number }, [string, string]>(`
