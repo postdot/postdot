@@ -305,7 +305,7 @@
     "nav_project_management_navigation": "Project navigation",
     "nav_settings": "Settings",
     "installation_general_title": "General",
-    "installation_general_description": "Check your installed version and recovery status.",
+    "installation_general_description": "Set how long deleted posts are kept, and check your installed version and recovery status.",
     "installation_security_title": "Sign-in and security",
     "installation_security_description": "Manage two-factor requirements and single sign-on.",
     "installation_email_title": "Email",
@@ -3403,5 +3403,104 @@
     "assistant_doing": "Running: {action}…",
     "assistant_duration_seconds": "{seconds}s",
     "assistant_duration_minutes": "{minutes}m",
-    "assistant_duration_minutes_seconds": "{minutes}m {seconds}s"
+    "assistant_duration_minutes_seconds": "{minutes}m {seconds}s",
+    "webhook_event_post_deleted": "Post deleted",
+    "webhook_event_post_restored": "Post restored",
+    "api_keys_action_delete_posts": "Delete and restore posts",
+    "queue_deleted": "Deleted",
+    "post_delete": "Delete post",
+    "post_delete_title": "Move this post to the trash?",
+    "post_delete_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "It stays in the trash for {days} day, then it is deleted permanently. You can restore it until then.",
+                "daysPlural=other": "It stays in the trash for {days} days, then it is deleted permanently. You can restore it until then."
+            }
+        }
+    ],
+    "post_delete_description_default": "It stays in the trash for a while, then it is deleted permanently. You can restore it until then.",
+    "post_delete_scheduled_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This scheduled channel is cancelled:",
+                "countPlural=other": "These {count} scheduled channels are cancelled:"
+            }
+        }
+    ],
+    "post_delete_published_label": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Published on this channel:",
+                "countPlural=other": "Published on these {count} channels:"
+            }
+        }
+    ],
+    "post_delete_published_stays": "The post stays on the platform. Postdot only removes its own copy. Delete it on the platform if you want it gone there too.",
+    "post_delete_view_on_platform": "View on the platform",
+    "post_delete_submit": "Move to trash",
+    "post_delete_done": "Post moved to the trash.",
+    "post_delete_refused_sending": "A channel is being sent. Try again in a moment.",
+    "post_delete_refused_needs_answer": "A channel is waiting for you to record what happened. Answer it first, then delete the post.",
+    "post_delete_refused_published": "This post was published. Only project owners can remove it from Postdot, unless they let editors do it in the project access settings.",
+    "post_restore": "Restore",
+    "post_restore_done": "Post restored.",
+    "post_purge": "Delete permanently",
+    "post_purge_title": "Delete this post permanently?",
+    "post_purge_description": "The post, its channels and their history are deleted. This cannot be undone. Delivery counts stay in analytics.",
+    "post_purge_published_stays": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "It was published on {count} channel: it stays on that platform.",
+                "countPlural=other": "It was published on {count} channels: it stays on those platforms."
+            }
+        }
+    ],
+    "post_purge_submit": "Delete permanently",
+    "post_purge_done": "Post deleted permanently.",
+    "post_trash_empty_title": "The trash is empty",
+    "post_trash_empty_description": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Deleted posts stay here for {days} day before they are deleted permanently.",
+                "daysPlural=other": "Deleted posts stay here for {days} days before they are deleted permanently."
+            }
+        }
+    ],
+    "post_trash_intro": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Deleted posts stay here for {days} day. Restore one to bring it back as it was. Cancelled channels stay cancelled.",
+                "daysPlural=other": "Deleted posts stay here for {days} days. Restore one to bring it back as it was. Cancelled channels stay cancelled."
+            }
+        }
+    ],
+    "post_trash_deleted_by": "Deleted by {name} {date}",
+    "post_trash_deleted_at": "Deleted {date}",
+    "post_trash_purge_at": "Kept until {date}",
+    "post_trash_notice_title": "This post is in the trash",
+    "post_trash_notice_description": "Restore it to see and edit it again. Cancelled channels stay cancelled.",
+    "post_trash_open": "Open the trash",
+    "project_policy_title": "Project policy",
+    "project_policy_editors_remove_published": "Editors can remove published posts from Postdot",
+    "project_policy_editors_remove_published_description": "Removing a post from Postdot never deletes it on the platform: the published copy stays.",
+    "project_policy_owner_only": "Only project owners and workspace managers can change this.",
+    "trash_settings_title": "Deleted posts",
+    "trash_settings_retention": "Keep in the trash",
+    "trash_settings_retention_description": "How long a deleted post can be restored before it is deleted permanently, in every project. A shorter period applies at once to posts already in the trash.",
+    "trash_settings_days_unit": "days",
+    "trash_settings_saved": "Trash retention saved.",
+    "trash_settings_load_failed": "The trash retention could not be loaded.",
+    "trash_settings_invalid": "Enter a whole number of days between {min} and {max}."
 }

@@ -178,6 +178,7 @@ export function createNotificationStore(
         inner join project_channel_contexts as channels on channels.id = publications.channel_id and channels.project_id = publications.project_id
         inner join projects on projects.id = publications.project_id
         where notifications.recipient_user_id = ?1
+          and posts.deleted_at is null
           and notifications.id in (select selected.value from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected')})
           and projects.id in (select allowed.value from ${jsonEachTextFromSql(sql.dialect, '?3', 'allowed')})
           and not exists (select 1 from resource_lifecycles

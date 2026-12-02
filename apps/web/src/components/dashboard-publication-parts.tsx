@@ -68,6 +68,7 @@ export function PublicationList({
     onDeleteDraft,
     onDuplicateDraft,
     onCancelPost,
+    onDeletePost,
     onPublish,
     onRetry,
     onUndoPublish,
@@ -101,6 +102,11 @@ export function PublicationList({
     readonly onCancelPost?: (
         postId: string,
         scheduledPublications: readonly PublicationSummary[]
+    ) => void
+    /** Offered on every post group: moves the whole post to the trash (ADR-107). */
+    readonly onDeletePost?: (
+        postId: string,
+        visiblePublications: readonly PublicationSummary[]
     ) => void
     readonly onToggleAll?: () => void
     readonly pending?: boolean
@@ -194,6 +200,18 @@ export function PublicationList({
                                                 )
                                             }>
                                             {m.post_cancel_all()}
+                                        </button>
+                                    ) : null}
+                                    {onDeletePost && !readOnly ? (
+                                        <button
+                                            type="button"
+                                            data-queue-delete-post={group.postId}
+                                            disabled={pending}
+                                            className="text-xs text-muted-foreground hover:text-state-failed hover:underline disabled:opacity-50"
+                                            onClick={() =>
+                                                onDeletePost(group.postId, group.publications)
+                                            }>
+                                            {m.post_delete()}
                                         </button>
                                     ) : null}
                                     <Link

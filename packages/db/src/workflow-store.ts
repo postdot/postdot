@@ -241,11 +241,21 @@ export function createWorkflowStore(
     // views into the candidate join lets PostgreSQL choose quadratic nested loops
     // after a bulk insert with stale statistics. OFFSET 0 keeps the bounded EXISTS
     // lookups intact; both engines still use the same eligibility predicates.
+    const notInTrashSql = `
+        not exists (
+            select 1
+            from posts
+            where posts.project_id = publications.project_id
+              and posts.id = publications.post_id
+              and posts.deleted_at is not null
+        )
+    `
+
     const eligiblePublicationSql =
         sql.dialect === 'sqlite'
-            ? "channel_profiles.state <> 'disabled'"
+            ? `channel_profiles.state <> 'disabled' and ${notInTrashSql}`
             : `
-        exists (
+        ${notInTrashSql} and exists (
             select 1 from project_publisher_contexts as publishers
             where publishers.project_id = publications.project_id
               and publishers.channel_id = publications.channel_id
@@ -296,6 +306,7 @@ export function createWorkflowStore(
           and publications.review_state = 'compatible'
           and publications.target_revision_id is not null
           and publications.scheduled_at is not null
+          and ${notInTrashSql}
           and not exists (
               select 1 from resource_lifecycles
               where kind = 'project'
@@ -336,6 +347,7 @@ export function createWorkflowStore(
           and publications.target_revision_id is not null
           and publications.scheduled_at is not null
           and publications.scheduled_at <= ?2
+          and ${notInTrashSql}
           and not exists (
               select 1 from resource_lifecycles
               where kind = 'project'

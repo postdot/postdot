@@ -1450,6 +1450,11 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/posts/{postId}/duplicate',
                 '/api/projects/{projectId}/posts/{postId}/destinations',
                 '/api/projects/{projectId}/posts',
+                '/api/projects/{projectId}/posts/{postId}/restore',
+                '/api/projects/{projectId}/posts/{postId}/purge',
+                '/api/projects/{projectId}/trash/posts',
+                '/api/projects/{projectId}/policy',
+                '/api/settings/trash',
                 '/api/projects/{projectId}/publications/{publicationId}/move',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence-override',
@@ -5232,6 +5237,53 @@ describe('Postdot API', () => {
                 { state: 'draft', scheduledAt: null },
                 { state: 'draft', scheduledAt: null },
             ])
+
+            // Deleting moves the post to the trash; it answers only to the trash routes there.
+            const trashPath = `/api/projects/${projectId}/posts/${duplicated.post.id}`
+            const deletedResponse = await jsonRequest(app, trashPath, cookie, {
+                method: 'DELETE',
+                body: JSON.stringify({ expectedPublishedPublicationIds: [] }),
+            })
+            expect(deletedResponse.status).toBe(200)
+            const deleted = (await deletedResponse.json()) as {
+                post: { id: string; deletedAt: number; purgeAt: number }
+            }
+            expect(deleted.post.purgeAt - deleted.post.deletedAt).toBe(30 * 24 * 60 * 60 * 1000)
+            const trashedRead = await jsonRequest(app, trashPath, cookie)
+            expect(trashedRead.status).toBe(404)
+            expect(await trashedRead.json()).toMatchObject({ error: { code: 'post_in_trash' } })
+            const settings = await jsonRequest(app, '/api/settings/trash', cookie, {
+                method: 'PUT',
+                body: JSON.stringify({ postRetentionDays: 7 }),
+            })
+            expect(settings.status).toBe(200)
+            const trash = await jsonRequest(app, `/api/projects/${projectId}/trash/posts`, cookie)
+            expect(await trash.json()).toMatchObject({
+                retentionDays: 7,
+                posts: [{ id: duplicated.post.id }],
+            })
+            const policy = await jsonRequest(app, `/api/projects/${projectId}/policy`, cookie)
+            expect(await policy.json()).toEqual({
+                policy: { editorsCanRemovePublishedPosts: false },
+                permissions: {
+                    canDeletePosts: true,
+                    canRemovePublishedPosts: true,
+                    canPurgePosts: true,
+                    canChangePolicy: true,
+                },
+            })
+            const restored = await jsonRequest(app, `${trashPath}/restore`, cookie, {
+                method: 'POST',
+            })
+            expect(restored.status).toBe(200)
+            expect((await jsonRequest(app, trashPath, cookie)).status).toBe(200)
+            expect((await jsonRequest(app, trashPath, cookie, { method: 'DELETE' })).status).toBe(
+                200
+            )
+            const purged = await jsonRequest(app, `${trashPath}/purge`, cookie, { method: 'POST' })
+            expect(purged.status).toBe(200)
+            const gone = await jsonRequest(app, trashPath, cookie)
+            expect(await gone.json()).toMatchObject({ error: { code: 'not_found' } })
         } finally {
             await closeTestDatabase(database)
         }

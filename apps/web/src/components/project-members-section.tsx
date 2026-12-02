@@ -36,6 +36,7 @@ import { AccessPageHeader } from '@/components/access-page-header'
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
+import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
 import { StatusText } from '@/components/status-text'
 import {
     api,
@@ -597,6 +598,7 @@ export function ProjectMembersSection({
                         />
                     </div>
                 ) : null}
+                <ProjectPostPolicySection projectId={projectId} />
             </PageColumn>
             <Dialog
                 open={form !== null}

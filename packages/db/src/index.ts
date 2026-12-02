@@ -311,6 +311,14 @@ export type {
     DuplicatePostInput,
     DuplicatePostResult,
     CancelPostPublicationsInput,
+    DeletePostInput,
+    DeletePostResult,
+    PostTrashActorRole,
+    ProjectPostPolicy,
+    PurgePostResult,
+    RestorePostResult,
+    TrashedPost,
+    TrashedPostPublication,
     PublicationTargetRevision,
     SavePublicationDraftInput,
     SavePostSourceInput,
@@ -421,6 +429,15 @@ export {
     type InstallationSecuritySettings,
     type InstallationSecuritySettingsStore,
 } from './installation-security-settings-store'
+export {
+    createInstallationTrashSettingsStore,
+    defaultPostRetentionDays,
+    isValidPostRetentionDays,
+    maximumPostRetentionDays,
+    minimumPostRetentionDays,
+    type InstallationTrashSettings,
+    type InstallationTrashSettingsStore,
+} from './installation-trash-settings-store'
 export {
     createInstallationProblemsStore,
     genericProblemMessage,

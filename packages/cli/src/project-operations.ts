@@ -167,6 +167,45 @@ export function registerProjectOperations(program: Command) {
         )
     }
     {
+        const command = useProject(
+            commandAt(
+                program,
+                'projects policy get',
+                'Read the project policy and what you may do under it.'
+            )
+        )
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId }).policy.get()
+        )
+    }
+    {
+        const command = requireConfirmation(
+            useProject(
+                commandAt(
+                    program,
+                    'projects policy set',
+                    'Let editors remove published posts from Postdot, or stop them. The platform copy always stays.'
+                )
+            )
+        )
+        command.addOption(
+            new Option(
+                '--editors-remove-published <state>',
+                'Whether editors can remove posts with a published channel from Postdot'
+            )
+                .choices(['on', 'off'])
+                .makeOptionMandatory()
+        )
+        runOperation<{ editorsRemovePublished: 'on' | 'off' }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api.projects({ projectId }).policy.put({
+                    editorsCanRemovePublishedPosts: options.editorsRemovePublished === 'on',
+                })
+        )
+    }
+    {
         const command = commandAt(
             program,
             'search',

@@ -34,6 +34,8 @@ describe('webhook event catalogue and journal mapping', () => {
         expect(webhookEventTypes).toEqual([
             'post.created',
             'post.updated',
+            'post.deleted',
+            'post.restored',
             'publication.scheduled',
             'publication.cancelled',
             'publication.review_requested',
@@ -45,6 +47,27 @@ describe('webhook event catalogue and journal mapping', () => {
         ])
         expect(isWebhookEventType('publication.due')).toBe(true)
         expect(isWebhookEventType('channel.created')).toBe(false)
+    })
+
+    it('maps post deletion and restoration to identifier-only events', () => {
+        for (const action of ['post.deleted', 'post.restored'] as const) {
+            const event = mapJournalEventToWebhookEvent(
+                row({
+                    id: `a-${action}`,
+                    action,
+                    entityType: 'post',
+                    entityId: 'post-7',
+                    metadataJson: JSON.stringify({ publicationCount: 2, states: { published: 1 } }),
+                })
+            )
+            expect(event).toMatchObject({ type: action, data: { postId: 'post-7' } })
+            expect(Object.keys(event?.data ?? {})).toEqual(['postId'])
+        }
+        expect(
+            mapJournalEventToWebhookEvent(
+                row({ action: 'post.purged', entityType: 'post', entityId: 'post-7' })
+            )
+        ).toBeNull()
     })
 
     it('maps post.created and post.source.updated without leaking titles, text or media', () => {

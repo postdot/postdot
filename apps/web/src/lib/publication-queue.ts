@@ -8,6 +8,8 @@ export type QueueFilter =
     | 'published'
     | 'cancelled'
     | 'manual'
+    /** The trash (ADR-107): deleted posts, listed by their own view rather than as channels. */
+    | 'deleted'
 export type PublicationQueueSort =
     | 'queue'
     | 'updated_desc'
@@ -30,6 +32,8 @@ export function filterQueuePublications(
     duePublicationIds: ReadonlySet<string>,
     filter: QueueFilter
 ) {
+    // Posts in the trash never come with the queue's channels.
+    if (filter === 'deleted') return []
     // Cancelled work is history: it leaves the active queue and stays under its own filter.
     if (filter === 'cancelled') {
         return publications.filter(publication => publication.state === 'cancelled')
@@ -86,7 +90,8 @@ export function isQueueFilter(value: string): value is QueueFilter {
         value === 'scheduled' ||
         value === 'published' ||
         value === 'cancelled' ||
-        value === 'manual'
+        value === 'manual' ||
+        value === 'deleted'
     )
 }
 

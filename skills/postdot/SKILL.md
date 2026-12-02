@@ -24,7 +24,9 @@ Keys authenticate as their owner, within current project roles, project scope
 and action ceilings. `project:read` permits inspection; `publication:manage`
 permits drafts and review requests; `publication:approve` permits approving or
 rejecting review requests; `publication:dispatch` permits executable
-scheduling/retry; administrative actions require matching capabilities
+scheduling/retry; `publication:delete` permits moving posts to the trash,
+restoring them and deleting them permanently; administrative actions require
+matching capabilities
 (`project:access_manage`, `workspace:manage`, `api_key:manage` or
 `instance:admin`, with `workspace:manage` and `instance:admin` restricted to
 All-projects keys). Key possession does not authorize extra publications.
