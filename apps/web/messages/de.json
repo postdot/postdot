@@ -3673,7 +3673,7 @@
     "publication_remote_removal_action": "Auf {platform} löschen",
     "publication_remote_removal_retry_action": "Löschen auf {platform} erneut versuchen",
     "publication_remote_removal_title": "Auf {platform} löschen?",
-    "publication_remote_removal_description": "Dadurch wird der veröffentlichte Beitrag auf {platform} für {channel} entfernt. Der Beitrag bleibt in Postdot erhalten und wird nicht in den Papierkorb verschoben.",
+    "publication_remote_removal_description": "Der auf {channel} veröffentlichte Beitrag wird von {platform} gelöscht. Dies kann nicht rückgängig gemacht werden. Der Beitrag bleibt in Postdot erhalten und wird nicht in den Papierkorb verschoben.",
     "publication_remote_removal_thread_note": "Alle Nachrichten dieses veröffentlichten Threads werden von {platform} entfernt.",
     "publication_remote_removal_mastodon_note": "Andere Mastodon-Server werden aufgefordert, ihre Kopien zu löschen, aber eine föderierte Löschung kann nicht garantiert werden.",
     "publication_remote_removal_confirm": "Auf {platform} löschen",

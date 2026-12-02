@@ -1,0 +1,141 @@
+import { randomUUID } from 'node:crypto'
+
+import { expect, test } from '@playwright/test'
+
+test.use({ timezoneId: 'UTC' })
+
+/**
+ * Deleting a published Mastodon post on the platform (GitHub #94). The platform is faked at the
+ * API boundary: the editor reports the channel version as published, and the removal endpoint
+ * answers first with an unconfirmed outcome, then with a confirmed removal.
+ */
+test('deletes a published post on Mastodon after confirmation and shows the removed state', async ({
+    page,
+}, testInfo) => {
+    await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'Removal owner',
+            email: `remote-removal-${randomUUID()}@postdot.local`,
+            password: 'remote-removal-fixture-password',
+        },
+    })
+    const { project } = await (
+        await page.request.post('/api/projects', {
+            data: { name: 'Platform cleanup', timeZone: 'UTC' },
+        })
+    ).json()
+    const { channel } = await (
+        await page.request.post(`/api/projects/${project.id}/channels`, {
+            data: { name: 'Mastodon community', profile: 'mastodon' },
+        })
+    ).json()
+    const created = await page.request.post(`/api/projects/${project.id}/posts`, {
+        data: {
+            title: 'Launch note',
+            sourceContent: {
+                body: { format: 'plain_text', text: 'We launched today.' },
+                media: [],
+            },
+            publications: [{ channelId: channel.id, deliveryMode: 'automatic' }],
+        },
+    })
+    expect(created.status()).toBe(201)
+    const publicationId = (await created.json()).publications[0].id
+    const publicationPath = `/api/projects/${project.id}/publications/${publicationId}`
+    const publishedAt = Date.UTC(2026, 10, 30, 9, 0)
+    const removedAt = Date.UTC(2026, 11, 2, 10, 30)
+
+    let remoteRemoval: Record<string, unknown> | null = null
+    await page.route(`**${publicationPath}/editor`, async route => {
+        const actual = await route.fetch()
+        const body = await actual.json()
+        body.editor.publication = {
+            ...body.editor.publication,
+            state: 'published',
+            externalId: '100',
+            externalUrl: 'https://social.example/@community/100',
+            publishedAt,
+            remoteRemoval,
+        }
+        await route.fulfill({ response: actual, json: body })
+    })
+    const requests: unknown[] = []
+    await page.route(`**${publicationPath}/remove-remote`, async route => {
+        requests.push(route.request().postDataJSON())
+        remoteRemoval =
+            requests.length === 1
+                ? {
+                      state: 'ambiguous',
+                      removedAt: null,
+                      removedBy: null,
+                      errorMessage: null,
+                      requiresReconnect: false,
+                      requestedAt: Date.now(),
+                  }
+                : {
+                      state: 'removed',
+                      removedAt,
+                      removedBy: { id: 'actor', displayName: 'Removal owner' },
+                      errorMessage: null,
+                      requiresReconnect: false,
+                      requestedAt: Date.now(),
+                  }
+        await route.fulfill({
+            json: { remoteRemoval, alreadyGone: requests.length > 1 },
+        })
+    })
+
+    await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
+    const action = page.locator('[data-publication-action="remove-remote"]')
+    await expect(action).toHaveText('Delete on Mastodon')
+
+    // The confirmation says what happens on the platform and in Postdot.
+    await action.click()
+    const dialog = page.locator('[data-publication-remote-removal-dialog="true"]')
+    await expect(dialog.getByRole('heading', { name: 'Delete on Mastodon?' })).toBeVisible()
+    await expect(dialog).toContainText('Mastodon community')
+    await expect(dialog).toContainText(
+        'The post published on Mastodon community will be deleted from Mastodon. This cannot be undone.'
+    )
+    await expect(dialog).toContainText('The post stays in Postdot and is not moved to the trash.')
+    await expect(dialog).toContainText('federated deletion is not guaranteed')
+    await expect(dialog).not.toContainText('instance')
+    await dialog.screenshot({
+        path: testInfo.outputPath('remote-removal-confirmation.png'),
+        animations: 'disabled',
+    })
+
+    // An unconfirmed outcome stays visible and offers a retry.
+    await dialog.locator('[data-publication-remote-removal-confirm="true"]').click()
+    await expect(dialog.getByRole('alert')).toContainText(
+        'Postdot could not confirm whether Mastodon deleted this post.'
+    )
+    expect(requests).toEqual([{ expectedExternalId: '100' }])
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator('[data-publication-remote-removal-ambiguous="true"]')).toBeVisible()
+    await expect(action).toHaveText('Try deleting on Mastodon again')
+    await page.locator('[data-publication-lifecycle="true"]').screenshot({
+        path: testInfo.outputPath('remote-removal-ambiguous.png'),
+        animations: 'disabled',
+    })
+
+    // The retry confirms the removal; the channel shows who removed it and when.
+    await action.click()
+    await dialog.locator('[data-publication-remote-removal-confirm="true"]').click()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator('[data-publication-remote-removed="true"]')).toHaveText(
+        /^Removed from Mastodon by Removal owner on /
+    )
+    await expect(action).toHaveCount(0)
+    expect(requests).toHaveLength(2)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    ).toBe(true)
+    await page.screenshot({
+        path: testInfo.outputPath('remote-removal-removed-mobile.png'),
+        animations: 'disabled',
+    })
+})

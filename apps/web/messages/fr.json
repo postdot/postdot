@@ -3673,7 +3673,7 @@
     "publication_remote_removal_action": "Supprimer sur {platform}",
     "publication_remote_removal_retry_action": "Réessayer la suppression sur {platform}",
     "publication_remote_removal_title": "Supprimer sur {platform} ?",
-    "publication_remote_removal_description": "Cette action supprime la publication sur {platform} pour {channel}. La publication reste dans Postdot et n'est pas déplacée dans la corbeille.",
+    "publication_remote_removal_description": "La publication diffusée sur {channel} sera supprimée de {platform}. Cette action est irréversible. La publication reste dans Postdot et n'est pas déplacée dans la corbeille.",
     "publication_remote_removal_thread_note": "Chaque message de ce fil publié sera supprimé de {platform}.",
     "publication_remote_removal_mastodon_note": "Les autres serveurs Mastodon reçoivent une demande de suppression, mais la suppression fédérée n'est pas garantie.",
     "publication_remote_removal_confirm": "Supprimer sur {platform}",
