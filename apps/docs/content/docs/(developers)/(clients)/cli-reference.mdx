@@ -194,6 +194,26 @@ postdot projects policy get --project "$PROJECT_ID" --json
 postdot projects policy set --project "$PROJECT_ID" --editors-remove-published on --confirm
 ```
 
+## Delete a published post on its platform
+
+```sh
+postdot publications remove-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --expected-external-id "$EXTERNAL_ID" --confirm --json
+```
+
+`publications remove-remote` deletes a published Mastodon, X or Bluesky channel
+version on the platform itself, every message of a thread included. The post
+and its history stay in Postdot; this is separate from `posts delete`. Pass
+`--expected-external-id` with the platform identifier you reviewed
+(`externalId` in `publications show`) so a changed publication is refused.
+
+The response's `remoteRemoval.state` is `removed`, `failed` (with
+`requiresReconnect` when the channel must be reconnected, for example a Bluesky
+connection made before deletion was requested) or `ambiguous` when Postdot could
+not confirm the result. Running the command again is safe: a post already gone
+counts as removed. It needs a key with `publication:remove_remote`, a project
+owner (or an editor when the project policy allows removing published posts)
+and a Postdot 0.1.0-alpha.15 server.
+
 ## Inspect and schedule
 
 ```sh

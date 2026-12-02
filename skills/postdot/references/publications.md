@@ -94,6 +94,26 @@ stay cancelled), and POST `.../posts/{postId}/purge` deletes it permanently for
 project owners only. A post in the trash answers other routes with
 `post_in_trash`. Nothing here removes anything from a platform.
 
+## Deleting a published post on its platform
+
+From `0.1.0-alpha.15`, POST
+`/api/projects/{projectId}/publications/{publicationId}/remove-remote` (CLI
+`publications remove-remote --confirm`, MCP `remove_publication_from_platform`)
+deletes a published Mastodon, X or Bluesky channel version on the platform,
+every recorded thread message included. It is separate from deleting the post:
+the post stays in Postdot. It needs `publication:remove_remote`, the same
+authority as removing a published post (project owner, or editor under the
+project policy) and the person's agreement naming the platform and account.
+Pass `expectedExternalId` from the publication you read so a changed one is
+refused with `write_conflict`.
+
+`remoteRemoval.state` is `removed` (also when the post was already gone),
+`failed` (`requiresReconnect` asks for a reconnect, for example a Bluesky
+connection without delete permission) or `ambiguous` (the result is unknown:
+ask the person to check the platform before retrying). Retrying is safe and
+never deletes a different post. Success emits the `publication.removed`
+webhook. Other providers answer `remote_removal_unsupported`.
+
 ## Unknown, failed or manual outcomes
 
 In `@postdot/cli` (or `bun run postdot`), `posts compose` saves post text and

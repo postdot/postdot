@@ -39,6 +39,11 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/posts/post-1/duplicate', 'publication:manage'],
         ['DELETE', '/api/projects/project-1/posts/post-1', 'publication:delete'],
         ['POST', '/api/projects/project-1/posts/post-1/restore', 'publication:delete'],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/remove-remote',
+            'publication:remove_remote',
+        ],
         ['POST', '/api/projects/project-1/posts/post-1/purge', 'publication:permanently_delete'],
         ['GET', '/api/projects/project-1/trash/posts', 'project:read'],
         ['GET', '/api/projects/project-1/policy', 'project:read'],
