@@ -1,6 +1,21 @@
 import { resolve } from 'node:path'
 
 const root = resolve(import.meta.dir, '../dist/client')
+const headers = await Bun.file(`${root}/_headers`).text()
+if (!/^\/llms\.mdx\/\*\n(?:[ \t]+[^\n]+\n)*[ \t]+X-Robots-Tag:\s*noindex\b/m.test(headers)) {
+    throw new Error('Missing X-Robots-Tag: noindex header for /llms.mdx/* in _headers')
+}
+const redirects = await Bun.file(`${root}/_redirects`).text()
+for (const line of redirects.split('\n')) {
+    const [, target] = line.trim().split(/\s+/)
+    if (!target || target.includes(':')) continue
+    if (
+        !(await Bun.file(`${root}${target}.html`).exists()) &&
+        !(await Bun.file(`${root}${target}/index.html`).exists())
+    ) {
+        throw new Error(`Redirect target missing from export: ${target}`)
+    }
+}
 const index = await Bun.file(`${root}/llms.txt`).text()
 const full = await Bun.file(`${root}/llms-full.txt`).text()
 let count = 0

@@ -4,6 +4,7 @@
 
 /llms.mdx/*
   Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
 
 /api/search
   Content-Type: application/json; charset=utf-8

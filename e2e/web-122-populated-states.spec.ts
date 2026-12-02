@@ -432,7 +432,8 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     await expect(calendar.locator('[data-slot="kbd"]')).toHaveText(['M', 'W', 'D', 'A'])
     await expect(selectedWeekButton).toHaveClass(/bg-surface-raised/)
     await expect(weekView.locator('[data-slot="event-calendar-time-grid"]')).toBeVisible()
-    await expect(weekView.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
+    await expect(weekView.locator('[data-slot="event-calendar-event"]')).toHaveCount(1)
+    await expect(weekView.locator('[data-slot="event-calendar-more"]')).toContainText('+5')
     await expect(
         weekView
             .locator('[data-slot="event-calendar-time-slot"]')
@@ -501,11 +502,6 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     expect(restoredColumnWidths[0]).toBe(resizedFirstColumnWidth)
     await columnResizeHandle.focus()
     await columnResizeHandle.press('Home')
-    for (const index of Array.from({ length: 6 }, (_, item) => item + 1)) {
-        await expect(
-            weekView.getByText(`E2E-122 ReUI publication ${index} ${suffix}`, { exact: true })
-        ).toBeVisible()
-    }
     const emptyTimeSlot = weekView
         .locator('[data-slot="event-calendar-time-slot"][data-empty]')
         .first()
@@ -519,7 +515,21 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     )
     await expect(denseSlotAdd).toHaveCSS('opacity', '0')
     await expect(denseSlotAdd).toHaveCSS('pointer-events', 'none')
-    await expect(denseTimeSlot.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
+    await expect(denseTimeSlot.locator('[data-slot="event-calendar-event"]')).toHaveCount(1)
+    const denseSlotMore = denseTimeSlot.locator('[data-slot="event-calendar-more"]')
+    await expect(denseSlotMore).toContainText('+5')
+    await denseSlotMore.click()
+    const denseSlotPopover = page.locator('[data-slot="event-calendar-more-popover"]')
+    await expect(denseSlotPopover).toBeVisible()
+    for (const index of Array.from({ length: 6 }, (_, item) => item + 1)) {
+        await expect(
+            denseSlotPopover.getByText(`E2E-122 ReUI publication ${index} ${suffix}`, {
+                exact: true,
+            })
+        ).toBeVisible()
+    }
+    await page.keyboard.press('Escape')
+    await expect(denseSlotPopover).toBeHidden()
     const denseTimeSlotBeforeHoverBox = await denseTimeSlot.boundingBox()
     await denseTimeSlot.hover()
     await expect(denseSlotAdd).toHaveCSS('opacity', '1')
@@ -587,7 +597,8 @@ test('preserves day view and opens dense month days in an anchored popover', asy
     const dayView = calendar.locator('[data-calendar-view="day"]')
     await expect(dayView).toBeVisible()
     await expect(dayView.locator('[data-slot="event-calendar-time-grid"]')).toBeVisible()
-    await expect(dayView.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
+    await expect(dayView.locator('[data-slot="event-calendar-event"]')).toHaveCount(1)
+    await expect(dayView.locator('[data-slot="event-calendar-more"]')).toContainText('+5')
     expect(new URL(page.url()).searchParams.get('view')).toBe('day')
     await page.reload()
     await expect(calendar.locator('[data-calendar-view="day"]')).toBeVisible()
@@ -629,7 +640,8 @@ test('preserves day view and opens dense month days in an anchored popover', asy
     await calendar.getByRole('button', { name: 'Day', exact: true }).click()
     const narrowDay = calendar.locator('[data-calendar-view="day"]')
     await expect(narrowDay).toBeVisible()
-    await expect(narrowDay.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
+    await expect(narrowDay.locator('[data-slot="event-calendar-event"]')).toHaveCount(1)
+    await expect(narrowDay.locator('[data-slot="event-calendar-more"]')).toContainText('+5')
 
     await page.setViewportSize({ width: 1280, height: 900 })
     await calendar.getByRole('button', { name: 'Month', exact: true }).click()

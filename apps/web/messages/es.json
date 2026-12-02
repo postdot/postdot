@@ -3395,6 +3395,7 @@
     "assistant_attach_library": "Añadir desde multimedia",
     "assistant_attach_device": "Subir desde el dispositivo",
     "assistant_attach_mention": "Mencionar con @",
+    "assistant_image_requires_project": "Abre un proyecto para adjuntar imágenes.",
     "assistant_usage_context_percent": "{percent} % del contexto usado",
     "assistant_thinking": "Pensando…",
     "assistant_thinking_elapsed": "Pensando · {duration}",

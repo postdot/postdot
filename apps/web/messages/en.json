@@ -3395,6 +3395,7 @@
     "assistant_attach_library": "Add from media library",
     "assistant_attach_device": "Upload from device",
     "assistant_attach_mention": "Mention with @",
+    "assistant_image_requires_project": "Open a project to attach images.",
     "assistant_usage_context_percent": "{percent}% of context used",
     "assistant_thinking": "Thinking…",
     "assistant_thinking_elapsed": "Thinking · {duration}",
