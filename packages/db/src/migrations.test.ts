@@ -57,6 +57,8 @@ describe('database migrations', () => {
                     'installation_assistant_config',
                     'assistant_leader',
                     'installation_transcription_settings',
+                    'assistant_memories',
+                    'assistant_memory_settings',
                 ])
             )
             expect(
