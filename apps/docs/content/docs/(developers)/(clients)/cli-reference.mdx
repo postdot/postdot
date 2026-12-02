@@ -183,7 +183,8 @@ Administrators change the retention in Studio (**Settings > General**), with
 `postdot settings trash set --post-retention-days <days>`, the API or MCP;
 `POSTDOT_POST_TRASH_RETENTION_DAYS` only sets its initial value.
 
-These commands need a key with `publication:delete` and a Postdot
+Moving posts to the trash and restoring them need a key with `publication:delete`
+(`posts purge` needs `publication:permanently_delete`) and a Postdot
 0.1.0-alpha.15 server. Editors can delete and restore posts with no published
 channel. A post with a published channel needs a project owner, or an editor
 when the project policy allows it:

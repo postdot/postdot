@@ -516,4 +516,26 @@ describe('post trash', () => {
             await closeTestDatabase(database)
         }
     })
+
+    it('lists every publication of a post directly and hides trashed posts', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publications } = await seedPost(database)
+            const summaries = await store.listPostPublicationSummaries(projectId, post.id, 'user-1')
+            expect(summaries).toHaveLength(publications.length)
+            expect(summaries?.every(item => item.replaced === false)).toBe(true)
+
+            await store.deletePost({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+                actorRole: 'owner',
+            })
+            expect(await store.listPostPublicationSummaries(projectId, post.id, 'user-1')).toEqual(
+                []
+            )
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 })

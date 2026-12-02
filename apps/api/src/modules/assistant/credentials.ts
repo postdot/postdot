@@ -7,9 +7,21 @@ import type { AssistantPeopleStore } from '@postdot/db'
 
 import { metadataForProjectAccess } from '../access/api-key-routes'
 import {
+    capabilitiesForPermissions,
     permissionsForCapabilities,
     type PostdotApiKeyCapability,
+    type PostdotApiKeyPermissions,
 } from '../projects/api-key-permissions'
+
+function sameCapabilities(
+    permissions: PostdotApiKeyPermissions,
+    expected: readonly PostdotApiKeyCapability[]
+): boolean {
+    const actual = capabilitiesForPermissions(permissions)
+    if (actual === 'all' || actual.length !== expected.length) return false
+    const expectedSet = new Set(expected)
+    return actual.every(capability => expectedSet.has(capability))
+}
 
 /** The name people see in their API key list. */
 export const assistantApiKeyName = 'Studio assistant'
@@ -30,30 +42,44 @@ export function createAssistantCredentials(options: {
 }) {
     const now = options.now ?? Date.now
     const serverActions = createPostdotAuthServerActions(options.auth)
-    const isValid = async (token: string): Promise<boolean> => {
+    const verify = async (token: string) => {
         try {
             const verified = await options.auth.api.verifyApiKey({
                 body: { configId: postdotUserApiKeyConfigId, key: token },
             })
-            return verified.valid && verified.key !== null
+            return verified.valid && verified.key !== null ? verified.key : null
         } catch {
-            return false
+            return null
         }
     }
 
     return {
         /** The person's token, creating their key when they have none. Call from their request. */
         async ensure(userId: string): Promise<string> {
+            const capabilities = await options.capabilities()
             const existing = await options.people.read(userId)
             if (existing !== null) {
-                if (await isValid(existing.token)) {
+                const verified = await verify(existing.token)
+                if (verified !== null && sameCapabilities(verified.permissions, capabilities)) {
                     await options.people.touch(userId, now())
                     return existing.token
                 }
-                // The person revoked or deleted the key: their message asks for a new one.
+                if (verified !== null) {
+                    // Capabilities changed on upgrade (e.g. adding publication:delete); replace
+                    // the stored key so existing installations work without manual re-issuing.
+                    try {
+                        await serverActions.deleteUserApiKey({
+                            userId,
+                            keyId: existing.apiKeyId,
+                            configId: postdotUserApiKeyConfigId,
+                        })
+                    } catch {
+                        // Already deleted by the person.
+                    }
+                }
+                // The person revoked or deleted the key, or its capabilities changed.
                 await options.people.delete(userId)
             }
-            const capabilities = await options.capabilities()
             const created = await options.auth.api.createApiKey({
                 body: {
                     configId: postdotUserApiKeyConfigId,

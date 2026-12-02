@@ -8,13 +8,14 @@ import {
     editableCapabilities,
 } from './user-api-keys-actions'
 
-test('exposes all 21 API key capabilities with non-empty labels', () => {
-    expect(editableCapabilities).toHaveLength(21)
+test('exposes all 22 API key capabilities with non-empty labels', () => {
+    expect(editableCapabilities).toHaveLength(22)
     expect(editableCapabilities).toEqual(
         expect.arrayContaining([
             'project:access_manage',
             'publication:approve',
             'publication:delete',
+            'publication:permanently_delete',
             'webhook:manage',
             'workspace:manage',
             'api_key:manage',
