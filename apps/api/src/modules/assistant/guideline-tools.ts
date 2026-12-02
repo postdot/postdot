@@ -84,15 +84,20 @@ export async function captureGuidelineSnapshot(
     const channels: { id: string; name: string }[] = []
     if (Array.isArray(input.channels) && input.channels.length > 0) {
         const available = await guidelines.channels(id)
-        for (const value of new Set(input.channels as unknown[])) {
+        const seen = new Set<string>()
+        for (const value of input.channels as unknown[]) {
             const channel = available.find(
                 channel =>
                     typeof value === 'string' &&
                     (channel.id === value || channel.name.toLowerCase() === value.toLowerCase())
             )
             if (!channel) throw new AssistantToolError('Choose an active project channel.')
+            if (seen.has(channel.id)) continue
+            seen.add(channel.id)
             channels.push(channel)
         }
+        if (channels.length > 10)
+            throw new AssistantToolError('Choose up to 10 active project channels.')
     }
     const existing = await guidelines.list(userId, id)
     const reference =

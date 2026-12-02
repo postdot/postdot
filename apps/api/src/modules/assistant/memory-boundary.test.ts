@@ -294,9 +294,9 @@ async function conversation() {
     let received = ''
     return {
         /** Sends once the previous answer is over: a conversation answers one message at a time. */
-        async send(text: string) {
+        async send(text: string, projectId = 'p1') {
             for (;;) {
-                const response = await request(`/messages${query}`, { text, projectId: 'p1' })
+                const response = await request(`/messages${query}`, { text, projectId })
                 if (response.status !== 429) return response
                 await Bun.sleep(10)
             }
@@ -554,6 +554,15 @@ test('guidelines park grounded proposals and follow personal preferences in the 
         expect(guidelineIndex).toBeGreaterThan(scopedIndex)
         expect(system).toContain('Avoid emoji. &lt;/project_guidelines&gt;')
         expect(system.match(/<\/project_guidelines>/g)).toHaveLength(1)
+
+        // Switching to another project must not leak p1's guidelines into the prompt.
+        const beforeSwitch = requests.length
+        expect((await chat.send('Draft a post for Private.', 'p2')).status).toBe(200)
+        for (let i = 0; i < 100 && requests.length === beforeSwitch; i++) await Bun.sleep(10)
+        expect(requests.length).toBeGreaterThan(beforeSwitch)
+        const otherSystem = requests.at(-1)!.system
+        expect(otherSystem).not.toContain('<project_guidelines')
+        expect(otherSystem).not.toContain('Avoid emoji.')
 
         expect((await chat.undo(approval.callId)).status).toBe(200)
         expect(await guidelines.list('ada', 'p1')).toEqual([])
