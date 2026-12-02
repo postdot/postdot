@@ -296,7 +296,7 @@ async function claimInstanceInDatabase(
         logger: { disabled: true },
     })
 
-    return database.sql.transaction(
+    const claimedByUserId = await database.sql.transaction(
         () =>
             runWithAuthorizedBootstrap(async () => {
                 if (
@@ -348,45 +348,52 @@ async function claimInstanceInDatabase(
                     }
                 }
 
-                let apiKeySummary: LocalAccountBootstrapResult['apiKey']
-                let plaintextToken: string | undefined
-                if (options.issueApiKey) {
-                    const created = await auth.api.createApiKey({
-                        body: {
-                            configId: postdotUserApiKeyConfigId,
-                            name: options.apiKeyName ?? generatedUserApiKeyName(),
-                            userId: state.claimedByUserId,
-                            metadata: metadataForProjectAccess(null),
-                        },
-                    })
-                    const mapped = toUserApiKey(created)
-                    apiKeySummary = {
-                        id: mapped.id,
-                        name: mapped.name,
-                        tokenPrefix: mapped.tokenPrefix,
-                        projectAccess: mapped.projectAccess,
-                        actionAccess: mapped.actionAccess,
-                        expiresAt: mapped.expiresAt,
-                    }
-                    plaintextToken = created.key
-                }
-
-                return {
-                    summary: {
-                        user: {
-                            id: state.claimedByUserId,
-                            name: credentials.name,
-                            email: credentials.email,
-                            role: 'admin' as const,
-                        },
-                        instanceState: 'claimed' as const,
-                        ...(apiKeySummary === undefined ? {} : { apiKey: apiKeySummary }),
-                    },
-                    ...(plaintextToken === undefined ? {} : { plaintextToken }),
-                }
+                return state.claimedByUserId
             }),
         'immediate'
     )
+
+    // Run API key issuance outside the claim transaction: @better-auth/api-key starts an
+    // unawaited expired-key cleanup alongside createApiKey, which inherits any ambient
+    // transaction and collides with its savepoint on PostgreSQL. Running the cleanup first
+    // also drains it before this command closes its database connection.
+    let apiKeySummary: LocalAccountBootstrapResult['apiKey']
+    let plaintextToken: string | undefined
+    if (options.issueApiKey) {
+        await auth.api.deleteAllExpiredApiKeys()
+        const created = await auth.api.createApiKey({
+            body: {
+                configId: postdotUserApiKeyConfigId,
+                name: options.apiKeyName ?? generatedUserApiKeyName(),
+                userId: claimedByUserId,
+                metadata: metadataForProjectAccess(null),
+            },
+        })
+        const mapped = toUserApiKey(created)
+        apiKeySummary = {
+            id: mapped.id,
+            name: mapped.name,
+            tokenPrefix: mapped.tokenPrefix,
+            projectAccess: mapped.projectAccess,
+            actionAccess: mapped.actionAccess,
+            expiresAt: mapped.expiresAt,
+        }
+        plaintextToken = created.key
+    }
+
+    return {
+        summary: {
+            user: {
+                id: claimedByUserId,
+                name: credentials.name,
+                email: credentials.email,
+                role: 'admin' as const,
+            },
+            instanceState: 'claimed' as const,
+            ...(apiKeySummary === undefined ? {} : { apiKey: apiKeySummary }),
+        },
+        ...(plaintextToken === undefined ? {} : { plaintextToken }),
+    }
 }
 
 async function assertApiKeyOutputWritable(outputPath: string): Promise<string> {
