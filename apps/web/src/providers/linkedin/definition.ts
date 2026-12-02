@@ -11,6 +11,7 @@ export const linkedinProvider = {
     markerClassName: 'text-primary',
     name: 'LinkedIn',
     suggestedName: 'LinkedIn',
+    supportsRemoteRemoval: true,
     profileLabel: () => m.channel_linkedin_profile(),
     editor: 'plain',
     application,

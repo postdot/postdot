@@ -1,3 +1,4 @@
+import { TELEGRAM_REMOVAL_WINDOW_MS } from '@postdot/telegram'
 import { readTelegramPoll } from '@postdot/telegram/poll'
 
 import * as m from '@/paraglide/messages.js'
@@ -12,6 +13,12 @@ export const telegramProvider = {
     id: 'telegram',
     name: 'Telegram',
     suggestedName: 'Telegram',
+    supportsRemoteRemoval: true,
+    remoteRemovalWindow: {
+        durationMs: TELEGRAM_REMOVAL_WINDOW_MS,
+        unavailable: () => m.publication_telegram_removal_unavailable(),
+    },
+    remoteRemovalNote: () => m.publication_telegram_removal_note(),
     profileLabel: () => m.channel_telegram_profile(),
     editor: 'plain',
     textLimit: telegramTextLimit,

@@ -63,7 +63,7 @@ rescheduling contract, not draft promotion; inspect the live API schema or
 
 ## Stopping or reusing a whole post
 
-From `0.1.0-alpha.15`, POST `/api/projects/{projectId}/posts/{postId}/cancel`
+POST `/api/projects/{projectId}/posts/{postId}/cancel`
 (CLI `posts cancel`, MCP `cancel_post`) cancels every channel of a post that is
 still scheduled, in one transaction. It needs `publication:dispatch` and the
 person's agreement: name the channels first, and pass those publication IDs as
@@ -96,16 +96,22 @@ project owners only. A post in the trash answers other routes with
 
 ## Deleting a published post on its platform
 
-From `0.1.0-alpha.15`, POST
+POST
 `/api/projects/{projectId}/publications/{publicationId}/remove-remote` (CLI
 `publications remove-remote --confirm`, MCP `remove_publication_from_platform`)
-deletes a published Mastodon, X or Bluesky channel version on the platform,
-every recorded thread message included. It is separate from deleting the post:
-the post stays in Postdot. It needs `publication:remove_remote`, the same
+deletes a published channel version on Bluesky, Mastodon, X, Discord, Telegram,
+LinkedIn or a Facebook Page. It deletes all recorded thread and album messages.
+The post stays in Postdot. It needs `publication:remove_remote`, the same
 authority as removing a published post (project owner, or editor under the
 project policy) and the person's agreement naming the platform and account.
 Pass `expectedExternalId` from the publication you read so a changed one is
 refused with `write_conflict`.
+
+Check the Telegram publication's `publishedAt` before asking for confirmation.
+Telegram allows bot deletion only within 48 hours of sending. For an older post,
+tell the person to delete it in Telegram. The API reports `removal_window_expired`
+when the window has closed. Facebook restricts Page post deletion to eligible
+apps. If access is unavailable, direct the person to Facebook's Page tools.
 
 `remoteRemoval.state` is `removed` (also when the post was already gone),
 `failed` (`requiresReconnect` asks for a reconnect, for example a Bluesky

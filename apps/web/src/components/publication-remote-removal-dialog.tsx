@@ -15,6 +15,7 @@ import * as m from '@/paraglide/messages.js'
 export function PublicationRemoteRemovalDialog({
     channelId,
     channelLabel,
+    confirmDisabled = false,
     error,
     isThread = false,
     onConfirm,
@@ -28,6 +29,7 @@ export function PublicationRemoteRemovalDialog({
 }: {
     readonly channelId: string
     readonly channelLabel: string
+    readonly confirmDisabled?: boolean
     readonly error?: string | null
     readonly isThread?: boolean
     readonly onConfirm: () => Promise<void>
@@ -91,7 +93,7 @@ export function PublicationRemoteRemovalDialog({
                         type="button"
                         variant="destructive"
                         data-publication-remote-removal-confirm="true"
-                        disabled={pending}
+                        disabled={pending || confirmDisabled}
                         aria-busy={pending}
                         onClick={() => void onConfirm()}>
                         {pending
