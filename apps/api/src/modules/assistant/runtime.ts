@@ -49,7 +49,6 @@ import {
     type GuidelineUndo,
 } from './guideline-tools'
 import { AssistantMemoryError, type AssistantMemoryService } from './memory'
-import type { PostActionTransaction } from './post-action-transaction'
 import {
     assistantMemorySection,
     assistantProjectMemorySection,
@@ -65,6 +64,7 @@ import {
     readAssistantMemoryUndo,
     runAssistantMemoryTool,
 } from './memory-tools'
+import type { PostActionTransaction } from './post-action-transaction'
 import {
     assistantSystemPrompt,
     compactionSystemPrompt,

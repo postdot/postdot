@@ -379,7 +379,6 @@ describe('assistant post action review fixes', () => {
             publicationId,
             subjectId: owner.userId,
             expectedRevision: 1,
-            targetContent: { body: 'Rebased copy', media: [] },
         })
         const draftSnapshot = await postActionTransaction(() =>
             captureApprovalSnapshot('duplicate_post', { project: project.id, post: postId }, api)

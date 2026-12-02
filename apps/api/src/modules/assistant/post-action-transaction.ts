@@ -15,7 +15,7 @@ export type PostActionTransaction = <T>(
  *
  * On SQLite, `immediate` acquires the single-writer gate for the whole transaction. On PostgreSQL,
  * `SERIALIZABLE` alone lets a concurrent `posts` update commit before a `publications`-only write
- * (`cancel_post`) or read-only copy (`duplicate_post`) without forming an rw-antidependency cycle.
+ * (`cancel_post`) or read-only copy (`duplicate_post`) without forming a serialization cycle.
  * Locking the post, its publications, and their working drafts with `FOR UPDATE` in parent-then-child
  * id order (`posts` -> `publications` -> `publication_working_drafts`, matching the publisher
  * worker's `publications` -> `jobs` order) forces competing writes to wait until this transaction
