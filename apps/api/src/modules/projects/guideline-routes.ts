@@ -2,6 +2,7 @@ import { projectGuidelineLimitRanges, projectGuidelineTopics } from '@postdot/co
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { apiKeyHasCapability } from './api-key-permissions'
 import { GuidelineError, publicGuideline, type ProjectGuidelineService } from './guidelines'
 import { errorResponse } from './models'
 import type { AuthenticatedElysia } from './types'
@@ -71,12 +72,18 @@ export function registerProjectGuidelineRoutes<const Routes extends Record<strin
                     tags: ['Projects'],
                 },
             },
-            async ({ user, params, status }) => {
+            async ({ user, params, status, authMethod, apiKeyPermissions }) => {
                 try {
                     const entries = await service.list(user.id, params.projectId)
                     return {
                         guidelines: entries.map(publicGuideline),
-                        canManage: await service.canManage(user.id, params.projectId),
+                        canManage:
+                            (authMethod === 'session' ||
+                                apiKeyHasCapability(
+                                    apiKeyPermissions ?? null,
+                                    'guidelines:write'
+                                )) &&
+                            (await service.canManage(user.id, params.projectId)),
                     }
                 } catch (error) {
                     if (!(error instanceof GuidelineError)) throw error
