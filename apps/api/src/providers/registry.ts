@@ -12,7 +12,9 @@ import { linkedinModule, createLinkedinAdapters } from './linkedin/module'
 import { createLinkedInRuntime, type LinkedInRuntimeOptions } from './linkedin/runtime'
 import { mastodonModule, createMastodonAdapters } from './mastodon/module'
 import { createMastodonRuntime, type MastodonRuntimeOptions } from './mastodon/runtime'
+import type { PostPublishCheckFactory } from '../modules/workflow/post-publish-checks'
 import type { ProviderRuntimeContext } from './runtime-context'
+import type { ProviderWorkerContext } from './worker-context'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
 import { xModule, createXAdapters } from './x/module'
 import { createXRuntime, type XRuntimeOptions } from './x/runtime'
@@ -84,7 +86,8 @@ export const providerWorkerFactories = [
     createYouTubeAdapters,
 ] as const
 
-export const providerPostPublishCheckFactories = [createYouTubePostPublishChecks] as const
+export const providerPostPublishCheckFactories: readonly PostPublishCheckFactory<ProviderWorkerContext>[] =
+    [createYouTubePostPublishChecks]
 
 const providersOmittingExternalReceiptInAudit = new Set<string>(
     serverProviders.flatMap(provider =>

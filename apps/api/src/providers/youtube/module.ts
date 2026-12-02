@@ -1,6 +1,7 @@
 import type { PublisherConnectionPolicy } from '@postdot/db'
 import { youtubeChannelProfile } from '@postdot/youtube'
 
+import type { PostPublishCheckFactory } from '../../modules/workflow/post-publish-checks'
 import type { ProviderWorkerContext } from '../worker-context'
 import { youtubeApplicationPolicy } from './application-policy'
 import { createYouTubeProcessingTracker } from './processing'
@@ -32,6 +33,6 @@ export const createYouTubeAdapters = ({ publisher }: ProviderWorkerContext) => [
     createYouTubeProviderAdapter(publisher),
 ]
 
-export const createYouTubePostPublishChecks = ({ publisher }: ProviderWorkerContext) => [
-    createYouTubeProcessingTracker({ runtime: publisher }),
-]
+export const createYouTubePostPublishChecks: PostPublishCheckFactory<ProviderWorkerContext> = ({
+    publisher,
+}) => [createYouTubeProcessingTracker({ runtime: publisher })]
