@@ -861,8 +861,12 @@ export function AssistantMentionComposer({
     })
 
     function uploadInlineFiles(files: readonly File[], from: number, to: number) {
+        if (!editor || files.length === 0) return
         const currentProjectId = stateRef.current.projectId
-        if (!editor || currentProjectId === null || files.length === 0) return
+        if (currentProjectId === null) {
+            stateRef.current.onMediaError?.(m.assistant_image_requires_project())
+            return
+        }
         stateRef.current.onMediaError?.(undefined)
 
         const policy = uploadPolicyRef.current
@@ -1025,13 +1029,11 @@ export function AssistantMentionComposer({
                             : 'border-border/90 focus-within:border-foreground/20 dark:focus-within:border-foreground/25')
                     }
                     onDragEnter={event => {
-                        if (projectId === null) return
                         if (!event.dataTransfer.types.includes('Files')) return
                         dragDepth.current += 1
                         setDragActive(true)
                     }}
                     onDragOver={event => {
-                        if (projectId === null) return
                         if (!event.dataTransfer.types.includes('Files')) return
                         event.preventDefault()
                         setDragActive(true)
@@ -1044,11 +1046,7 @@ export function AssistantMentionComposer({
                     onDrop={event => {
                         dragDepth.current = 0
                         setDragActive(false)
-                        if (
-                            projectId === null ||
-                            !editor ||
-                            editor.view.dom.contains(event.target as globalThis.Node)
-                        )
+                        if (!editor || editor.view.dom.contains(event.target as globalThis.Node))
                             return
                         const files = Array.from(event.dataTransfer?.files ?? [])
                         if (files.length === 0) return

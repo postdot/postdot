@@ -14,7 +14,7 @@ import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
 import { StopIcon } from '@solar-icons/react/linear/stop'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
-import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
 import {
@@ -168,6 +168,9 @@ export function AssistantConversation({
     const [sendError, setSendError] = useState<string>()
     const [dictationError, setDictationError] = useState<string>()
     const [mediaError, setMediaError] = useState<string>()
+    useEffect(() => {
+        setMediaError(undefined)
+    }, [projectId])
     const [uploadingMedia, setUploadingMedia] = useState(false)
     const [dictating, setDictating] = useState(false)
     const [mediaToolbar, setMediaToolbar] = useState<HTMLDivElement | null>(null)

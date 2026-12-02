@@ -1809,6 +1809,62 @@ test('renders mention and inline image chips in history, supports pasted images,
     await expect(page.getByRole('alert')).toContainText('notes.txt')
 })
 
+test('tells the person to open a project when pasting or dropping images outside a project', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await prepare(page, null)
+    await configureAssistantConnection(page, {
+        baseUrl: 'http://127.0.0.1:1/v1',
+        models: [{ id: 'editorial' }],
+    })
+    const sampleBytes = await readFile(
+        new URL('../apps/web/src/assets/sample-social-portrait.jpg', import.meta.url)
+    )
+    await page.goto('/dashboard/settings/account?projectId=none')
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
+    await expect(draft).toBeVisible()
+    await draft.click()
+
+    // Pasting an image without a project explains why it was not attached.
+    await draft.evaluate((element, bytes) => {
+        const transfer = new DataTransfer()
+        transfer.items.add(
+            new File([new Uint8Array(bytes)], 'pasted-outside.jpg', { type: 'image/jpeg' })
+        )
+        element.dispatchEvent(
+            new ClipboardEvent('paste', {
+                bubbles: true,
+                cancelable: true,
+                clipboardData: transfer,
+            })
+        )
+    }, Array.from(sampleBytes))
+    await expect(draft.locator('[data-assistant-media-chip="true"]')).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveText(en.assistant_image_requires_project)
+
+    // Typing clears the notice; dropping an image outside a project shows it again.
+    await draft.pressSequentially('Hello')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    const composerField = page.locator('[data-assistant-composer-field="true"]')
+    await composerField.evaluate((element, bytes) => {
+        const transfer = new DataTransfer()
+        transfer.items.add(
+            new File([new Uint8Array(bytes)], 'dropped-outside.jpg', { type: 'image/jpeg' })
+        )
+        element.dispatchEvent(
+            new DragEvent('drop', {
+                bubbles: true,
+                cancelable: true,
+                dataTransfer: transfer,
+            })
+        )
+    }, Array.from(sampleBytes))
+    await expect(draft.locator('[data-assistant-media-chip="true"]')).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveText(en.assistant_image_requires_project)
+})
+
 /**
  * An OpenAI-compatible chat model on the loopback interface. Each person message names a scripted
  * tool call by keyword; after a tool result the model answers in text.

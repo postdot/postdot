@@ -3391,6 +3391,7 @@
     "assistant_attach_library": "Aus Medien hinzufügen",
     "assistant_attach_device": "Vom Gerät hochladen",
     "assistant_attach_mention": "Mit @ erwähnen",
+    "assistant_image_requires_project": "Öffnen Sie ein Projekt, um Bilder anzuhängen.",
     "assistant_usage_context_percent": "{percent} % des Kontexts belegt",
     "assistant_thinking": "Denkt nach…",
     "assistant_thinking_elapsed": "Denkt nach · {duration}",
