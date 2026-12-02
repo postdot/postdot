@@ -387,22 +387,27 @@ describe('user API-key capability policy', () => {
             'media:permanently_delete',
             'project:access_manage',
             'publication:approve',
+            'publication:delete',
             'webhook:manage',
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'memory:read',
+            'memory:write',
         ])
         expect(permissions).toEqual({
             project: ['read', 'access_manage'],
             media: ['manage', 'permanently_delete'],
-            publication: ['approve'],
+            publication: ['approve', 'delete'],
             webhook: ['manage'],
             workspace: ['manage'],
             api_key: ['manage'],
             instance: ['admin'],
+            memory: ['read', 'write'],
         })
         expect(capabilitiesForPermissions(permissions)).toEqual([
             'project:read',
+            'publication:delete',
             'media:manage',
             'media:permanently_delete',
             'project:access_manage',
@@ -411,6 +416,8 @@ describe('user API-key capability policy', () => {
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'memory:read',
+            'memory:write',
         ])
         expect(capabilitiesForPermissions(null)).toBe('all')
         expect(capabilitiesForPermissions({ unknown: ['admin'] })).toEqual([])

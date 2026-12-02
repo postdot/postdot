@@ -6,7 +6,6 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
-- [/] **[AI-765]** Integrate Assistant memory with post deletion on main `Priority: 🟠` `Complexity: S`
 - [ ] **[AI-763]** Project guidelines: editor with API/MCP/CLI, then Assistant-proposed additions via the card `Priority: 🔵` `Complexity: L` Proposals need AI-762. [ADR-106](decisions/ADR-106-assistant-memory.md) section 11
 
 ## Current direction
