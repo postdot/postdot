@@ -17,6 +17,7 @@ import {
     createIdentityImageStore,
     createInstallationProblemsStore,
     createInstallationSecuritySettingsStore,
+    createInstallationTrashSettingsStore,
     createNotificationStore,
     createProviderAnalyticsStore,
     createPublicationCommentStore,
@@ -27,6 +28,7 @@ import {
     type IdentityImageStore,
     type InstallationProblemsStore,
     type InstallationSecuritySettingsStore,
+    type InstallationTrashSettingsStore,
     type ManualStoreOptions,
     type MediaAssetStore,
     type NotificationStore,
@@ -179,6 +181,8 @@ export interface PostdotAppOptions {
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
     readonly securitySettings?: InstallationSecuritySettingsStore
+    /** How long deleted posts stay in the trash; seeded from the environment at startup. */
+    readonly trashSettings?: InstallationTrashSettingsStore
     readonly installationProblems?: InstallationProblemsStore
     readonly mediaStore?: MediaStore
     readonly mediaDriver?: 'local' | 's3'
@@ -237,6 +241,7 @@ function createDomainApp({
     runtime,
     access,
     securitySettings,
+    trashSettings,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -538,6 +543,11 @@ function createDomainApp({
                 devtoFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
+                trashSettings:
+                    trashSettings ??
+                    createInstallationTrashSettingsStore(database, {
+                        now: manualStoreOptions?.now,
+                    }),
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
                 diagnosticsReport: resolvedDiagnosticsReport,
@@ -602,6 +612,7 @@ export function createApp({
     runtime,
     access,
     securitySettings,
+    trashSettings,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -722,6 +733,7 @@ export function createApp({
         runtime,
         access,
         securitySettings,
+        trashSettings,
         installationProblems,
         mediaStore,
         mediaDriver,
