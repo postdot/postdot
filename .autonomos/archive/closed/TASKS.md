@@ -766,3 +766,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[AI-748]** Research Assistant long-term memory and propose ADR-106 `Priority: 🔵` `Complexity: M` `Completed: 2026-11-30` [Issue](../../ISSUES.md#issue-242-assistant-memory-of-preferences) [Decision](../../decisions/ADR-106-assistant-memory.md) [Worklog](../../worklogs/2026-11-30-AI-748.md)
 - [x] **[UX-760]** Lay out Studio pages by their own width beside the Assistant `Priority: 🟠` `Complexity: M` Completed: 2026-11-30 [worklog](../../worklogs/2026-11-30-UX-760.md)
 - [x] **[AI-747]** Add live thinking, reasoning and tool activity feedback to the Studio Assistant `Priority: 🟠` `Complexity: M` `Completed: 2026-11-30` [Worklog](../../worklogs/2026-11-30-AI-747.md)
+- [x] **[UX-765]** Review follow-ups from PRs #84, #86 and #92 `Priority: 🔵` `Complexity: M` `Completed: 2026-12-02` [Worklog](../../worklogs/2026-12-02-UX-765.md)
