@@ -40,6 +40,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0023_publication_remote_removal',
                     '0024_publication_remote_removal_error_code',
                     '0025_youtube_video_processing',
+                    '0026_project_video_retention',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

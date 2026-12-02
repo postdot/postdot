@@ -3,8 +3,8 @@
 - Status: draft
 - Scope: YouTube channel connection, video authoring, delivery, and source-media lifecycle
 - Provenance: YT-765, owner request on 2026-12-02 and evidence below
-- Accepted delivery scope: installation-wide source budget and configurable retention both ship with the first usable YouTube workflow.
-- Related: SPEC-017, ADR-090, ADR-091, ADR-095, SPEC-013
+- Accepted delivery scope: installation-wide source budget and configurable retention are governed by [ADR-108](../decisions/ADR-108-media-budget-and-video-retention.md), which supersedes the budget and retention parts below.
+- Related: SPEC-017, ADR-090, ADR-091, ADR-095, ADR-108, SPEC-013
 
 ## Feasibility
 

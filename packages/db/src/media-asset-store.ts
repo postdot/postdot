@@ -2028,8 +2028,14 @@ export function createMediaAssetStore(
         }
     }
 
+    async function effectiveVideoRetentionMs(projectId: string): Promise<number> {
+        const projectDays = await retention.getProjectRetentionDays(projectId)
+        if (projectDays !== null) return projectDays * 86_400_000
+        return (await mediaSettings.read()).temporaryVideoRetentionMs
+    }
+
     async function temporaryVideoExpiry(projectId: string, assetId: string, retentionMs?: number) {
-        const intervalMs = retentionMs ?? (await mediaSettings.read()).temporaryVideoRetentionMs
+        const intervalMs = retentionMs ?? (await effectiveVideoRetentionMs(projectId))
         return retention.expiry(projectId, assetId, intervalMs, async postId => {
             const key = [projectId, assetId] as const
             for (const statement of [
@@ -2048,13 +2054,21 @@ export function createMediaAssetStore(
         await assetSection(assetId, () =>
             sql.transaction(async () => {
                 const policy = await retention.get(projectId, assetId)
+                const projectDays = await retention.getProjectRetentionDays(projectId)
+                const isTemporary =
+                    policy !== null ? policy.policy === 'temporary' : projectDays !== null
                 if (
-                    policy?.trashedAt !== null ||
+                    !isTemporary ||
+                    (policy !== null && policy.trashedAt !== null) ||
                     (await loadAssetStatement.get(projectId, assetId))?.state !== 'ready'
                 ) {
                     return
                 }
-                const expiry = await temporaryVideoExpiry(projectId, assetId)
+                const intervalMs =
+                    projectDays !== null
+                        ? projectDays * 86_400_000
+                        : (await mediaSettings.read()).temporaryVideoRetentionMs
+                const expiry = await temporaryVideoExpiry(projectId, assetId, intervalMs)
                 if (expiry === null || at < expiry) return
                 await requestDeletionAssetStatement.run(at, projectId, assetId)
                 await requestDeletionRepresentationsStatement.run(at, projectId, assetId)
@@ -2760,6 +2774,40 @@ export function createMediaAssetStore(
         readMediaSettings: () => mediaSettings.read(),
         writeMediaSettings: (input: InstallationMediaSettingsWrite) => mediaSettings.write(input),
 
+        async getProjectVideoRetention(projectId: string, subjectId: string) {
+            return sql.transaction(async () => {
+                if (!(await hasProjectAccess(projectId, subjectId))) return null
+                const videoRetentionDays = await retention.getProjectRetentionDays(projectId)
+                const { temporaryVideoRetentionMs } = await mediaSettings.read()
+                return {
+                    videoRetentionDays,
+                    defaultRetentionDays: Math.max(
+                        1,
+                        Math.round(temporaryVideoRetentionMs / 86_400_000)
+                    ),
+                }
+            }, 'deferred')
+        },
+
+        async setProjectVideoRetention(
+            projectId: string,
+            subjectId: string,
+            videoRetentionDays: number | null
+        ) {
+            return sql.transaction(async () => {
+                if (!(await hasProjectAccess(projectId, subjectId))) return null
+                const saved = await retention.setProjectRetentionDays(projectId, videoRetentionDays)
+                const { temporaryVideoRetentionMs } = await mediaSettings.read()
+                return {
+                    videoRetentionDays: saved,
+                    defaultRetentionDays: Math.max(
+                        1,
+                        Math.round(temporaryVideoRetentionMs / 86_400_000)
+                    ),
+                }
+            }, 'immediate')
+        },
+
         async getVideoRetention(projectId: string, assetId: string, subjectId: string) {
             return sql.transaction(async () => {
                 if (!(await hasProjectAccess(projectId, subjectId))) return null
@@ -2773,12 +2821,18 @@ export function createMediaAssetStore(
                 )
                     return null
                 const policy = await retention.get(projectId, assetId)
-                const { temporaryVideoRetentionMs } = await mediaSettings.read()
+                const projectDays = await retention.getProjectRetentionDays(projectId)
+                const temporary =
+                    policy !== null ? policy.policy === 'temporary' : projectDays !== null
+                const retentionMs =
+                    projectDays !== null
+                        ? projectDays * 86_400_000
+                        : (await mediaSettings.read()).temporaryVideoRetentionMs
                 return {
-                    temporary: policy !== null,
-                    retentionMs: temporaryVideoRetentionMs,
-                    expiresAt: policy
-                        ? await temporaryVideoExpiry(projectId, assetId, temporaryVideoRetentionMs)
+                    temporary,
+                    retentionMs,
+                    expiresAt: temporary
+                        ? await temporaryVideoExpiry(projectId, assetId, retentionMs)
                         : null,
                 }
             }, 'deferred')
@@ -2806,12 +2860,16 @@ export function createMediaAssetStore(
                     return null
                 if (temporary) await retention.enable(projectId, assetId)
                 else await retention.keep(projectId, assetId)
-                const { temporaryVideoRetentionMs } = await mediaSettings.read()
+                const projectDays = await retention.getProjectRetentionDays(projectId)
+                const retentionMs =
+                    projectDays !== null
+                        ? projectDays * 86_400_000
+                        : (await mediaSettings.read()).temporaryVideoRetentionMs
                 return {
                     temporary,
-                    retentionMs: temporaryVideoRetentionMs,
+                    retentionMs,
                     expiresAt: temporary
-                        ? await temporaryVideoExpiry(projectId, assetId, temporaryVideoRetentionMs)
+                        ? await temporaryVideoExpiry(projectId, assetId, retentionMs)
                         : null,
                 }
             }, 'immediate')

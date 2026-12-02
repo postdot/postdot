@@ -1043,6 +1043,16 @@ export const api = {
         )
     },
 
+    async getProjectMediaRetention(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).media.retention.get())
+    },
+
+    async setProjectMediaRetention(projectId: string, videoRetentionDays: number | null) {
+        return unwrap(
+            await client.api.projects({ projectId }).media.retention.put({ videoRetentionDays })
+        )
+    },
+
     async getVideoRetention(projectId: string, assetId: string) {
         return unwrap(await client.api.projects({ projectId }).media({ assetId }).retention.get())
     },
