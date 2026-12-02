@@ -173,7 +173,9 @@ export function PostChannelPanel({
                 })
             } else {
                 const removal = response.remoteRemoval
-                let message = m.publication_remote_removal_failed({ platform: provider.name })
+                let message: string = m.publication_remote_removal_failed({
+                    platform: provider.name,
+                })
                 if (removal.errorCode === 'removal_window_expired' && removalWindow) {
                     message = removalWindow.unavailable()
                 } else if (removal.requiresReconnect) {
