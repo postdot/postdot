@@ -300,6 +300,29 @@ postdot settings assistant transcription set --enable --provider openai-compatib
 postdot settings assistant transcription test
 ```
 
+Administrators turn on Assistant memory and set its limits with `settings assistant set`;
+they see how many preferences each member saved, never their text:
+
+```sh
+postdot settings assistant set --memory on --memory-entries-all 20 --memory-characters-all 1600
+postdot settings assistant memory counts
+postdot settings assistant memory erase --user USER_ID --confirm
+```
+
+## Your Assistant memory
+
+The Assistant and connected agents apply the preferences you save, such as your tone or the
+length of your posts. A key needs `memory:read` to read them and `memory:write` to change them,
+unless it allows every action.
+
+```sh
+postdot assistant memory enable
+postdot assistant memory add --topic tone --statement "Friendly, no exclamation marks."
+postdot assistant memory add --topic length --project PROJECT_ID --statement "Keep posts short."
+postdot assistant memory list --project PROJECT_ID
+postdot assistant memory export
+```
+
 See the [Assistant guide](https://postdot.app/docs/assistant/) for setup and supported providers.
 
 ## Help and license
