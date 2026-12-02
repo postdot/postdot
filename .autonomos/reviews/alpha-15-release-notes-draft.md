@@ -17,6 +17,6 @@
 - Scoped post and publication editor loading to the requested post using the new `postId` filter
   on `GET /api/projects/:projectId/publications` (and `postdot publications list --post <id>`)
   instead of paging through every publication in the project (#88).
-- Fixed offline administrator bootstrap with `--issue-api-key` on PostgreSQL by issuing the API key
-  outside the claim transaction so Better Auth's expired-key cleanup cannot collide with the
-  transaction savepoint (#102).
+- Fixed offline administrator bootstrap with `--issue-api-key` on PostgreSQL by awaiting Better
+  Auth's expired-key cleanup sequentially before issuing the API key inside the claim transaction,
+  preventing savepoint collisions while keeping claim and key creation atomic (#102).
