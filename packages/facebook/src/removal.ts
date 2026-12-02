@@ -41,7 +41,7 @@ export async function deleteFacebookPagePost({
                 'authentication_required',
                 'Reconnect the Facebook Page before removing this post'
             )
-        if (typeof code === 'number' && [10, 200, 283].includes(code)) {
+        if (typeof code === 'number' && [3, 10, 200, 283].includes(code)) {
             return failure(
                 'delete_permission_required',
                 'Check that the Facebook app and Page allow post deletion, then reconnect'

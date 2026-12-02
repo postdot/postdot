@@ -57,6 +57,17 @@ export async function deleteTelegramMessage({
             return { type: 'removed', alreadyGone: true }
         }
         if (
+            body?.ok === false &&
+            body.error_code === 400 &&
+            typeof body.description === 'string' &&
+            /message can't be deleted for everyone/i.test(body.description)
+        ) {
+            return failure(
+                'removal_window_expired',
+                'Telegram only lets bots delete messages within 48 hours of sending'
+            )
+        }
+        if (
             body?.error_code === 400 &&
             typeof body.description === 'string' &&
             /not enough rights|chat not found/i.test(body.description)

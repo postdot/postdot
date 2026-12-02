@@ -29,6 +29,12 @@ test('accepts a post that was already deleted', async () => {
             fetcher: async () => new Response(null, { status: 204 }),
         })
     ).toEqual({ type: 'removed' })
+    expect(
+        await deleteLinkedInPost({
+            ...input,
+            fetcher: async () => new Response(null, { status: 404 }),
+        })
+    ).toEqual({ type: 'removed', alreadyGone: true })
 })
 
 test('requests reconnection after authentication failure', async () => {

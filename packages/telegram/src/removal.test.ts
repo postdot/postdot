@@ -40,6 +40,26 @@ test('accepts a post that was already deleted', async () => {
     ).toEqual({ type: 'removed', alreadyGone: true })
 })
 
+test('maps a Telegram 48-hour expiry error to removal_window_expired', async () => {
+    expect(
+        await deleteTelegramMessage({
+            ...input,
+            fetcher: async () =>
+                Response.json(
+                    {
+                        ok: false,
+                        error_code: 400,
+                        description: "Bad Request: message can't be deleted for everyone",
+                    },
+                    { status: 400 }
+                ),
+        })
+    ).toMatchObject({
+        type: 'permanent_failure',
+        code: 'removal_window_expired',
+    })
+})
+
 test('requests reconnection after authentication failure', async () => {
     expect(
         await deleteTelegramMessage({

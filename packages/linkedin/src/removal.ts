@@ -39,8 +39,9 @@ export async function deleteLinkedInPost({
                 signal,
             }
         )
-        // LinkedIn returns 204 even when this post was previously deleted.
+        // LinkedIn returns 204 even when this post was previously deleted, or 404 when gone.
         if (response.status === 204) return { type: 'removed' }
+        if (response.status === 404) return { type: 'removed', alreadyGone: true }
         signal.throwIfAborted()
         if (response.status === 401)
             return failure(

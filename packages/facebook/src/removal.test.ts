@@ -59,3 +59,15 @@ test('keeps an inaccessible or missing object ambiguous', async () => {
         })
     ).toMatchObject({ type: 'ambiguous' })
 })
+
+test('reports missing app capability as delete_permission_required', async () => {
+    expect(
+        await deleteFacebookPagePost({
+            ...input,
+            fetcher: async () => Response.json({ error: { code: 3 } }, { status: 400 }),
+        })
+    ).toMatchObject({
+        type: 'permanent_failure',
+        code: 'delete_permission_required',
+    })
+})
