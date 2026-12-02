@@ -3750,7 +3750,7 @@
     "publication_remote_removal_custom_pending": "Sending retraction request…",
     "publication_remote_removal_custom_completed": "Retraction confirmed",
     "publication_remote_removal_custom_failed": "Could not retract this post.",
-    "publication_remote_removal_custom_ambiguous": "Postdot could not confirm the retraction. Check the destination or try again.",
+    "publication_remote_removal_custom_ambiguous": "Postdot could not confirm the retraction. Check the connected service or try again.",
     "publication_remote_removal_action": "Delete on {platform}",
     "publication_remote_removal_retry_action": "Try deleting on {platform} again",
     "publication_telegram_removal_note": "Telegram lets bots delete messages only within 48 hours of sending.",
