@@ -120,6 +120,7 @@ export const publicationRemoteRemovalSchema = Type.Object({
         Type.Null(),
     ]),
     errorMessage: Type.Union([Type.String(), Type.Null()]),
+    errorCode: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     requiresReconnect: Type.Boolean(),
     requestedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
 })

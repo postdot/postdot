@@ -190,9 +190,11 @@ export function PublicationLifecyclePanel({
                             className="mt-1.5 max-w-2xl break-words text-xs text-state-failed"
                             data-publication-remote-removal-failed="true">
                             {remoteRemoval.requiresReconnect
-                                ? m.publication_remote_removal_reconnect({
-                                      platform: remoteRemovalPlatform ?? '',
-                                  })
+                                ? remoteRemoval.errorCode === 'delete_permission_required'
+                                    ? m.publication_remote_removal_reconnect({
+                                          platform: remoteRemovalPlatform ?? '',
+                                      })
+                                    : m.publication_remote_removal_reconnect_continue()
                                 : (remoteRemoval.errorMessage ??
                                   m.publication_remote_removal_failed({
                                       platform: remoteRemovalPlatform ?? '',

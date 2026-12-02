@@ -7,7 +7,7 @@ test.use({ timezoneId: 'UTC' })
 /**
  * Deleting a published Mastodon post on the platform (GitHub #94). The platform is faked at the
  * API boundary: the editor reports the channel version as published, and the removal endpoint
- * answers first with an unconfirmed outcome, then with a confirmed removal.
+ * returns multiple failure outcomes before confirming removal.
  */
 test('deletes a published post on Mastodon after confirmation and shows the removed state', async ({
     page,
@@ -62,8 +62,28 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     const requests: unknown[] = []
     await page.route(`**${publicationPath}/remove-remote`, async route => {
         requests.push(route.request().postDataJSON())
+        if (requests.length === 1) {
+            await route.fulfill({
+                status: 409,
+                json: { error: { code: 'destination_changed', message: 'Raw server message' } },
+            })
+            return
+        }
+        if (requests.length === 2) {
+            remoteRemoval = {
+                state: 'failed',
+                removedAt: null,
+                removedBy: null,
+                errorCode: 'authentication_required',
+                errorMessage: 'The access token is invalid',
+                requiresReconnect: true,
+                requestedAt: Date.now(),
+            }
+            await route.fulfill({ json: { remoteRemoval, alreadyGone: false } })
+            return
+        }
         remoteRemoval =
-            requests.length === 1
+            requests.length === 3
                 ? {
                       state: 'ambiguous',
                       removedAt: null,
@@ -81,7 +101,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
                       requestedAt: Date.now(),
                   }
         await route.fulfill({
-            json: { remoteRemoval, alreadyGone: requests.length > 1 },
+            json: { remoteRemoval, alreadyGone: requests.length > 3 },
         })
     })
 
@@ -105,12 +125,26 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
         animations: 'disabled',
     })
 
+    const confirm = dialog.locator('[data-publication-remote-removal-confirm="true"]')
+    await confirm.click()
+    await expect(dialog.getByRole('alert')).toHaveText(
+        'This channel is now connected to a different account. Postdot cannot delete the original post. Delete it directly on the platform.'
+    )
+
+    await confirm.click()
+    await expect(dialog.getByRole('alert')).toContainText('Reconnect the channel to continue.')
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(page.locator('[data-publication-remote-removal-failed="true"]')).toHaveText(
+        'Reconnect the channel to continue.'
+    )
+    await action.click()
+
     // An unconfirmed outcome stays visible and offers a retry.
     await dialog.locator('[data-publication-remote-removal-confirm="true"]').click()
     await expect(dialog.getByRole('alert')).toContainText(
         'Postdot could not confirm whether Mastodon deleted this post.'
     )
-    expect(requests).toEqual([{ expectedExternalId: '100' }])
+    expect(requests).toEqual(Array.from({ length: 3 }, () => ({ expectedExternalId: '100' })))
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(dialog).toBeHidden()
     await expect(page.locator('[data-publication-remote-removal-ambiguous="true"]')).toBeVisible()
@@ -128,7 +162,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
         /^Removed from Mastodon by Removal owner on /
     )
     await expect(action).toHaveCount(0)
-    expect(requests).toHaveLength(2)
+    expect(requests).toHaveLength(4)
 
     await page.setViewportSize({ width: 390, height: 844 })
     expect(

@@ -31,7 +31,7 @@ export interface RemovalExecutionContext {
 }
 
 export interface ProviderRemovalEligibilityFailure {
-    readonly code: 'reconnect_required' | 'invalid_request'
+    readonly code: 'delete_permission_required' | 'invalid_request'
     readonly errorMessage: string
 }
 

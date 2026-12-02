@@ -3743,5 +3743,7 @@
     "activity_publication_removed": "Deleted on platform",
     "activity_publication_removal_failed": "Platform deletion failed",
     "activity_publication_removal_ambiguous": "Platform deletion needs attention",
+    "publication_remote_removal_destination_changed": "This channel is now connected to a different account. Postdot cannot delete the original post. Delete it directly on the platform.",
+    "publication_remote_removal_reconnect_continue": "Reconnect the channel to continue.",
     "publication_remote_removal_reconnect": "This {platform} connection cannot delete posts yet. Reconnect the channel to allow it, then try again."
 }

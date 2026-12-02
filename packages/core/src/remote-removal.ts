@@ -14,6 +14,7 @@ export interface PublicationRemoteRemoval {
     readonly removedAt: Timestamp | null
     readonly removedBy: PublicationRemoteRemovalActor | null
     readonly errorMessage: string | null
+    readonly errorCode?: string | null
     readonly requiresReconnect: boolean
     readonly requestedAt: Timestamp | null
 }
@@ -21,6 +22,7 @@ export interface PublicationRemoteRemoval {
 export type RemoteRemovalPermanentFailureCode =
     | 'authentication_required'
     | 'reconnect_required'
+    | 'delete_permission_required'
     | 'forbidden'
     | 'invalid_request'
     | 'unsupported'

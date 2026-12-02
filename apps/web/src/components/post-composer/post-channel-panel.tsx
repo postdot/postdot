@@ -148,7 +148,9 @@ export function PostChannelPanel({
             } else {
                 setRemoveRemoteError(
                     response.remoteRemoval.requiresReconnect
-                        ? m.publication_remote_removal_reconnect({ platform: provider.name })
+                        ? response.remoteRemoval.errorCode === 'delete_permission_required'
+                            ? m.publication_remote_removal_reconnect({ platform: provider.name })
+                            : m.publication_remote_removal_reconnect_continue()
                         : response.remoteRemoval.state === 'ambiguous'
                           ? m.publication_remote_removal_ambiguous({ platform: provider.name })
                           : (response.remoteRemoval.errorMessage ??

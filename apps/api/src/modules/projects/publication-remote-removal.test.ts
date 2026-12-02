@@ -1,18 +1,24 @@
 import { expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
-import { createAccessStore, createManualStore, type DatabaseHandle } from '@postdot/db'
+import {
+    createAccessStore,
+    createManualStore,
+    createPublicationThreadStore,
+    createWorkflowStore,
+    type DatabaseHandle,
+} from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
-import { mastodonChannelProfile } from '@postdot/mastodon'
+import { mastodonChannelProfile, mastodonThreadChannelProfile } from '@postdot/mastodon'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createPublicationRemoteRemovalService } from './publication-remote-removal-service'
 
-type Mode = 'success' | 'gone' | 'unauthorized' | 'hang'
+type Mode = 'success' | 'gone' | 'unauthorized' | 'hang' | 'limit_middle_message'
 
 /** A published Mastodon channel version with a mocked Mastodon server; no network. */
-async function fixture() {
+async function fixture({ thread = false } = {}) {
     const database = (await openTestDatabase()).database
     const baseURL = 'http://localhost:3000'
     const auth = createAuth(database, {
@@ -35,6 +41,8 @@ async function fixture() {
                         'Bearer synthetic-removal-token'
                     )
                     deletes.push(path.slice('/api/v1/statuses/'.length))
+                    if (mode === 'limit_middle_message' && path.endsWith('/101'))
+                        return Response.json({ error: 'Rate limited' }, { status: 429 })
                     if (mode === 'gone')
                         return Response.json({ error: 'Record not found' }, { status: 404 })
                     if (mode === 'unauthorized')
@@ -98,28 +106,8 @@ async function fixture() {
         projectId: project.id,
         subjectId: owner.id,
         name: 'Mastodon',
-        profile: mastodonChannelProfile,
+        profile: thread ? mastodonThreadChannelProfile : mastodonChannelProfile,
     }))!
-    const created = (await manual.createPost({
-        projectId: project.id,
-        subjectId: owner.id,
-        sourceContent: { body: { format: 'plain_text', text: 'Source' }, media: [] },
-        publications: [{ channelId: channel.id, deliveryMode: 'manual' }],
-    }))!
-    const publicationId = created.publications[0]!.id
-    const editor = (await manual.getPublicationEditorState(project.id, publicationId, owner.id))!
-    await manual.promotePublicationDraft({
-        projectId: project.id,
-        publicationId,
-        subjectId: owner.id,
-        expectedRevision: editor.draft.revision,
-        scheduledAt: Date.now() + 1000,
-    })
-    await database.sql
-        .statement(
-            "update publications set state = 'published', delivery_mode = 'automatic', external_id = '100', external_url = 'https://social.example/@owner/100', published_at = ?1, published_by_actor_id = created_by_actor_id where id = ?2"
-        )
-        .run(Date.now(), publicationId)
     const actorId = (await publisher.publisherStore.getProjectActorId(project.id, owner.id))!
     const credential = await publisher.credentialStore.createPublisherCredential({
         projectId: project.id,
@@ -150,6 +138,73 @@ async function fixture() {
             })
         ).kind
     ).toBe('created')
+    const created = (await manual.createPost({
+        projectId: project.id,
+        subjectId: owner.id,
+        sourceContent: { body: { format: 'plain_text', text: 'Source' }, media: [] },
+        publications: [
+            thread
+                ? {
+                      channelId: channel.id,
+                      deliveryMode: 'automatic',
+                      scheduledAt: Date.now() + 1000,
+                      targetContent: {
+                          text: 'Source',
+                          media: [],
+                          thread: [{ text: 'Second' }, { text: 'Third' }],
+                      },
+                  }
+                : { channelId: channel.id, deliveryMode: 'manual' },
+        ],
+    }))!
+    const publicationId = created.publications[0]!.id
+    if (thread) {
+        const workflow = createWorkflowStore(database)
+        const now = Date.now() + 1000
+        const job = (await workflow.claimNextDueJob({
+            actorId: (await workflow.ensureSystemActor(project.id, now))!,
+            claimToken: 'thread-publish',
+            now,
+            leaseExpiresAt: now + 60_000,
+        }))!
+        expect(await workflow.startExternalEffect(job.id, 'thread-publish', now)).toBe(true)
+        const execution = (await database.sql
+            .statement<{ id: string }, [string]>(
+                'select id from publication_execution_revisions where job_id = ?'
+            )
+            .get(job.id))!
+        const messages = createPublicationThreadStore(database)
+        for (const [position, externalId] of ['100', '101', '102'].entries()) {
+            const identity = { projectId: project.id, executionRevisionId: execution.id, position }
+            await messages.reserve(identity)
+            expect(await messages.start(identity)).toBe(true)
+            expect(
+                await messages.settle({
+                    ...identity,
+                    state: 'confirmed',
+                    receipt: { externalId },
+                })
+            ).toBe(true)
+        }
+    } else {
+        const editor = (await manual.getPublicationEditorState(
+            project.id,
+            publicationId,
+            owner.id
+        ))!
+        await manual.promotePublicationDraft({
+            projectId: project.id,
+            publicationId,
+            subjectId: owner.id,
+            expectedRevision: editor.draft.revision,
+            scheduledAt: Date.now() + 1000,
+        })
+    }
+    await database.sql
+        .statement(
+            "update publications set state = 'published', delivery_mode = 'automatic', external_id = '100', external_url = 'https://social.example/@owner/100', published_at = ?1, published_by_actor_id = created_by_actor_id where id = ?2"
+        )
+        .run(Date.now(), publicationId)
     const path = `/api/projects/${project.id}/publications/${publicationId}/remove-remote`
     async function remove(path: string, cookie: string) {
         return app.handle(
@@ -234,6 +289,35 @@ test('treats a post already gone on the platform (404) as removed', async () => 
     }
 })
 
+test('retries a partially deleted thread without repeating a confirmed deletion', async () => {
+    const f = await fixture({ thread: true })
+    try {
+        f.setMode('limit_middle_message')
+        const partial = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
+        expect(partial.status).toBe(200)
+        expect(await partial.json()).toMatchObject({
+            remoteRemoval: { state: 'failed', errorCode: 'rate_limited' },
+        })
+        expect(f.deletes).toEqual(['102', '101'])
+
+        f.setMode('success')
+        const retry = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
+        expect(retry.status).toBe(200)
+        expect(await retry.json()).toMatchObject({ remoteRemoval: { state: 'removed' } })
+        expect(f.deletes).toEqual(['102', '101', '101', '100'])
+
+        const repeated = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
+        expect(await repeated.json()).toMatchObject({ remoteRemoval: { state: 'removed' } })
+        expect(f.deletes).toEqual(['102', '101', '101', '100'])
+        expect(await auditActions(f.database, f.publicationId)).toEqual([
+            'publication.removal_failed',
+            'publication.removed',
+        ])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
 test('records an authentication failure as failed and asks to reconnect', async () => {
     const f = await fixture()
     try {
@@ -242,7 +326,11 @@ test('records an authentication failure as failed and asks to reconnect', async 
         expect(response.status).toBe(200)
         expect(await response.json()).toMatchObject({
             alreadyGone: false,
-            remoteRemoval: { state: 'failed', requiresReconnect: true },
+            remoteRemoval: {
+                state: 'failed',
+                errorCode: 'authentication_required',
+                requiresReconnect: true,
+            },
         })
         expect(await auditActions(f.database, f.publicationId)).toEqual([
             'publication.removal_failed',

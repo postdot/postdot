@@ -166,7 +166,7 @@ export async function deleteBlueskyPost(input: {
         ) {
             return {
                 type: 'permanent_failure',
-                code: 'reconnect_required',
+                code: 'delete_permission_required',
                 errorMessage: BLUESKY_RECONNECT_FOR_DELETE_MESSAGE,
             }
         }

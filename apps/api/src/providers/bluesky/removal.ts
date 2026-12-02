@@ -17,7 +17,7 @@ export const blueskyRemoval: ProviderRemoval = {
     checkEligibility(target) {
         if (!hasBlueskyDeleteScope(target.scopes)) {
             return {
-                code: 'reconnect_required',
+                code: 'delete_permission_required',
                 errorMessage: BLUESKY_RECONNECT_FOR_DELETE_MESSAGE,
             }
         }
@@ -86,7 +86,7 @@ export const blueskyRemoval: ProviderRemoval = {
         ) {
             return {
                 type: 'permanent_failure',
-                code: 'reconnect_required',
+                code: 'delete_permission_required',
                 errorMessage: BLUESKY_RECONNECT_FOR_DELETE_MESSAGE,
             }
         }

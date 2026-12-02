@@ -2105,6 +2105,8 @@ function channelLifecycleBlockerLabel(blocker: string): string {
 
 function apiErrorMessage(code: string): string | null {
     switch (code) {
+        case 'destination_changed':
+            return m.publication_remote_removal_destination_changed()
         case 'stale_impact':
             return m.lifecycle_error_stale()
         case 'cancellation_required':

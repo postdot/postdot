@@ -70,6 +70,7 @@ interface PublicationRemovalRow {
     readonly remoteRemovedByActorId: string | null
     readonly remoteRemovedByDisplayName: string | null
     readonly remoteRemovalError: string | null
+    readonly remoteRemovalErrorCode: string | null
     readonly remoteRemovalRequiresReconnect: number | boolean | null
     readonly remoteRemovalClaimToken: string | null
     readonly remoteRemovalLeaseExpiresAt: number | null
@@ -90,6 +91,7 @@ function toRemoteRemoval(row: PublicationRemovalRow): PublicationRemoteRemoval |
               }
             : null,
         errorMessage: row.remoteRemovalError ?? null,
+        errorCode: row.remoteRemovalErrorCode,
         requiresReconnect: Boolean(row.remoteRemovalRequiresReconnect),
         requestedAt: row.remoteRemovalRequestedAt ?? null,
     }
@@ -122,6 +124,7 @@ export function createPublicationRemoteRemovalStore(
                publications.remote_removed_by_actor_id as "remoteRemovedByActorId",
                (select a.display_name from actors a where a.project_id = publications.project_id and a.id = publications.remote_removed_by_actor_id) as "remoteRemovedByDisplayName",
                publications.remote_removal_error as "remoteRemovalError",
+               publications.remote_removal_error_code as "remoteRemovalErrorCode",
                publications.remote_removal_requires_reconnect as "remoteRemovalRequiresReconnect",
                publications.remote_removal_claim_token as "remoteRemovalClaimToken",
                publications.remote_removal_lease_expires_at as "remoteRemovalLeaseExpiresAt",
@@ -213,6 +216,7 @@ export function createPublicationRemoteRemovalStore(
                publications.remote_removed_by_actor_id as "remoteRemovedByActorId",
                null as "remoteRemovedByDisplayName",
                publications.remote_removal_error as "remoteRemovalError",
+               publications.remote_removal_error_code as "remoteRemovalErrorCode",
                publications.remote_removal_requires_reconnect as "remoteRemovalRequiresReconnect",
                publications.remote_removal_claim_token as "remoteRemovalClaimToken",
                publications.remote_removal_lease_expires_at as "remoteRemovalLeaseExpiresAt",
@@ -247,6 +251,7 @@ export function createPublicationRemoteRemovalStore(
                 update publications
                 set remote_removal_state = ?1,
                     remote_removal_error = ?2,
+                    remote_removal_error_code = null,
                     remote_removal_requires_reconnect = 0,
                     remote_removal_claim_token = null,
                     remote_removal_lease_expires_at = null,
@@ -391,6 +396,7 @@ export function createPublicationRemoteRemovalStore(
                                 remote_removed_at = coalesce(remote_removed_at, ?1),
                                 remote_removed_by_actor_id = coalesce(remote_removed_by_actor_id, ?2),
                                 remote_removal_error = null,
+                                remote_removal_error_code = null,
                                 remote_removal_requires_reconnect = 0,
                                 remote_removal_claim_token = null,
                                 remote_removal_lease_expires_at = null,
@@ -428,6 +434,7 @@ export function createPublicationRemoteRemovalStore(
                         remote_removal_lease_expires_at = ?2,
                         remote_removal_effect_started_at = null,
                         remote_removal_error = null,
+                        remote_removal_error_code = null,
                         remote_removal_requires_reconnect = 0,
                         remote_removal_requested_at = ?3,
                         remote_removal_requested_by_actor_id = ?4,
@@ -499,6 +506,7 @@ export function createPublicationRemoteRemovalStore(
                             remote_removed_at = ?1,
                             remote_removed_by_actor_id = ?2,
                             remote_removal_error = null,
+                            remote_removal_error_code = null,
                             remote_removal_requires_reconnect = 0,
                             remote_removal_claim_token = null,
                             remote_removal_lease_expires_at = null,
@@ -547,6 +555,7 @@ export function createPublicationRemoteRemovalStore(
                         update publications
                         set remote_removal_state = 'ambiguous',
                             remote_removal_error = ?1,
+                            remote_removal_error_code = null,
                             remote_removal_requires_reconnect = 0,
                             remote_removal_claim_token = null,
                             remote_removal_lease_expires_at = null,
@@ -588,7 +597,8 @@ export function createPublicationRemoteRemovalStore(
                 const requiresReconnect =
                     input.outcome.type === 'permanent_failure' &&
                     (input.outcome.code === 'reconnect_required' ||
-                        input.outcome.code === 'authentication_required')
+                        input.outcome.code === 'authentication_required' ||
+                        input.outcome.code === 'delete_permission_required')
                         ? 1
                         : 0
                 const updated = await sql
@@ -601,11 +611,13 @@ export function createPublicationRemoteRemovalStore(
                             projectId: string,
                             publicationId: string,
                             claimToken: string,
+                            errorCode: string,
                         ]
                     >(`
                         update publications
                         set remote_removal_state = 'failed',
                             remote_removal_error = ?1,
+                            remote_removal_error_code = ?7,
                             remote_removal_requires_reconnect = ?2,
                             remote_removal_claim_token = null,
                             remote_removal_lease_expires_at = null,
@@ -622,7 +634,8 @@ export function createPublicationRemoteRemovalStore(
                         now,
                         input.projectId,
                         input.publicationId,
-                        input.claimToken
+                        input.claimToken,
+                        input.outcome.code
                     )
                 if (updated.changes !== 1) return null
 

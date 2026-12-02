@@ -82,6 +82,7 @@ export interface PublicationRow {
     readonly remoteRemovedByActorId?: string | null
     readonly remoteRemovedByDisplayName?: string | null
     readonly remoteRemovalError?: string | null
+    readonly remoteRemovalErrorCode?: string | null
     readonly remoteRemovalRequiresReconnect?: number | boolean | null
     readonly remoteRemovalRequestedAt?: number | null
     readonly remoteRemovalLeaseExpiresAt?: number | null

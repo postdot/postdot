@@ -3743,5 +3743,7 @@
     "activity_publication_removed": "Supprimée sur la plateforme",
     "activity_publication_removal_failed": "Échec de la suppression sur la plateforme",
     "activity_publication_removal_ambiguous": "Suppression sur la plateforme à vérifier",
+    "publication_remote_removal_destination_changed": "Ce canal est désormais connecté à un autre compte. Postdot ne peut pas supprimer la publication d’origine. Supprimez-la directement sur la plateforme.",
+    "publication_remote_removal_reconnect_continue": "Reconnectez le canal pour continuer.",
     "publication_remote_removal_reconnect": "Cette connexion {platform} ne peut pas encore supprimer de publications. Reconnectez le canal pour l’autoriser, puis réessayez."
 }

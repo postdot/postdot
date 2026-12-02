@@ -3743,5 +3743,7 @@
     "activity_publication_removed": "Auf der Plattform gelöscht",
     "activity_publication_removal_failed": "Löschen auf der Plattform fehlgeschlagen",
     "activity_publication_removal_ambiguous": "Löschung auf der Plattform erfordert Aufmerksamkeit",
+    "publication_remote_removal_destination_changed": "Dieser Kanal ist jetzt mit einem anderen Konto verbunden. Postdot kann den ursprünglichen Beitrag nicht löschen. Löschen Sie ihn direkt auf der Plattform.",
+    "publication_remote_removal_reconnect_continue": "Verbinden Sie den Kanal erneut, um fortzufahren.",
     "publication_remote_removal_reconnect": "Diese {platform}-Verbindung kann noch keine Beiträge löschen. Verbinden Sie den Kanal erneut, um dies zu erlauben, und versuchen Sie es dann noch einmal."
 }

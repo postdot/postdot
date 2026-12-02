@@ -23,6 +23,7 @@ export const publicationColumns = `
     publications.remote_removed_by_actor_id as remoteRemovedByActorId,
     (select a.display_name from actors a where a.project_id = publications.project_id and a.id = publications.remote_removed_by_actor_id) as remoteRemovedByDisplayName,
     publications.remote_removal_error as remoteRemovalError,
+    publications.remote_removal_error_code as remoteRemovalErrorCode,
     publications.remote_removal_requires_reconnect as remoteRemovalRequiresReconnect,
     publications.remote_removal_requested_at as remoteRemovalRequestedAt,
     publications.remote_removal_lease_expires_at as remoteRemovalLeaseExpiresAt,

@@ -136,6 +136,7 @@ export function toPublication(row: PublicationRow): Publication {
                         }
                       : null,
                   errorMessage: row.remoteRemovalError ?? null,
+                  errorCode: row.remoteRemovalErrorCode ?? null,
                   requiresReconnect: Boolean(row.remoteRemovalRequiresReconnect),
                   requestedAt: row.remoteRemovalRequestedAt ?? null,
               }
