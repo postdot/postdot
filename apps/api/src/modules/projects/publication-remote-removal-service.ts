@@ -174,11 +174,15 @@ export function createPublicationRemoteRemovalService(
                         credentialId: connected.credentialId,
                         externalAccountId: connected.externalAccountId,
                         endpointUrl: connected.endpointUrl,
+                        destinationId: claim.destination.destinationId,
+                        destinationType: claim.destination.destinationType,
+                        publishedAt: claim.publishedAt,
                         scopes: connected.scopes,
                         items: claim.items,
                         externalUrl: claim.externalUrl,
                     }
-                    const eligibilityFailure = removalAdapter.checkEligibility?.(target) ?? null
+                    const eligibilityFailure =
+                        removalAdapter.checkEligibility?.(target, now()) ?? null
                     if (eligibilityFailure) {
                         outcome = {
                             type: 'permanent_failure',

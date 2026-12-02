@@ -30,6 +30,7 @@ export interface ClaimedRemoteRemoval {
     readonly postId: string
     readonly channelId: string
     readonly deliveryMode: 'manual' | 'automatic'
+    readonly publishedAt: number | null
     readonly externalId: string | null
     readonly externalUrl: string | null
     readonly claimToken: string
@@ -63,6 +64,7 @@ interface PublicationRemovalRow {
     readonly deliveryMode: 'manual' | 'automatic'
     readonly state: PublicationState
     readonly scheduledAt: number | null
+    readonly publishedAt: number | null
     readonly externalId: string | null
     readonly externalUrl: string | null
     readonly remoteRemovalState: PublicationRemoteRemovalState | null
@@ -117,6 +119,7 @@ export function createPublicationRemoteRemovalStore(
                publications.delivery_mode as "deliveryMode",
                publications.state,
                publications.scheduled_at as "scheduledAt",
+               publications.published_at as "publishedAt",
                publications.external_id as "externalId",
                publications.external_url as "externalUrl",
                publications.remote_removal_state as "remoteRemovalState",
@@ -209,6 +212,7 @@ export function createPublicationRemoteRemovalStore(
                publications.delivery_mode as "deliveryMode",
                publications.state,
                publications.scheduled_at as "scheduledAt",
+               publications.published_at as "publishedAt",
                publications.external_id as "externalId",
                publications.external_url as "externalUrl",
                publications.remote_removal_state as "remoteRemovalState",
@@ -457,6 +461,7 @@ export function createPublicationRemoteRemovalStore(
                     postId: row.postId,
                     channelId: row.channelId,
                     deliveryMode: row.deliveryMode,
+                    publishedAt: row.publishedAt,
                     externalId: row.externalId,
                     externalUrl: row.externalUrl,
                     claimToken,

@@ -173,3 +173,71 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
         animations: 'disabled',
     })
 })
+
+test('explains why an older Telegram publication cannot be deleted before confirmation', async ({
+    page,
+}) => {
+    await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'Telegram removal owner',
+            email: `telegram-removal-${randomUUID()}@postdot.local`,
+            password: 'remote-removal-fixture-password',
+        },
+    })
+    const { project } = await (
+        await page.request.post('/api/projects', {
+            data: { name: 'Telegram cleanup', timeZone: 'UTC' },
+        })
+    ).json()
+    const { channel } = await (
+        await page.request.post(`/api/projects/${project.id}/channels`, {
+            data: { name: 'Telegram announcements', profile: 'telegram' },
+        })
+    ).json()
+    const created = await page.request.post(`/api/projects/${project.id}/posts`, {
+        data: {
+            title: 'Launch album',
+            sourceContent: { body: { format: 'plain_text', text: 'We launched.' }, media: [] },
+            publications: [{ channelId: channel.id, deliveryMode: 'automatic' }],
+        },
+    })
+    expect(created.status()).toBe(201)
+    const publicationId = (await created.json()).publications[0].id
+    const publicationPath = `/api/projects/${project.id}/publications/${publicationId}`
+    const now = Date.now()
+    const publishedAt = now - 48 * 60 * 60 * 1000 + 60_000
+    await page.clock.install({ time: now })
+    await page.route(`**${publicationPath}/editor`, async route => {
+        const actual = await route.fetch()
+        const body = await actual.json()
+        body.editor.publication = {
+            ...body.editor.publication,
+            state: 'published',
+            externalId: '-100456:7,8',
+            publishedAt,
+        }
+        await route.fulfill({ response: actual, json: body })
+    })
+    let requests = 0
+    await page.route(`**${publicationPath}/remove-remote`, async route => {
+        requests++
+        await route.abort()
+    })
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
+    const action = page.locator('[data-publication-action="remove-remote"]')
+    await expect(action).toHaveAccessibleName('Delete on Telegram')
+    await action.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('Telegram lets bots delete messages only within 48 hours')
+    await page.clock.fastForward(61_000)
+    await expect(dialog.getByRole('button', { name: 'Delete on Telegram' })).toBeDisabled()
+    await expect(dialog.getByRole('alert')).toContainText(
+        'After that, delete the post in Telegram.'
+    )
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(action).toBeDisabled()
+    await expect(action).toHaveAccessibleDescription(/available only within 48 hours/)
+    expect(requests).toBe(0)
+})

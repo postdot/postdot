@@ -24,6 +24,7 @@ export type RemoteRemovalPermanentFailureCode =
     | 'reconnect_required'
     | 'delete_permission_required'
     | 'forbidden'
+    | 'removal_window_expired'
     | 'invalid_request'
     | 'unsupported'
 
