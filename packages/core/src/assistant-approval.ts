@@ -21,6 +21,8 @@ export interface AssistantApprovalTarget {
     readonly channelImageUrl?: string | null
     readonly state: string
     readonly scheduledAt: number | null
+    readonly publishedAt?: number | null
+    readonly externalUrl?: string | null
     readonly draftRevision?: number | null
     readonly updatedAt?: number | null
 }
@@ -43,7 +45,8 @@ export interface AssistantApprovalSnapshot {
     readonly post?: {
         readonly id: string
         readonly title: string | null
-        readonly sourceRevision: number
+        readonly sourceRevision?: number
+        readonly deletedAt?: number | null
     }
     readonly targets: readonly AssistantApprovalTarget[]
     readonly targetsTruncated?: boolean
