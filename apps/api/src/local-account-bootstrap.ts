@@ -352,7 +352,7 @@ async function claimInstanceInDatabase(
                 let plaintextToken: string | undefined
                 if (options.issueApiKey) {
                     // Drain Better Auth's expired-key cleanup sequentially first: createApiKey
-                    // triggers an unawaited deleteAllExpiredApiKeys on a 10 s throttle, which
+                    // triggers a background deleteAllExpiredApiKeys on a 10 s throttle, which
                     // would otherwise run concurrently inside this transaction and collide with
                     // its savepoint on PostgreSQL (or outlive the bootstrap connection).
                     await auth.api.deleteAllExpiredApiKeys()
