@@ -46,19 +46,23 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     const removedAt = Date.UTC(2026, 11, 2, 10, 30)
 
     let remoteRemoval: Record<string, unknown> | null = null
-    await page.route(`**${publicationPath}/editor`, async route => {
-        const actual = await route.fetch()
-        const body = await actual.json()
-        body.editor.publication = {
-            ...body.editor.publication,
-            state: 'published',
-            externalId: '100',
-            externalUrl: 'https://social.example/@community/100',
-            publishedAt,
-            remoteRemoval,
+    // The editor refresh after removal includes the signed-in user in its query string.
+    await page.route(
+        url => url.pathname === `${publicationPath}/editor`,
+        async route => {
+            const actual = await route.fetch()
+            const body = await actual.json()
+            body.editor.publication = {
+                ...body.editor.publication,
+                state: 'published',
+                externalId: '100',
+                externalUrl: 'https://social.example/@community/100',
+                publishedAt,
+                remoteRemoval,
+            }
+            await route.fulfill({ response: actual, json: body })
         }
-        await route.fulfill({ response: actual, json: body })
-    })
+    )
     const requests: unknown[] = []
     await page.route(`**${publicationPath}/remove-remote`, async route => {
         requests.push(route.request().postDataJSON())
