@@ -12,7 +12,7 @@ export function createTemporaryVideoRetention(sql: SqlDatabase) {
         from jobs j
         join publications p on p.project_id = j.project_id and p.id = j.publication_id
         join publication_execution_revisions r
-          on r.project_id = j.project_id and r.job_id = j.id
+          on r.project_id = j.project_id and r.job_id = j.id and r.publication_id = p.id
         join publication_execution_revision_media m
           on m.project_id = r.project_id and m.execution_revision_id = r.id
         where j.project_id = ?1 and m.asset_id = ?2
@@ -37,7 +37,15 @@ export function createTemporaryVideoRetention(sql: SqlDatabase) {
     const newerDraftUses = sql.statement<{ found: number }, [string, string, string]>(`
         select 1 as found from publication_working_drafts draft
         join publications p on p.project_id = draft.project_id and p.id = draft.publication_id
-        where draft.project_id = ?1 and p.post_id = ?3 and draft.updated_at > p.published_at
+        where draft.project_id = ?1 and p.post_id = ?3
+          and draft.updated_at > coalesce((
+              select max(r.created_at)
+              from publication_execution_revisions r
+              join jobs j on j.project_id = r.project_id and j.id = r.job_id
+              where r.project_id = p.project_id and r.publication_id = p.id
+                and j.publication_id = p.id and j.state = 'succeeded'
+                and j.completed_at = p.published_at
+          ), p.published_at)
           and ${jsonContainsTextScalarSql(sql.dialect, 'draft.content_json', '?2')}
         limit 1
     `)

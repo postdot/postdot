@@ -204,6 +204,12 @@ test('temporary video retention counts any automatic video provider, not only Yo
         expect(await workflow.startExternalEffect(claimed.id, 'custom-http-worker', clock)).toBe(
             true
         )
+        const pinnedAt = clock
+        clock += 2
+        const updateDraftTime = database.sql.statement(
+            'update publication_working_drafts set updated_at = ? where publication_id = ?'
+        )
+        await updateDraftTime.run(pinnedAt + 1, claimed.publicationId)
         await workflow.completeExternalEffect({
             jobId: claimed.id,
             claimToken: 'custom-http-worker',
@@ -214,6 +220,12 @@ test('temporary video retention counts any automatic video provider, not only Yo
                 externalUrl: 'https://receiver.example.test/videos/42',
             },
         })
+
+        // A draft edited during delivery is newer than the pinned execution.
+        expect(await media.getVideoRetention(projectId, upload.asset.id, subjectId)).toMatchObject({
+            expiresAt: null,
+        })
+        await updateDraftTime.run(pinnedAt, claimed.publicationId)
 
         // Retention expiry is scheduled from the confirmed automatic delivery.
         const expectedExpiry = clock + 5_000
@@ -238,6 +250,22 @@ test('temporary video retention counts any automatic video provider, not only Yo
             subjectId
         )
         expect(copyEditor?.draft.content.media).toEqual([])
+
+        // Purging the post releases its reference without shortening the media trash period.
+        const post = { projectId, postId: created.post.id, subjectId }
+        expect(
+            (
+                await store.deletePost({
+                    ...post,
+                    actorRole: 'owner',
+                    expectedPublishedPublicationIds: [claimed.publicationId],
+                })
+            ).kind
+        ).toBe('deleted')
+        expect((await store.purgePost(post)).kind).toBe('purged')
+        expect((await media.reconcile()).deletedAssets).toBe(0)
+        clock += 2_000
+        expect((await media.reconcile()).deletedAssets).toBe(1)
     } finally {
         await closeTestDatabase(database)
         await rm(directory, { recursive: true, force: true })

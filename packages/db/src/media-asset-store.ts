@@ -2125,8 +2125,13 @@ export function createMediaAssetStore(
                 const policy = await retention.get(projectId, assetId)
                 if (policy && policy.trashedAt === media.asset.deletionRequestedAt) {
                     const expiry = await temporaryVideoExpiry(projectId, assetId)
-                    if (expiry === null || expiry > at)
+                    if (
+                        expiry === null
+                            ? await hasMediaReference(sql, projectId, assetId)
+                            : expiry > at
+                    ) {
                         return { kind: 'blocked', reason: 'referenced' }
+                    }
                 } else if (await hasMediaReference(sql, projectId, assetId)) {
                     return { kind: 'blocked', reason: 'referenced' }
                 }
