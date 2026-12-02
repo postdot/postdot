@@ -13,6 +13,9 @@ export interface ProviderRemovalTarget {
     readonly channelId: string
     readonly connectionId: string
     readonly credentialId: string
+    readonly destinationId?: string | null
+    readonly destinationType?: string | null
+    readonly publishedAt?: number | null
     readonly externalAccountId: string
     readonly endpointUrl: string | null
     readonly scopes: readonly string[]
@@ -31,7 +34,7 @@ export interface RemovalExecutionContext {
 }
 
 export interface ProviderRemovalEligibilityFailure {
-    readonly code: 'delete_permission_required' | 'invalid_request'
+    readonly code: 'delete_permission_required' | 'invalid_request' | 'removal_window_expired'
     readonly errorMessage: string
 }
 
@@ -39,7 +42,8 @@ export interface ProviderRemoval {
     readonly id: string
     readonly supportsRemoteRemoval: true
     readonly checkEligibility?: (
-        target: ProviderRemovalTarget
+        target: ProviderRemovalTarget,
+        now: number
     ) => ProviderRemovalEligibilityFailure | null
     readonly removePublication: (
         target: ProviderRemovalTarget,

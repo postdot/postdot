@@ -395,7 +395,7 @@ export function createFacebookPublisher(
             const value = result.value
             const postId = record(value) ? (input.photo ? value.post_id : value.id) : null
             if (
-                !postIdentity(postId, input.pageId) ||
+                !isFacebookPagePostId(postId, input.pageId) ||
                 postId.includes(input.pageToken) ||
                 (input.photo &&
                     (!record(value) || !numericId(value.id) || value.id.includes(input.pageToken)))
@@ -417,7 +417,7 @@ function record(value: unknown): value is Record<string, unknown> {
 function numericId(value: unknown): value is string {
     return typeof value === 'string' && /^[1-9]\d{0,63}$/.test(value)
 }
-function postIdentity(value: unknown, pageId: string): value is string {
+export function isFacebookPagePostId(value: unknown, pageId: string): value is string {
     return (
         numericId(value) ||
         (typeof value === 'string' &&
