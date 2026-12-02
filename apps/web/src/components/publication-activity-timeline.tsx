@@ -173,6 +173,12 @@ function publicationActivityTitle(action: string) {
             return m.publication_activity_ready()
         case 'publication.published':
             return m.publication_activity_published()
+        case 'publication.removed':
+            return m.activity_publication_removed()
+        case 'publication.removal_failed':
+            return m.activity_publication_removal_failed()
+        case 'publication.removal_ambiguous':
+            return m.activity_publication_removal_ambiguous()
         case 'publication.reconciled':
             return m.publication_activity_reconciled()
         case 'publication.retry_requested':

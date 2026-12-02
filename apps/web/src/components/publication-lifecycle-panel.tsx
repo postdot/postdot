@@ -17,11 +17,14 @@ export function PublicationLifecyclePanel({
     readOnly = false,
     onCancel,
     onPublish,
+    onRemoveRemote,
     onRetry,
     onUndoPublish,
     otherActions,
     pending = false,
     publication,
+    remoteRemovalDisabled = false,
+    remoteRemovalPlatform,
     retryDisabled = false,
     timeZone,
 }: {
@@ -30,12 +33,15 @@ export function PublicationLifecyclePanel({
     readonly readOnly?: boolean
     readonly onCancel?: () => void
     readonly onPublish?: () => Promise<boolean>
+    readonly onRemoveRemote?: () => void
     readonly onRetry?: () => void | Promise<unknown>
     readonly onUndoPublish?: () => void
     /** Quiet actions on this publication (moving it), placed before cancelling. */
     readonly otherActions?: ReactNode
     readonly pending?: boolean
     readonly publication: Publication
+    readonly remoteRemovalDisabled?: boolean
+    readonly remoteRemovalPlatform?: string
     readonly retryDisabled?: boolean
     readonly timeZone: string
 }) {
@@ -52,6 +58,16 @@ export function PublicationLifecyclePanel({
         publication.state === 'failed' &&
         publication.deliveryMode === 'automatic' &&
         onRetry !== undefined
+    const remoteRemoval = publication.remoteRemoval ?? null
+    const showRemoveRemoteAction =
+        publication.state === 'published' &&
+        remoteRemoval?.state !== 'removed' &&
+        remoteRemovalPlatform !== undefined &&
+        onRemoveRemote !== undefined
+    const showRemoteReconnect =
+        publication.state === 'published' &&
+        remoteRemoval?.state === 'failed' &&
+        remoteRemoval.requiresReconnect
     const needsConnection =
         publication.deliveryMode === 'automatic' &&
         ['draft', 'scheduled', 'ready', 'failed'].includes(publication.state) &&
@@ -62,6 +78,8 @@ export function PublicationLifecyclePanel({
         showRetryAction ||
         showCancelAction ||
         showUndoPublishAction ||
+        showRemoveRemoteAction ||
+        showRemoteReconnect ||
         needsConnection ||
         Boolean(otherActions)
 
@@ -109,6 +127,54 @@ export function PublicationLifecyclePanel({
                             className="mt-1.5 max-w-2xl break-words text-xs text-state-failed"
                             data-publication-error="true">
                             {publication.errorMessage}
+                        </p>
+                    ) : null}
+                    {publication.state === 'published' && remoteRemoval?.state === 'removed' ? (
+                        <p
+                            className="mt-1.5 max-w-2xl text-xs text-muted-foreground"
+                            data-publication-remote-removed="true">
+                            {remoteRemoval.removedAt !== null && remoteRemovalPlatform
+                                ? remoteRemoval.removedBy
+                                    ? m.publication_remote_removal_removed_by({
+                                          platform: remoteRemovalPlatform,
+                                          name: remoteRemoval.removedBy.displayName,
+                                          date: formatSchedule(
+                                              remoteRemoval.removedAt,
+                                              timeZone,
+                                              locale
+                                          ),
+                                      })
+                                    : m.publication_remote_removal_removed_at({
+                                          platform: remoteRemovalPlatform,
+                                          date: formatSchedule(
+                                              remoteRemoval.removedAt,
+                                              timeZone,
+                                              locale
+                                          ),
+                                      })
+                                : m.publication_remote_removal_removed_status({
+                                      platform: remoteRemovalPlatform ?? '',
+                                  })}
+                        </p>
+                    ) : null}
+                    {publication.state === 'published' && remoteRemoval?.state === 'ambiguous' ? (
+                        <p
+                            className="mt-1.5 max-w-2xl break-words text-xs text-state-attention"
+                            data-publication-remote-removal-ambiguous="true">
+                            {remoteRemoval.errorMessage ??
+                                m.publication_remote_removal_ambiguous({
+                                    platform: remoteRemovalPlatform ?? '',
+                                })}
+                        </p>
+                    ) : null}
+                    {publication.state === 'published' && remoteRemoval?.state === 'failed' ? (
+                        <p
+                            className="mt-1.5 max-w-2xl break-words text-xs text-state-failed"
+                            data-publication-remote-removal-failed="true">
+                            {remoteRemoval.errorMessage ??
+                                m.publication_remote_removal_failed({
+                                    platform: remoteRemovalPlatform ?? '',
+                                })}
                         </p>
                     ) : null}
                 </div>
@@ -164,6 +230,37 @@ export function PublicationLifecyclePanel({
                             </Button>
                         ) : null}
                         {otherActions}
+                        {showRemoteReconnect ? (
+                            <Link
+                                data-publication-remote-removal-reconnect="true"
+                                className={buttonVariants({
+                                    variant: readOnly ? 'secondary' : 'default',
+                                    size: 'sm',
+                                })}
+                                to="/dashboard/projects/$projectId/channels"
+                                params={{ projectId: publication.projectId }}
+                                hash={`publisher-connection-${publication.channelId}`}>
+                                {readOnly ? m.nav_channels() : m.publication_reconnect_channel()}
+                            </Link>
+                        ) : null}
+                        {showRemoveRemoteAction ? (
+                            <Button
+                                data-publication-action="remove-remote"
+                                disabled={pending || remoteRemovalDisabled}
+                                onClick={onRemoveRemote}
+                                size="sm"
+                                className="text-state-failed hover:bg-destructive/10 hover:text-state-failed"
+                                variant="ghost">
+                                <TrashBinMinimalisticIcon aria-hidden="true" />
+                                {remoteRemoval?.state === 'ambiguous'
+                                    ? m.publication_remote_removal_retry_action({
+                                          platform: remoteRemovalPlatform,
+                                      })
+                                    : m.publication_remote_removal_action({
+                                          platform: remoteRemovalPlatform,
+                                      })}
+                            </Button>
+                        ) : null}
                         {showCancelAction ? (
                             <Button
                                 data-publication-action="cancel"

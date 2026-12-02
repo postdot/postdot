@@ -16,6 +16,7 @@ test('exposes all 22 API key capabilities with non-empty labels', () => {
             'publication:approve',
             'publication:delete',
             'publication:permanently_delete',
+            'publication:remove_remote',
             'webhook:manage',
             'workspace:manage',
             'api_key:manage',

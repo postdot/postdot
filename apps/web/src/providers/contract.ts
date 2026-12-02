@@ -29,6 +29,8 @@ export interface ProviderDefinition {
     readonly suggestedName?: string
     readonly profileLabel: () => string
     readonly editor: 'plain' | 'article' | 'discord'
+    readonly supportsRemoteRemoval?: boolean
+    readonly remoteRemovalNote?: () => string
     readonly application?: ProviderApplicationDefinition
     readonly applicationProvider?: ProviderApplicationProvider
     readonly loadConnection: () => Promise<{ default: ComponentType<ProviderConnectionProps> }>

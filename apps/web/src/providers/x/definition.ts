@@ -19,6 +19,7 @@ export const xProvider = {
     suggestedName: 'X.com',
     profileLabel: () => m.channel_x_profile(),
     editor: 'plain',
+    supportsRemoteRemoval: true,
     application,
     applicationProvider: 'x',
     text: {

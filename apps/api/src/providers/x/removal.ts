@@ -65,17 +65,14 @@ async function prepareXAccessToken(input: {
                         refreshToken,
                     })
                     const newExpiresAt =
-                        refreshed.expiresIn !== undefined
-                            ? context.now() + refreshed.expiresIn * 1000
+                        refreshed.expiresInSeconds !== null
+                            ? context.now() + refreshed.expiresInSeconds * 1000
                             : null
                     await context.replaceTokens({
                         accessToken: refreshed.accessToken,
                         refreshToken: refreshed.refreshToken ?? refreshToken,
                         expiresAt: newExpiresAt,
-                        scopes:
-                            refreshed.scope !== undefined
-                                ? refreshed.scope.split(/\s+/).filter(Boolean)
-                                : context.credential.scopes,
+                        scopes: refreshed.scopes ?? context.credential.scopes,
                     })
                     accessToken = refreshed.accessToken
                 } catch {

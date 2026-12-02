@@ -235,7 +235,7 @@ export function createPublicationRemoteRemovalStore(
                 })
             )
         }
-        recordDatabaseCommitProject(row.projectId)
+        recordDatabaseCommitProject(database, row.projectId)
         return true
     }
 
@@ -385,7 +385,7 @@ export function createPublicationRemoteRemovalStore(
                 .run(claimToken, leaseExpiresAt, now, actor.id, projectId, publicationId)
 
             if (claimed.changes !== 1) return { kind: 'in_progress' }
-            recordDatabaseCommitProject(projectId)
+            recordDatabaseCommitProject(database, projectId)
 
             return {
                 kind: 'claimed',
@@ -591,7 +591,7 @@ export function createPublicationRemoteRemovalStore(
                 )
             }
 
-            recordDatabaseCommitProject(input.projectId)
+            recordDatabaseCommitProject(database, input.projectId)
             const refreshed = await loadPublicationStatement.get(input.projectId, input.publicationId)
             return refreshed ? toRemoteRemoval(refreshed) : null
         }

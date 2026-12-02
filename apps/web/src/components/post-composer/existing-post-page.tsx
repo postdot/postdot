@@ -544,6 +544,9 @@ function ExistingPostEditor({
                                 key={`status:${target.id}`}
                                 editor={activeEditor}
                                 backToCalendar={backToCalendar}
+                                canRemovePublished={
+                                    policy.data?.permissions.canRemovePublishedPosts ?? false
+                                }
                                 content={previewContent!}
                                 locked={target.locked === true}
                                 blocked={blocked}

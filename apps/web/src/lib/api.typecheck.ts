@@ -271,6 +271,7 @@ export type InferredUserApiKeyContracts = [
             | 'publication:dispatch'
             | 'publication:delete'
             | 'publication:permanently_delete'
+            | 'publication:remove_remote'
             | 'channel:manage'
             | 'channel:share'
             | 'media:manage'
