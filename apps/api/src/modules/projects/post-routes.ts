@@ -11,6 +11,7 @@ import {
     postSchema,
     projectParams,
     publicationSchema,
+    publicationSummarySchema,
     publicationEditorStateSchema,
 } from './models'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
@@ -43,18 +44,37 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     projectId: Type.String({ minLength: 1 }),
                     postId: Type.String({ minLength: 1 }),
                 }),
+                query: Type.Object({ includePublications: Type.Optional(Type.Boolean()) }),
                 response: {
-                    200: Type.Object({ post: postSchema }),
+                    200: Type.Object({
+                        post: postSchema,
+                        publications: Type.Optional(
+                            Type.Array(
+                                Type.Intersect([
+                                    publicationSummarySchema,
+                                    Type.Object({ replaced: Type.Boolean() }),
+                                ])
+                            )
+                        ),
+                    }),
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                 },
             },
-            async ({ params, user, status }) => {
+            async ({ params, query, user, status }) => {
                 const post = await manualStore.getPost(params.projectId, params.postId, user.id)
-                return post === null
+                if (post === null)
+                    return status(404, { error: { code: 'not_found', message: 'Post not found' } })
+                if (!query.includePublications) return { post }
+                const publications = await manualStore.listPostPublicationSummaries(
+                    params.projectId,
+                    params.postId,
+                    user.id
+                )
+                return publications === null
                     ? status(404, { error: { code: 'not_found', message: 'Post not found' } })
-                    : { post }
+                    : { post, publications }
             }
         )
         .patch(

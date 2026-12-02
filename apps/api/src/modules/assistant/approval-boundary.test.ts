@@ -196,14 +196,55 @@ beforeAll(async () => {
                 case 'POST /api/projects/p1/posts':
                 case 'POST /api/projects/p2/posts':
                     return Response.json({ post: { id: 'new-post' }, publications: [] })
-                case 'GET /api/projects/p1/posts/post1':
+                case 'GET /api/projects/p1/posts/post1': {
+                    const includePublications =
+                        new URL(request.url).searchParams.get('includePublications') === 'true'
                     return Response.json({
                         post: {
                             title: 'Launch',
                             sourceRevision: state.sourceRevision,
                             sourceContent: { media: [] },
                         },
+                        ...(includePublications
+                            ? {
+                                  publications: [
+                                      {
+                                          id: 'pub1',
+                                          postId: 'post1',
+                                          postTitle: 'Launch',
+                                          channelId: 'ch1',
+                                          channelName: 'Newsletter',
+                                          state: 'scheduled',
+                                          scheduledAt: Date.UTC(2029, 0, 1),
+                                          publishedAt: null,
+                                          externalUrl: null,
+                                          draftRevision: 4,
+                                          updatedAt: state.publicationUpdatedAt,
+                                          replaced: false,
+                                      },
+                                      ...(state.post1Published
+                                          ? [
+                                                {
+                                                    id: 'pub2',
+                                                    postId: 'post1',
+                                                    postTitle: 'Launch',
+                                                    channelId: 'ch1',
+                                                    channelName: 'Newsletter',
+                                                    state: 'published',
+                                                    scheduledAt: null,
+                                                    publishedAt: Date.UTC(2028, 11, 1),
+                                                    externalUrl: 'https://news.example.test/1',
+                                                    draftRevision: 3,
+                                                    updatedAt: 5,
+                                                    replaced: false,
+                                                },
+                                            ]
+                                          : []),
+                                  ],
+                              }
+                            : {}),
                     })
+                }
                 case 'GET /api/projects/p1/media/m1':
                     return Response.json({
                         asset: { originalFilename: 'photo.jpg', state: 'ready' },
@@ -244,14 +285,37 @@ beforeAll(async () => {
                         ],
                         nextCursor: null,
                     })
-                case 'GET /api/projects/p2/posts/post2':
+                case 'GET /api/projects/p2/posts/post2': {
+                    const includePublications =
+                        new URL(request.url).searchParams.get('includePublications') === 'true'
                     return Response.json({
                         post: {
                             title: 'Private launch',
                             sourceRevision: 1,
                             sourceContent: { media: [] },
                         },
+                        ...(includePublications
+                            ? {
+                                  publications: [
+                                      {
+                                          id: 'pub-p2',
+                                          postId: 'post2',
+                                          postTitle: 'Private launch',
+                                          channelId: 'ch2',
+                                          channelName: 'Blog',
+                                          state: 'draft',
+                                          scheduledAt: null,
+                                          publishedAt: null,
+                                          externalUrl: null,
+                                          draftRevision: 1,
+                                          updatedAt: 10,
+                                          replaced: false,
+                                      },
+                                  ],
+                              }
+                            : {}),
                     })
+                }
                 case 'GET /api/projects/p2/publications':
                     return Response.json({
                         publications: [

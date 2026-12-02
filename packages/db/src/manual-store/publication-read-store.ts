@@ -50,7 +50,14 @@ export interface PublicationReadStoreOptions {
     readonly loadProfile: (projectId: string, profileId: string) => Promise<ProfileRow | null>
 }
 
+type PostPublicationSummary = PublicationSummary & { readonly replaced: boolean }
+
 export interface PublicationReadStoreApi {
+    readonly listPostPublicationSummaries: (
+        projectId: string,
+        postId: string,
+        subjectId: string
+    ) => Promise<PostPublicationSummary[] | null>
     readonly getPublicationWorkingDraft: (
         projectId: string,
         publicationId: string,
@@ -386,6 +393,21 @@ export function createPublicationReadStore(
               )
           )
     `
+    const listPostPublicationSummariesStatement = sql.statement<
+        PublicationSummaryRow & { readonly replaced: number },
+        [projectId: string, postId: string]
+    >(`
+        ${publicationSummaryCommonSelect},
+               case when exists (
+                   select 1 from publication_moves
+                   where project_id = publications.project_id
+                     and source_publication_id = publications.id
+               ) then 1 else 0 end as replaced
+        ${publicationSummaryCommonJoins}
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and posts.deleted_at is null
+        order by publications.created_at, publications.id
+    `)
     const listPublicationSummaryUpdatedDescStatement = sql.statement<
         PublicationSummaryRow,
         [
@@ -1024,6 +1046,12 @@ export function createPublicationReadStore(
                 }, 'deferred')
             },
 
+            async listPostPublicationSummaries(projectId, postId, subjectId) {
+                if ((await options.loadActor(projectId, subjectId)) === null) return null
+                return (await listPostPublicationSummariesStatement.all(projectId, postId)).map(
+                    row => ({ ...toPublicationSummary(row), replaced: row.replaced === 1 })
+                )
+            },
             listPublicationSummaries,
             listPublicationSummaryPage,
         },

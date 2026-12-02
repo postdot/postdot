@@ -377,6 +377,30 @@ async function readPublicationTarget(
     }
 }
 
+function toApprovalPostTarget(
+    item: Readonly<Record<string, unknown>>,
+    postId: string,
+    channelById: ReadonlyMap<string, Channel>
+): AssistantApprovalTarget {
+    const channelId = typeof item.channelId === 'string' ? item.channelId : undefined
+    const channel = channelId ? channelById.get(channelId) : undefined
+    return {
+        id: String(item.id),
+        postId,
+        title: typeof item.postTitle === 'string' ? item.postTitle : null,
+        ...(channelId ? { channelId } : {}),
+        channelName: String(item.channelName ?? channel?.name ?? ''),
+        ...(channel ? { channelProfileId: channel.platform } : {}),
+        channelImageUrl: channel?.imageUrl ?? null,
+        state: String(item.state ?? ''),
+        scheduledAt: typeof item.scheduledAt === 'number' ? item.scheduledAt : null,
+        publishedAt: typeof item.publishedAt === 'number' ? item.publishedAt : null,
+        externalUrl: typeof item.externalUrl === 'string' ? item.externalUrl : null,
+        draftRevision: typeof item.draftRevision === 'number' ? item.draftRevision : null,
+        updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : null,
+    }
+}
+
 async function listPostPublicationsBounded(
     api: AssistantApi,
     project: Project,
@@ -398,23 +422,7 @@ async function listPostPublicationsBounded(
         )
         for (const item of Array.isArray(body.publications) ? body.publications : []) {
             if (!isRecord(item) || String(item.postId ?? '') !== postId) continue
-            const channelId = typeof item.channelId === 'string' ? item.channelId : undefined
-            const channel = channelId ? channelById.get(channelId) : undefined
-            targets.push({
-                id: String(item.id),
-                postId,
-                title: typeof item.postTitle === 'string' ? item.postTitle : null,
-                ...(channelId ? { channelId } : {}),
-                channelName: String(item.channelName ?? channel?.name ?? ''),
-                ...(channel ? { channelProfileId: channel.platform } : {}),
-                channelImageUrl: channel?.imageUrl ?? null,
-                state: String(item.state ?? ''),
-                scheduledAt: typeof item.scheduledAt === 'number' ? item.scheduledAt : null,
-                publishedAt: typeof item.publishedAt === 'number' ? item.publishedAt : null,
-                externalUrl: typeof item.externalUrl === 'string' ? item.externalUrl : null,
-                draftRevision: typeof item.draftRevision === 'number' ? item.draftRevision : null,
-                updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : null,
-            })
+            targets.push(toApprovalPostTarget(item, postId, channelById))
         }
         const next = typeof body.nextCursor === 'string' && body.nextCursor ? body.nextCursor : null
         if (next === null) break
@@ -454,7 +462,6 @@ interface PostSnapshotRecord {
     readonly title: string | null
     readonly sourceRevision: number
     readonly targets: readonly AssistantApprovalTarget[]
-    readonly truncated: boolean
     readonly activeChannels: readonly AssistantApprovalChannel[]
 }
 
@@ -466,23 +473,30 @@ async function readPostSnapshotRecord(
     const current = await ok(
         api,
         'GET',
-        `/api/projects/${encode(project.id)}/posts/${encode(postId)}`
+        `/api/projects/${encode(project.id)}/posts/${encode(postId)}?includePublications=true`
     )
     const post = isRecord(current.post) ? current.post : null
     if (post === null || typeof post.sourceRevision !== 'number')
         throw new AssistantToolError(`No post ${postId} in ${project.name}.`)
-    const { targets, truncated } = await listPostPublicationsBounded(api, project, postId)
+    if (!Array.isArray(current.publications) || !current.publications.every(isRecord))
+        throw new AssistantToolError('Could not review every channel of this post.')
     const channels = await listChannels(api, project)
-    const activeById = new Map(
-        channels.filter(channel => channel.active).map(channel => [channel.id, channel])
+    const channelById = new Map(channels.map(channel => [channel.id, channel]))
+    const targets = current.publications.map(item =>
+        toApprovalPostTarget(item, postId, channelById)
     )
     const seen = new Set<string>()
     const activeChannels: AssistantApprovalChannel[] = []
-    for (const target of targets) {
-        if (!target.channelId || seen.has(target.channelId)) continue
-        const active = activeById.get(target.channelId)
-        if (!active) continue
-        seen.add(target.channelId)
+    for (const item of current.publications) {
+        if (
+            item.replaced === true ||
+            typeof item.channelId !== 'string' ||
+            seen.has(item.channelId)
+        )
+            continue
+        const active = channelById.get(item.channelId)
+        if (!active?.active) continue
+        seen.add(item.channelId)
         activeChannels.push({
             id: active.id,
             name: active.name,
@@ -495,7 +509,6 @@ async function readPostSnapshotRecord(
         title: typeof post.title === 'string' ? post.title : null,
         sourceRevision: post.sourceRevision,
         targets,
-        truncated,
         activeChannels,
     }
 }
@@ -554,6 +567,8 @@ function sameApprovalTarget(
     return (
         current.channelId === pinned.channelId &&
         current.channelName === pinned.channelName &&
+        current.channelProfileId === pinned.channelProfileId &&
+        current.channelImageUrl === pinned.channelImageUrl &&
         current.state === pinned.state &&
         current.scheduledAt === pinned.scheduledAt &&
         (current.publishedAt ?? null) === (pinned.publishedAt ?? null) &&
@@ -595,6 +610,7 @@ async function verifyPinnedPost(
         throw error
     }
     if (
+        snapshot.targetsTruncated ||
         current.title !== snapshot.post.title ||
         current.sourceRevision !== snapshot.post.sourceRevision
     ) {
@@ -812,7 +828,6 @@ export async function captureApprovalSnapshot(
                     sourceRevision: record.sourceRevision,
                 },
                 targets: record.targets,
-                ...(record.truncated ? { targetsTruncated: true } : {}),
             }
         }
         case 'duplicate_post': {
@@ -829,16 +844,13 @@ export async function captureApprovalSnapshot(
                     sourceRevision: record.sourceRevision,
                 },
                 targets: record.targets,
-                ...(record.truncated ? { targetsTruncated: true } : {}),
                 channels: record.activeChannels,
             }
         }
         case 'delete_post': {
             const postId = recordId(input.post, 'post')
-            const [record, permissions] = await Promise.all([
-                readPostSnapshotRecord(api, project, postId),
-                readProjectPostPermissions(api, project),
-            ])
+            const record = await readPostSnapshotRecord(api, project, postId)
+            const permissions = await readProjectPostPermissions(api, project)
             if (!permissions.canDeletePosts)
                 throw new AssistantToolError('An editor project role is required to delete posts.')
             if (record.targets.some(target => target.state === 'publishing'))
@@ -864,15 +876,12 @@ export async function captureApprovalSnapshot(
                     sourceRevision: record.sourceRevision,
                 },
                 targets: record.targets,
-                ...(record.truncated ? { targetsTruncated: true } : {}),
             }
         }
         case 'restore_post': {
             const postId = recordId(input.post, 'post')
-            const [record, permissions] = await Promise.all([
-                readTrashedPostRecord(api, project, postId),
-                readProjectPostPermissions(api, project),
-            ])
+            const record = await readTrashedPostRecord(api, project, postId)
+            const permissions = await readProjectPostPermissions(api, project)
             if (!permissions.canDeletePosts)
                 throw new AssistantToolError('An editor project role is required to restore posts.')
             if (
@@ -1470,7 +1479,9 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const response = await api.call(
                 'POST',
                 `/api/projects/${encode(project.id)}/posts/${encode(postId)}/cancel`,
-                expectedPublicationIds === undefined ? {} : { expectedPublicationIds }
+                expectedPublicationIds === undefined || expectedPublicationIds.length > 100
+                    ? {}
+                    : { expectedPublicationIds }
             )
             if (isWriteConflict(response))
                 throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
@@ -1563,7 +1574,8 @@ export const assistantTools: readonly AssistantToolSpec[] = [
             const response = await api.call(
                 'DELETE',
                 `/api/projects/${encode(project.id)}/posts/${encode(postId)}`,
-                expectedPublishedPublicationIds === undefined
+                expectedPublishedPublicationIds === undefined ||
+                    expectedPublishedPublicationIds.length > 100
                     ? {}
                     : { expectedPublishedPublicationIds }
             )

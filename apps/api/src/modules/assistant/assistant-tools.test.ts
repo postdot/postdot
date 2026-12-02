@@ -50,6 +50,7 @@ describe('assistant tools', () => {
             'delete_draft',
         ])
         expect(assistantKeyCapabilities).toContain('publication:delete')
+        expect(assistantKeyCapabilities).not.toContain('publication:permanently_delete')
     })
 
     test('rejects invalid action ids and unsafe published URLs before mutation', async () => {
@@ -588,6 +589,7 @@ describe('post-level action tools', () => {
                         sourceRevision: current.sourceRevision,
                         sourceContent: { body: { text: 'Hello', format: 'plain_text' }, media: [] },
                     },
+                    publications: current.publications,
                 },
             }),
             'GET /api/projects/p1/publications': () => ({

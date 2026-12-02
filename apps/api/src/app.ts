@@ -695,6 +695,7 @@ export function createApp({
             origin: settings.origin,
             memory: assistantMemory,
             dispatch: (request): Promise<Response> => app.handle(request),
+            postActionTransaction: operation => database.sql.transaction(operation, 'immediate'),
             onError(error) {
                 leadership?.recordError()
                 localAssistantHadError = true

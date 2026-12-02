@@ -58,10 +58,10 @@ function ApprovalTargetRow({
               }
     const stateLabel = showState ? targetStateLabel(target.state) : null
     const timeValue =
-        showTime && target.scheduledAt !== null
-            ? target.scheduledAt
-            : showState && target.state === 'published' && typeof target.publishedAt === 'number'
-              ? target.publishedAt
+        showState && target.state === 'published' && typeof target.publishedAt === 'number'
+            ? target.publishedAt
+            : showTime
+              ? target.scheduledAt
               : null
     const externalUrl =
         showState && target.state === 'published'
@@ -175,19 +175,20 @@ export function ApprovalCard({
                                     <bdi>{snapshot.draftExcerpt}</bdi>
                                 </p>
                             ) : null}
-                            {(snapshot.channels ?? []).length > 0 ? (
-                                <p className="text-muted-foreground">
-                                    {m.nav_channels()}
-                                    {' · '}
-                                    {(snapshot.channels ?? []).map((channel, index) => (
-                                        <bdi key={channel.id}>
-                                            {index > 0 ? ', ' : ''}
-                                            {channel.name}
-                                        </bdi>
-                                    ))}
-                                </p>
-                            ) : null}
                         </>
+                    ) : null}
+                    {(approval.name === 'duplicate_post' || approval.name === 'create_draft') &&
+                    (snapshot.channels ?? []).length > 0 ? (
+                        <p className="text-muted-foreground">
+                            {m.nav_channels()}
+                            {' · '}
+                            {(snapshot.channels ?? []).map((channel, index) => (
+                                <bdi key={channel.id}>
+                                    {index > 0 ? ', ' : ''}
+                                    {channel.name}
+                                </bdi>
+                            ))}
+                        </p>
                     ) : null}
                     {data.preview.length > 0 ? (
                         <ul className="space-y-1">{data.preview.map(row)}</ul>

@@ -240,5 +240,32 @@ describe('ApprovalCard', () => {
         expect(restoreHtml).toContain('<bdi>Autumn release</bdi>')
         expect(restoreHtml).not.toContain('data-approval-published-stays')
         expect(restoreHtml).not.toContain('disabled=""')
+
+        const duplicateHtml = render('duplicate_post', {
+            project,
+            post,
+            targets: [scheduled, published],
+            channels: [
+                { id: 'ch1', name: 'Newsletter', profileId: 'devto' },
+                { id: 'ch2', name: 'Bluesky', profileId: 'bluesky' },
+            ],
+        })
+        expect(duplicateHtml).toContain('border border-border bg-surface-raised')
+        expect(duplicateHtml).toContain('<bdi>Newsletter</bdi>')
+        expect(duplicateHtml).toContain('<bdi>Bluesky</bdi>')
+
+        const manyTargets = Array.from({ length: 5 }, (_, index) => ({
+            ...scheduled,
+            id: `pub-${index + 1}`,
+            channelId: `ch-${index + 1}`,
+            channelName: `Channel ${index + 1}`,
+        }))
+        const manyHtml = render('delete_post', {
+            project,
+            post,
+            targets: manyTargets,
+        })
+        expect(manyHtml).toContain('data-approval-all-targets')
+        expect(manyHtml).toContain('<bdi>Channel 5</bdi>')
     })
 })
