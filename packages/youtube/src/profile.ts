@@ -16,7 +16,27 @@ export const youtubeChannelProfile: ChannelProfileDefinition = {
         properties: {
             title: { type: 'string', minLength: 1, maxLength: 100, pattern: '^[^<>]+$' },
             description: { type: 'string', maxLength: maxDescriptionBytes, pattern: '^[^<>]*$' },
-            categoryId: { type: 'string', pattern: '^[1-9][0-9]{0,5}$', default: '22' },
+            // Categories YouTube lets a channel assign in most regions; the API ID is stored.
+            categoryId: {
+                enum: [
+                    '1',
+                    '2',
+                    '10',
+                    '15',
+                    '17',
+                    '19',
+                    '20',
+                    '22',
+                    '23',
+                    '24',
+                    '25',
+                    '26',
+                    '27',
+                    '28',
+                    '29',
+                ],
+                default: '22',
+            },
             privacy: { enum: ['private', 'unlisted', 'public'], default: 'private' },
             madeForKids: { type: 'boolean' },
             containsSyntheticMedia: { type: 'boolean' },

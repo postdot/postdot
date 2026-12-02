@@ -30,6 +30,23 @@ export const youtubeProvider = {
         '/notifySubscribers': locale => m.youtube_video_notify({}, { locale }),
     },
     optionLabels: {
+        '/categoryId': {
+            '1': locale => m.youtube_category_film({}, { locale }),
+            '2': locale => m.youtube_category_autos({}, { locale }),
+            '10': locale => m.youtube_category_music({}, { locale }),
+            '15': locale => m.youtube_category_pets({}, { locale }),
+            '17': locale => m.youtube_category_sports({}, { locale }),
+            '19': locale => m.youtube_category_travel({}, { locale }),
+            '20': locale => m.youtube_category_gaming({}, { locale }),
+            '22': locale => m.youtube_category_people({}, { locale }),
+            '23': locale => m.youtube_category_comedy({}, { locale }),
+            '24': locale => m.youtube_category_entertainment({}, { locale }),
+            '25': locale => m.youtube_category_news({}, { locale }),
+            '26': locale => m.youtube_category_howto({}, { locale }),
+            '27': locale => m.youtube_category_education({}, { locale }),
+            '28': locale => m.youtube_category_science({}, { locale }),
+            '29': locale => m.youtube_category_nonprofits({}, { locale }),
+        },
         '/privacy': {
             private: locale => m.youtube_private({}, { locale }),
             unlisted: locale => m.youtube_unlisted({}, { locale }),
