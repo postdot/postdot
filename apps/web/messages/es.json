@@ -596,7 +596,7 @@
     "publication_outcome_mark_published": "Marcar como publicado",
     "publication_outcome_mark_failed": "Marcar como fallido",
     "publication_outcome_saving": "Guardando…",
-    "publication_outcome_failed": "No se pudo confirmar qué ocurrió en la plataforma",
+    "publication_outcome_marked_failed": "Marcada como fallida tras comprobar la plataforma",
     "publication_activity_title": "Actividad",
     "publication_activity_created": "Publicación creada",
     "publication_activity_target_promoted": "Cambios guardados",
