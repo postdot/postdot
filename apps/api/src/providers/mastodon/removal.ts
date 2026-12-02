@@ -67,10 +67,8 @@ export const mastodonRemoval: ProviderRemoval = {
             return {
                 type: 'permanent_failure',
                 code: 'authentication_required',
-                errorMessage:
-                    'errorMessage' in prepared.outcome
-                        ? prepared.outcome.errorMessage
-                        : 'Reconnect the Mastodon channel before removing this post',
+                // The shared preparation speaks about replies; removal has its own wording.
+                errorMessage: 'Reconnect the Mastodon channel before removing this post',
             }
         }
 
