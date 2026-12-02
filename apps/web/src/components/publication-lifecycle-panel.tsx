@@ -172,10 +172,9 @@ export function PublicationLifecyclePanel({
                         <p
                             className="mt-1.5 max-w-2xl break-words text-xs text-state-attention"
                             data-publication-remote-removal-ambiguous="true">
-                            {remoteRemoval.errorMessage ??
-                                m.publication_remote_removal_ambiguous({
-                                    platform: remoteRemovalPlatform ?? '',
-                                })}
+                            {m.publication_remote_removal_ambiguous({
+                                platform: remoteRemovalPlatform ?? '',
+                            })}
                         </p>
                     ) : null}
                     {publication.state === 'published' && remoteRemovalRunning ? (
@@ -209,10 +208,9 @@ export function PublicationLifecyclePanel({
                                           platform: remoteRemovalPlatform ?? '',
                                       })
                                     : m.publication_remote_removal_reconnect_continue()
-                                : (remoteRemoval.errorMessage ??
-                                  m.publication_remote_removal_failed({
+                                : m.publication_remote_removal_failed({
                                       platform: remoteRemovalPlatform ?? '',
-                                  }))}
+                                  })}
                         </p>
                     ) : null}
                 </div>

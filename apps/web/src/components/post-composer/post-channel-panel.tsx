@@ -172,18 +172,19 @@ export function PostChannelPanel({
                     type: 'success',
                 })
             } else {
-                setRemoveRemoteError(
-                    response.remoteRemoval.errorCode === 'removal_window_expired' && removalWindow
-                        ? removalWindow.unavailable()
-                        : response.remoteRemoval.requiresReconnect
-                          ? response.remoteRemoval.errorCode === 'delete_permission_required'
-                              ? m.publication_remote_removal_reconnect({ platform: provider.name })
-                              : m.publication_remote_removal_reconnect_continue()
-                          : response.remoteRemoval.state === 'ambiguous'
-                            ? m.publication_remote_removal_ambiguous({ platform: provider.name })
-                            : (response.remoteRemoval.errorMessage ??
-                              m.publication_remote_removal_failed({ platform: provider.name }))
-                )
+                const removal = response.remoteRemoval
+                let message = m.publication_remote_removal_failed({ platform: provider.name })
+                if (removal.errorCode === 'removal_window_expired' && removalWindow) {
+                    message = removalWindow.unavailable()
+                } else if (removal.requiresReconnect) {
+                    message =
+                        removal.errorCode === 'delete_permission_required'
+                            ? m.publication_remote_removal_reconnect({ platform: provider.name })
+                            : m.publication_remote_removal_reconnect_continue()
+                } else if (removal.state === 'ambiguous') {
+                    message = m.publication_remote_removal_ambiguous({ platform: provider.name })
+                }
+                setRemoveRemoteError(message)
                 setRemoveRemoteReconnect(response.remoteRemoval.requiresReconnect)
             }
         } catch (caught) {
