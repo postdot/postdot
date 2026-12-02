@@ -4,6 +4,7 @@ import { mapJournalEventToWebhookEvent } from '@postdot/core'
 
 import { createAnalyticsStore } from '../analytics-store'
 import { createManualStore } from '../manual-store'
+import { createProviderAnalyticsStore } from '../provider-analytics-store'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '../testing'
 
 const now = 1_800_000_000_000
@@ -366,6 +367,146 @@ describe('post trash', () => {
                     event => event.action === 'post.purged'
                 )?.metadataJson ?? '{}'
             ).toContain('"automatic":false')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('excludes pending approval requests of trashed posts and purges dependent rows cleanly', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publications } = await seedPost(database)
+            const draftPub = publications[2]!
+            const submitted = await store.submitPublicationForApproval({
+                projectId,
+                publicationId: draftPub.id,
+                subjectId: 'user-1',
+                expectedDraftRevision: 1,
+                proposedScheduledAt: now + 7_200_000,
+            })
+            expect(submitted?.state).toBe('pending')
+
+            const providerAnalytics = createProviderAnalyticsStore(database, { now: () => now })
+            await providerAnalytics.recordObservations({
+                projectId,
+                subjectId: 'user-1',
+                observations: [
+                    {
+                        projectId,
+                        provider: 'bluesky',
+                        subjectType: 'content',
+                        providerSubjectId: 'at://did:example:1/app.bsky.feed.post/1',
+                        postdotEntityType: 'publication',
+                        postdotEntityId: publications[0]!.id,
+                        metricName: 'likes',
+                        value: 12,
+                        unit: 'count',
+                        aggregation: 'total',
+                        availability: 'measured',
+                        freshness: 'fresh',
+                        provenance: 'provider_api',
+                        fetchedAt: now,
+                    },
+                ],
+            })
+
+            // Before trashing, both the pending approval request and the observation are visible.
+            expect(
+                await store.listPendingPublicationApprovalRequests(projectId, 'user-1')
+            ).toHaveLength(1)
+            expect(
+                (
+                    await providerAnalytics.listObservations({
+                        projectId,
+                        subjectId: 'user-1',
+                        provider: 'bluesky',
+                    })
+                )?.observations
+            ).toHaveLength(1)
+
+            await store.deletePost({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+                actorRole: 'owner',
+            })
+
+            // While in the trash, pending approvals and provider observations are excluded.
+            expect(await store.listPendingPublicationApprovalRequests(projectId, 'user-1')).toEqual(
+                []
+            )
+            expect(
+                (
+                    await providerAnalytics.listObservations({
+                        projectId,
+                        subjectId: 'user-1',
+                        provider: 'bluesky',
+                    })
+                )?.observations
+            ).toEqual([])
+
+            // Restoring brings them back.
+            expect(
+                await store.restorePost({
+                    projectId,
+                    postId: post.id,
+                    subjectId: 'user-1',
+                    actorRole: 'owner',
+                })
+            ).toEqual({ kind: 'restored' })
+            expect(
+                await store.listPendingPublicationApprovalRequests(projectId, 'user-1')
+            ).toHaveLength(1)
+            expect(
+                (
+                    await providerAnalytics.listObservations({
+                        projectId,
+                        subjectId: 'user-1',
+                        provider: 'bluesky',
+                    })
+                )?.observations
+            ).toHaveLength(1)
+
+            // Purging removes the post, approval request (ON DELETE RESTRICT target_revision), and
+            // polymorphic provider analytics observations without orphans.
+            await store.deletePost({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+                actorRole: 'owner',
+            })
+            expect(
+                await store.purgePost({ projectId, postId: post.id, subjectId: 'user-1' })
+            ).toEqual({ kind: 'purged' })
+            const remainingObservations = await database.sql
+                .statement<{ count: number }, [string]>(
+                    'select count(*) as count from provider_analytics_observations where project_id = ?1'
+                )
+                .get(projectId)
+            expect(remainingObservations?.count).toBe(0)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('lets a workspace manager without a direct project actor update the project policy', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId } = await seedPost(database)
+            const updated = await store.updateProjectPostPolicy({
+                projectId,
+                subjectId: 'workspace-admin-without-grant',
+                editorsCanRemovePublishedPosts: true,
+            })
+            expect(updated).toEqual({ editorsCanRemovePublishedPosts: true })
+            const events = (await store.listAuditEvents(projectId, 'user-1')) ?? []
+            const policyEvent = events.find(event => event.action === 'project.policy.updated')
+            expect(JSON.parse(policyEvent?.metadataJson ?? '{}')).toMatchObject({
+                setting: 'editors_remove_published_posts',
+                from: false,
+                to: true,
+                actorSubjectId: 'workspace-admin-without-grant',
+            })
         } finally {
             await closeTestDatabase(database)
         }

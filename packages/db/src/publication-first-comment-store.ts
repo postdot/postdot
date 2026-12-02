@@ -243,6 +243,13 @@ function buildNativeReceiptProof(dialect: SqlDialect): string {
               and proof_publications.state = 'published'
               and proof_publications.delivery_mode = 'automatic'
               and proof_publications.published_at is not null
+              and not exists (
+                  select 1
+                  from posts
+                  where posts.project_id = proof_publications.project_id
+                    and posts.id = proof_publications.post_id
+                    and posts.deleted_at is not null
+              )
               and proof_profiles.state <> 'disabled'
               and proof_profiles.origin = 'built_in'
               and ${jsonExtractTextSql(dialect, 'proof_profiles.profile_json', ['execution', 'kind'])} = 'built_in'
@@ -273,6 +280,13 @@ export function createPublicationFirstCommentStore(
         from publications
         where project_id = ?1
           and id = ?2
+          and not exists (
+              select 1
+              from posts
+              where posts.project_id = publications.project_id
+                and posts.id = publications.post_id
+                and posts.deleted_at is not null
+          )
     `)
     const loadNativeReceiptStatement = db.statement<NativeReceiptRow, [string, string, string]>(`
         select proof_executions.id as "executionRevisionId",
@@ -357,6 +371,13 @@ export function createPublicationFirstCommentStore(
           and proof_executions.id = ?2
           and proof_executions.publication_id = ?3
           and proof_executions.delivery_mode = 'automatic'
+          and not exists (
+              select 1
+              from posts
+              where posts.project_id = proof_publications.project_id
+                and posts.id = proof_publications.post_id
+                and posts.deleted_at is not null
+          )
     `)
     const loadCredentialStatement = db.statement<CredentialRow, [string, string]>(`
         select id,
@@ -400,6 +421,18 @@ export function createPublicationFirstCommentStore(
           and channel_profile_versions.origin = 'built_in'
           and ${jsonExtractTextSql(dialect, 'channel_profile_versions.profile_json', ['execution', 'kind'])} = 'built_in'
     `)
+    const commentPostNotInTrash = `
+        not exists (
+            select 1
+            from publications
+            inner join posts
+                on posts.project_id = publications.project_id
+               and posts.id = publications.post_id
+            where publications.project_id = publication_first_comments.project_id
+              and publications.id = publication_first_comments.publication_id
+              and posts.deleted_at is not null
+        )
+    `
     const nextEventStatement = db.statement<{ readonly eventAt: number | null }, [number]>(`
         select min(event_at) as "eventAt"
         from (
@@ -407,6 +440,7 @@ export function createPublicationFirstCommentStore(
             from publication_first_comments
             where state = 'pending'
               and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = publication_first_comments.project_id and state <> 'active')
+              and ${commentPostNotInTrash}
               and due_at is not null
             union all
             select lease_expires_at as event_at
@@ -520,6 +554,7 @@ export function createPublicationFirstCommentStore(
                 and resource_id = publication_first_comments.project_id
                 and state <> 'active'
           )
+          and ${commentPostNotInTrash}
           and due_at <= ?1
           and (cast(?2 as text) is null or project_id = ?2)
         order by due_at asc, id asc

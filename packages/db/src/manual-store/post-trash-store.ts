@@ -233,6 +233,64 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
           and id = ?2
           and deleted_at is not null
     `)
+    const purgeExecutionRevisionMediaStatement = sql.statement<
+        void,
+        [projectId: string, postId: string]
+    >(`
+        delete from publication_execution_revision_media
+        where project_id = ?1
+          and execution_revision_id in (
+              select er.id
+              from publication_execution_revisions as er
+              inner join publications as p
+                  on p.project_id = er.project_id
+                 and p.id = er.publication_id
+              where er.project_id = ?1
+                and p.post_id = ?2
+          )
+    `)
+    const purgeExecutionRevisionsStatement = sql.statement<
+        void,
+        [projectId: string, postId: string]
+    >(`
+        delete from publication_execution_revisions
+        where project_id = ?1
+          and publication_id in (
+              select id from publications
+              where project_id = ?1 and post_id = ?2
+          )
+    `)
+    const purgeApprovalRequestsStatement = sql.statement<
+        void,
+        [projectId: string, postId: string]
+    >(`
+        delete from publication_approval_requests
+        where project_id = ?1
+          and publication_id in (
+              select id from publications
+              where project_id = ?1 and post_id = ?2
+          )
+    `)
+    const purgeDraftAdoptionsStatement = sql.statement<void, [projectId: string, postId: string]>(`
+        delete from publication_draft_adoptions
+        where project_id = ?1
+          and publication_id in (
+              select id from publications
+              where project_id = ?1 and post_id = ?2
+          )
+    `)
+    const purgeProviderObservationsStatement = sql.statement<
+        void,
+        [projectId: string, postId: string]
+    >(`
+        delete from provider_analytics_observations
+        where project_id = ?1
+          and postdot_entity_type = 'publication'
+          and postdot_entity_id in (
+              select id from publications
+              where project_id = ?1 and post_id = ?2
+          )
+    `)
     const purgePostStatement = sql.statement<
         { changes: number },
         [projectId: string, postId: string]
@@ -562,6 +620,13 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
                 createdAt: timestamp,
             })
         }
+        // Remove tables that reference target/media revisions with ON DELETE RESTRICT, plus
+        // polymorphic provider analytics observations, before cascading from posts (ADR-107).
+        await purgeExecutionRevisionMediaStatement.run(projectId, postId)
+        await purgeExecutionRevisionsStatement.run(projectId, postId)
+        await purgeApprovalRequestsStatement.run(projectId, postId)
+        await purgeDraftAdoptionsStatement.run(projectId, postId)
+        await purgeProviderObservationsStatement.run(projectId, postId)
         const removed = await purgePostStatement.run(projectId, postId)
         if (removed.changes !== 1)
             throw new DomainInvariantError('claim_mismatch', 'Could not delete the post forever')
@@ -613,9 +678,16 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
     const updateProjectPolicyTransaction = defineTransaction(
         database,
         async (input: UpdateProjectPostPolicyInput): Promise<ProjectPostPolicy | null> => {
+            const currentPolicy = await loadProjectPolicyStatement.get(input.projectId)
+            if (currentPolicy === null) return null
             const actorRow = await options.loadActor(input.projectId, input.subjectId)
-            if (actorRow === null) return null
-            const before = await editorsMayRemovePublished(input.projectId)
+            // Workspace owners/administrators may change a project's policy without a direct
+            // project grant (ADR-107); attribute the journal row to the project system actor and
+            // record the acting subject in metadata.
+            const auditActorId =
+                actorRow?.id ?? (await loadSystemActorStatement.get(input.projectId))?.id ?? null
+            if (auditActorId === null) return null
+            const before = currentPolicy.editorsRemovePublishedPosts === 1
             if (before === input.editorsCanRemovePublishedPosts)
                 return { editorsCanRemovePublishedPosts: before }
             const timestamp = requireTimestamp(options.now(), 'now')
@@ -628,7 +700,7 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
             await options.insertAuditEvent({
                 id: options.createId(),
                 projectId: input.projectId,
-                actorId: actorRow.id,
+                actorId: auditActorId,
                 action: 'project.policy.updated',
                 entityType: 'project',
                 entityId: input.projectId,
@@ -636,6 +708,7 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
                     setting: 'editors_remove_published_posts',
                     from: before,
                     to: input.editorsCanRemovePublishedPosts,
+                    ...(actorRow === null ? { actorSubjectId: input.subjectId } : {}),
                 }),
                 createdAt: timestamp,
             })
