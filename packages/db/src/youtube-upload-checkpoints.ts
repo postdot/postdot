@@ -13,7 +13,12 @@ export interface YouTubeUploadClaim {
 
 export type YouTubeUploadCheckpoint =
     | { kind: 'uploading'; sessionUrl: string; createdAt: number }
-    | { kind: 'received'; videoId: string; createdAt: number }
+    | {
+          kind: 'received'
+          videoId: string
+          createdAt: number
+          confirmation: 'confirmed' | 'channel_mismatch' | 'legacy'
+      }
 
 export type YouTubeVideoPrivacy = 'private' | 'unlisted' | 'public'
 
@@ -51,7 +56,7 @@ export interface YouTubeDueProcessingCheck {
     readonly executionRevisionId: string
     readonly videoId: string
     readonly expectedPrivacy: YouTubeVideoPrivacy | null
-    readonly createdAt: number
+    readonly publishedAt: number
     readonly credentialId: string | null
     readonly expectedChannelId: string | null
     readonly providerApplicationId: string | null
@@ -92,12 +97,14 @@ export function createYouTubeUploadCheckpointStore(
             sessionNonce: Uint8Array | null
             sessionCiphertext: Uint8Array | null
             videoId: string | null
+            processingState: string | null
             createdAt: number
         },
         ClaimParams
     >(`
         select session_key_id as sessionKeyId, session_nonce as sessionNonce,
-               session_ciphertext as sessionCiphertext, video_id as videoId, created_at as createdAt
+               session_ciphertext as sessionCiphertext, video_id as videoId,
+               processing_state as processingState, created_at as createdAt
         from youtube_upload_checkpoints
         where project_id = ?1 and job_id = ?2 and execution_revision_id = ?3
           and exists (${currentClaim})
@@ -114,18 +121,23 @@ export function createYouTubeUploadCheckpointStore(
     `)
     const record = sql.statement<
         { changes: number },
-        [...ClaimParams, string, YouTubeVideoPrivacy | null]
+        [...ClaimParams, string, YouTubeVideoPrivacy | null, 'processing' | 'channel_mismatch']
     >(`
         update youtube_upload_checkpoints
         set video_id = ?6,
             session_key_id = null,
             session_nonce = null,
             session_ciphertext = null,
-            processing_state = coalesce(processing_state, 'processing'),
+            processing_state = coalesce(processing_state, ?8),
             actual_privacy = coalesce(?7, actual_privacy),
-            processing_next_check_at = coalesce(processing_next_check_at, ?5)
+            processing_next_check_at = case when ?8 = 'processing' then coalesce(processing_next_check_at, ?5) end
         where project_id = ?1 and job_id = ?2 and execution_revision_id = ?3
           and (video_id is null or video_id = ?6) and exists (${currentClaim})
+    `)
+    const confirmedVideoId = sql.statement<{ videoId: string }, [string, string]>(`
+        select video_id as videoId from youtube_upload_checkpoints
+        where project_id = ?1 and job_id = ?2 and video_id is not null
+          and processing_state = 'processing'
     `)
     const nextProcessingCheck = sql.statement<{ nextAt: number | null }, []>(`
         select min(c.processing_next_check_at) as nextAt
@@ -135,7 +147,8 @@ export function createYouTubeUploadCheckpointStore(
         where c.video_id is not null
           and c.processing_state = 'processing'
           and c.processing_next_check_at is not null
-          and p.state = 'published'
+          and p.state = 'published' and p.external_id = c.video_id
+          and j.state = 'succeeded' and p.remote_removed_at is null
     `)
     const listDueProcessing = sql.statement<
         {
@@ -146,12 +159,12 @@ export function createYouTubeUploadCheckpointStore(
             executionRevisionId: string
             videoId: string
             expectedPrivacy: string | null
-            createdAt: number
+            publishedAt: number
             credentialId: string | null
             expectedChannelId: string | null
             providerApplicationId: string | null
         },
-        [projectId: string, at: number]
+        [at: number]
     >(`
         select c.project_id as projectId,
                c.job_id as jobId,
@@ -160,9 +173,9 @@ export function createYouTubeUploadCheckpointStore(
                c.execution_revision_id as executionRevisionId,
                c.video_id as videoId,
                ${jsonExtractTextSql(sql.dialect, 'r.content_json', ['privacy'])} as expectedPrivacy,
-               c.created_at as createdAt,
+               p.published_at as publishedAt,
                pc.credential_id as credentialId,
-               pc.destination_id as expectedChannelId,
+               ${jsonExtractTextSql(sql.dialect, 'r.destination_snapshot_json', ['destinationId'])} as expectedChannelId,
                cred.provider_application_id as providerApplicationId
         from youtube_upload_checkpoints c
         join jobs j on j.project_id = c.project_id and j.id = c.job_id
@@ -180,12 +193,12 @@ export function createYouTubeUploadCheckpointStore(
           on pc.workspace_id = pub.workspace_id and pc.publisher_id = pub.id
         left join publisher_credentials cred
           on cred.workspace_id = pc.workspace_id and cred.id = pc.credential_id
-        where c.project_id = ?1
-          and c.video_id is not null
+        where c.video_id is not null
           and c.processing_state = 'processing'
           and c.processing_next_check_at is not null
-          and c.processing_next_check_at <= ?2
-          and p.state = 'published'
+          and c.processing_next_check_at <= ?1
+          and p.state = 'published' and p.external_id = c.video_id
+          and j.state = 'succeeded' and p.remote_removed_at is null
         order by c.processing_next_check_at, c.job_id
         limit 1
     `)
@@ -269,7 +282,17 @@ export function createYouTubeUploadCheckpointStore(
             }, 'deferred')
             if (!row) return null
             if (row.videoId)
-                return { kind: 'received', videoId: row.videoId, createdAt: row.createdAt }
+                return {
+                    kind: 'received',
+                    videoId: row.videoId,
+                    createdAt: row.createdAt,
+                    confirmation:
+                        row.processingState === 'channel_mismatch'
+                            ? 'channel_mismatch'
+                            : row.processingState === null
+                              ? 'legacy'
+                              : 'confirmed',
+                }
             if (!row.sessionKeyId || !row.sessionNonce || !row.sessionCiphertext) {
                 throw new Error('YouTube upload checkpoint has an invalid session')
             }
@@ -294,22 +317,33 @@ export function createYouTubeUploadCheckpointStore(
         async recordVideo(
             claim: YouTubeUploadClaim,
             videoId: string,
-            options?: { readonly privacy?: YouTubeVideoPrivacy | null }
+            options?: {
+                readonly privacy?: YouTubeVideoPrivacy | null
+                readonly channelMismatch?: boolean
+            }
         ): Promise<boolean> {
             if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error('Invalid YouTube video ID')
             return (
-                (await record.run(...args(claim, now()), videoId, options?.privacy ?? null))
-                    .changes === 1
+                (
+                    await record.run(
+                        ...args(claim, now()),
+                        videoId,
+                        options?.privacy ?? null,
+                        options?.channelMismatch ? 'channel_mismatch' : 'processing'
+                    )
+                ).changes === 1
             )
+        },
+        async readConfirmedVideoId(projectId: string, jobId: string): Promise<string | null> {
+            return (await confirmedVideoId.get(projectId, jobId))?.videoId ?? null
         },
         async getNextProcessingCheckAt(): Promise<number | null> {
             return (await nextProcessingCheck.get())?.nextAt ?? null
         },
         async readDueProcessingCheck(
-            projectId: string,
             at: number = now()
         ): Promise<YouTubeDueProcessingCheck | null> {
-            const row = await listDueProcessing.get(projectId, at)
+            const row = await listDueProcessing.get(at)
             if (!row) return null
             const expectedPrivacy =
                 row.expectedPrivacy === 'private' ||
@@ -325,7 +359,7 @@ export function createYouTubeUploadCheckpointStore(
                 executionRevisionId: row.executionRevisionId,
                 videoId: row.videoId,
                 expectedPrivacy,
-                createdAt: row.createdAt,
+                publishedAt: row.publishedAt,
                 credentialId: row.credentialId,
                 expectedChannelId: row.expectedChannelId,
                 providerApplicationId: row.providerApplicationId,

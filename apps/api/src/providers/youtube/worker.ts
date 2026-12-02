@@ -140,7 +140,11 @@ export function createYouTubeProviderAdapter(
                 claimToken,
             }
             const checkpoint = await checkpoints.read(claim)
-            if (checkpoint?.kind === 'received') {
+            if (checkpoint?.kind === 'received' && checkpoint.confirmation !== 'legacy') {
+                if (checkpoint.confirmation === 'channel_mismatch')
+                    return ambiguousFailure(
+                        'YouTube returned a video on a different channel. Check the existing upload.'
+                    )
                 return {
                     type: 'published',
                     externalId: checkpoint.videoId,
@@ -217,6 +221,41 @@ export function createYouTubeProviderAdapter(
 
             const request = { accessToken: credential.accessToken, signal }
 
+            // Older receipts did not distinguish an upload on the wrong channel.
+            // Verify ownership once when resuming an upload from before processing tracking.
+            if (checkpoint?.kind === 'received') {
+                const status = await client.readVideoStatus({
+                    ...request,
+                    videoId: checkpoint.videoId,
+                    expectedChannelId: channel.id,
+                })
+                if (status.kind === 'unconfirmed' || status.kind === 'throttled')
+                    return deferred(
+                        'Waiting to confirm the existing YouTube upload',
+                        Math.max(retryDelayMs, status.retryAfterMs ?? 0)
+                    )
+                if (status.kind === 'channel-mismatch' || status.kind === 'missing')
+                    return ambiguousFailure(
+                        'YouTube could not confirm the existing upload on this channel.'
+                    )
+                if (status.kind === 'rejected')
+                    return ambiguousFailure(
+                        'Reconnect the YouTube channel and check the existing upload.'
+                    )
+                if (
+                    !(await checkpoints.recordVideo(claim, checkpoint.videoId, {
+                        privacy: 'privacy' in status ? status.privacy : null,
+                    }))
+                ) {
+                    return ambiguousFailure('The YouTube video receipt could not be saved.')
+                }
+                return {
+                    type: 'published',
+                    externalId: checkpoint.videoId,
+                    externalUrl: `https://www.youtube.com/watch?v=${checkpoint.videoId}`,
+                }
+            }
+
             let sessionUrl: string
             let progress: YouTubeUploadProgress
             if (checkpoint) {
@@ -275,6 +314,7 @@ export function createYouTubeProviderAdapter(
                 if (progress.channelId !== null && progress.channelId !== channel.id) {
                     await checkpoints.recordVideo(claim, progress.videoId, {
                         privacy: progress.privacy,
+                        channelMismatch: true,
                     })
                     return ambiguousFailure(
                         'YouTube returned a video on a different channel. Check the existing upload.'

@@ -118,9 +118,9 @@ test('YouTube worker probes a durable upload after a lost response and an expire
             builtInProviderRegistry: createBuiltInProviderRegistry([
                 createYouTubeProviderAdapter(runtime),
             ]),
-            postPublishChecks: [createYouTubeProcessingTracker({ runtime, now })],
         })
     let worker = makeWorker()
+    const processing = createYouTubeProcessingTracker({ runtime, now })
 
     try {
         await database.sql
@@ -294,6 +294,7 @@ test('YouTube worker probes a durable upload after a lost response and an expire
         ).toBe(false)
         worker = makeWorker()
         await worker.processDueEvents(clock)
+        await processing.processDueEvent()
         expect({ starts, uploads, probes, statusChecks }).toEqual({
             starts: 1,
             uploads: 2,
@@ -325,6 +326,7 @@ test('YouTube worker probes a durable upload after a lost response and an expire
         })
         clock += 30_001
         await worker.processDueEvents(clock)
+        await processing.processDueEvent()
         expect({ starts, uploads, probes, statusChecks }).toEqual({
             starts: 1,
             uploads: 2,
@@ -483,7 +485,6 @@ async function setupYouTubeWorkerScenario(input: {
         builtInProviderRegistry: createBuiltInProviderRegistry([
             createYouTubeProviderAdapter(runtime),
         ]),
-        postPublishChecks: [createYouTubeProcessingTracker({ runtime, now })],
     })
     await database.sql
         .statement(
@@ -580,6 +581,7 @@ async function setupYouTubeWorkerScenario(input: {
         runtime,
         store,
         worker,
+        processing: createYouTubeProcessingTracker({ runtime, now }),
         projectId,
         channelId: channel.id,
         postId: created.post.id,
@@ -598,6 +600,68 @@ async function setupYouTubeWorkerScenario(input: {
         },
     }
 }
+
+test('an expired claim with a confirmed upload settles without a live connection', async () => {
+    const scenario = await setupYouTubeWorkerScenario({
+        onVideoStatus: () => {
+            throw new Error('Recovery should not contact YouTube')
+        },
+    })
+    try {
+        const { database, projectId, runtime, videoId } = scenario
+        const workflow = createWorkflowStore(database, {
+            readConfirmedReceipt: scenario.processing.readConfirmedReceipt,
+        })
+        const now = scenario.getClock()
+        const actorId = await workflow.ensureSystemActor(projectId, now)
+        if (!actorId) throw new Error('Missing system actor')
+        const claimToken = 'confirmed-upload'
+        const job = await workflow.claimNextDueJob({
+            actorId,
+            claimToken,
+            now,
+            leaseExpiresAt: now + 100,
+        })
+        if (!job) throw new Error('Missing upload job')
+        expect(await workflow.startExternalEffect(job.id, claimToken, now)).toBe(true)
+        const target = await runtime.publisherStore.getPublisherExecutionTarget(job.id, claimToken)
+        if (!target) throw new Error('Missing execution revision')
+        const claim = {
+            projectId,
+            jobId: job.id,
+            executionRevisionId: target.executionRevisionId,
+            claimToken,
+        }
+        expect(
+            await runtime.youtubeUploadCheckpoints.start(
+                claim,
+                'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=recovery'
+            )
+        ).toBe(true)
+        expect(await runtime.youtubeUploadCheckpoints.recordVideo(claim, videoId)).toBe(true)
+        await runtime.publisherStore.disconnectPublisherConnection({
+            projectId,
+            channelId: scenario.channelId,
+            subjectId: scenario.subjectId,
+        })
+        scenario.advanceClock(101)
+        await workflow.recoverExpiredClaims(scenario.getClock())
+        expect(
+            await database.sql
+                .statement(
+                    'select state, external_id as externalId, external_url as externalUrl from publications where id = ?1'
+                )
+                .get(scenario.publicationId)
+        ).toEqual({
+            state: 'published',
+            externalId: videoId,
+            externalUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        })
+        expect(scenario.getStatusCalls()).toBe(0)
+    } finally {
+        await scenario.cleanup()
+    }
+})
 
 test('YouTube publication stays published when channel connection is lost during processing', async () => {
     const scenario = await setupYouTubeWorkerScenario({
@@ -631,7 +695,7 @@ test('YouTube publication stays published when channel connection is lost during
         })
 
         scenario.advanceClock(30_001)
-        await scenario.worker.processDueEvents(scenario.getClock())
+        await scenario.processing.processDueEvent()
 
         // The publication remains published with its video ID and URL.
         expect(
@@ -678,6 +742,8 @@ test('YouTube publication stays published when post changes during processing', 
                 .get(scenario.publicationId)
         ).toEqual({ state: 'published', externalId: scenario.videoId })
 
+        await scenario.processing.processDueEvent()
+
         // Update the source post while YouTube is still processing the uploaded video.
         await scenario.store.savePostSource({
             projectId: scenario.projectId,
@@ -691,7 +757,7 @@ test('YouTube publication stays published when post changes during processing', 
         })
 
         scenario.advanceClock(30_001)
-        await scenario.worker.processDueEvents(scenario.getClock())
+        await scenario.processing.processDueEvent()
 
         expect(
             await scenario.database.sql
@@ -728,8 +794,9 @@ test('YouTube processing rejection is tracked separately without failing the pub
     })
     try {
         await scenario.worker.processDueEvents(scenario.getClock())
+        await scenario.processing.processDueEvent()
         scenario.advanceClock(30_001)
-        await scenario.worker.processDueEvents(scenario.getClock())
+        await scenario.processing.processDueEvent()
 
         expect(
             await scenario.database.sql

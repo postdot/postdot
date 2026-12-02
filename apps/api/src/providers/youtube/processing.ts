@@ -1,3 +1,4 @@
+import type { ReadConfirmedPublicationReceipt } from '@postdot/db'
 import { createYouTubeUploadClient } from '@postdot/youtube'
 
 import type { PublisherRuntime } from '../../modules/publishers/runtime'
@@ -22,15 +23,27 @@ export function createYouTubeProcessingTracker(input: {
     const now = input.now ?? Date.now
     const checkpoints = input.runtime.youtubeUploadCheckpoints
 
+    const readConfirmedReceipt: ReadConfirmedPublicationReceipt = async (projectId, jobId) => {
+        const videoId = await checkpoints.readConfirmedVideoId(projectId, jobId)
+        return videoId
+            ? {
+                  type: 'published',
+                  externalId: videoId,
+                  externalUrl: `https://www.youtube.com/watch?v=${videoId}`,
+              }
+            : null
+    }
+
     return {
+        readConfirmedReceipt,
         kind: 'youtube-processing',
         getNextEventAt: () => checkpoints.getNextProcessingCheckAt(),
-        async processDueEvent(projectId: string): Promise<boolean> {
+        async processDueEvent(): Promise<boolean> {
             const at = now()
-            const due = await checkpoints.readDueProcessingCheck(projectId, at)
+            const due = await checkpoints.readDueProcessingCheck(at)
             if (!due) return false
 
-            if (at - due.createdAt >= processingWindowMs) {
+            if (at - due.publishedAt >= processingWindowMs) {
                 await checkpoints.recordProcessingCheck({
                     projectId: due.projectId,
                     jobId: due.jobId,
@@ -70,12 +83,14 @@ export function createYouTubeProcessingTracker(input: {
             }
 
             const fetcher = application.fetcher ?? fetch
+            const signal = AbortSignal.timeout(30_000)
             const credential = await resolveYouTubeAccessToken({
                 projectId: due.projectId,
                 credentialId: due.credentialId,
                 expectedChannelId: due.expectedChannelId,
                 application,
                 fetcher,
+                signal,
                 withPublisherCredentialRefresh:
                     input.runtime.credentialStore.withPublisherCredentialRefresh,
             })
@@ -107,6 +122,7 @@ export function createYouTubeProcessingTracker(input: {
             const status = await client.readVideoStatus({
                 accessToken: credential.accessToken,
                 videoId: due.videoId,
+                signal,
                 expectedChannelId: due.expectedChannelId,
             })
 

@@ -1,4 +1,5 @@
 import { createAuth, loopbackTwin } from '@postdot/auth'
+import { NextEventScheduler } from '@postdot/core'
 import {
     createCustomHttpTransport,
     createNetworkControlledBinaryFetcher,
@@ -659,12 +660,36 @@ async function startServerWithRuntimeLock(
     const metrics = metricsConfiguration === undefined ? undefined : createPostdotMetrics()
     const publicationReplies = createPublicationRepliesService({ database, publisher })
     const publicationFirstComments = createPublicationFirstCommentService({ database, publisher })
+    const postPublishChecks = providerPostPublishCheckFactories.flatMap(createChecks =>
+        createChecks({ publisher, fetcher: mastodonFetcher })
+    )
+    const postPublishSchedulers = postPublishChecks.map(check => {
+        let pollAt = Date.now() + 30_000
+        return new NextEventScheduler({
+            // Poll for newly published receipts even if there was no pending check at startup.
+            getNextEventAt: async () => {
+                return Math.min((await check.getNextEventAt()) ?? pollAt, pollAt)
+            },
+            processDueEvents: async () => {
+                pollAt = Date.now() + 30_000
+                await check.processDueEvent()
+            },
+            retryDelay: () => 30_000,
+            onError: error => {
+                console.error('[postdot-workflow] post-publish check failed', check.kind, error)
+            },
+        })
+    })
     const worker = createPublicationWorker({
         replies: publicationReplies,
         firstComments: publicationFirstComments,
-        postPublishChecks: providerPostPublishCheckFactories.flatMap(createChecks =>
-            createChecks({ publisher, fetcher: mastodonFetcher })
-        ),
+        readConfirmedReceipt: async (projectId, jobId) => {
+            for (const check of postPublishChecks) {
+                const receipt = await check.readConfirmedReceipt(projectId, jobId)
+                if (receipt) return receipt
+            }
+            return null
+        },
         database,
         publisherStore: publisher.publisherStore,
         publisherCredentialStore: publisher.credentialStore,
@@ -697,7 +722,7 @@ async function startServerWithRuntimeLock(
     dependencies.stopWorker = async () => {
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
-        await worker.stop()
+        await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
         await emailRuntime?.stop()
         await webhookRuntime?.stop()
     }
@@ -814,6 +839,7 @@ async function startServerWithRuntimeLock(
         webhookRuntime?.start()
         await Promise.all([
             worker.start(),
+            ...postPublishSchedulers.map(check => check.start()),
             mediaMaintenance.start(),
             posterRuntime?.start(),
             emailRuntime?.start(),
