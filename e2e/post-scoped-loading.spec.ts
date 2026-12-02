@@ -9,6 +9,7 @@ test.use({ timezoneId: 'UTC' })
 async function capturePublicationListResponses(
     page: Page,
     projectId: string,
+    targetPostId: string,
     targetUrl: string,
     targetText: string
 ) {
@@ -16,6 +17,7 @@ async function capturePublicationListResponses(
     const issuedRequests = new Set<Request>()
     const responses: Array<{ url: string; status: number; count: number }> = []
     const pending: Array<Promise<void>> = []
+    const readErrors: unknown[] = []
 
     const onRequest = (request: Request) => {
         if (request.method() !== 'GET') return
@@ -35,7 +37,9 @@ async function capturePublicationListResponses(
                     status: response.status(),
                     count: parsed.publications?.length ?? 0,
                 })
-            })()
+            })().catch(error => {
+                readErrors.push(error)
+            })
         )
     }
 
@@ -48,7 +52,15 @@ async function capturePublicationListResponses(
         await page.goto(targetUrl)
         await firstListResponse
         await expect(composerText(page)).toHaveText(targetText)
+        expect(issuedRequests.size).toBeGreaterThan(0)
+        for (const request of issuedRequests) {
+            const url = new URL(request.url())
+            expect(url.searchParams.get('postId')).toBe(targetPostId)
+            expect(url.searchParams.get('cursor')).toBeNull()
+        }
         await Promise.all(pending)
+        if (readErrors.length)
+            throw new AggregateError(readErrors, 'Failed to read publication lists')
     } finally {
         page.off('request', onRequest)
         page.off('response', onResponse)
@@ -129,6 +141,7 @@ test('opening a post loads only its own publications instead of the project list
     const postListRequests = await capturePublicationListResponses(
         page,
         project.id,
+        targetPost.id,
         `/dashboard/projects/${project.id}/posts/${targetPost.id}`,
         targetText
     )
@@ -150,6 +163,7 @@ test('opening a post loads only its own publications instead of the project list
     const publicationListRequests = await capturePublicationListResponses(
         page,
         project.id,
+        targetPost.id,
         `/dashboard/projects/${project.id}/publications/${targetPublications[0].id}`,
         targetText
     )
