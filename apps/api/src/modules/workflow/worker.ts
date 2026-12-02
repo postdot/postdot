@@ -54,6 +54,7 @@ export interface PublicationWorkerOptions {
         processDueEvent(projectId: string): Promise<boolean>
     }
     readonly readConfirmedReceipt?: ReadConfirmedPublicationReceipt
+    readonly omitExternalReceiptInAudit?: (provider: string | null) => boolean
     readonly database: DatabaseHandle
     readonly publisherStore: ReturnType<typeof createPublisherStore>
     readonly publisherCredentialStore: ReturnType<typeof createPublisherCredentialStore>
@@ -91,6 +92,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
     const now = options.now ?? Date.now
     const workflowStore = createWorkflowStore(options.database, {
         readConfirmedReceipt: options.readConfirmedReceipt,
+        omitExternalReceiptInAudit: options.omitExternalReceiptInAudit,
         publicMediaUrlAvailable:
             options.resolveBuiltInMediaUrl !== undefined ||
             options.resolveCustomHttpMediaUrl !== undefined,

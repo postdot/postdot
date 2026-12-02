@@ -96,6 +96,16 @@ export const youtubeChannelProfile: ChannelProfileDefinition = {
 
 export const youtubeChannelProfileValidationAdapter: ChannelProfileValidationAdapter = {
     contractId: 'youtube',
+    prepareDuplicateContent(profile, content) {
+        if (
+            profile.execution.kind !== 'built_in' ||
+            profile.execution.revision !== youtubeExecutionRevision
+        ) {
+            return content
+        }
+        const { agreeToYouTubeUploadTerms: _previousConsent, ...copy } = content
+        return copy
+    },
     validate(profile, content) {
         if (
             profile.execution.kind !== 'built_in' ||

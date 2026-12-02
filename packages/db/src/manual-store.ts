@@ -1136,6 +1136,8 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 subjectId
             ),
         createPost: async input => await publicationCreationStore.createPost(input),
+        prepareDuplicateContent: (profile, content) =>
+            profileCompiler.prepareDuplicateContent(profile, content),
         insertAuditEvent: async input => {
             recordDatabaseCommitProject(database, input.projectId)
             await insertAuditEventStatement.run(

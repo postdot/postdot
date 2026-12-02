@@ -23,6 +23,9 @@ export const youtubeModule = {
     connection,
     application: youtubeApplicationPolicy,
     profile: youtubeChannelProfile,
+    audit: {
+        omitExternalReceipt: true,
+    },
 } as const
 
 export const createYouTubeAdapters = ({ publisher }: ProviderWorkerContext) => [

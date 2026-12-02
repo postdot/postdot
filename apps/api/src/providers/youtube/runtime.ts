@@ -1,7 +1,8 @@
-import { createSecretCipher, createYouTubeUploadCheckpointStore } from '@postdot/db'
+import { createSecretCipher } from '@postdot/db'
 import type { OAuthFetcher } from '@postdot/oauth'
 
 import type { ProviderRuntimeContext } from '../runtime-context'
+import { createYouTubeUploadCheckpointStore } from './upload-checkpoints'
 
 export interface YouTubeRuntimeOptions {
     readonly youtube?: { readonly fetcher?: OAuthFetcher }

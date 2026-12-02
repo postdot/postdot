@@ -185,6 +185,10 @@ export interface CompiledChannelProfile {
 export interface ChannelProfileValidationAdapter {
     readonly contractId: string
     prepareProfile?(profile: ChannelProfileDefinition): ChannelProfileDefinition
+    prepareDuplicateContent?(
+        profile: ChannelProfileDefinition,
+        content: Readonly<Record<string, unknown>>
+    ): Readonly<Record<string, unknown>>
     validate(
         profile: ChannelProfileDefinition,
         content: Readonly<Record<string, unknown>>
@@ -1041,6 +1045,15 @@ export class ChannelProfileCompiler {
         return validationSuccess(
             createCompiledProfile(snapshot, validationProfile, validator, validationAdapter)
         )
+    }
+
+    prepareDuplicateContent(
+        profile: ChannelProfileDefinition,
+        content: Readonly<Record<string, unknown>>
+    ): Readonly<Record<string, unknown>> {
+        if (profile.execution.kind !== 'built_in') return content
+        const adapter = this.#validationAdapters.get(profile.execution.contractId)
+        return adapter?.prepareDuplicateContent?.(profile, content) ?? content
     }
 
     clear(): void {

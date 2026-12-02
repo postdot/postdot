@@ -1,8 +1,10 @@
 import { DomainInvariantError } from '@postdot/core'
-
-import type { DatabaseHandle } from './client'
-import { encryptedSecretEnvelopeVersion, type SecretCipher } from './encrypted-secret-crypto'
-import { jsonExtractTextSql } from './sql/dialect'
+import {
+    encryptedSecretEnvelopeVersion,
+    jsonExtractTextSql,
+    type DatabaseHandle,
+    type SecretCipher,
+} from '@postdot/db'
 
 export interface YouTubeUploadClaim {
     projectId: string
