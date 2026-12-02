@@ -142,6 +142,26 @@ export function extractTargetMediaReferences(
     return references
 }
 
+export function omitTargetMediaAssets(
+    profile: ChannelProfileDefinition,
+    content: TargetContent,
+    omitted: ReadonlySet<string>
+): TargetContent {
+    if (omitted.size === 0) return content
+    const target = structuredClone(content) as Record<string, unknown>
+    for (const binding of profile.fieldBindings) {
+        if (binding.semantic !== 'ordered_media') continue
+        const media = readJsonPointer(target, binding.path)
+        if (!Array.isArray(media)) continue
+        const kept = media.filter(item => {
+            const assetId = readJsonPointer(item, binding.item.assetIdPath)
+            return typeof assetId !== 'string' || !omitted.has(assetId.trim())
+        })
+        if (kept.length !== media.length) setJsonPointer(target, binding.path, kept)
+    }
+    return target
+}
+
 function sourceValueForBinding(
     source: SourceContent,
     binding: ChannelFieldBinding
