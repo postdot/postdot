@@ -131,7 +131,8 @@ export function toPublication(row: PublicationRow): Publication {
                   removedBy: row.remoteRemovedByActorId
                       ? {
                             id: row.remoteRemovedByActorId,
-                            displayName: row.remoteRemovedByDisplayName ?? row.remoteRemovedByActorId,
+                            displayName:
+                                row.remoteRemovedByDisplayName ?? row.remoteRemovedByActorId,
                         }
                       : null,
                   errorMessage: row.remoteRemovalError ?? null,

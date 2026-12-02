@@ -1,3 +1,4 @@
+// cspell:ignore yihcrp
 import { describe, expect, it } from 'bun:test'
 
 import {
@@ -13,7 +14,10 @@ describe('hasBlueskyDeleteScope', () => {
             true
         )
         expect(
-            hasBlueskyDeleteScope(['atproto', 'repo:app.bsky.feed.post?action=create&action=delete'])
+            hasBlueskyDeleteScope([
+                'atproto',
+                'repo:app.bsky.feed.post?action=create&action=delete',
+            ])
         ).toBe(true)
         expect(hasBlueskyDeleteScope(['atproto', 'transition:generic'])).toBe(true)
         expect(hasBlueskyDeleteScope(['atproto', 'repo:app.bsky.feed.post?action=create'])).toBe(

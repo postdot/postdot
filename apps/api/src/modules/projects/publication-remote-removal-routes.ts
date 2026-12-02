@@ -13,7 +13,9 @@ const forbiddenEditor = {
     },
 }
 
-export function registerPublicationRemoteRemovalRoutes<const Routes extends Record<string, unknown>>(
+export function registerPublicationRemoteRemovalRoutes<
+    const Routes extends Record<string, unknown>,
+>(
     app: AuthenticatedElysia<Routes>,
     options: {
         readonly remoteRemoval: PublicationRemoteRemovalService
@@ -34,7 +36,9 @@ export function registerPublicationRemoteRemovalRoutes<const Routes extends Reco
             params: publicationParams,
             body: Type.Optional(
                 Type.Object({
-                    expectedExternalId: Type.Optional(Type.String({ minLength: 1, maxLength: 2048 })),
+                    expectedExternalId: Type.Optional(
+                        Type.String({ minLength: 1, maxLength: 2048 })
+                    ),
                 })
             ),
             response: {
@@ -51,7 +55,8 @@ export function registerPublicationRemoteRemovalRoutes<const Routes extends Reco
             },
         },
         async ({ params, body, user, status }) => {
-            const role = (await options.access.getProjectMembership(params.projectId, user.id))?.role ?? null
+            const role =
+                (await options.access.getProjectMembership(params.projectId, user.id))?.role ?? null
             if (role !== 'owner' && role !== 'editor') {
                 return status(403, forbiddenEditor)
             }
@@ -73,7 +78,8 @@ export function registerPublicationRemoteRemovalRoutes<const Routes extends Reco
                     return status(409, {
                         error: {
                             code: 'project_archived',
-                            message: 'Archived projects cannot remove published posts from platforms',
+                            message:
+                                'Archived projects cannot remove published posts from platforms',
                         },
                     })
                 case 'forbidden':
@@ -82,7 +88,8 @@ export function registerPublicationRemoteRemovalRoutes<const Routes extends Reco
                     return status(409, {
                         error: {
                             code: 'publication_not_published',
-                            message: 'Only published channel versions can be removed from the platform',
+                            message:
+                                'Only published channel versions can be removed from the platform',
                         },
                     })
                 case 'unsupported':
@@ -111,8 +118,7 @@ export function registerPublicationRemoteRemovalRoutes<const Routes extends Reco
                     return status(409, {
                         error: {
                             code: 'missing_external_id',
-                            message:
-                                'No remote post identifier is recorded for this publication',
+                            message: 'No remote post identifier is recorded for this publication',
                         },
                     })
                 case 'completed':

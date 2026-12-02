@@ -38,7 +38,8 @@ describe('deleteMastodonStatus', () => {
             baseUrl: 'https://mastodon.example',
             accessToken: 'secret-token',
             statusId: '123456',
-            fetcher: async () => new Response(JSON.stringify({ error: 'Record not found' }), { status: 404 }),
+            fetcher: async () =>
+                new Response(JSON.stringify({ error: 'Record not found' }), { status: 404 }),
         })
 
         expect(outcome).toEqual({ type: 'removed', alreadyGone: true })

@@ -40,12 +40,12 @@ export const blueskyRemoval: ProviderRemoval = {
     },
 
     async removePublication(target, context): Promise<RemoteRemovalOutcome> {
-        const precheck = this.checkEligibility?.(target)
-        if (precheck) {
+        const eligibilityFailure = this.checkEligibility?.(target)
+        if (eligibilityFailure) {
             return {
                 type: 'permanent_failure',
-                code: precheck.code,
-                errorMessage: precheck.errorMessage,
+                code: eligibilityFailure.code,
+                errorMessage: eligibilityFailure.errorMessage,
             }
         }
 
@@ -64,13 +64,27 @@ export const blueskyRemoval: ProviderRemoval = {
             return {
                 type: 'permanent_failure',
                 code: 'reconnect_required',
-                errorMessage: 'The Bluesky session could not be restored. Reconnect the channel to continue.',
+                errorMessage:
+                    'The Bluesky session could not be restored. Reconnect the channel to continue.',
             }
         }
 
-        const grant = await restored.session.getTokenInfo()
-        const grantedScopes = grant.scope.split(/\s+/).filter(Boolean)
-        if (restored.session.did !== target.externalAccountId || !hasBlueskyDeleteScope(grantedScopes)) {
+        let grantedScopes: string[]
+        try {
+            const grant = await restored.session.getTokenInfo()
+            grantedScopes = grant.scope.split(/\s+/).filter(Boolean)
+        } catch {
+            // Nothing was sent yet, so a retry is safe.
+            return {
+                type: 'retryable_failure',
+                code: 'provider_unavailable',
+                errorMessage: 'Could not confirm the Bluesky session permissions. Try again.',
+            }
+        }
+        if (
+            restored.session.did !== target.externalAccountId ||
+            !hasBlueskyDeleteScope(grantedScopes)
+        ) {
             return {
                 type: 'permanent_failure',
                 code: 'reconnect_required',
@@ -105,7 +119,10 @@ export const blueskyRemoval: ProviderRemoval = {
                 signal: context.signal,
             })
             if (outcome.type !== 'removed') {
-                if (outcome.type === 'permanent_failure' && outcome.code === 'authentication_required') {
+                if (
+                    outcome.type === 'permanent_failure' &&
+                    outcome.code === 'authentication_required'
+                ) {
                     await context.publisher.credentialStore.markPublisherCredentialReconnectRequired(
                         target.projectId,
                         target.credentialId

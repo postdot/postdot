@@ -3686,5 +3686,6 @@
     "publication_remote_removal_toast_removed": "Auf {platform} gelöscht",
     "activity_publication_removed": "Auf der Plattform gelöscht",
     "activity_publication_removal_failed": "Löschen auf der Plattform fehlgeschlagen",
-    "activity_publication_removal_ambiguous": "Löschung auf der Plattform erfordert Aufmerksamkeit"
+    "activity_publication_removal_ambiguous": "Löschung auf der Plattform erfordert Aufmerksamkeit",
+    "publication_remote_removal_reconnect": "Diese {platform}-Verbindung kann noch keine Beiträge löschen. Verbinden Sie den Kanal erneut, um dies zu erlauben, und versuchen Sie es dann noch einmal."
 }

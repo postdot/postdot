@@ -56,9 +56,10 @@ export function hasBlueskyDeleteScope(scopes: readonly string[]): boolean {
 }
 
 export function parseBlueskyPostUri(uri: string): ParsedBlueskyPostUri | null {
-    const match = /^at:\/\/(did:[a-z0-9]+:[a-zA-Z0-9._:%-]+)\/app\.bsky\.feed\.post\/([a-zA-Z0-9._~-]+)$/.exec(
-        uri.trim()
-    )
+    const match =
+        /^at:\/\/(did:[a-z0-9]+:[a-zA-Z0-9._:%-]+)\/app\.bsky\.feed\.post\/([a-zA-Z0-9._~-]+)$/.exec(
+            uri.trim()
+        )
     if (!match) return null
     return {
         did: match[1]!,
@@ -89,7 +90,10 @@ function errorCode(error: unknown): string | null {
 
 function isTimeoutOrAbort(error: unknown, signal?: AbortSignal): boolean {
     if (signal?.aborted) return true
-    if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+    if (
+        error instanceof DOMException &&
+        (error.name === 'AbortError' || error.name === 'TimeoutError')
+    ) {
         return true
     }
     if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {

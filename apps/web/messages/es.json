@@ -3686,5 +3686,6 @@
     "publication_remote_removal_toast_removed": "Eliminada en {platform}",
     "activity_publication_removed": "Eliminada en la plataforma",
     "activity_publication_removal_failed": "Error al eliminar en la plataforma",
-    "activity_publication_removal_ambiguous": "La eliminación en la plataforma necesita atención"
+    "activity_publication_removal_ambiguous": "La eliminación en la plataforma necesita atención",
+    "publication_remote_removal_reconnect": "Esta conexión de {platform} aún no puede eliminar publicaciones. Vuelve a conectar el canal para permitirlo y inténtalo de nuevo."
 }

@@ -29,7 +29,11 @@ function responseErrorMessage(body: unknown, fallback: string, token: string): s
         }
         if (Array.isArray(body.errors) && body.errors.length > 0) {
             const first = body.errors[0]
-            if (isRecord(first) && typeof first.message === 'string' && first.message.trim().length > 0) {
+            if (
+                isRecord(first) &&
+                typeof first.message === 'string' &&
+                first.message.trim().length > 0
+            ) {
                 return redactToken(first.message.trim(), token).slice(0, 500)
             }
         }
@@ -42,7 +46,10 @@ function responseErrorMessage(body: unknown, fallback: string, token: string): s
 
 function isTimeoutOrAbort(error: unknown, signal?: AbortSignal): boolean {
     if (signal?.aborted) return true
-    if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+    if (
+        error instanceof DOMException &&
+        (error.name === 'AbortError' || error.name === 'TimeoutError')
+    ) {
         return true
     }
     if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
@@ -79,17 +86,23 @@ export async function deleteXTweet(input: DeleteXTweetInput): Promise<RemoteRemo
     const controller = new AbortController()
     const onAbort = () => controller.abort(input.signal?.reason)
     input.signal?.addEventListener('abort', onAbort, { once: true })
-    const timer = setTimeout(() => controller.abort(new DOMException('Timeout', 'TimeoutError')), timeoutMs)
+    const timer = setTimeout(
+        () => controller.abort(new DOMException('Timeout', 'TimeoutError')),
+        timeoutMs
+    )
 
     try {
-        const response = await fetcher(`${apiBaseUrl}/2/tweets/${encodeURIComponent(input.tweetId)}`, {
-            method: 'DELETE',
-            headers: {
-                accept: 'application/json',
-                authorization: `Bearer ${input.accessToken}`,
-            },
-            signal: controller.signal,
-        })
+        const response = await fetcher(
+            `${apiBaseUrl}/2/tweets/${encodeURIComponent(input.tweetId)}`,
+            {
+                method: 'DELETE',
+                headers: {
+                    accept: 'application/json',
+                    authorization: `Bearer ${input.accessToken}`,
+                },
+                signal: controller.signal,
+            }
+        )
 
         if (response.status === 204) {
             return { type: 'removed' }

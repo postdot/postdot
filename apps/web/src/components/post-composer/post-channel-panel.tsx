@@ -140,15 +140,18 @@ export function PostChannelPanel({
             if (getAccessEpoch() !== epoch) return
             if (response.remoteRemoval.state === 'removed') {
                 setRemoveRemoteOpen(false)
-                toast.success(
-                    m.publication_remote_removal_toast_removed({ platform: provider.name })
-                )
+                toast.add({
+                    title: m.publication_remote_removal_toast_removed({ platform: provider.name }),
+                    type: 'success',
+                })
             } else {
                 setRemoveRemoteError(
-                    response.remoteRemoval.errorMessage ??
-                        (response.remoteRemoval.state === 'ambiguous'
-                            ? m.publication_remote_removal_ambiguous({ platform: provider.name })
-                            : m.publication_remote_removal_failed({ platform: provider.name }))
+                    response.remoteRemoval.requiresReconnect
+                        ? m.publication_remote_removal_reconnect({ platform: provider.name })
+                        : response.remoteRemoval.state === 'ambiguous'
+                          ? m.publication_remote_removal_ambiguous({ platform: provider.name })
+                          : (response.remoteRemoval.errorMessage ??
+                            m.publication_remote_removal_failed({ platform: provider.name }))
                 )
                 setRemoveRemoteReconnect(response.remoteRemoval.requiresReconnect)
             }

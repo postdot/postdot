@@ -397,16 +397,11 @@ export function createProjectModule(input: ProjectModuleOptions) {
         { onWorkScheduled: options.onWorkScheduled }
     )
     const publicationRoutes = registerPublicationRemoteRemovalRoutes(
-        registerPublicationRoutes(
-            postRoutes,
-            options.manualStore,
-            options.access,
-            {
-                onWorkScheduled: options.onWorkScheduled,
-                projectChanges: options.projectChanges,
-                firstComments: options.publicationFirstComments,
-            }
-        ),
+        registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
+            onWorkScheduled: options.onWorkScheduled,
+            projectChanges: options.projectChanges,
+            firstComments: options.publicationFirstComments,
+        }),
         {
             remoteRemoval: options.publicationRemoteRemoval,
             access: options.access,

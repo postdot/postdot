@@ -36,7 +36,8 @@ describe('deleteXTweet', () => {
         const outcome = await deleteXTweet({
             accessToken: 'x-secret-token',
             tweetId: '189000123456',
-            fetcher: async () => new Response(JSON.stringify({ detail: 'Not found' }), { status: 404 }),
+            fetcher: async () =>
+                new Response(JSON.stringify({ detail: 'Not found' }), { status: 404 }),
         })
 
         expect(outcome).toEqual({ type: 'removed', alreadyGone: true })

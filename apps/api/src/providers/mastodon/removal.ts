@@ -31,7 +31,10 @@ export const mastodonRemoval: ProviderRemoval = {
                 errorMessage: 'The Mastodon server address for this channel is unavailable',
             }
         }
-        if (target.items.length === 0 || target.items.some(item => !/^\d+$/.test(item.externalId))) {
+        if (
+            target.items.length === 0 ||
+            target.items.some(item => !/^\d+$/.test(item.externalId))
+        ) {
             return {
                 code: 'invalid_request',
                 errorMessage: 'The recorded Mastodon status identifier is invalid',
@@ -101,7 +104,10 @@ export const mastodonRemoval: ProviderRemoval = {
                 signal: context.signal,
             })
             if (outcome.type !== 'removed') {
-                if (outcome.type === 'permanent_failure' && outcome.code === 'authentication_required') {
+                if (
+                    outcome.type === 'permanent_failure' &&
+                    outcome.code === 'authentication_required'
+                ) {
                     await context.publisher.credentialStore.markPublisherCredentialReconnectRequired(
                         target.projectId,
                         target.credentialId

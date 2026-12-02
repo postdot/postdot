@@ -62,6 +62,7 @@ export function PublicationLifecyclePanel({
     const showRemoveRemoteAction =
         publication.state === 'published' &&
         remoteRemoval?.state !== 'removed' &&
+        remoteRemoval?.state !== 'running' &&
         remoteRemovalPlatform !== undefined &&
         onRemoveRemote !== undefined
     const showRemoteReconnect =
@@ -167,14 +168,27 @@ export function PublicationLifecyclePanel({
                                 })}
                         </p>
                     ) : null}
+                    {publication.state === 'published' && remoteRemoval?.state === 'running' ? (
+                        <p
+                            className="mt-1.5 max-w-2xl text-xs text-muted-foreground"
+                            data-publication-remote-removal-running="true">
+                            {m.publication_remote_removal_removing({
+                                platform: remoteRemovalPlatform ?? '',
+                            })}
+                        </p>
+                    ) : null}
                     {publication.state === 'published' && remoteRemoval?.state === 'failed' ? (
                         <p
                             className="mt-1.5 max-w-2xl break-words text-xs text-state-failed"
                             data-publication-remote-removal-failed="true">
-                            {remoteRemoval.errorMessage ??
-                                m.publication_remote_removal_failed({
-                                    platform: remoteRemovalPlatform ?? '',
-                                })}
+                            {remoteRemoval.requiresReconnect
+                                ? m.publication_remote_removal_reconnect({
+                                      platform: remoteRemovalPlatform ?? '',
+                                  })
+                                : (remoteRemoval.errorMessage ??
+                                  m.publication_remote_removal_failed({
+                                      platform: remoteRemovalPlatform ?? '',
+                                  }))}
                         </p>
                     ) : null}
                 </div>

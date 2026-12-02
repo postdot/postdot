@@ -3,11 +3,7 @@ import { mastodonRemoval } from './mastodon/removal'
 import type { ProviderRemoval } from './removal-contract'
 import { xRemoval } from './x/removal'
 
-const installedRemovals: readonly ProviderRemoval[] = [
-    mastodonRemoval,
-    xRemoval,
-    blueskyRemoval,
-]
+const installedRemovals: readonly ProviderRemoval[] = [mastodonRemoval, xRemoval, blueskyRemoval]
 
 export function providerRemoval(id: string | undefined): ProviderRemoval | undefined {
     if (!id) return undefined

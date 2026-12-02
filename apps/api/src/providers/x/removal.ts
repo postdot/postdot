@@ -35,12 +35,15 @@ async function prepareXAccessToken(input: {
             let accessToken = context.secrets.accessToken
             const expiresAt = context.credential.expiresAt
             const needsRefresh =
-                input.forceRefresh || (expiresAt !== null && expiresAt <= context.now() + REFRESH_BUFFER_MS)
+                input.forceRefresh ||
+                (expiresAt !== null && expiresAt <= context.now() + REFRESH_BUFFER_MS)
 
             if (needsRefresh) {
                 const refreshToken = context.secrets.refreshToken
                 const oauth = input.publisher.resolveXOAuth
-                    ? await input.publisher.resolveXOAuth(context.credential.providerApplicationId ?? null)
+                    ? await input.publisher.resolveXOAuth(
+                          context.credential.providerApplicationId ?? null
+                      )
                     : input.publisher.x
                 if (!refreshToken || !oauth) {
                     await input.publisher.credentialStore.markPublisherCredentialReconnectRequired(
@@ -52,7 +55,8 @@ async function prepareXAccessToken(input: {
                         outcome: {
                             type: 'permanent_failure',
                             code: 'reconnect_required',
-                            errorMessage: 'The X session expired. Reconnect the channel to continue.',
+                            errorMessage:
+                                'The X session expired. Reconnect the channel to continue.',
                         },
                     } as const
                 }
@@ -85,7 +89,8 @@ async function prepareXAccessToken(input: {
                         outcome: {
                             type: 'permanent_failure',
                             code: 'reconnect_required',
-                            errorMessage: 'The X session could not be refreshed. Reconnect the channel to continue.',
+                            errorMessage:
+                                'The X session could not be refreshed. Reconnect the channel to continue.',
                         },
                     } as const
                 }
@@ -102,7 +107,10 @@ export const xRemoval: ProviderRemoval = {
     supportsRemoteRemoval: true,
 
     checkEligibility(target) {
-        if (target.items.length === 0 || target.items.some(item => !/^\d+$/.test(item.externalId))) {
+        if (
+            target.items.length === 0 ||
+            target.items.some(item => !/^\d+$/.test(item.externalId))
+        ) {
             return {
                 code: 'invalid_request',
                 errorMessage: 'The recorded X post identifier is invalid',
@@ -177,7 +185,10 @@ export const xRemoval: ProviderRemoval = {
             }
 
             if (outcome.type !== 'removed') {
-                if (outcome.type === 'permanent_failure' && outcome.code === 'authentication_required') {
+                if (
+                    outcome.type === 'permanent_failure' &&
+                    outcome.code === 'authentication_required'
+                ) {
                     await context.publisher.credentialStore.markPublisherCredentialReconnectRequired(
                         target.projectId,
                         target.credentialId

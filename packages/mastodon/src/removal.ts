@@ -31,7 +31,10 @@ function responseErrorMessage(body: unknown, fallback: string, token: string): s
 
 function isTimeoutOrAbort(error: unknown, signal?: AbortSignal): boolean {
     if (signal?.aborted) return true
-    if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+    if (
+        error instanceof DOMException &&
+        (error.name === 'AbortError' || error.name === 'TimeoutError')
+    ) {
         return true
     }
     if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
@@ -80,7 +83,10 @@ export async function deleteMastodonStatus(
     const controller = new AbortController()
     const onAbort = () => controller.abort(input.signal?.reason)
     input.signal?.addEventListener('abort', onAbort, { once: true })
-    const timer = setTimeout(() => controller.abort(new DOMException('Timeout', 'TimeoutError')), timeoutMs)
+    const timer = setTimeout(
+        () => controller.abort(new DOMException('Timeout', 'TimeoutError')),
+        timeoutMs
+    )
 
     try {
         const response = await fetcher(

@@ -69,14 +69,16 @@ export function createPublicationRemoteRemovalService(
             if (execution.kind !== 'built_in') {
                 return {
                     kind: 'unsupported',
-                    message: 'This channel does not support removing published posts from the platform',
+                    message:
+                        'This channel does not support removing published posts from the platform',
                 }
             }
             const removalAdapter = providerRemoval(execution.contractId)
             if (!removalAdapter) {
                 return {
                     kind: 'unsupported',
-                    message: 'This platform does not support removing published posts from Postdot yet',
+                    message:
+                        'This platform does not support removing published posts from Postdot yet',
                 }
             }
 

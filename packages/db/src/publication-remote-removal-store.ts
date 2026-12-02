@@ -348,7 +348,10 @@ export function createPublicationRemoteRemovalStore(
                               and id = ?4
                         `)
                         .run(now, actor.id, projectId, publicationId)
-                    const refreshed = (await loadPublicationStatement.get(projectId, publicationId))!
+                    const refreshed = (await loadPublicationStatement.get(
+                        projectId,
+                        publicationId
+                    ))!
                     return { kind: 'already_removed', remoteRemoval: toRemoteRemoval(refreshed)! }
                 }
                 return { kind: 'missing_external_id' }
@@ -592,7 +595,10 @@ export function createPublicationRemoteRemovalStore(
             }
 
             recordDatabaseCommitProject(database, input.projectId)
-            const refreshed = await loadPublicationStatement.get(input.projectId, input.publicationId)
+            const refreshed = await loadPublicationStatement.get(
+                input.projectId,
+                input.publicationId
+            )
             return refreshed ? toRemoteRemoval(refreshed) : null
         }
     )
