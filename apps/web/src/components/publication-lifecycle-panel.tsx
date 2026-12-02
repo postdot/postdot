@@ -76,6 +76,7 @@ export function PublicationLifecyclePanel({
         remoteRemovalPlatform !== undefined &&
         onRemoveRemote !== undefined
     const showRemoteReconnect =
+        !remoteRemovalUnavailable &&
         publication.state === 'published' &&
         remoteRemoval?.state === 'failed' &&
         remoteRemoval.requiresReconnect

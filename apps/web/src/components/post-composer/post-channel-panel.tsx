@@ -291,14 +291,16 @@ export function PostChannelPanel({
                         }}
                         pending={removeRemotePending}
                         platformName={provider.name}
-                        platformNote={provider.remoteRemovalNote?.()}
+                        platformNote={
+                            removalUnavailable ? undefined : provider.remoteRemovalNote?.()
+                        }
                         channelId={editor.channel.id}
                         channelLabel={channelAccountLabel}
                         projectId={publication.projectId}
                         isThread={(editor.threadMessages?.length ?? 0) > 1}
                         error={removalUnavailable ?? removeRemoteError}
                         confirmDisabled={Boolean(removalUnavailable)}
-                        requiresReconnect={removeRemoteReconnect}
+                        requiresReconnect={!removalUnavailable && removeRemoteReconnect}
                         onConfirm={confirmRemoteRemoval}
                     />
                 ) : null}
