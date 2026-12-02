@@ -187,7 +187,7 @@ export function ProjectGuidelinesSection() {
             void queryClient.invalidateQueries({ queryKey })
         },
     })
-    const canManage = query.data?.canManage === true && access.canWrite()
+    const canManage = query.data?.canManage === true && access.status === 'confirmed'
     const entries = query.data?.guidelines ?? []
     const cancel = () => {
         setEditing(null)

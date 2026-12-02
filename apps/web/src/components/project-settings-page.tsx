@@ -25,7 +25,7 @@ export function ProjectSettingsPage() {
                     onRefusal={access.reportRefusal}
                 />
                 <ProjectTimeZoneSection />
-                <ProjectGuidelinesSection key={project.id} />
+                <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
                 <ProjectWebhooksSection
                     projectId={project.id}
                     timeZone={project.timeZone}
