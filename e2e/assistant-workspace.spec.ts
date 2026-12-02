@@ -1033,9 +1033,11 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     )
     await expect(page.getByRole('log').locator('strong')).toHaveText('UTC')
     await expect(page.getByRole('log').locator('script')).toHaveCount(0)
-    await expect(page.getByRole('log').locator('p').first()).toContainText(
-        'You can change this in Project settings.'
-    )
+    // The answer's first paragraph; sent messages render their own paragraphs too.
+    const answerParagraphs = page
+        .getByRole('log')
+        .locator(':not([data-assistant-user-message]) > p')
+    await expect(answerParagraphs.first()).toContainText('You can change this in Project settings.')
     await expect(
         page.getByRole('log').locator('p').getByRole('button', { name: en.assistant_open_beside })
     ).toHaveCount(0)
