@@ -126,11 +126,16 @@ test('Overview withholds viewer create and bulk actions while keeping consultati
             await viewerEvent.click()
             const previewSheet = viewerPage.getByRole('dialog')
             await expect(
-                previewSheet.getByRole('button', { name: 'View publication', exact: true })
+                previewSheet.getByRole('button', { name: 'View', exact: true })
             ).toBeVisible()
             await expect(
-                previewSheet.getByRole('button', { name: 'Edit publication', exact: true })
+                previewSheet.getByRole('button', { name: 'Edit', exact: true })
             ).toHaveCount(0)
+            // A viewer's menu only reads and shares: nothing that changes the post.
+            await previewSheet.getByRole('button', { name: 'Post actions', exact: true }).click()
+            await expect(viewerPage.getByRole('menuitem', { name: 'View post' })).toBeVisible()
+            await expect(viewerPage.getByRole('menuitem', { name: 'Move to trash' })).toHaveCount(0)
+            await viewerPage.keyboard.press('Escape')
             await viewerPage.keyboard.press('Escape')
         }
 

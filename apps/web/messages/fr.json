@@ -1598,11 +1598,6 @@
     "calendar_preview_channel": "Canal",
     "calendar_preview_content": "Contenu",
     "calendar_preview_load_error": "Le contenu n’a pas pu être chargé.",
-    "calendar_preview_loading": "Chargement…",
-    "calendar_preview_media_only": "Publication avec média",
-    "calendar_preview_no_content": "Aucun contenu à afficher",
-    "calendar_preview_edit": "Modifier la publication",
-    "calendar_preview_view": "Voir la publication",
     "calendar_preview_unavailable": "Cette publication n’est plus disponible.",
     "calendar_preview_untitled": "Publication sans titre",
     "publication_new_title": "Nouveau post",
@@ -2057,6 +2052,7 @@
     "source_review_difference_title_media": "Le titre et les médias diffèrent",
     "source_review_difference_all": "Le texte, le titre et les médias diffèrent",
     "post_view": "Voir le post",
+    "post_actions": "Actions du post",
     "post_title": "Post partagé",
     "post_unavailable_title": "Ce post est indisponible",
     "detail_unavailable_description": "Cet élément a peut-être été supprimé, ou vos droits d’accès ont changé.",
@@ -3546,6 +3542,7 @@
     "api_keys_action_permanently_delete_posts": "Supprimer définitivement des posts",
     "queue_deleted": "Supprimés",
     "post_delete": "Supprimer le post",
+    "post_move_to_trash": "Mettre à la corbeille",
     "post_delete_title": "Mettre ce post à la corbeille ?",
     "post_delete_description": [
         {

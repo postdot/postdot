@@ -895,19 +895,25 @@ function PublicationDueIndicator() {
 export function PublicationStatus({
     due = false,
     state,
+    variant,
 }: {
     readonly due?: boolean
     readonly state: PublicationState
+    readonly variant?: 'text' | 'chip'
 }) {
     useLanguage()
     return due ? (
-        <StatusText tone="attention">{m.publication_due_manual()}</StatusText>
+        <StatusText tone="attention" variant={variant}>
+            {m.publication_due_manual()}
+        </StatusText>
     ) : (
-        <StatusText tone={publicationStatusTone(state)}>{publicationStateLabel(state)}</StatusText>
+        <StatusText tone={publicationStatusTone(state)} variant={variant}>
+            {publicationStateLabel(state)}
+        </StatusText>
     )
 }
 
-function publicationStatusTone(state: PublicationState): StatusTone {
+export function publicationStatusTone(state: PublicationState): StatusTone {
     if (state === 'failed' || state === 'ambiguous') return 'critical'
     if (state === 'published') return 'positive'
     if (state === 'scheduled' || state === 'ready' || state === 'publishing') return 'progress'

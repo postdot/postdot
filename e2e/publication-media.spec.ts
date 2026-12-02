@@ -1504,7 +1504,10 @@ test('persists mixed and media-only publications through the dashboard', async (
             .getByRole('region', { name: 'Content', exact: true })
             .getByText(sourceText, { exact: true })
     ).toBeVisible()
-    await page.getByRole('button', { name: 'Edit publication', exact: true }).click()
+    await page
+        .locator('[data-calendar-preview]')
+        .getByRole('button', { name: 'Edit', exact: true })
+        .click()
     await expect(page).toHaveURL(
         new RegExp(
             `/dashboard/projects/[^/]+/publications/${calendarLeadId}\\?date=\\d{4}-\\d{2}-\\d{2}&from=calendar&view=month$`
