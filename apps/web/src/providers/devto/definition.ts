@@ -4,6 +4,8 @@ import type { ProviderDefinition } from '../contract'
 
 export const devtoProvider = {
     id: 'devto',
+    supportsRemoteRemoval: true,
+    unpublishesOnRemoteRemoval: true,
     templateUpgrade: { revision: 'article-v1', presetId: 'devto' },
     fieldLabels: {
         '/tags': locale => m.devto_field_tags({}, { locale }),

@@ -116,12 +116,25 @@ export function PostChannelPanel({
         if (getAccessEpoch() !== epoch) return
         await onRefresh()
     }
+    const execution = editor.profile.profile.execution
+    const hasCustomRetraction =
+        execution.kind === 'declarative_http' && execution.retraction !== undefined
+    const removalPlatform =
+        provider?.name ??
+        (hasCustomRetraction ? m.publication_remote_removal_custom_http() : undefined)
+    const unpublish = provider?.unpublishesOnRemoteRemoval === true
+    const channelConnection =
+        connections.find(connection => connection.channelId === editor.channel.id) ?? null
+    const unsupportedRemoval = channelConnection
+        ? provider?.remoteRemovalUnsupported?.(channelConnection)
+        : undefined
+
     const canRemoveOnPlatform =
         !blocked &&
         canRemovePublished &&
         publication.state === 'published' &&
         publication.deliveryMode === 'automatic' &&
-        provider?.supportsRemoteRemoval === true &&
+        (provider?.supportsRemoteRemoval === true || hasCustomRetraction) &&
         publication.remoteRemoval?.state !== 'removed'
 
     const removalWindow = provider?.remoteRemovalWindow
@@ -146,11 +159,13 @@ export function PostChannelPanel({
             ? removalWindow.unavailable()
             : undefined
     }
-    const removalUnavailable = canRemoveOnPlatform ? removalWindowReason() : undefined
+    const removalUnavailable = canRemoveOnPlatform
+        ? (unsupportedRemoval ?? removalWindowReason())
+        : undefined
 
     async function confirmRemoteRemoval() {
-        if (!provider || !canRemoveOnPlatform || removeRemotePending) return
-        const unavailable = removalWindowReason()
+        if (!removalPlatform || !canRemoveOnPlatform || removeRemotePending) return
+        const unavailable = unsupportedRemoval ?? removalWindowReason()
         if (unavailable) {
             setRemoveRemoteError(unavailable)
             return
@@ -171,23 +186,35 @@ export function PostChannelPanel({
             if (response.remoteRemoval.state === 'removed') {
                 setRemoveRemoteOpen(false)
                 toast.add({
-                    title: m.publication_remote_removal_toast_removed({ platform: provider.name }),
+                    title: unpublish
+                        ? m.publication_remote_removal_dev_unpublished()
+                        : hasCustomRetraction
+                          ? m.publication_remote_removal_custom_completed()
+                          : m.publication_remote_removal_toast_removed({
+                                platform: removalPlatform,
+                            }),
                     type: 'success',
                 })
             } else {
                 const removal = response.remoteRemoval
-                let message: string = m.publication_remote_removal_failed({
-                    platform: provider.name,
-                })
+                let message: string = unpublish
+                    ? m.publication_remote_removal_dev_failed()
+                    : hasCustomRetraction
+                      ? m.publication_remote_removal_custom_failed()
+                      : m.publication_remote_removal_failed({ platform: removalPlatform })
                 if (removal.errorCode === 'removal_window_expired' && removalWindow) {
                     message = removalWindow.unavailable()
                 } else if (removal.requiresReconnect) {
                     message =
                         removal.errorCode === 'delete_permission_required'
-                            ? m.publication_remote_removal_reconnect({ platform: provider.name })
+                            ? m.publication_remote_removal_reconnect({ platform: removalPlatform })
                             : m.publication_remote_removal_reconnect_continue()
                 } else if (removal.state === 'ambiguous') {
-                    message = m.publication_remote_removal_ambiguous({ platform: provider.name })
+                    message = unpublish
+                        ? m.publication_remote_removal_dev_ambiguous()
+                        : hasCustomRetraction
+                          ? m.publication_remote_removal_custom_ambiguous()
+                          : m.publication_remote_removal_ambiguous({ platform: removalPlatform })
                 }
                 setRemoveRemoteError(message)
                 setRemoveRemoteReconnect(response.remoteRemoval.requiresReconnect)
@@ -202,12 +229,12 @@ export function PostChannelPanel({
     }
 
     if (part === 'status') {
-        const channelConnection =
-            connections.find(connection => connection.channelId === editor.channel.id) ?? null
         const channelAccountLabel =
             provider && channelConnection
                 ? `${editor.channel.name} (${provider.accountLabel(channelConnection)})`
-                : editor.channel.name
+                : hasCustomRetraction && channelConnection
+                  ? `${editor.channel.name} (${channelConnection.externalAccountName ?? channelConnection.externalAccountId})`
+                  : editor.channel.name
         return (
             <div className="min-w-0 space-y-3" data-post-channel-status={publication.id}>
                 <PublicationLifecyclePanel
@@ -218,11 +245,13 @@ export function PostChannelPanel({
                     pending={lifecycleBlocked || removeRemotePending}
                     cancelDisabled={lifecycleBlocked}
                     retryDisabled={lifecycleBlocked}
-                    remoteRemovalPlatform={provider?.name}
+                    remoteRemovalPlatform={removalPlatform}
+                    remoteRemovalUnpublish={unpublish}
+                    remoteRemovalRetraction={hasCustomRetraction}
                     remoteRemovalDisabled={lifecycleBlocked || removeRemotePending}
                     remoteRemovalUnavailable={removalUnavailable}
                     onRemoveRemote={
-                        canRemoveOnPlatform
+                        canRemoveOnPlatform && !unsupportedRemoval
                             ? () => {
                                   if (removalWindowReason()) {
                                       refreshRemovalWindow(value => value + 1)
@@ -283,7 +312,7 @@ export function PostChannelPanel({
                         )
                     }
                 />
-                {provider?.supportsRemoteRemoval ? (
+                {removalPlatform && (provider?.supportsRemoteRemoval || hasCustomRetraction) ? (
                     <PublicationRemoteRemovalDialog
                         open={removeRemoteOpen}
                         onOpenChange={nextOpen => {
@@ -295,9 +324,11 @@ export function PostChannelPanel({
                             }
                         }}
                         pending={removeRemotePending}
-                        platformName={provider.name}
+                        platformName={removalPlatform}
+                        unpublish={unpublish}
+                        retraction={hasCustomRetraction}
                         platformNote={
-                            removalUnavailable ? undefined : provider.remoteRemovalNote?.()
+                            removalUnavailable ? undefined : provider?.remoteRemovalNote?.()
                         }
                         channelId={editor.channel.id}
                         channelLabel={channelAccountLabel}

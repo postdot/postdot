@@ -245,3 +245,109 @@ test('explains why an older Telegram publication cannot be deleted before confir
     await expect(action).toHaveAccessibleDescription(/available only within 48 hours/)
     expect(requests).toBe(0)
 })
+
+for (const provider of ['devto', 'instagram'] as const) {
+    test(`shows the right removal controls for ${provider}`, async ({ page }) => {
+        expect(
+            (
+                await page.request.post('/api/auth/sign-up/email', {
+                    data: {
+                        name: 'Removal operator',
+                        email: `${provider}-removal-${randomUUID()}@postdot.local`,
+                        password: 'remote-removal-fixture-password',
+                    },
+                })
+            ).ok()
+        ).toBe(true)
+        const { project } = await (
+            await page.request.post('/api/projects', {
+                data: { name: 'Platform cleanup', timeZone: 'UTC' },
+            })
+        ).json()
+        const { channel } = await (
+            await page.request.post(`/api/projects/${project.id}/channels`, {
+                data: { name: 'Announcements', profile: provider },
+            })
+        ).json()
+        const created = await page.request.post(`/api/projects/${project.id}/posts`, {
+            data: {
+                title: 'Release notes',
+                sourceContent: {
+                    body: { format: 'plain_text', text: 'Release notes.' },
+                    media: [],
+                },
+                publications: [{ channelId: channel.id, deliveryMode: 'automatic' }],
+            },
+        })
+        expect(created.status()).toBe(201)
+        const publicationId = (await created.json()).publications[0].id
+        const path = `/api/projects/${project.id}/publications/${publicationId}`
+        await page.route(
+            url => url.pathname === `${path}/editor`,
+            async route => {
+                const response = await route.fetch()
+                const body = await response.json()
+                body.editor.publication = {
+                    ...body.editor.publication,
+                    state: 'published',
+                    externalId: '123',
+                    publishedAt: Date.now(),
+                }
+                await route.fulfill({ response, json: body })
+            }
+        )
+        await page.route(`**/api/projects/${project.id}/publishers`, async route => {
+            const response = await route.fetch()
+            const body = await response.json()
+            const account = 'announcements'
+            await route.fulfill({
+                response,
+                json: {
+                    ...body,
+                    connections: [
+                        {
+                            id: 'synthetic-connection',
+                            projectId: project.id,
+                            channelId: channel.id,
+                            providerId: provider,
+                            kind: provider,
+                            credentialId: 'synthetic-credential',
+                            connectedByActorId: 'operator',
+                            externalAccountId: '5678',
+                            externalAccountName: account,
+                            destination: { type: 'account', id: '5678', name: account },
+                            state: 'active',
+                            scopes:
+                                provider === 'instagram'
+                                    ? [
+                                          'instagram_business_basic',
+                                          'instagram_business_content_publish',
+                                      ]
+                                    : [],
+                            createdAt: Date.now(),
+                            updatedAt: Date.now(),
+                        },
+                    ],
+                },
+            })
+        })
+
+        await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
+        const action = page.locator('[data-publication-action="remove-remote"]')
+        if (provider === 'instagram') {
+            await expect(
+                page.getByText('Instagram only allows post deletion through Facebook Login.', {
+                    exact: false,
+                })
+            ).toBeVisible()
+            await expect(action).toHaveCount(0)
+        } else {
+            await expect(action).toHaveAccessibleName('Unpublish on DEV')
+            await action.click()
+            const dialog = page.getByRole('dialog')
+            await expect(dialog.getByRole('heading', { name: 'Unpublish on DEV?' })).toBeVisible()
+            await expect(dialog).toContainText('will become a draft on DEV')
+            await expect(dialog).toContainText('announcements')
+        }
+    })
+}

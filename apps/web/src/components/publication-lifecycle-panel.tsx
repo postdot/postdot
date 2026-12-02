@@ -28,6 +28,8 @@ export function PublicationLifecyclePanel({
     remoteRemovalDisabled = false,
     remoteRemovalPlatform,
     remoteRemovalUnavailable,
+    remoteRemovalUnpublish = false,
+    remoteRemovalRetraction = false,
     retryDisabled = false,
     timeZone,
 }: {
@@ -46,6 +48,8 @@ export function PublicationLifecyclePanel({
     readonly remoteRemovalDisabled?: boolean
     readonly remoteRemovalPlatform?: string
     readonly remoteRemovalUnavailable?: string
+    readonly remoteRemovalUnpublish?: boolean
+    readonly remoteRemovalRetraction?: boolean
     readonly retryDisabled?: boolean
     readonly timeZone: string
 }) {
@@ -145,49 +149,61 @@ export function PublicationLifecyclePanel({
                         <p
                             className="mt-1.5 max-w-2xl text-xs text-muted-foreground"
                             data-publication-remote-removed="true">
-                            {remoteRemoval.removedAt !== null && remoteRemovalPlatform
-                                ? remoteRemoval.removedBy
-                                    ? m.publication_remote_removal_removed_by({
-                                          platform: remoteRemovalPlatform,
-                                          name: remoteRemoval.removedBy.displayName,
-                                          date: formatSchedule(
-                                              remoteRemoval.removedAt,
-                                              timeZone,
-                                              locale
-                                          ),
-                                      })
-                                    : m.publication_remote_removal_removed_at({
-                                          platform: remoteRemovalPlatform,
-                                          date: formatSchedule(
-                                              remoteRemoval.removedAt,
-                                              timeZone,
-                                              locale
-                                          ),
-                                      })
-                                : m.publication_remote_removal_removed_status({
-                                      platform: remoteRemovalPlatform ?? '',
-                                  })}
+                            {remoteRemovalUnpublish
+                                ? m.publication_remote_removal_dev_unpublished()
+                                : remoteRemovalRetraction
+                                  ? m.publication_remote_removal_custom_completed()
+                                  : remoteRemoval.removedAt !== null && remoteRemovalPlatform
+                                    ? remoteRemoval.removedBy
+                                        ? m.publication_remote_removal_removed_by({
+                                              platform: remoteRemovalPlatform,
+                                              name: remoteRemoval.removedBy.displayName,
+                                              date: formatSchedule(
+                                                  remoteRemoval.removedAt,
+                                                  timeZone,
+                                                  locale
+                                              ),
+                                          })
+                                        : m.publication_remote_removal_removed_at({
+                                              platform: remoteRemovalPlatform,
+                                              date: formatSchedule(
+                                                  remoteRemoval.removedAt,
+                                                  timeZone,
+                                                  locale
+                                              ),
+                                          })
+                                    : m.publication_remote_removal_removed_status({
+                                          platform: remoteRemovalPlatform ?? '',
+                                      })}
                         </p>
                     ) : null}
                     {publication.state === 'published' && remoteRemoval?.state === 'ambiguous' ? (
                         <p
                             className="mt-1.5 max-w-2xl break-words text-xs text-state-attention"
                             data-publication-remote-removal-ambiguous="true">
-                            {m.publication_remote_removal_ambiguous({
-                                platform: remoteRemovalPlatform ?? '',
-                            })}
+                            {remoteRemovalUnpublish
+                                ? m.publication_remote_removal_dev_ambiguous()
+                                : remoteRemovalRetraction
+                                  ? m.publication_remote_removal_custom_ambiguous()
+                                  : m.publication_remote_removal_ambiguous({
+                                        platform: remoteRemovalPlatform ?? '',
+                                    })}
                         </p>
                     ) : null}
                     {publication.state === 'published' && remoteRemovalRunning ? (
                         <p
                             className="mt-1.5 max-w-2xl text-xs text-muted-foreground"
                             data-publication-remote-removal-running="true">
-                            {m.publication_remote_removal_removing({
-                                platform: remoteRemovalPlatform ?? '',
-                            })}
+                            {remoteRemovalUnpublish
+                                ? m.publication_remote_removal_dev_pending()
+                                : remoteRemovalRetraction
+                                  ? m.publication_remote_removal_custom_pending()
+                                  : m.publication_remote_removal_removing({
+                                        platform: remoteRemovalPlatform ?? '',
+                                    })}
                         </p>
                     ) : null}
-                    {showRemoveRemoteAction && remoteRemovalUnavailable ? (
+                    {remoteRemovalUnavailable ? (
                         <p
                             id={`remote-removal-limit-${publication.id}`}
                             className="mt-1.5 max-w-2xl text-xs text-muted-foreground">
@@ -209,9 +225,13 @@ export function PublicationLifecyclePanel({
                                           platform: remoteRemovalPlatform ?? '',
                                       })
                                     : m.publication_remote_removal_reconnect_continue()
-                                : m.publication_remote_removal_failed({
-                                      platform: remoteRemovalPlatform ?? '',
-                                  })}
+                                : remoteRemovalUnpublish
+                                  ? m.publication_remote_removal_dev_failed()
+                                  : remoteRemovalRetraction
+                                    ? m.publication_remote_removal_custom_failed()
+                                    : m.publication_remote_removal_failed({
+                                          platform: remoteRemovalPlatform ?? '',
+                                      })}
                         </p>
                     ) : null}
                 </div>
@@ -298,14 +318,18 @@ export function PublicationLifecyclePanel({
                                 className="text-state-failed hover:bg-destructive/10 hover:text-state-failed"
                                 variant="ghost">
                                 <TrashBinMinimalisticIcon aria-hidden="true" />
-                                {remoteRemoval?.state === 'ambiguous' ||
-                                remoteRemoval?.state === 'running'
-                                    ? m.publication_remote_removal_retry_action({
-                                          platform: remoteRemovalPlatform,
-                                      })
-                                    : m.publication_remote_removal_action({
-                                          platform: remoteRemovalPlatform,
-                                      })}
+                                {remoteRemovalUnpublish
+                                    ? m.publication_remote_removal_dev_action()
+                                    : remoteRemovalRetraction
+                                      ? m.publication_remote_removal_custom_action()
+                                      : remoteRemoval?.state === 'ambiguous' ||
+                                          remoteRemoval?.state === 'running'
+                                        ? m.publication_remote_removal_retry_action({
+                                              platform: remoteRemovalPlatform,
+                                          })
+                                        : m.publication_remote_removal_action({
+                                              platform: remoteRemovalPlatform,
+                                          })}
                             </Button>
                         ) : null}
                         {showCancelAction ? (
