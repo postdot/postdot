@@ -11,6 +11,7 @@ import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/c
 import {
     createAssistantConversationStore,
     createAssistantMemoryStore,
+    createProjectGuidelineStore,
     createResourceLifecycleStore,
 } from '@postdot/db'
 import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
@@ -106,6 +107,10 @@ import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
 import { createProjectModule } from './modules/projects'
+import {
+    createProjectGuidelineService,
+    type ProjectGuidelineService,
+} from './modules/projects/guidelines'
 import {
     createPublicationFirstCommentService,
     type PublicationFirstCommentService,
@@ -288,9 +293,11 @@ function createDomainApp({
     telegramFetcher,
     devtoFetcher,
     assistantMemory,
+    guidelines,
 }: PostdotAppOptions & {
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
+    guidelines: ProjectGuidelineService
     assistantMemory?: AssistantMemoryService
 }) {
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
@@ -534,6 +541,7 @@ function createDomainApp({
         .use(
             createProjectModule({
                 resourceLifecycle: createResourceLifecycleStore(database),
+                guidelines,
                 auth,
                 emailAlerts,
                 emailSettings,
@@ -661,9 +669,18 @@ export function createApp({
 }: PostdotAppOptions) {
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
+    const assistantAccess = access ?? createAccessStore(database)
+    const memoryStore = createAssistantMemoryStore(database)
+    const guidelines = createProjectGuidelineService({
+        store: createProjectGuidelineStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
+    })
     const assistantMemory = createAssistantMemoryService({
-        store: createAssistantMemoryStore(database),
-        access: access ?? createAccessStore(database),
+        store: memoryStore,
+        access: assistantAccess,
         projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
         ...(assistantSettingsService === undefined
             ? {}
@@ -696,6 +713,7 @@ export function createApp({
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,
             memory: assistantMemory,
+            guidelines,
             dispatch: (request): Promise<Response> => app.handle(request),
             onError(error) {
                 leadership?.recordError()
@@ -779,6 +797,7 @@ export function createApp({
         assistantRelay: relay,
         assistantState,
         assistantMemory,
+        guidelines,
         notifications,
         emailAlerts,
         emailSettings,

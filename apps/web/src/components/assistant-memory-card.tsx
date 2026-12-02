@@ -2,6 +2,8 @@ import {
     assistantMemoryStatementMaxLength,
     assistantMemoryUrlHosts,
     isAssistantMemorySnapshot,
+    isProjectGuidelineSnapshot,
+    projectGuidelineMaxLength,
     type AssistantBlock,
     type AssistantMemoryDecision,
     type AssistantMemoryScope,
@@ -15,16 +17,19 @@ import type { PanelState } from '@/lib/assistant-conversation'
 import {
     assistantMemoryPreferencesPath,
     memoryScopeLabel,
-    memoryTopicLabel,
+    guidelineTopicLabel,
 } from '@/lib/assistant-memory'
 import { formatProjectDate } from '@/lib/date-time'
 import * as m from '@/paraglide/messages.js'
 
-type MemorySavedBlock = Extract<AssistantBlock, { kind: 'memory-saved' }>
+type MemorySavedBlock = Extract<AssistantBlock, { kind: 'memory-saved' | 'guideline-saved' }>
 
 /** Whether a parked call is a memory card (ADR-106 §7) rather than an action approval. */
 export function isMemoryApproval(approval: PanelState['approvals'][number]): boolean {
-    return isAssistantMemorySnapshot(approval.snapshot)
+    return (
+        isAssistantMemorySnapshot(approval.snapshot) ||
+        isProjectGuidelineSnapshot(approval.snapshot)
+    )
 }
 
 /** Opens Preferences > Assistant memory beside the conversation. */
@@ -55,7 +60,21 @@ export function MemoryApprovalCard({
     /** The link to Preferences, shown on the opt-in card. */
     readonly preferences?: ReactNode
 }) {
-    const snapshot = isAssistantMemorySnapshot(approval.snapshot) ? approval.snapshot : null
+    const guideline = isProjectGuidelineSnapshot(approval.snapshot) ? approval.snapshot : null
+    const snapshot = isAssistantMemorySnapshot(approval.snapshot)
+        ? approval.snapshot
+        : guideline === null
+          ? null
+          : {
+                ...guideline,
+                action: 'remember' as const,
+                scope: 'project' as const,
+                optIn: undefined,
+                expiresAt: undefined,
+                alternate: undefined,
+                full: undefined,
+                scopeEntries: undefined,
+            }
     const [statement, setStatement] = useState(snapshot?.statement ?? '')
     const [scope, setScope] = useState<AssistantMemoryScope>(snapshot?.scope ?? 'all_projects')
     const [remove, setRemove] = useState<readonly string[]>([])
@@ -92,7 +111,7 @@ export function MemoryApprovalCard({
                         <li key={entry.id} className="break-words">
                             <bdi>{entry.statement}</bdi>
                             <span className="block text-xs text-muted-foreground">
-                                {memoryTopicLabel(entry.topic)}
+                                {guidelineTopicLabel(entry.topic)}
                                 {' · '}
                                 {memoryScopeLabel(
                                     entry.projectId === null ? 'all_projects' : 'project',
@@ -135,17 +154,19 @@ export function MemoryApprovalCard({
     const review = sameScope ? snapshot : snapshot.alternate
     const urlHosts = assistantMemoryUrlHosts(statement)
     const title =
-        snapshot.optIn === 'installation'
-            ? m.memory_card_opt_in_installation()
-            : snapshot.optIn === 'person'
-              ? m.memory_card_opt_in()
-              : m.memory_card_title()
+        guideline !== null
+            ? m.guideline_card_title({ project: guideline.project.name })
+            : snapshot.optIn === 'installation'
+              ? m.memory_card_opt_in_installation()
+              : snapshot.optIn === 'person'
+                ? m.memory_card_opt_in()
+                : m.memory_card_title()
     const statementId = `memory-card-statement-${approval.callId}`
     const valid = statement.trim().length > 0
     return (
         <section
             aria-label={title}
-            data-memory-card="remember"
+            data-memory-card={guideline ? 'guideline' : 'remember'}
             className="mt-4 rounded-md bg-surface-raised p-3">
             <h3 className="text-sm font-medium">{title}</h3>
             {snapshot.optIn === undefined ? null : (
@@ -154,18 +175,20 @@ export function MemoryApprovalCard({
                 </p>
             )}
             <label className="sr-only" htmlFor={statementId}>
-                {m.memory_statement_label()}
+                {guideline ? m.guideline_statement() : m.memory_statement_label()}
             </label>
             <Textarea
                 id={statementId}
                 className="mt-2 min-h-16 text-sm"
-                maxLength={assistantMemoryStatementMaxLength}
+                maxLength={
+                    guideline ? projectGuidelineMaxLength : assistantMemoryStatementMaxLength
+                }
                 value={statement}
                 disabled={pending !== null}
                 onChange={event => setStatement(event.target.value)}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-                {snapshot.topic === undefined ? null : memoryTopicLabel(snapshot.topic)}
+                {snapshot.topic === undefined ? null : guidelineTopicLabel(snapshot.topic)}
                 {snapshot.channels !== undefined && snapshot.channels.length > 0 && sameScope
                     ? ` · ${snapshot.channels.map(channel => channel.name).join(', ')}`
                     : null}
@@ -173,7 +196,7 @@ export function MemoryApprovalCard({
                     ? ` · ${m.memory_until({ date: formatProjectDate(snapshot.expiresAt - 1, 'UTC') })}`
                     : null}
             </p>
-            {project === null ? (
+            {guideline ? null : project === null ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                     {m.memory_scope_label()}
                     {' · '}
@@ -258,7 +281,7 @@ export function MemoryApprovalCard({
             <div className="mt-3 flex flex-wrap items-center gap-2">
                 {pending === 'save' ? (
                     <p role="status" className="text-sm text-muted-foreground">
-                        {m.memory_card_saving()}
+                        {guideline ? m.guideline_updating() : m.memory_card_saving()}
                     </p>
                 ) : (
                     <>
@@ -295,6 +318,7 @@ export function AssistantMemorySaved({
     readonly onUndo: () => Promise<boolean>
     readonly preferences?: ReactNode
 }) {
+    const guideline = block.kind === 'guideline-saved'
     const [state, setState] = useState<'saved' | 'undoing' | 'undone' | 'failed'>('saved')
     async function undo() {
         setState('undoing')
@@ -302,20 +326,30 @@ export function AssistantMemorySaved({
     }
     return (
         <div
-            data-assistant-block="memory-saved"
+            data-assistant-block={block.kind}
             className="min-w-0 rounded-md bg-surface-raised p-3 text-sm">
             <p className="font-medium" role="status">
-                {state === 'undone' ? m.memory_undone() : m.memory_saved()}
+                {guideline
+                    ? state === 'undone'
+                        ? m.guideline_undone()
+                        : m.guideline_saved()
+                    : state === 'undone'
+                      ? m.memory_undone()
+                      : m.memory_saved()}
             </p>
             <p
                 className={`mt-1 break-words text-muted-foreground ${state === 'undone' ? 'line-through' : ''}`}>
                 <bdi>{block.statement}</bdi>
                 {' · '}
-                <bdi>{memoryScopeLabel(block.scope, block.projectName)}</bdi>
+                <bdi>
+                    {guideline
+                        ? block.projectName
+                        : memoryScopeLabel(block.scope, block.projectName)}
+                </bdi>
             </p>
             {state === 'failed' ? (
                 <p className="mt-1 text-destructive" role="alert">
-                    {m.memory_undo_failed()}
+                    {guideline ? m.guideline_undo_failed() : m.memory_undo_failed()}
                 </p>
             ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-2">

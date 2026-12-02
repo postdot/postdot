@@ -21,18 +21,23 @@ async function portableSchema(
 
 describe('portable schema parity (ADR-097 §6)', () => {
     for (const engine of testEngines) {
-        test(`applies Assistant memory after post trash on ${engine.name}`, async () => {
+        test(`applies project guidelines after Assistant memory on ${engine.name}`, async () => {
             const migrations = loadPortableMigrations()
             const opened = await engine.open()
             try {
                 const applied = await runPortableMigrations(
                     opened.database,
-                    migrations.slice(0, 18)
+                    migrations.slice(0, 19)
                 )
-                expect(applied.applied.at(-1)).toBe('0017_post_trash')
+                expect(applied.applied.at(-1)).toBe('0018_assistant_memory')
 
                 const upgraded = await runPortableMigrations(opened.database, migrations)
-                expect(upgraded.applied[0]).toBe('0018_assistant_memory')
+                expect(upgraded.applied).toEqual([
+                    '0019_project_guidelines',
+                    '0020_youtube_provider_application',
+                    '0021_youtube_upload_checkpoints',
+                    '0022_temporary_video_retention',
+                ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {
                 await opened.close()
