@@ -575,6 +575,12 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'requestMediaDeletion', destructive: true },
     { operationId: 'requestMediaDeletions', destructive: true },
     { operationId: 'restoreProjectMedia' },
+    { operationId: 'getProjectVideoRetention' },
+    {
+        operationId: 'setProjectVideoRetention',
+        guidance:
+            'Temporary videos move to the trash after the installation retention period that follows confirmed delivery; drafts and shared uses keep them.',
+    },
 
     // Analytics
     { operationId: 'getBlueskyProviderAnalytics' },

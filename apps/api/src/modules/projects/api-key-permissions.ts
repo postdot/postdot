@@ -794,6 +794,10 @@ export function requiredApiKeyCapability(
         if (detail.length === 2 && detail[1] === 'restore') {
             return normalizedMethod === 'POST' ? 'media:manage' : null
         }
+        if (detail.length === 2 && detail[1] === 'retention') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'PUT' ? 'media:manage' : null
+        }
         return null
     }
 

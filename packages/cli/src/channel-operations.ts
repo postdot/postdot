@@ -94,6 +94,7 @@ export function registerChannelOperations(program: Command) {
                 'instagram',
                 'devto',
                 'x',
+                'youtube',
             ])
         )
         runOperation<{
@@ -109,6 +110,7 @@ export function registerChannelOperations(program: Command) {
                 | 'instagram'
                 | 'devto'
                 | 'x'
+                | 'youtube'
         }>(command, 'project', ({ client, projectId, options }) =>
             client.api
                 .projects({ projectId })
