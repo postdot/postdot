@@ -6,6 +6,7 @@ import {
     requireTimestamp,
     type CompleteExternalEffectInput,
     type ExpiredClaimRecovery,
+    type ExternalEffectOutcome,
     type Job,
     type PersistedEffectOutcome,
     type TargetContent,
@@ -103,11 +104,17 @@ const claimedJobColumns = `
     updated_at as updatedAt
 `
 
+export type ReadConfirmedPublicationReceipt = (
+    projectId: string,
+    jobId: string
+) => Promise<Extract<ExternalEffectOutcome, { type: 'published' }> | null>
+
 export function createWorkflowStore(
     database: DatabaseHandle,
     options: {
         readonly publicMediaUrlAvailable?: boolean
         readonly problems?: InstallationProblemsStore
+        readonly readConfirmedReceipt?: ReadConfirmedPublicationReceipt
     } = {}
 ) {
     const cadence = createChannelCadenceStore(database)
@@ -1025,6 +1032,11 @@ export function createWorkflowStore(
                     'Completion cannot predate the external-effect boundary'
                 )
             }
+            const outcome =
+                input.outcome.type === 'published'
+                    ? input.outcome
+                    : ((await options.readConfirmedReceipt?.(job.projectId, job.id)) ??
+                      input.outcome)
             let publicationChanges: number
             let jobChanges: number
             let persisted: PersistedEffectOutcome
@@ -1032,12 +1044,9 @@ export function createWorkflowStore(
             let auditDetails: Readonly<Record<string, unknown>>
             let recordedErrorMessage: string | undefined
 
-            if (input.outcome.type === 'published') {
-                const externalId = normalizeOptionalResult(input.outcome.externalId, 'externalId')
-                const externalUrl = normalizeOptionalResult(
-                    input.outcome.externalUrl,
-                    'externalUrl'
-                )
+            if (outcome.type === 'published') {
+                const externalId = normalizeOptionalResult(outcome.externalId, 'externalId')
+                const externalUrl = normalizeOptionalResult(outcome.externalUrl, 'externalUrl')
                 publicationChanges = (
                     await publishPublicationStatement.run(
                         completedAt,
@@ -1055,7 +1064,7 @@ export function createWorkflowStore(
                 auditDetails = {
                     fromState: 'publishing',
                     toState: 'published',
-                    outcome: input.outcome.type,
+                    outcome: outcome.type,
                     completedAt,
                     effectStartedAt: job.effectStartedAt,
                     runAt: job.runAt,
@@ -1063,12 +1072,11 @@ export function createWorkflowStore(
                     externalUrl,
                 }
             } else {
-                const errorMessage = requireNonBlank(input.outcome.errorMessage, 'errorMessage')
+                const errorMessage = requireNonBlank(outcome.errorMessage, 'errorMessage')
                 let retryAt =
-                    (input.outcome.type === 'retryable_failure' ||
-                        input.outcome.type === 'deferred' ||
-                        (input.outcome.type === 'checkpointed_failure' &&
-                            input.outcome.retryable)) &&
+                    (outcome.type === 'retryable_failure' ||
+                        outcome.type === 'deferred' ||
+                        (outcome.type === 'checkpointed_failure' && outcome.retryable)) &&
                     input.retryAt != null
                         ? requireTimestamp(input.retryAt, 'retryAt')
                         : null
@@ -1111,7 +1119,7 @@ export function createWorkflowStore(
                     jobChanges = (
                         await retryJobStatement.run(retryAt, completedAt, job.id, job.claimToken)
                     ).changes
-                    if (input.outcome.type === 'deferred') {
+                    if (outcome.type === 'deferred') {
                         await sql
                             .statement(
                                 'update jobs set attempts = (case when attempts > 0 then attempts - 1 else 0 end) where id = ?1'
@@ -1120,16 +1128,16 @@ export function createWorkflowStore(
                     }
                     persisted = 'retry_scheduled'
                     auditAction =
-                        input.outcome.type === 'deferred'
+                        outcome.type === 'deferred'
                             ? automaticExecutionAuditActions.deferred
                             : automaticExecutionAuditActions.retryScheduled
                     auditDetails = {
                         fromState: 'publishing',
                         toState: 'ready',
-                        outcome: input.outcome.type,
-                        effectOccurred: input.outcome.type === 'checkpointed_failure',
-                        ...(input.outcome.type === 'checkpointed_failure'
-                            ? { confirmedMessageCount: input.outcome.confirmedMessageCount }
+                        outcome: outcome.type,
+                        effectOccurred: outcome.type === 'checkpointed_failure',
+                        ...(outcome.type === 'checkpointed_failure'
+                            ? { confirmedMessageCount: outcome.confirmedMessageCount }
                             : {}),
                         errorMessage,
                         completedAt,
@@ -1138,8 +1146,7 @@ export function createWorkflowStore(
                         retryAt,
                     }
                 } else {
-                    const publicationState =
-                        input.outcome.type === 'ambiguous' ? 'ambiguous' : 'failed'
+                    const publicationState = outcome.type === 'ambiguous' ? 'ambiguous' : 'failed'
                     publicationChanges = (
                         await failPublicationStatement.run(
                             publicationState,
@@ -1165,16 +1172,14 @@ export function createWorkflowStore(
                             ? automaticExecutionAuditActions.ambiguous
                             : automaticExecutionAuditActions.failed
                     auditDetails = {
-                        ...(input.outcome.type === 'checkpointed_failure'
-                            ? { confirmedMessageCount: input.outcome.confirmedMessageCount }
+                        ...(outcome.type === 'checkpointed_failure'
+                            ? { confirmedMessageCount: outcome.confirmedMessageCount }
                             : {}),
                         fromState: 'publishing',
                         toState: publicationState,
-                        outcome: input.outcome.type,
+                        outcome: outcome.type,
                         effectOccurred:
-                            input.outcome.type === 'ambiguous'
-                                ? undefined
-                                : input.outcome.effectOccurred,
+                            outcome.type === 'ambiguous' ? undefined : outcome.effectOccurred,
                         errorMessage,
                         completedAt,
                         effectStartedAt: job.effectStartedAt,
@@ -1441,6 +1446,19 @@ export function createWorkflowStore(
             }[] = []
 
             for (const claim of await loadExpiredClaimsStatement.all(now)) {
+                const receipt =
+                    claim.effectStartedAt === null
+                        ? null
+                        : await options.readConfirmedReceipt?.(claim.projectId, claim.id)
+                if (receipt) {
+                    await completeExternalEffectTransaction.immediate({
+                        jobId: claim.id,
+                        claimToken: claim.claimToken,
+                        completedAt: now,
+                        outcome: receipt,
+                    })
+                    continue
+                }
                 const hasResumableUpload =
                     claim.effectStartedAt !== null &&
                     (await hasYouTubeCheckpoint.get(claim.projectId, claim.id)) !== null

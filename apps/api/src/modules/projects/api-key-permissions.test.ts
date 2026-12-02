@@ -110,6 +110,8 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/media/uploads', 'media:manage'],
         ['DELETE', '/api/projects/project-1/media/asset-1', 'media:manage'],
         ['POST', '/api/projects/project-1/media/asset-1/permanent', 'media:permanently_delete'],
+        ['GET', '/api/projects/project-1/media/retention', 'project:read'],
+        ['PUT', '/api/projects/project-1/media/retention', 'media:manage'],
         ['GET', '/api/projects/project-1/media/asset-1/retention', 'project:read'],
         ['PUT', '/api/projects/project-1/media/asset-1/retention', 'media:manage'],
         ['GET', '/api/settings/media', 'instance:admin'],

@@ -590,11 +590,18 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'requestMediaDeletion', destructive: true },
     { operationId: 'requestMediaDeletions', destructive: true },
     { operationId: 'restoreProjectMedia' },
+    { operationId: 'getProjectMediaRetention' },
+    {
+        operationId: 'setProjectMediaRetention',
+        confirm: true,
+        guidance:
+            'Off by default (null). When enabled, published videos in the project move to the recoverable media trash after the configured number of days unless kept individually.',
+    },
     { operationId: 'getProjectVideoRetention' },
     {
         operationId: 'setProjectVideoRetention',
         guidance:
-            'Temporary videos move to the trash after the installation retention period that follows confirmed delivery; drafts and shared uses keep them.',
+            'Temporary videos move to the recoverable media trash after the retention period that follows confirmed delivery; drafts and shared uses keep them. Setting temporary to false cancels scheduled removal for this video.',
     },
 
     // Analytics

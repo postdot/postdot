@@ -201,6 +201,30 @@ const videoRetentionSchema = Type.Object({
     expiresAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
 })
 
+const projectMediaRetentionSchema = Type.Object({
+    videoRetentionDays: Type.Union([
+        Type.Integer({
+            minimum: minimumTemporaryVideoRetentionDays,
+            maximum: maximumTemporaryVideoRetentionDays,
+        }),
+        Type.Null(),
+    ]),
+    defaultRetentionDays: Type.Integer({
+        minimum: minimumTemporaryVideoRetentionDays,
+        maximum: maximumTemporaryVideoRetentionDays,
+    }),
+})
+
+const projectMediaRetentionBodySchema = Type.Object({
+    videoRetentionDays: Type.Union([
+        Type.Integer({
+            minimum: minimumTemporaryVideoRetentionDays,
+            maximum: maximumTemporaryVideoRetentionDays,
+        }),
+        Type.Null(),
+    ]),
+})
+
 const mediaImportSourceSchema = Type.Object({
     id: Type.Union([Type.Literal('device'), Type.Literal('webcam'), Type.Literal('url')]),
     transfer: Type.Union([Type.Literal('browser'), Type.Literal('server')]),
@@ -643,6 +667,79 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                 if (!media) return status(503, mediaUnavailableError())
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, adminRequired)
                 return mediaSettingsResponse(await media.writeMediaSettings(body))
+            }
+        )
+        .get(
+            '/api/projects/:projectId/media/retention',
+            {
+                auth: true,
+                params: mediaProjectParams,
+                response: {
+                    200: projectMediaRetentionSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'getProjectMediaRetention',
+                    summary: 'Read the automatic video retention setting for a project',
+                    tags: ['Media'],
+                },
+            },
+            async ({ params, status, user }) => {
+                if (!media) return status(503, mediaUnavailableError())
+                const policy = await media.getProjectVideoRetention(params.projectId, user.id)
+                if (!policy)
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                return policy
+            }
+        )
+        .put(
+            '/api/projects/:projectId/media/retention',
+            {
+                auth: true,
+                params: mediaProjectParams,
+                body: projectMediaRetentionBodySchema,
+                response: {
+                    200: projectMediaRetentionSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'setProjectMediaRetention',
+                    summary: 'Set or disable automatic video retention for a project',
+                    description:
+                        'Off by default (null). When set to a number of days, published videos in this project move to the media trash after that interval unless kept individually. Never deletes permanently right away.',
+                    tags: ['Media'],
+                },
+            },
+            async ({ params, status, user, authMethod, body }) => {
+                if (!media) return status(503, mediaUnavailableError())
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'owner',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                )
+                    return status(403, forbiddenProjectMutation())
+                const policy = await media.setProjectVideoRetention(
+                    params.projectId,
+                    user.id,
+                    body.videoRetentionDays
+                )
+                if (!policy)
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                return policy
             }
         )
         .get(

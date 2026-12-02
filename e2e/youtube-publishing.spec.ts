@@ -129,12 +129,26 @@ test('keeps retention explicit and requires YouTube approval again when visibili
     await page.goto(`${studio}/media`)
     const retention = await openVideoRetention()
     await expect(retention).not.toBeChecked()
-    await retention.click()
-    await expect(retention).toBeChecked()
-    await page.reload()
+    await page.goto(`${studio}/settings`)
+    const settings = page.getByRole('region', { name: en.project_video_retention_title })
+    const projectRetention = settings.getByRole('switch', {
+        name: en.project_video_retention_toggle,
+    })
+    await expect(projectRetention).not.toBeChecked()
+    await projectRetention.click()
+    await settings.getByRole('spinbutton', { name: en.project_video_retention_days }).fill('2')
+    await settings.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(settings.getByRole('status')).toHaveText(en.project_video_retention_saved)
+
+    await page.goto(`${studio}/media`)
     await expect(await openVideoRetention()).toBeChecked()
-    await retention.click()
+    await expect(page.locator('[data-video-retention-notice]')).toHaveText(
+        en.media_video_retention_scheduled.replace('{days}', '2')
+    )
+    await page.getByRole('button', { name: en.media_video_retention_cancel, exact: true }).click()
     await expect(retention).not.toBeChecked()
+    await page.reload()
+    await expect(await openVideoRetention()).not.toBeChecked()
 
     const created = await page.request.post(`${api}/posts`, {
         data: {

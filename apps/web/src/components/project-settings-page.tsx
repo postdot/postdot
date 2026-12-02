@@ -1,6 +1,7 @@
 import { IdentityImageSection } from '@/components/identity-image-section'
 import { ProjectGuidelinesSection } from '@/components/project-guidelines-section'
 import { ProjectTimeZoneSection } from '@/components/project-time-zone-section'
+import { ProjectVideoRetentionSection } from '@/components/project-video-retention-section'
 import { ProjectWebhooksSection } from '@/components/project-webhooks-section'
 import { ResourceLifecycleSection } from '@/components/resource-lifecycle-section'
 import { SettingsPage } from '@/components/settings-layout'
@@ -26,6 +27,11 @@ export function ProjectSettingsPage() {
                 />
                 <ProjectTimeZoneSection />
                 <ProjectGuidelinesSection key={`guidelines:${project.id}`} />
+                <ProjectVideoRetentionSection
+                    key={`video-retention:${project.id}`}
+                    projectId={project.id}
+                    canManage={projectRole === 'owner' && access.canWrite()}
+                />
                 <ProjectWebhooksSection
                     projectId={project.id}
                     timeZone={project.timeZone}

@@ -1,3 +1,4 @@
+import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
     DialogClose,
@@ -225,6 +226,8 @@ function VideoRetention({
     const { temporary, retentionMs, expiresAt } = policy.data
     const fieldId = `video-retention-${assetId}`
 
+    const days = formatNumber(Math.max(1, Math.round(retentionMs / 86_400_000)), locale)
+
     return (
         <section className="mt-7 grid gap-2" aria-labelledby={`${fieldId}-heading`}>
             <h2 id={`${fieldId}-heading`} className="text-sm font-medium">
@@ -239,15 +242,30 @@ function VideoRetention({
                 />
                 <FieldLabel htmlFor={fieldId}>{m.media_video_retention_temporary()}</FieldLabel>
             </Field>
-            <p className="text-sm text-muted-foreground">
-                {expiresAt === null
-                    ? m.media_video_retention_hint({
-                          days: formatNumber(retentionMs / 86_400_000, locale),
-                      })
-                    : m.media_video_retention_date({
-                          date: formatDateTime(expiresAt, timeZone, locale),
-                      })}
-            </p>
+            {temporary ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <p className="text-foreground" data-video-retention-notice="true">
+                        {expiresAt === null
+                            ? m.media_video_retention_scheduled({ days })
+                            : m.media_video_retention_date({
+                                  date: formatDateTime(expiresAt, timeZone, locale),
+                              })}
+                    </p>
+                    {canEdit ? (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={update.isPending}
+                            onClick={() => update.mutate(false)}>
+                            {m.media_video_retention_cancel()}
+                        </Button>
+                    ) : null}
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground">
+                    {m.media_video_retention_hint({ days })}
+                </p>
+            )}
             {update.isError ? (
                 <p role="alert" className="text-sm text-destructive">
                     {m.media_video_retention_error()}

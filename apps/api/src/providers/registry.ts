@@ -16,7 +16,11 @@ import type { ProviderRuntimeContext } from './runtime-context'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
 import { xModule, createXAdapters } from './x/module'
 import { createXRuntime, type XRuntimeOptions } from './x/runtime'
-import { createYouTubeAdapters, youtubeModule } from './youtube/module'
+import {
+    createYouTubeAdapters,
+    createYouTubePostPublishChecks,
+    youtubeModule,
+} from './youtube/module'
 import { createYouTubeRuntime, type YouTubeRuntimeOptions } from './youtube/runtime'
 
 export const serverProviders = [
@@ -79,6 +83,8 @@ export const providerWorkerFactories = [
     createDevtoAdapters,
     createYouTubeAdapters,
 ] as const
+
+export const providerPostPublishCheckFactories = [createYouTubePostPublishChecks] as const
 
 export function validateThreadReceipt(input: ThreadReceiptValidationInput): boolean {
     const execution = input.profile.execution

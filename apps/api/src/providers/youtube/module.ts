@@ -3,6 +3,7 @@ import { youtubeChannelProfile } from '@postdot/youtube'
 
 import type { ProviderWorkerContext } from '../worker-context'
 import { youtubeApplicationPolicy } from './application-policy'
+import { createYouTubeProcessingTracker } from './processing'
 import { createYouTubeProviderAdapter } from './worker'
 
 const connection: PublisherConnectionPolicy = {
@@ -26,4 +27,8 @@ export const youtubeModule = {
 
 export const createYouTubeAdapters = ({ publisher }: ProviderWorkerContext) => [
     createYouTubeProviderAdapter(publisher),
+]
+
+export const createYouTubePostPublishChecks = ({ publisher }: ProviderWorkerContext) => [
+    createYouTubeProcessingTracker({ runtime: publisher }),
 ]

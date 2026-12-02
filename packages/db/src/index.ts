@@ -58,7 +58,7 @@ export type {
 } from './coordination'
 export type { RuntimeQuiescenceLock, RuntimeQuiescenceOwner } from './runtime-quiescence'
 export { defaultMigrationsFolder, runMigrations } from './migrations'
-export { createWorkflowStore } from './workflow-store'
+export { createWorkflowStore, type ReadConfirmedPublicationReceipt } from './workflow-store'
 export {
     createEventJournalStore,
     eventJournalCursorSequence,
@@ -610,7 +610,11 @@ export {
 
 export {
     createYouTubeUploadCheckpointStore,
+    type YouTubeDueProcessingCheck,
     type YouTubeUploadClaim,
     type YouTubeUploadCheckpoint,
+    type YouTubeVideoPrivacy,
+    type YouTubeVideoProcessingRecord,
+    type YouTubeVideoProcessingState,
 } from './youtube-upload-checkpoints'
 export * from './project-guideline-store'
