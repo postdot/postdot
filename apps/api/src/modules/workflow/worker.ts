@@ -43,6 +43,12 @@ export interface PublicationWorkerRunObservation {
     readonly durationSeconds: number
 }
 
+export interface PostPublishCheckService {
+    readonly kind: string
+    getNextEventAt(): Promise<number | null>
+    processDueEvent(projectId: string): Promise<boolean>
+}
+
 export interface PublicationWorkerOptions {
     readonly replies?: {
         getNextEventAt(): Promise<number | null>
@@ -52,6 +58,7 @@ export interface PublicationWorkerOptions {
         getNextEventAt(): Promise<number | null>
         processDueEvent(projectId: string): Promise<boolean>
     }
+    readonly postPublishChecks?: readonly PostPublishCheckService[]
     readonly database: DatabaseHandle
     readonly publisherStore: ReturnType<typeof createPublisherStore>
     readonly publisherCredentialStore: ReturnType<typeof createPublisherCredentialStore>
@@ -153,12 +160,19 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                         ...projects.slice(previous + 1),
                         ...projects.slice(0, previous + 1),
                     ]
+                    const postPublishByKind = new Map(
+                        (options.postPublishChecks ?? []).map(service => [
+                            `post-publish:${service.kind}`,
+                            service,
+                        ])
+                    )
                     const ordered = orderedProjects.flatMap(projectId => {
                         const families = [
                             'publication',
                             'manual-due',
                             ...(options.replies ? ['reply'] : []),
                             ...(options.firstComments ? ['first-comment'] : []),
+                            ...postPublishByKind.keys(),
                         ]
                         const previousFamily = families.indexOf(lastFamily.get(projectId) ?? '')
                         return [
@@ -192,6 +206,11 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
                                 processed = await options.firstComments!.processDueEvent(
                                     candidate.projectId
                                 )
+                                return
+                            }
+                            const postPublish = postPublishByKind.get(candidate.kind)
+                            if (postPublish) {
+                                processed = await postPublish.processDueEvent(candidate.projectId)
                                 return
                             }
                             const actorId = await workflowStore.ensureSystemActor(
@@ -282,11 +301,15 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
 
     const scheduler = new NextEventScheduler({
         getNextEventAt: async () => {
+            const postPublishTimes = await Promise.all(
+                (options.postPublishChecks ?? []).map(service => service.getNextEventAt())
+            )
             const times = [
                 await workflowStore.getNextEventAt(),
                 await workflowStore.getNextDueManualPublicationAt(),
                 (await options.replies?.getNextEventAt()) ?? null,
                 (await options.firstComments?.getNextEventAt()) ?? null,
+                ...postPublishTimes,
             ].filter((at): at is number => at !== null)
             return times.length ? Math.min(...times) : null
         },

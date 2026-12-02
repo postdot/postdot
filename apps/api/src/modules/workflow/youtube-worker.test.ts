@@ -15,6 +15,7 @@ import {
     youtubeUploadConsent,
 } from '@postdot/youtube'
 
+import { createYouTubeProcessingTracker } from '../../providers/youtube/processing'
 import { createYouTubeProviderAdapter } from '../../providers/youtube/worker'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createBuiltInProviderRegistry } from './providers/registry'
@@ -117,6 +118,7 @@ test('YouTube worker probes a durable upload after a lost response and an expire
             builtInProviderRegistry: createBuiltInProviderRegistry([
                 createYouTubeProviderAdapter(runtime),
             ]),
+            postPublishChecks: [createYouTubeProcessingTracker({ runtime, now })],
         })
     let worker = makeWorker()
 
@@ -298,9 +300,29 @@ test('YouTube worker probes a durable upload after a lost response and an expire
             probes: 1,
             statusChecks: 1,
         })
+        const publishedAt = clock
         expect(
-            (await media.getVideoRetention(projectId, upload.asset.id, subjectId))?.expiresAt
-        ).toBeNull()
+            await database.sql
+                .statement(
+                    'select state, external_id as externalId, external_url as externalUrl from publications'
+                )
+                .get()
+        ).toEqual({
+            state: 'published',
+            externalId: videoId,
+            externalUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        })
+        expect(
+            await runtime.youtubeUploadCheckpoints.readProcessingStatus(projectId, publicationId)
+        ).toMatchObject({
+            videoId,
+            state: 'processing',
+            actualPrivacy: 'private',
+        })
+        const expiresAt = publishedAt + 2000
+        expect(await media.getVideoRetention(projectId, upload.asset.id, subjectId)).toMatchObject({
+            expiresAt,
+        })
         clock += 30_001
         await worker.processDueEvents(clock)
         expect({ starts, uploads, probes, statusChecks }).toEqual({
@@ -310,10 +332,13 @@ test('YouTube worker probes a durable upload after a lost response and an expire
             statusChecks: 2,
         })
         expect(
-            await database.sql
-                .statement('select state, external_id as externalId from publications')
-                .get()
-        ).toEqual({ state: 'published', externalId: videoId })
+            await runtime.youtubeUploadCheckpoints.readProcessingStatus(projectId, publicationId)
+        ).toMatchObject({
+            videoId,
+            state: 'processed',
+            actualPrivacy: 'private',
+            nextCheckAt: null,
+        })
         expect(
             await database.sql
                 .statement(
@@ -321,10 +346,6 @@ test('YouTube worker probes a durable upload after a lost response and an expire
                 )
                 .get()
         ).toEqual({ videoId, ciphertext: null })
-        const expiresAt = clock + 2000
-        expect(await media.getVideoRetention(projectId, upload.asset.id, subjectId)).toMatchObject({
-            expiresAt,
-        })
         const composer = await store.savePublicationComposerDraft({
             projectId,
             subjectId,
@@ -372,5 +393,364 @@ test('YouTube worker probes a durable upload after a lost response and an expire
         await worker.stop()
         await closeTestDatabase(database)
         await rm(directory, { recursive: true, force: true })
+    }
+})
+
+async function setupYouTubeWorkerScenario(input: {
+    readonly onVideoStatus: (
+        callCount: number
+    ) => Response | { uploadStatus: string; privacyStatus?: string; rejectionReason?: string }
+}) {
+    const database = (await openTestDatabase()).database
+    const directory = await mkdtemp(join(tmpdir(), 'postdot-youtube-processing-'))
+    const subjectId = 'operator'
+    const youtubeChannelId = 'UC2222222222222222222222'
+    const videoId = 'zyxwvutsrqp'
+    const sessionUrl = 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=proc-session'
+    let clock = 1_800_000_000_000
+    const now = () => clock
+    let statusCalls = 0
+    const fixturePath = join(directory, 'clip.mp4')
+    await copyFile(
+        new URL('../../../../../packages/db/src/fixtures/video-h264.mp4', import.meta.url),
+        fixturePath
+    )
+    const videoFile = Bun.file(fixturePath)
+    const runtime = createPublisherRuntime(database, {
+        now,
+        apiOrigin: 'https://postdot.example.test',
+        webOrigin: 'https://postdot.example.test',
+        publisherEncryptionKey: new Uint8Array(32).fill(7),
+        publisherEncryptionKeyId: 'test',
+        youtube: {
+            fetcher: async (target, init) => {
+                const url = new URL(String(target))
+                if (url.pathname === '/youtube/v3/channels') {
+                    return Response.json({
+                        items: [{ id: youtubeChannelId, snippet: { title: 'Channel' } }],
+                    })
+                }
+                if (init?.method === 'POST') {
+                    return new Response(null, { headers: { location: sessionUrl } })
+                }
+                if (url.href === sessionUrl) {
+                    return Response.json(
+                        {
+                            id: videoId,
+                            snippet: { channelId: youtubeChannelId },
+                            status: { privacyStatus: 'private' },
+                        },
+                        { status: 201 }
+                    )
+                }
+                statusCalls++
+                const next = input.onVideoStatus(statusCalls)
+                if (next instanceof Response) return next
+                return Response.json({
+                    items: [
+                        {
+                            id: videoId,
+                            snippet: { channelId: youtubeChannelId },
+                            status: next,
+                        },
+                    ],
+                })
+            },
+        },
+    })
+    const media = createMediaAssetStore(
+        database,
+        createLocalMediaStore({
+            storeId: 'test',
+            rootDirectory: directory,
+            maxObjectBytes: Math.max(videoFile.size * 2, 10 * 1024 * 1024),
+        }),
+        { now }
+    )
+    const store = createManualStore(database, {
+        now,
+        media,
+        profileCompiler: new ChannelProfileCompiler({
+            validationAdapters: [youtubeChannelProfileValidationAdapter],
+        }),
+    })
+    const worker = createPublicationWorker({
+        database,
+        publisherStore: runtime.publisherStore,
+        publisherCredentialStore: runtime.credentialStore,
+        now,
+        media,
+        builtInProviderRegistry: createBuiltInProviderRegistry([
+            createYouTubeProviderAdapter(runtime),
+        ]),
+        postPublishChecks: [createYouTubeProcessingTracker({ runtime, now })],
+    })
+    await database.sql
+        .statement(
+            'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?2, ?3, 1, ?4, ?4)'
+        )
+        .run(subjectId, 'Operator', 'operator@example.test', clock)
+    const application = await runtime.providerApplicationStore.createProviderApplication({
+        providerId: 'youtube',
+        name: 'YouTube',
+        clientId: 'test-client',
+        clientSecret: 'test-secret',
+        createdByUserId: subjectId,
+    })
+    if (application.kind !== 'created') throw new Error('Missing test application')
+    const project = await store.createProject({
+        workspaceId: await seedTestWorkspace(database),
+        name: 'Video releases',
+        subjectId,
+        displayName: 'Operator',
+    })
+    if (!project) throw new Error('Missing test project')
+    const projectId = project.project.id
+    const channel = await store.createChannel({
+        projectId,
+        subjectId,
+        name: 'YouTube',
+        profile: youtubeChannelProfile,
+    })
+    if (!channel) throw new Error('Missing test channel')
+    const credential = await runtime.credentialStore.createPublisherCredential({
+        projectId,
+        connectedByActorId: project.actor.id,
+        providerId: 'youtube',
+        providerApplicationId: application.configuration.id,
+        externalAccountId: youtubeChannelId,
+        accessToken: 'test-access-token',
+        refreshToken: 'test-refresh-token',
+        expiresAt: clock + 3_600_000,
+        scopes: youtubePublishingScopes,
+    })
+    if (credential.kind !== 'created') throw new Error('Missing test credential')
+    await runtime.publisherStore.createPublisherConnection({
+        projectId,
+        channelId: channel.id,
+        subjectId,
+        kind: 'youtube',
+        credentialId: credential.credential.id,
+    })
+    const upload = await media.reserveUpload({
+        projectId,
+        subjectId,
+        originalFilename: 'clip.mp4',
+        expectedSize: videoFile.size,
+        contentType: 'video/mp4',
+    })
+    if (!upload) throw new Error('Missing upload reservation')
+    const uploadInput = { projectId, subjectId, intentId: upload.intent.id }
+    await media.upload({ ...uploadInput, source: videoFile.stream() })
+    await media.finalizeUpload(uploadInput)
+    const references = [{ assetId: upload.asset.id }]
+    const draft = {
+        title: 'Release notes',
+        description: 'Our new release',
+        categoryId: '28',
+        privacy: 'private',
+        madeForKids: false,
+        containsSyntheticMedia: false,
+        notifySubscribers: false,
+        media: references,
+    }
+    const created = await store.createPost({
+        projectId,
+        subjectId,
+        sourceContent: {
+            body: { text: 'Release notes', format: 'plain_text' },
+            media: references,
+        },
+        publications: [
+            {
+                channelId: channel.id,
+                deliveryMode: 'automatic',
+                scheduledAt: clock,
+                targetContent: {
+                    ...draft,
+                    agreeToYouTubeUploadTerms: youtubeUploadConsent(draft),
+                },
+            },
+        ],
+    })
+    if (!created) throw new Error('Missing test post')
+    return {
+        database,
+        directory,
+        runtime,
+        store,
+        worker,
+        projectId,
+        channelId: channel.id,
+        postId: created.post.id,
+        publicationId: created.publications[0]!.id,
+        subjectId,
+        videoId,
+        getClock: () => clock,
+        advanceClock: (ms: number) => {
+            clock += ms
+        },
+        getStatusCalls: () => statusCalls,
+        cleanup: async () => {
+            await worker.stop()
+            await closeTestDatabase(database)
+            await rm(directory, { recursive: true, force: true })
+        },
+    }
+}
+
+test('YouTube publication stays published when channel connection is lost during processing', async () => {
+    const scenario = await setupYouTubeWorkerScenario({
+        onVideoStatus: () => ({ uploadStatus: 'uploaded', privacyStatus: 'private' }),
+    })
+    try {
+        await scenario.worker.processDueEvents(scenario.getClock())
+        expect(
+            await scenario.database.sql
+                .statement(
+                    'select state, external_id as externalId, external_url as externalUrl from publications where id = ?1'
+                )
+                .get(scenario.publicationId)
+        ).toEqual({
+            state: 'published',
+            externalId: scenario.videoId,
+            externalUrl: `https://www.youtube.com/watch?v=${scenario.videoId}`,
+        })
+        expect(
+            await scenario.runtime.youtubeUploadCheckpoints.readProcessingStatus(
+                scenario.projectId,
+                scenario.publicationId
+            )
+        ).toMatchObject({ state: 'processing', videoId: scenario.videoId })
+
+        // Disconnect the YouTube channel while YouTube is still processing the video.
+        await scenario.runtime.publisherStore.disconnectPublisherConnection({
+            projectId: scenario.projectId,
+            channelId: scenario.channelId,
+            subjectId: scenario.subjectId,
+        })
+
+        scenario.advanceClock(30_001)
+        await scenario.worker.processDueEvents(scenario.getClock())
+
+        // The publication remains published with its video ID and URL.
+        expect(
+            await scenario.database.sql
+                .statement(
+                    'select state, external_id as externalId, external_url as externalUrl, error_message as errorMessage from publications where id = ?1'
+                )
+                .get(scenario.publicationId)
+        ).toEqual({
+            state: 'published',
+            externalId: scenario.videoId,
+            externalUrl: `https://www.youtube.com/watch?v=${scenario.videoId}`,
+            errorMessage: null,
+        })
+        expect(
+            await scenario.runtime.youtubeUploadCheckpoints.readProcessingStatus(
+                scenario.projectId,
+                scenario.publicationId
+            )
+        ).toMatchObject({
+            state: 'unavailable',
+            videoId: scenario.videoId,
+            nextCheckAt: null,
+        })
+    } finally {
+        await scenario.cleanup()
+    }
+})
+
+test('YouTube publication stays published when post changes during processing', async () => {
+    const scenario = await setupYouTubeWorkerScenario({
+        onVideoStatus: call => ({
+            uploadStatus: call === 1 ? 'uploaded' : 'processed',
+            privacyStatus: 'private',
+        }),
+    })
+    try {
+        await scenario.worker.processDueEvents(scenario.getClock())
+        expect(
+            await scenario.database.sql
+                .statement('select state, external_id as externalId from publications where id = ?1')
+                .get(scenario.publicationId)
+        ).toEqual({ state: 'published', externalId: scenario.videoId })
+
+        // Update the source post while YouTube is still processing the uploaded video.
+        await scenario.store.savePostSource({
+            projectId: scenario.projectId,
+            postId: scenario.postId,
+            subjectId: scenario.subjectId,
+            expectedSourceRevision: 1,
+            sourceContent: {
+                body: { text: 'Edited post copy after upload', format: 'plain_text' },
+                media: [],
+            },
+        })
+
+        scenario.advanceClock(30_001)
+        await scenario.worker.processDueEvents(scenario.getClock())
+
+        expect(
+            await scenario.database.sql
+                .statement(
+                    'select state, external_id as externalId, external_url as externalUrl from publications where id = ?1'
+                )
+                .get(scenario.publicationId)
+        ).toEqual({
+            state: 'published',
+            externalId: scenario.videoId,
+            externalUrl: `https://www.youtube.com/watch?v=${scenario.videoId}`,
+        })
+        expect(
+            await scenario.runtime.youtubeUploadCheckpoints.readProcessingStatus(
+                scenario.projectId,
+                scenario.publicationId
+            )
+        ).toMatchObject({
+            state: 'processed',
+            actualPrivacy: 'private',
+            nextCheckAt: null,
+        })
+    } finally {
+        await scenario.cleanup()
+    }
+})
+
+test('YouTube processing rejection is tracked separately without failing the published video', async () => {
+    const scenario = await setupYouTubeWorkerScenario({
+        onVideoStatus: call =>
+            call === 1
+                ? { uploadStatus: 'uploaded', privacyStatus: 'private' }
+                : { uploadStatus: 'rejected', rejectionReason: 'copyright' },
+    })
+    try {
+        await scenario.worker.processDueEvents(scenario.getClock())
+        scenario.advanceClock(30_001)
+        await scenario.worker.processDueEvents(scenario.getClock())
+
+        expect(
+            await scenario.database.sql
+                .statement(
+                    'select state, external_id as externalId, external_url as externalUrl from publications where id = ?1'
+                )
+                .get(scenario.publicationId)
+        ).toEqual({
+            state: 'published',
+            externalId: scenario.videoId,
+            externalUrl: `https://www.youtube.com/watch?v=${scenario.videoId}`,
+        })
+        expect(
+            await scenario.runtime.youtubeUploadCheckpoints.readProcessingStatus(
+                scenario.projectId,
+                scenario.publicationId
+            )
+        ).toMatchObject({
+            state: 'rejected',
+            reason: 'copyright',
+            nextCheckAt: null,
+        })
+    } finally {
+        await scenario.cleanup()
     }
 })

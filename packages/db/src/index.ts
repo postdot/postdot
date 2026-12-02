@@ -610,7 +610,11 @@ export {
 
 export {
     createYouTubeUploadCheckpointStore,
+    type YouTubeDueProcessingCheck,
     type YouTubeUploadClaim,
     type YouTubeUploadCheckpoint,
+    type YouTubeVideoPrivacy,
+    type YouTubeVideoProcessingRecord,
+    type YouTubeVideoProcessingState,
 } from './youtube-upload-checkpoints'
 export * from './project-guideline-store'

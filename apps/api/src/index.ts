@@ -83,7 +83,10 @@ import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
-import { providerWorkerFactories } from './providers/registry'
+import {
+    providerPostPublishCheckFactories,
+    providerWorkerFactories,
+} from './providers/registry'
 import { createRecoveryService } from './recovery'
 import { printReleaseVersion } from './release'
 import { registerServingHandle } from './serving'
@@ -662,6 +665,9 @@ async function startServerWithRuntimeLock(
     const worker = createPublicationWorker({
         replies: publicationReplies,
         firstComments: publicationFirstComments,
+        postPublishChecks: providerPostPublishCheckFactories.flatMap(createChecks =>
+            createChecks({ publisher, fetcher: mastodonFetcher })
+        ),
         database,
         publisherStore: publisher.publisherStore,
         publisherCredentialStore: publisher.credentialStore,

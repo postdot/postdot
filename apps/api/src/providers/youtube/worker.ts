@@ -1,10 +1,7 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 import {
     createYouTubeUploadClient,
-    readYouTubeChannel,
-    refreshYouTubeAuthorization,
     youtubeExecutionRevision,
-    youtubePublishingScopes,
     youtubeUploadChunkBytes,
     youtubeUploadConsent,
     type YouTubeUploadMetadata,
@@ -29,6 +26,7 @@ import type {
     BuiltInProviderExecutionInput,
     ProviderMediaContentStore,
 } from '../../modules/workflow/providers/registry'
+import { resolveYouTubeAccessToken } from './credential-access'
 
 const chunkBatchSize = 4
 const retryDelayMs = 30_000
@@ -130,11 +128,30 @@ export function createYouTubeProviderAdapter(
         revision: youtubeExecutionRevision,
         async execute(input) {
             const { target, media, claimToken, signal } = input
+            if (!claimToken) {
+                return permanentFailure(
+                    'Review the YouTube channel, video and upload choices before publishing'
+                )
+            }
+            const claim = {
+                projectId: target.projectId,
+                jobId: target.jobId,
+                executionRevisionId: target.executionRevisionId,
+                claimToken,
+            }
+            const checkpoint = await checkpoints.read(claim)
+            if (checkpoint?.kind === 'received') {
+                return {
+                    type: 'published',
+                    externalId: checkpoint.videoId,
+                    externalUrl: `https://www.youtube.com/watch?v=${checkpoint.videoId}`,
+                }
+            }
+
             const channel = target.destination
             const video = target.media[0]
             const draft = readMetadata(target.content)
             if (
-                !claimToken ||
                 !draft ||
                 !media ||
                 target.media.length !== 1 ||
@@ -152,13 +169,6 @@ export function createYouTubeProviderAdapter(
                     'Review the YouTube channel, video and upload choices before publishing'
                 )
 
-            const claim = {
-                projectId: target.projectId,
-                jobId: target.jobId,
-                executionRevisionId: target.executionRevisionId,
-                claimToken,
-            }
-            const checkpoint = await checkpoints.read(claim)
             if (
                 !checkpoint &&
                 target.scheduledAt !== null &&
@@ -185,70 +195,15 @@ export function createYouTubeProviderAdapter(
                     : permanentFailure('Configure the YouTube application before publishing')
             const fetcher = effectFetcher(signal, application.fetcher, input.assertActive)
             const client = createYouTubeUploadClient(fetcher)
-            const credential = await input.credentials.withPublisherCredentialRefresh(
-                target.projectId,
-                target.credentialId,
-                async current => {
-                    if (
-                        !current ||
-                        current.credential.state !== 'active' ||
-                        current.credential.externalAccountId !== channel.id ||
-                        current.credential.providerApplicationId !== application.applicationId ||
-                        !youtubePublishingScopes.every(scope =>
-                            current.credential.scopes.includes(scope)
-                        )
-                    )
-                        return { kind: 'reconnect' } as const
-                    if (
-                        current.credential.expiresAt !== null &&
-                        current.credential.expiresAt > current.now() + 120_000
-                    ) {
-                        return { kind: 'ready', accessToken: current.secrets.accessToken } as const
-                    }
-                    if (!current.secrets.refreshToken) return { kind: 'reconnect' } as const
-                    const refreshed = await refreshYouTubeAuthorization({
-                        ...application,
-                        refreshToken: current.secrets.refreshToken,
-                        fetcher,
-                        signal,
-                    })
-                    if (refreshed.kind === 'reconnect-required') {
-                        await current.markReconnectRequired()
-                        return { kind: 'reconnect' } as const
-                    }
-                    if (refreshed.kind !== 'refreshed') return { kind: 'retry' } as const
-                    const refreshedChannel = await readYouTubeChannel({
-                        accessToken: refreshed.tokens.accessToken,
-                        fetcher,
-                        signal,
-                    })
-                    if (
-                        refreshedChannel.kind === 'unconfirmed' ||
-                        refreshedChannel.kind === 'throttled'
-                    ) {
-                        return { kind: 'retry' } as const
-                    }
-                    if (
-                        refreshedChannel.kind !== 'found' ||
-                        refreshedChannel.channel.id !== channel.id
-                    ) {
-                        await current.markReconnectRequired()
-                        return { kind: 'reconnect' } as const
-                    }
-                    const expiresAt =
-                        current.now() + (refreshed.tokens.expiresInSeconds ?? 0) * 1000
-                    if (!Number.isSafeInteger(expiresAt)) return { kind: 'retry' } as const
-                    const saved = await current.replaceTokens({
-                        accessToken: refreshed.tokens.accessToken,
-                        refreshToken: refreshed.tokens.refreshToken,
-                        expiresAt,
-                    })
-                    return saved.kind === 'updated'
-                        ? ({ kind: 'ready', accessToken: refreshed.tokens.accessToken } as const)
-                        : ({ kind: 'retry' } as const)
-                },
-                signal
-            )
+            const credential = await resolveYouTubeAccessToken({
+                projectId: target.projectId,
+                credentialId: target.credentialId,
+                expectedChannelId: channel.id,
+                application,
+                fetcher,
+                withPublisherCredentialRefresh: input.credentials.withPublisherCredentialRefresh,
+                signal,
+            })
             if (credential.kind === 'reconnect')
                 return checkpoint
                     ? ambiguousFailure(
@@ -261,50 +216,6 @@ export function createYouTubeProviderAdapter(
                     : retryableFailure('YouTube access could not be renewed')
 
             const request = { accessToken: credential.accessToken, signal }
-            async function checkReceipt(videoId: string) {
-                const state = await client.readVideoStatus({
-                    ...request,
-                    videoId,
-                    expectedChannelId: channel!.id,
-                })
-                if (state.kind === 'processed' && state.privacy === draft!.metadata.privacy) {
-                    return {
-                        type: 'published',
-                        externalId: videoId,
-                        externalUrl: `https://www.youtube.com/watch?v=${videoId}`,
-                    } as const
-                }
-                if (
-                    state.kind === 'processing' ||
-                    state.kind === 'unconfirmed' ||
-                    state.kind === 'throttled'
-                ) {
-                    const delay = 'retryAfterMs' in state ? state.retryAfterMs : undefined
-                    return deferred(
-                        'Waiting for YouTube to confirm the video',
-                        Math.max(retryDelayMs, delay ?? 0)
-                    )
-                }
-                if (
-                    state.kind === 'failed' ||
-                    state.kind === 'processing-rejected' ||
-                    state.kind === 'deleted'
-                ) {
-                    const label = state.kind === 'processing-rejected' ? 'rejected' : state.kind
-                    return ambiguousFailure(
-                        `YouTube reports this upload as ${label}. Review it in YouTube Studio before uploading again.`
-                    )
-                }
-                if (state.kind === 'rejected' || state.kind === 'missing') {
-                    return ambiguousFailure(
-                        'YouTube could not confirm the uploaded video status. Review the existing upload in YouTube Studio.'
-                    )
-                }
-                return ambiguousFailure(
-                    'YouTube reported an unexpected channel or visibility. Review the existing upload in YouTube Studio.'
-                )
-            }
-            if (checkpoint?.kind === 'received') return checkReceipt(checkpoint.videoId)
 
             let sessionUrl: string
             let progress: YouTubeUploadProgress
@@ -361,15 +272,26 @@ export function createYouTubeProviderAdapter(
                 })
             }
             if (progress.kind === 'complete') {
-                if (!(await checkpoints.recordVideo(claim, progress.videoId))) {
-                    return ambiguousFailure('The YouTube video receipt could not be saved.')
-                }
                 if (progress.channelId !== null && progress.channelId !== channel.id) {
+                    await checkpoints.recordVideo(claim, progress.videoId, {
+                        privacy: progress.privacy,
+                    })
                     return ambiguousFailure(
                         'YouTube returned a video on a different channel. Check the existing upload.'
                     )
                 }
-                return checkReceipt(progress.videoId)
+                if (
+                    !(await checkpoints.recordVideo(claim, progress.videoId, {
+                        privacy: progress.privacy,
+                    }))
+                ) {
+                    return ambiguousFailure('The YouTube video receipt could not be saved.')
+                }
+                return {
+                    type: 'published',
+                    externalId: progress.videoId,
+                    externalUrl: `https://www.youtube.com/watch?v=${progress.videoId}`,
+                }
             }
             if (progress.kind === 'incomplete')
                 return deferred(
