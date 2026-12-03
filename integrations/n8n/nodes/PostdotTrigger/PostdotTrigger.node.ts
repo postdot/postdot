@@ -162,6 +162,16 @@ export class PostdotTrigger implements INodeType {
                         description: 'A post and its first publications were created',
                     },
                     {
+                        name: 'Post Deleted',
+                        value: 'post.deleted',
+                        description: 'A post was moved to the trash',
+                    },
+                    {
+                        name: 'Post Restored',
+                        value: 'post.restored',
+                        description: 'A post was restored from the trash',
+                    },
+                    {
                         name: 'Post Updated',
                         value: 'post.updated',
                         description: 'The post text, title or media changed',
@@ -190,6 +200,11 @@ export class PostdotTrigger implements INodeType {
                         name: 'Publication Published',
                         value: 'publication.published',
                         description: 'A publication went out, or was recorded as published by hand',
+                    },
+                    {
+                        name: 'Publication Removed',
+                        value: 'publication.removed',
+                        description: 'A published publication was deleted on its platform',
                     },
                     {
                         name: 'Publication Review Decided',
