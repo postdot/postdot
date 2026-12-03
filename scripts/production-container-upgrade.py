@@ -52,9 +52,12 @@ def comparable(editor, shared=False):
     copy = json.loads(json.dumps(editor).replace("sha256:postbot-", "sha256:postdot-"))
     # Added editor metadata is checked explicitly on the candidate below.
     copy.get("editor", {}).pop("movement", None)
-    # Fields added after the previous release (0.1.0-alpha.8: channel identity and thread
-    # messages) are only ignored while they hold their neutral value, so data stays compared.
     editor_copy = copy.get("editor", {})
+    # Alpha.15 reports null for publications with no platform removal history.
+    publication = editor_copy.get("publication", {})
+    if "remoteRemoval" in publication and publication["remoteRemoval"] is None:
+        publication.pop("remoteRemoval")
+    # Channel identity and thread messages are only ignored at their neutral value.
     added = [(editor_copy, "threadMessages")]
     if isinstance(editor_copy.get("channel"), dict):
         added += [(editor_copy["channel"], key) for key in ("imageSource", "imageUrl", "websiteUrl")]
@@ -384,7 +387,7 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
         if connection_before["state"] != "active":
             raise RuntimeError("Previous-release connection was not active")
 
-        def verify_preservation(shared=False):
+        def verify_preservation(shared=False, upgraded=False):
             projects = request("GET", "/api/projects")["projects"]
             if not any(item["id"] == project for item in projects):
                 raise RuntimeError("Project was not preserved")
@@ -406,6 +409,14 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
             queued_editor = request(
                 "GET", f"/api/projects/{project}/publications/{queued}/editor"
             )
+            if upgraded:
+                for response in (editor, queued_editor):
+                    state = response["editor"]
+                    if state["publication"]["remoteRemoval"] is not None:
+                        raise RuntimeError("Migrated pending work has platform removal history")
+                    # The fixtures are unpublished and use no native quote provider.
+                    if "remoteEditContent" in state or "quoteUnavailable" in state:
+                        raise RuntimeError("Migrated pending work has remote edit or quote metadata")
             if comparable(queued_editor, shared) != comparable(queued_before, shared):
                 print("Queued differences:", json.dumps(differences(queued_before, queued_editor))[:1500], flush=True)
                 raise RuntimeError("Queued automatic publication changed")
@@ -437,7 +448,7 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
         ):
             raise RuntimeError("The candidate did not adopt the previous database file")
         login()
-        verify_preservation()
+        verify_preservation(upgraded=True)
         if request("GET", "/api/recovery/status")["held"]:
             raise RuntimeError("Ordinary upgrade unexpectedly entered recovery hold")
         # The agent endpoint serves the migrated data to a scoped key and refuses everything else.
@@ -495,7 +506,7 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
         ]
         if not any(item["channelId"] == webhook for item in target_connections):
             raise RuntimeError("Attached project cannot use the channel connection")
-        verify_preservation(shared=True)
+        verify_preservation(shared=True, upgraded=True)
         verify_foreign_keys()
         for item in [publication, queued]:
             movement = request(
@@ -531,7 +542,7 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
         login()
         if request("GET", f"/api/projects/{project}/channels/{webhook}/cadence")["rules"] != rules:
             raise RuntimeError("Cadence configuration did not survive restart")
-        verify_preservation(shared=True)
+        verify_preservation(shared=True, upgraded=True)
 
         manual_profile = json.loads(json.dumps(webhook_profile))
         manual_profile["id"] = "candidate-manual"
