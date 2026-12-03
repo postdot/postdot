@@ -1,4 +1,5 @@
 import {
+    pinFailure,
     pinPermissionDenied,
     readPinResponse,
     type PinFetcher,
@@ -9,8 +10,12 @@ import { DISCORD_API_BASE_URL, DISCORD_API_VERSION } from './contract'
 
 const administrator = 1n << 3n
 const viewChannel = 1n << 10n
-const manageMessages = 1n << 13n
+// Since January 2026, pinning needs PIN_MESSAGES; MANAGE_MESSAGES no longer grants it.
 const pinMessages = 1n << 51n
+// https://docs.discord.com/developers/topics/opcodes-and-status-codes#json
+const missingAccess = 50001
+const missingPermissions = 50013
+const maximumPins = 30003
 const base = `${DISCORD_API_BASE_URL}/api/${DISCORD_API_VERSION}`
 
 function discordPinPermission() {
@@ -58,7 +63,7 @@ function channelPinPermission(
         }
     }
     const effective = (((everyone & ~roleDeny) | roleAllow) & ~memberDeny) | memberAllow
-    return (effective & viewChannel) !== 0n && (effective & (pinMessages | manageMessages)) !== 0n
+    return (effective & viewChannel) !== 0n && (effective & pinMessages) !== 0n
 }
 
 export function discordPin(channelId: string, messageId: string, botId: string, token: string) {
@@ -111,12 +116,21 @@ export function discordPin(channelId: string, messageId: string, botId: string, 
         },
         request(pinned: boolean): PinRequest {
             return {
-                url: `${channel}/pins/${messageId}`,
+                // The former /channels/{id}/pins/{message} route is deprecated.
+                url: `${channel}/messages/pins/${messageId}`,
                 method: pinned ? 'PUT' : 'DELETE',
                 headers,
                 observe: response => (response.status === 204 ? pinned : undefined),
                 async reject(response) {
-                    return response.status === 403 ? discordPinPermission() : undefined
+                    const { code } = await readPinResponse(response)
+                    if (response.status === 403 || code === missingPermissions || code === missingAccess)
+                        return discordPinPermission()
+                    if (code === maximumPins)
+                        return pinFailure(
+                            'pin_limit',
+                            'This Discord channel has reached its pin limit. Unpin a message first'
+                        )
+                    return undefined
                 },
             }
         },

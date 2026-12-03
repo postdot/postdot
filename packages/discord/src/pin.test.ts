@@ -15,7 +15,7 @@ test('addresses a single Discord message and maps a forbidden pin clearly', asyn
     ] as const) {
         const request = protocol.request(desired)
         expect(request).toMatchObject({
-            url: `https://discord.com/api/v10/channels/${channel}/pins/${message}`,
+            url: `https://discord.com/api/v10/channels/${channel}/messages/pins/${message}`,
             method: verb,
             headers: { authorization: 'Bot token' },
         })
@@ -28,6 +28,22 @@ test('addresses a single Discord message and maps a forbidden pin clearly', asyn
             code: 'pin_permission_required',
             message: 'Give the Discord bot permission to pin messages in this channel',
         })
+        expect(
+            await request.reject?.(
+                Response.json({ message: 'Missing Access', code: 50001 }, { status: 400 })
+            )
+        ).toMatchObject({ code: 'pin_permission_required' })
+        expect(
+            await request.reject?.(
+                Response.json(
+                    { message: 'Maximum number of pins reached', code: 30003 },
+                    { status: 400 }
+                )
+            )
+        ).toMatchObject({ code: 'pin_limit' })
+        expect(
+            await request.reject?.(Response.json({ code: 10008 }, { status: 404 }))
+        ).toBeUndefined()
     }
     expect(
         await protocol.read(async url => {
