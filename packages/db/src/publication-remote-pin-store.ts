@@ -308,8 +308,8 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
 
     const finalize = defineTransaction(
         database,
-        (pin: PinRow, now: number, outcome: RemotePinOutcome, exclusive = false) =>
-            finish(pin, now, outcome, false, exclusive)
+        (pin: PinRow, now: number, outcome: RemotePinOutcome, exclusive?: boolean) =>
+            finish(pin, now, outcome, false, exclusive === true)
     )
     const recover = defineTransaction(database, async (now: number) => {
         for (const pin of await expired.all(now)) {
