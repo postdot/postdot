@@ -76,6 +76,12 @@ export interface ProviderDefinition {
         readonly Poll?: ComponentType<{ readonly poll: unknown }>
         readonly footerClassName?: string
     }
+    /** Native quotes: how the quoted card names its author, and why quotes may be off. */
+    readonly quote?: {
+        readonly author: (url: URL) => string | null
+        /** Shown when the connected server does not accept quotes. */
+        readonly unavailable?: (locale?: Locale) => string
+    }
     readonly fields?: readonly ProviderFieldDefinition[]
     /** Localized names for content fields whose schema has no title, by JSON pointer. */
     readonly fieldLabels?: Readonly<Record<string, (locale?: Locale) => string>>
@@ -147,7 +153,14 @@ export interface ProviderDefinition {
     }
 }
 
+/** Where a field is being edited, for controls that read the channel's own posts. */
+export interface ProviderFieldContext {
+    readonly projectId: string
+    readonly channelId: string
+}
+
 export interface ProviderFieldProps {
+    readonly context?: ProviderFieldContext
     readonly target?: Readonly<Record<string, unknown>>
     readonly value: unknown
     readonly disabled: boolean

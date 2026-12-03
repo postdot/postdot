@@ -560,7 +560,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'getPublicationFirstComment' },
     { operationId: 'listDueManualPublications' },
     { operationId: 'listPublicationDraftAdoptions' },
-    { operationId: 'savePublicationDraft' },
+    {
+        operationId: 'savePublicationDraft',
+        guidance:
+            'To quote a post, set targetContent.quoteUrl to its HTTPS link when the channel profile declares quoteUrl, and quoteApprovalPolicy where declared. Promotion checks with the platform that the post can be quoted.',
+    },
     { operationId: 'duplicateDraftPublication' },
     { operationId: 'deleteDraftPublication', destructive: true },
     { operationId: 'rebasePublicationDraft' },

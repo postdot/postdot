@@ -1,4 +1,4 @@
-import { withThreadAuthoring } from '@postdot/core'
+import { withQuoteAuthoring, withThreadAuthoring } from '@postdot/core'
 import type { ChannelProfileDefinition } from '@postdot/core'
 
 import {
@@ -7,6 +7,7 @@ import {
     X_MAX_IMAGE_BYTES,
     X_MAX_IMAGES,
     X_PROVIDER,
+    X_QUOTE_EXECUTION_CONTRACT_REVISION,
 } from './contract'
 import {
     X_MAX_RAW_POST_TEXT_LENGTH,
@@ -97,4 +98,9 @@ export const xThreadChannelProfile = withThreadAuthoring(
     xChannelProfile,
     'post-v2',
     X_MAX_RAW_POST_TEXT_LENGTH
+)
+
+export const xQuoteChannelProfile = withQuoteAuthoring(
+    xThreadChannelProfile,
+    X_QUOTE_EXECUTION_CONTRACT_REVISION
 )

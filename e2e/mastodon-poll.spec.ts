@@ -107,8 +107,8 @@ test('authors a Mastodon poll, retains it through reload and selects an immutabl
         animations: 'disabled',
     })
     const selected = await (await page.request.get(path + '/editor')).json()
-    // Thread authoring made status-v4 the current Mastodon execution revision.
-    expect(selected.editor.profile.profile.execution.revision).toBe('status-v4')
+    // Quote authoring made status-v5 the current Mastodon execution revision.
+    expect(selected.editor.profile.profile.execution.revision).toBe('status-v5')
     const promoted = await page.request.post(path + '/draft/promote', {
         data: { expectedRevision: selected.editor.draft.revision, scheduledAt: null },
     })

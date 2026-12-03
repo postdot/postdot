@@ -42,6 +42,7 @@ import { createDevtoAnalyticsService } from '../../providers/devto/analytics'
 import { createFacebookAnalyticsService } from '../../providers/facebook/analytics'
 import { createInstagramAnalyticsService } from '../../providers/instagram/analytics'
 import { createMastodonAnalyticsService } from '../../providers/mastodon/analytics'
+import { createQuoteValidation } from '../../providers/quote-validation'
 import type { RecoveryService } from '../../recovery'
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
 import { registerAccessRoutes } from '../access/routes'
@@ -415,6 +416,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     })
     const postRoutes = registerPostTrashRoutes(
         registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+            quotes: createQuoteValidation(options.manualStore, options.publisher),
             onWorkScheduled: options.onWorkScheduled,
             projectChanges: options.projectChanges,
             firstComments: options.publicationFirstComments,
@@ -426,6 +428,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     )
     const publicationRoutes = registerPublicationRemoteRemovalRoutes(
         registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
+            quotes: createQuoteValidation(options.manualStore, options.publisher),
             onWorkScheduled: options.onWorkScheduled,
             projectChanges: options.projectChanges,
             firstComments: options.publicationFirstComments,

@@ -6,6 +6,7 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [x] **[PROV-779]** Expand comment reading, replies, and first comments wave 1 with MCP and CLI parity (#114) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-779.md)
+- [x] **[PROV-780]** Support native quote posts on Bluesky, X, Mastodon 4.5+ and LinkedIn (#115) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-780.md)
 - [x] **[PROV-776]** Expand provider analytics wave 1: Mastodon account, Facebook Page and Instagram insights (#113) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-776.md)
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
@@ -27,7 +28,8 @@ Login, the DEV unpublish and opt-in Custom HTTP retraction (PROV-773). See the [
 Published edits (#112, PROV-775) use the same account checks, with confirmed
 channel changes kept alongside the original delivery. Platform pinning (#116,
 PROV-777) uses fenced requests and preserves confirmed pin state for Studio,
-the API, MCP and the CLI.
+the API, MCP and the CLI. Native quote posts (#115, PROV-780) cover Bluesky, X,
+Mastodon 4.5+ and LinkedIn reposts, checked with the platform before scheduling.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),

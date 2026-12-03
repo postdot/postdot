@@ -11,6 +11,7 @@ import type {
     XUser,
 } from './contract'
 import { X_API_BASE_URL, X_DEFAULT_TIMEOUT_MS, X_MEDIA_CATEGORY_TWEET_IMAGE } from './contract'
+import { X_QUOTE_REFUSED_MESSAGE } from './quote'
 
 function operationSuccess<Value>(value: Value): XOperationResult<Value> {
     return { kind: 'success', value }
@@ -360,7 +361,16 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
         async publishTweet(input: XTweetInput): Promise<XPublishOutcome> {
             if (input.replyToId !== undefined && !/^\d+$/.test(input.replyToId))
                 return permanentFailure('invalid_input', 'The X reply parent identifier is invalid')
+            if (
+                input.quoteId !== undefined &&
+                (!/^\d{1,19}$/.test(input.quoteId) || input.replyToId)
+            )
+                return permanentFailure(
+                    'invalid_input',
+                    'An X quote needs a valid post and cannot also be a reply'
+                )
             const body: Record<string, unknown> = {
+                ...(input.quoteId ? { quote_tweet_id: input.quoteId } : {}),
                 ...(input.replyToId ? { reply: { in_reply_to_tweet_id: input.replyToId } } : {}),
                 text: input.text,
             }
@@ -380,7 +390,18 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
                 input.accessToken,
                 'tweet'
             )
-            if ('failure' in result) return result.failure
+            if ('failure' in result) {
+                if (
+                    input.quoteId !== undefined &&
+                    result.failure.type === 'permanent_failure' &&
+                    result.failure.code === 'forbidden'
+                )
+                    return permanentFailure(
+                        'forbidden',
+                        `${X_QUOTE_REFUSED_MESSAGE} ${result.failure.errorMessage}`
+                    )
+                return result.failure
+            }
 
             if (!isRecord(result.body) || !isRecord(result.body.data)) {
                 return ambiguousFailure('missing_post_id', 'X returned no tweet data')

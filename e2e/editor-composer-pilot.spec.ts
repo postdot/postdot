@@ -1326,7 +1326,7 @@ test('upgrades LinkedIn explicitly and composes multiple images without changing
     }
     expect(
         (await (await page.request.get(profileUrl)).json()).active.profile.execution.revision
-    ).toBe('member-post-v4')
+    ).toBe('member-post-v5')
     expect(
         (await (await page.request.get(`${historicalUrl}/editor`)).json()).editor.selectedTarget
     ).toEqual(selected)
@@ -1373,7 +1373,7 @@ test('upgrades LinkedIn explicitly and composes multiple images without changing
             (item: { accessibilityText: string }) => item.accessibilityText
         )
     ).toEqual(filenames.map(filename => `Alt text for ${filename}`))
-    expect(editor.profile.profile.execution.revision).toBe('member-post-v4')
+    expect(editor.profile.profile.execution.revision).toBe('member-post-v5')
 })
 
 for (const platform of ['linkedin', 'mastodon', 'discord', 'bluesky'] as const) {

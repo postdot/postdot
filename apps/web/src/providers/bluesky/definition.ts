@@ -4,6 +4,7 @@ import paths from '@/assets/platform-preview-icons/paths.json'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
+import { quoteField, quoteHandle } from '../quote-field'
 import { safeSameOrigin } from '../safe-link'
 import { threadField } from '../thread-field'
 import { application } from './application'
@@ -14,10 +15,12 @@ const BlueskyLinkMediaPreview = lazy(() =>
 
 export const blueskyProvider = {
     id: 'bluesky',
+    quote: { author: url => quoteHandle(url, /^\/profile\/([^/]+)\/post\//) },
     supportsRemoteRemoval: true,
     supportsRemotePin: true,
     fields: [
-        threadField('bluesky', 'post-v4'),
+        threadField('bluesky', ['post-v4', 'post-v5']),
+        quoteField('bluesky', ['post-v5']),
         {
             kind: 'provider:bluesky:external',
             path: '/external',
@@ -29,7 +32,7 @@ export const blueskyProvider = {
                 return (
                     execution?.kind === 'built_in' &&
                     execution.contractId === 'bluesky' &&
-                    ['post-v3', 'post-v4'].includes(String(execution.revision))
+                    ['post-v3', 'post-v4', 'post-v5'].includes(String(execution.revision))
                 )
             },
             loadControl: () =>

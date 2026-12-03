@@ -1,4 +1,4 @@
-import { threadValidationIssues } from '@postdot/core'
+import { quoteUrlIssues, threadValidationIssues } from '@postdot/core'
 import type {
     ChannelProfileDefinition,
     ChannelProfileValidationAdapter,
@@ -6,6 +6,8 @@ import type {
     ValidationIssue,
 } from '@postdot/core'
 
+import { X_QUOTE_EXECUTION_CONTRACT_REVISION } from './contract'
+import { xQuoteId } from './quote'
 import {
     X_MAX_RAW_POST_TEXT_LENGTH,
     X_MAX_WEIGHTED_POST_LENGTH,
@@ -107,8 +109,13 @@ export const xChannelProfileValidationAdapter: ChannelProfileValidationAdapter =
     prepareProfile: prepareXProfile,
     validate: (profile, content) => [
         ...validateXContent(content),
-        ...(profile.execution.kind === 'built_in' && profile.execution.revision === 'post-v2'
+        ...(profile.execution.kind === 'built_in' &&
+        ['post-v2', X_QUOTE_EXECUTION_CONTRACT_REVISION].includes(profile.execution.revision)
             ? threadValidationIssues(content, text => parseXPostText(text).valid && !!text.trim())
+            : []),
+        ...(profile.execution.kind === 'built_in' &&
+        profile.execution.revision === X_QUOTE_EXECUTION_CONTRACT_REVISION
+            ? quoteUrlIssues(content, xQuoteId)
             : []),
     ],
 }

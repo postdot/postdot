@@ -1,5 +1,12 @@
-import { threadValidationIssues } from '@postdot/core'
-import type { ChannelProfileValidationAdapter } from '@postdot/core'
+import { quoteUrlIssues, quoteValidationIssue, threadValidationIssues } from '@postdot/core'
+import type {
+    ChannelProfileDefinition,
+    ChannelProfileValidationAdapter,
+    ValidationIssue,
+} from '@postdot/core'
+
+import { MASTODON_QUOTE_EXECUTION_CONTRACT_REVISION } from './contract'
+import { parseMastodonQuoteUrl } from './quote-url'
 
 export const MASTODON_POLL_LIMITS = {
     maxOptions: 4,
@@ -66,7 +73,10 @@ export const mastodonChannelProfileValidationAdapter: ChannelProfileValidationAd
     contractId: 'mastodon',
     validate(profile, content) {
         const threads =
-            profile.execution.kind === 'built_in' && profile.execution.revision === 'status-v4'
+            profile.execution.kind === 'built_in' &&
+            ['status-v4', MASTODON_QUOTE_EXECUTION_CONTRACT_REVISION].includes(
+                profile.execution.revision
+            )
                 ? threadValidationIssues(content, text => text.length <= 500)
                 : []
         if (
@@ -85,14 +95,16 @@ export const mastodonChannelProfileValidationAdapter: ChannelProfileValidationAd
         if (
             profile.execution.kind !== 'built_in' ||
             profile.execution.contractId !== 'mastodon' ||
-            !['status-v3', 'status-v4'].includes(profile.execution.revision) ||
+            !['status-v3', 'status-v4', MASTODON_QUOTE_EXECUTION_CONTRACT_REVISION].includes(
+                profile.execution.revision
+            ) ||
             content.poll === undefined
         )
-            return threads
+            return [...threads, ...quoteIssues(profile, content)]
         const poll = readMastodonPoll(content.poll)
         const message = poll === null ? 'Enter a valid Mastodon poll' : mastodonPollError(poll)
         if (!message && (!Array.isArray(content.media) || content.media.length === 0))
-            return threads
+            return [...threads, ...quoteIssues(profile, content)]
         return [
             ...threads,
             {
@@ -102,6 +114,38 @@ export const mastodonChannelProfileValidationAdapter: ChannelProfileValidationAd
                 code: 'mastodon.poll_invalid',
                 message: message ?? 'Choose a poll or attachments for this publication',
             },
+            ...quoteIssues(profile, content),
         ]
     },
+}
+
+function quoteIssues(
+    profile: ChannelProfileDefinition,
+    content: Readonly<Record<string, unknown>>
+): ValidationIssue[] {
+    if (
+        profile.execution.kind !== 'built_in' ||
+        profile.execution.revision !== MASTODON_QUOTE_EXECUTION_CONTRACT_REVISION ||
+        content.quoteUrl === undefined
+    )
+        return []
+    const issues = quoteUrlIssues(content, parseMastodonQuoteUrl)
+    if (
+        issues.length === 0 &&
+        ((Array.isArray(content.media) && content.media.length > 0) || content.poll !== undefined)
+    )
+        issues.push(
+            quoteValidationIssue(
+                'quote.combination',
+                'A Mastodon quote cannot include attachments or a poll. Remove them or the post to quote.'
+            )
+        )
+    if (issues.length === 0 && content.visibility === 'direct')
+        issues.push(
+            quoteValidationIssue(
+                'quote.combination',
+                'A Mastodon quote cannot be a private mention. Choose another visibility or remove the post to quote.'
+            )
+        )
+    return issues
 }

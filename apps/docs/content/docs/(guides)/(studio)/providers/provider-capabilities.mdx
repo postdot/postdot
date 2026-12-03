@@ -10,12 +10,12 @@ acceptance for every format, account entitlement or permission grant.
 
 | Destination | Publishing                                                | Saved performance / conversations                                                    |
 | ----------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Bluesky     | Text, images, MP4, link card or thread                    | Post and account observations, public conversation snapshots/replies                 |
-| Mastodon    | Text, images, MP4, poll or thread                         | Status and account observations, public conversation snapshots/replies               |
+| Bluesky     | Text, images, MP4, link card, thread or quote             | Post and account observations, public conversation snapshots/replies                 |
+| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)  | Status and account observations, public conversation snapshots/replies               |
 | DEV.to      | Markdown article with optional cover                      | Article observations and read-only comment snapshots                                 |
 | Discord     | Message with images or MP4                                | No native performance/conversation surface                                           |
-| X           | Weighted text, images or thread                           | No native performance/conversation surface                                           |
-| LinkedIn    | Member/organization text, images or MP4                   | No native performance/conversation surface                                           |
+| X           | Weighted text, images, thread or quote                    | No native performance/conversation surface                                           |
+| LinkedIn    | Member/organization text, images, MP4 or repost           | No native performance/conversation surface                                           |
 | Telegram    | Message, photo/video, album or anonymous text-answer poll | No native performance/conversation surface                                           |
 | Facebook    | Page text, link or up to ten photos                       | Post and Page insights (`read_insights`), comment snapshots, replies, first comments |
 | Instagram   | One JPEG or 2–10 JPEGs in a carousel                      | Media and account insights, comment snapshots, replies and first comments            |
@@ -88,6 +88,42 @@ For API authoring, add continuations to the destination’s `targetContent`:
     "text": "The first message",
     "media": [],
     "thread": [{ "text": "The second message" }, { "text": "The third message" }]
+}
+```
+
+## Quote a post
+
+Bluesky, X, Mastodon 4.5 and later, and LinkedIn can publish a new post that
+quotes another one. On a channel's tab, choose **Post to quote** under the post
+text, then paste the post's link or pick one of the channel's own published posts.
+The preview shows the quoted post as a card under your text. Other destinations
+do not offer the option.
+
+Postdot checks the link with the platform before it schedules the post, and again
+when it publishes. A link that names no post, a post that was deleted, or a post
+whose author does not allow quotes stops scheduling with the reason.
+
+| Destination | Quote rules                                                                                                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky     | Paste a `bsky.app` post link. Images or a video can accompany the quote. A link card cannot. Postdot reads the post from the public Bluesky AppView and refuses posts whose author disabled quotes.                       |
+| X           | Paste an `x.com` or `twitter.com` post link. Images can accompany the quote. X decides at publication: it allows quotes through its API only on some API plans, and an author can limit who may quote a post.             |
+| Mastodon    | Paste the post link. A link from another server is looked up through your server. The server must run Mastodon 4.5 or later. A quote carries text only. **Who can quote this post** sets the new post's own quote policy. |
+| LinkedIn    | Paste the post link. The repost carries your commentary only. When the LinkedIn app cannot read posts, use the link from **Embed this post**, which names the post exactly.                                               |
+
+Existing channels need the shipped quote-capable template and an explicitly
+adapted draft before the option appears. In a thread, the quote belongs to the
+first message.
+
+For API, MCP and CLI authoring, set `quoteUrl` in the destination's
+`targetContent`. On Mastodon, `quoteApprovalPolicy` accepts `public`, `followers`
+or `nobody`. The CLI accepts `--quote-url` and `--quote-approval` on
+`postdot publications save`.
+
+```json
+{
+    "text": "Worth reading",
+    "media": [],
+    "quoteUrl": "https://bsky.app/profile/postdot.bsky.social/post/3kq"
 }
 ```
 
