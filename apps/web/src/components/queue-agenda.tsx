@@ -639,7 +639,8 @@ function RowMenu({
                             {m.post_duplicate_as_draft()}
                         </DropdownMenuItem>
                     ) : null}
-                    {!readOnly && (actions.onCancelPost || actions.onDeletePost) ? (
+                    {!readOnly &&
+                    ((actions.onCancelPost && scheduled.length > 0) || actions.onDeletePost) ? (
                         <DropdownMenuSeparator />
                     ) : null}
                     {!readOnly && actions.onCancelPost && scheduled.length > 0 ? (

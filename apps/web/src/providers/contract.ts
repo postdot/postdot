@@ -130,7 +130,6 @@ export interface ProviderDefinition {
         readonly presetId: string
         readonly loadLabel?: () => string
     }
-    readonly markerClassName?: string
     readonly authoring?: { readonly preserveEmptyHeadline: boolean }
     readonly text?: {
         readonly algorithm: string

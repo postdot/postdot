@@ -16,7 +16,6 @@ export const linkedinProvider = {
         presetId: 'linkedin',
         loadLabel: () => m.profile_load_latest_linkedin_template(),
     },
-    markerClassName: 'text-primary',
     name: 'LinkedIn',
     suggestedName: 'LinkedIn',
     supportsRemoteRemoval: true,

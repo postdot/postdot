@@ -479,13 +479,6 @@ export function publicationStatusTone(state: PublicationState): StatusTone {
     return 'neutral'
 }
 
-export function channelMarkerClass(profileId: string) {
-    const marker = providerRegistry.get(profileId)?.markerClassName
-    if (marker) return marker
-    if (profileId === 'manual-message') return 'text-state-queued'
-    return 'text-primary'
-}
-
 export function channelProfileLabel(profileId: string) {
     const provider = providerRegistry.get(profileId)
     if (provider) return provider.profileLabel()
