@@ -784,3 +784,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[PROV-771]** Extend platform removal to Discord, Telegram, LinkedIn and Facebook Page (#94) `Priority: 🔵` `Complexity: M` `Completed: 2026-12-02`
 - [x] **[PROV-773]** Complete platform removal with Instagram, DEV and Custom HTTP (#94) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02` [Worklog](../../worklogs/2026-12-02-PROV-773.md)
 - [x] **[PROV-774]** Make upload checkpoints and post-publish processing provider-neutral (#108) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02`
+
+## Closed 2026-12-03
+
+- [x] **[PROV-775]** Edit published posts on supporting platforms `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [GitHub #112](https://github.com/postdot/postdot/issues/112)

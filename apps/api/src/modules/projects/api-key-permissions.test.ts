@@ -450,3 +450,9 @@ describe('user API-key capability policy', () => {
         expect(capabilitiesForPermissions({ unknown: ['admin'] })).toEqual([])
     })
 })
+
+it('editing a published channel uses dispatch permission', () => {
+    const path = '/api/projects/project-1/publications/publication-1/edit-remote'
+    expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
+    expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
+})

@@ -129,6 +129,10 @@ import {
     type PublicationFirstCommentService,
 } from './modules/projects/publication-first-comment-service'
 import {
+    createPublicationRemoteEditService,
+    type PublicationRemoteEditService,
+} from './modules/projects/publication-remote-edit-service'
+import {
     createPublicationRemoteRemovalService,
     type PublicationRemoteRemovalService,
 } from './modules/projects/publication-remote-removal-service'
@@ -240,6 +244,7 @@ export interface PostdotAppOptions {
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
+    readonly publicationRemoteEdit?: PublicationRemoteEditService
     readonly publicationRemoteRemoval?: PublicationRemoteRemovalService
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
@@ -303,6 +308,7 @@ function createDomainApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteEdit,
     publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
@@ -614,6 +620,9 @@ function createDomainApp({
                 publicationFirstComments:
                     publicationFirstComments ??
                     createPublicationFirstCommentService({ database, publisher }),
+                publicationRemoteEdit:
+                    publicationRemoteEdit ??
+                    createPublicationRemoteEditService({ database, publisher, onWorkScheduled }),
                 publicationRemoteRemoval:
                     publicationRemoteRemoval ??
                     createPublicationRemoteRemovalService({
@@ -697,6 +706,7 @@ export function createApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteEdit,
     publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
@@ -865,6 +875,7 @@ export function createApp({
         webhookStudioOrigin,
         publicationReplies,
         publicationFirstComments,
+        publicationRemoteEdit,
         publicationRemoteRemoval,
         blueskyCommentsReader,
         mastodonCommentsReader,

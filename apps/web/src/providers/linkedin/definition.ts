@@ -12,6 +12,7 @@ export const linkedinProvider = {
     name: 'LinkedIn',
     suggestedName: 'LinkedIn',
     supportsRemoteRemoval: true,
+    supportsRemoteEdit: true,
     profileLabel: () => m.channel_linkedin_profile(),
     editor: 'plain',
     application,

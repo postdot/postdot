@@ -581,6 +581,18 @@ export const publicationTargetRevisionSchema = Type.Unsafe<PublicationTargetRevi
     })
 )
 
+const nullableString = Type.Union([Type.String({ maxLength: 2048 }), Type.Null()])
+export const remoteEditContentSchema = Type.Object(
+    {
+        text: Type.Optional(Type.String({ maxLength: 1_000_000 })),
+        title: Type.Optional(Type.String({ maxLength: 10_000 })),
+        tags: Type.Optional(Type.Array(Type.String({ maxLength: 30 }), { maxItems: 4 })),
+        coverUrl: Type.Optional(nullableString),
+        canonicalUrl: Type.Optional(nullableString),
+        series: Type.Optional(nullableString),
+    },
+    { additionalProperties: false }
+)
 export const publicationEditorStateSchema = Type.Unsafe<PublicationEditorState>(
     Type.Object({
         publication: publicationSchema,
@@ -588,6 +600,7 @@ export const publicationEditorStateSchema = Type.Unsafe<PublicationEditorState>(
         channel: channelSchema,
         profile: channelProfileVersionSchema,
         draft: publicationWorkingDraftSchema,
+        remoteEditContent: Type.Optional(remoteEditContentSchema),
         threadMessages: Type.Optional(
             Type.Array(
                 Type.Object({

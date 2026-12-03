@@ -2,6 +2,7 @@ import type { PublicationRemoteRemoval, RemoteRemovalOutcome } from '@postdot/co
 import { createCustomHttpTransport, type CustomHttpTransport } from '@postdot/custom-http'
 import {
     createManualStore,
+    createPublicationRemoteEditStore,
     createPublicationRemoteRemovalStore,
     destinationIdentity,
     readChannelDestination,
@@ -47,6 +48,7 @@ export function createPublicationRemoteRemovalService(
     options: PublicationRemoteRemovalServiceOptions
 ) {
     const store = createPublicationRemoteRemovalStore(options.database)
+    const remoteEdits = createPublicationRemoteEditStore(options.database)
     const manualStore = createManualStore(options.database)
     const customHttpTransport = options.customHttpTransport ?? createCustomHttpTransport()
     const now = options.now ?? Date.now
@@ -94,6 +96,7 @@ export function createPublicationRemoteRemovalService(
                 }
             }
 
+            await remoteEdits.recover(now())
             const claimToken = crypto.randomUUID()
             const claimed = await store.claimRemoval({
                 projectId: input.projectId,
