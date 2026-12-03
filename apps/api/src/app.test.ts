@@ -1643,6 +1643,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/media/uploads/{intentId}/finalize',
                 '/api/projects/{projectId}/media/imports/url',
                 '/api/settings/media',
+                '/api/projects/{projectId}/media/retention',
                 '/api/projects/{projectId}/media/{assetId}/retention',
                 '/api/projects/{projectId}/media/upload-policy',
                 '/api/projects/{projectId}/media/sources',
@@ -1719,6 +1720,13 @@ describe('Postdot API', () => {
             expect(specification.paths['/ready']?.get?.operationId).toBe('getReadiness')
             expect(specification.paths['/api/channel-profile-presets']?.get?.operationId).toBe(
                 'listChannelProfilePresets'
+            )
+            const projectRetentionPath = '/api/projects/{projectId}/media/retention'
+            expect(specification.paths[projectRetentionPath]?.get?.operationId).toBe(
+                'getProjectMediaRetention'
+            )
+            expect(specification.paths[projectRetentionPath]?.put?.operationId).toBe(
+                'setProjectMediaRetention'
             )
             expect(
                 specification.paths['/api/projects/{projectId}/media/{assetId}/restore']?.post

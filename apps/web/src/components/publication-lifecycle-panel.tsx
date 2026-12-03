@@ -26,6 +26,9 @@ export function PublicationLifecyclePanel({
     pending = false,
     publication,
     remoteRemovalPlatform,
+    remoteRemovalUnavailable,
+    remoteRemovalUnpublish = false,
+    remoteRemovalRetraction = false,
     retryDisabled = false,
     timeZone,
     trailing,
@@ -37,6 +40,9 @@ export function PublicationLifecyclePanel({
     readonly pending?: boolean
     readonly publication: Publication
     readonly remoteRemovalPlatform?: string
+    readonly remoteRemovalUnavailable?: string
+    readonly remoteRemovalUnpublish?: boolean
+    readonly remoteRemovalRetraction?: boolean
     readonly retryDisabled?: boolean
     readonly timeZone: string
     /** The switch between reading and editing the channel, last on the line. */
@@ -56,6 +62,7 @@ export function PublicationLifecyclePanel({
         remoteRemoval.requestedAt !== null &&
         Date.now() - remoteRemoval.requestedAt < REMOTE_REMOVAL_STALE_AFTER_MS
     const showRemoteReconnect =
+        !remoteRemovalUnavailable &&
         publication.state === 'published' &&
         remoteRemoval?.state === 'failed' &&
         remoteRemoval.requiresReconnect
@@ -85,37 +92,53 @@ export function PublicationLifecyclePanel({
             <p
                 className="max-w-2xl text-sm text-muted-foreground"
                 data-publication-remote-removed="true">
-                {remoteRemoval.removedAt !== null && remoteRemovalPlatform
-                    ? remoteRemoval.removedBy
-                        ? m.publication_remote_removal_removed_by({
-                              platform: remoteRemovalPlatform,
-                              name: remoteRemoval.removedBy.displayName,
-                              date: formatSchedule(remoteRemoval.removedAt, timeZone, locale),
-                          })
-                        : m.publication_remote_removal_removed_at({
-                              platform: remoteRemovalPlatform,
-                              date: formatSchedule(remoteRemoval.removedAt, timeZone, locale),
-                          })
-                    : m.publication_remote_removal_removed_status({
-                          platform: remoteRemovalPlatform ?? '',
-                      })}
+                {remoteRemovalUnpublish
+                    ? m.publication_remote_removal_dev_unpublished()
+                    : remoteRemovalRetraction
+                      ? m.publication_remote_removal_custom_completed()
+                      : remoteRemoval.removedAt !== null && remoteRemovalPlatform
+                        ? remoteRemoval.removedBy
+                            ? m.publication_remote_removal_removed_by({
+                                  platform: remoteRemovalPlatform,
+                                  name: remoteRemoval.removedBy.displayName,
+                                  date: formatSchedule(remoteRemoval.removedAt, timeZone, locale),
+                              })
+                            : m.publication_remote_removal_removed_at({
+                                  platform: remoteRemovalPlatform,
+                                  date: formatSchedule(remoteRemoval.removedAt, timeZone, locale),
+                              })
+                        : m.publication_remote_removal_removed_status({
+                              platform: remoteRemovalPlatform ?? '',
+                          })}
             </p>
         ) : publication.state === 'published' && remoteRemoval?.state === 'ambiguous' ? (
             <p
                 className="max-w-2xl break-words text-sm text-state-attention"
                 data-publication-remote-removal-ambiguous="true">
-                {remoteRemoval.errorMessage ??
-                    m.publication_remote_removal_ambiguous({
-                        platform: remoteRemovalPlatform ?? '',
-                    })}
+                {remoteRemovalUnpublish
+                    ? m.publication_remote_removal_dev_ambiguous()
+                    : remoteRemovalRetraction
+                      ? m.publication_remote_removal_custom_ambiguous()
+                      : m.publication_remote_removal_ambiguous({
+                            platform: remoteRemovalPlatform ?? '',
+                        })}
             </p>
         ) : publication.state === 'published' && remoteRemovalRunning ? (
             <p
                 className="max-w-2xl text-sm text-muted-foreground"
                 data-publication-remote-removal-running="true">
-                {m.publication_remote_removal_removing({ platform: remoteRemovalPlatform ?? '' })}
+                {remoteRemovalUnpublish
+                    ? m.publication_remote_removal_dev_pending()
+                    : remoteRemovalRetraction
+                      ? m.publication_remote_removal_custom_pending()
+                      : m.publication_remote_removal_removing({
+                            platform: remoteRemovalPlatform ?? '',
+                        })}
             </p>
-        ) : publication.state === 'published' && remoteRemoval?.state === 'failed' ? (
+        ) : publication.state === 'published' &&
+          remoteRemoval?.state === 'failed' &&
+          // Once the platform's window has closed, the channel menu says why instead.
+          !(remoteRemovalUnavailable && remoteRemoval.errorCode === 'removal_window_expired') ? (
             <p
                 className="max-w-2xl break-words text-sm text-state-failed"
                 data-publication-remote-removal-failed="true">
@@ -125,10 +148,13 @@ export function PublicationLifecyclePanel({
                               platform: remoteRemovalPlatform ?? '',
                           })
                         : m.publication_remote_removal_reconnect_continue()
-                    : (remoteRemoval.errorMessage ??
-                      m.publication_remote_removal_failed({
-                          platform: remoteRemovalPlatform ?? '',
-                      }))}
+                    : remoteRemovalUnpublish
+                      ? m.publication_remote_removal_dev_failed()
+                      : remoteRemovalRetraction
+                        ? m.publication_remote_removal_custom_failed()
+                        : m.publication_remote_removal_failed({
+                              platform: remoteRemovalPlatform ?? '',
+                          })}
             </p>
         ) : null
     const hasAction =

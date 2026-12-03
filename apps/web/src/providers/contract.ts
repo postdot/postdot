@@ -30,6 +30,14 @@ export interface ProviderDefinition {
     readonly profileLabel: () => string
     readonly editor: 'plain' | 'article' | 'discord'
     readonly supportsRemoteRemoval?: boolean
+    readonly unpublishesOnRemoteRemoval?: boolean
+    readonly remoteRemovalUnsupported?: (
+        connection: PublisherConnection | null
+    ) => string | undefined
+    readonly remoteRemovalWindow?: {
+        readonly durationMs: number
+        readonly unavailable: () => string
+    }
     readonly remoteRemovalNote?: () => string
     readonly application?: ProviderApplicationDefinition
     readonly applicationProvider?: ProviderApplicationProvider

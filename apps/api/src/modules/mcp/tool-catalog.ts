@@ -496,7 +496,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         openWorld: true,
         guidance:
-            'Removes a published channel version from its platform, where the provider supports it. Thread publications remove every recorded message. Does not move the post to Postdot trash. Name the platform and channel account and get agreement first. Pass expectedExternalId when known.',
+            'Removes a published channel version from its platform, where the provider supports it. Thread publications remove every recorded message. On DEV, returns the article to draft. On a Custom HTTP channel with retraction enabled, sends its configured request. Does not move the post to Postdot trash. Name the platform and channel account and get agreement first. Pass expectedExternalId when known.',
     },
     {
         operationId: 'restorePost',
@@ -590,11 +590,18 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'requestMediaDeletion', destructive: true },
     { operationId: 'requestMediaDeletions', destructive: true },
     { operationId: 'restoreProjectMedia' },
+    { operationId: 'getProjectMediaRetention' },
+    {
+        operationId: 'setProjectMediaRetention',
+        confirm: true,
+        guidance:
+            'Off by default (null). When enabled, published videos in the project move to the recoverable media trash after the configured number of days unless kept individually.',
+    },
     { operationId: 'getProjectVideoRetention' },
     {
         operationId: 'setProjectVideoRetention',
         guidance:
-            'Temporary videos move to the trash after the installation retention period that follows confirmed delivery; drafts and shared uses keep them.',
+            'Temporary videos move to the recoverable media trash after the retention period that follows confirmed delivery; drafts and shared uses keep them. Setting temporary to false cancels scheduled removal for this video.',
     },
 
     // Analytics

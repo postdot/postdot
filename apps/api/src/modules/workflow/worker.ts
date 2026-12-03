@@ -21,6 +21,7 @@ import {
     type createPublisherCredentialStore,
     type createPublisherStore,
     type DatabaseHandle,
+    type ReadConfirmedPublicationReceipt,
     type MediaAssetStore,
     type PublisherExecutionTarget,
 } from '@postdot/db'
@@ -52,6 +53,7 @@ export interface PublicationWorkerOptions {
         getNextEventAt(): Promise<number | null>
         processDueEvent(projectId: string): Promise<boolean>
     }
+    readonly readConfirmedReceipt?: ReadConfirmedPublicationReceipt
     readonly database: DatabaseHandle
     readonly publisherStore: ReturnType<typeof createPublisherStore>
     readonly publisherCredentialStore: ReturnType<typeof createPublisherCredentialStore>
@@ -88,6 +90,7 @@ export interface PublicationWorker {
 export function createPublicationWorker(options: PublicationWorkerOptions): PublicationWorker {
     const now = options.now ?? Date.now
     const workflowStore = createWorkflowStore(options.database, {
+        readConfirmedReceipt: options.readConfirmedReceipt,
         publicMediaUrlAvailable:
             options.resolveBuiltInMediaUrl !== undefined ||
             options.resolveCustomHttpMediaUrl !== undefined,

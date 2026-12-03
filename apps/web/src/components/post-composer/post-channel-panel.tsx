@@ -13,6 +13,10 @@ import { PublicationEditorTargetSection } from '@/components/publication-editor-
 import { PublicationFirstCommentPanel } from '@/components/publication-first-comment-panel'
 import { PublicationLifecyclePanel } from '@/components/publication-lifecycle-panel'
 import {
+    publicationRemovalTraits,
+    publicationRemovalUnavailable,
+} from '@/components/publication-remote-removal-dialog'
+import {
     PublicationOutcomePanel,
     type PublicationOutcomeResolutionInput,
 } from '@/components/publication-outcome-panel'
@@ -109,6 +113,7 @@ export function PostChannelPanel({
     if (part === 'status') {
         const channelConnection =
             connections.find(connection => connection.channelId === editor.channel.id) ?? null
+        const removal = publicationRemovalTraits(editor, channelConnection)
         return (
             <div className="min-w-0" data-post-channel-status={publication.id}>
                 <PublicationLifecyclePanel
@@ -118,7 +123,14 @@ export function PostChannelPanel({
                     readOnly={blocked}
                     pending={lifecycleBlocked}
                     retryDisabled={lifecycleBlocked}
-                    remoteRemovalPlatform={provider?.name}
+                    remoteRemovalPlatform={removal.platformName}
+                    remoteRemovalUnpublish={removal.unpublish}
+                    remoteRemovalRetraction={removal.retraction}
+                    remoteRemovalUnavailable={
+                        removal.supported
+                            ? publicationRemovalUnavailable(removal, publication)
+                            : undefined
+                    }
                     onPublish={
                         blocked ? undefined : () => run(() => actions.onPublish(publication.id))
                     }

@@ -84,12 +84,20 @@ it for 30 days by default. A published post stays on the platform: Postdot only
 removes its own copy. Project owners remove published posts, and can let editors
 do it in the project's access settings.
 
-To remove a published post from Mastodon, X or Bluesky as well, open the post,
-select the published channel and choose **Delete on Mastodon** (or X, or
-Bluesky). This is separate from **Delete post**: the post stays in Postdot and
-the channel shows when it was removed and by whom. A thread loses every message
-Postdot published. A post already deleted on the platform counts as removed.
+To delete the platform copy, open the post, select the published channel and choose
+**Delete on [platform]**. The post stays in Postdot and the channel shows who deleted
+the platform copy and when. Postdot removes every message it recorded for a thread
+or Telegram album.
+
+You can do this for Discord, Telegram, LinkedIn, Facebook Pages, Bluesky, Mastodon
+and X. Telegram lets bots delete messages only within 48 hours of sending. After
+that, delete the post in Telegram. Facebook restricts Page post deletion to
+eligible apps. If your app lacks access, use Facebook's Page tools.
 Mastodon asks other servers to delete their copies but cannot guarantee it.
+Instagram supports deletion through Facebook Login with content management access.
+Choose **Unpublish on DEV** to return an article to drafts on DEV. Custom HTTP
+channels offer **Retract from Custom HTTP** when [retraction is configured](/docs/channels/#retract-a-published-version).
+
 Bluesky channels connected before this option existed must be reconnected once
 to allow deletion. If Postdot cannot confirm the result, for example after a
 timeout, the channel says so: check the platform, then try again. If the

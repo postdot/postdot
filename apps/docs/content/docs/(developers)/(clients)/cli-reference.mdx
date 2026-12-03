@@ -200,11 +200,18 @@ postdot projects policy set --project "$PROJECT_ID" --editors-remove-published o
 postdot publications remove-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --expected-external-id "$EXTERNAL_ID" --confirm --json
 ```
 
-`publications remove-remote` deletes a published Mastodon, X or Bluesky channel
-version on the platform itself, every message of a thread included. The post
+`publications remove-remote` deletes a published channel version on Bluesky, Mastodon, X,
+Discord, Telegram, LinkedIn, a Facebook Page or Instagram with Facebook Login and content management access. It deletes every recorded message
+in a thread or Telegram album. Telegram refuses deletion once 48 hours have elapsed
+since sending. Facebook restricts Page post deletion to eligible apps. The post
 and its history stay in Postdot; this is separate from `posts delete`. Pass
 `--expected-external-id` with the platform identifier you reviewed
 (`externalId` in `publications show`) so a changed publication is refused.
+
+The same action returns a DEV article to drafts or sends a configured Custom HTTP
+retraction. A successful DEV unpublish is recorded as `removed` and emits
+`publication.removed`. Delete posts from direct Instagram Login connections
+in Instagram.
 
 The response's `remoteRemoval.state` is `removed`, `failed` (with
 `requiresReconnect` when the channel must be reconnected, for example a Bluesky

@@ -115,12 +115,18 @@ export interface DeclarativeHttpRequestMapping {
     readonly response: DeclarativeHttpResponseMapping
 }
 
+export type DeclarativeHttpRetractionRequest = Omit<DeclarativeHttpRequestMapping, 'method'> & {
+    readonly method: DeclarativeHttpMethod | 'DELETE'
+}
+
 export interface DeclarativeHttpExecutionContract {
     readonly kind: 'declarative_http'
     readonly contractId: string
     readonly revision: string
     readonly mode: DeclarativeHttpMode
     readonly request?: DeclarativeHttpRequestMapping
+    /** Signed publication.retraction webhook, or a request for mapped HTTP mode. */
+    readonly retraction?: true | DeclarativeHttpRetractionRequest
 }
 
 export type CustomHttpAuthentication =
@@ -209,6 +215,53 @@ export function validateDeclarativeHttpExecution(
         return issues
     }
 
+    if (execution.retraction !== undefined) {
+        if (isWebhookMode(execution.mode)) {
+            if (execution.retraction !== true) {
+                addIssue(
+                    '/execution/retraction',
+                    'execution.retraction_invalid',
+                    'Webhook retraction must be enabled with true'
+                )
+            }
+        } else if (!isRecord(execution.retraction)) {
+            addIssue(
+                '/execution/retraction',
+                'execution.retraction_invalid',
+                'Mapped HTTP retraction must define a request'
+            )
+        } else {
+            const retraction = execution.retraction
+            validateRequest(
+                retraction,
+                (path, code, message) =>
+                    addIssue(
+                        path.replace('/execution/request', '/execution/retraction'),
+                        code,
+                        message
+                    ),
+                true
+            )
+            if (retraction.body?.kind === 'multipart') {
+                addIssue(
+                    '/execution/retraction/body',
+                    'execution.retraction_invalid',
+                    'Retraction requests cannot send multipart media'
+                )
+            }
+            if (
+                retraction.response?.externalIdPointer !== undefined ||
+                retraction.response?.externalUrlPointer !== undefined
+            ) {
+                addIssue(
+                    '/execution/retraction/response',
+                    'execution.retraction_invalid',
+                    'Retraction responses cannot replace stored publication identifiers'
+                )
+            }
+        }
+    }
+
     if (isWebhookMode(execution.mode)) {
         if (execution.request !== undefined) {
             addIssue(
@@ -251,6 +304,19 @@ export function validateCustomHttpAuthenticationBinding(
         return issues
     }
 
+    if (typeof execution.retraction === 'object' && Array.isArray(execution.retraction?.path)) {
+        const segments = execution.retraction.path.filter(
+            segment => typeof segment === 'object' && segment !== null && segment.kind === 'secret'
+        ).length
+        if (segments !== (authentication.kind === 'path' ? 1 : 0)) {
+            addIssue(
+                '/execution/retraction/path',
+                'mapping.secret_path_required',
+                'The retraction path must match the connection authentication'
+            )
+        }
+    }
+
     const secretPathSegments =
         execution.mode === 'mapped_http' && execution.request !== undefined
             ? execution.request.path.filter(
@@ -288,10 +354,14 @@ export function validateCustomHttpAuthenticationBinding(
 }
 
 function validateRequest(
-    request: DeclarativeHttpRequestMapping,
-    addIssue: (path: string, code: string, message: string) => void
+    request: DeclarativeHttpRetractionRequest,
+    addIssue: (path: string, code: string, message: string) => void,
+    retraction = false
 ): void {
-    if (!(declarativeHttpMethods as readonly string[]).includes(request.method)) {
+    if (
+        !(declarativeHttpMethods as readonly string[]).includes(request.method) &&
+        !(retraction && request.method === 'DELETE')
+    ) {
         addIssue(
             '/execution/request/method',
             'mapping.method_invalid',

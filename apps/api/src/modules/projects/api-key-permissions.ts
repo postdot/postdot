@@ -792,6 +792,10 @@ export function requiredApiKeyCapability(
         if (detail.length === 1 && detail[0] === 'deletion-requests') {
             return normalizedMethod === 'POST' ? 'media:manage' : null
         }
+        if (detail.length === 1 && detail[0] === 'retention') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'PUT' ? 'media:manage' : null
+        }
         if (detail.length === 1) {
             if (normalizedMethod === 'GET') return 'project:read'
             if (normalizedMethod === 'DELETE') return 'media:manage'

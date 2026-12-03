@@ -1,12 +1,15 @@
 import type { PublicationRemoteRemoval, RemoteRemovalOutcome } from '@postdot/core'
+import { createCustomHttpTransport, type CustomHttpTransport } from '@postdot/custom-http'
 import {
     createManualStore,
     createPublicationRemoteRemovalStore,
     destinationIdentity,
+    readChannelDestination,
     sameDestination,
     type DatabaseHandle,
 } from '@postdot/db'
 
+import { createCustomHttpRemoval } from '../../providers/custom-http/removal'
 import { providerRemoval } from '../../providers/removal-registry'
 import type { PublisherRuntime } from '../publishers/runtime'
 
@@ -31,6 +34,7 @@ export type RemoteRemovalServiceResult =
 
 export interface PublicationRemoteRemovalServiceOptions {
     readonly database: DatabaseHandle
+    readonly customHttpTransport?: CustomHttpTransport
     readonly publisher: PublisherRuntime
     readonly now?: () => number
     readonly leaseDurationMs?: number
@@ -44,6 +48,7 @@ export function createPublicationRemoteRemovalService(
 ) {
     const store = createPublicationRemoteRemovalStore(options.database)
     const manualStore = createManualStore(options.database)
+    const customHttpTransport = options.customHttpTransport ?? createCustomHttpTransport()
     const now = options.now ?? Date.now
     const leaseDurationMs = options.leaseDurationMs ?? DEFAULT_LEASE_DURATION_MS
     const timeoutMs = options.timeoutMs ?? DEFAULT_EFFECT_TIMEOUT_MS
@@ -67,13 +72,6 @@ export function createPublicationRemoteRemovalService(
             if (!editor) return { kind: 'not_found' }
 
             const execution = editor.profile.profile.execution
-            if (execution.kind !== 'built_in') {
-                return {
-                    kind: 'unsupported',
-                    message:
-                        'This channel does not support removing published posts from the platform',
-                }
-            }
             if (editor.publication.deliveryMode !== 'automatic') {
                 // Postdot only vouches for platform identifiers it recorded while sending.
                 return {
@@ -82,7 +80,12 @@ export function createPublicationRemoteRemovalService(
                         'This channel version was published by hand; delete it on the platform directly',
                 }
             }
-            const removalAdapter = providerRemoval(execution.contractId)
+            const removalAdapter =
+                execution.kind === 'built_in'
+                    ? providerRemoval(execution.contractId)
+                    : execution.kind === 'declarative_http' && execution.retraction !== undefined
+                      ? createCustomHttpRemoval(execution, customHttpTransport)
+                      : undefined
             if (!removalAdapter) {
                 return {
                     kind: 'unsupported',
@@ -101,6 +104,7 @@ export function createPublicationRemoteRemovalService(
                 now: now(),
                 leaseDurationMs,
                 expectedExternalId: input.expectedExternalId,
+                acceptsPublicationId: removalAdapter.acceptsPublicationId,
             })
 
             switch (claimed.kind) {
@@ -174,11 +178,16 @@ export function createPublicationRemoteRemovalService(
                         credentialId: connected.credentialId,
                         externalAccountId: connected.externalAccountId,
                         endpointUrl: connected.endpointUrl,
+                        destinationId: claim.destination.destinationId,
+                        destinationType: claim.destination.destinationType,
+                        publishedAt: claim.publishedAt,
                         scopes: connected.scopes,
+                        authentication: connected.authentication,
                         items: claim.items,
                         externalUrl: claim.externalUrl,
                     }
-                    const eligibilityFailure = removalAdapter.checkEligibility?.(target) ?? null
+                    const eligibilityFailure =
+                        removalAdapter.checkEligibility?.(target, now()) ?? null
                     if (eligibilityFailure) {
                         outcome = {
                             type: 'permanent_failure',
@@ -191,19 +200,32 @@ export function createPublicationRemoteRemovalService(
                             () => controller.abort(new DOMException('Timeout', 'TimeoutError')),
                             timeoutMs
                         )
+                        const destination = claim.destination
+                        async function stillEligible() {
+                            const current = await readChannelDestination(
+                                options.database,
+                                claim.projectId,
+                                claim.channelId
+                            )
+                            return (
+                                current !== null &&
+                                sameDestination(destination, current) &&
+                                (await store.isClaimActive(
+                                    claim.projectId,
+                                    claim.publicationId,
+                                    claim.claimToken,
+                                    now()
+                                ))
+                            )
+                        }
                         try {
                             outcome = await removalAdapter.removePublication(target, {
                                 publisher: options.publisher,
                                 signal: controller.signal,
                                 now: now(),
-                                stillEligible: () =>
-                                    store.isClaimActive(
-                                        claim.projectId,
-                                        claim.publicationId,
-                                        claim.claimToken,
-                                        now()
-                                    ),
-                                onEffectStart: () =>
+                                stillEligible,
+                                onEffectStart: async () =>
+                                    (await stillEligible()) &&
                                     store.startExternalEffect(
                                         claim.projectId,
                                         claim.publicationId,

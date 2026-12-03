@@ -98,9 +98,10 @@ export function createPublicationDraftLifecycleStore(
         select distinct m.asset_id as assetId
         from publications p
         join jobs j on j.project_id = p.project_id and j.publication_id = p.id
-        join youtube_upload_checkpoints receipt on receipt.project_id = j.project_id and receipt.job_id = j.id
+        join publication_execution_revisions r
+          on r.project_id = j.project_id and r.job_id = j.id
         join publication_execution_revision_media m
-          on m.project_id = receipt.project_id and m.execution_revision_id = receipt.execution_revision_id
+          on m.project_id = r.project_id and m.execution_revision_id = r.id
         join temporary_video_retention t on t.project_id = m.project_id and t.asset_id = m.asset_id
         where p.project_id = ?1 and p.post_id = ?2 and t.trashed_at is not null
     `)

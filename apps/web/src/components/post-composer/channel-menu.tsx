@@ -4,14 +4,13 @@ import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-min
 import { ForbiddenCircleIcon } from '@solar-icons/react/linear/forbidden-circle'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TransferHorizontalIcon } from '@solar-icons/react/linear/transfer-horizontal'
-import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { useState } from 'react'
 
 import { PublicationRowMenu } from '@/components/dashboard-publication-parts'
 import { PublicationCancellationDialog } from '@/components/publication-cancellation-dialog'
 import {
-    PublicationRemoteRemovalDialog,
+    RemoteRemovalMenuItem,
     usePublicationRemoteRemoval,
 } from '@/components/publication-remote-removal-dialog'
 import {
@@ -28,11 +27,8 @@ import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { getTargetPreviewBody, getTargetPreviewTitle } from '@/lib/publication-preview'
 import { getTargetMediaSelections } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
-import { providerForProfile } from '@/providers/registry'
 
 import { useMediaReferences } from './use-media-references'
-
-const REMOTE_REMOVAL_STALE_AFTER_MS = 2 * 60_000
 
 /**
  * Everything one channel of a post can do besides being edited, in the channel's own menu
@@ -76,33 +72,16 @@ export function ChannelMenu({
     const { project } = useProjectDashboard()
     const actions = useProjectPublicationActions()
     const policy = useProjectPostPolicy(project.id, !blocked)
-    const { connections } = useProjectDashboard()
     const [cancelOpen, setCancelOpen] = useState(false)
     const state = editor.publication.state
     const manual = editor.publication.deliveryMode === 'manual'
-    const provider = providerForProfile(editor.profile.profile)
     const remoteRemoval = usePublicationRemoteRemoval({
-        publication: editor.publication,
-        platformName: provider?.name,
+        editor,
+        enabled: !blocked && (policy.data?.permissions.canRemovePublishedPosts ?? false),
         getAccessEpoch,
         onRefresh,
         onAccessRefused,
     })
-    const remote = editor.publication.remoteRemoval ?? null
-    const canRemoveOnPlatform =
-        !blocked &&
-        (policy.data?.permissions.canRemovePublishedPosts ?? false) &&
-        state === 'published' &&
-        editor.publication.deliveryMode === 'automatic' &&
-        provider?.supportsRemoteRemoval === true &&
-        remote?.state !== 'removed' &&
-        // A claim outlives its lease only when the server stopped mid-removal; the next
-        // attempt recovers it.
-        !(
-            remote?.state === 'running' &&
-            remote.requestedAt !== null &&
-            Date.now() - remote.requestedAt < REMOTE_REMOVAL_STALE_AFTER_MS
-        )
     const media = useManualMedia(editor, content, locked, manual && !blocked)
     const shareable = manual && canShareFiles() && media.length > 0
 
@@ -139,7 +118,6 @@ export function ChannelMenu({
         }
     }
 
-    const connection = connections.find(item => item.channelId === editor.channel.id)
     const items = [
         onResetText && customized && !locked && !blocked ? (
             <DropdownMenuItem
@@ -203,18 +181,13 @@ export function ChannelMenu({
                 {m.publication_cancel_submit()}
             </DropdownMenuItem>
         ) : null,
-        canRemoveOnPlatform && provider ? (
-            <DropdownMenuItem
+        remoteRemoval.offered ? (
+            <RemoteRemovalMenuItem
                 key="remote"
-                data-publication-action="remove-remote"
-                disabled={disabled || remoteRemoval.pending}
-                onClick={remoteRemoval.start}
-                variant="destructive">
-                <TrashBinTrashIcon aria-hidden="true" />
-                {remote?.state === 'ambiguous' || remote?.state === 'running'
-                    ? m.publication_remote_removal_retry_action({ platform: provider.name })
-                    : m.publication_remote_removal_action({ platform: provider.name })}
-            </DropdownMenuItem>
+                removal={remoteRemoval}
+                disabled={disabled}
+                publicationId={publication.id}
+            />
         ) : null,
     ].filter(Boolean)
 
@@ -240,26 +213,7 @@ export function ChannelMenu({
                     return cancelled
                 }}
             />
-            {provider?.supportsRemoteRemoval ? (
-                <PublicationRemoteRemovalDialog
-                    open={remoteRemoval.open}
-                    onOpenChange={remoteRemoval.changeOpen}
-                    pending={remoteRemoval.pending}
-                    platformName={provider.name}
-                    platformNote={provider.remoteRemovalNote?.()}
-                    channelId={editor.channel.id}
-                    channelLabel={
-                        connection
-                            ? `${editor.channel.name} (${provider.accountLabel(connection)})`
-                            : editor.channel.name
-                    }
-                    projectId={project.id}
-                    isThread={(editor.threadMessages?.length ?? 0) > 1}
-                    error={remoteRemoval.error}
-                    requiresReconnect={remoteRemoval.requiresReconnect}
-                    onConfirm={remoteRemoval.confirm}
-                />
-            ) : null}
+            {remoteRemoval.dialog}
         </>
     )
 }

@@ -20,9 +20,9 @@ the rich composer with inline images (`AI-742`). Distribution notices remain pac
 policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 and #80.
 UX-743 adds post-level Cancel all and Duplicate as draft; CONTENT-764 adds local post deletion
 with a trash, restore and permanent deletion ([ADR-107](decisions/ADR-107-deleting-posts.md)).
-PROV-769 adds platform removal wave 1 (Mastodon, X, Bluesky; GitHub #94). Next: #94 waves 2
-and 3 (LinkedIn, Facebook Page, Discord, Telegram, then the DEV unpublish and a Custom HTTP
-retraction event), following the parity audit in `reviews/platform-action-parity.md` (#95).
+Platform removal for GitHub #94 covers Mastodon, X and Bluesky (PROV-769), plus
+Discord, Telegram, LinkedIn and Facebook Page (PROV-771), then Instagram with Facebook
+Login, the DEV unpublish and opt-in Custom HTTP retraction (PROV-773). See the [parity audit](reviews/platform-action-parity.md) (#95).
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),

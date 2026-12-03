@@ -40,7 +40,7 @@ export const blueskyRemoval: ProviderRemoval = {
     },
 
     async removePublication(target, context): Promise<RemoteRemovalOutcome> {
-        const eligibilityFailure = this.checkEligibility?.(target)
+        const eligibilityFailure = this.checkEligibility?.(target, context.now)
         if (eligibilityFailure) {
             return {
                 type: 'permanent_failure',

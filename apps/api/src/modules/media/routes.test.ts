@@ -687,6 +687,57 @@ describe('media HTTP routes', () => {
                 temporaryVideoRetentionDays: 3,
             })
             expect((await reserveVideo()).status).toBe(201)
+
+            // Lowering the budget below current usage never deletes files; it only refuses new uploads.
+            const lowered = await jsonRequest(app, '/api/settings/media', cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    maxSourceBytes: 1,
+                    temporaryVideoRetentionDays: 3,
+                }),
+            })
+            expect(lowered.status).toBe(200)
+            expect((await reserveVideo()).status).toBe(409)
+
+            // Project video retention is off by default and adjustable by project owners.
+            const projectRetention = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/retention`,
+                cookie
+            )
+            expect(projectRetention.status).toBe(200)
+            expect(await projectRetention.json()).toEqual({
+                videoRetentionDays: null,
+                defaultRetentionDays: 3,
+            })
+            const enabledProjectRetention = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/retention`,
+                cookie,
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ videoRetentionDays: 10 }),
+                }
+            )
+            expect(enabledProjectRetention.status).toBe(200)
+            expect(await enabledProjectRetention.json()).toEqual({
+                videoRetentionDays: 10,
+                defaultRetentionDays: 3,
+            })
+            const disabledProjectRetention = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/retention`,
+                cookie,
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ videoRetentionDays: null }),
+                }
+            )
+            expect(disabledProjectRetention.status).toBe(200)
+            expect(await disabledProjectRetention.json()).toEqual({
+                videoRetentionDays: null,
+                defaultRetentionDays: 3,
+            })
         } finally {
             await closeTestDatabase(database)
             await rm(rootDirectory, { recursive: true, force: true })

@@ -28,7 +28,6 @@ import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertic
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
-import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -39,7 +38,7 @@ import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostChannelPreview } from '@/components/post-composer/post-channel-preview'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import {
-    PublicationRemoteRemovalDialog,
+    RemoteRemovalMenuItem,
     usePublicationRemoteRemoval,
 } from '@/components/publication-remote-removal-dialog'
 import {
@@ -62,7 +61,6 @@ import { refreshPublicationResources } from '@/lib/project-resources'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import { canEditPublication, canRecordManualPublication } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
-import { providerForProfile } from '@/providers/registry'
 
 import { PublicationCadenceStatus } from './publication-cadence-status'
 
@@ -436,7 +434,7 @@ function PostQuickActions({
     readonly onOpenPublication: (publicationId: string) => void
     readonly publication: PublicationSummary
 }) {
-    const { channels, connections, project } = useProjectDashboard()
+    const { channels, project } = useProjectDashboard()
     const actions = useProjectPublicationActions()
     const navigate = useNavigate()
     const openPost = useOpenPost(publication)
@@ -448,22 +446,15 @@ function PostQuickActions({
         readonly complete: boolean
         readonly error?: string
     } | null>(null)
-    const provider = editor ? providerForProfile(editor.profile.profile) : undefined
     const canRemovePublished = policy.data?.permissions.canRemovePublishedPosts ?? false
     const queryClient = useQueryClient()
     const remoteRemoval = usePublicationRemoteRemoval({
-        publication,
-        platformName: provider?.name,
+        editor,
+        enabled: canRemovePublished,
         onRefresh: () => refreshPublicationResources(queryClient, project.id),
     })
     const kind = primaryKind(publication, due, false)
     const showEdit = kind !== 'edit' && canEditPublication(publication.state)
-    const canRemoveOnPlatform =
-        canRemovePublished &&
-        publication.state === 'published' &&
-        publication.deliveryMode === 'automatic' &&
-        provider?.supportsRemoteRemoval === true &&
-        publication.remoteRemoval?.state !== 'removed'
     const identity = (item: PublicationSummary) =>
         channels.find(channel => channel.id === item.channelId) ?? {
             id: item.channelId,
@@ -471,7 +462,6 @@ function PostQuickActions({
             profileId: '',
             imageUrl: null,
         }
-    const connection = connections.find(item => item.channelId === publication.channelId)
 
     async function openPostDialog(intent: 'cancel' | 'delete') {
         const visible =
@@ -544,12 +534,10 @@ function PostQuickActions({
                             {m.post_cancel_all()}
                         </DropdownMenuItem>
                     ) : null}
-                    {canRemoveOnPlatform && provider ? (
-                        <DropdownMenuItem onClick={remoteRemoval.start}>
-                            <TrashBinTrashIcon aria-hidden="true" />
-                            {m.publication_remote_removal_action({ platform: provider.name })}
-                        </DropdownMenuItem>
-                    ) : null}
+                    <RemoteRemovalMenuItem
+                        removal={remoteRemoval}
+                        publicationId={publication.id}
+                    />
                     <DropdownMenuItem
                         data-calendar-preview-trash="true"
                         onClick={() => void openPostDialog('delete')}
@@ -597,26 +585,7 @@ function PostQuickActions({
                     return deleted
                 }}
             />
-            {provider?.supportsRemoteRemoval && editor ? (
-                <PublicationRemoteRemovalDialog
-                    open={remoteRemoval.open}
-                    onOpenChange={remoteRemoval.changeOpen}
-                    pending={remoteRemoval.pending}
-                    platformName={provider.name}
-                    platformNote={provider.remoteRemovalNote?.()}
-                    channelId={publication.channelId}
-                    channelLabel={
-                        connection
-                            ? `${publication.channelName} (${provider.accountLabel(connection)})`
-                            : publication.channelName
-                    }
-                    projectId={project.id}
-                    isThread={(editor.threadMessages?.length ?? 0) > 1}
-                    error={remoteRemoval.error}
-                    requiresReconnect={remoteRemoval.requiresReconnect}
-                    onConfirm={remoteRemoval.confirm}
-                />
-            ) : null}
+            {remoteRemoval.dialog}
         </>
     )
 }

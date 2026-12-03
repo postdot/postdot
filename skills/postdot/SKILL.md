@@ -26,7 +26,11 @@ permits drafts and review requests; `publication:approve` permits approving or
 rejecting review requests; `publication:dispatch` permits executable
 scheduling/retry; `publication:delete` permits moving posts to the trash,
 restoring them and deleting them permanently; `publication:remove_remote`
-permits deleting published posts on their platform; administrative actions require
+permits removing published posts on supported platforms. Explain DEV's draft
+transition or the configured Custom HTTP retraction before asking for agreement.
+For Telegram, check the 48-hour sending window. See
+[publication removal](references/publications.md#deleting-a-published-post-on-its-platform).
+Administrative actions require
 matching capabilities
 (`project:access_manage`, `workspace:manage`, `api_key:manage` or
 `instance:admin`, with `workspace:manage` and `instance:admin` restricted to

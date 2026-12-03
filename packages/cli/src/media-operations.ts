@@ -71,6 +71,45 @@ export function registerMediaOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'media project-retention get',
+                'Show the project automatic video retention setting (off by default).'
+            )
+        )
+        runOperation(command, 'project', ({ client, projectId }) =>
+            client.api.projects({ projectId }).media.retention.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'media project-retention set',
+                'Enable or disable automatic video retention for a project.'
+            )
+        )
+        command.option(
+            '--days <days>',
+            'Move published videos to the media trash after this many days (1 to 3650)',
+            nonnegativeInteger
+        )
+        command.option('--off', 'Turn off automatic video retention for the project')
+        runOperation<{ days?: number; off?: boolean }>(
+            command,
+            'project',
+            ({ client, projectId, options }) => {
+                if ((options.days === undefined) === !options.off) {
+                    throw new Error('Specify either --days <days> or --off.')
+                }
+                return client.api.projects({ projectId }).media.retention.put({
+                    videoRetentionDays: options.off ? null : (options.days ?? null),
+                })
+            }
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'media retention get',
                 'Show whether a video moves to the trash after confirmed delivery.'
             )
