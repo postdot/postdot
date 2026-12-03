@@ -315,7 +315,7 @@ test('YouTube worker probes a durable upload after a lost response and an expire
         })
         const journal = await database.sql
             .statement<{ metadataJson: string }>(
-                "select metadata_json as metadataJson from audit_events where entity_id = ?1 and metadata_json like '%\"deliveryMode\":\"automatic\"%'"
+                'select metadata_json as metadataJson from audit_events where entity_id = ?1 and metadata_json like \'%"deliveryMode":"automatic"%\''
             )
             .all(publicationId)
         expect(journal.length).toBeGreaterThan(0)

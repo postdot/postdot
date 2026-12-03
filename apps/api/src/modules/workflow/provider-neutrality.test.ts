@@ -51,10 +51,12 @@ function listSourceFiles(dir: string): string[] {
 }
 
 function stripComments(source: string): string {
-    return source
-        .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '))
-        // Keep URLs such as https://provider.example inside strings.
-        .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+    return (
+        source
+            .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '))
+            // Keep URLs such as https://provider.example inside strings.
+            .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+    )
 }
 
 describe('ADR-091 provider neutrality in shared workflow and media modules', () => {
