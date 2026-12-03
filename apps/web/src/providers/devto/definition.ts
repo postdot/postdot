@@ -5,6 +5,16 @@ import type { ProviderDefinition } from '../contract'
 export const devtoProvider = {
     id: 'devto',
     supportsRemoteRemoval: true,
+    supportsRemoteEdit: true,
+    projectRemoteEdit: (content, edit) => ({
+        ...content,
+        ...(edit.title === undefined ? {} : { title: edit.title }),
+        ...(edit.tags === undefined ? {} : { tags: edit.tags }),
+        ...(edit.canonicalUrl === undefined
+            ? {}
+            : { canonical_url: edit.canonicalUrl ?? undefined }),
+        ...(edit.series === undefined ? {} : { series: edit.series ?? undefined }),
+    }),
     unpublishesOnRemoteRemoval: true,
     templateUpgrade: { revision: 'article-v1', presetId: 'devto' },
     fieldLabels: {

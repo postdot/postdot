@@ -62,3 +62,29 @@ before retrying, since another attempt could send the content twice.
 
 Follow [your first publication](/docs/first-publication/) to try this workflow in
 Studio, or [connect a provider](/docs/providers/) to set up a destination.
+
+## Edit a published channel version
+
+Open the published channel version in Studio and choose **Edit on** followed by the platform name
+from **Channel actions**. Review the changes, then choose **Apply edit**. The
+change applies to that channel on the platform. The shared post and its other
+channel versions keep their own content.
+
+| Platform      | Editable content                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Mastodon      | Post text. Visibility, attachments, content warning and poll stay as published. A closed poll blocks the edit.       |
+| DEV Community | Title, Markdown body, tags, cover image URL, canonical URL and series.                                               |
+| Discord       | Text of a message sent by the connected bot.                                                                         |
+| Telegram      | Text of a message sent by the connected bot, or the caption of its media or album. Published polls cannot be edited. |
+| LinkedIn      | Commentary. Published media stays fixed.                                                                             |
+| Facebook Page | Page post message.                                                                                                   |
+
+For a thread, only the first message changes; later messages stay as published.
+The platform applies its
+current content limits. Bluesky, X and Instagram do not expose published-post
+editing through their APIs. For manual channels and versions published by hand,
+make changes directly on the platform.
+
+The channel must still be connected to the account that published the version.
+If Postdot cannot confirm the result, check the published post on the platform
+before editing again.

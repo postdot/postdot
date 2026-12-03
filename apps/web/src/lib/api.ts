@@ -42,7 +42,7 @@ export {
     type WebhookDeliveryEventType,
     type WebhookEventType,
 } from '@postdot/core'
-import type { WebhookEventType } from '@postdot/core'
+import type { RemoteEditContent, WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
@@ -1851,6 +1851,39 @@ export const api = {
 
     async duplicatePost(projectId: string, postId: string) {
         return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
+    },
+
+    async getPublicationPlatformEdit(projectId: string, publicationId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['edit-remote'].get()
+        )
+    },
+
+    async editPublicationOnPlatform(
+        projectId: string,
+        publicationId: string,
+        input: {
+            requestId: string
+            expectedExternalId: string
+            expectedRevision: string | null
+            content: RemoteEditContent
+        }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['edit-remote'].post({
+                    ...input,
+                    content: {
+                        ...input.content,
+                        tags: input.content.tags ? [...input.content.tags] : undefined,
+                    },
+                })
+        )
     },
 
     async removePublicationFromPlatform(

@@ -13,3 +13,5 @@ export {
 
 export { createLinkedInVideoPublisher, type LinkedInVideoPublisher } from './video'
 export * from './removal'
+
+export * from './edit'

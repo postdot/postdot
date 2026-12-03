@@ -7,3 +7,5 @@ export * from './poll'
 export * from './reply'
 export * from './first-comment'
 export * from './removal'
+
+export * from './edit'

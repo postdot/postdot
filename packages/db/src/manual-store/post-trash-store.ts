@@ -192,6 +192,13 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
           and post_id = ?2
         order by created_at, id
     `)
+    const activeRemoteEdits = sql.statement<{ publicationId: string }, [string, string, number]>(`
+        select publications.id as "publicationId"
+        from publications
+        join publication_remote_edits edits on edits.claim_token = publications.remote_edit_claim_token
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and edits.finished_at is null and edits.lease_expires_at > ?3
+    `)
     // A resumable upload waits between transfers and while the platform processes the
     // upload; its session or receipt must stay with the post until the job settles.
     const resumableUploadCheckpoints = createResumableUploadCheckpointReader(database)
@@ -435,7 +442,11 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
             // recorded yet, keeps the post. A removal claim past its lease was abandoned by a
             // stopped server and no longer holds the post.
             const checkedAt = options.now()
-            const sending: string[] = []
+            const sending = new Set(
+                (await activeRemoteEdits.all(input.projectId, input.postId, checkedAt)).map(
+                    edit => edit.publicationId
+                )
+            )
             for (const row of rows) {
                 const job = jobs.get(row.id)
                 if (
@@ -446,9 +457,9 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
                     (job?.state === 'pending' &&
                         (await resumableUploadCheckpoints.hasCheckpoint(input.projectId, job.id)))
                 )
-                    sending.push(row.id)
+                    sending.add(row.id)
             }
-            if (sending.length > 0) return { kind: 'sending', publicationIds: sending }
+            if (sending.size > 0) return { kind: 'sending', publicationIds: [...sending] }
             const ambiguous = rows.filter(row => row.state === 'ambiguous').map(row => row.id)
             if (ambiguous.length > 0) return { kind: 'needs_answer', publicationIds: ambiguous }
 

@@ -12,6 +12,7 @@ import {
     type Post,
     type Publication,
     type PublicationReviewState,
+    type RemoteEditContent,
     type SourceContent,
     type TargetContent,
     type Timestamp,
@@ -394,6 +395,7 @@ export interface PublicationSummary extends Publication {
 
 export interface PublicationEditorState {
     readonly threadMessages?: readonly PublicationThreadMessage[]
+    readonly remoteEditContent?: RemoteEditContent
     readonly movement?: PublicationMovement
     readonly publication: Publication
     readonly post: Post

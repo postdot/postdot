@@ -16,6 +16,7 @@ import {
 import { createPublicationThreadStore } from '@postdot/db'
 import {
     createWorkflowStore,
+    createPublicationRemoteEditStore,
     createProviderMediaDeliveryStore,
     createProviderMediaGroupDeliveryStore,
     type createPublisherCredentialStore,
@@ -99,6 +100,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
             options.resolveBuiltInMediaUrl !== undefined ||
             options.resolveCustomHttpMediaUrl !== undefined,
     })
+    const remoteEdits = createPublicationRemoteEditStore(options.database)
     const threadStore = createPublicationThreadStore(options.database)
     const publisherStore = options.publisherStore
     const providerMediaGroupDeliveryStore = createProviderMediaGroupDeliveryStore(
@@ -141,6 +143,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
         if (stopping) return Promise.resolve()
         const run = async () => {
             const processingNow = () => Math.max(at, now())
+            await remoteEdits.recover(processingNow())
             const active = new Map<string, Promise<void>>()
             const idleCandidates = new Set<string>()
             refreshAdmission = () => {
@@ -291,6 +294,7 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
         getNextEventAt: async () => {
             const times = [
                 await workflowStore.getNextEventAt(),
+                await remoteEdits.nextExpiry(),
                 await workflowStore.getNextDueManualPublicationAt(),
                 (await options.replies?.getNextEventAt()) ?? null,
                 (await options.firstComments?.getNextEventAt()) ?? null,

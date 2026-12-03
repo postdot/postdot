@@ -637,6 +637,10 @@ export function requiredApiKeyCapability(
     }
 
     if (resource === 'publications') {
+        if (detail.length === 2 && detail[1] === 'edit-remote') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:dispatch' : null
+        }
         if (detail.length === 2 && detail[1] === 'remove-remote' && normalizedMethod === 'POST')
             return 'publication:remove_remote'
         if (detail.length === 2 && detail[1] === 'move' && normalizedMethod === 'POST')
