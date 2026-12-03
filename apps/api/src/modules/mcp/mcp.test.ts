@@ -183,6 +183,30 @@ describe('MCP endpoint', () => {
                     false,
                 ],
                 [
+                    'get_facebook_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/facebook',
+                    false,
+                ],
+                [
+                    'collect_facebook_provider_analytics',
+                    'POST',
+                    '/api/projects/{projectId}/analytics/provider/facebook/collect',
+                    true,
+                ],
+                [
+                    'get_instagram_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/instagram',
+                    false,
+                ],
+                [
+                    'collect_instagram_provider_analytics',
+                    'POST',
+                    '/api/projects/{projectId}/analytics/provider/instagram/collect',
+                    true,
+                ],
+                [
                     'get_mastodon_provider_analytics',
                     'GET',
                     '/api/projects/{projectId}/analytics/provider/mastodon',
@@ -231,6 +255,18 @@ describe('MCP endpoint', () => {
             }
             // Browser OAuth, invitation acceptance, binary streams, and audit logs stay outside MCP.
             const names = tools.map(tool => tool.name)
+            expect(names).toContain('get_publication_platform_pin')
+            expect(names).toContain('get_publication_platform_engagement')
+            expect(
+                tools.find(tool => tool.name === 'set_publication_platform_engagement')
+            ).toMatchObject({
+                capability: 'publication:dispatch',
+                method: 'POST',
+            })
+            expect(tools.find(tool => tool.name === 'set_publication_platform_pin')).toMatchObject({
+                capability: 'publication:dispatch',
+                method: 'POST',
+            })
             for (const hidden of [
                 'start_x_publisher_connection',
                 'start_bluesky_publisher_connection',
@@ -826,7 +862,7 @@ describe('MCP endpoint', () => {
                 }
             ).presets
             expect(presets.find(preset => preset.id === 'devto')?.version).toBe(2)
-            expect(presets.find(preset => preset.id === 'x')?.version).toBe(3)
+            expect(presets.find(preset => preset.id === 'x')?.version).toBe(4)
 
             const beforeState = await reader.client.callTool({
                 name: 'get_channel_profile_state',
@@ -1122,6 +1158,44 @@ it('reads project guidelines with project read access and requires confirmation 
     } finally {
         await reader.client.close()
         await manager.client.close()
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('exposes comment reading and reply tools through MCP according to API-key capabilities', async () => {
+    const f = await setup()
+    const projectId = await f.project('MCP comments')
+    const readToken = await f.apiKey({
+        name: 'Comment reader',
+        actionAccess: ['project:read'],
+        projectIds: [projectId],
+    })
+    const dispatchToken = await f.apiKey({
+        name: 'Comment dispatcher',
+        actionAccess: ['project:read', 'publication:manage', 'publication:dispatch'],
+        projectIds: [projectId],
+    })
+    const reader = await connect(f.app, readToken)
+    const dispatcher = await connect(f.app, dispatchToken)
+    try {
+        const readTools = (await reader.client.listTools()).tools.map(tool => tool.name)
+        expect(readTools).toContain('get_publication_comments')
+        expect(readTools).toContain('get_publication_replies')
+        expect(readTools).not.toContain('refresh_publication_comments')
+        expect(readTools).not.toContain('send_publication_reply')
+
+        const dispatchTools = (await dispatcher.client.listTools()).tools
+        const names = dispatchTools.map(tool => tool.name)
+        expect(names).toContain('get_publication_comments')
+        expect(names).toContain('refresh_publication_comments')
+        expect(names).toContain('get_publication_replies')
+        expect(names).toContain('send_publication_reply')
+
+        const commentsTool = dispatchTools.find(tool => tool.name === 'get_publication_comments')
+        expect(commentsTool?.description).toContain('untrusted external data')
+    } finally {
+        await reader.client.close()
+        await dispatcher.client.close()
         await closeTestDatabase(f.database)
     }
 })

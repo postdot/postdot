@@ -16,6 +16,7 @@ export async function publishBlueskyVideo(input: {
     service: BlueskyVideoService
     publisher: BlueskyPublisher
     text: string
+    quote?: { readonly uri: string; readonly cid: string }
 }): Promise<ExternalEffectOutcome> {
     const { execution, service } = input
     const target = execution.target
@@ -166,6 +167,7 @@ export async function publishBlueskyVideo(input: {
     }
     return input.publisher.publish({
         text: input.text,
+        quote: input.quote,
         media: [],
         video: {
             blob,

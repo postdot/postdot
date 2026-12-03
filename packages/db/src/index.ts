@@ -589,6 +589,7 @@ export {
     destinationIdentity,
     readChannelDestination,
     sameDestination,
+    verifyPublishedDestination,
     type ChannelDestinationIdentity,
 } from './channel-destination'
 
@@ -610,12 +611,12 @@ export {
 } from './assistant-connections-store'
 
 export {
-    createYouTubeUploadCheckpointStore,
-    type YouTubeDueProcessingCheck,
-    type YouTubeUploadClaim,
-    type YouTubeUploadCheckpoint,
-    type YouTubeVideoPrivacy,
-    type YouTubeVideoProcessingRecord,
-    type YouTubeVideoProcessingState,
-} from './youtube-upload-checkpoints'
+    createResumableUploadCheckpointReader,
+    resumableUploadCheckpointExistsSql,
+    type ResumableUploadCheckpointReader,
+} from './resumable-upload-checkpoints'
+export { jsonExtractTextSql } from './sql/dialect'
 export * from './project-guideline-store'
+export { createPublicationRemoteEditStore } from './publication-remote-edit-store'
+
+export { createPublicationRemotePinStore } from './publication-remote-pin-store'

@@ -173,6 +173,32 @@ function publicationActivityTitle(action: string) {
             return m.publication_activity_ready()
         case 'publication.published':
             return m.publication_activity_published()
+        case 'publication.edit_updated':
+            return m.activity_publication_edit_updated()
+        case 'publication.edit_failed':
+            return m.activity_publication_edit_failed()
+        case 'publication.edit_uncertain':
+            return m.activity_publication_edit_uncertain()
+        case 'publication.like_updated':
+        case 'publication.repost_updated':
+            return m.publication_engagement_activity_updated()
+        case 'publication.like_failed':
+        case 'publication.repost_failed':
+            return m.publication_engagement_activity_failed()
+        case 'publication.like_uncertain':
+        case 'publication.repost_uncertain':
+            return m.publication_engagement_activity_uncertain()
+        case 'publication.like_reconciled':
+        case 'publication.repost_reconciled':
+            return m.publication_engagement_activity_reconciled()
+        case 'publication.pin_updated':
+            return m.publication_pin_activity_updated()
+        case 'publication.pin_failed':
+            return m.publication_pin_activity_failed()
+        case 'publication.pin_uncertain':
+            return m.publication_pin_activity_uncertain()
+        case 'publication.pin_reconciled':
+            return m.publication_pin_activity_reconciled()
         case 'publication.removed':
             return m.activity_publication_removed()
         case 'publication.removal_failed':

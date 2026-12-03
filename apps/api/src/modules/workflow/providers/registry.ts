@@ -83,6 +83,11 @@ export interface BuiltInProviderAdapter {
     readonly providerId: string
     readonly contractId: string
     readonly revision: string
+    /**
+     * Keep the external receipt out of the immutable audit journal when the
+     * provider's API terms only allow it on mutable delivery records.
+     */
+    readonly omitExternalReceiptInAudit?: boolean
     execute(input: BuiltInProviderExecutionInput): Promise<ExternalEffectOutcome>
 }
 
@@ -92,6 +97,7 @@ export interface BuiltInProviderRegistry {
         readonly kind: string
         readonly execution: ChannelExecutionContract
     }): BuiltInProviderAdapter | null
+    omitsExternalReceiptInAudit?(providerId: string): boolean
 }
 
 function identityKey(contractId: string, revision: string): string {
@@ -102,6 +108,7 @@ export function createBuiltInProviderRegistry(
     adapters: readonly BuiltInProviderAdapter[]
 ): BuiltInProviderRegistry {
     const adaptersByIdentity = new Map<string, BuiltInProviderAdapter>()
+    const providersOmittingExternalReceipt = new Set<string>()
 
     for (const adapter of adapters) {
         if (adapter.providerId.trim().length === 0) {
@@ -117,6 +124,9 @@ export function createBuiltInProviderRegistry(
             )
         }
         adaptersByIdentity.set(key, adapter)
+        if (adapter.omitExternalReceiptInAudit === true) {
+            providersOmittingExternalReceipt.add(adapter.providerId)
+        }
     }
 
     return {
@@ -131,6 +141,9 @@ export function createBuiltInProviderRegistry(
                 return null
             }
             return adapter
+        },
+        omitsExternalReceiptInAudit(providerId) {
+            return providersOmittingExternalReceipt.has(providerId)
         },
     }
 }

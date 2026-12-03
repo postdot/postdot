@@ -1,3 +1,4 @@
+import type { RemoteEditContent } from '@postdot/core'
 import type { ComponentType, ReactNode } from 'react'
 
 import type { api } from '@/lib/api'
@@ -30,6 +31,17 @@ export interface ProviderDefinition {
     readonly profileLabel: () => string
     readonly editor: 'plain' | 'article' | 'discord'
     readonly supportsRemoteRemoval?: boolean
+    readonly supportsRemoteEdit?: boolean
+    readonly supportsRemotePin?: boolean
+    /** Platform vocabulary for engagement actions; the shared wording applies otherwise. */
+    readonly engagementLabel?: (action: 'like' | 'repost', active: boolean) => string
+    readonly projectRemoteEdit?: (
+        content: Record<string, unknown>,
+        edit: RemoteEditContent
+    ) => Record<string, unknown>
+    readonly remoteEditUnavailable?: (
+        content: Readonly<Record<string, unknown>>
+    ) => string | undefined
     readonly unpublishesOnRemoteRemoval?: boolean
     readonly remoteRemovalUnsupported?: (
         connection: PublisherConnection | null
@@ -66,6 +78,12 @@ export interface ProviderDefinition {
         readonly Poll?: ComponentType<{ readonly poll: unknown }>
         readonly footerClassName?: string
     }
+    /** Native quotes: how the quoted card names its author, and why quotes may be off. */
+    readonly quote?: {
+        readonly author: (url: URL) => string | null
+        /** Shown when the connected server does not accept quotes. */
+        readonly unavailable?: (locale?: Locale) => string
+    }
     readonly fields?: readonly ProviderFieldDefinition[]
     /** Localized names for content fields whose schema has no title, by JSON pointer. */
     readonly fieldLabels?: Readonly<Record<string, (locale?: Locale) => string>>
@@ -96,6 +114,7 @@ export interface ProviderDefinition {
             range?: { readonly from?: number; readonly to?: number }
         ) => Promise<ProviderAnalyticsPage>
         readonly metrics: readonly { readonly key: string; readonly label: () => string }[]
+        readonly accountMetrics?: readonly { readonly key: string; readonly label: () => string }[]
         readonly legacyProfileIdentity?: boolean
         readonly listLatest: (
             reader: Partial<typeof api>,
@@ -108,6 +127,17 @@ export interface ProviderDefinition {
             channelId: string,
             publicationId: string
         ) => Promise<unknown>
+        readonly listAccountLatest?: (
+            reader: Partial<typeof api>,
+            projectId: string,
+            channelId: string
+        ) => Promise<ProviderAnalyticsPage>
+        readonly collectAccount?: (
+            reader: Partial<typeof api>,
+            projectId: string,
+            channelId: string
+        ) => Promise<unknown>
+        readonly requiresReconnectForInsights?: (connection: PublisherConnection | null) => boolean
     }
     readonly legacyText?: {
         readonly bindingId: string
@@ -115,6 +145,7 @@ export interface ProviderDefinition {
         readonly weightedLengthAlgorithm: string
     }
     readonly comments?: {
+        readonly readOnly?: boolean
         readonly textLimit: number
         readonly countUnit: 'graphemes' | 'utf16'
         readonly inspectable: (externalId: string, externalUrl: string | null) => boolean
@@ -124,7 +155,14 @@ export interface ProviderDefinition {
     }
 }
 
+/** Where a field is being edited, for controls that read the channel's own posts. */
+export interface ProviderFieldContext {
+    readonly projectId: string
+    readonly channelId: string
+}
+
 export interface ProviderFieldProps {
+    readonly context?: ProviderFieldContext
     readonly target?: Readonly<Record<string, unknown>>
     readonly value: unknown
     readonly disabled: boolean

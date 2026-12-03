@@ -783,3 +783,10 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[MAINT-772]** Fix post-scoped loading flake (#120), YouTube upload status (#111), and video retention (#109, #110) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02` [Worklog](../../worklogs/2026-12-02-MAINT-772.md)
 - [x] **[PROV-771]** Extend platform removal to Discord, Telegram, LinkedIn and Facebook Page (#94) `Priority: 🔵` `Complexity: M` `Completed: 2026-12-02`
 - [x] **[PROV-773]** Complete platform removal with Instagram, DEV and Custom HTTP (#94) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02` [Worklog](../../worklogs/2026-12-02-PROV-773.md)
+- [x] **[PROV-774]** Make upload checkpoints and post-publish processing provider-neutral (#108) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-02`
+
+## Closed 2026-12-03
+
+- [x] **[PROV-775]** Edit published posts on supporting platforms `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [GitHub #112](https://github.com/postdot/postdot/issues/112)
+- [x] **[PROV-777]** Pin and unpin published posts on supporting platforms `Priority: 🔵` `Complexity: L` `Completed: 2026-12-03` [GitHub #116](https://github.com/postdot/postdot/issues/116)
+- [x] **[PROV-781]** Support reposts and reactions on published channels (#117) `Priority: 🔵` `Complexity: L` `Completed: 2026-12-03` [Worklog](../../worklogs/2026-12-03-PROV-781.md)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import type { Session } from '@atproto/oauth-client'
 
-import { BLUESKY_REQUIRED_SCOPES } from './contract'
+import { BLUESKY_PRE_PIN_REQUIRED_SCOPES, BLUESKY_REQUIRED_SCOPES } from './contract'
 import {
     createBlueskyOAuthClient,
     blueskySessionClientMetadata,
@@ -143,6 +143,16 @@ it('retains legacy loopback identity for old credentials and captures the new id
     })
     const legacy = blueskySessionClientMetadata(metadata, '{}')
     expect(legacy.scope).toBe('atproto repo:app.bsky.feed.post?action=create blob:image/*')
+    const prePinId = `http://localhost?${new URLSearchParams({
+        scope: BLUESKY_PRE_PIN_REQUIRED_SCOPES.join(' '),
+        redirect_uri: 'http://127.0.0.1:3000/api/oauth/bluesky/callback',
+    })}`
+    expect(
+        blueskySessionClientMetadata(metadata, JSON.stringify({ postdotClientId: prePinId }))
+    ).toMatchObject({
+        client_id: prePinId,
+        scope: BLUESKY_PRE_PIN_REQUIRED_SCOPES.join(' '),
+    })
     expect(legacy.client_id).not.toBe(metadata.client_id)
     expect(
         blueskySessionClientMetadata(

@@ -5,6 +5,16 @@ import type { ProviderDefinition } from '../contract'
 export const devtoProvider = {
     id: 'devto',
     supportsRemoteRemoval: true,
+    supportsRemoteEdit: true,
+    projectRemoteEdit: (content, edit) => ({
+        ...content,
+        ...(edit.title === undefined ? {} : { title: edit.title }),
+        ...(edit.tags === undefined ? {} : { tags: edit.tags }),
+        ...(edit.canonicalUrl === undefined
+            ? {}
+            : { canonical_url: edit.canonicalUrl ?? undefined }),
+        ...(edit.series === undefined ? {} : { series: edit.series ?? undefined }),
+    }),
     unpublishesOnRemoteRemoval: true,
     templateUpgrade: { revision: 'article-v1', presetId: 'devto' },
     fieldLabels: {
@@ -70,4 +80,20 @@ export const devtoProvider = {
                 connection.externalAccountId,
         }),
     preview: { layout: 'article', accountDriven: true },
+    comments: {
+        readOnly: true,
+        textLimit: 0,
+        maxLength: 0,
+        countUnit: 'utf16',
+        count: text => text.length,
+        inspectable: externalId => /^[1-9]\d*$/.test(externalId),
+        linkAllowed: url => {
+            try {
+                const parsed = new URL(url)
+                return parsed.protocol === 'https:' && parsed.hostname === 'dev.to'
+            } catch {
+                return false
+            }
+        },
+    },
 } as const satisfies ProviderDefinition

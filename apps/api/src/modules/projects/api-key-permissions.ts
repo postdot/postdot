@@ -637,6 +637,15 @@ export function requiredApiKeyCapability(
     }
 
     if (resource === 'publications') {
+        if (
+            detail.length === 2 &&
+            (detail[1] === 'edit-remote' ||
+                detail[1] === 'pin-remote' ||
+                detail[1] === 'engagement-remote')
+        ) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:dispatch' : null
+        }
         if (detail.length === 2 && detail[1] === 'remove-remote' && normalizedMethod === 'POST')
             return 'publication:remove_remote'
         if (detail.length === 2 && detail[1] === 'move' && normalizedMethod === 'POST')
@@ -645,6 +654,21 @@ export function requiredApiKeyCapability(
             return 'project:read'
         if (detail.length === 2 && detail[1] === 'cadence-override' && normalizedMethod === 'POST')
             return 'publication:dispatch'
+        if (detail.length === 2 && detail[1] === 'comments') {
+            return normalizedMethod === 'GET' ? 'project:read' : null
+        }
+        if (
+            detail.length === 3 &&
+            detail[1] === 'comments' &&
+            detail[2] === 'refresh' &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'publication:manage'
+        }
+        if (detail.length === 3 && detail[1] === 'comments' && detail[2] === 'replies') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:dispatch' : null
+        }
         if (detail.length === 2 && detail[1] === 'first-comment') {
             if (normalizedMethod === 'GET') return 'project:read'
             return normalizedMethod === 'PUT' ? 'publication:dispatch' : null
@@ -744,7 +768,7 @@ export function requiredApiKeyCapability(
         if (
             (detail.length === 2 || (detail.length === 3 && detail[2] === 'latest')) &&
             detail[0] === 'provider' &&
-            ['bluesky', 'devto', 'mastodon'].includes(detail[1] ?? '') &&
+            ['bluesky', 'devto', 'facebook', 'instagram', 'mastodon'].includes(detail[1] ?? '') &&
             normalizedMethod === 'GET'
         ) {
             return 'project:read'
@@ -752,7 +776,7 @@ export function requiredApiKeyCapability(
         if (
             detail.length === 3 &&
             detail[0] === 'provider' &&
-            ['bluesky', 'devto', 'mastodon'].includes(detail[1] ?? '') &&
+            ['bluesky', 'devto', 'facebook', 'instagram', 'mastodon'].includes(detail[1] ?? '') &&
             detail[2] === 'collect' &&
             normalizedMethod === 'POST'
         ) {

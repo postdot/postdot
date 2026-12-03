@@ -20,6 +20,7 @@ const REMOTE_REMOVAL_STALE_AFTER_MS = 2 * 60_000
  */
 export function PublicationLifecyclePanel({
     connection,
+    note,
     readOnly = false,
     onPublish,
     onRetry,
@@ -34,6 +35,8 @@ export function PublicationLifecyclePanel({
     trailing,
 }: {
     readonly connection?: PublisherConnection | null
+    /** A quiet fact about the published post, such as "Pinned on Mastodon". */
+    readonly note?: ReactNode
     readonly readOnly?: boolean
     readonly onPublish?: () => Promise<boolean>
     readonly onRetry?: () => void | Promise<unknown>
@@ -163,7 +166,7 @@ export function PublicationLifecyclePanel({
         showRemoteReconnect ||
         needsConnection ||
         trailing !== undefined
-    if (!message && !connectionIssue && !hasAction) return null
+    if (!message && !connectionIssue && !note && !hasAction) return null
 
     return (
         <div
@@ -173,6 +176,7 @@ export function PublicationLifecyclePanel({
             <div className="min-w-0 flex-1 space-y-1">
                 {connectionIssue}
                 {message}
+                {note}
             </div>
             <div className="flex flex-wrap items-center gap-2">
                 {needsConnection ? (

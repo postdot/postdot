@@ -36,3 +36,13 @@ export * from './assistant-approval'
 export * from './assistant-memory'
 
 export * from './project-guidelines'
+export {
+    readRemoteEditResponse,
+    type RemoteEditContent,
+    type RemoteEditOutcome,
+    type RemoteEditRequest,
+} from './remote-edit'
+
+export * from './quote-target'
+export type { RemotePinOutcome } from './remote-pin'
+export * from './pin-protocol'

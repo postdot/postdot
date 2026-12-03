@@ -102,29 +102,37 @@ export function useCopyPublicationLink(): [
 export function PublicationRowMenu({
     dangerItems,
     items,
+    label,
     publication,
     pending,
     onDeleteDraft,
     onDuplicateDraft,
+    onOpenChange,
 }: {
     /** Further actions of the surface, after the link. */
     readonly items?: ReactNode
     /** Actions that stop or undo something, after a separator. */
     readonly dangerItems?: ReactNode
+    /** The menu's name when it belongs to something narrower than the post, like a channel. */
+    readonly label?: string
     readonly publication: PublicationSummary
     readonly pending: boolean
     readonly onDeleteDraft?: (publication: PublicationSummary) => void
     readonly onDuplicateDraft?: (publicationId: string) => void
+    readonly onOpenChange?: (open: boolean) => void
 }) {
     const [copyLink, copyDialog] = useCopyPublicationLink()
     const isDraft = publication.state === 'draft'
     return (
         <>
-            <DropdownMenu modal={false}>
+            <DropdownMenu modal={false} onOpenChange={open => onOpenChange?.(open)}>
                 <DropdownMenuTrigger
                     render={
                         <IconButton
-                            label={isDraft ? m.queue_draft_actions() : m.queue_bulk_actions()}
+                            label={
+                                label ??
+                                (isDraft ? m.queue_draft_actions() : m.queue_bulk_actions())
+                            }
                             data-publication-draft-actions={isDraft ? 'true' : undefined}
                             data-publication-row-actions="true"
                             disabled={pending}

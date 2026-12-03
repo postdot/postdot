@@ -9,7 +9,7 @@ import {
 
 import {
     FACEBOOK_GRAPH_VERSION,
-    FACEBOOK_PUBLISH_PERMISSIONS,
+    FACEBOOK_OAUTH_PERMISSIONS,
     type FacebookFetcher,
 } from './publisher'
 
@@ -84,7 +84,9 @@ export function createFacebookOAuth(options: {
                 authorizationServer: server,
                 clientId: options.clientId,
                 callbackUri: options.callbackUri,
-                scopes: FACEBOOK_PUBLISH_PERMISSIONS,
+                scopes: FACEBOOK_OAUTH_PERMISSIONS,
+                // cspell:disable-next-line
+                additionalParameters: { auth_type: 'rerequest' },
             })
         },
         async complete(input: {

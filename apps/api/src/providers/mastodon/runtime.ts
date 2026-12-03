@@ -18,5 +18,5 @@ export function createMastodonRuntime({ options }: ProviderRuntimeContext) {
         ...(options.mastodon?.fetcher === undefined ? {} : { fetcher: options.mastodon.fetcher }),
     }
 
-    return { mastodon, mastodonCallbackUri }
+    return { mastodon, mastodonCallbackUri, quoteNetworkFetcher: mastodon.fetcher }
 }

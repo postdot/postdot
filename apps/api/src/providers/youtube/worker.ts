@@ -126,6 +126,8 @@ export function createYouTubeProviderAdapter(
         providerId: 'youtube',
         contractId: 'youtube',
         revision: youtubeExecutionRevision,
+        // YouTube API data belongs in mutable delivery records, outside the journal.
+        omitExternalReceiptInAudit: true,
         async execute(input) {
             const { target, media, claimToken, signal } = input
             if (!claimToken) {

@@ -442,6 +442,96 @@ export function registerPublicationOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'publications comments get',
+                'Read the stored comment snapshot for a published publication.'
+            )
+        )
+        command.requiredOption('--publication <value>', 'Publication id')
+        runOperation<{ publication: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .comments.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications comments refresh',
+                'Refresh the latest public comment snapshot from the platform.'
+            )
+        )
+        command.requiredOption('--publication <value>', 'Publication id')
+        runOperation<{ publication: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .comments.refresh.post({})
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications comments replies',
+                'Read outgoing conversation reply history for a publication.'
+            )
+        )
+        command.requiredOption('--publication <value>', 'Publication id')
+        command.option('--before <value>', 'Cursor reply id')
+        runOperation<{ publication: string; before?: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .comments.replies.get(
+                        options.before ? { query: { before: options.before } } : undefined
+                    )
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications comments reply',
+                'Send a public text reply to a stored comment.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <value>', 'Publication id')
+        command.requiredOption('--parent <value>', 'Parent comment id or URI')
+        command.requiredOption('--text <value>', 'Reply text')
+        command.option('--request-id <value>', 'Client request UUID for idempotent retries')
+        runOperation<{
+            publication: string
+            parent: string
+            text: string
+            requestId?: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+                .comments.replies.post({
+                    requestId: options.requestId ?? crypto.randomUUID(),
+                    parentUri: options.parent,
+                    text: options.text,
+                })
+        )
+    }
+
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'publications first-comment get',
                 'Read prepared first comment and its independent outcome.'
             )
@@ -513,6 +603,179 @@ export function registerPublicationOperations(program: Command) {
                     .projects({ projectId })
                     .publications({ publicationId: options.publication })
                     ['first-comment'].cancel.post({ expectedRevision: options.expectedRevision })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications edit-details',
+                'Read fields that can be edited on the platform.'
+            )
+        )
+        command.requiredOption('--publication <id>', 'Publication id')
+        runOperation<{ publication: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['edit-remote'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications edit-remote',
+                'Edit a published publication on its platform.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <id>', 'Publication id')
+        command.requiredOption(
+            '--expected-external-id <id>',
+            'External identifier returned by edit-details'
+        )
+        command.option('--expected-revision <id>', 'Revision returned by edit-details, if present')
+        command.requiredOption(
+            '--request-id <id>',
+            'Unique identifier to reuse when retrying the same request'
+        )
+        command.requiredOption('--content-file <path>', 'JSON file containing the fields to update')
+        runOperation<{
+            publication: string
+            expectedExternalId: string
+            expectedRevision?: string
+            requestId: string
+            contentFile: string
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+                ['edit-remote'].post({
+                    requestId: options.requestId,
+                    expectedExternalId: options.expectedExternalId,
+                    expectedRevision: options.expectedRevision ?? null,
+                    content: await readJsonObject(options.contentFile),
+                })
+        )
+    }
+    for (const action of ['like', 'repost'] as const) {
+        const details = useProject(
+            commandAt(
+                program,
+                `publications ${action}-details`,
+                `Read ${action} availability and state.`
+            )
+        )
+        details.requiredOption('--publication <id>', 'Publication id')
+        details.option('--refresh', 'Read the current state from the platform')
+        runOperation<{ publication: string; refresh?: boolean }>(
+            details,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['engagement-remote'].get({
+                        query: { action, refresh: options.refresh ? 'true' : undefined },
+                    })
+        )
+        for (const active of [true, false]) {
+            const verb = active ? action : action === 'like' ? 'unlike' : 'undo-repost'
+            const command = useProject(
+                commandAt(
+                    program,
+                    `publications ${verb}-remote`,
+                    `Change the ${action} state on the platform.`
+                )
+            )
+            requireConfirmation(command)
+            command.requiredOption('--publication <id>', 'Publication id')
+            command.requiredOption(
+                '--expected-external-id <id>',
+                `External identifier returned by ${action}-details`
+            )
+            command.option(
+                '--expected-revision <id>',
+                `Revision returned by ${action}-details, if present`
+            )
+            command.requiredOption(
+                '--request-id <id>',
+                'Unique identifier to reuse when retrying the same request'
+            )
+            runOperation<{
+                publication: string
+                expectedExternalId: string
+                expectedRevision?: string
+                requestId: string
+            }>(command, 'project', ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['engagement-remote'].post({
+                        action,
+                        active,
+                        requestId: options.requestId,
+                        expectedExternalId: options.expectedExternalId,
+                        expectedRevision: options.expectedRevision ?? null,
+                    })
+            )
+        }
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'publications pin-details', 'Read pin availability and state.')
+        )
+        command.requiredOption('--publication <id>', 'Publication id')
+        command.option('--refresh', 'Read the current pin from the platform')
+        runOperation<{ publication: string; refresh?: boolean }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['pin-remote'].get({ query: options.refresh ? { refresh: 'true' } : {} })
+        )
+    }
+    for (const pinned of [true, false]) {
+        const action = pinned ? 'pin' : 'unpin'
+        const command = useProject(
+            commandAt(
+                program,
+                `publications ${action}-remote`,
+                `${pinned ? 'Pin' : 'Unpin'} a published publication on its platform.`
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <id>', 'Publication id')
+        command.requiredOption(
+            '--expected-external-id <id>',
+            'External identifier returned by pin-details'
+        )
+        command.option('--expected-revision <id>', 'Revision returned by pin-details, if present')
+        command.requiredOption(
+            '--request-id <id>',
+            'Unique identifier to reuse when retrying the same request'
+        )
+        runOperation<{
+            publication: string
+            expectedExternalId: string
+            expectedRevision?: string
+            requestId: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+                ['pin-remote'].post({
+                    requestId: options.requestId,
+                    expectedExternalId: options.expectedExternalId,
+                    expectedRevision: options.expectedRevision ?? null,
+                    pinned,
+                })
         )
     }
     {

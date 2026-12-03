@@ -8,6 +8,7 @@ import {
 } from '@postdot/core'
 
 import { defineTransaction, type DatabaseHandle } from '../client'
+import { createResumableUploadCheckpointReader } from '../resumable-upload-checkpoints'
 import { parseSourceContent } from './content-codec'
 import { summarizeSourceExcerpt, toActor, toPublication } from './mappers'
 import type { ActorRow, PublicationRow } from './rows'
@@ -191,15 +192,39 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
           and post_id = ?2
         order by created_at, id
     `)
-    // A resumable upload waits between transfers and while the platform processes the
-    // video; its session or receipt must stay with the post until the job settles.
-    const resumableUploadStatement = sql.statement<
-        { readonly found: number },
-        [projectId: string, jobId: string]
+    const activePlatformChanges = sql.statement<
+        { publicationId: string },
+        [string, string, number]
     >(`
-        select 1 as found from youtube_upload_checkpoints
-        where project_id = ?1 and job_id = ?2
+        select publications.id as "publicationId"
+        from publications
+        join publication_remote_edits edits on edits.claim_token = publications.remote_edit_claim_token
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and edits.finished_at is null and edits.lease_expires_at > ?3
+        union all
+        select publications.id as "publicationId"
+        from publications
+        join publication_remote_pins pins on pins.claim_token = publications.remote_pin_claim_token
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and pins.finished_at is null and pins.lease_expires_at > ?3
+        union all
+        select publications.id as "publicationId"
+        from publications
+        join publication_comment_replies comments
+          on comments.project_id = publications.project_id and comments.publication_id = publications.id
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and comments.state = 'running' and comments.lease_expires_at > ?3
+        union all
+        select publications.id as "publicationId"
+        from publications
+        join publication_first_comments comments
+          on comments.project_id = publications.project_id and comments.publication_id = publications.id
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and comments.state = 'running' and comments.lease_expires_at > ?3
     `)
+    // A resumable upload waits between transfers and while the platform processes the
+    // upload; its session or receipt must stay with the post until the job settles.
+    const resumableUploadCheckpoints = createResumableUploadCheckpointReader(database)
     const cancelPublicationStatement = sql.statement<
         { changes: number },
         [
@@ -440,7 +465,11 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
             // recorded yet, keeps the post. A removal claim past its lease was abandoned by a
             // stopped server and no longer holds the post.
             const checkedAt = options.now()
-            const sending: string[] = []
+            const sending = new Set(
+                (await activePlatformChanges.all(input.projectId, input.postId, checkedAt)).map(
+                    edit => edit.publicationId
+                )
+            )
             for (const row of rows) {
                 const job = jobs.get(row.id)
                 if (
@@ -449,11 +478,11 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
                         (row.remoteRemovalLeaseExpiresAt ?? 0) >= checkedAt) ||
                     job?.state === 'running' ||
                     (job?.state === 'pending' &&
-                        (await resumableUploadStatement.get(input.projectId, job.id)) !== null)
+                        (await resumableUploadCheckpoints.hasCheckpoint(input.projectId, job.id)))
                 )
-                    sending.push(row.id)
+                    sending.add(row.id)
             }
-            if (sending.length > 0) return { kind: 'sending', publicationIds: sending }
+            if (sending.size > 0) return { kind: 'sending', publicationIds: [...sending] }
             const ambiguous = rows.filter(row => row.state === 'ambiguous').map(row => row.id)
             if (ambiguous.length > 0) return { kind: 'needs_answer', publicationIds: ambiguous }
 

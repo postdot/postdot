@@ -2,6 +2,7 @@ import { DropdownMenuItem } from '@postdot/ui/components/dropdown-menu'
 import { toast } from '@postdot/ui/components/toast'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { ForbiddenCircleIcon } from '@solar-icons/react/linear/forbidden-circle'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TransferHorizontalIcon } from '@solar-icons/react/linear/transfer-horizontal'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
@@ -9,6 +10,7 @@ import { useState } from 'react'
 
 import { PublicationRowMenu } from '@/components/dashboard-publication-parts'
 import { PublicationCancellationDialog } from '@/components/publication-cancellation-dialog'
+import { PublicationRemoteEditDialog } from '@/components/publication-remote-edit-dialog'
 import {
     RemoteRemovalMenuItem,
     usePublicationRemoteRemoval,
@@ -27,14 +29,19 @@ import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { getTargetPreviewBody, getTargetPreviewTitle } from '@/lib/publication-preview'
 import { getTargetMediaSelections } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
+import { providerForProfile } from '@/providers/registry'
 
+import { usePublicationEngagement } from './publication-engagement'
+import { PublicationPinDialog } from './publication-pin-dialog'
 import { useMediaReferences } from './use-media-references'
+import { usePublicationPin } from './use-publication-pin'
 
 /**
  * Everything one channel of a post can do besides being edited, in the channel's own menu
- * (UX-774): reset to the post text, change channel, the media of a channel published by hand,
- * cancel, "not published after all" and deleting on the platform. The page itself keeps only
- * the next action in view.
+ * (UX-774): edit, pin, like or repost on the platform, reset to the post text, change channel,
+ * the media of a channel published by hand, cancel, "not published after all" and deleting on
+ * the platform. An action the platform refuses stays listed, disabled, with its reason. The
+ * page itself keeps only the next action in view.
  */
 export function ChannelMenu({
     blocked,
@@ -84,6 +91,46 @@ export function ChannelMenu({
     })
     const media = useManualMedia(editor, content, locked, manual && !blocked)
     const shareable = manual && canShareFiles() && media.length > 0
+    const [editOpen, setEditOpen] = useState(false)
+
+    // What the published post can still do on its platform: edit, pin, like and repost.
+    const published = state === 'published' && editor.publication.remoteRemoval?.state !== 'removed'
+    const platformProvider = providerForProfile(
+        (editor.selectedTargetProfile ?? editor.profile).profile
+    )
+    const platform = platformProvider?.name ?? m.publication_pin_platform_fallback()
+    const thread = (editor.threadMessages?.length ?? 0) > 1
+    const onPlatform = published && !blocked && !manual
+    const editUnavailable = !published
+        ? undefined
+        : manual
+          ? m.publication_edit_manual()
+          : platformProvider?.supportsRemoteEdit
+            ? platformProvider.remoteEditUnavailable?.(editor.selectedTarget?.content ?? content)
+            : m.publication_edit_unsupported()
+    const editOffered = Boolean(editUnavailable) || Boolean(editor.publication.externalId)
+    const pin = usePublicationPin({
+        projectId: project.id,
+        publicationId: editor.publication.id,
+        platform,
+        visible: onPlatform,
+        supported: platformProvider?.supportsRemotePin === true,
+        blocked: disabled || remoteRemoval.pending,
+        onRefresh,
+        onAccessRefused,
+        getAccessEpoch,
+    })
+    const engagement = usePublicationEngagement({
+        projectId: project.id,
+        publicationId: editor.publication.id,
+        platform,
+        label: platformProvider?.engagementLabel,
+        blocked: disabled || remoteRemoval.pending,
+        onRefresh,
+        onAccessRefused,
+        getAccessEpoch,
+    })
+    const busy = pin.pending || engagement.pending || remoteRemoval.pending
 
     async function guarded(action: () => Promise<boolean>) {
         const epoch = getAccessEpoch()
@@ -110,7 +157,11 @@ export function ChannelMenu({
                     )
                 )
             )
-            await navigator.share({ files, ...(text ? { text } : {}), ...(title ? { title } : {}) })
+            await navigator.share({
+                files,
+                ...(text ? { text } : {}),
+                ...(title ? { title } : {}),
+            })
         } catch (caught) {
             // A share the person cancelled is not a failure worth telling.
             if (caught instanceof DOMException && caught.name === 'AbortError') return
@@ -118,7 +169,52 @@ export function ChannelMenu({
         }
     }
 
+    const platformItems =
+        published && !blocked && platformProvider
+            ? [
+                  editOffered ? (
+                      <DropdownMenuItem
+                          key="edit"
+                          data-publication-action="edit-remote"
+                          disabled={disabled || busy || Boolean(editUnavailable)}
+                          aria-describedby={
+                              editUnavailable ? `remote-edit-limit-${publication.id}` : undefined
+                          }
+                          onClick={() => setEditOpen(true)}
+                          className="items-start">
+                          <PenIcon aria-hidden="true" className="mt-0.5" />
+                          <span className="min-w-0">
+                              {m.publication_edit_action({ platform: platformProvider.name })}
+                              {editUnavailable ? (
+                                  <span
+                                      id={`remote-edit-limit-${publication.id}`}
+                                      className="block max-w-64 text-xs text-muted-foreground">
+                                      {editUnavailable}
+                                  </span>
+                              ) : null}
+                          </span>
+                      </DropdownMenuItem>
+                  ) : null,
+                  ...(onPlatform
+                      ? [
+                            <DropdownMenuItem
+                                key="pin"
+                                data-publication-action="pin-remote"
+                                disabled={disabled || busy || pin.disabled}
+                                onClick={pin.choose}
+                                className="flex-col items-start">
+                                <span>{pin.label}</span>
+                                {pin.reason ? (
+                                    <span className="max-w-64 text-xs">{pin.reason}</span>
+                                ) : null}
+                            </DropdownMenuItem>,
+                            ...engagement.items,
+                        ]
+                      : []),
+              ]
+            : []
     const items = [
+        ...platformItems,
         onResetText && customized && !locked && !blocked ? (
             <DropdownMenuItem
                 key="reset"
@@ -194,8 +290,14 @@ export function ChannelMenu({
     return (
         <>
             <PublicationRowMenu
+                label={m.publication_edit_channel_menu()}
                 publication={publication}
-                pending={pending}
+                pending={pending || busy}
+                onOpenChange={open => {
+                    if (!onPlatform) return
+                    engagement.setOpened(open)
+                    if (open) void pin.check()
+                }}
                 onDuplicateDraft={onDuplicateDraft}
                 onDeleteDraft={onDeleteDraft}
                 items={items.length ? items : undefined}
@@ -214,6 +316,20 @@ export function ChannelMenu({
                 }}
             />
             {remoteRemoval.dialog}
+            {engagement.dialog(remoteRemoval.channelLabel, thread)}
+            <PublicationPinDialog pin={pin} channel={remoteRemoval.channelLabel} thread={thread} />
+            {editOpen && !editUnavailable && platformProvider ? (
+                <PublicationRemoteEditDialog
+                    projectId={project.id}
+                    publicationId={editor.publication.id}
+                    platform={platformProvider.name}
+                    channel={remoteRemoval.channelLabel}
+                    thread={thread}
+                    onClose={() => setEditOpen(false)}
+                    onUpdated={onRefresh}
+                    onAccessRefused={onAccessRefused}
+                />
+            ) : null}
         </>
     )
 }

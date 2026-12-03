@@ -5,6 +5,9 @@ import { createCustomHttpTransport } from '@postdot/custom-http'
 import {
     createAccessStore,
     createManualStore,
+    createPublicationRemoteEditStore,
+    createPublicationRemotePinStore,
+    createPublicationRemoteRemovalStore,
     createPublicationThreadStore,
     createWorkflowStore,
     type DatabaseHandle,
@@ -14,6 +17,8 @@ import { mastodonChannelProfile, mastodonThreadChannelProfile } from '@postdot/m
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { createPublicationRemoteEditService } from './publication-remote-edit-service'
+import { createPublicationRemotePinService } from './publication-remote-pin-service'
 import { createPublicationRemoteRemovalService } from './publication-remote-removal-service'
 
 type Mode = 'success' | 'gone' | 'unauthorized' | 'hang' | 'limit_middle_message'
@@ -22,7 +27,24 @@ type Mode = 'success' | 'gone' | 'unauthorized' | 'hang' | 'limit_middle_message
 async function fixture({
     thread = false,
     customRetraction,
-}: { thread?: boolean; customRetraction?: boolean } = {}) {
+    editFetch,
+    pinFetch,
+    pinScope = false,
+    likeScope = false,
+    engagementFetch,
+    pinDelayMs,
+    pinTimeoutMs,
+}: {
+    thread?: boolean
+    customRetraction?: boolean
+    pinFetch?: (url: string, init?: RequestInit) => Promise<Response>
+    pinScope?: boolean
+    likeScope?: boolean
+    engagementFetch?: (url: string, init?: RequestInit) => Promise<Response>
+    pinDelayMs?: number
+    pinTimeoutMs?: number
+    editFetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+} = {}) {
     const custom = customRetraction !== undefined
     const providerId = custom ? 'custom_http' : 'mastodon'
     const endpointUrl = custom ? 'https://receiver.example/' : 'https://social.example'
@@ -44,6 +66,17 @@ async function fixture({
         mastodon: {
             fetcher: async (url, init) => {
                 const path = new URL(String(url)).pathname
+                if (engagementFetch && path.startsWith('/api/v1/statuses/'))
+                    return engagementFetch(String(url), init)
+                if (init?.method === 'PUT' && editFetch) return editFetch(url, init)
+                if (init?.method === 'GET' && path === '/api/v1/statuses/100')
+                    return Response.json({
+                        id: '100',
+                        sensitive: false,
+                        spoiler_text: '',
+                        media_attachments: [{ id: 'media-1' }],
+                        poll: null,
+                    })
                 if (init?.method === 'DELETE' && path.startsWith('/api/v1/statuses/')) {
                     expect(new Headers(init.headers).get('authorization')).toBe(
                         'Bearer synthetic-removal-token'
@@ -90,6 +123,29 @@ async function fixture({
         database,
         publisher,
         publicationRemoteRemoval: service,
+        publicationRemotePin: createPublicationRemotePinService({
+            database,
+            publisher:
+                pinDelayMs === undefined
+                    ? publisher
+                    : {
+                          ...publisher,
+                          publisherStore: {
+                              ...publisher.publisherStore,
+                              async getPublisherConnection(...args) {
+                                  await Bun.sleep(pinDelayMs)
+                                  return publisher.publisherStore.getPublisherConnection(...args)
+                              },
+                          },
+                      },
+            fetcher: pinFetch,
+            timeoutMs: pinTimeoutMs,
+        }),
+        publicationRemoteEdit: createPublicationRemoteEditService({
+            database,
+            publisher,
+            timeoutMs: 150,
+        }),
         allowAdditionalSignups: true,
     })
     async function request(path: string, cookie: string, body?: unknown) {
@@ -162,7 +218,12 @@ async function fixture({
         projectId: project.id,
         connectedByActorId: actorId,
         providerId,
-        scopes: ['read:accounts', 'write:statuses'],
+        scopes: [
+            'read:accounts',
+            'write:statuses',
+            ...(pinScope ? ['write:accounts'] : []),
+            ...(likeScope ? ['write:favourites'] : []),
+        ],
         externalAccountId: '10',
         externalAccountName: 'owner.test',
         accessToken: custom
@@ -516,6 +577,26 @@ test('refuses when the channel now points at another account, without contacting
         const response = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
         expect(response.status).toBe(409)
         expect(await response.json()).toMatchObject({ error: { code: 'destination_changed' } })
+        const edit = await f.request(
+            f.path.replace('remove-remote', 'edit-remote'),
+            f.owner.cookie,
+            {
+                requestId: 'wrong-account',
+                expectedExternalId: '100',
+                expectedRevision: null,
+                content: { text: 'Revision' },
+            }
+        )
+        expect(edit.status).toBe(409)
+        expect(await edit.json()).toMatchObject({ error: { code: 'destination_changed' } })
+        const pin = await f.request(
+            f.path.replace('remove-remote', 'pin-remote'),
+            f.owner.cookie,
+            pinInput
+        )
+        expect(pin.status).toBe(409)
+        expect(await pin.json()).toMatchObject({ error: { code: 'destination_changed' } })
+        expect(await editEvents(f.database, f.publicationId)).toEqual([])
         expect(f.deletes).toEqual([])
         expect(await auditActions(f.database, f.publicationId)).toEqual([])
     } finally {
@@ -588,6 +669,590 @@ test('refuses a custom webhook that did not opt in to retraction', async () => {
         expect(response.status).toBe(409)
         expect(f.retractions).toEqual([])
         expect(await auditActions(f.database, f.publicationId)).toEqual([])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('edits a published channel once per request and preserves the original target', async () => {
+    const sends: unknown[] = []
+    const f = await fixture({
+        editFetch: async (url, init) => {
+            expect(new URL(String(url)).pathname).toBe('/api/v1/statuses/100')
+            expect(new Headers(init?.headers).get('authorization')).toBe(
+                'Bearer synthetic-removal-token'
+            )
+            sends.push(JSON.parse(String(init?.body)))
+            return Response.json({ id: '100' })
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'edit-remote')
+        const before = await f.request(path, f.owner.cookie)
+        expect(before.status).toBe(200)
+        expect(await before.json()).toMatchObject({
+            content: { text: 'Source' },
+            revision: null,
+            externalId: '100',
+        })
+        const input = {
+            requestId: 'edit-1',
+            expectedExternalId: '100',
+            expectedRevision: null,
+            content: { text: 'Revised' },
+        }
+        expect(
+            (await f.request(path, f.owner.cookie, { ...input, expectedExternalId: '999' })).status
+        ).toBe(409)
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const response = await f.request(path, f.owner.cookie, input)
+            expect(response.status).toBe(200)
+            expect(await response.json()).toEqual({ state: 'updated' })
+        }
+        expect(sends).toEqual([
+            { status: 'Revised', media_ids: ['media-1'], sensitive: false, spoiler_text: '' },
+        ])
+        expect(
+            (await f.request(path, f.owner.cookie, { ...input, requestId: 'stale-revision' }))
+                .status
+        ).toBe(409)
+        expect(
+            (
+                await f.request(path, f.owner.cookie, {
+                    ...input,
+                    content: { text: 'Changed request' },
+                })
+            ).status
+        ).toBe(409)
+        expect(await (await f.request(path, f.owner.cookie)).json()).toMatchObject({
+            content: { text: 'Revised' },
+            revision: 'edit-1',
+        })
+        const editor = await createManualStore(f.database).getPublicationEditorState(
+            f.project.id,
+            f.publicationId,
+            f.owner.id
+        )
+        expect(editor?.publication.state).toBe('published')
+        expect(editor?.selectedTarget?.content).toMatchObject({ text: 'Source' })
+        expect(editor?.remoteEditContent).toEqual({ text: 'Revised' })
+        expect(await editEvents(f.database, f.publicationId)).toEqual(['publication.edit_updated'])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('journals definitive refusals and keeps a late success uncertain after timeout', async () => {
+    let calls = 0
+    const f = await fixture({
+        editFetch: async (_url, init) => {
+            calls++
+            if (calls === 1) return Response.json({}, { status: 422 })
+            await new Promise<void>(resolve =>
+                init?.signal?.addEventListener('abort', () => resolve())
+            )
+            return Response.json({ id: '100' })
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'edit-remote')
+        const input = {
+            expectedExternalId: '100',
+            expectedRevision: null,
+            content: { text: 'Revised' },
+        }
+        const first = await f.request(path, f.owner.cookie, { ...input, requestId: 'rejected' })
+        expect(await first.json()).toMatchObject({ state: 'failed', code: 'invalid_content' })
+        const second = await f.request(path, f.owner.cookie, { ...input, requestId: 'late' })
+        expect(await second.json()).toMatchObject({ state: 'uncertain', code: 'provider_timeout' })
+        expect(await editEvents(f.database, f.publicationId)).toEqual([
+            'publication.edit_failed',
+            'publication.edit_uncertain',
+        ])
+        expect(await (await f.request(path, f.owner.cookie)).json()).toMatchObject({
+            revision: null,
+            content: { text: 'Source' },
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('fences concurrent edits and removals and recovers expired attempts from the effect marker', async () => {
+    const f = await fixture()
+    try {
+        const edits = createPublicationRemoteEditStore(f.database)
+        const input = {
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            requestId: 'first',
+            expectedExternalId: '100',
+            expectedRevision: null,
+            content: { text: 'Revision' },
+            now: 100,
+            leaseExpiresAt: 200,
+        }
+        const claimed = await edits.claim(input)
+        if (claimed.kind !== 'claimed') throw new Error(claimed.kind)
+        expect((await edits.claim({ ...input, requestId: 'parallel' })).kind).toBe('write_conflict')
+        expect((await edits.claim(input)).kind).toBe('in_progress')
+        expect(
+            (
+                await createPublicationRemoteRemovalStore(f.database).claimRemoval({
+                    ...input,
+                    actorRole: 'owner',
+                    claimToken: 'attempted-removal',
+                    leaseDurationMs: 200,
+                })
+            ).kind
+        ).toBe('in_progress')
+        expect(await edits.start(claimed.edit, 101)).toBe(true)
+        expect(await edits.start(claimed.edit, 102)).toBe(false)
+        await edits.recover(201)
+        expect(await edits.finalize(claimed.edit, 202, { state: 'updated' })).toBeNull()
+        const replay = await edits.claim(input)
+        expect(replay).toMatchObject({ kind: 'completed', outcome: { state: 'uncertain' } })
+        const second = await edits.claim({
+            ...input,
+            requestId: 'second',
+            now: 202,
+            leaseExpiresAt: 300,
+        })
+        expect(second.kind).toBe('claimed')
+        await edits.recover(301)
+        expect(await editEvents(f.database, f.publicationId)).toEqual([
+            'publication.edit_uncertain',
+            'publication.edit_failed',
+        ])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+async function editEvents(database: DatabaseHandle, publicationId: string) {
+    const rows = await database.sql
+        .statement<{ action: string }, [string]>(`
+        select action from audit_events where entity_id = ?1 and action like 'publication.edit_%' order by sequence
+    `)
+        .all(publicationId)
+    return rows.map(row => row.action)
+}
+
+const pinInput = {
+    requestId: 'pin-request',
+    expectedExternalId: '100',
+    expectedRevision: null,
+    pinned: true,
+}
+
+test('pins and unpins once per request and reconciles an external change', async () => {
+    const calls: string[] = []
+    let pinned = false
+    const f = await fixture({
+        thread: true,
+        pinScope: true,
+        pinFetch: async (url, init) => {
+            expect(new Headers(init?.headers).get('authorization')).toBe(
+                'Bearer synthetic-removal-token'
+            )
+            const { pathname } = new URL(url)
+            calls.push(pathname)
+            if (init?.method === 'POST') pinned = pathname.endsWith('/pin')
+            return Response.json({ id: '100', pinned })
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'pin-remote')
+        expect(await (await f.request(path, f.owner.cookie)).json()).toMatchObject({
+            pinned: false,
+            revision: null,
+            reason: null,
+        })
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const response = await f.request(path, f.owner.cookie, pinInput)
+            expect(response.status).toBe(200)
+            expect(await response.json()).toEqual({ state: 'updated', pinned: true })
+        }
+        expect(calls).toEqual(['/api/v1/statuses/100', '/api/v1/statuses/100/pin'])
+        const saved = (await (await f.request(path, f.owner.cookie)).json()) as { revision: string }
+        expect(saved.revision).toBeString()
+        const reused = await f.request(path, f.owner.cookie, { ...pinInput, pinned: false })
+        expect(reused.status).toBe(409)
+        const unpin = await f.request(path, f.owner.cookie, {
+            ...pinInput,
+            requestId: 'unpin-request',
+            pinned: false,
+            expectedRevision: saved.revision,
+        })
+        expect(await unpin.json()).toEqual({ state: 'updated', pinned: false })
+        pinned = true
+        const current = await f.request(`${path}?refresh=true`, f.owner.cookie)
+        expect(await current.json()).toMatchObject({ pinned: true, revision: expect.any(String) })
+        expect(calls).toEqual([
+            '/api/v1/statuses/100',
+            '/api/v1/statuses/100/pin',
+            '/api/v1/statuses/100',
+            '/api/v1/statuses/100/unpin',
+            '/api/v1/statuses/100',
+        ])
+        const latest = (await (await f.request(path, f.owner.cookie)).json()) as {
+            revision: string
+        }
+        // Already pinned on the platform: the read settles it without another pin request.
+        const repeated = await f.request(path, f.owner.cookie, {
+            ...pinInput,
+            requestId: 'already-pinned',
+            expectedRevision: latest.revision,
+        })
+        expect(await repeated.json()).toEqual({ state: 'updated', pinned: true })
+        expect(calls.at(-1)).toBe('/api/v1/statuses/100')
+        const audit = await f.database.sql
+            .statement<{ action: string }, [string]>(`
+            select action from audit_events where entity_id = ?1 and action like 'publication.pin_%' order by sequence
+        `)
+            .all(f.publicationId)
+        expect(audit.map(row => row.action)).toEqual([
+            'publication.pin_updated',
+            'publication.pin_updated',
+            'publication.pin_reconciled',
+            'publication.pin_updated',
+        ])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('asks older credentials to reconnect and refuses manual publications', async () => {
+    const f = await fixture({
+        pinFetch: async () => {
+            throw new Error('Legacy grants cannot send a pin change')
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'pin-remote')
+        expect(await (await f.request(path, f.owner.cookie)).json()).toMatchObject({
+            reason: 'reconnect_required',
+            pinned: false,
+        })
+        expect(await (await f.request(path, f.owner.cookie, pinInput)).json()).toMatchObject({
+            state: 'failed',
+            code: 'reconnect_required',
+        })
+        await f.database.sql
+            .statement("update publications set delivery_mode = 'manual' where id = ?")
+            .run(f.publicationId)
+        const manual = await f.request(path, f.owner.cookie, { ...pinInput, requestId: 'manual' })
+        expect(manual.status).toBe(409)
+        expect(await manual.json()).toMatchObject({ error: { code: 'unsupported' } })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('treats a pin timeout before dispatch as failed and a late outcome after dispatch as uncertain', async () => {
+    for (const beforeSend of [true, false]) {
+        let calls = 0
+        const f = await fixture({
+            pinScope: true,
+            pinDelayMs: beforeSend ? 250 : undefined,
+            pinTimeoutMs: 120,
+            pinFetch: async (_url, init) => {
+                if (init?.method !== 'POST') return Response.json({ id: '100', pinned: false })
+                calls++
+                if (!init?.signal?.aborted)
+                    await new Promise<void>(resolve =>
+                        init?.signal?.addEventListener('abort', () => resolve(), { once: true })
+                    )
+                return Response.json({ id: '100', pinned: true })
+            },
+        })
+        try {
+            const path = f.path.replace('remove-remote', 'pin-remote')
+            const response = await f.request(path, f.owner.cookie, pinInput)
+            expect(await response.json()).toMatchObject({
+                state: beforeSend ? 'failed' : 'uncertain',
+                code: 'provider_timeout',
+            })
+            expect(calls).toBe(beforeSend ? 0 : 1)
+            expect(
+                (
+                    await createPublicationRemotePinStore(f.database).readLatest(
+                        f.project.id,
+                        f.publicationId
+                    )
+                ).pinned
+            ).toBe(false)
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    }
+})
+
+test('serializes competing pin claims and fences edit, removal and trash', async () => {
+    const f = await fixture({ pinScope: true })
+    try {
+        const pins = createPublicationRemotePinStore(f.database)
+        const at = Date.now()
+        const input = {
+            ...pinInput,
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            now: at,
+            leaseExpiresAt: at + 60_000,
+        }
+        const attempts = await Promise.all([pins.claim(input), pins.claim(input)])
+        expect(attempts.map(attempt => attempt.kind).sort()).toEqual(['claimed', 'in_progress'])
+        const claimed = attempts.find(attempt => attempt.kind === 'claimed')!
+        expect((await pins.claim({ ...input, requestId: 'other' })).kind).toBe('write_conflict')
+        expect(
+            (
+                await createPublicationRemoteEditStore(f.database).claim({
+                    ...input,
+                    content: { text: 'Change' },
+                })
+            ).kind
+        ).toBe('write_conflict')
+        expect(
+            (
+                await createPublicationRemoteRemovalStore(f.database).claimRemoval({
+                    ...input,
+                    actorRole: 'owner',
+                    claimToken: 'attempted-removal',
+                    leaseDurationMs: 60_000,
+                })
+            ).kind
+        ).toBe('in_progress')
+        const post = await f.database.sql
+            .statement<{ id: string }, [string]>(
+                'select post_id as id from publications where id = ?'
+            )
+            .get(f.publicationId)
+        expect(
+            (await f.remove(`/api/projects/${f.project.id}/posts/${post!.id}`, f.owner.cookie))
+                .status
+        ).toBe(409)
+        expect(await pins.start(claimed.pin, at + 1)).toBe(true)
+        await pins.recover(at + 60_001)
+        expect(
+            await pins.finalize(claimed.pin, at + 60_002, { state: 'updated', pinned: true })
+        ).toBeNull()
+        expect(await pins.claim(input)).toMatchObject({
+            kind: 'completed',
+            outcome: { state: 'uncertain', code: 'lease_expired' },
+        })
+        const beforeSend = {
+            ...input,
+            requestId: 'before-send',
+            now: at + 60_003,
+            leaseExpiresAt: at + 120_000,
+        }
+        expect((await pins.claim(beforeSend)).kind).toBe('claimed')
+        await pins.recover(at + 120_001)
+        expect(await pins.claim(beforeSend)).toMatchObject({
+            kind: 'completed',
+            outcome: { state: 'failed', code: 'lease_expired' },
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('a pin that replaces the account pin clears the previous pin on the same channel', async () => {
+    const f = await fixture({ pinScope: true })
+    try {
+        const { sql } = f.database
+        await sql
+            .statement('create temp table previous_pin as select * from publications where id = ?')
+            .run(f.publicationId)
+        await sql
+            .statement(
+                "update previous_pin set id = 'previous-pin', external_id = '101', remote_pinned = 1"
+            )
+            .run()
+        await sql.statement('insert into publications select * from previous_pin').run()
+        const pins = createPublicationRemotePinStore(f.database)
+        const at = Date.now()
+        const claimed = await pins.claim({
+            ...pinInput,
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            now: at,
+            leaseExpiresAt: at + 60_000,
+        })
+        if (claimed.kind !== 'claimed') throw new Error('Expected a claim')
+        await pins.finalize(claimed.pin, at + 1, { state: 'updated', pinned: true }, true)
+        expect((await pins.readLatest(f.project.id, f.publicationId)).pinned).toBe(true)
+        expect(await pins.readLatest(f.project.id, 'previous-pin')).toMatchObject({
+            pinned: false,
+            revision: expect.any(String),
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('engagement checks stored scopes and makes no outbound call when a grant is missing', async () => {
+    const f = await fixture({
+        engagementFetch: async () => {
+            throw new Error('Unexpected provider request')
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'engagement-remote')
+        expect(
+            await (await f.request(`${path}?action=like&refresh=true`, f.owner.cookie)).json()
+        ).toMatchObject({ active: false, reason: 'reconnect_required' })
+        expect(
+            await (
+                await f.request(path, f.owner.cookie, {
+                    action: 'like',
+                    active: true,
+                    requestId: 'missing-scope',
+                    expectedExternalId: '100',
+                    expectedRevision: null,
+                })
+            ).json()
+        ).toMatchObject({ state: 'failed', code: 'reconnect_required' })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('engagement persists and reconciles independently of pin state', async () => {
+    let favourited = false
+    const requests: string[] = []
+    const f = await fixture({
+        likeScope: true,
+        async engagementFetch(url) {
+            requests.push(new URL(url).pathname)
+            if (url.endsWith('/favourite')) favourited = true
+            return Response.json({ id: '100', favourited })
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'engagement-remote')
+        const input = {
+            action: 'like',
+            active: true,
+            requestId: 'like-once',
+            expectedExternalId: '100',
+            expectedRevision: null,
+        }
+        for (let i = 0; i < 2; i++) {
+            const result = await f.request(path, f.owner.cookie, input)
+            expect(await result.json()).toEqual({ state: 'updated', active: true })
+        }
+        expect(requests).toEqual(['/api/v1/statuses/100', '/api/v1/statuses/100/favourite'])
+        expect(
+            await createPublicationRemotePinStore(f.database).readLatest(
+                f.project.id,
+                f.publicationId
+            )
+        ).toEqual({ pinned: false, revision: null })
+        favourited = false
+        expect(
+            await (await f.request(`${path}?action=like&refresh=true`, f.owner.cookie)).json()
+        ).toMatchObject({ active: false, revision: expect.any(String) })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('engagement claims serialize with pins and recovery retains the action identity', async () => {
+    const f = await fixture()
+    try {
+        const likes = createPublicationRemotePinStore(f.database, 'like')
+        const reposts = createPublicationRemotePinStore(f.database, 'repost')
+        const pins = createPublicationRemotePinStore(f.database)
+        const now = Date.now()
+        const input = {
+            ...pinInput,
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            now,
+            leaseExpiresAt: now + 60_000,
+        }
+        const attempts = await Promise.all([likes.claim(input), likes.claim(input)])
+        expect(attempts.map(attempt => attempt.kind).sort()).toEqual(['claimed', 'in_progress'])
+        const claim = attempts.find(attempt => attempt.kind === 'claimed')!
+        expect((await reposts.claim({ ...input, requestId: 'repost' })).kind).toBe('write_conflict')
+        expect(await likes.start(claim.pin, now + 1)).toBe(true)
+        await pins.recover(now + 60_001)
+        expect(await likes.claim(input)).toMatchObject({
+            kind: 'completed',
+            outcome: { state: 'uncertain' },
+        })
+        const audit = await f.database.sql
+            .statement<{ action: string }, [string]>(
+                "select action from audit_events where entity_id = ?1 and action = 'publication.like_uncertain'"
+            )
+            .get(f.publicationId)
+        expect(audit?.action).toBe('publication.like_uncertain')
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('engagement persists repost receipts and distinguishes an unconfirmed forward', async () => {
+    const f = await fixture()
+    try {
+        const reposts = createPublicationRemotePinStore(f.database, 'repost')
+        const now = Date.now()
+        const input = {
+            ...pinInput,
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            now,
+            leaseExpiresAt: now + 60_000,
+        }
+        const forwarded = await reposts.claim(input)
+        if (forwarded.kind !== 'claimed') throw new Error('Expected a repost claim')
+        expect(await reposts.start(forwarded.pin, now + 1)).toBe(true)
+        await reposts.finalize(forwarded.pin, now + 2, {
+            state: 'updated',
+            pinned: true,
+            reference: '42',
+        })
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: '42',
+            uncertain: false,
+        })
+        const latest = await reposts.readLatest(f.project.id, f.publicationId)
+        const undo = await reposts.claim({
+            ...input,
+            requestId: 'undo-repost',
+            expectedRevision: latest.revision,
+            pinned: false,
+        })
+        if (undo.kind !== 'claimed') throw new Error('Expected an undo claim')
+        expect(await reposts.start(undo.pin, now + 3)).toBe(true)
+        await reposts.finalize(undo.pin, now + 4, {
+            state: 'updated',
+            pinned: false,
+            reference: null,
+        })
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: null,
+            uncertain: false,
+        })
+        const next = await reposts.readLatest(f.project.id, f.publicationId)
+        const unknown = await reposts.claim({
+            ...input,
+            requestId: 'lost-confirmation',
+            expectedRevision: next.revision,
+        })
+        if (unknown.kind !== 'claimed') throw new Error('Expected a new repost claim')
+        expect(await reposts.start(unknown.pin, now + 5)).toBe(true)
+        await reposts.recover(now + 60_001)
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: null,
+            uncertain: true,
+        })
     } finally {
         await closeTestDatabase(f.database)
     }

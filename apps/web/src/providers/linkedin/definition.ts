@@ -1,17 +1,22 @@
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
+import { quoteField } from '../quote-field'
 import { application } from './application'
 import Footer from './preview-footer'
 import Glyph from './preview-glyph'
 
 export const linkedinProvider = {
     id: 'linkedin',
+    fields: [quoteField('linkedin', ['member-post-v5'])],
+    // LinkedIn post links name a feed activity, not a person.
+    quote: { author: () => null },
     templateUpgrade: { revision: 'member-post-v2', presetId: 'linkedin' },
     markerClassName: 'text-primary',
     name: 'LinkedIn',
     suggestedName: 'LinkedIn',
     supportsRemoteRemoval: true,
+    supportsRemoteEdit: true,
     profileLabel: () => m.channel_linkedin_profile(),
     editor: 'plain',
     application,

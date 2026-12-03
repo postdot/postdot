@@ -1,10 +1,18 @@
 import type { MastodonFetcher } from './contract'
+import { normalizeMastodonInstanceOrigin } from './publisher'
 import type { MastodonStatusReference, MastodonThreadFailure } from './thread-reader'
 import { resolveMastodonStatusReference } from './thread-reader'
 
 export type MastodonAnalyticsMetricName = 'favourites_count' | 'reblogs_count' | 'replies_count'
 
-/** One status-local counter snapshot with an explicit reporting state. */
+export const mastodonAccountMetricNames = [
+    'followers_count',
+    'following_count',
+    'statuses_count',
+] as const
+export type MastodonAccountMetricName = (typeof mastodonAccountMetricNames)[number]
+
+/** One status-local or account counter snapshot with an explicit reporting state. */
 export type MastodonAnalyticsMetric = {
     readonly value: number | null
     readonly availability: 'measured' | 'not_reported' | 'invalid_response'
@@ -22,8 +30,29 @@ export type MastodonAnalyticsRead =
           readonly availability: MastodonThreadFailure
       }
 
+export type MastodonAccountAnalyticsRead =
+    | {
+          readonly kind: 'available'
+          readonly requestedUri: string
+          readonly accountId: string
+          readonly acct: string | null
+          readonly metrics: Readonly<Record<MastodonAccountMetricName, MastodonAnalyticsMetric>>
+      }
+    | {
+          readonly kind: 'unavailable'
+          readonly requestedUri: string
+          readonly availability: MastodonThreadFailure
+      }
+
+export interface MastodonAccountAnalyticsInput {
+    readonly baseUrl: string
+    readonly accessToken: string
+    readonly expectedAccountId?: string
+}
+
 export interface MastodonAnalyticsReader {
     getStatusMetrics(reference: MastodonStatusReference): Promise<MastodonAnalyticsRead>
+    getAccountMetrics(input: MastodonAccountAnalyticsInput): Promise<MastodonAccountAnalyticsRead>
 }
 
 interface CanonicalTarget {
@@ -107,6 +136,102 @@ export function createMastodonAnalyticsReader(options: {
                     },
                 }
             }
+            try {
+                return await Promise.race([read(), deadline])
+            } catch {
+                return unavailable('temporarily_unavailable')
+            } finally {
+                clearTimeout(timer)
+            }
+        },
+
+        async getAccountMetrics(input) {
+            let origin: string
+            try {
+                origin = normalizeMastodonInstanceOrigin(input.baseUrl)
+            } catch {
+                return {
+                    kind: 'unavailable',
+                    requestedUri: '',
+                    availability: 'invalid_response',
+                }
+            }
+            const requestedUri = `${origin}/api/v1/accounts/verify_credentials`
+            const unavailable = (
+                availability: MastodonThreadFailure
+            ): MastodonAccountAnalyticsRead => ({
+                kind: 'unavailable',
+                requestedUri,
+                availability,
+            })
+            const token = typeof input.accessToken === 'string' ? input.accessToken.trim() : ''
+            if (!token || !/^[\x21-\x7e]{1,4096}$/.test(token)) {
+                return unavailable('not_authorized')
+            }
+
+            const controller = new AbortController()
+            let timer: ReturnType<typeof setTimeout> | undefined
+            const deadline = new Promise<MastodonAccountAnalyticsRead>(resolve => {
+                timer = setTimeout(() => {
+                    controller.abort()
+                    resolve(unavailable('temporarily_unavailable'))
+                }, timeoutMs)
+            })
+
+            async function read(): Promise<MastodonAccountAnalyticsRead> {
+                const response = await options.fetcher(requestedUri, {
+                    method: 'GET',
+                    headers: {
+                        accept: 'application/json',
+                        authorization: `Bearer ${token}`,
+                    },
+                    credentials: 'omit',
+                    redirect: 'error',
+                    signal: controller.signal,
+                })
+                if (!response.ok) {
+                    const availability: MastodonThreadFailure =
+                        response.status === 401 || response.status === 403
+                            ? 'not_authorized'
+                            : response.status === 404 || response.status === 410
+                              ? 'not_found'
+                              : response.status === 429
+                                ? 'rate_limited'
+                                : 'temporarily_unavailable'
+                    return unavailable(availability)
+                }
+                const body: unknown = await response.json().catch(() => null)
+                if (!record(body) || typeof body.id !== 'string' || !body.id.trim()) {
+                    return unavailable('invalid_response')
+                }
+                if (
+                    input.expectedAccountId !== undefined &&
+                    body.id.trim() !== input.expectedAccountId.trim()
+                ) {
+                    return unavailable('invalid_response')
+                }
+                if (!sameInstanceAccount(body, origin)) {
+                    return unavailable('invalid_response')
+                }
+                const acct =
+                    typeof body.acct === 'string' && body.acct.trim().length > 0
+                        ? body.acct.trim()
+                        : typeof body.username === 'string' && body.username.trim().length > 0
+                          ? body.username.trim()
+                          : null
+                return {
+                    kind: 'available',
+                    requestedUri,
+                    accountId: body.id.trim(),
+                    acct,
+                    metrics: {
+                        followers_count: readMetric(body.followers_count),
+                        following_count: readMetric(body.following_count),
+                        statuses_count: readMetric(body.statuses_count),
+                    },
+                }
+            }
+
             try {
                 return await Promise.race([read(), deadline])
             } catch {

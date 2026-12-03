@@ -1638,6 +1638,9 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/retry',
                 '/api/projects/{projectId}/publications/{publicationId}/reconcile',
                 '/api/projects/{projectId}/publications/{publicationId}/remove-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/edit-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/pin-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/engagement-remote',
                 '/api/projects/{projectId}/media/uploads',
                 '/api/projects/{projectId}/media/uploads/{intentId}',
                 '/api/projects/{projectId}/media/uploads/{intentId}/finalize',
@@ -1685,6 +1688,12 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/analytics/provider/devto',
                 '/api/projects/{projectId}/analytics/provider/devto/latest',
                 '/api/projects/{projectId}/analytics/provider/devto/collect',
+                '/api/projects/{projectId}/analytics/provider/facebook',
+                '/api/projects/{projectId}/analytics/provider/facebook/latest',
+                '/api/projects/{projectId}/analytics/provider/facebook/collect',
+                '/api/projects/{projectId}/analytics/provider/instagram',
+                '/api/projects/{projectId}/analytics/provider/instagram/latest',
+                '/api/projects/{projectId}/analytics/provider/instagram/collect',
                 '/api/projects/{projectId}/analytics/provider/mastodon',
                 '/api/projects/{projectId}/analytics/provider/mastodon/latest',
                 '/api/projects/{projectId}/analytics/provider/mastodon/collect',
@@ -1705,6 +1714,19 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/events',
                 '/api/notifications/events',
             ])
+            const commentsPath = '/api/projects/{projectId}/publications/{publicationId}/comments'
+            expect(specification.paths[commentsPath]?.get?.operationId).toBe(
+                'getPublicationComments'
+            )
+            expect(specification.paths[`${commentsPath}/refresh`]?.post?.operationId).toBe(
+                'refreshPublicationComments'
+            )
+            expect(specification.paths[`${commentsPath}/replies`]?.get?.operationId).toBe(
+                'getPublicationReplies'
+            )
+            expect(specification.paths[`${commentsPath}/replies`]?.post?.operationId).toBe(
+                'sendPublicationReply'
+            )
             const firstCommentPath =
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment'
             expect(specification.paths[firstCommentPath]?.get?.operationId).toBe(
@@ -1740,6 +1762,23 @@ describe('Postdot API', () => {
                 specification.paths['/api/projects/{projectId}/analytics/provider/devto/collect']
                     ?.post?.operationId
             ).toBe('collectDevtoProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/facebook']?.get
+                    ?.operationId
+            ).toBe('getFacebookProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/facebook/collect']
+                    ?.post?.operationId
+            ).toBe('collectFacebookProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/instagram']?.get
+                    ?.operationId
+            ).toBe('getInstagramProviderAnalytics')
+            expect(
+                specification.paths[
+                    '/api/projects/{projectId}/analytics/provider/instagram/collect'
+                ]?.post?.operationId
+            ).toBe('collectInstagramProviderAnalytics')
             expect(specification.paths['/api/projects/{projectId}/members']?.get?.operationId).toBe(
                 'listProjectMembers'
             )
@@ -5510,11 +5549,11 @@ describe('Postdot API', () => {
                 }
                 draft: unknown
             }
-            expect(stateBody.active.version).toBe(3)
+            expect(stateBody.active.version).toBe(4)
             expect(stateBody.draft).toBeNull()
             expect(stateBody.active.profile).toMatchObject({
                 id: 'x',
-                execution: { contractId: 'x', revision: 'post-v2' },
+                execution: { contractId: 'x', revision: 'post-v3' },
             })
         } finally {
             await closeTestDatabase(database)

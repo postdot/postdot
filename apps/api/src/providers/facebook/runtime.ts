@@ -48,5 +48,9 @@ export function createFacebookRuntime({
             graph: createFacebookPublisher({ fetcher: options.facebook?.fetcher }),
         }
     }
-    return { facebookCallbackUri, resolveFacebookApplication }
+    return {
+        facebookCallbackUri,
+        facebookFetcher: options.facebook?.fetcher,
+        resolveFacebookApplication,
+    }
 }

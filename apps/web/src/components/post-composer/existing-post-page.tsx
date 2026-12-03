@@ -43,6 +43,7 @@ import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { getTargetEditorFields } from '@/lib/target-editor'
 import { type MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
+import { providerRegistry } from '@/providers/registry'
 
 import { ChannelContinuation } from './channel-options'
 import { ExistingPostChannels } from './existing-post-channels'
@@ -558,6 +559,17 @@ function ExistingPostEditor({
                                 target={previewContent}
                                 validationIssues={activeEditor.draft.validationIssues}
                                 publicationId={activeEditor.publication.id}
+                                context={{
+                                    projectId: project.id,
+                                    channelId: activeEditor.channel.id,
+                                }}
+                                quoteUnavailable={
+                                    activeEditor.quoteUnavailable === 'server_unsupported'
+                                        ? providerRegistry
+                                              .forExecution(activeEditor.profile.profile.execution)
+                                              ?.quote?.unavailable?.()
+                                        : undefined
+                                }
                                 disabled={blocked || target.locked === true}
                                 onTargetChange={changeTarget}
                             />

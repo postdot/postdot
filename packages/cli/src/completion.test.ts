@@ -11,6 +11,25 @@ const complete = (...words: string[]) =>
 test('completes the real command tree and inherited options without invoking handlers', () => {
     expect(complete('pub')).toEqual(['publications', 'publishers'])
     expect(complete('publications', 's')).toEqual(['save', 'schedule', 'show'])
+    expect(complete('publications', 'edit-')).toEqual(['edit-details', 'edit-remote'])
+    expect(complete('publications', 'comments', '')).toEqual([
+        'get',
+        'help',
+        'refresh',
+        'replies',
+        'reply',
+    ])
+    expect(complete('publications', 'comments', 'reply', '--')).toContain('--confirm')
+    expect(complete('publications', 'edit-remote', '--')).toContain('--confirm')
+    expect(complete('publications', 'pin-')).toEqual(['pin-details', 'pin-remote'])
+    expect(complete('publications', 'pin-details', '--')).toContain('--refresh')
+    expect(complete('publications', 'pin-remote', '--')).toContain('--confirm')
+    expect(complete('publications', 'unpin-remote', '--')).toContain('--confirm')
+    expect(complete('publications', 'save', '--quote-')).toEqual([
+        '--quote-approval',
+        '--quote-url',
+    ])
+    expect(complete('publications', 'save', '--quote-approval', 'f')).toEqual(['followers'])
     expect(complete('media', 'upload', '--p')).toEqual(['--profile', '--project'])
     expect(complete('media', 'upload', '--')).toContain('--file')
     expect(complete('publications', 'show', '--')).not.toContain('--file')
@@ -79,4 +98,9 @@ test('completion generation supports JSON and rejects unsupported shells', async
         expect(script).not.toContain('eval ')
         expect(script).toContain('__complete')
     }
+})
+
+test('completes engagement operations and their confirmation flag', () => {
+    expect(complete('publications', 'like-')).toEqual(['like-details', 'like-remote'])
+    expect(complete('publications', 'undo-repost-remote', '--')).toContain('--confirm')
 })

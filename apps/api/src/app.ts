@@ -48,10 +48,22 @@ import {
     type UserAvatarStore,
     type WebhookStore,
 } from '@postdot/db'
+import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
-import { facebookChannelProfileValidationAdapter } from '@postdot/facebook'
-import { instagramChannelProfileValidationAdapter } from '@postdot/instagram'
+import {
+    facebookChannelProfileValidationAdapter,
+    type FacebookAnalyticsReader,
+    type FacebookCommentsReader,
+    type FacebookFetcher,
+} from '@postdot/facebook'
+import {
+    instagramChannelProfileValidationAdapter,
+    type InstagramAnalyticsReader,
+    type InstagramCommentsReader,
+    type InstagramFetcher,
+} from '@postdot/instagram'
+import { linkedinChannelProfileValidationAdapter } from '@postdot/linkedin'
 import {
     mastodonChannelProfileValidationAdapter,
     type MastodonThreadReader,
@@ -121,6 +133,14 @@ import {
     type PublicationFirstCommentService,
 } from './modules/projects/publication-first-comment-service'
 import {
+    createPublicationRemoteEditService,
+    type PublicationRemoteEditService,
+} from './modules/projects/publication-remote-edit-service'
+import {
+    createPublicationRemotePinService,
+    type PublicationRemotePinService,
+} from './modules/projects/publication-remote-pin-service'
+import {
     createPublicationRemoteRemovalService,
     type PublicationRemoteRemovalService,
 } from './modules/projects/publication-remote-removal-service'
@@ -138,6 +158,7 @@ import { createClientIpPolicy } from './plugins/client-ip'
 import { createErrorHandler } from './plugins/error-handler'
 import { createHttpPolicy } from './plugins/http-policy'
 import { createPostdotLogger, createRequestLogger } from './plugins/logger'
+import { providerPostEngagement } from './providers/post-engagement-registry'
 import { validateThreadReceipt } from './providers/registry'
 import { recoveryBlocksRequest, type RecoveryService } from './recovery'
 import { guardRequestBody } from './request-body'
@@ -232,10 +253,19 @@ export interface PostdotAppOptions {
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
+    readonly publicationRemoteEdit?: PublicationRemoteEditService
+    readonly publicationRemotePin?: PublicationRemotePinService
     readonly publicationRemoteRemoval?: PublicationRemoteRemovalService
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
+    readonly facebookCommentsReader?: FacebookCommentsReader
+    readonly instagramCommentsReader?: InstagramCommentsReader
+    readonly devtoCommentsReader?: DevtoCommentsReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
+    readonly facebookAnalyticsReader?: FacebookAnalyticsReader
+    readonly facebookAnalyticsFetcher?: FacebookFetcher
+    readonly instagramAnalyticsReader?: InstagramAnalyticsReader
+    readonly instagramAnalyticsFetcher?: InstagramFetcher
     readonly blueskyAnalyticsFetcher?: BlueskyFetcher
     readonly blueskyAnalyticsTimeoutMs?: number
     readonly blueskyAnalyticsNow?: () => number
@@ -291,10 +321,19 @@ function createDomainApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteEdit,
+    publicationRemotePin,
     publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
+    facebookCommentsReader,
+    instagramCommentsReader,
+    devtoCommentsReader,
     mastodonAnalyticsReader,
+    facebookAnalyticsReader,
+    facebookAnalyticsFetcher,
+    instagramAnalyticsReader,
+    instagramAnalyticsFetcher,
     blueskyAnalyticsFetcher,
     blueskyAnalyticsTimeoutMs,
     blueskyAnalyticsNow,
@@ -382,6 +421,7 @@ function createDomainApp({
                     instagramChannelProfileValidationAdapter,
                     youtubeChannelProfileValidationAdapter,
                     mastodonChannelProfileValidationAdapter,
+                    linkedinChannelProfileValidationAdapter,
                 ],
             }),
         media,
@@ -586,6 +626,7 @@ function createDomainApp({
                 notifications: notificationStore,
                 analytics: analyticsStore,
                 publicationComments: createPublicationCommentStore(database),
+                database,
                 providerAnalytics: providerAnalyticsStore,
                 taxonomy: taxonomyStore,
                 webhooks: webhookStore,
@@ -598,6 +639,28 @@ function createDomainApp({
                 publicationFirstComments:
                     publicationFirstComments ??
                     createPublicationFirstCommentService({ database, publisher }),
+                publicationRemoteEdit:
+                    publicationRemoteEdit ??
+                    createPublicationRemoteEditService({ database, publisher, onWorkScheduled }),
+                publicationRemotePin:
+                    publicationRemotePin ??
+                    createPublicationRemotePinService({ database, publisher, onWorkScheduled }),
+                publicationRemoteEngagement: {
+                    like: createPublicationRemotePinService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                        action: 'like',
+                        findAdapter: id => providerPostEngagement('like', id),
+                    }),
+                    repost: createPublicationRemotePinService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                        action: 'repost',
+                        findAdapter: id => providerPostEngagement('repost', id),
+                    }),
+                },
                 publicationRemoteRemoval:
                     publicationRemoteRemoval ??
                     createPublicationRemoteRemovalService({
@@ -611,7 +674,14 @@ function createDomainApp({
                     }),
                 blueskyCommentsReader,
                 mastodonCommentsReader,
+                facebookCommentsReader,
+                instagramCommentsReader,
+                devtoCommentsReader,
                 mastodonAnalyticsReader,
+                facebookAnalyticsReader,
+                facebookAnalyticsFetcher,
+                instagramAnalyticsReader,
+                instagramAnalyticsFetcher,
                 blueskyAnalyticsFetcher,
                 blueskyAnalyticsTimeoutMs,
                 blueskyAnalyticsNow,
@@ -677,10 +747,19 @@ export function createApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteEdit,
+    publicationRemotePin,
     publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
+    facebookCommentsReader,
+    instagramCommentsReader,
+    devtoCommentsReader,
     mastodonAnalyticsReader,
+    facebookAnalyticsReader,
+    facebookAnalyticsFetcher,
+    instagramAnalyticsReader,
+    instagramAnalyticsFetcher,
     blueskyAnalyticsFetcher,
     blueskyAnalyticsTimeoutMs,
     blueskyAnalyticsNow,
@@ -841,10 +920,19 @@ export function createApp({
         webhookStudioOrigin,
         publicationReplies,
         publicationFirstComments,
+        publicationRemoteEdit,
+        publicationRemotePin,
         publicationRemoteRemoval,
         blueskyCommentsReader,
         mastodonCommentsReader,
+        facebookCommentsReader,
+        instagramCommentsReader,
+        devtoCommentsReader,
         mastodonAnalyticsReader,
+        facebookAnalyticsReader,
+        facebookAnalyticsFetcher,
+        instagramAnalyticsReader,
+        instagramAnalyticsFetcher,
         blueskyAnalyticsFetcher,
         blueskyAnalyticsTimeoutMs,
         blueskyAnalyticsNow,

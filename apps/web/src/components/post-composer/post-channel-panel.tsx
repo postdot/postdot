@@ -30,6 +30,8 @@ import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import * as m from '@/paraglide/messages.js'
 import { providerForProfile } from '@/providers/registry'
 
+import { usePublicationPin } from './use-publication-pin'
+
 export function PostChannelPanel({
     part,
     editor,
@@ -110,6 +112,24 @@ export function PostChannelPanel({
         if (getAccessEpoch() !== epoch) return
         await onRefresh()
     }
+    const publishedOnPlatform =
+        publication.state === 'published' && publication.remoteRemoval?.state !== 'removed'
+    const editProvider = providerForProfile(
+        (editor.selectedTargetProfile ?? editor.profile).profile
+    )
+    // The pin itself is chosen in the channel menu; the status line says it holds.
+    const pin = usePublicationPin({
+        projectId: publication.projectId,
+        publicationId: publication.id,
+        platform: editProvider?.name ?? m.publication_pin_platform_fallback(),
+        visible: part === 'status' && publishedOnPlatform,
+        supported:
+            publication.deliveryMode === 'automatic' && editProvider?.supportsRemotePin === true,
+        blocked: lifecycleBlocked,
+        onRefresh,
+        onAccessRefused,
+        getAccessEpoch,
+    })
     if (part === 'status') {
         const channelConnection =
             connections.find(connection => connection.channelId === editor.channel.id) ?? null
@@ -120,6 +140,13 @@ export function PostChannelPanel({
                     publication={publication}
                     timeZone={timeZone}
                     connection={channelConnection}
+                    note={
+                        pin.pinned && publishedOnPlatform ? (
+                            <p className="text-sm text-muted-foreground" data-publication-pinned>
+                                {m.publication_pin_pinned({ platform: pin.platform })}
+                            </p>
+                        ) : undefined
+                    }
                     readOnly={blocked}
                     pending={lifecycleBlocked}
                     retryDisabled={lifecycleBlocked}
@@ -337,6 +364,7 @@ export function PostChannelPanel({
             ) : null}
             {editor.profile.profile.execution.kind === 'built_in' &&
             provider?.comments !== undefined &&
+            provider.comments.readOnly !== true &&
             publication.deliveryMode === 'automatic' ? (
                 <PublicationFirstCommentPanel
                     projectId={publication.projectId}

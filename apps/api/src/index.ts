@@ -1,5 +1,4 @@
 import { createAuth, loopbackTwin } from '@postdot/auth'
-import { NextEventScheduler } from '@postdot/core'
 import {
     createCustomHttpTransport,
     createNetworkControlledBinaryFetcher,
@@ -81,6 +80,10 @@ import {
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
+import {
+    composeConfirmedReceiptReader,
+    createPostPublishCheckSchedulers,
+} from './modules/workflow/post-publish-checks'
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
@@ -152,6 +155,8 @@ export type {
 } from './modules/projects/models'
 export type { BlueskyAnalyticsCollectionResponse } from './providers/bluesky/analytics'
 export type { DevtoAnalyticsCollectionResponse } from './providers/devto/analytics'
+export type { FacebookAnalyticsCollectionResponse } from './providers/facebook/analytics'
+export type { InstagramAnalyticsCollectionResponse } from './providers/instagram/analytics'
 export type { ProviderAnalyticsObservation } from '@postdot/core'
 export type { ProviderAnalyticsObservationPage } from '@postdot/db'
 export type {
@@ -663,33 +668,11 @@ async function startServerWithRuntimeLock(
     const postPublishChecks = providerPostPublishCheckFactories.flatMap(createChecks =>
         createChecks({ publisher, fetcher: mastodonFetcher })
     )
-    const postPublishSchedulers = postPublishChecks.map(check => {
-        let pollAt = Date.now() + 30_000
-        return new NextEventScheduler({
-            // Poll for newly published receipts even if there was no pending check at startup.
-            getNextEventAt: async () => {
-                return Math.min((await check.getNextEventAt()) ?? pollAt, pollAt)
-            },
-            processDueEvents: async () => {
-                pollAt = Date.now() + 30_000
-                await check.processDueEvent()
-            },
-            retryDelay: () => 30_000,
-            onError: error => {
-                console.error('[postdot-workflow] post-publish check failed', check.kind, error)
-            },
-        })
-    })
+    const postPublishSchedulers = createPostPublishCheckSchedulers(postPublishChecks)
     const worker = createPublicationWorker({
         replies: publicationReplies,
         firstComments: publicationFirstComments,
-        readConfirmedReceipt: async (projectId, jobId) => {
-            for (const check of postPublishChecks) {
-                const receipt = await check.readConfirmedReceipt(projectId, jobId)
-                if (receipt) return receipt
-            }
-            return null
-        },
+        readConfirmedReceipt: composeConfirmedReceiptReader(postPublishChecks),
         database,
         publisherStore: publisher.publisherStore,
         publisherCredentialStore: publisher.credentialStore,

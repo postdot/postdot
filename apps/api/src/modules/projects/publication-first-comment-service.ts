@@ -19,6 +19,7 @@ import type {
 const editableStates = new Set(['waiting', 'pending', 'suspended'])
 const failed = (errorMessage: string): ExternalEffectOutcome => ({
     type: 'permanent_failure',
+    beforeDispatch: true,
     effectOccurred: false,
     errorMessage,
 })
@@ -117,7 +118,7 @@ export function createPublicationFirstCommentService(options: {
             }
             const provider = providerEngagement(work.providerId)
             if (!provider) return failed('The comment provider is unavailable')
-            return await provider.firstComment(
+            const outcome = await provider.firstComment(
                 {
                     ...work,
                     rootUri: work.rootUri,
@@ -136,6 +137,9 @@ export function createPublicationFirstCommentService(options: {
                     },
                 }
             )
+            return !dispatched && outcome.type === 'permanent_failure'
+                ? { ...outcome, beforeDispatch: true }
+                : outcome
         } catch {
             return dispatched
                 ? {

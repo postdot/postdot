@@ -2,6 +2,7 @@ import {
     DomainInvariantError,
     omitTargetMediaAssets,
     requireNonBlank,
+    type ChannelProfileDefinition,
     type Post,
     type Publication,
     type TargetContent,
@@ -38,6 +39,10 @@ export interface PublicationDraftLifecycleStoreOptions {
     ) => Promise<PublicationEditorState | null>
     readonly createPost: (input: CreatePostInput) => Promise<CreatedPost | null>
     readonly insertAuditEvent: (input: AuditEventInsert) => Promise<unknown>
+    readonly prepareDuplicateContent?: (
+        profile: ChannelProfileDefinition,
+        content: TargetContent
+    ) => TargetContent
 }
 
 export interface DeleteDraftPublicationInput {
@@ -119,10 +124,9 @@ export function createPublicationDraftLifecycleStore(
             selected?.content ?? editor.draft.content,
             expired
         )
-        const execution = profile.execution
-        if (execution.kind !== 'built_in' || execution.contractId !== 'youtube') return content
-        const { agreeToYouTubeUploadTerms: _previousConsent, ...copy } = content
-        return copy
+        return options.prepareDuplicateContent
+            ? options.prepareDuplicateContent(profile, content)
+            : content
     }
 
     function copySource(

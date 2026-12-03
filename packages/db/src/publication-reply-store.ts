@@ -7,6 +7,7 @@ import {
 } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
+import { verifyPublishedDestination } from './channel-destination'
 import { defineTransaction, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { mapSequential } from './sql/sequential'
@@ -344,34 +345,45 @@ export function createPublicationReplyStore(
         if (!policy || (policy.requiresInstanceOrigin && row.instanceOrigin === null)) return false
         const externalId = policy.publicationId(row.rootUri)
         if (externalId === null) return false
-        return (
-            (await sql
-                .statement<
-                    { id: string },
-                    [string, string, string, string, string, string, string, string | null]
-                >(`
-            select p.id from publications p
+        const publication = await sql
+            .statement<
+                { channelId: string },
+                [string, string, string, string, string, string, string, string | null]
+            >(`
+            select p.channel_id as "channelId" from publications p
             inner join posts on posts.project_id = p.project_id and posts.id = p.post_id
             inner join project_channel_publishers cp on cp.project_id = p.project_id and cp.channel_id = p.channel_id
             inner join publishers b on b.channel_id = cp.channel_id and b.id = cp.publisher_id
             inner join publisher_connections c on c.workspace_id = b.workspace_id and c.publisher_id = b.id
             inner join publisher_credentials k on k.workspace_id = c.workspace_id and k.id = c.credential_id
             where p.project_id = ?1 and p.id = ?2 and p.state = 'published' and p.external_id = ?3
+              and p.delivery_mode = 'automatic'
+              and (p.remote_removal_state is null or p.remote_removal_state = 'failed')
               and posts.deleted_at is null
               and c.id = ?4 and c.credential_id = ?5 and b.kind = ?7 and k.provider_id = ?7
               and k.external_account_id = ?6 and k.state = 'active'
               and (cast(?8 as text) is null or c.endpoint_url = ?8)
         `)
-                .get(
+            .get(
+                row.projectId,
+                row.publicationId,
+                externalId,
+                row.connectionId,
+                row.credentialId,
+                row.accountId,
+                row.providerId,
+                policy.requiresInstanceOrigin ? row.instanceOrigin : null
+            )
+        return (
+            publication !== null &&
+            (
+                await verifyPublishedDestination(
+                    database,
                     row.projectId,
                     row.publicationId,
-                    externalId,
-                    row.connectionId,
-                    row.credentialId,
-                    row.accountId,
-                    row.providerId,
-                    policy.requiresInstanceOrigin ? row.instanceOrigin : null
-                )) !== null
+                    publication.channelId
+                )
+            ).ok
         )
     }
 
@@ -472,7 +484,7 @@ export function createPublicationReplyStore(
                 const state =
                     outcome.type === 'published'
                         ? 'sent'
-                        : outcome.type === 'ambiguous' || outcome.type === 'deferred'
+                        : outcome.type === 'ambiguous'
                           ? 'ambiguous'
                           : 'failed'
                 const row = await finishClaimStatement.get(

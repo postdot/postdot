@@ -4,6 +4,7 @@ import paths from '@/assets/platform-preview-icons/paths.json'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
+import { quoteField, quoteHandle } from '../quote-field'
 import { safeSameOrigin } from '../safe-link'
 import { threadField } from '../thread-field'
 import { mastodonPollDuration } from './poll-format'
@@ -11,14 +12,31 @@ import { MastodonPollPreview } from './poll-preview'
 
 export const mastodonProvider = {
     id: 'mastodon',
+    quote: {
+        author: url =>
+            quoteHandle(url, /^\/@([^/]+)\/\d/, true) ??
+            quoteHandle(url, /^\/users\/([^/]+)\/statuses\//, true),
+        unavailable: locale => m.quote_server_unsupported({}, { locale }),
+    },
     name: 'Mastodon',
     suggestedName: 'Mastodon',
     profileLabel: () => m.channel_mastodon_profile(),
     editor: 'plain',
     supportsRemoteRemoval: true,
+    supportsRemotePin: true,
+    engagementLabel: (action, active) =>
+        action === 'like'
+            ? active
+                ? m.publication_engagement_mastodon_unfavourite()
+                : m.publication_engagement_mastodon_favourite()
+            : active
+              ? m.publication_engagement_mastodon_undo_boost()
+              : m.publication_engagement_mastodon_boost(),
+    supportsRemoteEdit: true,
     remoteRemovalNote: () => m.publication_remote_removal_mastodon_note(),
     fields: [
-        threadField('mastodon', 'status-v4'),
+        threadField('mastodon', ['status-v4', 'status-v5']),
+        quoteField('mastodon', ['status-v5']),
         {
             kind: 'provider:mastodon:poll',
             path: '/poll',
@@ -35,7 +53,7 @@ export const mastodonProvider = {
                     'contractId' in execution &&
                     execution.contractId === 'mastodon' &&
                     'revision' in execution &&
-                    ['status-v3', 'status-v4'].includes(String(execution.revision))
+                    ['status-v3', 'status-v4', 'status-v5'].includes(String(execution.revision))
                 )
             },
             loadControl: () =>
@@ -58,6 +76,7 @@ export const mastodonProvider = {
         '/sensitive': locale => m.mastodon_field_sensitive({}, { locale }),
         '/spoilerText': locale => m.mastodon_field_content_warning({}, { locale }),
         '/language': locale => m.profile_field_language({}, { locale }),
+        '/quoteApprovalPolicy': locale => m.quote_approval_policy({}, { locale }),
     },
     optionLabels: {
         '/visibility': {
@@ -65,6 +84,11 @@ export const mastodonProvider = {
             unlisted: locale => m.mastodon_visibility_unlisted({}, { locale }),
             private: locale => m.mastodon_visibility_private({}, { locale }),
             direct: locale => m.mastodon_visibility_direct({}, { locale }),
+        },
+        '/quoteApprovalPolicy': {
+            public: locale => m.quote_policy_public({}, { locale }),
+            followers: locale => m.quote_policy_followers({}, { locale }),
+            nobody: locale => m.quote_policy_nobody({}, { locale }),
         },
     },
     glyphs: {
@@ -93,6 +117,11 @@ export const mastodonProvider = {
             { key: 'reblogs_count', label: () => m.performance_boosts() },
             { key: 'replies_count', label: () => m.performance_replies() },
         ],
+        accountMetrics: [
+            { key: 'followers_count', label: () => m.performance_followers() },
+            { key: 'following_count', label: () => m.performance_following() },
+            { key: 'statuses_count', label: () => m.performance_posts() },
+        ],
         listLatest: async (reader, projectId, ids) => {
             const read = reader.listLatestMastodonProviderAnalytics
             if (!read) throw new Error('Provider analytics reader is unavailable')
@@ -102,6 +131,21 @@ export const mastodonProvider = {
             const collect = reader.collectMastodonProviderAnalytics
             if (!collect) throw new Error('Provider analytics collector is unavailable')
             return collect(projectId, channelId, publicationId)
+        },
+        listAccountLatest: async (reader, projectId, channelId) => {
+            const read = reader.listMastodonProviderAnalytics
+            if (!read) throw new Error('Provider analytics reader is unavailable')
+            return read(projectId, {
+                subjectType: 'account',
+                postdotEntityType: 'channel',
+                postdotEntityId: channelId,
+                limit: 30,
+            })
+        },
+        collectAccount: async (reader, projectId, channelId) => {
+            const collect = reader.collectMastodonProviderAnalytics
+            if (!collect) throw new Error('Provider analytics collector is unavailable')
+            return collect(projectId, channelId)
         },
     },
     loadConnection: () => import('./connection'),

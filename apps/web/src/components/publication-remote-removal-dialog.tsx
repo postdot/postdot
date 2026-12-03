@@ -382,6 +382,7 @@ export function usePublicationRemoteRemoval({
         pending,
         start,
         dialog,
+        channelLabel: traits?.channelLabel ?? editor?.channel.name ?? '',
         label: traits && publication ? publicationRemovalActionLabel(traits, publication) : '',
     }
 }

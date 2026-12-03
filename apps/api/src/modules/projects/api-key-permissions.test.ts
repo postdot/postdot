@@ -19,6 +19,22 @@ describe('user API-key capability policy', () => {
             '/api/projects/project-1/publications/publication-1/confirm-destination',
             'publication:dispatch',
         ],
+        ['GET', '/api/projects/project-1/publications/publication-1/comments', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/comments/refresh',
+            'publication:manage',
+        ],
+        [
+            'GET',
+            '/api/projects/project-1/publications/publication-1/comments/replies',
+            'project:read',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/comments/replies',
+            'publication:dispatch',
+        ],
         ['GET', '/api/projects/project-1/publications/publication-1/first-comment', 'project:read'],
         [
             'PUT',
@@ -117,6 +133,20 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/settings/media', 'instance:admin'],
         ['PUT', '/api/settings/media', 'instance:admin'],
         ['GET', '/api/projects/project-1/analytics/provider/devto', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/facebook', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/facebook/latest', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/analytics/provider/facebook/collect',
+            'analytics:refresh',
+        ],
+        ['GET', '/api/projects/project-1/analytics/provider/instagram', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/instagram/latest', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/analytics/provider/instagram/collect',
+            'analytics:refresh',
+        ],
         ['GET', '/api/projects/project-1/analytics/provider/mastodon/latest', 'project:read'],
         [
             'POST',
@@ -435,4 +465,22 @@ describe('user API-key capability policy', () => {
         expect(capabilitiesForPermissions(null)).toBe('all')
         expect(capabilitiesForPermissions({ unknown: ['admin'] })).toEqual([])
     })
+})
+
+it('editing a published channel uses dispatch permission', () => {
+    const path = '/api/projects/project-1/publications/publication-1/edit-remote'
+    expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
+    expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
+})
+
+it('pinning a published channel uses dispatch permission', () => {
+    const path = '/api/projects/project-1/publications/publication-1/pin-remote'
+    expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
+    expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
+})
+
+it('changing a reaction or repost uses dispatch permission', () => {
+    const path = '/api/projects/project-1/publications/publication-1/engagement-remote'
+    expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
+    expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
 })

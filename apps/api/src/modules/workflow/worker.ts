@@ -16,6 +16,8 @@ import {
 import { createPublicationThreadStore } from '@postdot/db'
 import {
     createWorkflowStore,
+    createPublicationRemoteEditStore,
+    createPublicationRemotePinStore,
     createProviderMediaDeliveryStore,
     createProviderMediaGroupDeliveryStore,
     type createPublisherCredentialStore,
@@ -91,10 +93,16 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
     const now = options.now ?? Date.now
     const workflowStore = createWorkflowStore(options.database, {
         readConfirmedReceipt: options.readConfirmedReceipt,
+        // The policy travels with the provider adapter so no composition can forget it.
+        omitExternalReceiptInAudit: provider =>
+            provider !== null &&
+            (options.builtInProviderRegistry.omitsExternalReceiptInAudit?.(provider) ?? false),
         publicMediaUrlAvailable:
             options.resolveBuiltInMediaUrl !== undefined ||
             options.resolveCustomHttpMediaUrl !== undefined,
     })
+    const remoteEdits = createPublicationRemoteEditStore(options.database)
+    const remotePins = createPublicationRemotePinStore(options.database)
     const threadStore = createPublicationThreadStore(options.database)
     const publisherStore = options.publisherStore
     const providerMediaGroupDeliveryStore = createProviderMediaGroupDeliveryStore(
@@ -137,6 +145,8 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
         if (stopping) return Promise.resolve()
         const run = async () => {
             const processingNow = () => Math.max(at, now())
+            await remoteEdits.recover(processingNow())
+            await remotePins.recover(processingNow())
             const active = new Map<string, Promise<void>>()
             const idleCandidates = new Set<string>()
             refreshAdmission = () => {
@@ -287,6 +297,8 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
         getNextEventAt: async () => {
             const times = [
                 await workflowStore.getNextEventAt(),
+                await remoteEdits.nextExpiry(),
+                await remotePins.nextExpiry(),
                 await workflowStore.getNextDueManualPublicationAt(),
                 (await options.replies?.getNextEventAt()) ?? null,
                 (await options.firstComments?.getNextEventAt()) ?? null,

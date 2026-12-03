@@ -8,12 +8,7 @@ import {
     type RemoteRemovalOutcome,
 } from '@postdot/core'
 
-import {
-    publicationDestinationConfirmed,
-    readChannelDestination,
-    sameDestination,
-    type ChannelDestinationIdentity,
-} from './channel-destination'
+import { verifyPublishedDestination, type ChannelDestinationIdentity } from './channel-destination'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { createPublicationThreadStore } from './publication-thread-store'
@@ -166,43 +161,6 @@ export function createPublicationRemoteRemovalStore(
           and subject_id = ?2
         limit 1
     `)
-
-    const loadPublishedDestinationStatement = sql.statement<
-        { readonly json: string | null },
-        [projectId: string, publicationId: string]
-    >(`
-        select destination_snapshot_json as json
-        from publication_execution_revisions
-        where project_id = ?1
-          and publication_id = ?2
-        order by created_at desc, id desc
-        limit 1
-    `)
-
-    /**
-     * Only the account that published this version may be asked to delete it. A channel
-     * reconnected to another account (or server) would otherwise answer "not found" for a post
-     * that is still live, which the providers report as already gone.
-     */
-    async function verifiedDestination(
-        projectId: string,
-        publicationId: string,
-        channelId: string
-    ): Promise<{ readonly ok: boolean; readonly destination: ChannelDestinationIdentity | null }> {
-        const current = await readChannelDestination(database, projectId, channelId)
-        if (current === null) return { ok: true, destination: null }
-        if (await publicationDestinationConfirmed(database, projectId, publicationId)) {
-            return { ok: true, destination: current }
-        }
-        // The channel destination changed since publishing; accept only a return to the same one.
-        const snapshot = (await loadPublishedDestinationStatement.get(projectId, publicationId))
-            ?.json
-        if (!snapshot) return { ok: false, destination: null }
-        const published = JSON.parse(snapshot) as ChannelDestinationIdentity
-        return sameDestination(published, current)
-            ? { ok: true, destination: current }
-            : { ok: false, destination: null }
-    }
 
     const listExpiredClaimsStatement = sql.statement<PublicationRemovalRow, [now: number]>(`
         select publications.id,
@@ -365,7 +323,26 @@ export function createPublicationRemoteRemovalStore(
                 return { kind: 'external_id_mismatch' }
             }
 
-            const verified = await verifiedDestination(projectId, publicationId, row.channelId)
+            const activeComment = await sql
+                .statement<{ id: string }, [string, string, number]>(`
+                    select id from publication_comment_replies
+                    where project_id = ?1 and publication_id = ?2
+                      and state = 'running' and lease_expires_at > ?3
+                    union all
+                    select id from publication_first_comments
+                    where project_id = ?1 and publication_id = ?2
+                      and state = 'running' and lease_expires_at > ?3
+                    limit 1
+                `)
+                .get(projectId, publicationId, now)
+            if (activeComment) return { kind: 'in_progress' }
+
+            const verified = await verifyPublishedDestination(
+                database,
+                projectId,
+                publicationId,
+                row.channelId
+            )
             if (!verified.ok) return { kind: 'destination_changed' }
 
             const threadMessages = await threadStore.listPublication(projectId, publicationId)
@@ -449,6 +426,7 @@ export function createPublicationRemoteRemovalStore(
                     where project_id = ?5
                       and id = ?6
                       and state = 'published'
+                      and remote_edit_claim_token is null and remote_pin_claim_token is null
                       and (remote_removal_state is null or remote_removal_state in ('failed', 'ambiguous'))
                 `)
                 .run(claimToken, leaseExpiresAt, now, actor.id, projectId, publicationId)

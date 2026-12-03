@@ -307,17 +307,47 @@ export function registerPublicationCommands(program: Command) {
             '--input <file|->',
             'JSON object including expectedRevision and targetContent'
         )
+        .option('--quote-url <url>', 'Quote this post (HTTPS link) on channels that support it')
+        .addOption(
+            new Option(
+                '--quote-approval <policy>',
+                'Who may quote the new post (Mastodon)'
+            ).choices(['public', 'followers', 'nobody'])
+        )
         .addHelpText(
             'after',
-            '\nRead publications show first; use its editor.draft.revision as expectedRevision.\nA revision conflict requires inspection rather than automatic retry.'
+            '\nRead publications show first; use its editor.draft.revision as expectedRevision.\nA revision conflict requires inspection rather than automatic retry.\nPromotion checks with the platform that a quoted post can be quoted.'
         )
         .action(async (_options, command: Command) => {
-            const options = command.optsWithGlobals<PublicationOptions & { input: string }>()
+            const options = command.optsWithGlobals<
+                PublicationOptions & { input: string; quoteUrl?: string; quoteApproval?: string }
+            >()
             const { client, projectId } = projectConnection(options)
             const route = client.api
                 .projects({ projectId })
                 .publications({ publicationId: options.publication }).draft
             const input = await readJsonObject<Parameters<typeof route.patch>[0]>(options.input)
+            if (options.quoteUrl !== undefined || options.quoteApproval !== undefined) {
+                // targetContent replaces the whole channel version: start from the saved draft
+                // when the input omits it, so a quote option never drops the existing text.
+                const current =
+                    input.targetContent ??
+                    (
+                        await result(
+                            client.api
+                                .projects({ projectId })
+                                .publications({ publicationId: options.publication })
+                                .editor.get({ query: {} })
+                        )
+                    ).editor.draft.content
+                input.targetContent = {
+                    ...current,
+                    ...(options.quoteUrl === undefined ? {} : { quoteUrl: options.quoteUrl }),
+                    ...(options.quoteApproval === undefined
+                        ? {}
+                        : { quoteApprovalPolicy: options.quoteApproval }),
+                }
+            }
             const body = await result(route.patch(input))
             output(body, `Draft saved at revision ${body.editor.draft.revision}.`, options)
         })

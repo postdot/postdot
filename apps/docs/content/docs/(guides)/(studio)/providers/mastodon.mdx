@@ -15,9 +15,14 @@ you do not need to manually create a global provider application in Postdot.
 3. Continue to Mastodon and authorize the account you want to publish from.
 4. Return to Studio and verify the connected account and instance.
 
-Postdot requests `read:accounts`, `write:media` and `write:statuses`. These cover
-account verification, attachment upload and status publication. The instance must
-allow application registration and the requested access.
+Postdot requests `read:accounts`, `read:statuses`, `write:media`,
+`write:statuses` and `write:accounts`. These cover account verification, account
+analytics (followers, following and post counts), reading the current pin,
+attachment upload, publishing and pinning. The instance must allow application
+registration and the requested access. If Studio asks for permission, reconnect
+the channel in **Channels**. If the connection is still active, use
+**Disconnect** first, then authorize the same account. If the profile reaches
+its pin limit, unpin a post before adding another.
 
 For a public installation, configure Postdot's HTTPS origin before connecting.
 The callback is `/api/oauth/mastodon/callback` on that origin; Postdot registers
@@ -29,6 +34,14 @@ require a new connection.
 Use **Add to thread** under the post text to build an ordered thread. See
 [thread authoring and recovery](/docs/providers/provider-capabilities/#write-a-thread)
 for message limits, attachments and interrupted delivery.
+
+## Quote a post
+
+Quotes need Mastodon 4.5 or later on your server. Postdot reads the server's
+advertised API version and, on older servers, keeps **Post to quote** disabled
+with the reason. A quote carries text only and follows the quoted author's
+policy. **Who can quote this post** sets your new post's own policy. See
+[quoting a post](/docs/providers/provider-capabilities/#quote-a-post).
 
 ## If the connection fails
 

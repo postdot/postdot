@@ -440,6 +440,19 @@ describe('active external effects', () => {
         expect(f.timers.size).toBe(0)
     })
 
+    test('keeps a confirmed pre-dispatch failure at the deadline', async () => {
+        const f = fixture()
+        const run = f.run()
+        await f.advance(300)
+        f.release({
+            type: 'permanent_failure',
+            effectOccurred: false,
+            beforeDispatch: true,
+            errorMessage: 'Dispatch cancelled',
+        })
+        expect((await run).outcome).toBe('failed')
+    })
+
     test('aborts on lost ownership and never submits a stale completion', async () => {
         const f = fixture()
         const run = f.run()

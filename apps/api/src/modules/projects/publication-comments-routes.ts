@@ -1,10 +1,14 @@
 import type { BlueskyThreadReader } from '@postdot/bluesky'
-import type { AccessStore, PublicationCommentStore } from '@postdot/db'
+import type { AccessStore, DatabaseHandle, PublicationCommentStore } from '@postdot/db'
+import type { DevtoCommentsReader } from '@postdot/devto'
+import type { FacebookCommentsReader } from '@postdot/facebook'
+import type { InstagramCommentsReader } from '@postdot/instagram'
 import type { MastodonThreadReader } from '@postdot/mastodon'
 import { Type } from 'typebox'
 import { Value } from 'typebox/value'
 
 import { createProviderCommentsReaders } from '../../providers/comments-readers'
+import type { PublisherRuntime } from '../publishers/runtime'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { errorResponse, publicationParams } from './models'
 import {
@@ -21,8 +25,13 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
         store: PublicationCommentStore
         manual: ManualStore
         access: AccessStore
+        publisher?: PublisherRuntime
+        database?: DatabaseHandle
         reader?: BlueskyThreadReader
         mastodonReader?: MastodonThreadReader
+        facebookReader?: FacebookCommentsReader
+        instagramReader?: InstagramCommentsReader
+        devtoReader?: DevtoCommentsReader
         now?: () => number
     }
 ) {
@@ -40,13 +49,23 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
         if (execution.kind !== 'built_in' || rootUri === null) return null
         const base = { projectId, publicationId, subjectId, externalId: rootUri }
         const reader = readers.find(reader => reader.id === execution.contractId)
-        const source = reader?.resolve(rootUri, editor.publication.externalUrl)
+        const source = reader?.resolve(rootUri, editor.publication.externalUrl, {
+            projectId,
+            publicationId,
+            channelId: editor.publication.channelId,
+            subjectId,
+            externalId: rootUri,
+            externalUrl: editor.publication.externalUrl,
+            publisher: options.publisher,
+            database: options.database,
+        })
         return reader && source
             ? {
                   ...base,
                   provider: reader.id,
                   rootUri: source.rootUri,
                   ...('externalUrl' in source ? { externalUrl: source.externalUrl } : {}),
+                  ...('accessStatus' in source ? { accessStatus: source.accessStatus } : {}),
                   refresh: source.refresh,
               }
             : null
@@ -63,6 +82,7 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
             throw new Error('Stored comment snapshot is invalid')
         }
         const snapshot = decoded
+        const accessStatus = input.accessStatus ? await input.accessStatus() : 'ok'
         return {
             publicationId: input.publicationId,
             provider: input.provider,
@@ -74,6 +94,8 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
                 Value.Check(commentFailureSchema, row.lastError)
                     ? row.lastError
                     : null,
+            ...(accessStatus === 'reconnect_required' ? { reconnectRequired: true } : {}),
+            ...(accessStatus === 'destination_changed' ? { destinationChanged: true } : {}),
         }
     }
     const response = {
@@ -143,6 +165,19 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
                             message: 'Supported published publication not found',
                         },
                     })
+                const accessStatus = input.accessStatus ? await input.accessStatus() : 'ok'
+                if (accessStatus !== 'ok') {
+                    const current = await stored(input)
+                    return (
+                        current ??
+                        status(404, {
+                            error: {
+                                code: 'not_found',
+                                message: 'Supported published publication not found',
+                            },
+                        })
+                    )
+                }
                 const attemptedAt = now()
                 const refreshed = await input.refresh(attemptedAt)
                 const { read, snapshot } = refreshed

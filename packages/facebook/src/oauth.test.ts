@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { createFacebookOAuth, FacebookOAuthError } from './oauth'
-import { FACEBOOK_PUBLISH_PERMISSIONS } from './publisher'
+import { FACEBOOK_OAUTH_PERMISSIONS } from './publisher'
 
 const clientId = '123456789'
 const clientSecret = 'synthetic-application-secret'
@@ -37,8 +37,10 @@ test('Facebook uses its documented confidential web flow with random state and a
     expect(first.url.pathname).toBe('/v26.0/dialog/oauth')
     expect(first.url.searchParams.get('redirect_uri')).toBe(callbackUri)
     expect(first.url.searchParams.get('response_type')).toBe('code')
+    // cspell:disable-next-line
+    expect(first.url.searchParams.get('auth_type')).toBe('rerequest')
     expect(first.url.searchParams.get('scope')?.split(' ').sort()).toEqual(
-        [...FACEBOOK_PUBLISH_PERMISSIONS].sort()
+        [...FACEBOOK_OAUTH_PERMISSIONS].sort()
     )
     expect(first.state.length).toBeGreaterThanOrEqual(32)
     expect(first.state).not.toBe(second.state)

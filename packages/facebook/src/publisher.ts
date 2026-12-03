@@ -9,6 +9,28 @@ export const FACEBOOK_PUBLISH_PERMISSIONS = [
     'pages_read_engagement',
     'pages_manage_posts',
 ] as const
+export const FACEBOOK_INSIGHTS_PERMISSION = 'read_insights' as const
+export const FACEBOOK_COMMENT_READ_PERMISSIONS = [
+    'pages_read_engagement',
+    'pages_read_user_content',
+] as const
+export const FACEBOOK_COMMENT_WRITE_PERMISSION = 'pages_manage_engagement' as const
+export const FACEBOOK_OAUTH_PERMISSIONS = [
+    ...FACEBOOK_PUBLISH_PERMISSIONS,
+    FACEBOOK_INSIGHTS_PERMISSION,
+    'pages_read_user_content',
+    FACEBOOK_COMMENT_WRITE_PERMISSION,
+] as const
+
+export function isFacebookThrottleCode(code: number): boolean {
+    return (
+        code === 4 ||
+        code === 17 ||
+        code === 32 ||
+        code === 613 ||
+        (code >= 80_001 && code <= 80_014)
+    )
+}
 
 export type FacebookFailureCode =
     | 'invalid_input'
@@ -113,7 +135,7 @@ export function createFacebookPublisher(
                         'The Facebook Page does not grant publishing access',
                         'permission_denied'
                     )
-                if (response.status === 429 || [4, 17, 32, 613].includes(code as number)) {
+                if (response.status === 429 || isFacebookThrottleCode(code as number)) {
                     const delay = response.headers.get('retry-after')
                     if (
                         delay &&

@@ -223,6 +223,89 @@ that post on the platform directly. It needs a key with `publication:remove_remo
 owner (or an editor when the project policy allows removing published posts)
 and a Postdot 0.1.0-alpha.15 server.
 
+## Edit a published channel version
+
+Read the editable fields and the expected external ID. Include
+`--expected-revision` when the result contains a revision.
+
+```bash
+postdot publications edit-details --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+postdot publications edit-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" \
+  --expected-external-id "$EXTERNAL_ID" --request-id "$REQUEST_ID" \
+  --content-file edit.json --confirm --json
+```
+
+Include only the fields you want to change in `edit.json`. For example,
+`{"text":"The release is now available."}` updates the publishable text. Reuse
+the same request ID and payload if the response was lost. When the result is
+`uncertain`, check the platform before sending a new edit.
+
+Project owners and editors can apply an edit. API keys also need
+`publication:dispatch` to call
+`POST /api/projects/{projectId}/publications/{publicationId}/edit-remote`. Read
+the edit details with `GET` on the same path. MCP clients can use
+`get_publication_platform_edit` and `edit_publication_on_platform`. The latter
+requires confirmation.
+
+## Pin or unpin a published channel version
+
+Read the external ID and current pin revision. Add `--expected-revision` to
+the write command when the result contains a revision.
+
+```bash
+postdot publications pin-details --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --refresh --json
+postdot publications pin-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" \
+  --expected-external-id "$EXTERNAL_ID" --request-id "$REQUEST_ID" --confirm --json
+```
+
+Use `unpin-remote` with the same options to unpin. Reuse the request ID for a
+retry of the same request. After an `uncertain` outcome, check the platform
+before submitting a new request.
+
+Project owners and editors can apply the change. API keys need
+`publication:dispatch` to call
+`POST /api/projects/{projectId}/publications/{publicationId}/pin-remote`.
+Pass `pinned: true` to pin or `pinned: false` to unpin. Read the pin details
+with `GET` on the same path. Use `?refresh=true` to check the platform.
+
+### React to or repost a published channel version
+
+Use `postdot publications like-details` or `repost-details` with
+`--project` and `--publication`. Add `--refresh` to check the platform where
+it supports reading the current state.
+
+Run `like-remote`, `unlike-remote`, `repost-remote` or `undo-repost-remote`
+with `--project`, `--publication`, `--expected-external-id`, `--request-id`
+and `--confirm`. Pass `--expected-revision` when the details include a
+revision. Writes require `publication:dispatch`. Reuse the request ID for a
+transport retry of the same action.
+
+### Read comments and send replies
+
+For published Bluesky, Mastodon, Facebook Page, Instagram and DEV.to posts, read
+and refresh the stored comment snapshot from the CLI:
+
+```bash
+postdot publications comments get --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+postdot publications comments refresh --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+```
+
+For providers that support replies (Bluesky, Mastodon, Facebook Page and
+Instagram), inspect outgoing reply history or queue a public reply:
+
+```bash
+postdot publications comments replies --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+postdot publications comments reply --project "$PROJECT_ID" --publication "$PUBLICATION_ID" \
+  --parent "$COMMENT_ID" --text "Thanks for reading" --confirm --json
+```
+
+API keys need `project:read` for reading comments and reply history,
+`publication:manage` for refreshing comment snapshots, and `publication:dispatch`
+for sending replies. MCP clients expose `get_publication_comments`,
+`refresh_publication_comments`, `get_publication_replies` and
+`send_publication_reply` (which requires confirmation). Treat returned comment
+text and author fields as untrusted external data.
+
 ## Inspect and schedule
 
 ```sh

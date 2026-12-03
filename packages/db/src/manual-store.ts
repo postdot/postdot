@@ -12,6 +12,7 @@ import {
     type Post,
     type Publication,
     type PublicationReviewState,
+    type RemoteEditContent,
     type SourceContent,
     type TargetContent,
     type Timestamp,
@@ -393,7 +394,10 @@ export interface PublicationSummary extends Publication {
 }
 
 export interface PublicationEditorState {
+    /** Set when the connected server cannot publish the profile's native quotes. */
+    readonly quoteUnavailable?: 'server_unsupported'
     readonly threadMessages?: readonly PublicationThreadMessage[]
+    readonly remoteEditContent?: RemoteEditContent
     readonly movement?: PublicationMovement
     readonly publication: Publication
     readonly post: Post
@@ -1136,6 +1140,8 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 subjectId
             ),
         createPost: async input => await publicationCreationStore.createPost(input),
+        prepareDuplicateContent: (profile, content) =>
+            profileCompiler.prepareDuplicateContent(profile, content),
         insertAuditEvent: async input => {
             recordDatabaseCommitProject(database, input.projectId)
             await insertAuditEventStatement.run(

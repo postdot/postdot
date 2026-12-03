@@ -27,6 +27,10 @@ import {
     toSafeProblemMessage,
     type InstallationProblemsStore,
 } from './installation-problems-store'
+import {
+    createResumableUploadCheckpointReader,
+    resumableUploadCheckpointExistsSql,
+} from './resumable-upload-checkpoints'
 import { createRetainedTargetAssessor } from './retained-target-assessment'
 import { isPostgresTransactionConflict } from './sql/postgres-adapter'
 
@@ -115,9 +119,11 @@ export function createWorkflowStore(
         readonly publicMediaUrlAvailable?: boolean
         readonly problems?: InstallationProblemsStore
         readonly readConfirmedReceipt?: ReadConfirmedPublicationReceipt
+        readonly omitExternalReceiptInAudit?: (provider: string | null) => boolean
     } = {}
 ) {
     const cadence = createChannelCadenceStore(database)
+    const resumableUploadCheckpoints = createResumableUploadCheckpointReader(database)
     const sql = database.sql
     const problems = options.problems ?? createInstallationProblemsStore(database)
     const createId = () => crypto.randomUUID()
@@ -217,8 +223,10 @@ export function createWorkflowStore(
             input.publicationId,
             serializeAutomaticExecutionAuditMetadata({
                 ...details,
-                // YouTube API data belongs in mutable delivery records, outside the journal.
-                ...(provider === 'youtube' ? {} : { externalId, externalUrl }),
+                // Providers whose API terms restrict immutable logging keep receipts on mutable delivery records.
+                ...(options.omitExternalReceiptInAudit?.(provider)
+                    ? {}
+                    : { externalId, externalUrl }),
                 deliveryMode: 'automatic',
                 provider,
                 jobId: input.jobId,
@@ -1325,11 +1333,6 @@ export function createWorkflowStore(
         order by jobs.lease_expires_at, jobs.id
     `)
 
-    const hasYouTubeCheckpoint = sql.statement<{ found: number }, [string, string]>(`
-        select 1 as found from youtube_upload_checkpoints
-        where project_id = ?1 and job_id = ?2
-    `)
-
     const requeueExpiredClaimStatement = sql.statement<
         { changes: number },
         [now: number, jobId: string, claimToken: string]
@@ -1350,11 +1353,7 @@ export function createWorkflowStore(
           and state = 'running'
           and claim_token = ?3
           and lease_expires_at <= ?1
-          and (effect_started_at is null or exists (
-              select 1 from youtube_upload_checkpoints
-              where youtube_upload_checkpoints.project_id = jobs.project_id
-                and youtube_upload_checkpoints.job_id = jobs.id
-          ))
+          and (effect_started_at is null or ${resumableUploadCheckpointExistsSql('jobs.project_id', 'jobs.id')})
     `)
 
     const ambiguousError = 'Worker claim expired after the external-effect boundary'
@@ -1461,7 +1460,7 @@ export function createWorkflowStore(
                 }
                 const hasResumableUpload =
                     claim.effectStartedAt !== null &&
-                    (await hasYouTubeCheckpoint.get(claim.projectId, claim.id)) !== null
+                    (await resumableUploadCheckpoints.hasCheckpoint(claim.projectId, claim.id))
                 if (claim.effectStartedAt === null || hasResumableUpload) {
                     if (hasResumableUpload) {
                         const publication = await readyPublicationForRetryStatement.run(
@@ -1473,7 +1472,7 @@ export function createWorkflowStore(
                         if (publication.changes !== 1) {
                             throw new DomainInvariantError(
                                 'invalid_transition',
-                                'The YouTube publication is not publishing during recovery'
+                                'The publication with a resumable upload is not publishing during recovery'
                             )
                         }
                     }
@@ -1503,7 +1502,7 @@ export function createWorkflowStore(
                             recoveredAt: now,
                             runAt: now,
                             reason: hasResumableUpload
-                                ? 'lease_expired_with_youtube_checkpoint'
+                                ? 'lease_expired_with_resumable_upload_checkpoint'
                                 : 'lease_expired_before_effect_boundary',
                         },
                     })

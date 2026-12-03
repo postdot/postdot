@@ -1,3 +1,4 @@
+import { parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
 import { cn } from '@postdot/ui/lib/utils'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { HeartIcon } from '@solar-icons/react/linear/heart'
@@ -74,6 +75,14 @@ export function PublicationDraftPreview({
                   )
                 : []
             : []
+    const quote =
+        target &&
+        definition?.fields?.some(
+            field => field.path === QUOTE_URL_PATH && field.supports({ execution })
+        )
+            ? parseQuoteUrl(target.quoteUrl)
+            : null
+    const quoteAuthor = quote ? (definition?.quote?.author(quote) ?? null) : null
     const professional = definition?.preview.layout === 'professional'
     const ProviderMedia = definition?.preview.Media
     const Footer = definition?.preview.Footer
@@ -227,6 +236,29 @@ export function PublicationDraftPreview({
             ) : (
                 renderDefaultMedia()
             )}
+
+            {quote ? (
+                // The platform embeds the quoted post as a card under the new text.
+                // Postdot does not fetch it here, so the card names it by its link.
+                <a
+                    href={quote.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-quote-preview
+                    className={cn(
+                        'mt-3 block min-w-0 border border-border px-3 py-2.5 transition-colors hover:bg-muted/40',
+                        professional ? 'rounded-sm' : 'rounded-xl'
+                    )}>
+                    <span className="block text-xs text-muted-foreground">{m.quote_preview()}</span>
+                    {quoteAuthor ? (
+                        <span className="block truncate text-sm font-semibold">{quoteAuthor}</span>
+                    ) : null}
+                    <span className="block truncate text-xs text-muted-foreground">
+                        {quote.hostname}
+                        {quote.pathname}
+                    </span>
+                </a>
+            ) : null}
 
             {!preview.hasText && media.length === 0 ? (
                 <div

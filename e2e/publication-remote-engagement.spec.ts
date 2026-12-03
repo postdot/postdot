@@ -1,0 +1,127 @@
+import { randomUUID } from 'node:crypto'
+
+import { expect, test } from '@playwright/test'
+
+test('sets and removes a reaction from the published channel menu', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'Publication owner',
+            email: `remote-engagement-${randomUUID()}@postdot.local`,
+            password: 'remote-engagement-fixture-password',
+        },
+    })
+    const { project } = await (
+        await page.request.post('/api/projects', {
+            data: { name: 'Platform engagement', timeZone: 'UTC' },
+        })
+    ).json()
+    const { channel } = await (
+        await page.request.post(`/api/projects/${project.id}/channels`, {
+            data: { name: 'Mastodon community', profile: 'mastodon' },
+        })
+    ).json()
+    const created = await page.request.post(`/api/projects/${project.id}/posts`, {
+        data: {
+            title: 'Launch note',
+            sourceContent: {
+                body: { format: 'plain_text', text: 'We launched today.' },
+                media: [],
+            },
+            publications: [{ channelId: channel.id, deliveryMode: 'automatic' }],
+        },
+    })
+    expect(created.status()).toBe(201)
+    const publicationId = (await created.json()).publications[0].id
+    const publicationPath = `/api/projects/${project.id}/publications/${publicationId}`
+
+    await page.route(
+        url => url.pathname === `${publicationPath}/editor`,
+        async route => {
+            const response = await route.fetch()
+            const body = await response.json()
+            body.editor.publication = {
+                ...body.editor.publication,
+                state: 'published',
+                externalId: '100',
+                externalUrl: 'https://social.example/@community/100',
+                publishedAt: Date.UTC(2026, 10, 30, 9, 0),
+            }
+            await route.fulfill({ response, json: body })
+        }
+    )
+    let active = false
+    let reason: string | null = null
+    let revision: string | null = null
+    const requests: unknown[] = []
+    await page.route(
+        url => url.pathname === `${publicationPath}/engagement-remote`,
+        async route => {
+            if (route.request().method() === 'GET') {
+                const action = new URL(route.request().url()).searchParams.get('action')
+                await route.fulfill({
+                    json: {
+                        active,
+                        revision,
+                        reason: action === 'like' ? reason : 'unsupported',
+                        externalId: '100',
+                        canUndo: true,
+                        metered: true,
+                    },
+                })
+                return
+            }
+            const body = route.request().postDataJSON()
+            requests.push(body)
+            active = body.active
+            revision = active ? 'liked' : 'unliked'
+            await route.fulfill({ json: { state: 'updated', active } })
+        }
+    )
+    await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
+    const menu = page.getByRole('button', { name: 'Channel actions' })
+    for (const [label, expectedActive] of [
+        ['Favourite on Mastodon', true],
+        ['Remove favourite on Mastodon', false],
+    ] as const) {
+        await menu.click()
+        const action = page.getByRole('menuitem', { name: label, exact: true })
+        await expect(action).toBeEnabled()
+        await action.click()
+        const dialog = page.getByRole('dialog', { name: label })
+        await expect(dialog).toContainText('Mastodon community')
+        await expect(dialog).toContainText('The platform may charge for this request.')
+        expect(requests).toHaveLength(expectedActive ? 0 : 1)
+        await dialog.getByRole('button', { name: label }).click()
+        await expect(dialog).toBeHidden()
+        if (expectedActive) {
+            await page.emulateMedia({ colorScheme: 'dark' })
+            await page.setViewportSize({ width: 390, height: 844 })
+        }
+    }
+    expect(requests).toEqual([
+        {
+            action: 'like',
+            active: true,
+            requestId: expect.any(String),
+            expectedExternalId: '100',
+            expectedRevision: null,
+        },
+        {
+            action: 'like',
+            active: false,
+            requestId: expect.any(String),
+            expectedExternalId: '100',
+            expectedRevision: 'liked',
+        },
+    ])
+    reason = 'reconnect_required'
+    await menu.click()
+    await expect(
+        page.getByRole('menuitem', { name: /Reconnect this channel to enable the action/ })
+    ).toBeDisabled()
+    await page.screenshot({
+        path: testInfo.outputPath('platform-engagement-mobile.png'),
+        animations: 'disabled',
+    })
+})
