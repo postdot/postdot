@@ -8,7 +8,7 @@ import {
     type DatabaseHandle,
 } from '@postdot/db'
 
-import { editFailure, type EditTarget } from '../../providers/edit-contract'
+import { editFailure, isEditFailure, type EditTarget } from '../../providers/edit-contract'
 import { providerEdit } from '../../providers/edit-registry'
 import type { PublisherRuntime } from '../publishers/runtime'
 import { effectFetcher } from '../workflow/providers/effect-fetcher'
@@ -211,28 +211,36 @@ export function createPublicationRemoteEditService(options: {
                 return current !== null && sameDestination(destination, current)
             }
 
+            let started = false
             async function complete(outcome: RemoteEditOutcome) {
                 clearInterval(heartbeat)
                 await renewing
                 const finalized = await store.finalize(
                     edit,
                     now(),
-                    deadline.aborted
-                        ? timeoutOutcome
-                        : ownership.signal.aborted
-                          ? {
-                                state: 'uncertain',
-                                code: 'claim_lost',
-                                message:
-                                    'The edit claim could not be renewed. Check the post on the platform',
-                            }
-                          : outcome
+                    // Nothing reached the platform before the effect started, so the edit failed.
+                    !started
+                        ? deadline.aborted
+                            ? editFailure(
+                                  'provider_timeout',
+                                  'The edit timed out before reaching the platform. Try again'
+                              )
+                            : outcome
+                        : deadline.aborted
+                          ? timeoutOutcome
+                          : ownership.signal.aborted
+                            ? {
+                                  state: 'uncertain',
+                                  code: 'claim_lost',
+                                  message:
+                                      'The edit claim could not be renewed. Check the post on the platform',
+                              }
+                            : outcome
                 )
                 options.onWorkScheduled?.()
                 return { kind: 'completed', outcome: finalized ?? timeoutOutcome } as const
             }
 
-            let started = false
             let outcome: RemoteEditOutcome
             try {
                 const connection = await options.publisher.publisherStore.getPublisherConnection(
@@ -297,21 +305,28 @@ export function createPublicationRemoteEditService(options: {
                             'Reconnect the channel before editing this post'
                         )
                     } else {
-                        const request = adapter.prepareRequest(
-                            target,
-                            prepared.accessToken,
-                            content
+                        const fetcher = effectFetcher(
+                            signal,
+                            options.fetcher ??
+                                ('fetcher' in prepared ? prepared.fetcher : undefined) ??
+                                fetch
                         )
+                        const current = adapter.readCurrent
+                            ? await adapter.readCurrent(target, prepared.accessToken, fetcher)
+                            : undefined
+                        const request = isEditFailure(current)
+                            ? current
+                            : adapter.prepareRequest(
+                                  target,
+                                  prepared.accessToken,
+                                  content,
+                                  current,
+                                  now()
+                              )
                         if ('state' in request) {
                             outcome = request
                         } else {
                             signal.throwIfAborted()
-                            const fetcher = effectFetcher(
-                                signal,
-                                options.fetcher ??
-                                    ('fetcher' in prepared ? prepared.fetcher : undefined) ??
-                                    fetch
-                            )
                             if (!(await store.start(edit, now()))) {
                                 outcome = editFailure(
                                     'write_conflict',

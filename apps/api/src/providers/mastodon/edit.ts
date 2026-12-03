@@ -1,4 +1,10 @@
-import { mastodonEditRequest, normalizeMastodonInstanceOrigin } from '@postdot/mastodon'
+import {
+    mastodonEditRequest,
+    normalizeMastodonInstanceOrigin,
+    readMastodonEditableStatus,
+    readMastodonPoll,
+    type MastodonEditableStatus,
+} from '@postdot/mastodon'
 
 import { describeText, editFailure, type ProviderEdit } from '../edit-contract'
 import { prepareMastodonReplyAccount } from './reply'
@@ -29,17 +35,29 @@ export const mastodonEdit: ProviderEdit = {
         })
         return prepared.kind === 'ready' ? prepared : null
     },
-    prepareRequest(target, token, content) {
+    async readCurrent(target, token, fetcher) {
+        const origin = originOf(target.endpointUrl)
+        if (!origin || !/^\d+$/.test(target.externalId)) return undefined
+        return readMastodonEditableStatus(origin, target.externalId, token, fetcher)
+    },
+    prepareRequest(target, token, content, current, now) {
         if (!target.scopes.some(scope => ['write', 'write:statuses'].includes(scope))) {
             return editFailure('forbidden', 'Reconnect Mastodon with permission to manage posts')
         }
         const origin = originOf(target.endpointUrl)
-        if (!origin || !/^\d+$/.test(target.externalId)) {
+        if (!origin || !/^\d+$/.test(target.externalId) || current === undefined) {
             return editFailure(
                 'invalid_request',
                 'The recorded Mastodon status or server address is invalid'
             )
         }
-        return mastodonEditRequest(origin, target.externalId, token, content.text!)
+        return mastodonEditRequest(
+            origin,
+            target.externalId,
+            token,
+            content.text!,
+            current as MastodonEditableStatus,
+            { now, hideTotals: readMastodonPoll(target.content.poll)?.hideTotals }
+        )
     },
 }

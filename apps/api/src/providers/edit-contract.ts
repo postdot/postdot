@@ -37,11 +37,32 @@ export interface ProviderEdit {
         accessToken: string
         fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
     } | null>
+    /**
+     * Reads the live post before the effect starts, for platforms whose edit replaces attributes
+     * that the request omits. A read is not an effect, so it runs before the effect marker.
+     */
+    readonly readCurrent?: (
+        target: EditTarget,
+        token: string,
+        fetcher: (input: string, init?: RequestInit) => Promise<Response>
+    ) => Promise<unknown>
     readonly prepareRequest: (
         target: EditTarget,
         token: string,
-        content: RemoteEditContent
+        content: RemoteEditContent,
+        current: unknown,
+        now: number
     ) => RemoteEditRequest | EditFailure
+}
+
+export function isEditFailure(value: unknown): value is EditFailure {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'state' in value &&
+        (value.state === 'failed' || value.state === 'uncertain') &&
+        'code' in value
+    )
 }
 
 export function editFailure(code: string, message: string): EditFailure {

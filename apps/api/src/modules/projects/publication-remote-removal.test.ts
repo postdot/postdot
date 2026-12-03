@@ -53,6 +53,14 @@ async function fixture({
             fetcher: async (url, init) => {
                 const path = new URL(String(url)).pathname
                 if (init?.method === 'PUT' && editFetch) return editFetch(url, init)
+                if (init?.method === 'GET' && path === '/api/v1/statuses/100')
+                    return Response.json({
+                        id: '100',
+                        sensitive: false,
+                        spoiler_text: '',
+                        media_attachments: [{ id: 'media-1' }],
+                        poll: null,
+                    })
                 if (init?.method === 'DELETE' && path.startsWith('/api/v1/statuses/')) {
                     expect(new Headers(init.headers).get('authorization')).toBe(
                         'Bearer synthetic-removal-token'
@@ -655,7 +663,9 @@ test('edits a published channel once per request and preserves the original targ
             expect(response.status).toBe(200)
             expect(await response.json()).toEqual({ state: 'updated' })
         }
-        expect(sends).toEqual([{ status: 'Revised' }])
+        expect(sends).toEqual([
+            { status: 'Revised', media_ids: ['media-1'], sensitive: false, spoiler_text: '' },
+        ])
         expect(
             (await f.request(path, f.owner.cookie, { ...input, requestId: 'stale-revision' }))
                 .status
