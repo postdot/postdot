@@ -1,5 +1,6 @@
 anonymization
 anthropics
+appview
 automations
 Autonomos
 avifenc
@@ -17,6 +18,9 @@ compdef
 compinit
 cookieless
 CPUPerc
+crosspost
+crossposted
+crossposting
 cursoring
 Cutover
 dammyjay
@@ -32,6 +36,8 @@ earendil
 Elysia
 emojibase
 Español
+favourite
+favourited
 favourites
 Français
 frimousse
@@ -104,6 +110,7 @@ pyyaml
 quicktime
 qwen
 reblog
+reblogged
 reblogs
 rebuildable
 reconsiderable
@@ -111,6 +118,8 @@ reconstructable
 refetches
 refreshable
 Replayable
+reposted
+reposting
 reposts
 reshares
 reskin
@@ -143,7 +152,9 @@ transactionally
 Turborepo
 ueberdosis
 umami
+unfavourite
 unintegrated
+unliked
 unprofiled
 unprojected
 unreviewed
