@@ -14,3 +14,5 @@ const installedEngagement: readonly ProviderEngagement[] = [
 export function providerEngagement(id: string) {
     return installedEngagement.find(provider => provider.id === id)
 }
+
+export type { SessionOverrides } from './bluesky/credential-session'

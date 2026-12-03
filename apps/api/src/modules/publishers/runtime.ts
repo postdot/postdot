@@ -14,6 +14,7 @@ import {
     providerApplicationPolicies,
     publisherConnectionPolicies,
     createProviderRuntime,
+    configuredDeploymentApplications,
     type ProviderRuntimeOptions,
 } from '../../providers/registry'
 export interface PublisherRuntimeBaseOptions {
@@ -60,12 +61,7 @@ export function createPublisherRuntime(database: DatabaseHandle, options: Publis
         now,
         createId,
     })
-    const deploymentApplicationProviders = [
-        ...(options.linkedin ? ['linkedin'] : []),
-        ...(options.bluesky ? ['bluesky'] : []),
-        ...(options.facebook ? ['facebook'] : []),
-        ...(options.x ? ['x'] : []),
-    ]
+    const deploymentApplicationProviders = configuredDeploymentApplications(options)
     const listConfiguredApplicationProviders = async (): Promise<readonly string[]> => {
         const stored = await providerApplicationStore.listProviderApplicationConfigurations()
         const providers = new Set<string>(deploymentApplicationProviders)

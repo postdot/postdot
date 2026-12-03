@@ -14,6 +14,27 @@ import { Elysia } from 'elysia'
 const unTracedPaths = new Set(['/health', '/ready', '/metrics'])
 const routedSpans = new WeakSet<Span>()
 
+// Routes whose segment after the prefix is a bearer token.
+const tokenPathPrefixes = [
+    '/api/media/public/',
+    '/api/access/invitations/',
+    '/api/auth/reset-password/',
+] as const
+// Fixed segments that share a token prefix but carry no secret.
+const literalTokenSegments = new Set(['accept'])
+
+/** Replace a bearer token carried in the request path before it reaches logs or spans. */
+export function requestPathForTelemetry(path: string): string {
+    const prefix = tokenPathPrefixes.find(candidate => path.startsWith(candidate))
+    if (prefix === undefined) return path
+    const rest = path.slice(prefix.length)
+    const separator = rest.indexOf('/')
+    const segment = separator === -1 ? rest : rest.slice(0, separator)
+    // A route template (":invitationId") or a fixed segment is not a secret.
+    if (segment.startsWith(':') || literalTokenSegments.has(segment)) return path
+    return `${prefix}:token${separator === -1 ? '' : rest.slice(separator)}`
+}
+
 /**
  * Server spans for every HTTP request, named after the matched route template. Spans record
  * the method, route, path and status only: no headers, cookies, query strings or bodies.
@@ -27,17 +48,18 @@ export function createHttpTracingPlugin(enabled: boolean) {
         .wrap(handle => request => {
             const url = new URL(request.url)
             if (unTracedPaths.has(url.pathname)) return handle(request)
+            const path = requestPathForTelemetry(url.pathname)
             const parent = propagation.extract(
                 context.active(),
                 Object.fromEntries(request.headers.entries())
             )
             return tracer.startActiveSpan(
-                `${request.method} ${url.pathname}`,
+                `${request.method} ${path}`,
                 {
                     kind: SpanKind.SERVER,
                     attributes: {
                         'http.request.method': request.method,
-                        'url.path': url.pathname,
+                        'url.path': path,
                         'url.scheme': url.protocol.replace(':', ''),
                     },
                 },
@@ -52,7 +74,7 @@ export function createHttpTracingPlugin(enabled: boolean) {
                         if (response.status >= 500) span.setStatus({ code: SpanStatusCode.ERROR })
                         return response
                     } catch (error) {
-                        span.recordException(error instanceof Error ? error : String(error))
+                        span.recordException({ name: 'RequestError' })
                         span.setStatus({ code: SpanStatusCode.ERROR })
                         throw error
                     } finally {
@@ -88,7 +110,7 @@ export function withWorkSpan<T>(
             try {
                 return await work()
             } catch (error) {
-                span.recordException(error instanceof Error ? error : String(error))
+                span.recordException({ name: 'BackgroundWorkError' })
                 span.setStatus({ code: SpanStatusCode.ERROR })
                 throw error
             } finally {

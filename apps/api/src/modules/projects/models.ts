@@ -26,6 +26,7 @@ import type {
 } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 
+import { oauthReadinessSchema } from '../../providers/application-presentation'
 import { serverProviders } from '../../providers/registry'
 import {
     resolveBuiltInChannelProfile,
@@ -1122,33 +1123,7 @@ export const customHttpConnectionResponse = Type.Object({
 
 export const publisherConnectionsSchema = Type.Object({
     connections: Type.Array(publisherConnectionSchema),
-    oauthReadiness: Type.Object({
-        instagram: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-        facebook: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-        linkedin: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-        bluesky: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-        x: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-    }),
+    oauthReadiness: oauthReadinessSchema,
 })
 
 export const publisherDisconnectedSchema = Type.Object({

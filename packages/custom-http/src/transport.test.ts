@@ -270,6 +270,7 @@ describe('custom HTTP transport', () => {
 
         expect(result).toEqual({ type: 'published' })
         const request = requests[0]!
+        expect(request.sensitivePath).toBe(true)
         expect(request.url.pathname).toBe(
             '/hooks/path-secret%2Fwith%3Freserved-characters-123456789/publish'
         )

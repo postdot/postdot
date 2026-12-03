@@ -78,3 +78,5 @@ export function providerTextRule(algorithm: string | null | undefined) {
         .map(provider => providerRegistry.get(provider.id)?.text)
         .find(text => text?.algorithm === algorithm)
 }
+
+export const defaultFirstCommentProvider = blueskyProvider.id

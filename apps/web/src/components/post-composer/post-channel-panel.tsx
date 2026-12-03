@@ -342,9 +342,7 @@ export function PostChannelPanel({
                     return uncertain
                         ? {
                               position: uncertain.position,
-                              needsCid:
-                                  editor.profile.profile.execution.kind === 'built_in' &&
-                                  editor.profile.profile.execution.contractId === 'bluesky',
+                              needsCid: provider?.threadReceiptNeedsCid === true,
                           }
                         : undefined
                 })()}

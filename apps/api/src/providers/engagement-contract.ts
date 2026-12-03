@@ -1,16 +1,15 @@
-import type { BlueskyFetcher, restoreBlueskySession } from '@postdot/bluesky'
 import type { ExternalEffectOutcome } from '@postdot/core'
 import type { PublicationFirstComment, PublicationReplyWork } from '@postdot/db'
 
 import type { PublisherRuntime } from '../modules/publishers/runtime'
-export interface EngagementContext {
+import type { SessionOverrides } from './engagement-registry'
+
+export interface EngagementContext extends SessionOverrides {
     readonly publisher: PublisherRuntime
     readonly signal: AbortSignal
     readonly now: number
     readonly stillEligible: () => Promise<boolean>
     readonly onDispatch: () => void
-    readonly restoreSession?: typeof restoreBlueskySession
-    readonly contextFetcher?: BlueskyFetcher
 }
 export type PreparedFirstComment = PublicationFirstComment & {
     rootUri: string

@@ -5,7 +5,7 @@ import { Elysia } from 'elysia'
 import pino, { type DestinationStream, type Logger } from 'pino'
 
 import type { PostdotLoggingConfig } from '../config'
-import { emitPinoLine } from '../telemetry-instrumentation'
+import { emitPinoLine, requestPathForTelemetry } from '../telemetry-instrumentation'
 
 const levelNames: Record<number, string> = {
     10: 'TRACE',
@@ -48,7 +48,7 @@ export function createRequestLogger(options: PostdotLoggingConfig | undefined, l
             if (requestId !== undefined) set.headers['x-request-id'] = requestId
             const fields = requestFields(
                 request,
-                route ?? path,
+                requestPathForTelemetry(route ?? path),
                 status,
                 requestDuration(request, requestStartTimes),
                 requestId

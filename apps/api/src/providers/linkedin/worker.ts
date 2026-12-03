@@ -65,15 +65,16 @@ export function createLinkedInProviderAdapter(
                     createLinkedInTextPublisher({
                         fetcher: effectFetcher(input.signal, undefined, input.assertActive),
                     }),
+                // Uploads use provider-issued URLs that can carry signed credentials.
                 imagePublisher:
                     options.imagePublisher ??
                     createLinkedInImagePublisher({
-                        fetcher: effectFetcher(input.signal, undefined, input.assertActive),
+                        fetcher: effectFetcher(input.signal, fetch, input.assertActive),
                     }),
                 videoPublisher:
                     options.videoPublisher ??
                     createLinkedInVideoPublisher({
-                        fetcher: effectFetcher(input.signal, undefined, input.assertActive),
+                        fetcher: effectFetcher(input.signal, fetch, input.assertActive),
                     }),
                 allowVideo:
                     (options.revision ?? LINKEDIN_EXECUTION_CONTRACT_REVISION) ===

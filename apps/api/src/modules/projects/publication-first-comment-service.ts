@@ -1,4 +1,3 @@
-import type { BlueskyFetcher, restoreBlueskySession } from '@postdot/bluesky'
 import { processNextExternalEffect, type ExternalEffectOutcome } from '@postdot/core'
 import {
     createAccessStore,
@@ -8,6 +7,7 @@ import {
     type PublicationFirstComment,
 } from '@postdot/db'
 
+import type { EngagementContext } from '../../providers/engagement-contract'
 import { providerEngagement } from '../../providers/engagement-registry'
 import { providerCommentPolicies, commentPolicy } from '../../providers/registry'
 import type { PublisherRuntime } from '../publishers/runtime'
@@ -28,8 +28,8 @@ export function createPublicationFirstCommentService(options: {
     readonly database: DatabaseHandle
     readonly publisher: PublisherRuntime
     readonly now?: () => number
-    readonly restoreSession?: typeof restoreBlueskySession
-    readonly contextFetcher?: BlueskyFetcher
+    readonly restoreSession?: EngagementContext['restoreSession']
+    readonly contextFetcher?: EngagementContext['contextFetcher']
     readonly performComment?: (
         work: PublicationFirstComment,
         signal: AbortSignal

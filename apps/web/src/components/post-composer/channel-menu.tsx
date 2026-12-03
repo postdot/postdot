@@ -320,6 +320,7 @@ export function ChannelMenu({
             <PublicationPinDialog pin={pin} channel={remoteRemoval.channelLabel} thread={thread} />
             {editOpen && !editUnavailable && platformProvider ? (
                 <PublicationRemoteEditDialog
+                    providerId={platformProvider.id}
                     projectId={project.id}
                     publicationId={editor.publication.id}
                     platform={platformProvider.name}

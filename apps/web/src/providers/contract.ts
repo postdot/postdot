@@ -5,6 +5,7 @@ import type { api } from '@/lib/api'
 import type {
     ChannelListItem,
     MediaReference,
+    ProviderAnalyticsPage,
     ProviderApplication,
     ProviderApplicationProvider,
     PublisherConnection,
@@ -13,6 +14,7 @@ import type { MediaSelection } from '@/lib/target-media'
 import type { Locale } from '@/paraglide/runtime.js'
 
 import type { ProviderApplicationDefinition } from './application-contract'
+import type { ProviderEditorProfile } from './editor-dialects'
 
 export interface ProviderConnectionProps {
     readonly channel: ChannelListItem
@@ -29,10 +31,11 @@ export interface ProviderDefinition {
     readonly name: string
     readonly suggestedName?: string
     readonly profileLabel: () => string
-    readonly editor: 'plain' | 'article' | 'discord'
+    readonly editor: 'plain' | 'article' | ProviderEditorProfile
     readonly supportsRemoteRemoval?: boolean
     readonly supportsRemoteEdit?: boolean
     readonly supportsRemotePin?: boolean
+    readonly threadReceiptNeedsCid?: boolean
     /** Platform vocabulary for engagement actions; the shared wording applies otherwise. */
     readonly engagementLabel?: (action: 'like' | 'repost', active: boolean) => string
     readonly projectRemoteEdit?: (
@@ -75,6 +78,11 @@ export interface ProviderDefinition {
         }>
         readonly mosaic?: 'tight' | 'spaced'
         readonly Footer?: ComponentType
+        readonly Body?: ComponentType<{ readonly body: string }>
+        readonly BeforeTitle?: ComponentType<{
+            readonly target?: Readonly<Record<string, unknown>>
+        }>
+        readonly AfterTitle?: ComponentType<{ readonly target?: Readonly<Record<string, unknown>> }>
         readonly Poll?: ComponentType<{ readonly poll: unknown }>
         readonly footerClassName?: string
         /**
@@ -109,6 +117,7 @@ export interface ProviderDefinition {
         ) => string
     }
     readonly fields?: readonly ProviderFieldDefinition[]
+    readonly validationMessages?: Readonly<Record<string, () => string>>
     /** Localized names for content fields whose schema has no title, by JSON pointer. */
     readonly fieldLabels?: Readonly<Record<string, (locale?: Locale) => string>>
     /** Localized names for enum values, by field JSON pointer then value. */
@@ -116,7 +125,11 @@ export interface ProviderDefinition {
         Record<string, Readonly<Record<string, (locale?: Locale) => string>>>
     >
     readonly textLimit?: (profile: unknown, target?: unknown) => number | null
-    readonly templateUpgrade?: { readonly revision: string; readonly presetId: string }
+    readonly templateUpgrade?: {
+        readonly revision: string
+        readonly presetId: string
+        readonly loadLabel?: () => string
+    }
     readonly markerClassName?: string
     readonly authoring?: { readonly preserveEmptyHeadline: boolean }
     readonly text?: {
@@ -129,6 +142,7 @@ export interface ProviderDefinition {
         }>
     }
     readonly analytics?: {
+        readonly assistantHistory?: boolean
         readonly listHistory: (
             reader: Partial<typeof api>,
             projectId: string,
@@ -210,6 +224,4 @@ export interface ProviderTextValidation {
     readonly weightedLength: number | null
     readonly hasInvalidCharacters: boolean
 }
-export type ProviderAnalyticsPage = Awaited<
-    ReturnType<typeof api.listLatestBlueskyProviderAnalytics>
->
+export type { ProviderAnalyticsPage }

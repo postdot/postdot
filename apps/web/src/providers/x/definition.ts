@@ -15,7 +15,21 @@ import { XWeightedTextCount } from './text-count'
 
 export const xProvider = {
     id: 'x',
-    fields: [threadField('x', ['post-v2', 'post-v3']), quoteField('x', ['post-v3'])],
+    fields: [
+        threadField('x', ['post-v2', 'post-v3'], text => {
+            const result = parseXPostText(text)
+            return {
+                count: result.weightedLength,
+                limit: X_MAX_WEIGHTED_POST_LENGTH,
+                invalid:
+                    !text.trim() ||
+                    !result.valid ||
+                    result.weightedLength === null ||
+                    result.weightedLength > X_MAX_WEIGHTED_POST_LENGTH,
+            }
+        }),
+        quoteField('x', ['post-v3']),
+    ],
     quote: {
         author: url => quoteHandle(url, /^\/(?!i\/)([A-Za-z0-9_]{1,15})\/status/),
         // X removed quotes from its self-serve API plans; the X application opts in.

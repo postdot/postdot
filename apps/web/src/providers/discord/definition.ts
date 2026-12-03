@@ -1,6 +1,7 @@
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
+import { PublicationDiscordBody } from './publication-body'
 
 export const discordProvider = {
     id: 'discord',
@@ -29,6 +30,7 @@ export const discordProvider = {
     preview: {
         layout: 'message',
         accountDriven: true,
+        Body: PublicationDiscordBody,
         mediaClassName: 'max-w-[400px] rounded-lg',
     },
 } as const satisfies ProviderDefinition

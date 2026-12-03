@@ -12,7 +12,6 @@ import { ChannelAvatar } from '@/components/identity-visuals'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { CopyableText, MediaCopyTools } from '@/components/preview-copy'
 import { PublicationArticleBody } from '@/components/publication-article-body'
-import { PublicationDiscordBody } from '@/components/publication-discord-body'
 import type { Channel, ChannelListItem, MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
@@ -90,20 +89,9 @@ export function PublicationDraftPreview({
     const Poll = definition?.preview.Poll
     const article = definition?.preview.layout === 'article'
     const message = definition?.preview.layout === 'message'
-    const devtoTags =
-        article && platform === 'devto' && Array.isArray(target?.tags)
-            ? target.tags.filter(
-                  (item): item is string => typeof item === 'string' && item.trim() !== ''
-              )
-            : []
-    const devtoSeries =
-        article &&
-        platform === 'devto' &&
-        typeof target?.series === 'string' &&
-        target.series.trim() !== ''
-            ? target.series.trim()
-            : null
-    const devtoDraft = article && platform === 'devto' && target?.published === false
+    const BeforeTitle = definition?.preview.BeforeTitle
+    const AfterTitle = definition?.preview.AfterTitle
+    const Body = definition?.preview.Body
     const wideContent = definition?.preview.mosaic === 'tight'
     const social = definition !== undefined && !article && !message
     const accountDriven = definition?.preview.accountDriven ?? false
@@ -234,18 +222,7 @@ export function PublicationDraftPreview({
 
     const postBody = (
         <>
-            {devtoDraft || devtoSeries ? (
-                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {devtoDraft ? (
-                        <span className="rounded bg-surface-inset px-1.5 py-0.5 font-medium">
-                            {m.publication_preview_devto_draft()}
-                        </span>
-                    ) : null}
-                    {devtoSeries ? (
-                        <span>{m.publication_preview_devto_series({ series: devtoSeries })}</span>
-                    ) : null}
-                </div>
-            ) : null}
+            {BeforeTitle ? <BeforeTitle target={target} /> : null}
             {preview.showTitle && preview.title !== '' ? (
                 <CopyableText
                     action="copy-title"
@@ -256,13 +233,7 @@ export function PublicationDraftPreview({
                     </h2>
                 </CopyableText>
             ) : null}
-            {devtoTags.length > 0 ? (
-                <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
-                    {devtoTags.map((tag, index) => (
-                        <li key={`${tag}-${index}`}>#{tag}</li>
-                    ))}
-                </ul>
-            ) : null}
+            {AfterTitle ? <AfterTitle target={target} /> : null}
 
             {preview.hasText ? (
                 <CopyableText
@@ -271,8 +242,8 @@ export function PublicationDraftPreview({
                     text={copyable ? preview.body : undefined}>
                     {article ? (
                         <PublicationArticleBody body={preview.body} />
-                    ) : message ? (
-                        <PublicationDiscordBody body={preview.body} />
+                    ) : Body ? (
+                        <Body body={preview.body} />
                     ) : (
                         <p
                             data-publication-preview-content="true"

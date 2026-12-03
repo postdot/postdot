@@ -1,3 +1,8 @@
+import {
+    providerConnectionTools,
+    providerAnalyticsReadTools,
+    providerAnalyticsDetailTools,
+} from '../../providers/operation-registry'
 import type { PostdotApiKeyCapability } from '../projects/api-key-permissions'
 
 type Arguments = Readonly<Record<string, unknown>>
@@ -418,26 +423,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         guidance: 'Connects a custom HTTP webhook destination using supplied endpoint credentials.',
     },
-    {
-        operationId: 'createDevtoPublisherConnection',
-        openWorld: true,
-        confirm: true,
-        guidance: 'Connects a DEV Community publisher using an API key stored encrypted at rest.',
-    },
-    {
-        operationId: 'createDiscordPublisherConnection',
-        rename: { channelId: 'discordChannelId' },
-        openWorld: true,
-        confirm: true,
-        guidance:
-            'Connects a Discord bot token and target Discord channel ID stored encrypted at rest.',
-    },
-    {
-        operationId: 'createTelegramPublisherConnection',
-        openWorld: true,
-        confirm: true,
-        guidance: 'Connects a Telegram bot token and chat ID stored encrypted at rest.',
-    },
+    ...providerConnectionTools,
     { operationId: 'disconnectProjectPublisher', destructive: true, confirm: true },
     { operationId: 'getProjectChannelSharing' },
     { operationId: 'listProjectChannelOccupancy' },
@@ -653,22 +639,9 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
 
     // Analytics
-    { operationId: 'getBlueskyProviderAnalytics' },
-    { operationId: 'getDevtoProviderAnalytics' },
-    { operationId: 'getFacebookProviderAnalytics' },
-    { operationId: 'getInstagramProviderAnalytics' },
-    { operationId: 'getMastodonProviderAnalytics' },
+    ...providerAnalyticsReadTools,
     { operationId: 'getProjectAnalytics' },
-    { operationId: 'getLatestBlueskyProviderAnalytics' },
-    { operationId: 'getLatestFacebookProviderAnalytics' },
-    { operationId: 'getLatestInstagramProviderAnalytics' },
-    { operationId: 'getLatestMastodonProviderAnalytics' },
-    { operationId: 'getLatestDevtoProviderAnalytics' },
-    { operationId: 'collectBlueskyProviderAnalytics', openWorld: true, confirm: true },
-    { operationId: 'collectFacebookProviderAnalytics', openWorld: true, confirm: true },
-    { operationId: 'collectInstagramProviderAnalytics', openWorld: true, confirm: true },
-    { operationId: 'collectMastodonProviderAnalytics', openWorld: true, confirm: true },
-    { operationId: 'collectDevtoProviderAnalytics', openWorld: true, confirm: true },
+    ...providerAnalyticsDetailTools,
 
     // Webhooks
     { operationId: 'getWebhook' },

@@ -1,0 +1,49 @@
+import type { PlatformHostTarget } from '../modules/diagnostics/checks'
+
+interface PlatformDefinition {
+    readonly label: string
+    readonly hosts: readonly PlatformHostTarget[]
+}
+
+export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = {
+    bluesky: {
+        label: 'Bluesky',
+        hosts: [
+            { host: 'bsky.social', port: 443 },
+            { host: 'public.api.bsky.app', port: 443 },
+        ],
+    },
+    devto: {
+        label: 'DEV.to',
+        hosts: [{ host: 'dev.to', port: 443 }],
+    },
+    discord: {
+        label: 'Discord',
+        hosts: [{ host: 'discord.com', port: 443 }],
+    },
+    facebook: {
+        label: 'Facebook',
+        hosts: [{ host: 'graph.facebook.com', port: 443 }],
+    },
+    instagram: {
+        label: 'Instagram',
+        hosts: [
+            { host: 'graph.instagram.com', port: 443 },
+            { host: 'graph.facebook.com', port: 443 },
+        ],
+    },
+    linkedin: {
+        label: 'LinkedIn',
+        hosts: [{ host: 'api.linkedin.com', port: 443 }],
+    },
+    telegram: {
+        label: 'Telegram',
+        hosts: [{ host: 'api.telegram.org', port: 443 }],
+    },
+    x: {
+        label: 'X',
+        hosts: [{ host: 'api.x.com', port: 443 }],
+    },
+}
+
+export const instancePlatformHosts = new Map<string, string>([['mastodon', 'Mastodon']])

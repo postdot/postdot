@@ -1,5 +1,6 @@
 import { OAuthConnectionDialog } from '@/components/oauth-connection-dialog'
 import { api } from '@/lib/api'
+import * as m from '@/paraglide/messages.js'
 
 import type { ProviderConnectionProps } from '../contract'
 
@@ -8,6 +9,7 @@ export default function Connection(props: ProviderConnectionProps) {
         <OAuthConnectionDialog
             channel={props.channel}
             provider="Instagram"
+            description={m.provider_instagram_description}
             disabled={props.disabled}
             reconnect={props.reconnect}
             applications={props.applications}

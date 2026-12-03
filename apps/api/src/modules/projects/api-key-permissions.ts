@@ -1,3 +1,8 @@
+import {
+    nonInteractiveConnectProviders,
+    providerAnalyticsIds,
+} from '../../providers/operation-registry'
+
 export const postdotApiKeyCapabilities = [
     'project:read',
     'project:manage',
@@ -93,8 +98,6 @@ export function capabilitiesForPermissions(
         return permissions[resource]?.includes(action) ?? false
     })
 }
-
-const nonInteractiveConnectProviders = new Set(['custom-http', 'devto', 'discord', 'telegram'])
 
 /**
  * Translate an API request to one explicitly allowed capability. Unknown
@@ -768,7 +771,7 @@ export function requiredApiKeyCapability(
         if (
             (detail.length === 2 || (detail.length === 3 && detail[2] === 'latest')) &&
             detail[0] === 'provider' &&
-            ['bluesky', 'devto', 'facebook', 'instagram', 'mastodon'].includes(detail[1] ?? '') &&
+            providerAnalyticsIds.has(detail[1] ?? '') &&
             normalizedMethod === 'GET'
         ) {
             return 'project:read'
@@ -776,7 +779,7 @@ export function requiredApiKeyCapability(
         if (
             detail.length === 3 &&
             detail[0] === 'provider' &&
-            ['bluesky', 'devto', 'facebook', 'instagram', 'mastodon'].includes(detail[1] ?? '') &&
+            providerAnalyticsIds.has(detail[1] ?? '') &&
             detail[2] === 'collect' &&
             normalizedMethod === 'POST'
         ) {

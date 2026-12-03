@@ -9,6 +9,7 @@ import type { DatabaseHandle } from '@postdot/db'
 import type { MediaStore } from '@postdot/media'
 import { createTransport } from 'nodemailer'
 
+import { fixedPlatformHosts, instancePlatformHosts } from '../../providers/diagnostic-hosts'
 import type { TelemetryStatusSummary } from '../../telemetry'
 import { assistantHostErrors, type AssistantHostState } from '../assistant/leadership'
 import type { PostdotSmtpConfig } from '../email/delivery'
@@ -129,52 +130,6 @@ function summarizeAssistant(state: AssistantDiagnosticsState): DiagnosticCheckRe
 
 export interface DiagnosticsChecksService {
     runChecks(): Promise<DiagnosticChecksRunResult>
-}
-
-interface PlatformDefinition {
-    readonly label: string
-    readonly hosts: readonly PlatformHostTarget[]
-}
-
-const BUILTIN_PLATFORM_HOSTS: Readonly<Record<string, PlatformDefinition>> = {
-    bluesky: {
-        label: 'Bluesky',
-        hosts: [
-            { host: 'bsky.social', port: 443 },
-            { host: 'public.api.bsky.app', port: 443 },
-        ],
-    },
-    devto: {
-        label: 'DEV.to',
-        hosts: [{ host: 'dev.to', port: 443 }],
-    },
-    discord: {
-        label: 'Discord',
-        hosts: [{ host: 'discord.com', port: 443 }],
-    },
-    facebook: {
-        label: 'Facebook',
-        hosts: [{ host: 'graph.facebook.com', port: 443 }],
-    },
-    instagram: {
-        label: 'Instagram',
-        hosts: [
-            { host: 'graph.instagram.com', port: 443 },
-            { host: 'graph.facebook.com', port: 443 },
-        ],
-    },
-    linkedin: {
-        label: 'LinkedIn',
-        hosts: [{ host: 'api.linkedin.com', port: 443 }],
-    },
-    telegram: {
-        label: 'Telegram',
-        hosts: [{ host: 'api.telegram.org', port: 443 }],
-    },
-    x: {
-        label: 'X',
-        hosts: [{ host: 'api.x.com', port: 443 }],
-    },
 }
 
 class CheckTimeoutError extends Error {
@@ -345,7 +300,7 @@ function isFileBackedSqlitePath(fileName: string | undefined): fileName is strin
     return true
 }
 
-function parseMastodonTarget(endpointUrl: string): PlatformHostTarget | null {
+function parseInstanceTarget(endpointUrl: string): PlatformHostTarget | null {
     try {
         const parsed = new URL(endpointUrl)
         if (!parsed.hostname) return null
@@ -740,9 +695,9 @@ export function createDiagnosticsChecksService(
             const runPlatformChecks = async (): Promise<readonly DiagnosticCheckResult[]> => {
                 let configuredApps: readonly string[]
                 let connectedKinds: readonly string[]
-                let mastodonEndpoints: readonly string[]
+                let instanceEndpoints: readonly { kind: string; endpoint_url: string }[]
                 try {
-                    const [apps, connectionRows, mastodonRows] = await withTimeout(
+                    const [apps, connectionRows, endpointRows] = await withTimeout(
                         () =>
                             Promise.all([
                                 listApplicationProviders(),
@@ -752,8 +707,11 @@ export function createDiagnosticsChecksService(
                                     )
                                     .all(),
                                 options.database.sql
-                                    .statement<{ readonly endpoint_url: string }, []>(
-                                        `select distinct pc.endpoint_url from publisher_connections pc inner join publishers p on p.id = pc.publisher_id where p.kind = 'mastodon' and pc.endpoint_url is not null`
+                                    .statement<
+                                        { readonly kind: string; readonly endpoint_url: string },
+                                        []
+                                    >(
+                                        `select distinct p.kind, pc.endpoint_url from publisher_connections pc inner join publishers p on p.id = pc.publisher_id where pc.endpoint_url is not null`
                                     )
                                     .all(),
                             ]),
@@ -761,7 +719,7 @@ export function createDiagnosticsChecksService(
                     )
                     configuredApps = apps
                     connectedKinds = connectionRows.map(row => row.kind)
-                    mastodonEndpoints = mastodonRows.map(row => row.endpoint_url)
+                    instanceEndpoints = endpointRows
                 } catch {
                     return [
                         {
@@ -775,7 +733,10 @@ export function createDiagnosticsChecksService(
                 const platformSet = new Set<string>()
                 for (const providerId of configuredApps) platformSet.add(providerId)
                 for (const kind of connectedKinds) {
-                    if (kind === 'mastodon' || kind in BUILTIN_PLATFORM_HOSTS) {
+                    if (
+                        instancePlatformHosts.has(kind) ||
+                        Object.hasOwn(fixedPlatformHosts, kind)
+                    ) {
                         platformSet.add(kind)
                     }
                 }
@@ -813,11 +774,13 @@ export function createDiagnosticsChecksService(
 
                 return Promise.all(
                     platforms.map(async (platform): Promise<DiagnosticCheckResult> => {
-                        if (platform === 'mastodon') {
+                        const instanceLabel = instancePlatformHosts.get(platform)
+                        if (instanceLabel !== undefined) {
                             const targetsByKey = new Map<string, PlatformHostTarget>()
                             let invalidCount = 0
-                            for (const endpointUrl of mastodonEndpoints) {
-                                const parsed = parseMastodonTarget(endpointUrl)
+                            for (const endpoint of instanceEndpoints) {
+                                if (endpoint.kind !== platform) continue
+                                const parsed = parseInstanceTarget(endpoint.endpoint_url)
                                 if (parsed === null) {
                                     invalidCount += 1
                                 } else {
@@ -827,12 +790,12 @@ export function createDiagnosticsChecksService(
                             const targets = Array.from(targetsByKey.values())
                             if (targets.length === 0) {
                                 return {
-                                    id: 'platform:mastodon',
+                                    id: `platform:${platform}`,
                                     status: invalidCount > 0 ? 'failed' : 'skipped',
                                     summary:
                                         invalidCount > 0
-                                            ? 'Configured Mastodon connection has an invalid instance URL.'
-                                            : 'No Mastodon instance hosts are configured.',
+                                            ? `Configured ${instanceLabel} connection has an invalid instance URL.`
+                                            : `No ${instanceLabel} instance hosts are configured.`,
                                 }
                             }
 
@@ -841,10 +804,10 @@ export function createDiagnosticsChecksService(
                             if (failed.length === 0 && invalidCount === 0) {
                                 const noun =
                                     targets.length === 1
-                                        ? '1 Mastodon instance host'
-                                        : `${targets.length} Mastodon instance hosts`
+                                        ? `1 ${instanceLabel} instance host`
+                                        : `${targets.length} ${instanceLabel} instance hosts`
                                 return {
-                                    id: 'platform:mastodon',
+                                    id: `platform:${platform}`,
                                     status: 'ok',
                                     summary: `${noun} passed DNS and TLS checks.`,
                                 }
@@ -853,16 +816,16 @@ export function createDiagnosticsChecksService(
                                 new Set(failed.map(outcome => (outcome.ok ? '' : outcome.step)))
                             ).filter(Boolean)
                             return {
-                                id: 'platform:mastodon',
+                                id: `platform:${platform}`,
                                 status: 'failed',
-                                summary: `${failed.length + invalidCount} of ${targets.length + invalidCount} Mastodon instance hosts failed DNS or TLS checks.`,
+                                summary: `${failed.length + invalidCount} of ${targets.length + invalidCount} ${instanceLabel} instance hosts failed DNS or TLS checks.`,
                                 ...(steps.length > 0
                                     ? { detail: `Steps: ${steps.join(', ')}` }
                                     : {}),
                             }
                         }
 
-                        const definition = BUILTIN_PLATFORM_HOSTS[platform]
+                        const definition = fixedPlatformHosts[platform]
                         if (!definition) {
                             return {
                                 id: `platform:${platform}`,

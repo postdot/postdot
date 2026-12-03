@@ -29,6 +29,7 @@ import {
 } from '@/lib/target-editor'
 import * as m from '@/paraglide/messages.js'
 import type { ProviderFieldContext } from '@/providers/contract'
+import type { ProviderEditorProfile } from '@/providers/editor-dialects'
 import { ProviderFieldControl } from '@/providers/field-control'
 import { providerField, providerTextRule } from '@/providers/registry'
 
@@ -42,7 +43,7 @@ interface TargetFieldControlProps {
     readonly context?: ProviderFieldContext
     readonly target?: Readonly<Record<string, unknown>>
     readonly error?: string
-    readonly editorProfile?: 'discord' | 'article'
+    readonly editorProfile?: ProviderEditorProfile | 'article'
     readonly field: TargetEditorField
     readonly fieldId: string
     readonly value: unknown

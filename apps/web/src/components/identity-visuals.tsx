@@ -1,15 +1,5 @@
 import { Avatar as DiceBearAvatar, Style } from '@dicebear/core'
 import lorelei from '@dicebear/styles/lorelei.json' with { type: 'json' }
-import blueskyIcon from '@iconify-icons/logos/bluesky'
-import devIcon from '@iconify-icons/logos/dev-icon'
-import discordIcon from '@iconify-icons/logos/discord-icon'
-import facebookIcon from '@iconify-icons/logos/facebook'
-import instagramIcon from '@iconify-icons/logos/instagram-icon'
-import linkedinIcon from '@iconify-icons/logos/linkedin-icon'
-import mastodonIcon from '@iconify-icons/logos/mastodon-icon'
-import telegramIcon from '@iconify-icons/logos/telegram'
-import xIcon from '@iconify-icons/logos/x'
-import youtubeIcon from '@iconify-icons/logos/youtube-icon'
 import { Icon } from '@iconify/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@postdot/ui/components/avatar'
 import { cn } from '@postdot/ui/lib/utils'
@@ -17,21 +7,9 @@ import { useMemo, type HTMLAttributes } from 'react'
 
 import type { Channel } from '@/lib/api'
 import { useChannelVariant, useChannelImage } from '@/lib/channel-identity-context'
+import { channelIcons } from '@/providers/identity-logos'
 
 const userStyle = new Style(lorelei)
-
-const channelIcons = {
-    bluesky: blueskyIcon,
-    devto: devIcon,
-    discord: discordIcon,
-    facebook: facebookIcon,
-    instagram: instagramIcon,
-    telegram: telegramIcon,
-    linkedin: linkedinIcon,
-    mastodon: mastodonIcon,
-    x: xIcon,
-    youtube: youtubeIcon,
-} as const
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId' | 'imageUrl'>
 type ChannelAvatarSize = 'xs' | 'sm' | 'md' | 'lg'

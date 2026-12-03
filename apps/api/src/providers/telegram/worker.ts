@@ -49,7 +49,8 @@ export function createTelegramProviderAdapter(
                 options.createPublisher ??
                     (() =>
                         createTelegramPublisher({
-                            fetcher: effectFetcher(input.signal, undefined, input.assertActive),
+                            // The Bot API requires the token in the URL path.
+                            fetcher: effectFetcher(input.signal, fetch, input.assertActive),
                         }))
             ),
     }

@@ -1,15 +1,15 @@
 import { isCustomHttpAuthentication } from '@postdot/core'
 import { CUSTOM_HTTP_PUBLISHER_KIND, normalizeCustomHttpEndpoint } from '@postdot/custom-http'
 import type { createManualStore, AccessStore } from '@postdot/db'
-import type { DevtoFetcher } from '@postdot/devto'
-import type { DiscordFetcher } from '@postdot/discord'
-import type { MastodonFetcher } from '@postdot/mastodon'
-import type { TelegramFetcher } from '@postdot/telegram'
 import type { Logger } from 'pino'
 import { Type } from 'typebox'
 
 import { type AuthenticatedElysia } from '../../plugins/auth'
-import { registerProviderPublisherRoutes } from '../../providers/routes'
+import { readOAuthReadiness } from '../../providers/application-presentation'
+import {
+    registerProviderPublisherRoutes,
+    type ProviderConnectionFetchers,
+} from '../../providers/routes'
 import type { PublisherRuntime } from '../publishers/runtime'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { createChannelAccessPolicy } from './channel-access-policy'
@@ -33,11 +33,7 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
         readonly access: AccessStore
         readonly logger?: Logger
         readonly onWorkScheduled?: () => void
-        readonly mastodonFetcher?: MastodonFetcher
-        readonly discordFetcher?: DiscordFetcher
-        readonly telegramFetcher?: TelegramFetcher
-        readonly devtoFetcher?: DevtoFetcher
-    }
+    } & ProviderConnectionFetchers
 ) {
     const { publisherStore } = publisher
     const routes = app
@@ -69,25 +65,9 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
                     })
                 }
 
-                const readiness = async (resolve: () => Promise<unknown>) => {
-                    try {
-                        return (await resolve()) === undefined
-                            ? ('not_configured' as const)
-                            : ('ready' as const)
-                    } catch {
-                        return 'unavailable' as const
-                    }
-                }
-                const [linkedin, bluesky, x, facebook, instagram] = await Promise.all([
-                    readiness(() => publisher.resolveLinkedInApplication()),
-                    readiness(() => publisher.resolveBlueskyApplication()),
-                    readiness(() => publisher.resolveXApplication()),
-                    readiness(() => publisher.resolveFacebookApplication()),
-                    readiness(() => publisher.resolveInstagramApplication()),
-                ])
                 return {
                     connections,
-                    oauthReadiness: { linkedin, bluesky, x, facebook, instagram },
+                    oauthReadiness: await readOAuthReadiness(publisher),
                 }
             }
         )
@@ -258,7 +238,6 @@ export function registerPublisherRoutes<const Routes extends Record<string, unkn
                     true
             )
         },
-        mastodonFetcher: options.mastodonFetcher ?? publisher.mastodon.fetcher,
     }
 
     return registerProviderPublisherRoutes(routes, publisher, providerOptions).delete(

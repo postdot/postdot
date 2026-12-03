@@ -5,7 +5,7 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 
 import { ChannelCreationDialog } from '@/components/channel-creation-dialog'
 import {
@@ -16,7 +16,6 @@ import { ChannelProfileEditorDialog } from '@/components/channel-profile-editor-
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
 import { EmptyState } from '@/components/empty-state'
-import { FacebookPagePickerDialog } from '@/components/facebook-page-picker-dialog'
 import { ProjectPage } from '@/components/project-page'
 import { PublisherConnectionPanel } from '@/components/publisher-connection-panel'
 import type { Channel } from '@/lib/api'
@@ -30,11 +29,12 @@ import {
 } from '@/lib/publication-recovery'
 import type { PublisherCallbackResult } from '@/lib/publisher-connection-feedback'
 import * as m from '@/paraglide/messages.js'
+import { providerCallbackCopy, type ProviderSelection } from '@/providers/connection-callbacks'
 
 import { ChannelCadenceDialog } from './channel-cadence-dialog'
 
 interface ChannelManagementPageProps {
-    readonly facebookSelection?: { readonly selection: string; readonly channelId: string }
+    readonly providerSelection?: ProviderSelection
     readonly onDismissPublisherFeedback?: () => Promise<void>
     readonly startCreating?: boolean
     readonly publisherFeedback?: {
@@ -46,10 +46,11 @@ interface ChannelManagementPageProps {
 export function ChannelManagementPage({
     onDismissPublisherFeedback,
     publisherFeedback,
-    facebookSelection,
+    providerSelection,
     startCreating = false,
 }: ChannelManagementPageProps) {
     useLanguage()
+    const SelectionDialog = providerSelection?.Dialog
     const { isInstanceAdmin, projects, session } = useDashboardGlobal()
     const { channels, connections, project, projectRole } = useProjectDashboard()
     const { postContent, postTitle, publicationTargets, sourceMedia } = usePublicationComposer()
@@ -117,22 +118,24 @@ export function ChannelManagementPage({
             }
             headerChildren={<ChannelScopeSwitch scope="project" projectId={project.id} />}
             title={m.channels_title()}>
-            {facebookSelection && canEditProject ? (
-                <FacebookPagePickerDialog
-                    key={facebookSelection.selection}
-                    projectId={project.id}
-                    channelId={facebookSelection.channelId}
-                    channelName={
-                        channels.find(channel => channel.id === facebookSelection.channelId)
-                            ?.name ?? 'Facebook'
-                    }
-                    selection={facebookSelection.selection}
-                    onClose={() => void onDismissPublisherFeedback?.()}
-                    onConnected={async () => {
-                        await onDismissPublisherFeedback?.()
-                        await onRefreshProject()
-                    }}
-                />
+            {providerSelection && SelectionDialog && canEditProject ? (
+                <Suspense fallback={null}>
+                    <SelectionDialog
+                        key={providerSelection.selection}
+                        projectId={project.id}
+                        channelId={providerSelection.channelId}
+                        channelName={
+                            channels.find(channel => channel.id === providerSelection.channelId)
+                                ?.name ?? providerSelection.providerName
+                        }
+                        selection={providerSelection.selection}
+                        onClose={() => void onDismissPublisherFeedback?.()}
+                        onConnected={async () => {
+                            await onDismissPublisherFeedback?.()
+                            await onRefreshProject()
+                        }}
+                    />
+                </Suspense>
             ) : null}
 
             {error && lifecycle === null ? (
@@ -369,18 +372,11 @@ function publisherCallbackCopy(result: PublisherCallbackResult): {
                 title: m.publisher_callback_publisher_exists_title(),
             }
         case 'channel_mismatch':
-            return {
-                title: m.youtube_channel_mismatch_title(),
-                description: m.youtube_channel_mismatch_description(),
-            }
         case 'channel_missing':
         case 'channel_ambiguous':
         case 'insufficient_scopes':
         case 'missing_refresh_token':
-            return {
-                title: m.youtube_connection_incomplete_title(),
-                description: m.youtube_connection_incomplete_description(),
-            }
+            return providerCallbackCopy(result)
         case 'incompatible_profile':
             return {
                 description: m.publisher_callback_incompatible_profile_description(),
