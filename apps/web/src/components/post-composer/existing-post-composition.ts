@@ -8,6 +8,8 @@ import { toDateTimeLocal } from '@/lib/date-time'
 import { canEditPublication } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 
+import { providerForProfile } from '@/providers/registry'
+
 import type { ExistingPostData } from './load-existing-post'
 import {
     initialPostComposition,
@@ -48,12 +50,15 @@ export function compositionFromPost(
         customizedTargetIds: new Set(editors.map(editor => editor.publication.id)),
         publicationTargets: editors.map(editor => {
             const locked = isCompositionChannelLocked(editor, options.readOnly)
-            const content = locked
+            const base = locked
                 ? (editor.selectedTarget?.content ?? editor.draft.content)
                 : editor.draft.content
             const profile = locked
                 ? (editor.selectedTargetProfile ?? editor.profile).profile
                 : editor.profile.profile
+            const edit = editor.remoteEditContent
+            const text = edit?.text === undefined ? base : withChannelText(profile, base, edit.text)
+            const content = edit ? (providerForProfile(profile)?.projectRemoteEdit?.(text, edit) ?? text) : text
             return {
                 id: editor.publication.id,
                 channelId: editor.channel.id,

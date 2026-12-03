@@ -10,6 +10,7 @@ export const facebookProvider = {
     name: 'Facebook',
     suggestedName: 'Facebook',
     supportsRemoteRemoval: true,
+    supportsRemoteEdit: true,
     remoteRemovalNote: () => m.publication_facebook_removal_note(),
     profileLabel: () => m.provider_apps_provider_facebook(),
     editor: 'plain',

@@ -11,6 +11,8 @@ const complete = (...words: string[]) =>
 test('completes the real command tree and inherited options without invoking handlers', () => {
     expect(complete('pub')).toEqual(['publications', 'publishers'])
     expect(complete('publications', 's')).toEqual(['save', 'schedule', 'show'])
+    expect(complete('publications', 'edit-')).toEqual(['edit-details', 'edit-remote'])
+    expect(complete('publications', 'edit-remote', '--')).toContain('--confirm')
     expect(complete('media', 'upload', '--p')).toEqual(['--profile', '--project'])
     expect(complete('media', 'upload', '--')).toContain('--file')
     expect(complete('publications', 'show', '--')).not.toContain('--file')

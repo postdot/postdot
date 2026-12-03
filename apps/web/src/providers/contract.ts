@@ -1,3 +1,4 @@
+import type { RemoteEditContent } from '@postdot/core'
 import type { ComponentType, ReactNode } from 'react'
 
 import type { api } from '@/lib/api'
@@ -30,6 +31,9 @@ export interface ProviderDefinition {
     readonly profileLabel: () => string
     readonly editor: 'plain' | 'article' | 'discord'
     readonly supportsRemoteRemoval?: boolean
+    readonly supportsRemoteEdit?: boolean
+    readonly projectRemoteEdit?: (content: Record<string, unknown>, edit: RemoteEditContent) => Record<string, unknown>
+    readonly remoteEditUnavailable?: (content: Readonly<Record<string, unknown>>) => string | undefined
     readonly unpublishesOnRemoteRemoval?: boolean
     readonly remoteRemovalUnsupported?: (
         connection: PublisherConnection | null

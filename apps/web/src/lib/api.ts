@@ -1853,6 +1853,26 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
     },
 
+    async getPublicationPlatformEdit(projectId: string, publicationId: string) {
+        return unwrap(await client.api.projects({ projectId }).publications({ publicationId })['edit-remote'].get())
+    },
+
+    async editPublicationOnPlatform(
+        projectId: string,
+        publicationId: string,
+        input: {
+            requestId: string
+            expectedExternalId: string
+            expectedRevision: string | null
+            content: import('@postdot/core').RemoteEditContent
+        }
+    ) {
+        return unwrap(await client.api.projects({ projectId }).publications({ publicationId })['edit-remote'].post({
+            ...input,
+            content: { ...input.content, tags: input.content.tags ? [...input.content.tags] : undefined },
+        }))
+    },
+
     async removePublicationFromPlatform(
         projectId: string,
         publicationId: string,

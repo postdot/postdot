@@ -16,6 +16,7 @@ export const mastodonProvider = {
     profileLabel: () => m.channel_mastodon_profile(),
     editor: 'plain',
     supportsRemoteRemoval: true,
+    supportsRemoteEdit: true,
     remoteRemovalNote: () => m.publication_remote_removal_mastodon_note(),
     fields: [
         threadField('mastodon', 'status-v4'),

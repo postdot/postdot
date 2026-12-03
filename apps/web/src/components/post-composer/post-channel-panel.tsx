@@ -1,4 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
+import {
+    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
 import { toast } from '@postdot/ui/components/toast'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -18,6 +21,7 @@ import {
     type PublicationOutcomeResolutionInput,
 } from '@/components/publication-outcome-panel'
 import { PublicationProfileAdoption } from '@/components/publication-profile-adoption'
+import { PublicationRemoteEditDialog } from '@/components/publication-remote-edit-dialog'
 import { PublicationRemoteRemovalDialog } from '@/components/publication-remote-removal-dialog'
 import { PublicationThreadProgress } from '@/components/publication-thread-progress'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
@@ -73,6 +77,7 @@ export function PostChannelPanel({
     const [notice, setNotice] = useState<'retry' | 'cancelled' | null>(null)
     const [cancelOpen, setCancelOpen] = useState(false)
     const [moveOpen, setMoveOpen] = useState(false)
+    const [editRemoteOpen, setEditRemoteOpen] = useState(false)
     const [removeRemoteOpen, setRemoveRemoteOpen] = useState(false)
     const [removeRemotePending, setRemoveRemotePending] = useState(false)
     const [removeRemoteError, setRemoveRemoteError] = useState<string | null>(null)
@@ -226,6 +231,18 @@ export function PostChannelPanel({
         }
     }
 
+    const publishedOnPlatform = publication.state === 'published' && publication.remoteRemoval?.state !== 'removed'
+    const editProvider = providerForProfile((editor.selectedTargetProfile ?? editor.profile).profile)
+    const editUnavailable = publishedOnPlatform
+        ? publication.deliveryMode === 'manual'
+            ? m.publication_edit_manual()
+            : editProvider?.supportsRemoteEdit
+                ? editProvider.remoteEditUnavailable?.(editor.selectedTarget?.content ?? content)
+                : m.publication_edit_unsupported()
+        : undefined
+    const canEditOnPlatform = publishedOnPlatform && publication.deliveryMode === 'automatic' &&
+        editProvider?.supportsRemoteEdit && !blocked && !editUnavailable && Boolean(publication.externalId)
+
     if (part === 'status') {
         const channelAccountLabel =
             provider && channelConnection
@@ -282,17 +299,39 @@ export function PostChannelPanel({
                                   )
                     }
                     otherActions={
-                        !blocked && editor.movement?.canMove ? (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={lifecycleBlocked}
+                        canEditOnPlatform && editProvider ? (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="sm"
+                                    disabled={lifecycleBlocked || removeRemotePending} />}>
+                                    {m.publication_edit_channel_menu()}
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem data-publication-action="edit-remote"
+                                        onClick={() => setEditRemoteOpen(true)}>
+                                        {m.publication_edit_action({ platform: editProvider.name })}
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        ) : !blocked && editor.movement?.canMove ? (
+                            <Button variant="ghost" size="sm" disabled={lifecycleBlocked}
                                 onClick={() => setMoveOpen(true)}>
                                 {m.publication_move_action()}
                             </Button>
                         ) : undefined
                     }
                 />
+                {editUnavailable ? <p className="text-sm text-muted-foreground">{editUnavailable}</p> : null}
+                {editRemoteOpen && canEditOnPlatform && editProvider ? (
+                    <PublicationRemoteEditDialog
+                        projectId={publication.projectId}
+                        publicationId={publication.id}
+                        platform={editProvider.name}
+                        channel={channelAccountLabel}
+                        onClose={() => setEditRemoteOpen(false)}
+                        onUpdated={onRefresh}
+                        onAccessRefused={onAccessRefused}
+                    />
+                ) : null}
                 {publication.deliveryMode === 'manual' &&
                 ['draft', 'scheduled', 'ready'].includes(publication.state) ? (
                     <ManualPublicationKit editor={editor} content={content} locked={locked} />
