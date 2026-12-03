@@ -38,7 +38,7 @@ export async function openAllChannels(page: Page): Promise<Locator> {
 
 /**
  * Opens a channel's tab and returns its text editor. A channel published by hand or finished
- * opens as the platform shows it (UX-772); `edit` switches an editable one to its editor.
+ * opens as the platform shows it (UX-774); `edit` switches an editable one to its editor.
  */
 export async function openChannel(
     page: Page,

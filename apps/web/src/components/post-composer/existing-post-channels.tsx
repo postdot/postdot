@@ -104,7 +104,7 @@ export function ExistingPostChannels({
                         )
                     const result = session.applyResults[target.id]
                     // A chip is a tab: mark, name and state. The selected one also carries its
-                    // time and its menu, so the row stays one line with several channels (UX-772).
+                    // time and its menu, so the row stays one line with several channels (UX-774).
                     const active = composition.activeContentScopeId === target.id
                     return (
                         <div

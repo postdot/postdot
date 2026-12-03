@@ -84,7 +84,7 @@ test('copies the text and media of a manual publication from the post page', asy
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     }
     await page.goto(`/dashboard/projects/${project.id}/publications/${publications[0]!.id}`)
-    // UX-772: the content is shown once, as the platform shows it, and each block carries its
+    // UX-774: the content is shown once, as the platform shows it, and each block carries its
     // own copy action (no separate "content to copy" block).
     const view = page.locator('[data-channel-read-view]')
     await expect(view).toBeVisible()

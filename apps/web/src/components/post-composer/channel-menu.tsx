@@ -32,7 +32,7 @@ import { useMediaReferences } from './use-media-references'
 
 /**
  * Everything one channel of a post can do besides being edited, in the channel's own menu
- * (UX-772): reset to the post text, change channel, the media of a channel published by hand,
+ * (UX-774): reset to the post text, change channel, the media of a channel published by hand,
  * cancel, "not published after all" and deleting on the platform. The page itself keeps only
  * the next action in view.
  */

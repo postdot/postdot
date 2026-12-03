@@ -154,12 +154,19 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   project and returns to that project's Queue. Queue remains the lifecycle and
   human-action prioritization surface; the Overview calendar does not replace
   it or become a second scheduler.
-  Queue defaults to individual publication order. Its optional By post view groups
-  the currently loaded, filtered destinations by post, ordered by each group's
-  first publication in the selected sort. Counts describe those visible results,
-  not the post's total destinations. Filters, pagination and individual selection
-  keep their publication scope; one group link opens the complete shared post.
-  The view is URL-addressable and changing it preserves the current selection.
+  Queue reads as an agenda (UX-774, owner request 2026-12-02): rows are grouped
+  by when they happen (Needs attention, Today, Tomorrow, This week, Later, No
+  date yet, then Published and Cancelled); a list of published work reads back in
+  time and an edit or creation sort stays one list. By post (the default) shows
+  one row per post with the loaded, filtered channels; By channel one row per
+  channel. A row is its time, title, an excerpt, a thumbnail, and its channels as
+  marks with a state dot that open each channel version; it carries at most one
+  visible action, the one that needs doing (Mark published, Retry, Check status),
+  and everything else in its menu (channel actions in a submenu per channel).
+  Checkboxes appear on hover and focus, and on every row once something is
+  selected; "Select all" sits in the floating selection bar. Sections skip layout
+  off screen so long lists stay fast. The view is URL-addressable and changing it
+  preserves the current selection.
   The explicit Queue link to `/dashboard/projects/:projectId/posts/:postId`
   opens the post editor (SPEC-013) on its "All channels" tab; a publication link
   opens the same editor on that channel's tab. Both keep Queue as their navigation
@@ -173,8 +180,10 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   date grid. On narrow screens, replace the compressed seven-column grid with
   an agenda grouped by day. Manual and automatic destinations share the same
   calendar, while delivery state and due-human work remain visible as state.
-  An event opens an anchored preview (channel, time, state, excerpt and the
-  next actions), the day add control is the create entry point, and overflow
+  An event opens a quick view (UX-774): the post title, its channels each with
+  mark, time and a state chip (selecting one switches the preview), the selected
+  channel drawn by its platform preview, one contextual action (Edit, Mark
+  published, Retry, View) and the rest in the post menu, the day add control is the create entry point, and overflow
   opens a popover anchored to the day listing every publication. The grid
   itself never changes size: rows keep a stable height that fills the viewport
   (ADR-103 §2, §7). Events carry their channel mark and time; a post going to
@@ -439,9 +448,11 @@ building it; the current app contract must not silently decide those choices.
   their own line under the toolbar, each removable, with `Clear filters` when
   there are several. A period is not a filter: it keeps its own control. Rows
   of outline selects are not used to filter.
-- Actions sit with what they act on (owner review, 2026-11-16): on a
-  publication, actions on the publication itself (move, cancel) live in its
-  state line; actions about the post's channels (update channel versions, add
+- Actions sit with what they act on (owner review, 2026-11-16; revised
+  UX-774, 2026-12-02): on a channel of a post, the next action (Mark published,
+  Retry, Reconnect, Edit) sits on one line above its content only when there is
+  one; the rarer ones (Change channel, Reset to the post text, cancel, Not
+  published after all, Delete on the platform) live in the channel menu; actions about the post's channels (update channel versions, add
   a channel) end the channel row as quiet text, as `New channel…` does in the
   composer; tags close the content column. No free-floating row of mixed
   outline buttons.
@@ -623,13 +634,17 @@ use the post's previous content.
 ## Post text and channel versions (owner review, 2026-11-16; SPEC-013, 2026-11-18)
 
 A post is created and edited in one composer. "All channels" holds the post text; each channel
-tab shows that channel's version, with a quiet line saying whether it shares the post text or
-has its own, and a reset to the post text when it has its own. Typing on "All channels" carries
+tab shows that channel's version. Its chip is a tab: mark, name, state, a mark when it has its own
+text and its schedule control; the selected chip also shows the time and the channel menu, so several
+channels stay on one line. "Reset to the post text" sits in that menu (UX-774). Typing on "All channels" carries
 every following channel along in the same save; a channel with its own text is left alone.
-Channel-only fields sit in "Content options" under the editor; the channel's state and actions
-sit above it, its outcome, comments and activity below. How changes are saved follows
+Channel-only fields sit in "Content options" under the editor; the channel's next action sits
+above it, its outcome, comments and activity below. How changes are saved follows
 "Editing an existing post" below (owner decision, 2026-11-20), which replaces the earlier
-pending-changes and local-copy rule. A locked channel shows its content once, as the channel shows
+pending-changes and local-copy rule. A channel published by hand (once scheduled), published or
+locked opens in a read view, drawn as the platform shows it, with an explicit Edit; a draft opens
+in its editor. A channel published by hand is copied from that preview, one text block or image
+at a time (UX-774). A locked channel shows its content once, as the channel shows
 it. Content languages are picked by name; the BCP 47 tag stays out of sight.
 
 ## Page scrolling and sticky navigation (ISSUE-224, ISSUE-238)

@@ -355,7 +355,7 @@ for (const dirty of [false, true]) {
                         timeout: 30_000,
                     })
                 } else {
-                    // UX-772: the channel chip carries the state.
+                    // UX-774: the channel chip carries the state.
                     await expect(page.locator('[data-channel-active]')).toContainText('Published', {
                         timeout: 30_000,
                     })

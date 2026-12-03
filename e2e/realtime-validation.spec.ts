@@ -202,7 +202,7 @@ test('refreshes an open publication editor after a worker state change', async (
     )
 
     await publicationLink.click()
-    // UX-772: the channel chip carries the state; the action line appears only with an action.
+    // UX-774: the channel chip carries the state; the action line appears only with an action.
     await expect(
         page.locator('[data-channel-active]').getByText('Scheduled', { exact: true })
     ).toBeVisible()

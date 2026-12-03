@@ -91,7 +91,7 @@ test('moves posts to the trash, restores them and deletes them permanently', asy
 
     // A published post: the confirmation says it stays on the platform and links to it.
     await page.goto(`/dashboard/projects/${project.id}/queue?filter=published`)
-    // UX-772: post actions are in the row's menu.
+    // UX-774: post actions are in the row's menu.
     await page
         .locator(`[data-queue-post-group="${published.post.id}"] [data-publication-row-actions]`)
         .click()

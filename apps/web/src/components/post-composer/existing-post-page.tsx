@@ -186,7 +186,7 @@ function ExistingPostEditor({
             : composition.onSourceMediaChange,
     }
     const blocked = readOnly || session.sessionEnded !== null || access.status !== 'confirmed'
-    // UX-772: a channel that is finished, locked or published by hand opens as the platform
+    // UX-774: a channel that is finished, locked or published by hand opens as the platform
     // shows it; Edit switches it to its editor. A draft opens in its editor.
     const [editingIds, setEditingIds] = useState<ReadonlySet<string>>(() => new Set())
     const activeReadsByDefault =

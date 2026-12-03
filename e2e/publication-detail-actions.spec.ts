@@ -61,7 +61,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
         'aria-current',
         'page'
     )
-    // UX-772: a channel published by hand opens as the platform shows it, with Edit and its
+    // UX-774: a channel published by hand opens as the platform shows it, with Edit and its
     // next action in view; cancelling is in the channel menu.
     await expect(page.locator('[data-channel-read-view]')).toBeVisible()
     await expect(composerText(page)).toBeHidden()

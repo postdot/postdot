@@ -198,7 +198,7 @@ test('shows affected publications before stricter rules apply, without rewriting
     await longRow.getByRole('link', { name: 'Open', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/publications/${publications[1].id}$`))
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    // UX-772: a channel published by hand opens as the platform shows it.
+    // UX-774: a channel published by hand opens as the platform shows it.
     await expect(page.locator('[data-channel-read-view]')).toContainText(
         'This publication has a longer body.'
     )

@@ -6,7 +6,7 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
-- [/] **[UX-772]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L`
+- [/] **[UX-774]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-UX-774.md), awaiting owner design review
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction

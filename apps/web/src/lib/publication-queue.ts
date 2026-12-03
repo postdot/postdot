@@ -182,7 +182,7 @@ function civilDay(timestamp: number, timeZone: string) {
 }
 
 /**
- * Queue as an agenda (UX-772): rows (a post, or one channel) grouped by when they happen.
+ * Queue as an agenda (UX-774): rows (a post, or one channel) grouped by when they happen.
  * Work needing a hand leads, then Today, Tomorrow, the rest of this week (Monday-first, as in
  * the calendar), Later, undated drafts, and history. A list made only of published work reads
  * back in time instead (Today, Yesterday, Earlier). Orders chosen by edit or creation date are

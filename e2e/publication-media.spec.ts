@@ -428,7 +428,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
             `a[data-publication-edit-link][href$="/publications/${draftResult.publications[0]?.id}"]`
         )
         .click()
-    // UX-772: the channel chip carries the state.
+    // UX-774: the channel chip carries the state.
     await expect(
         page.locator('[data-channel-active]').getByText('Draft', { exact: true })
     ).toBeVisible()
@@ -1500,7 +1500,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     const calendarLeadId = await calendarEditorEvent.getAttribute('data-event-id')
     await calendarEditorEvent.click()
     await expect(page.getByRole('heading', { name: sourceText, exact: true })).toBeVisible()
-    // UX-772: the quick view draws the selected channel as its platform shows it, so a
+    // UX-774: the quick view draws the selected channel as its platform shows it, so a
     // channel with its own text reads that text under the post title.
     await expect(
         page

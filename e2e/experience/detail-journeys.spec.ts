@@ -162,7 +162,7 @@ for (const [locale, copy, theme] of [
                     page.getByRole('region', { name: copy.post_destinations, exact: true })
                 ).toContainText('Community')
             else {
-                // UX-772: the channel chip carries the state and the time.
+                // UX-774: the channel chip carries the state and the time.
                 await expect(page.locator('[data-channel-active]')).toBeVisible()
                 await expect(
                     page.getByRole('button', { name: copy.add_destination_title, exact: true })
@@ -195,7 +195,7 @@ for (const [locale, copy, theme] of [
                     )
                 ).toHaveCount(0)
             } else if (label === 'scheduled') {
-                // A channel published by hand opens as the platform shows it (UX-772).
+                // A channel published by hand opens as the platform shows it (UX-774).
                 await expect(page.locator('[data-channel-read-view]')).toBeVisible()
                 await expect(channelEditor).toBeHidden()
                 await page.locator('[data-channel-active] [data-publication-row-actions]').click()
@@ -322,7 +322,7 @@ for (const [locale, copy, theme] of [
                 await page.unroute(`**${apiPath}`)
                 if (status === 503 && kind === 'publication') {
                     await page.getByRole('button', { name: copy.common_retry, exact: true }).click()
-                    // UX-772: the channel chip carries the state and the time.
+                    // UX-774: the channel chip carries the state and the time.
                     await expect(page.locator('[data-channel-active]')).toBeVisible()
                     await page
                         .getByRole('link', { name: copy.editor_back_to_calendar, exact: true })

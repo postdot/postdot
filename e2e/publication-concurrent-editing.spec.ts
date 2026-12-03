@@ -231,7 +231,7 @@ test('catches up missed draft signals on visibility return and SSE reconnect', a
 // SPEC-013: a channel tab edits the channel text in its editor and keeps media and other
 // channel fields in Content options.
 async function openCustomization(page: Page) {
-    // A scheduled channel published by hand opens in its read view (UX-772).
+    // A scheduled channel published by hand opens in its read view (UX-774).
     await expect(await editActiveChannel(page)).toBeVisible()
 }
 
@@ -813,7 +813,7 @@ test('opens the shared post from queue and keeps every destination reachable', a
     const pair = await createDraftPair(page)
     const first = await pair.read(page, pair.first)
     await page.goto(`/dashboard/projects/${pair.id}/queue?filter=draft`)
-    // UX-772: per post by default, one row per post with its channels as marks; the row
+    // UX-774: per post by default, one row per post with its channels as marks; the row
     // opens the shared post.
     const rows = page.locator('[data-queue-post-group]')
     await expect(rows).toHaveCount(1)

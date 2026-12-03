@@ -81,7 +81,7 @@ test('keeps failed and ambiguous publications legible across queue and overview'
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
 
-    // UX-772: the state is the dot on the channel mark, named in its accessible label.
+    // UX-774: the state is the dot on the channel mark, named in its accessible label.
     const failedCard = page
         .locator('[data-publication-selection-card="true"]')
         .filter({ hasText: failedTitle })

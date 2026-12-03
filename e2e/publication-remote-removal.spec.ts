@@ -111,7 +111,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
 
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     const action = page.locator('[data-publication-action="remove-remote"]')
-    // UX-772: deleting on the platform is in the channel's menu.
+    // UX-774: deleting on the platform is in the channel's menu.
     const menu = page.locator('[data-channel-active] [data-publication-row-actions]')
     await menu.click()
     await expect(action).toHaveText('Delete on Mastodon')
@@ -236,7 +236,7 @@ test('explains why an older Telegram publication cannot be deleted before confir
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     const action = page.locator('[data-publication-action="remove-remote"]')
-    // UX-772: deleting on the platform is in the channel's menu.
+    // UX-774: deleting on the platform is in the channel's menu.
     const menu = page.locator('[data-channel-active] [data-publication-row-actions]')
     await menu.click()
     await expect(action).toHaveAccessibleName('Delete on Telegram')
@@ -343,7 +343,7 @@ for (const provider of ['devto', 'instagram'] as const) {
 
         await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
         const action = page.locator('[data-publication-action="remove-remote"]')
-        // UX-772: platform removal is in the channel's menu; a refusal shows disabled there.
+        // UX-774: platform removal is in the channel's menu; a refusal shows disabled there.
         await page.locator('[data-channel-active] [data-publication-row-actions]').click()
         if (provider === 'instagram') {
             await expect(action).toHaveAttribute('aria-disabled', 'true')

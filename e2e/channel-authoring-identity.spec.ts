@@ -579,7 +579,7 @@ test('creates the first destination while preserving the first publication', asy
     await expect(page.locator('a[data-publication-edit-link]').first()).toBeVisible()
     await page.locator('a[data-publication-edit-link]').first().click()
     // The channel's tab shows the post text it follows; a channel published by hand opens in
-    // its read view first (UX-772).
+    // its read view first (UX-774).
     await expect(await editActiveChannel(page)).toHaveText(body)
 })
 

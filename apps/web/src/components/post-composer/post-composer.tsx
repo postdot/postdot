@@ -87,7 +87,7 @@ export interface PostComposerProps {
      */
     readonly channelTitle?: (target: PostCompositionTarget) => ReactNode
     /**
-     * The active channel shown as the platform shows it instead of its editor (UX-772). Null
+     * The active channel shown as the platform shows it instead of its editor (UX-774). Null
      * keeps the editor; a read view also takes the place of the side preview.
      */
     readonly channelReadView?: (target: PostCompositionTarget) => ReactNode

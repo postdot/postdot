@@ -13,7 +13,7 @@ import * as m from '@/paraglide/messages.js'
 const REMOTE_REMOVAL_STALE_AFTER_MS = 2 * 60_000
 
 /**
- * The channel's next action and anything that blocks it, above the content (UX-772). The
+ * The channel's next action and anything that blocks it, above the content (UX-774). The
  * state and time live in the channel chip and the rarer actions (cancel, change channel, not
  * published after all, delete on the platform) in the channel menu, so this line appears only
  * when it has something to say: a problem to read, or Mark published, Retry, Reconnect, Edit.

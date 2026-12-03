@@ -133,7 +133,7 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
 
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     const selectionToggles = page.locator('[data-publication-selection-toggle="true"]')
-    // UX-772: a row is a post; its checkbox selects every visible channel of it.
+    // UX-774: a row is a post; its checkbox selects every visible channel of it.
     await expect(selectionToggles).toHaveCount(2)
     // ADR-103 §3: the queue lists a post once with its channels by default.
     const view = page.getByRole('group', { name: 'Queue view', exact: true })

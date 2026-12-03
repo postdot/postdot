@@ -104,7 +104,7 @@ test('cancels a whole post, settles it read-only and moves it out of the active 
 
     // A channel filter shows part of a post; Cancel all still names every scheduled channel.
     await page.goto(`/dashboard/projects/${project.id}/queue?channelId=${channels[0]}`)
-    // UX-772: post actions are in the row's menu.
+    // UX-774: post actions are in the row's menu.
     await page
         .locator(`[data-queue-post-group="${kept.post.id}"] [data-publication-row-actions]`)
         .click()

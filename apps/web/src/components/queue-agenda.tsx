@@ -77,7 +77,7 @@ export interface QueueAgendaActions {
 }
 
 /**
- * Queue as an agenda (UX-772): the list counterpart of the calendar. Work is grouped by when
+ * Queue as an agenda (UX-774): the list counterpart of the calendar. Work is grouped by when
  * it happens (Today, Tomorrow, This week, Later), what needs a hand comes first and history
  * last. A row is one post (or one channel in the per-channel view): its time, title, an
  * excerpt, a thumbnail and its channels as marks with a state dot. A row has at most one

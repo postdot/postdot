@@ -60,7 +60,7 @@ export function PostChannelPanel({
     readonly onAccessRefused: () => void
     readonly getAccessEpoch: () => number
     readonly timeZone: string
-    /** The channel is shown as the platform shows it, not as an editor (UX-772). */
+    /** The channel is shown as the platform shows it, not as an editor (UX-774). */
     readonly reading?: boolean
     /** Offered when the channel can switch between reading and editing. */
     readonly onReadingChange?: (reading: boolean) => void

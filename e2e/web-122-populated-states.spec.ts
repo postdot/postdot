@@ -173,7 +173,7 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.locator('[data-active-filters="true"]')).toHaveCount(0)
     await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(8)
     await expect(page.locator('[data-queue-publication-list="true"]')).toHaveCount(1)
-    // UX-772: an agenda, per post by default (ADR-103 §3): what needs a hand leads, then the
+    // UX-774: an agenda, per post by default (ADR-103 §3): what needs a hand leads, then the
     // work by when it happens; each channel is a mark linking to its version.
     const agenda = page.locator('[data-queue-agenda]')
     await expect(agenda.locator('[data-queue-section]').first()).toHaveAttribute(
