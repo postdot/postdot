@@ -29,6 +29,8 @@ export interface ProviderApplicationFormState {
     readonly blueskyOAuthMode: BlueskyOAuthMode
     readonly clientSecret: string
     readonly isDefault: boolean
+    /** Native quote posts, for applications whose platform grants quotes by API plan. */
+    readonly quotePostsEnabled: boolean
 }
 
 export function newProviderApplicationForm(): ProviderApplicationFormState {
@@ -41,6 +43,7 @@ export function newProviderApplicationForm(): ProviderApplicationFormState {
         blueskyOAuthMode: 'loopback',
         clientSecret: '',
         isDefault: false,
+        quotePostsEnabled: false,
     }
 }
 
