@@ -313,6 +313,13 @@ test('YouTube worker probes a durable upload after a lost response and an expire
             externalId: videoId,
             externalUrl: `https://www.youtube.com/watch?v=${videoId}`,
         })
+        const journal = await database.sql
+            .statement<{ metadataJson: string }>(
+                "select metadata_json as metadataJson from audit_events where entity_id = ?1 and metadata_json like '%\"deliveryMode\":\"automatic\"%'"
+            )
+            .all(publicationId)
+        expect(journal.length).toBeGreaterThan(0)
+        for (const event of journal) expect(event.metadataJson).not.toContain(videoId)
         expect(
             await runtime.youtubeUploadCheckpoints.readProcessingStatus(projectId, publicationId)
         ).toMatchObject({

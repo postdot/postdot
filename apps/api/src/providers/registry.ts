@@ -89,16 +89,6 @@ export const providerWorkerFactories = [
 export const providerPostPublishCheckFactories: readonly PostPublishCheckFactory<ProviderWorkerContext>[] =
     [createYouTubePostPublishChecks]
 
-const providersOmittingExternalReceiptInAudit = new Set<string>(
-    serverProviders.flatMap(provider =>
-        'audit' in provider && provider.audit.omitExternalReceipt ? [provider.id] : []
-    )
-)
-
-export function shouldOmitExternalReceiptInAudit(provider: string | null): boolean {
-    return provider !== null && providersOmittingExternalReceiptInAudit.has(provider)
-}
-
 export function validateThreadReceipt(input: ThreadReceiptValidationInput): boolean {
     const execution = input.profile.execution
     if (execution.kind !== 'built_in') return false
