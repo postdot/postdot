@@ -103,4 +103,12 @@ export const instagramProvider = {
         accountDriven: false,
         Media: InstagramMediaPreview,
     },
+    comments: {
+        textLimit: 2_200,
+        maxLength: 2_200,
+        countUnit: 'utf16',
+        count: text => text.length,
+        inspectable: externalId => /^[1-9]\d*$/.test(externalId),
+        linkAllowed: () => false,
+    },
 } as const satisfies ProviderDefinition
