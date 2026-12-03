@@ -4,7 +4,16 @@ import type { ManualStore } from '../modules/projects/types'
 import type { PublisherRuntime } from '../modules/publishers/runtime'
 import { serverProviders } from './registry'
 
-export function createQuoteValidation(manual: ManualStore, publisher?: PublisherRuntime) {
+/** How long a server's quote support answer is reused by editor reads. */
+const AVAILABILITY_TTL_MS = 10 * 60_000
+
+export function createQuoteValidation(
+    manual: ManualStore,
+    publisher?: PublisherRuntime,
+    now: () => number = Date.now
+) {
+    // Editor reads repeat often; a server's version changes rarely. Scheduling never uses this.
+    const supported = new Map<string, { readonly value: boolean; readonly expiresAt: number }>()
     async function checkContent(
         projectId: string,
         channelId: string,
@@ -90,14 +99,18 @@ export function createQuoteValidation(manual: ManualStore, publisher?: Publisher
             subjectId
         )
         if (!connection || connection.state !== 'active') return
+        const key = `${provider.id} ${connection.endpointUrl ?? ''}`
+        const cached = supported.get(key)
+        if (cached && cached.expiresAt > now())
+            return cached.value ? undefined : 'server_unsupported'
         try {
-            return (await provider.quote.available({
+            const value = await provider.quote.available({
                 accessToken: '',
                 endpointUrl: connection.endpointUrl,
                 fetcher: publisher?.quoteNetworkFetcher,
-            }))
-                ? undefined
-                : 'server_unsupported'
+            })
+            supported.set(key, { value, expiresAt: now() + AVAILABILITY_TTL_MS })
+            return value ? undefined : 'server_unsupported'
         } catch (error) {
             // An unreachable server is not proof that quotes are off; scheduling checks again.
             if (!(error instanceof QuoteTargetError)) throw error

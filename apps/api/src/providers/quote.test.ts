@@ -195,7 +195,7 @@ describe('quote checks before scheduling', () => {
 
     it('reports a server that cannot publish quotes on the editor only for that profile', async () => {
         const mastodon = quoteProviders.find(provider => provider.id === 'mastodon')!
-        const { quotes } = validation(connection('mastodon', 'https://social.example'), {
+        const { quotes, requests } = validation(connection('mastodon', 'https://social.example'), {
             'https://social.example/api/v2/instance': () =>
                 Response.json({ api_versions: { mastodon: 6 } }),
         })
@@ -207,6 +207,9 @@ describe('quote checks before scheduling', () => {
                 mastodon.profile.execution as never
             )
         ).toBe('server_unsupported')
+        await quotes.availability('project', 'channel', 'user', mastodon.profile.execution as never)
+        // Editor reads reuse the server's answer instead of asking on every load.
+        expect(requests).toEqual(['https://social.example/api/v2/instance'])
         expect(
             await quotes.availability('project', 'channel', 'user', {
                 kind: 'built_in',
