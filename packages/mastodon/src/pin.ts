@@ -8,7 +8,8 @@ export function hasMastodonPinScope(scopes: readonly string[]) {
 
 export function mastodonPin(origin: string, statusId: string, token: string) {
     const url = new URL(`/api/v1/statuses/${statusId}`, origin).href
-    const headers = { authorization: `Bearer ${token}` }
+    // Mastodon localizes errors; English keeps the pin limit recognizable on every instance.
+    const headers = { authorization: `Bearer ${token}`, 'accept-language': 'en' }
 
     async function observe(response: Response) {
         const status = await readPinResponse(response)

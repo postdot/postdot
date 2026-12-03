@@ -863,7 +863,7 @@ test('pins and unpins once per request and reconciles an external change', async
             expect(response.status).toBe(200)
             expect(await response.json()).toEqual({ state: 'updated', pinned: true })
         }
-        expect(calls).toEqual(['/api/v1/statuses/100/pin'])
+        expect(calls).toEqual(['/api/v1/statuses/100', '/api/v1/statuses/100/pin'])
         const saved = (await (await f.request(path, f.owner.cookie)).json()) as { revision: string }
         expect(saved.revision).toBeString()
         const reused = await f.request(path, f.owner.cookie, { ...pinInput, pinned: false })
@@ -879,10 +879,23 @@ test('pins and unpins once per request and reconciles an external change', async
         const current = await f.request(`${path}?refresh=true`, f.owner.cookie)
         expect(await current.json()).toMatchObject({ pinned: true, revision: expect.any(String) })
         expect(calls).toEqual([
+            '/api/v1/statuses/100',
             '/api/v1/statuses/100/pin',
+            '/api/v1/statuses/100',
             '/api/v1/statuses/100/unpin',
             '/api/v1/statuses/100',
         ])
+        const latest = (await (await f.request(path, f.owner.cookie)).json()) as {
+            revision: string
+        }
+        // Already pinned on the platform: the read settles it without another pin request.
+        const repeated = await f.request(path, f.owner.cookie, {
+            ...pinInput,
+            requestId: 'already-pinned',
+            expectedRevision: latest.revision,
+        })
+        expect(await repeated.json()).toEqual({ state: 'updated', pinned: true })
+        expect(calls.at(-1)).toBe('/api/v1/statuses/100')
         const audit = await f.database.sql
             .statement<{ action: string }, [string]>(`
             select action from audit_events where entity_id = ?1 and action like 'publication.pin_%' order by sequence
@@ -892,6 +905,7 @@ test('pins and unpins once per request and reconciles an external change', async
             'publication.pin_updated',
             'publication.pin_updated',
             'publication.pin_reconciled',
+            'publication.pin_updated',
         ])
     } finally {
         await closeTestDatabase(f.database)
@@ -933,6 +947,7 @@ test('treats a pin timeout before dispatch as failed and a late outcome after di
             pinDelayMs: beforeSend ? 250 : undefined,
             pinTimeoutMs: 120,
             pinFetch: async (_url, init) => {
+                if (init?.method !== 'POST') return Response.json({ id: '100', pinned: false })
                 calls++
                 if (!init?.signal?.aborted)
                     await new Promise<void>(resolve =>
@@ -1027,6 +1042,37 @@ test('serializes competing pin claims and fences edit, removal and trash', async
         expect(await pins.claim(beforeSend)).toMatchObject({
             kind: 'completed',
             outcome: { state: 'failed', code: 'lease_expired' },
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('a pin that replaces the account pin clears the previous pin on the same channel', async () => {
+    const f = await fixture({ pinScope: true })
+    try {
+        const { sql } = f.database
+        await sql.statement('create temp table previous_pin as select * from publications where id = ?').run(f.publicationId)
+        await sql
+            .statement("update previous_pin set id = 'previous-pin', external_id = '101', remote_pinned = 1")
+            .run()
+        await sql.statement('insert into publications select * from previous_pin').run()
+        const pins = createPublicationRemotePinStore(f.database)
+        const at = Date.now()
+        const claimed = await pins.claim({
+            ...pinInput,
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            now: at,
+            leaseExpiresAt: at + 60_000,
+        })
+        if (claimed.kind !== 'claimed') throw new Error('Expected a claim')
+        await pins.finalize(claimed.pin, at + 1, { state: 'updated', pinned: true }, true)
+        expect((await pins.readLatest(f.project.id, f.publicationId)).pinned).toBe(true)
+        expect(await pins.readLatest(f.project.id, 'previous-pin')).toMatchObject({
+            pinned: false,
+            revision: expect.any(String),
         })
     } finally {
         await closeTestDatabase(f.database)

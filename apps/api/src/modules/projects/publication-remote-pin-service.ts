@@ -310,7 +310,13 @@ export function createPublicationRemotePinService(options: {
                 const fetcher = pinFetcher(signal, options.fetcher ?? session.fetcher)
                 const eligibility = await session.eligibility?.(fetcher)
                 if (eligibility) return eligibility
-                const request = await session.request(input.pinned, fetcher)
+                // Reading first keeps retries idempotent and avoids platforms that reject a
+                // repeated pin; an unreadable state falls through to the request.
+                const current = await session.read(fetcher).catch(() => undefined)
+                const request =
+                    current === input.pinned
+                        ? current
+                        : await session.request(input.pinned, fetcher)
                 if (typeof request !== 'boolean' && 'state' in request) return request
 
                 async function stillEligible() {
@@ -376,7 +382,12 @@ export function createPublicationRemotePinService(options: {
                           message: 'The request lost its claim. Check the pin on the platform',
                       }
                     : conflict
-            const finalized = await store.finalize(pin, now(), outcome)
+            const finalized = await store.finalize(
+                pin,
+                now(),
+                outcome,
+                adapter.replacesPrevious === true
+            )
             options.onWorkScheduled?.()
             return {
                 kind: 'completed',

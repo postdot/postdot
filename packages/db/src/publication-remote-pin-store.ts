@@ -37,7 +37,13 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
         where finished_at is null and lease_expires_at <= ?1
     `)
 
-    async function finish(pin: PinRow, now: number, outcome: RemotePinOutcome, recovery: boolean) {
+    async function finish(
+        pin: PinRow,
+        now: number,
+        outcome: RemotePinOutcome,
+        recovery: boolean,
+        exclusive = false
+    ) {
         // Acquire the publication row before the operation row, as in claim().
         const publication = await sql
             .statement<{ postId: string; channelId: string }, [string, string, string]>(`
@@ -91,6 +97,16 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
                 where project_id = ?3 and id = ?4
             `)
                 .run(crypto.randomUUID(), Number(result.pinned), pin.projectId, pin.publicationId)
+        }
+        // A platform that keeps one pin per account unpins the previous post itself.
+        if (exclusive && result.state === 'updated' && result.pinned) {
+            await sql
+                .statement<never, [string, string, string, string]>(`
+                update publications set remote_pinned = 0, remote_pin_revision = ?4
+                where project_id = ?1 and channel_id = ?2 and id <> ?3 and remote_pinned = 1
+                  and remote_pin_claim_token is null
+            `)
+                .run(pin.projectId, publication.channelId, pin.publicationId, crypto.randomUUID())
         }
         await journal.append(
             createDomainEvent({
@@ -292,7 +308,8 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
 
     const finalize = defineTransaction(
         database,
-        (pin: PinRow, now: number, outcome: RemotePinOutcome) => finish(pin, now, outcome, false)
+        (pin: PinRow, now: number, outcome: RemotePinOutcome, exclusive = false) =>
+            finish(pin, now, outcome, false, exclusive)
     )
     const recover = defineTransaction(database, async (now: number) => {
         for (const pin of await expired.all(now)) {
