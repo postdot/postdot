@@ -1,10 +1,11 @@
-import { withThreadAuthoring } from '@postdot/core'
+import { withQuoteAuthoring, withThreadAuthoring } from '@postdot/core'
 import type { ChannelProfileDefinition } from '@postdot/core'
 
 import {
     MASTODON_DEFAULT_MAX_CHARACTERS,
     MASTODON_DEFAULT_MAX_MEDIA_ATTACHMENTS,
     MASTODON_EXECUTION_CONTRACT_REVISION,
+    MASTODON_QUOTE_EXECUTION_CONTRACT_REVISION,
     MASTODON_VIDEO_EXECUTION_CONTRACT_REVISION,
     MASTODON_IMAGE_EXECUTION_CONTRACT_REVISION,
     MASTODON_MAX_VIDEO_BYTES,
@@ -196,4 +197,10 @@ export const mastodonThreadChannelProfile = withThreadAuthoring(
     mastodonChannelProfile,
     'status-v4',
     500
+)
+
+export const mastodonQuoteChannelProfile = withQuoteAuthoring(
+    mastodonThreadChannelProfile,
+    MASTODON_QUOTE_EXECUTION_CONTRACT_REVISION,
+    true
 )

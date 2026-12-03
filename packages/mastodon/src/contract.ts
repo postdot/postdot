@@ -1,4 +1,4 @@
-import type { ExternalEffectOutcome } from '@postdot/core'
+import type { ExternalEffectOutcome, QuoteApprovalPolicy } from '@postdot/core'
 
 import { MASTODON_PIN_SCOPE } from './pin'
 import type { MastodonPollInput, MastodonPollLimits } from './poll'
@@ -7,6 +7,8 @@ export const MASTODON_PROVIDER = 'mastodon' as const
 export const MASTODON_IMAGE_EXECUTION_CONTRACT_REVISION = 'status-v1'
 export const MASTODON_VIDEO_EXECUTION_CONTRACT_REVISION = 'status-v2'
 export const MASTODON_EXECUTION_CONTRACT_REVISION = 'status-v3'
+/** Threads plus an optional native quote (`quoted_status_id`, Mastodon 4.5 and later). */
+export const MASTODON_QUOTE_EXECUTION_CONTRACT_REVISION = 'status-v5'
 export const MASTODON_MAX_VIDEO_BYTES = 100_000_000
 export const MASTODON_REQUIRED_SCOPES = [
     'read:accounts',
@@ -121,6 +123,8 @@ export interface MastodonMediaInput {
 }
 
 export interface MastodonStatusInput {
+    readonly quoteId?: string
+    readonly quoteApprovalPolicy?: QuoteApprovalPolicy
     readonly threadReply?: { readonly parentId: string; readonly accountId: string }
     readonly accessToken: string
     readonly text: string

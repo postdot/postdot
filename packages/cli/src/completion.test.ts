@@ -17,6 +17,11 @@ test('completes the real command tree and inherited options without invoking han
     expect(complete('publications', 'pin-details', '--')).toContain('--refresh')
     expect(complete('publications', 'pin-remote', '--')).toContain('--confirm')
     expect(complete('publications', 'unpin-remote', '--')).toContain('--confirm')
+    expect(complete('publications', 'save', '--quote-')).toEqual([
+        '--quote-approval',
+        '--quote-url',
+    ])
+    expect(complete('publications', 'save', '--quote-approval', 'f')).toEqual(['followers'])
     expect(complete('media', 'upload', '--p')).toEqual(['--profile', '--project'])
     expect(complete('media', 'upload', '--')).toContain('--file')
     expect(complete('publications', 'show', '--')).not.toContain('--file')

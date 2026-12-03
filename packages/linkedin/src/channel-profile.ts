@@ -1,4 +1,4 @@
-import type { ChannelProfileDefinition } from '@postdot/core'
+import { withQuoteAuthoring, type ChannelProfileDefinition } from '@postdot/core'
 
 import { LINKEDIN_MAX_IMAGES, LINKEDIN_PROVIDER } from './contract'
 
@@ -6,6 +6,8 @@ export const LINKEDIN_LEGACY_EXECUTION_CONTRACT_REVISION = 'member-post-v2'
 
 export const LINKEDIN_IMAGE_EXECUTION_CONTRACT_REVISION = 'member-post-v3'
 export const LINKEDIN_EXECUTION_CONTRACT_REVISION = 'member-post-v4'
+/** Member and organization posts plus an optional reshare (`reshareContext`). */
+export const LINKEDIN_QUOTE_EXECUTION_CONTRACT_REVISION = 'member-post-v5'
 
 export const linkedinChannelProfile: ChannelProfileDefinition = {
     id: LINKEDIN_PROVIDER,
@@ -83,3 +85,8 @@ export function readLinkedInTextContent(content: Readonly<Record<string, unknown
     const commentary = content.commentary
     return typeof commentary === 'string' && commentary.trim().length > 0 ? commentary : null
 }
+
+export const linkedinQuoteChannelProfile = withQuoteAuthoring(
+    linkedinChannelProfile,
+    LINKEDIN_QUOTE_EXECUTION_CONTRACT_REVISION
+)

@@ -7,7 +7,9 @@ export {
     LINKEDIN_EXECUTION_CONTRACT_REVISION,
     LINKEDIN_IMAGE_EXECUTION_CONTRACT_REVISION,
     LINKEDIN_LEGACY_EXECUTION_CONTRACT_REVISION,
+    LINKEDIN_QUOTE_EXECUTION_CONTRACT_REVISION,
     linkedinChannelProfile,
+    linkedinQuoteChannelProfile,
     readLinkedInTextContent,
 } from './channel-profile'
 
@@ -15,5 +17,5 @@ export { createLinkedInVideoPublisher, type LinkedInVideoPublisher } from './vid
 export * from './removal'
 
 export * from './edit'
-
 export * from './engagement'
+export * from './quote'

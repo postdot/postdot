@@ -1,3 +1,4 @@
+import { QUOTE_APPROVAL_POLICY_PATH, QUOTE_URL_PATH } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
@@ -15,6 +16,7 @@ import {
 } from '@/lib/target-editor'
 import { validationField } from '@/lib/target-validation'
 import * as m from '@/paraglide/messages.js'
+import type { ProviderFieldContext } from '@/providers/contract'
 import { providerField } from '@/providers/registry'
 
 const SUMMARY_LENGTH = 28
@@ -39,13 +41,17 @@ export function ChannelOptions({
     publicationId,
     disabled,
     onTargetChange,
+    context,
+    quoteUnavailable,
 }: {
+    readonly context?: ProviderFieldContext
     readonly fields: readonly TargetEditorField[]
     readonly allFields: readonly TargetEditorField[]
     readonly target: Readonly<Record<string, unknown>>
     readonly validationIssues: readonly Record<string, unknown>[]
     readonly publicationId: string
     readonly disabled: boolean
+    readonly quoteUnavailable?: string
     readonly onTargetChange: (target: Record<string, unknown>) => void
 }) {
     useLanguage()
@@ -58,6 +64,10 @@ export function ChannelOptions({
             data-channel-options>
             {fields.map(field => {
                 const value = readTargetField(target, field.path)
+                const unavailable =
+                    field.path === QUOTE_URL_PATH || field.path === QUOTE_APPROVAL_POLICY_PATH
+                        ? quoteUnavailable
+                        : undefined
                 const invalid = validationIssues.some(
                     issue => validationField(allFields, issue) === field
                 )
@@ -70,7 +80,11 @@ export function ChannelOptions({
                                     type="button"
                                     variant="outline"
                                     size="xs"
-                                    disabled={disabled}
+                                    disabled={disabled || Boolean(unavailable)}
+                                    title={unavailable}
+                                    aria-label={
+                                        unavailable ? `${field.label}. ${unavailable}` : undefined
+                                    }
                                     aria-invalid={invalid || undefined}
                                     data-channel-option={field.path}
                                     className={cn(
@@ -102,6 +116,7 @@ export function ChannelOptions({
                         <PopoverContent className="w-80 max-w-[calc(100vw-2rem)]">
                             <TargetFieldControl
                                 compact
+                                context={context}
                                 target={target}
                                 field={field}
                                 fieldId={fieldId}
@@ -160,12 +175,16 @@ export function ChannelContinuation({
     publicationId,
     disabled,
     onTargetChange,
+    context,
+    quoteUnavailable,
 }: {
+    readonly context?: ProviderFieldContext
     readonly profile: unknown
     readonly target: Readonly<Record<string, unknown>>
     readonly validationIssues: readonly Record<string, unknown>[]
     readonly publicationId: string
     readonly disabled: boolean
+    readonly quoteUnavailable?: string
     readonly onTargetChange: (target: Record<string, unknown>) => void
 }) {
     const { locale } = useLanguage()
@@ -199,6 +218,8 @@ export function ChannelContinuation({
                         validationIssues={validationIssues}
                         publicationId={publicationId}
                         disabled={disabled}
+                        context={context}
+                        quoteUnavailable={quoteUnavailable}
                         onTargetChange={onTargetChange}
                     />
                 </div>

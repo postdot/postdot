@@ -1,3 +1,4 @@
+import { QuoteTargetError } from '@postdot/core'
 import type { ExternalEffectOutcome } from '@postdot/core'
 import type { PublisherExecutionTarget } from '@postdot/db'
 import {
@@ -29,10 +30,12 @@ import type {
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
 import { prepareLinkedInAccessToken, type LinkedInOAuthConfiguration } from './credentials'
+import { quotePolicy, quoteRevision } from './quote'
 import { publishLinkedInVideo } from './video'
 
 export interface LinkedInProviderAdapterOptions {
     readonly revision?:
+        | typeof quoteRevision
         | typeof LINKEDIN_EXECUTION_CONTRACT_REVISION
         | typeof LINKEDIN_LEGACY_EXECUTION_CONTRACT_REVISION
         | typeof LINKEDIN_IMAGE_EXECUTION_CONTRACT_REVISION
@@ -74,7 +77,7 @@ export function createLinkedInProviderAdapter(
                     }),
                 allowVideo:
                     (options.revision ?? LINKEDIN_EXECUTION_CONTRACT_REVISION) ===
-                    LINKEDIN_EXECUTION_CONTRACT_REVISION,
+                        LINKEDIN_EXECUTION_CONTRACT_REVISION || options.revision === quoteRevision,
                 maxImages:
                     options.revision === LINKEDIN_LEGACY_EXECUTION_CONTRACT_REVISION
                         ? 1
@@ -110,6 +113,21 @@ async function executeLinkedInPublication(input: {
         return permanentFailure('The LinkedIn publication destination is unavailable')
     }
 
+    let quoteUrn: string | undefined
+    if (target.content.quoteUrl !== undefined) {
+        try {
+            quotePolicy.check(target.content, target.media.length > 0)
+            quoteUrn = await quotePolicy.resolve(target.content.quoteUrl, {
+                accessToken,
+                endpointUrl: null,
+                fetcher: effectFetcher(execution.signal, undefined, execution.assertActive),
+            })
+        } catch (error) {
+            if (!(error instanceof QuoteTargetError)) throw error
+            return permanentFailure(error.message)
+        }
+    }
+
     const outcome =
         target.media.length === 0
             ? await publishLinkedInText({
@@ -117,6 +135,7 @@ async function executeLinkedInPublication(input: {
                   destination,
                   content: target.content,
                   publisher: textPublisher,
+                  quoteUrn,
               })
             : target.media.some(item => item.family === 'video')
               ? input.allowVideo
@@ -152,6 +171,7 @@ async function publishLinkedInText(input: {
     readonly destination: LinkedInDestination
     readonly content: Readonly<Record<string, unknown>>
     readonly publisher: LinkedInTextPublisher
+    readonly quoteUrn?: string
 }): Promise<ExternalEffectOutcome> {
     const commentary = readLinkedInTextContent(input.content)
     if (commentary === null) {
@@ -162,6 +182,7 @@ async function publishLinkedInText(input: {
         accessToken: input.accessToken,
         destination: input.destination,
         commentary,
+        quoteUrn: input.quoteUrn,
     })
 }
 

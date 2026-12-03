@@ -8,6 +8,8 @@ export const BLUESKY_PROVIDER = 'bluesky' as const
 export const BLUESKY_IMAGE_EXECUTION_CONTRACT_REVISION = 'post-v1'
 export const BLUESKY_VIDEO_EXECUTION_CONTRACT_REVISION = 'post-v2'
 export const BLUESKY_EXECUTION_CONTRACT_REVISION = 'post-v3'
+/** Threads plus an optional native quote (`app.bsky.embed.record`). */
+export const BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION = 'post-v5'
 export const BLUESKY_MAX_VIDEO_BYTES = 100_000_000
 export const BLUESKY_MAX_VIDEO_DURATION_MS = 600_000
 export const BLUESKY_VIDEO_SCOPES = [
@@ -90,6 +92,7 @@ export type BlueskyPublishOutcome =
       })
 
 export interface BlueskyPostContent {
+    readonly quote?: { readonly uri: string; readonly cid: string }
     readonly reply?: {
         readonly root: { readonly uri: string; readonly cid: string }
         readonly parent: { readonly uri: string; readonly cid: string }

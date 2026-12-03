@@ -13,6 +13,7 @@ import {
     restoreBlueskySession,
     type BlueskyOAuthClientMetadata,
 } from '@postdot/bluesky'
+import { QuoteTargetError } from '@postdot/core'
 import type { ExternalEffectOutcome } from '@postdot/core'
 import type { PublisherExecutionMedia, PublisherExecutionTarget } from '@postdot/db'
 
@@ -29,6 +30,7 @@ import type {
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
 import { restoreCredentialBlueskySession } from './credential-session'
+import { quotePolicy, quoteRevision } from './quote'
 import { publishBlueskyVideo } from './video'
 
 export interface BlueskyOAuthConfiguration {
@@ -142,6 +144,21 @@ async function executeBlueskyPublication(input: {
         return permanentFailure('The execution revision does not contain Bluesky post text')
     }
 
+    let quote: Awaited<ReturnType<typeof quotePolicy.resolve>> | undefined
+    if (target.content.quoteUrl !== undefined) {
+        try {
+            quotePolicy.check(target.content, target.media.length > 0)
+            quote = await quotePolicy.resolve(target.content.quoteUrl, {
+                accessToken: '',
+                endpointUrl: null,
+                fetcher: effectFetcher(execution.signal, undefined, execution.assertActive),
+            })
+        } catch (error) {
+            if (!(error instanceof QuoteTargetError)) throw error
+            return permanentFailure(error.message)
+        }
+    }
+
     if (target.media.some(item => item.family === 'video')) {
         if (input.revision === 'post-v1') {
             return permanentFailure('The historical Bluesky execution supports images only')
@@ -174,6 +191,7 @@ async function executeBlueskyPublication(input: {
         return publishBlueskyVideo({
             execution,
             text,
+            quote,
             service: input.createVideoService({
                 agent,
                 pdsUrl: tokenInfo.aud,
@@ -182,7 +200,7 @@ async function executeBlueskyPublication(input: {
             publisher: input.createPublisher({
                 includeCid:
                     target.profile.execution.kind === 'built_in' &&
-                    target.profile.execution.revision === 'post-v4',
+                    ['post-v4', quoteRevision].includes(target.profile.execution.revision),
                 agent,
                 annotateText: input.revision === BLUESKY_EXECUTION_CONTRACT_REVISION,
             }),
@@ -200,7 +218,7 @@ async function executeBlueskyPublication(input: {
     const publisherWithCheckpoints = input.createPublisher({
         includeCid:
             target.profile.execution.kind === 'built_in' &&
-            target.profile.execution.revision === 'post-v4',
+            ['post-v4', quoteRevision].includes(target.profile.execution.revision),
         annotateText: input.revision === BLUESKY_EXECUTION_CONTRACT_REVISION,
         agent: new Agent({
             did: restored.session.did,
@@ -242,6 +260,7 @@ async function executeBlueskyPublication(input: {
 
     const outcome = await publisherWithCheckpoints.publish({
         text,
+        quote,
         ...(execution.threadMessage
             ? {
                   reply: {

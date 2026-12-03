@@ -17,6 +17,7 @@ import {
     type BlueskyPublishOutcome,
 } from './contract'
 import { BLUESKY_MAX_THUMBNAIL_BYTES, readBlueskyExternal } from './external'
+import { isBlueskyQuoteRefusal } from './quote'
 
 export type BlueskyPublisherAgent = Pick<Agent, 'did' | 'post' | 'uploadBlob'>
 
@@ -42,6 +43,15 @@ export function createBlueskyPublisher(options: {
             )
                 return permanentFailure(
                     'Thread replies require valid references to posts by this account'
+                )
+            if (
+                input.quote &&
+                (input.external ||
+                    input.reply ||
+                    !ComAtprotoRepoStrongRef.validateMain(input.quote).success)
+            )
+                return permanentFailure(
+                    'A Bluesky quote needs a valid post and cannot include a link card or be a reply'
                 )
             const validationError = validateInput(input)
             if (validationError !== null) return validationError
@@ -118,6 +128,19 @@ export function createBlueskyPublisher(options: {
                                   },
                               }),
                 }
+                if (input.quote) {
+                    // Images or a video travel beside the quote in recordWithMedia.
+                    const quote = {
+                        $type: 'app.bsky.embed.record' as const,
+                        record: { uri: input.quote.uri, cid: input.quote.cid },
+                    }
+                    const media = record.embed
+                    record.embed =
+                        media?.$type === 'app.bsky.embed.images' ||
+                        media?.$type === 'app.bsky.embed.video'
+                            ? { $type: 'app.bsky.embed.recordWithMedia', record: quote, media }
+                            : quote
+                }
                 const posted = await options.agent.post(record)
                 if (
                     options.includeCid &&
@@ -139,6 +162,10 @@ export function createBlueskyPublisher(options: {
                     ...(externalUrl === null ? {} : { externalUrl }),
                 }
             } catch (error) {
+                if (input.quote && isBlueskyQuoteRefusal(error))
+                    return permanentFailure(
+                        'Bluesky refused the quote. The author may have disabled quotes for this post.'
+                    )
                 return classifyError(error)
             }
         },

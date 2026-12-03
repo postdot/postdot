@@ -862,7 +862,7 @@ describe('MCP endpoint', () => {
                 }
             ).presets
             expect(presets.find(preset => preset.id === 'devto')?.version).toBe(2)
-            expect(presets.find(preset => preset.id === 'x')?.version).toBe(3)
+            expect(presets.find(preset => preset.id === 'x')?.version).toBe(4)
 
             const beforeState = await reader.client.callTool({
                 name: 'get_channel_profile_state',
