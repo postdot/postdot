@@ -14,6 +14,10 @@ import { Elysia } from 'elysia'
 const unTracedPaths = new Set(['/health', '/ready', '/metrics'])
 const routedSpans = new WeakSet<Span>()
 
+export function requestPathForTelemetry(path: string): string {
+    return path.startsWith('/api/media/public/') ? '/api/media/public/:token' : path
+}
+
 /**
  * Server spans for every HTTP request, named after the matched route template. Spans record
  * the method, route, path and status only: no headers, cookies, query strings or bodies.
@@ -27,9 +31,7 @@ export function createHttpTracingPlugin(enabled: boolean) {
         .wrap(handle => request => {
             const url = new URL(request.url)
             if (unTracedPaths.has(url.pathname)) return handle(request)
-            const path = url.pathname.startsWith('/api/media/public/')
-                ? '/api/media/public/:token'
-                : url.pathname
+            const path = requestPathForTelemetry(url.pathname)
             const parent = propagation.extract(
                 context.active(),
                 Object.fromEntries(request.headers.entries())
@@ -55,7 +57,7 @@ export function createHttpTracingPlugin(enabled: boolean) {
                         if (response.status >= 500) span.setStatus({ code: SpanStatusCode.ERROR })
                         return response
                     } catch (error) {
-                        span.recordException(error instanceof Error ? error : String(error))
+                        span.recordException({ name: 'RequestError' })
                         span.setStatus({ code: SpanStatusCode.ERROR })
                         throw error
                     } finally {
@@ -91,7 +93,7 @@ export function withWorkSpan<T>(
             try {
                 return await work()
             } catch (error) {
-                span.recordException(error instanceof Error ? error : String(error))
+                span.recordException({ name: 'BackgroundWorkError' })
                 span.setStatus({ code: SpanStatusCode.ERROR })
                 throw error
             } finally {

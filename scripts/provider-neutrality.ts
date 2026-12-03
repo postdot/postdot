@@ -21,7 +21,7 @@ const providerNamePattern =
 // Match the single-letter provider only in provider-specific contexts. In shared UI,
 // 'x' also denotes a coordinate or a drag axis.
 const xProviderPattern =
-    /(?:@postdot\/x|(?:^|\/)providers\/x|\/publisher\/x)(?:[/'"`]|$)|\b(?:parse|create|register|refresh)?[xX](?:Publisher|Callback|OAuth|ChannelProfile|PostText|Provider|Application|Connection|Runtime|Adapters)\w*|\b(?:provider(?:Id)?|contractId|platform)\s*[!=]==?\s*['"]x['"]/
+    /(?:@postdot\/x|@iconify-icons\/logos\/x|(?:^|\/)providers\/x|\/publisher\/x)(?:[/'"`]|$)|(?:\bx|X)(?:Publisher|Callback|OAuth|ChannelProfile|PostText|Provider|Application|Connection|Runtime|Adapters)\w*|\b(?:provider(?:Id)?|contractId|platform)\s*[!=]==?\s*['"]x['"]/
 
 export function findProviderViolations(
     file: string,
@@ -61,7 +61,10 @@ export function scanProviderNeutrality(
             const file = relativeDir ? `${relativeDir}/${entry.name}` : entry.name
             if (excluded(file)) return []
             if (entry.isDirectory()) return scan(file)
-            if (!/\.[cm]?tsx?$/.test(file) || /\.(?:test|stories|typecheck)\.tsx?$/.test(file))
+            if (
+                !/\.[cm]?[jt]sx?$/.test(file) ||
+                /\.(?:test|stories|typecheck)\.[jt]sx?$/.test(file)
+            )
                 return []
             return findProviderViolations(
                 file,

@@ -31,6 +31,9 @@ const apiComposition = new Set([
     'providers/routes.ts',
 ])
 
+// Generated localization catalogs contain provider copy and message identifiers.
+const generatedWebDirs = new Set(['locales', 'paraglide'])
+
 const webComposition = new Set([
     'providers/api.ts',
     'providers/application-settings.ts',
@@ -60,7 +63,8 @@ describe('ADR-091 provider neutrality in shared application source', () => {
         expect(
             scanProviderNeutrality(
                 webSrc,
-                path => path === 'paraglide' || webComposition.has(path) || isProviderOwned(path)
+                path =>
+                    generatedWebDirs.has(path) || webComposition.has(path) || isProviderOwned(path)
             )
         ).toEqual([])
     })

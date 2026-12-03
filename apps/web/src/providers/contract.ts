@@ -91,8 +91,8 @@ export interface ProviderDefinition {
         readonly unavailable?: (locale?: Locale) => string
     }
     readonly fields?: readonly ProviderFieldDefinition[]
-    /** Localized names for content fields whose schema has no title, by JSON pointer. */
     readonly validationMessages?: Readonly<Record<string, () => string>>
+    /** Localized names for content fields whose schema has no title, by JSON pointer. */
     readonly fieldLabels?: Readonly<Record<string, (locale?: Locale) => string>>
     /** Localized names for enum values, by field JSON pointer then value. */
     readonly optionLabels?: Readonly<

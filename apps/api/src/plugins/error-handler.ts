@@ -8,6 +8,7 @@ import { Elysia, NotFound, ValidationError } from 'elysia'
 import type { Logger } from 'pino'
 
 import { payloadTooLarge } from '../request-body'
+import { requestPathForTelemetry } from '../telemetry-instrumentation'
 
 type ResponseHeaders = Record<string, string | number | string[]>
 
@@ -185,7 +186,7 @@ function logUnexpectedFailure(
     logger.error(
         {
             method: request.method,
-            path,
+            path: requestPathForTelemetry(path),
             status,
             requestId,
             ...(error === undefined ? { errorType: 'HttpResponse' } : safeErrorDetails(error)),

@@ -37,6 +37,7 @@ describe('ADR-091 provider neutrality in packages/db/src', () => {
             "const link = 'https://api.x.com/2/users/me'",
             "const link = 'https://twitter.com/example'",
             'const xCallbackUri = callback',
+            'setXCallbackUri(callback)',
             "if (execution.contractId === 'x') return;",
             'const url = "https://example.test/a//x.com"',
         ]
@@ -46,6 +47,7 @@ describe('ADR-091 provider neutrality in packages/db/src', () => {
         const neutral = [
             "const tools = 'devtools'",
             "const axis = 'x'",
+            'const indexProvider = list[index]',
             "const example = 'https://example.test' // bluesky",
             'const coordinate = point.x /* https://twitter.com */',
             'const value = <div>{/* Mastodon */}x</div>',
