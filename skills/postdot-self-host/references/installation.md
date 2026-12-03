@@ -1,4 +1,4 @@
-# Install Postdot 0.1.0-alpha.14
+# Install Postdot 0.1.0-alpha.15
 
 Requires Docker Engine/Compose v2.20+, Python 3 for the optional preparer, and an
 operator-controlled host. Supported image platforms: Linux AMD64 and ARM64.
@@ -6,10 +6,10 @@ The matching application source is commit
 `ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9` in `postdot/postdot`.
 
 Image:
-`ghcr.io/postdot/postdot:0.1.0-alpha.14`
+`ghcr.io/postdot/postdot:0.1.0-alpha.15`
 
 Pinned manifest:
-`ghcr.io/postdot/postdot@sha256:86d51d051b83c2887e021d46fe9d6c52ca21e3431acc9d981e47d69a73af1a0e`
+`ghcr.io/postdot/postdot@sha256:1ff40142fc033f68de3b5c8590692df9ecdebe469912976abb20f7e6bf14df65`
 
 ## Prepare private configuration
 

@@ -797,3 +797,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[PROV-776]** Expand provider analytics wave 1: Mastodon account, Facebook Page and Instagram insights (#113) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../alpha-15/worklogs/2026-12-03-PROV-776.md)
 - [x] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` `Completed: 2026-12-03` [Scope](../../specs/SPEC-020-youtube-publishing.md)
 - [x] **[UX-774]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../alpha-15/worklogs/2026-12-03-UX-774.md)
+- [x] **[RELEASE-748]** Publish Postdot 0.1.0-alpha.15 `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../../worklogs/2026-12-03-RELEASE-748.md)

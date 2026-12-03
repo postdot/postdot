@@ -22,17 +22,14 @@ storage has not been qualified.
 
 ## Verified compatibility
 
-The latest published package is `@postdot/cli@0.1.0-alpha.10`, released with
-Postdot server `0.1.0-alpha.14`. Each CLI release speaks the API of the server
+The latest published package is `@postdot/cli@0.1.0-alpha.11`, released with
+Postdot server `0.1.0-alpha.15`. Each CLI release speaks the API of the server
 released in the same window; commands added for a later server say which version
-they need. The released-container acceptance harness qualifies
-`@postdot/cli@0.1.0-alpha.5` against the published Postdot server images
-`0.1.0-alpha.8` and `0.1.0-alpha.14` on Linux AMD64, using Bun 1.4.4, Node.js
-24.22.2 and Node.js 25.9.0 (covering saved profiles, isolated credentials,
-byte-for-byte media upload, drafts, scheduling, cancellation, stale revisions,
-denied actions and uncertain transport); newer CLI releases are checked against
-the source server in CI. Earlier server versions and other operating systems are
-not covered by this qualification.
+they need. The released-container acceptance harness checks
+CLI alpha.11 against server alpha.15 and CLI alpha.5 against server alpha.8 on
+Linux AMD64. It covers saved profiles, isolated credentials, byte-for-byte media
+upload, drafts, scheduling, cancellation, stale revisions, denied actions and
+uncertain transport. CI also checks the CLI against the source server.
 
 ## Shell completion
 

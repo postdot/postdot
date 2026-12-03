@@ -12,6 +12,46 @@ See [separate Studio hosting](/docs/studio-hosting/#use-a-release-archive) for
 verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
 through `0.1.0-alpha.7` were published before that addition and do not include it.
 
+## 0.1.0-alpha.15
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.15)
+
+- Image: `ghcr.io/postdot/postdot:0.1.0-alpha.15`
+- Manifest digest: `sha256:1ff40142fc033f68de3b5c8590692df9ecdebe469912976abb20f7e6bf14df65`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.1.0-alpha.15.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/08c5f96038806c1cdad77f34df4d01ed9d6c6402).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/47211160821).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/47208861573).
+- [npm publication](https://github.com/postdot/postdot/actions/runs/47216793012).
+
+### Changes
+
+- Edit, pin, quote, comment on, repost, like and remove published posts on supported channels.
+  X quotes and likes depend on the configured X API plan. Mastodon, Facebook and Instagram
+  channels show additional analytics.
+- The Studio calendar quick view, channel post page and queue show previews that reflect each
+  platform. Cancel an entire post, move it to recoverable trash or restore it.
+- The Assistant shows live reasoning and tool progress. Set private Assistant preferences or
+  share project guidelines with collaborators.
+- Connect a self-hosted YouTube application to upload videos and follow their processing and
+  recovery status. Upload and processing status use a shared provider contract, and request
+  errors redact credentials from URLs and headers.
+- This release ships with `@postdot/cli` `0.1.0-alpha.11` and
+  `@postdot/n8n-nodes-postdot` `0.1.0-alpha.6`.
+
+### Upgrade from 0.1.0-alpha.14
+
+Back up the database and media and preserve deployment secrets before updating. This release
+applies migrations 0017 through 0031. Native checks on Linux AMD64 and ARM64 upgraded an
+alpha.14 data set and restored its pre-upgrade backup with the alpha.14 executable. To roll
+back after the upgrade, restore that backup with the alpha.14 image.
+
+Update clients that use the legacy single-provider Assistant settings fields or test endpoint.
+Manage provider connections at `/api/settings/assistant/connections` or with
+`postdot settings assistant connections`. The legacy `postdot settings assistant test`
+command and the MCP `test_assistant_settings` tool have been removed.
+
 ## 0.1.0-alpha.14
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.14)
