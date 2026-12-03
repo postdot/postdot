@@ -2,6 +2,7 @@ import type { ReadConfirmedPublicationReceipt } from '@postdot/db'
 import { createYouTubeUploadClient } from '@postdot/youtube'
 
 import type { PublisherRuntime } from '../../modules/publishers/runtime'
+import type { PostPublishCheck } from '../../modules/workflow/post-publish-checks'
 import { resolveYouTubeAccessToken } from './credential-access'
 
 const retryDelayMs = 30_000
@@ -19,7 +20,7 @@ type YouTubeProcessingRuntime = Pick<
 export function createYouTubeProcessingTracker(input: {
     readonly runtime: YouTubeProcessingRuntime
     readonly now?: () => number
-}) {
+}): PostPublishCheck & { readonly readConfirmedReceipt: ReadConfirmedPublicationReceipt } {
     const now = input.now ?? Date.now
     const checkpoints = input.runtime.youtubeUploadCheckpoints
 

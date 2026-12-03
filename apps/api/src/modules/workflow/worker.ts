@@ -91,6 +91,10 @@ export function createPublicationWorker(options: PublicationWorkerOptions): Publ
     const now = options.now ?? Date.now
     const workflowStore = createWorkflowStore(options.database, {
         readConfirmedReceipt: options.readConfirmedReceipt,
+        // The policy travels with the provider adapter so no composition can forget it.
+        omitExternalReceiptInAudit: provider =>
+            provider !== null &&
+            (options.builtInProviderRegistry.omitsExternalReceiptInAudit?.(provider) ?? false),
         publicMediaUrlAvailable:
             options.resolveBuiltInMediaUrl !== undefined ||
             options.resolveCustomHttpMediaUrl !== undefined,

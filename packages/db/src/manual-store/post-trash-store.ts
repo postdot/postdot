@@ -8,6 +8,7 @@ import {
 } from '@postdot/core'
 
 import { defineTransaction, type DatabaseHandle } from '../client'
+import { createResumableUploadCheckpointReader } from '../resumable-upload-checkpoints'
 import { parseSourceContent } from './content-codec'
 import { summarizeSourceExcerpt, toActor, toPublication } from './mappers'
 import type { ActorRow, PublicationRow } from './rows'
@@ -192,14 +193,8 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
         order by created_at, id
     `)
     // A resumable upload waits between transfers and while the platform processes the
-    // video; its session or receipt must stay with the post until the job settles.
-    const resumableUploadStatement = sql.statement<
-        { readonly found: number },
-        [projectId: string, jobId: string]
-    >(`
-        select 1 as found from youtube_upload_checkpoints
-        where project_id = ?1 and job_id = ?2
-    `)
+    // upload; its session or receipt must stay with the post until the job settles.
+    const resumableUploadCheckpoints = createResumableUploadCheckpointReader(database)
     const cancelPublicationStatement = sql.statement<
         { changes: number },
         [
@@ -449,7 +444,7 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
                         (row.remoteRemovalLeaseExpiresAt ?? 0) >= checkedAt) ||
                     job?.state === 'running' ||
                     (job?.state === 'pending' &&
-                        (await resumableUploadStatement.get(input.projectId, job.id)) !== null)
+                        (await resumableUploadCheckpoints.hasCheckpoint(input.projectId, job.id)))
                 )
                     sending.push(row.id)
             }
