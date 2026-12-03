@@ -207,6 +207,20 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
         join publication_remote_pins pins on pins.claim_token = publications.remote_pin_claim_token
         where publications.project_id = ?1 and publications.post_id = ?2
           and pins.finished_at is null and pins.lease_expires_at > ?3
+        union all
+        select publications.id as "publicationId"
+        from publications
+        join publication_comment_replies comments
+          on comments.project_id = publications.project_id and comments.publication_id = publications.id
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and comments.state = 'running' and comments.lease_expires_at > ?3
+        union all
+        select publications.id as "publicationId"
+        from publications
+        join publication_first_comments comments
+          on comments.project_id = publications.project_id and comments.publication_id = publications.id
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and comments.state = 'running' and comments.lease_expires_at > ?3
     `)
     // A resumable upload waits between transfers and while the platform processes the
     // upload; its session or receipt must stay with the post until the job settles.

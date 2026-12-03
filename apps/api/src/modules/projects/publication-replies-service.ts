@@ -51,13 +51,14 @@ export function createPublicationRepliesService(options: {
                   did: source.accountId,
                   origin: source.origin,
                   channelId: editor.publication.channelId,
+                  deliveryMode: editor.publication.deliveryMode,
               }
             : null
     }
 
     async function connection(projectId: string, publicationId: string, subjectId: string) {
         const source = await identity(projectId, publicationId, subjectId)
-        if (!source) return { kind: 'unavailable' as const }
+        if (!source || source.deliveryMode !== 'automatic') return { kind: 'unavailable' as const }
         const verified = await verifyPublishedDestination(
             options.database,
             projectId,
@@ -129,7 +130,7 @@ export function createPublicationRepliesService(options: {
             }
             const provider = providerEngagement(work.providerId)
             if (!provider) return failed('The reply provider is unavailable')
-            return await provider.reply(work, {
+            const outcome = await provider.reply(work, {
                 publisher: options.publisher,
                 restoreSession: options.restoreSession,
                 contextFetcher: options.contextFetcher,
@@ -140,6 +141,9 @@ export function createPublicationRepliesService(options: {
                     dispatched = true
                 },
             })
+            return !dispatched && outcome.type === 'permanent_failure'
+                ? { ...outcome, beforeDispatch: true }
+                : outcome
         } catch {
             if (dispatched)
                 return {
@@ -244,7 +248,9 @@ export function createPublicationRepliesService(options: {
                     decoded.rootUri === ready.source.rootUri &&
                     decoded.comments.some(
                         comment =>
-                            comment?.id === input.parentUri && comment.availability === 'available'
+                            comment?.id === input.parentUri &&
+                            comment.availability === 'available' &&
+                            comment.canReply !== false
                     )
             } catch {
                 return { kind: 'conflict' as const }
@@ -275,6 +281,6 @@ export function createPublicationRepliesService(options: {
     }
 }
 function failed(errorMessage: string): ExternalEffectOutcome {
-    return { type: 'permanent_failure', effectOccurred: false, errorMessage }
+    return { type: 'permanent_failure', beforeDispatch: true, effectOccurred: false, errorMessage }
 }
 export type PublicationRepliesService = ReturnType<typeof createPublicationRepliesService>

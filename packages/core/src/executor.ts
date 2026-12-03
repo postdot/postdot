@@ -29,6 +29,7 @@ export type ExternalEffectOutcome =
       }
     | {
           readonly type: 'permanent_failure'
+          readonly beforeDispatch?: true
           readonly effectOccurred: false
           readonly errorMessage: string
       }
@@ -301,6 +302,7 @@ export async function processNextExternalEffect<Work extends ExternalEffectWork>
     }
     if (
         policy &&
+        !(outcome.type === 'permanent_failure' && outcome.beforeDispatch) &&
         (controller.signal.aborted || completedAt - effectStartedAt >= policy.timeoutMs)
     ) {
         outcome = {

@@ -281,6 +281,7 @@ export function createPublicationFirstCommentStore(
         from publications
         where project_id = ?1
           and id = ?2
+          and (remote_removal_state is null or remote_removal_state = 'failed')
           and not exists (
               select 1
               from posts
