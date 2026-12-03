@@ -649,6 +649,21 @@ export function requiredApiKeyCapability(
             return 'project:read'
         if (detail.length === 2 && detail[1] === 'cadence-override' && normalizedMethod === 'POST')
             return 'publication:dispatch'
+        if (detail.length === 2 && detail[1] === 'comments') {
+            return normalizedMethod === 'GET' ? 'project:read' : null
+        }
+        if (
+            detail.length === 3 &&
+            detail[1] === 'comments' &&
+            detail[2] === 'refresh' &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'publication:manage'
+        }
+        if (detail.length === 3 && detail[1] === 'comments' && detail[2] === 'replies') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:dispatch' : null
+        }
         if (detail.length === 2 && detail[1] === 'first-comment') {
             if (normalizedMethod === 'GET') return 'project:read'
             return normalizedMethod === 'PUT' ? 'publication:dispatch' : null

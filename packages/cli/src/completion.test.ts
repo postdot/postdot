@@ -12,6 +12,14 @@ test('completes the real command tree and inherited options without invoking han
     expect(complete('pub')).toEqual(['publications', 'publishers'])
     expect(complete('publications', 's')).toEqual(['save', 'schedule', 'show'])
     expect(complete('publications', 'edit-')).toEqual(['edit-details', 'edit-remote'])
+    expect(complete('publications', 'comments', '')).toEqual([
+        'get',
+        'help',
+        'refresh',
+        'replies',
+        'reply',
+    ])
+    expect(complete('publications', 'comments', 'reply', '--')).toContain('--confirm')
     expect(complete('publications', 'edit-remote', '--')).toContain('--confirm')
     expect(complete('publications', 'pin-')).toEqual(['pin-details', 'pin-remote'])
     expect(complete('publications', 'pin-details', '--')).toContain('--refresh')
