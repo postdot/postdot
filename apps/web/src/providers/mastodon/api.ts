@@ -25,12 +25,12 @@ export const mastodonApi = {
     async collectMastodonProviderAnalytics(
         projectId: string,
         channelId: string,
-        publicationId: string
+        publicationId?: string
     ) {
         return unwrap(
             await client.api.projects({ projectId }).analytics.provider.mastodon.collect.post({
                 channelId,
-                publicationId,
+                ...(publicationId === undefined ? {} : { publicationId }),
             })
         )
     },

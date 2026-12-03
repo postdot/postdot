@@ -50,8 +50,16 @@ import {
 } from '@postdot/db'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
-import { facebookChannelProfileValidationAdapter } from '@postdot/facebook'
-import { instagramChannelProfileValidationAdapter } from '@postdot/instagram'
+import {
+    facebookChannelProfileValidationAdapter,
+    type FacebookAnalyticsReader,
+    type FacebookFetcher,
+} from '@postdot/facebook'
+import {
+    instagramChannelProfileValidationAdapter,
+    type InstagramAnalyticsReader,
+    type InstagramFetcher,
+} from '@postdot/instagram'
 import {
     mastodonChannelProfileValidationAdapter,
     type MastodonThreadReader,
@@ -236,6 +244,10 @@ export interface PostdotAppOptions {
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
+    readonly facebookAnalyticsReader?: FacebookAnalyticsReader
+    readonly facebookAnalyticsFetcher?: FacebookFetcher
+    readonly instagramAnalyticsReader?: InstagramAnalyticsReader
+    readonly instagramAnalyticsFetcher?: InstagramFetcher
     readonly blueskyAnalyticsFetcher?: BlueskyFetcher
     readonly blueskyAnalyticsTimeoutMs?: number
     readonly blueskyAnalyticsNow?: () => number
@@ -295,6 +307,10 @@ function createDomainApp({
     blueskyCommentsReader,
     mastodonCommentsReader,
     mastodonAnalyticsReader,
+    facebookAnalyticsReader,
+    facebookAnalyticsFetcher,
+    instagramAnalyticsReader,
+    instagramAnalyticsFetcher,
     blueskyAnalyticsFetcher,
     blueskyAnalyticsTimeoutMs,
     blueskyAnalyticsNow,
@@ -612,6 +628,10 @@ function createDomainApp({
                 blueskyCommentsReader,
                 mastodonCommentsReader,
                 mastodonAnalyticsReader,
+                facebookAnalyticsReader,
+                facebookAnalyticsFetcher,
+                instagramAnalyticsReader,
+                instagramAnalyticsFetcher,
                 blueskyAnalyticsFetcher,
                 blueskyAnalyticsTimeoutMs,
                 blueskyAnalyticsNow,
@@ -681,6 +701,10 @@ export function createApp({
     blueskyCommentsReader,
     mastodonCommentsReader,
     mastodonAnalyticsReader,
+    facebookAnalyticsReader,
+    facebookAnalyticsFetcher,
+    instagramAnalyticsReader,
+    instagramAnalyticsFetcher,
     blueskyAnalyticsFetcher,
     blueskyAnalyticsTimeoutMs,
     blueskyAnalyticsNow,
@@ -845,6 +869,10 @@ export function createApp({
         blueskyCommentsReader,
         mastodonCommentsReader,
         mastodonAnalyticsReader,
+        facebookAnalyticsReader,
+        facebookAnalyticsFetcher,
+        instagramAnalyticsReader,
+        instagramAnalyticsFetcher,
         blueskyAnalyticsFetcher,
         blueskyAnalyticsTimeoutMs,
         blueskyAnalyticsNow,

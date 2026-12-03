@@ -96,6 +96,7 @@ export interface ProviderDefinition {
             range?: { readonly from?: number; readonly to?: number }
         ) => Promise<ProviderAnalyticsPage>
         readonly metrics: readonly { readonly key: string; readonly label: () => string }[]
+        readonly accountMetrics?: readonly { readonly key: string; readonly label: () => string }[]
         readonly legacyProfileIdentity?: boolean
         readonly listLatest: (
             reader: Partial<typeof api>,
@@ -108,6 +109,17 @@ export interface ProviderDefinition {
             channelId: string,
             publicationId: string
         ) => Promise<unknown>
+        readonly listAccountLatest?: (
+            reader: Partial<typeof api>,
+            projectId: string,
+            channelId: string
+        ) => Promise<ProviderAnalyticsPage>
+        readonly collectAccount?: (
+            reader: Partial<typeof api>,
+            projectId: string,
+            channelId: string
+        ) => Promise<unknown>
+        readonly requiresReconnectForInsights?: (connection: PublisherConnection | null) => boolean
     }
     readonly legacyText?: {
         readonly bindingId: string

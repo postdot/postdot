@@ -7,6 +7,7 @@ import type {
     AuthorizationAttempt,
 } from '@postdot/db'
 import {
+    FACEBOOK_OAUTH_PERMISSIONS,
     FACEBOOK_PUBLISH_PERMISSIONS,
     type createFacebookOAuth,
     type createFacebookPublisher,
@@ -196,7 +197,7 @@ export function createFacebookConnectionFlow(options: {
                 providerId: 'facebook',
                 providerApplicationId: options.applicationId,
                 callbackUri: options.oauth.callbackUri,
-                scopes: FACEBOOK_PUBLISH_PERMISSIONS,
+                scopes: FACEBOOK_OAUTH_PERMISSIONS,
                 returnPath,
                 context: { clientId: options.oauth.clientId, phase: 'authorization' },
                 stateDigest: await digest(request.state),
@@ -314,6 +315,7 @@ export function createFacebookConnectionFlow(options: {
                 const replaced = await options.credentials.replacePublisherCredentialTokens({
                     projectId: binding.projectId,
                     credentialId,
+                    scopes: grantedPermissions,
                     accessToken: page.accessToken,
                     refreshToken: null,
                     expiresAt: null,

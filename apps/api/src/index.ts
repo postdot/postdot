@@ -155,6 +155,8 @@ export type {
 } from './modules/projects/models'
 export type { BlueskyAnalyticsCollectionResponse } from './providers/bluesky/analytics'
 export type { DevtoAnalyticsCollectionResponse } from './providers/devto/analytics'
+export type { FacebookAnalyticsCollectionResponse } from './providers/facebook/analytics'
+export type { InstagramAnalyticsCollectionResponse } from './providers/instagram/analytics'
 export type { ProviderAnalyticsObservation } from '@postdot/core'
 export type { ProviderAnalyticsObservationPage } from '@postdot/db'
 export type {

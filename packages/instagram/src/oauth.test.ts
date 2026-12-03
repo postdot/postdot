@@ -87,6 +87,7 @@ test('the authorization request uses the fixed Instagram host, both publish scop
     expect(first.url.searchParams.get('scope')?.split(' ').sort()).toEqual([
         'instagram_business_basic',
         'instagram_business_content_publish',
+        'instagram_business_manage_insights',
     ])
     expect(first.state.length).toBeGreaterThanOrEqual(32)
     expect(first.state).not.toBe(second.state)

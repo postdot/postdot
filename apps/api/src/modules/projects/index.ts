@@ -20,6 +20,8 @@ import type {
 } from '@postdot/db'
 import type { DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
+import type { FacebookAnalyticsReader, FacebookFetcher } from '@postdot/facebook'
+import type { InstagramAnalyticsReader, InstagramFetcher } from '@postdot/instagram'
 import type { MastodonThreadReader, MastodonAnalyticsReader } from '@postdot/mastodon'
 import type { TelegramFetcher } from '@postdot/telegram'
 import type { Logger } from 'pino'
@@ -27,6 +29,8 @@ import type { Logger } from 'pino'
 import { createAuthenticatedElysia } from '../../plugins/auth'
 import { createBlueskyAnalyticsService } from '../../providers/bluesky/analytics'
 import { createDevtoAnalyticsService } from '../../providers/devto/analytics'
+import { createFacebookAnalyticsService } from '../../providers/facebook/analytics'
+import { createInstagramAnalyticsService } from '../../providers/instagram/analytics'
 import { createMastodonAnalyticsService } from '../../providers/mastodon/analytics'
 import type { RecoveryService } from '../../recovery'
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
@@ -172,6 +176,10 @@ export interface ProjectModuleOptions {
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
+    readonly facebookAnalyticsReader?: FacebookAnalyticsReader
+    readonly facebookAnalyticsFetcher?: FacebookFetcher
+    readonly instagramAnalyticsReader?: InstagramAnalyticsReader
+    readonly instagramAnalyticsFetcher?: InstagramFetcher
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
     readonly webhooks: WebhookStore
@@ -438,6 +446,24 @@ export function createProjectModule(input: ProjectModuleOptions) {
             fetcher: options.devtoFetcher,
             now: options.now,
         }),
+        createFacebookAnalyticsService({
+            providerAnalytics: options.providerAnalytics,
+            publisher: options.publisher,
+            manual: options.manualStore,
+            access: options.access,
+            reader: options.facebookAnalyticsReader,
+            fetcher: options.facebookAnalyticsFetcher,
+            now: options.now,
+        }),
+        createInstagramAnalyticsService({
+            providerAnalytics: options.providerAnalytics,
+            publisher: options.publisher,
+            manual: options.manualStore,
+            access: options.access,
+            reader: options.instagramAnalyticsReader,
+            fetcher: options.instagramAnalyticsFetcher,
+            now: options.now,
+        }),
         options.access
     )
     const mastodonAnalyticsRoutes = registerMastodonAnalyticsRoutes(
@@ -447,6 +473,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
             providerAnalytics: options.providerAnalytics,
             manual: options.manualStore,
             access: options.access,
+            publisher: options.publisher,
             reader: options.mastodonAnalyticsReader,
             now: options.now,
         }),

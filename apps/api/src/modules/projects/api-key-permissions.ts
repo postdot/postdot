@@ -744,7 +744,7 @@ export function requiredApiKeyCapability(
         if (
             (detail.length === 2 || (detail.length === 3 && detail[2] === 'latest')) &&
             detail[0] === 'provider' &&
-            ['bluesky', 'devto', 'mastodon'].includes(detail[1] ?? '') &&
+            ['bluesky', 'devto', 'facebook', 'instagram', 'mastodon'].includes(detail[1] ?? '') &&
             normalizedMethod === 'GET'
         ) {
             return 'project:read'
@@ -752,7 +752,7 @@ export function requiredApiKeyCapability(
         if (
             detail.length === 3 &&
             detail[0] === 'provider' &&
-            ['bluesky', 'devto', 'mastodon'].includes(detail[1] ?? '') &&
+            ['bluesky', 'devto', 'facebook', 'instagram', 'mastodon'].includes(detail[1] ?? '') &&
             detail[2] === 'collect' &&
             normalizedMethod === 'POST'
         ) {

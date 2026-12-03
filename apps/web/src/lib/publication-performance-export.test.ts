@@ -106,6 +106,12 @@ function createReader(overrides: Partial<PerformanceExportReader> = {}): Perform
             (async () => analyticsPage('bluesky', [])),
         listLatestDevtoProviderAnalytics:
             overrides.listLatestDevtoProviderAnalytics ?? (async () => analyticsPage('devto', [])),
+        listLatestFacebookProviderAnalytics:
+            overrides.listLatestFacebookProviderAnalytics ??
+            (async () => analyticsPage('facebook', [])),
+        listLatestInstagramProviderAnalytics:
+            overrides.listLatestInstagramProviderAnalytics ??
+            (async () => analyticsPage('instagram', [])),
         listLatestMastodonProviderAnalytics:
             overrides.listLatestMastodonProviderAnalytics ??
             (async () => analyticsPage('mastodon', [])),

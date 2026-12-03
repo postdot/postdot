@@ -6,7 +6,11 @@ import type {
     createPublisherStore,
     AuthorizationAttempt,
 } from '@postdot/db'
-import { INSTAGRAM_PUBLISH_PERMISSIONS, type createInstagramOAuth } from '@postdot/instagram'
+import {
+    INSTAGRAM_OAUTH_PERMISSIONS,
+    INSTAGRAM_PUBLISH_PERMISSIONS,
+    type createInstagramOAuth,
+} from '@postdot/instagram'
 
 type Binding = {
     readonly projectId: string
@@ -275,7 +279,7 @@ export function createInstagramConnectionFlow(options: {
                 providerId,
                 providerApplicationId: options.applicationId,
                 callbackUri: options.oauth.callbackUri,
-                scopes: INSTAGRAM_PUBLISH_PERMISSIONS,
+                scopes: INSTAGRAM_OAUTH_PERMISSIONS,
                 returnPath,
                 context: {
                     clientId: options.oauth.clientId,

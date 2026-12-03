@@ -607,12 +607,18 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     // Analytics
     { operationId: 'getBlueskyProviderAnalytics' },
     { operationId: 'getDevtoProviderAnalytics' },
+    { operationId: 'getFacebookProviderAnalytics' },
+    { operationId: 'getInstagramProviderAnalytics' },
     { operationId: 'getMastodonProviderAnalytics' },
     { operationId: 'getProjectAnalytics' },
     { operationId: 'getLatestBlueskyProviderAnalytics' },
+    { operationId: 'getLatestFacebookProviderAnalytics' },
+    { operationId: 'getLatestInstagramProviderAnalytics' },
     { operationId: 'getLatestMastodonProviderAnalytics' },
     { operationId: 'getLatestDevtoProviderAnalytics' },
     { operationId: 'collectBlueskyProviderAnalytics', openWorld: true, confirm: true },
+    { operationId: 'collectFacebookProviderAnalytics', openWorld: true, confirm: true },
+    { operationId: 'collectInstagramProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectMastodonProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectDevtoProviderAnalytics', openWorld: true, confirm: true },
 
