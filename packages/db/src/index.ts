@@ -589,6 +589,7 @@ export {
     destinationIdentity,
     readChannelDestination,
     sameDestination,
+    verifyPublishedDestination,
     type ChannelDestinationIdentity,
 } from './channel-destination'
 
@@ -619,4 +620,3 @@ export * from './project-guideline-store'
 export { createPublicationRemoteEditStore } from './publication-remote-edit-store'
 
 export { createPublicationRemotePinStore } from './publication-remote-pin-store'
-export { verifyPublishedDestination } from './channel-destination'

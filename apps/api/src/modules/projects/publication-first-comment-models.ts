@@ -28,14 +28,14 @@ export const publicationFirstCommentItemSchema = Type.Object({
 })
 export const publicationFirstCommentResponseSchema = Type.Object({
     providerId: Type.Enum(providerCommentIds),
-    textLimit: Type.Integer({ minimum: 1, maximum: 3000 }),
+    textLimit: Type.Integer({ minimum: 1, maximum: 8000 }),
     instanceOrigin: nullableText,
     firstComment: Type.Union([publicationFirstCommentItemSchema, Type.Null()]),
     canConfigure: Type.Boolean(),
     canManage: Type.Boolean(),
 })
 export const publicationFirstCommentSaveSchema = Type.Object({
-    text: Type.String({ minLength: 1, maxLength: 3000 }),
+    text: Type.String({ minLength: 1, maxLength: 8000 }),
     delaySeconds: Type.Integer({ minimum: 0, maximum: 604800 }),
     expectedRevision: Type.Integer({ minimum: 0 }),
 })

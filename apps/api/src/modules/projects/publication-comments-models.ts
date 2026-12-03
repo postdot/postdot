@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-import { providerCommentIds } from '../../providers/registry'
+import { providerCommentReaderIds } from '../../providers/comments-readers'
 
 const nullableText = Type.Union([Type.String(), Type.Null()])
 export const commentFailureSchema = Type.Union([
@@ -41,9 +41,11 @@ export const publicationCommentSnapshotSchema = Type.Object({
 })
 export const publicationCommentsResponseSchema = Type.Object({
     publicationId: Type.String(),
-    provider: Type.Enum(providerCommentIds),
+    provider: Type.Enum(providerCommentReaderIds),
     snapshot: Type.Union([publicationCommentSnapshotSchema, Type.Null()]),
     lastAttemptAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     lastError: Type.Union([commentFailureSchema, Type.Null()]),
+    reconnectRequired: Type.Optional(Type.Boolean()),
+    destinationChanged: Type.Optional(Type.Boolean()),
 })
 export type PublicationCommentsResponse = Static<typeof publicationCommentsResponseSchema>

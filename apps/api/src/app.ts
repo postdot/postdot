@@ -48,16 +48,19 @@ import {
     type UserAvatarStore,
     type WebhookStore,
 } from '@postdot/db'
+import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
 import {
     facebookChannelProfileValidationAdapter,
     type FacebookAnalyticsReader,
+    type FacebookCommentsReader,
     type FacebookFetcher,
 } from '@postdot/facebook'
 import {
     instagramChannelProfileValidationAdapter,
     type InstagramAnalyticsReader,
+    type InstagramCommentsReader,
     type InstagramFetcher,
 } from '@postdot/instagram'
 import {
@@ -253,6 +256,9 @@ export interface PostdotAppOptions {
     readonly publicationRemoteRemoval?: PublicationRemoteRemovalService
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
+    readonly facebookCommentsReader?: FacebookCommentsReader
+    readonly instagramCommentsReader?: InstagramCommentsReader
+    readonly devtoCommentsReader?: DevtoCommentsReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
     readonly facebookAnalyticsReader?: FacebookAnalyticsReader
     readonly facebookAnalyticsFetcher?: FacebookFetcher
@@ -318,6 +324,9 @@ function createDomainApp({
     publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
+    facebookCommentsReader,
+    instagramCommentsReader,
+    devtoCommentsReader,
     mastodonAnalyticsReader,
     facebookAnalyticsReader,
     facebookAnalyticsFetcher,
@@ -614,6 +623,7 @@ function createDomainApp({
                 notifications: notificationStore,
                 analytics: analyticsStore,
                 publicationComments: createPublicationCommentStore(database),
+                database,
                 providerAnalytics: providerAnalyticsStore,
                 taxonomy: taxonomyStore,
                 webhooks: webhookStore,
@@ -645,6 +655,9 @@ function createDomainApp({
                     }),
                 blueskyCommentsReader,
                 mastodonCommentsReader,
+                facebookCommentsReader,
+                instagramCommentsReader,
+                devtoCommentsReader,
                 mastodonAnalyticsReader,
                 facebookAnalyticsReader,
                 facebookAnalyticsFetcher,
@@ -720,6 +733,9 @@ export function createApp({
     publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
+    facebookCommentsReader,
+    instagramCommentsReader,
+    devtoCommentsReader,
     mastodonAnalyticsReader,
     facebookAnalyticsReader,
     facebookAnalyticsFetcher,
@@ -890,6 +906,9 @@ export function createApp({
         publicationRemoteRemoval,
         blueskyCommentsReader,
         mastodonCommentsReader,
+        facebookCommentsReader,
+        instagramCommentsReader,
+        devtoCommentsReader,
         mastodonAnalyticsReader,
         facebookAnalyticsReader,
         facebookAnalyticsFetcher,
