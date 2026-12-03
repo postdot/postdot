@@ -21,25 +21,6 @@ import { providerPin } from '../../providers/pin-registry'
 import type { PublisherRuntime } from '../publishers/runtime'
 import { effectFetcher } from '../workflow/providers/effect-fetcher'
 
-const timeoutOutcome = {
-    state: 'uncertain',
-    code: 'provider_timeout',
-    message: 'The request timed out. Check the pin on the platform',
-} as const
-
-const unsupported = pinFailure(
-    'unsupported',
-    'This platform does not offer pinning through its API'
-)
-const changed = pinFailure(
-    'destination_changed',
-    'The channel is connected to a different account. Manage the pin on the platform'
-)
-const conflict = pinFailure(
-    'write_conflict',
-    'The publication changed or another platform action is running. Refresh and try again'
-)
-
 function pinFetcher(signal: AbortSignal, transport?: PinFetcher) {
     return effectFetcher(
         signal,
@@ -52,38 +33,55 @@ function pinFetcher(signal: AbortSignal, transport?: PinFetcher) {
 export async function resolvePinResponse(
     request: PinRequest,
     response: Response,
-    desired: boolean
+    desired: boolean,
+    action: 'pin' | 'like' | 'repost' = 'pin'
 ): Promise<RemotePinOutcome> {
     if (response.ok) {
         const pinned = await request.observe(response)
         if (pinned === desired) return { state: 'updated', pinned }
         if (pinned !== undefined)
             return {
-                ...pinFailure('pin_not_applied', 'The platform reported a different pin state'),
+                ...pinFailure(`${action}_not_applied`, 'The platform reported a different state'),
                 pinned,
             }
     }
-    if (response.status === 408 || response.status === 504) return timeoutOutcome
+    if (response.status === 408 || response.status === 504) return platformTimeout()
     if (response.status < 400 || response.status >= 500)
         return {
             state: 'uncertain',
             code: 'unexpected_response',
-            message: 'The platform did not confirm the change. Check the pin there',
+            message: 'The platform did not confirm the change. Check the post there',
         }
     const rejection = await request.reject?.(response)
     if (rejection) return rejection
     switch (response.status) {
         case 401:
-            return pinFailure('authentication_required', 'Reconnect the channel to pin posts')
+            return pinFailure(
+                'authentication_required',
+                'Reconnect the channel to enable this action'
+            )
         case 403:
-            return pinPermissionDenied('The connected account needs permission to pin posts')
+            return action === 'pin'
+                ? pinPermissionDenied('The connected account needs permission to pin posts')
+                : pinFailure(
+                      'permission_required',
+                      'The connected account needs permission for this action'
+                  )
         case 404:
             return pinFailure('remote_post_not_found', 'The platform could not find this post')
         case 429:
             return pinFailure('rate_limited', 'The platform is limiting requests. Try again later')
         default:
-            return pinFailure('pin_rejected', 'The platform rejected the pin change')
+            return pinFailure(`${action}_rejected`, 'The platform rejected the change')
     }
+}
+
+function platformTimeout() {
+    return {
+        state: 'uncertain',
+        code: 'provider_timeout',
+        message: 'The request timed out. Check the post on the platform',
+    } as const
 }
 
 export function createPublicationRemotePinService(options: {
@@ -93,9 +91,22 @@ export function createPublicationRemotePinService(options: {
     now?: () => number
     timeoutMs?: number
     fetcher?: PinFetcher
+    action?: 'pin' | 'like' | 'repost'
+    findAdapter?: (contractId: string) => ProviderPin | undefined
 }) {
-    const { database, publisher } = options
-    const store = createPublicationRemotePinStore(database)
+    const { database, publisher, action = 'pin', findAdapter = providerPin } = options
+    const timeoutOutcome = platformTimeout()
+    const unsupported = pinFailure('unsupported', 'This action is unavailable on the platform')
+    const changed = pinFailure(
+        'destination_changed',
+        'The channel is connected to a different account. Manage the post on the platform'
+    )
+    const conflict = pinFailure(
+        'write_conflict',
+        'The publication changed or another platform action is running. Refresh and try again'
+    )
+
+    const store = createPublicationRemotePinStore(database, action)
     const manual = createManualStore(database)
     const now = options.now ?? Date.now
     const timeoutMs = options.timeoutMs ?? 30_000
@@ -119,7 +130,7 @@ export function createPublicationRemotePinService(options: {
             externalId &&
             (!publication.remoteRemoval || publication.remoteRemoval.state === 'failed') &&
             execution?.kind === 'built_in'
-                ? providerPin(execution.contractId)
+                ? findAdapter(execution.contractId)
                 : undefined
         return {
             publication,
@@ -196,6 +207,7 @@ export function createPublicationRemotePinService(options: {
             if (publication.remoteRemoval && publication.remoteRemoval.state !== 'failed')
                 return result(conflict.code)
             if (!adapter || !firstId) return result(unsupported.code)
+            if (adapter.unavailableReason) return result(adapter.unavailableReason)
             const verified = await verifyPublishedDestination(
                 database,
                 input.projectId,
@@ -234,6 +246,7 @@ export function createPublicationRemotePinService(options: {
                 const eligibility = await session.eligibility?.(fetcher)
                 if (eligibility) return result(eligibility.code)
                 const pinned = await session.read(fetcher)
+                if (typeof pinned === 'object') return result(pinned.code)
                 if (pinned !== undefined && pinned !== latest.pinned) {
                     await store.reconcile({
                         ...input,
@@ -248,6 +261,10 @@ export function createPublicationRemotePinService(options: {
                 // A failed observation leaves the last confirmed state available.
             }
             return result()
+        },
+
+        async canUndo(input: Address) {
+            return (await load(input))?.adapter?.canUndo !== false
         },
 
         async pin(
@@ -297,6 +314,16 @@ export function createPublicationRemotePinService(options: {
 
             let started = false
             async function execute(): Promise<RemotePinOutcome> {
+                if (adapter!.unavailableReason)
+                    return pinFailure(
+                        adapter!.unavailableReason,
+                        'This action is unavailable for the connected channel'
+                    )
+                if (!input.pinned && adapter!.canUndo === false)
+                    return pinFailure(
+                        'undo_unsupported',
+                        'This action cannot be undone through the platform API'
+                    )
                 const session = await open(
                     input,
                     adapter!,
@@ -313,6 +340,7 @@ export function createPublicationRemotePinService(options: {
                 // Reading first keeps retries idempotent and avoids platforms that reject a
                 // repeated pin; an unreadable state falls through to the request.
                 const current = await session.read(fetcher).catch(() => undefined)
+                if (typeof current === 'object') return current
                 const request =
                     current === input.pinned
                         ? current
@@ -345,7 +373,7 @@ export function createPublicationRemotePinService(options: {
                     body: request.body ? JSON.stringify(request.body) : undefined,
                     redirect: 'manual',
                 })
-                return resolvePinResponse(request, response, input.pinned)
+                return resolvePinResponse(request, response, input.pinned, action)
             }
             let outcome: RemotePinOutcome
             try {
@@ -357,11 +385,11 @@ export function createPublicationRemotePinService(options: {
                           state: 'uncertain',
                           code: 'network_failure',
                           message:
-                              'The connection ended before confirmation. Check the pin on the platform',
+                              'The connection ended before confirmation. Check the post on the platform',
                       }
                     : pinFailure(
                           'preparation_failed',
-                          'The channel could not be prepared for pinning. Check its connection and try again'
+                          'The channel could not be prepared. Check its connection and try again'
                       )
             } finally {
                 clearInterval(heartbeat)
@@ -379,7 +407,7 @@ export function createPublicationRemotePinService(options: {
                     ? {
                           state: 'uncertain',
                           code: 'claim_lost',
-                          message: 'The request lost its claim. Check the pin on the platform',
+                          message: 'The request lost its claim. Check the post on the platform',
                       }
                     : conflict
             const finalized = await store.finalize(

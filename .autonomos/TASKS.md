@@ -5,6 +5,7 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[PROV-781]** Support reposts and reactions on published channels (#117) `Priority: 🔵` `Complexity: L`
 - [x] **[PROV-776]** Expand provider analytics wave 1: Mastodon account, Facebook Page and Instagram insights (#113) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-776.md)
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`

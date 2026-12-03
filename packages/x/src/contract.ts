@@ -10,6 +10,7 @@ export const X_MEDIA_CATEGORY_TWEET_IMAGE = 'tweet_image' as const
 export const X_REQUIRED_SCOPES = [
     'tweet.read',
     'tweet.write',
+    'like.write',
     'users.read',
     'offline.access',
     'media.write',

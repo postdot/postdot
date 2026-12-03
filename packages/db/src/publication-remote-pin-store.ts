@@ -9,7 +9,16 @@ import {
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 
+type PublicationToggle = 'pin' | 'like' | 'repost'
+
+const toggleColumns = {
+    pin: { revision: 'remote_pin_revision', value: 'remote_pinned' },
+    like: { revision: 'remote_like_revision', value: 'remote_liked' },
+    repost: { revision: 'remote_repost_revision', value: 'remote_reposted' },
+} as const
+
 interface PinRow {
+    action: PublicationToggle
     projectId: string
     publicationId: string
     requestId: string
@@ -21,12 +30,16 @@ interface PinRow {
     leaseExpiresAt: number
 }
 
-export function createPublicationRemotePinStore(database: DatabaseHandle) {
+export function createPublicationRemotePinStore(
+    database: DatabaseHandle,
+    action: PublicationToggle = 'pin'
+) {
     const { sql } = database
+    const { revision, value } = toggleColumns[action]
     const journal = createEventJournalStore(database)
     const columns = `project_id as "projectId", publication_id as "publicationId",
         request_id as "requestId", claim_token as "claimToken", actor_id as "actorId",
-        desired_pin as pinned, outcome_json as outcome, effect_started_at as started, lease_expires_at as "leaseExpiresAt"`
+        action, desired_pin as pinned, outcome_json as outcome, effect_started_at as started, lease_expires_at as "leaseExpiresAt"`
 
     const byRequest = sql.statement<PinRow, [string, string, string]>(`
         select ${columns} from publication_remote_pins
@@ -67,6 +80,7 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
         const current = await byRequest.get(pin.projectId, pin.publicationId, pin.requestId)
         if (!current) throw new Error('Remote pin claim has no operation')
         // Recovery re-reads the marker under the publication fence.
+        const { revision: resultRevision, value: resultValue } = toggleColumns[current.action]
         const result: RemotePinOutcome =
             recovery || current.leaseExpiresAt <= now
                 ? {
@@ -74,8 +88,8 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
                       code: 'lease_expired',
                       message:
                           current.started === null
-                              ? 'The pin expired before contacting the platform'
-                              : 'Check the platform to see whether it changed the pin',
+                              ? 'The request expired before contacting the platform'
+                              : 'Check the platform to see whether the action took effect',
                   }
                 : outcome
         await sql
@@ -93,13 +107,13 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
         if (result.pinned !== undefined) {
             await sql
                 .statement<never, [string, number, string, string]>(`
-                update publications set remote_pin_revision = ?1, remote_pinned = ?2
+                update publications set ${resultRevision} = ?1, ${resultValue} = ?2
                 where project_id = ?3 and id = ?4
             `)
                 .run(crypto.randomUUID(), Number(result.pinned), pin.projectId, pin.publicationId)
         }
         // A platform that keeps one pin per account unpins the previous post itself.
-        if (exclusive && result.state === 'updated' && result.pinned) {
+        if (current.action === 'pin' && exclusive && result.state === 'updated' && result.pinned) {
             await sql
                 .statement<never, [string, string, string, string]>(`
                 update publications set remote_pinned = 0, remote_pin_revision = ?4
@@ -113,13 +127,15 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
                 id: crypto.randomUUID(),
                 projectId: pin.projectId,
                 actorId: pin.actorId,
-                name: `publication.pin_${result.state}`,
+                name: `publication.${current.action}_${result.state}`,
                 version: 1,
                 subject: { type: 'publication', id: pin.publicationId },
                 payload: {
                     ...publication,
                     ...result,
-                    requestedPin: pin.pinned === 1,
+                    ...(current.action === 'pin'
+                        ? { requestedPin: pin.pinned === 1 }
+                        : { requestedActive: pin.pinned === 1 }),
                     requestId: pin.requestId,
                 },
                 occurredAt: now,
@@ -152,7 +168,8 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
             if (!actor) return { kind: 'not_found' } as const
             const existing = await byRequest.get(projectId, publicationId, requestId)
             if (existing) {
-                if (existing.pinned !== pinned) return { kind: 'write_conflict' } as const
+                if (existing.action !== action || existing.pinned !== pinned)
+                    return { kind: 'write_conflict' } as const
                 return existing.outcome
                     ? ({
                           kind: 'completed',
@@ -204,10 +221,13 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
             }
 
             await sql
-                .statement<never, [string, string, string, string, string, number, number]>(`
+                .statement<
+                    never,
+                    [string, string, string, string, string, number, number, PublicationToggle]
+                >(`
             insert into publication_remote_pins
-                (project_id, publication_id, request_id, claim_token, actor_id, desired_pin, lease_expires_at)
-            values (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                (project_id, publication_id, request_id, claim_token, actor_id, desired_pin, lease_expires_at, action)
+            values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
         `)
                 .run(
                     projectId,
@@ -216,7 +236,8 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
                     token,
                     actor.id,
                     pinned,
-                    input.leaseExpiresAt
+                    input.leaseExpiresAt,
+                    action
                 )
             return {
                 kind: 'claimed',
@@ -231,6 +252,7 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
                     outcome: null,
                     started: null,
                     leaseExpiresAt: input.leaseExpiresAt,
+                    action,
                 } satisfies PinRow,
             } as const
         }
@@ -239,7 +261,7 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
     async function readLatest(projectId: string, publicationId: string) {
         const row = await sql
             .statement<{ revision: string | null; pinned: number | null }, [string, string]>(`
-            select remote_pin_revision as revision, remote_pinned as pinned
+            select ${revision} as revision, ${value} as pinned
             from publications where project_id = ?1 and id = ?2
         `)
             .get(projectId, publicationId)
@@ -266,9 +288,9 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
             if (!actor) return
             const row = await sql
                 .statement<{ postId: string }, [string, string, string | null]>(`
-            update publications set remote_pin_revision = remote_pin_revision
+            update publications set ${revision} = ${revision}
             where project_id = ?1 and id = ?2
-              and remote_pin_revision is not distinct from ?3
+              and ${revision} is not distinct from ?3
               and remote_pin_claim_token is null and remote_edit_claim_token is null
               and (remote_removal_state is null or remote_removal_state = 'failed')
               and exists (select 1 from posts where posts.project_id = publications.project_id
@@ -281,7 +303,7 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
             if (!current || !sameDestination(input.destination, current)) return
             await sql
                 .statement<never, [number, string, string, string]>(`
-            update publications set remote_pinned = ?1, remote_pin_revision = ?2
+            update publications set ${value} = ?1, ${revision} = ?2
             where project_id = ?3 and id = ?4
         `)
                 .run(
@@ -295,7 +317,7 @@ export function createPublicationRemotePinStore(database: DatabaseHandle) {
                     id: crypto.randomUUID(),
                     projectId: input.projectId,
                     actorId: actor.id,
-                    name: 'publication.pin_reconciled',
+                    name: `publication.${action}_reconciled`,
                     version: 1,
                     subject: { type: 'publication', id: input.publicationId },
                     payload: { ...row, channelId: input.channelId, pinned: input.pinned },

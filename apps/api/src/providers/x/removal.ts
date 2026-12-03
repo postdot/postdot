@@ -6,7 +6,7 @@ import type { ProviderRemoval } from '../removal-contract'
 
 const REFRESH_BUFFER_MS = 60_000
 
-async function prepareXAccessToken(input: {
+export async function prepareXAccessToken(input: {
     readonly projectId: string
     readonly credentialId: string
     readonly forceRefresh: boolean

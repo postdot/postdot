@@ -14,7 +14,7 @@ export interface PinContext {
 export interface ProviderPinSession {
     readonly fetcher?: PinFetcher
     readonly eligibility?: (fetcher: PinFetcher) => Promise<PinFailure | undefined>
-    readonly read: (fetcher: PinFetcher) => Promise<boolean | undefined>
+    readonly read: (fetcher: PinFetcher) => Promise<boolean | PinFailure | undefined>
     readonly request: (
         pinned: boolean,
         fetcher: PinFetcher
@@ -24,6 +24,8 @@ export interface ProviderPinSession {
 export interface ProviderPin {
     readonly id: string
     readonly supportsRemotePin: true
+    readonly canUndo?: boolean
+    readonly unavailableReason?: string
     readonly replacesPrevious?: boolean
     readonly hasScope?: (scopes: readonly string[]) => boolean
     readonly open: (
