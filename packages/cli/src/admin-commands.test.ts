@@ -80,7 +80,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
             ['postdot', 'settings', 'provider-applications', 'update', '--quote-posts', ''],
             5
         )
-    ).toEqual(['off', 'on'])
+    ).toEqual(['on', 'off'])
     expect(
         completionCandidates(program, ['postdot', 'settings', 'assistant', 'connections', ''], 4)
     ).toEqual(['add', 'delete', 'help', 'list', 'remove', 'test', 'update'])

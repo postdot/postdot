@@ -44,6 +44,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0027_resumable_upload_checkpoints_view',
                     '0028_publication_remote_edits',
                     '0029_publication_remote_pins',
+                    '0030_provider_application_quote_posts',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {
