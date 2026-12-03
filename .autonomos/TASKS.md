@@ -7,29 +7,14 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[RELEASE-748]** Prepare Postdot 0.1.0-alpha.15 `Priority: 🟠` `Complexity: L`
-
 ## Current direction
 
-The current published image is `0.1.0-alpha.14` (`ef5c42743`, `RELEASE-747`), with native
-AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.13`, alongside `@postdot/cli`
-`0.1.0-alpha.10`. It added Studio chrome and the floating Assistant launcher (`UX-742`), the
-model picker and token usage (`ASSIST-951`), Assistant write scope and approvals
-([ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), `AI-744`) and
-the rich composer with inline images (`AI-742`). Distribution notices remain packaged; release
-policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78 (#79 and #80 are fixed for alpha.15).
-UX-743 adds post-level Cancel all and Duplicate as draft; CONTENT-764 adds local post deletion
-with a trash, restore and permanent deletion ([ADR-107](decisions/ADR-107-deleting-posts.md)).
-Platform removal for GitHub #94 covers Mastodon, X and Bluesky (PROV-769), plus
-Discord, Telegram, LinkedIn and Facebook Page (PROV-771), then Instagram with Facebook
-Login, the DEV unpublish and opt-in Custom HTTP retraction (PROV-773). See the [parity audit](reviews/platform-action-parity.md) (#95).
-Published edits (#112, PROV-775) use the same account checks, with confirmed
-channel changes kept alongside the original delivery. Platform pinning (#116,
-PROV-777) uses fenced requests and preserves confirmed pin state for Studio,
-the API, MCP and the CLI. Native quote posts (#115, PROV-780) cover Bluesky, X,
-Mastodon 4.5+ and LinkedIn reposts, checked with the platform before scheduling.
-Reactions and reposts (#117, PROV-781) share the platform action claim and
-journal across Studio, the API, MCP and the CLI.
+The current published image is `0.1.0-alpha.15` (`08c5f960`, `RELEASE-748`), with native
+AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.14`. It ships with
+`@postdot/cli` `0.1.0-alpha.11` and `@postdot/n8n-nodes-postdot` `0.1.0-alpha.6`.
+Published post actions, provider analytics and redesigned Studio post views are covered in the
+[release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
+Release policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
