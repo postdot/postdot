@@ -3865,8 +3865,8 @@
     "publication_engagement_mastodon_unfavourite": "Quitar de favoritos en Mastodon",
     "publication_engagement_mastodon_boost": "Impulsar en Mastodon",
     "publication_engagement_mastodon_unboost": "Deshacer impulso en Mastodon",
-    "publication_engagement_react_thumbs_up": "Reaccionar con 👍",
-    "publication_engagement_remove_thumbs_up": "Quitar la reacción 👍",
+    "publication_engagement_react_thumbs_up": "Reaccionar con un pulgar arriba",
+    "publication_engagement_remove_thumbs_up": "Quitar el pulgar arriba",
     "publication_engagement_telegram_forward": "Reenviar de nuevo a este chat",
     "publication_engagement_telegram_delete_forward": "Eliminar la copia reenviada",
     "publication_engagement_discord_publish": "Publicar en los servidores seguidores"

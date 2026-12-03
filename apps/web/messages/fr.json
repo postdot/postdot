@@ -3865,8 +3865,8 @@
     "publication_engagement_mastodon_unfavourite": "Retirer des favoris sur Mastodon",
     "publication_engagement_mastodon_boost": "Partager sur Mastodon",
     "publication_engagement_mastodon_unboost": "Annuler le partage sur Mastodon",
-    "publication_engagement_react_thumbs_up": "Réagir avec 👍",
-    "publication_engagement_remove_thumbs_up": "Retirer la réaction 👍",
+    "publication_engagement_react_thumbs_up": "Réagir avec un pouce levé",
+    "publication_engagement_remove_thumbs_up": "Retirer le pouce levé",
     "publication_engagement_telegram_forward": "Transférer à nouveau dans ce chat",
     "publication_engagement_telegram_delete_forward": "Supprimer la copie transférée",
     "publication_engagement_discord_publish": "Publier sur les serveurs abonnés"
