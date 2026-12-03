@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
+import AxeBuilder from './support/accessibility'
 
 const png = readFileSync(new URL('./fixtures/identity.png', import.meta.url))
 

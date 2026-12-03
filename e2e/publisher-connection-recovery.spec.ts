@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
+import AxeBuilder from './support/accessibility'
 
 test('makes a revoked publisher connection actionable', async ({ page }) => {
     test.setTimeout(45_000)

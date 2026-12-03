@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../../apps/web/messages/fr.json' with { type: 'json' }
+import AxeBuilder from '../support/accessibility'
 import { experienceRoutes } from './route-registry'
 
 type CreatedPost = { post: { id: string }; publications: { id: string }[] }

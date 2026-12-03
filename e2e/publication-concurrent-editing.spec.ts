@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page, type Request } from '@playwright/test'
 import type { PublicationEditorState } from '@postdot/client'
 
+import AxeBuilder from './support/accessibility'
 import {
     composerText,
     compositionSaved,

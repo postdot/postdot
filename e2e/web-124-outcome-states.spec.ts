@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
+import AxeBuilder from './support/accessibility'
 
 test('keeps failed and ambiguous publications legible across queue and overview', async ({
     page,

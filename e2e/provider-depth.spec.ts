@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+import AxeBuilder from './support/accessibility'
 import { openChannelOption } from './support/post-editor'
 
 async function setup(page: Page, profile: string) {
