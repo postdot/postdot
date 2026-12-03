@@ -6,7 +6,9 @@ import { prepareLinkedInAccessToken } from './credentials'
 export const linkedinEdit: ProviderEdit = {
     id: 'linkedin',
     supportsRemoteEdit: true,
-    describe: source => describeText(source, 3000),
+    // LinkedIn stores the post text as `commentary`.
+    describe: source =>
+        describeText({ ...source, content: { text: source.content.commentary } }, 3000),
     async prepareToken(target, context) {
         const prepared = await prepareLinkedInAccessToken(
             {
@@ -43,6 +45,8 @@ export const linkedinEdit: ProviderEdit = {
                 'The recorded LinkedIn post or account is invalid'
             )
         }
-        return linkedinEditRequest(target.externalId, token, content.text!)
+        if (!content.text?.trim())
+            return editFailure('invalid_content', 'Enter the new text for this post')
+        return linkedinEditRequest(target.externalId, token, content.text)
     },
 }
