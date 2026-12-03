@@ -4,14 +4,14 @@ import {
     invalidPinTarget,
     reconnectToPin,
     resolvePinToken,
-    type ProviderPin,
+    type ProviderPostEngagement,
 } from '../pin-contract'
 
-export function discordPlatformEngagement(action: 'like' | 'repost'): ProviderPin {
+export function discordPlatformEngagement(action: 'like' | 'repost'): ProviderPostEngagement {
     return {
         canUndo: action === 'like',
         id: 'discord',
-        supportsRemotePin: true,
+        supportsRemoteEngagement: true,
         async open(target, context) {
             if (
                 target.destinationType !== 'channel' ||

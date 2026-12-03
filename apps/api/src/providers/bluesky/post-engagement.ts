@@ -1,13 +1,13 @@
 import { blueskyEngagement, hasBlueskyEngagementScope } from '@postdot/bluesky'
 
-import { invalidPinTarget, reconnectToPin, type ProviderPin } from '../pin-contract'
+import { invalidPinTarget, reconnectToPin, type ProviderPostEngagement } from '../pin-contract'
 import { restoreCredentialBlueskySession } from './credential-session'
 
-export function blueskyPlatformEngagement(action: 'like' | 'repost'): ProviderPin {
+export function blueskyPlatformEngagement(action: 'like' | 'repost'): ProviderPostEngagement {
     const hasScope = (scopes: readonly string[]) => hasBlueskyEngagementScope(scopes, action)
     return {
         id: 'bluesky',
-        supportsRemotePin: true,
+        supportsRemoteEngagement: true,
         hasScope,
         async open(target, context) {
             const protocol = blueskyEngagement(target.externalAccountId, target.externalId, action)

@@ -16,7 +16,7 @@ import {
     type DatabaseHandle,
 } from '@postdot/db'
 
-import { reconnectToPin, type ProviderPin } from '../../providers/pin-contract'
+import { reconnectToPin, type ProviderToggle } from '../../providers/pin-contract'
 import { providerPin } from '../../providers/pin-registry'
 import type { PublisherRuntime } from '../publishers/runtime'
 import { effectFetcher } from '../workflow/providers/effect-fetcher'
@@ -97,7 +97,7 @@ export function createPublicationRemotePinService(options: {
     timeoutMs?: number
     fetcher?: PinFetcher
     action?: 'pin' | 'like' | 'repost'
-    findAdapter?: (contractId: string) => ProviderPin | undefined
+    findAdapter?: (contractId: string) => ProviderToggle | undefined
 }) {
     const { database, publisher, action = 'pin', findAdapter = providerPin } = options
     const timeoutOutcome = platformTimeout()
@@ -149,7 +149,7 @@ export function createPublicationRemotePinService(options: {
 
     async function open(
         input: Address,
-        adapter: ProviderPin,
+        adapter: ProviderToggle,
         channelId: string,
         firstId: string,
         externalUrl: string | null,

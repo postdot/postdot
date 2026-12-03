@@ -402,7 +402,7 @@ export function PostChannelPanel({
                         {m.publication_pin_pinned({ platform: pin.platform })}
                     </p>
                 ) : null}
-                {engagement.dialog(channelAccountLabel)}
+                {engagement.dialog(channelAccountLabel, (editor.threadMessages?.length ?? 0) > 1)}
                 <PublicationPinDialog
                     pin={pin}
                     channel={channelAccountLabel}

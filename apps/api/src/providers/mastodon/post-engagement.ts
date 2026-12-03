@@ -1,12 +1,12 @@
 import { mastodonEngagement, normalizeMastodonInstanceOrigin } from '@postdot/mastodon'
 
-import { invalidPinTarget, reconnectToPin, type ProviderPin } from '../pin-contract'
+import { invalidPinTarget, reconnectToPin, type ProviderPostEngagement } from '../pin-contract'
 import { prepareMastodonReplyAccount } from './reply'
 
-export function mastodonPlatformEngagement(action: 'like' | 'repost'): ProviderPin {
+export function mastodonPlatformEngagement(action: 'like' | 'repost'): ProviderPostEngagement {
     return {
         id: 'mastodon',
-        supportsRemotePin: true,
+        supportsRemoteEngagement: true,
         hasScope: scopes =>
             scopes.includes('write') ||
             scopes.includes(action === 'like' ? 'write:favourites' : 'write:statuses'),

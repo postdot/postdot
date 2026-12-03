@@ -134,6 +134,15 @@ export function createPublicationRemotePinStore(
             `)
                 .run(pin.projectId, publication.channelId, pin.publicationId, crypto.randomUUID())
         }
+        const { pinned: active, ...details } = result
+        const payload =
+            current.action === 'pin'
+                ? { ...result, requestedPin: pin.pinned === 1 }
+                : {
+                      ...details,
+                      ...(active === undefined ? {} : { active }),
+                      requestedActive: pin.pinned === 1,
+                  }
         await journal.append(
             createDomainEvent({
                 id: crypto.randomUUID(),
@@ -144,10 +153,7 @@ export function createPublicationRemotePinStore(
                 subject: { type: 'publication', id: pin.publicationId },
                 payload: {
                     ...publication,
-                    ...result,
-                    ...(current.action === 'pin'
-                        ? { requestedPin: pin.pinned === 1 }
-                        : { requestedActive: pin.pinned === 1 }),
+                    ...payload,
                     requestId: pin.requestId,
                 },
                 occurredAt: now,
@@ -353,7 +359,11 @@ export function createPublicationRemotePinStore(
                     name: `publication.${action}_reconciled`,
                     version: 1,
                     subject: { type: 'publication', id: input.publicationId },
-                    payload: { ...row, channelId: input.channelId, pinned: input.pinned },
+                    payload: {
+                        ...row,
+                        channelId: input.channelId,
+                        ...(action === 'pin' ? { pinned: input.pinned } : { active: input.pinned }),
+                    },
                     occurredAt: input.now,
                 })
             )

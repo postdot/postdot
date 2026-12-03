@@ -1,12 +1,12 @@
 import { xEngagement } from '@postdot/x'
 
-import { invalidPinTarget, reconnectToPin, type ProviderPin } from '../pin-contract'
+import { invalidPinTarget, reconnectToPin, type ProviderPostEngagement } from '../pin-contract'
 import { prepareXAccessToken } from './removal'
 
-export function xPlatformEngagement(action: 'like' | 'repost'): ProviderPin {
+export function xPlatformEngagement(action: 'like' | 'repost'): ProviderPostEngagement {
     return {
         id: 'x',
-        supportsRemotePin: true,
+        supportsRemoteEngagement: true,
         metered: true,
         hasScope: scopes => scopes.includes(action === 'like' ? 'like.write' : 'tweet.write'),
         async open(target, context) {

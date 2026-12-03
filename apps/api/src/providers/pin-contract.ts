@@ -24,9 +24,8 @@ export interface ProviderPinSession {
     ) => PinRequest | PinFailure | boolean | Promise<PinRequest | PinFailure | boolean>
 }
 
-export interface ProviderPin {
+export interface ProviderToggle {
     readonly id: string
-    readonly supportsRemotePin: true
     readonly usesRepostReceipt?: boolean
     readonly canUndo?: boolean
     readonly metered?: boolean
@@ -37,6 +36,14 @@ export interface ProviderPin {
         target: PinTarget,
         context: PinContext
     ) => Promise<ProviderPinSession | PinFailure>
+}
+
+export interface ProviderPin extends ProviderToggle {
+    readonly supportsRemotePin: true
+}
+
+export interface ProviderPostEngagement extends ProviderToggle {
+    readonly supportsRemoteEngagement: true
 }
 
 export function reconnectToPin() {

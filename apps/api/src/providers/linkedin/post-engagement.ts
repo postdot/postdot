@@ -1,12 +1,12 @@
 import { pinFailure } from '@postdot/core'
 import { linkedinReaction, linkedinReactionScope } from '@postdot/linkedin'
 
-import { invalidPinTarget, reconnectToPin, type ProviderPin } from '../pin-contract'
+import { invalidPinTarget, reconnectToPin, type ProviderPostEngagement } from '../pin-contract'
 import { prepareLinkedInAccessToken } from './credentials'
 
-export const linkedinPlatformReaction: ProviderPin = {
+export const linkedinPlatformReaction: ProviderPostEngagement = {
     id: 'linkedin',
-    supportsRemotePin: true,
+    supportsRemoteEngagement: true,
     missingScopeReason: 'community_management_required',
     hasScope: scopes =>
         scopes.includes(linkedinReactionScope('member')) ||

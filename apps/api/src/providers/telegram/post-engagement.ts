@@ -4,14 +4,14 @@ import {
     invalidPinTarget,
     reconnectToPin,
     resolvePinToken,
-    type ProviderPin,
+    type ProviderPostEngagement,
 } from '../pin-contract'
 
-export function telegramPlatformEngagement(action: 'like' | 'repost'): ProviderPin {
+export function telegramPlatformEngagement(action: 'like' | 'repost'): ProviderPostEngagement {
     return {
         usesRepostReceipt: action === 'repost',
         id: 'telegram',
-        supportsRemotePin: true,
+        supportsRemoteEngagement: true,
         async open(target, context) {
             const [chatId, ids, extra] = target.externalId.split(':')
             const messageId = Number(ids?.split(',')[0])

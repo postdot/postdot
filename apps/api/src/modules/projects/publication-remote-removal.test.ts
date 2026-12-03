@@ -1196,3 +1196,64 @@ test('engagement claims serialize with pins and recovery retains the action iden
         await closeTestDatabase(f.database)
     }
 })
+
+test('engagement persists repost receipts and distinguishes an unconfirmed forward', async () => {
+    const f = await fixture()
+    try {
+        const reposts = createPublicationRemotePinStore(f.database, 'repost')
+        const now = Date.now()
+        const input = {
+            ...pinInput,
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            now,
+            leaseExpiresAt: now + 60_000,
+        }
+        const forwarded = await reposts.claim(input)
+        if (forwarded.kind !== 'claimed') throw new Error('Expected a repost claim')
+        expect(await reposts.start(forwarded.pin, now + 1)).toBe(true)
+        await reposts.finalize(forwarded.pin, now + 2, {
+            state: 'updated',
+            pinned: true,
+            reference: '42',
+        })
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: '42',
+            uncertain: false,
+        })
+        const latest = await reposts.readLatest(f.project.id, f.publicationId)
+        const undo = await reposts.claim({
+            ...input,
+            requestId: 'undo-repost',
+            expectedRevision: latest.revision,
+            pinned: false,
+        })
+        if (undo.kind !== 'claimed') throw new Error('Expected an undo claim')
+        expect(await reposts.start(undo.pin, now + 3)).toBe(true)
+        await reposts.finalize(undo.pin, now + 4, {
+            state: 'updated',
+            pinned: false,
+            reference: null,
+        })
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: null,
+            uncertain: false,
+        })
+        const next = await reposts.readLatest(f.project.id, f.publicationId)
+        const unknown = await reposts.claim({
+            ...input,
+            requestId: 'lost-confirmation',
+            expectedRevision: next.revision,
+        })
+        if (unknown.kind !== 'claimed') throw new Error('Expected a new repost claim')
+        expect(await reposts.start(unknown.pin, now + 5)).toBe(true)
+        await reposts.recover(now + 60_001)
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: null,
+            uncertain: true,
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})

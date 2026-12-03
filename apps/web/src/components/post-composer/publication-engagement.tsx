@@ -151,7 +151,7 @@ export function usePublicationEngagement(options: {
                 </DropdownMenuItem>
             )
         }),
-        dialog(channel: string) {
+        dialog(channel: string, thread: boolean) {
             if (!confirmation) return null
             const label = actionLabel(confirmation.action, confirmation.details.active, platform)
             return (
@@ -167,6 +167,11 @@ export function usePublicationEngagement(options: {
                                 {m.publication_engagement_confirm({ channel })}
                             </DialogDescription>
                         </DialogHeader>
+                        {thread ? (
+                            <p className="text-sm text-muted-foreground">
+                                {m.publication_engagement_thread()}
+                            </p>
+                        ) : null}
                         {confirmation.details.metered ? (
                             <p className="text-sm text-muted-foreground">
                                 {m.publication_engagement_metered()}
