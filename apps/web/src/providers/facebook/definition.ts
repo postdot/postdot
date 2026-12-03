@@ -85,4 +85,22 @@ export const facebookProvider = {
                 connection.externalAccountId,
         }),
     preview: { layout: 'social', accountDriven: true, Footer },
+    comments: {
+        textLimit: 8_000,
+        maxLength: 8_000,
+        countUnit: 'utf16',
+        count: text => text.length,
+        inspectable: externalId => /^[1-9]\d*_[1-9]\d*$/.test(externalId),
+        linkAllowed: url => {
+            try {
+                const parsed = new URL(url)
+                return (
+                    parsed.protocol === 'https:' &&
+                    ['www.facebook.com', 'facebook.com', 'm.facebook.com'].includes(parsed.hostname)
+                )
+            } catch {
+                return false
+            }
+        },
+    },
 } as const satisfies ProviderDefinition

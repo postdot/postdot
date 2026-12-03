@@ -8,6 +8,7 @@ import {
 } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
+import { verifyPublishedDestination } from './channel-destination'
 import { defineTransaction, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { jsonExtractTextSql } from './sql/dialect'
@@ -280,6 +281,7 @@ export function createPublicationFirstCommentStore(
         from publications
         where project_id = ?1
           and id = ?2
+          and (remote_removal_state is null or remote_removal_state = 'failed')
           and not exists (
               select 1
               from posts
@@ -847,6 +849,15 @@ export function createPublicationFirstCommentStore(
             publisher.channelId !== publication.channelId
         ) {
             return 'The original connection is no longer available'
+        }
+        const verified = await verifyPublishedDestination(
+            database,
+            rowValue.projectId,
+            rowValue.publicationId,
+            publication.channelId
+        )
+        if (!verified.ok) {
+            return 'The confirmed publication does not belong to the connected account'
         }
         const failure = policy.identityFailure(currentParent, {
             accountId: rowValue.accountId,
@@ -1465,6 +1476,18 @@ export function createPublicationFirstCommentStore(
                         }
                         if (identity.credentialState !== 'active') {
                             await failWaiting('The original account is no longer available')
+                            continue
+                        }
+                        const verified = await verifyPublishedDestination(
+                            database,
+                            current.projectId,
+                            current.publicationId,
+                            publication.channelId
+                        )
+                        if (!verified.ok) {
+                            await failWaiting(
+                                'The confirmed publication does not belong to the connected account'
+                            )
                             continue
                         }
                         const identityFailure = policy.identityFailure(parent, identity)

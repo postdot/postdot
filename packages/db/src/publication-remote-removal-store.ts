@@ -323,6 +323,20 @@ export function createPublicationRemoteRemovalStore(
                 return { kind: 'external_id_mismatch' }
             }
 
+            const activeComment = await sql
+                .statement<{ id: string }, [string, string, number]>(`
+                    select id from publication_comment_replies
+                    where project_id = ?1 and publication_id = ?2
+                      and state = 'running' and lease_expires_at > ?3
+                    union all
+                    select id from publication_first_comments
+                    where project_id = ?1 and publication_id = ?2
+                      and state = 'running' and lease_expires_at > ?3
+                    limit 1
+                `)
+                .get(projectId, publicationId, now)
+            if (activeComment) return { kind: 'in_progress' }
+
             const verified = await verifyPublishedDestination(
                 database,
                 projectId,

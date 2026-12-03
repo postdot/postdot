@@ -10,10 +10,29 @@ export const INSTAGRAM_PUBLISH_PERMISSIONS = [
 ] as const
 export const INSTAGRAM_DIRECT_INSIGHTS_PERMISSION = 'instagram_business_manage_insights' as const
 export const INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION = 'instagram_manage_insights' as const
+export const INSTAGRAM_COMMENTS_PERMISSION = 'instagram_business_manage_comments' as const
+export const INSTAGRAM_UNIFIED_COMMENTS_PERMISSION = 'instagram_manage_comments' as const
 export const INSTAGRAM_OAUTH_PERMISSIONS = [
     ...INSTAGRAM_PUBLISH_PERMISSIONS,
     INSTAGRAM_DIRECT_INSIGHTS_PERMISSION,
+    INSTAGRAM_COMMENTS_PERMISSION,
 ] as const
+
+export function isInstagramThrottleCode(code: number): boolean {
+    return (
+        code === 4 ||
+        code === 17 ||
+        code === 32 ||
+        code === 613 ||
+        (code >= 80_001 && code <= 80_014)
+    )
+}
+
+export function hasInstagramCommentPermission(scopes: readonly string[]): boolean {
+    return scopes.includes('instagram_basic')
+        ? scopes.includes(INSTAGRAM_UNIFIED_COMMENTS_PERMISSION)
+        : scopes.includes(INSTAGRAM_COMMENTS_PERMISSION)
+}
 /** Conservative application envelope below the documented 8 MB provider ceiling. */
 export const INSTAGRAM_MAX_IMAGES = 10
 export const INSTAGRAM_MAX_IMAGE_BYTES = 8_000_000
@@ -200,7 +219,7 @@ export function createInstagramPublisher(options: InstagramPublisherOptions = {}
                             'The Instagram account does not grant publishing access'
                         ),
                     }
-                if (response.status === 429 || [4, 17, 32, 613].includes(errorCode)) {
+                if (response.status === 429 || isInstagramThrottleCode(errorCode)) {
                     const delay = response.headers.get('retry-after')
                     if (
                         delay !== null &&

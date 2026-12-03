@@ -145,6 +145,7 @@ export interface ProviderDefinition {
         readonly weightedLengthAlgorithm: string
     }
     readonly comments?: {
+        readonly readOnly?: boolean
         readonly textLimit: number
         readonly countUnit: 'graphemes' | 'utf16'
         readonly inspectable: (externalId: string, externalUrl: string | null) => boolean

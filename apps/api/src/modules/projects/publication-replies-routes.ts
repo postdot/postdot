@@ -83,7 +83,7 @@ export function registerPublicationRepliesRoutes<const Routes extends Record<str
                 body: Type.Object({
                     requestId: Type.String({ format: 'uuid' }),
                     parentUri: Type.String({ maxLength: 2048 }),
-                    text: Type.String({ minLength: 1, maxLength: 3000 }),
+                    text: Type.String({ minLength: 1, maxLength: 8000 }),
                 }),
                 response,
                 detail: {
@@ -111,7 +111,15 @@ export function registerPublicationRepliesRoutes<const Routes extends Record<str
                     text: body.text,
                     subjectId: user.id,
                 })
-                if (!result)
+                if (result.kind === 'destination_changed')
+                    return status(409, {
+                        error: {
+                            code: 'destination_changed',
+                            message:
+                                'This channel is connected to a different account than the one that published this post',
+                        },
+                    })
+                if (result.kind !== 'created')
                     return status(409, {
                         error: {
                             code: 'conflict',

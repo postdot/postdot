@@ -7,6 +7,7 @@ import type {
     AnalyticsStore,
     AccessStore,
     EventJournalStore,
+    DatabaseHandle,
     IdentityImageStore,
     InstallationProblemsStore,
     InstallationSecuritySettingsStore,
@@ -18,10 +19,19 @@ import type {
     TaxonomyStore,
     WebhookStore,
 } from '@postdot/db'
+import type { DevtoCommentsReader } from '@postdot/devto'
 import type { DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
-import type { FacebookAnalyticsReader, FacebookFetcher } from '@postdot/facebook'
-import type { InstagramAnalyticsReader, InstagramFetcher } from '@postdot/instagram'
+import type {
+    FacebookAnalyticsReader,
+    FacebookCommentsReader,
+    FacebookFetcher,
+} from '@postdot/facebook'
+import type {
+    InstagramAnalyticsReader,
+    InstagramCommentsReader,
+    InstagramFetcher,
+} from '@postdot/instagram'
 import type { MastodonThreadReader, MastodonAnalyticsReader } from '@postdot/mastodon'
 import type { TelegramFetcher } from '@postdot/telegram'
 import type { Logger } from 'pino'
@@ -182,8 +192,12 @@ export interface ProjectModuleOptions {
     readonly publicationRemotePin: PublicationRemotePinService
     readonly publicationRemoteRemoval: PublicationRemoteRemovalService
     readonly publicationComments: PublicationCommentStore
+    readonly database?: DatabaseHandle
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
+    readonly facebookCommentsReader?: FacebookCommentsReader
+    readonly instagramCommentsReader?: InstagramCommentsReader
+    readonly devtoCommentsReader?: DevtoCommentsReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
     readonly facebookAnalyticsReader?: FacebookAnalyticsReader
     readonly facebookAnalyticsFetcher?: FacebookFetcher
@@ -509,8 +523,13 @@ export function createProjectModule(input: ProjectModuleOptions) {
         store: options.publicationComments,
         manual: options.manualStore,
         access: options.access,
+        publisher: options.publisher,
+        database: options.database,
         reader: options.blueskyCommentsReader,
         mastodonReader: options.mastodonCommentsReader,
+        facebookReader: options.facebookCommentsReader,
+        instagramReader: options.instagramCommentsReader,
+        devtoReader: options.devtoCommentsReader,
         now: options.now,
     })
     const replyRoutes = registerPublicationRepliesRoutes(commentRoutes, {

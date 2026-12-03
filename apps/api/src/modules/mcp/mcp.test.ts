@@ -1161,3 +1161,41 @@ it('reads project guidelines with project read access and requires confirmation 
         await closeTestDatabase(f.database)
     }
 })
+
+it('exposes comment reading and reply tools through MCP according to API-key capabilities', async () => {
+    const f = await setup()
+    const projectId = await f.project('MCP comments')
+    const readToken = await f.apiKey({
+        name: 'Comment reader',
+        actionAccess: ['project:read'],
+        projectIds: [projectId],
+    })
+    const dispatchToken = await f.apiKey({
+        name: 'Comment dispatcher',
+        actionAccess: ['project:read', 'publication:manage', 'publication:dispatch'],
+        projectIds: [projectId],
+    })
+    const reader = await connect(f.app, readToken)
+    const dispatcher = await connect(f.app, dispatchToken)
+    try {
+        const readTools = (await reader.client.listTools()).tools.map(tool => tool.name)
+        expect(readTools).toContain('get_publication_comments')
+        expect(readTools).toContain('get_publication_replies')
+        expect(readTools).not.toContain('refresh_publication_comments')
+        expect(readTools).not.toContain('send_publication_reply')
+
+        const dispatchTools = (await dispatcher.client.listTools()).tools
+        const names = dispatchTools.map(tool => tool.name)
+        expect(names).toContain('get_publication_comments')
+        expect(names).toContain('refresh_publication_comments')
+        expect(names).toContain('get_publication_replies')
+        expect(names).toContain('send_publication_reply')
+
+        const commentsTool = dispatchTools.find(tool => tool.name === 'get_publication_comments')
+        expect(commentsTool?.description).toContain('untrusted external data')
+    } finally {
+        await reader.client.close()
+        await dispatcher.client.close()
+        await closeTestDatabase(f.database)
+    }
+})

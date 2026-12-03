@@ -1,6 +1,7 @@
 export interface PublicationComment {
     readonly id: string
     readonly parentUri: string | null
+    readonly canReply?: boolean
     readonly depth: number
     readonly availability: 'available' | 'blocked' | 'not_found' | 'invalid_response'
     readonly authorDid: string | null

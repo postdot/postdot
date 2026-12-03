@@ -8,24 +8,25 @@ the selected channel's active profile and connection in Studio before preparing
 a publication. The table describes implemented support; it is not proof of live
 acceptance for every format, account entitlement or permission grant.
 
-| Destination | Publishing                                                | Saved performance / conversations                                          |
-| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Bluesky     | Text, images, MP4, link card, thread or quote             | Post and account observations, public conversation snapshots/replies       |
-| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)  | Status and account observations, public conversation snapshots/replies     |
-| DEV.to      | Markdown article with optional cover                      | Article observations; no conversation workflow                             |
-| Discord     | Message with images or MP4                                | No native performance/conversation surface                                 |
-| X           | Weighted text, images, thread or quote                    | No native performance/conversation surface                                 |
-| LinkedIn    | Member/organization text, images, MP4 or repost           | No native performance/conversation surface                                 |
-| Telegram    | Message, photo/video, album or anonymous text-answer poll | No native performance/conversation surface                                 |
-| Facebook    | Page text, link or up to ten photos                       | Post and Page insights (`read_insights`); no conversation workflow         |
-| Instagram   | One JPEG or 2–10 JPEGs in a carousel                      | Media and account insights (insights permission); no conversation workflow |
-| YouTube     | One MP4, including files eligible for Shorts              | No native performance/conversation surface                                 |
-| Manual      | Record your own delivery result                           | No native provider collector                                               |
-| Custom HTTP | Profile-defined request and response interpretation       | No native provider collector                                               |
+| Destination | Publishing                                                | Saved performance / conversations                                                    |
+| ----------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Bluesky     | Text, images, MP4, link card, thread or quote             | Post and account observations, public conversation snapshots/replies                 |
+| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)  | Status and account observations, public conversation snapshots/replies               |
+| DEV.to      | Markdown article with optional cover                      | Article observations and read-only comment snapshots                                 |
+| Discord     | Message with images or MP4                                | No native performance/conversation surface                                           |
+| X           | Weighted text, images, thread or quote                    | No native performance/conversation surface                                           |
+| LinkedIn    | Member/organization text, images, MP4 or repost           | No native performance/conversation surface                                           |
+| Telegram    | Message, photo/video, album or anonymous text-answer poll | No native performance/conversation surface                                           |
+| Facebook    | Page text, link or up to ten photos                       | Post and Page insights (`read_insights`), comment snapshots, replies, first comments |
+| Instagram   | One JPEG or 2–10 JPEGs in a carousel                      | Media and account insights, comment snapshots, replies and first comments            |
+| YouTube     | One MP4, including files eligible for Shorts              | No native performance/conversation surface                                           |
+| Manual      | Record your own delivery result                           | No native provider collector                                                         |
+| Custom HTTP | Profile-defined request and response interpretation       | No native provider collector                                                         |
 
 [First comments](/docs/first-comments/) are a separate automatic-delivery feature
-for native Bluesky and Mastodon publications. They do not add comment support to
-every destination or turn the stored conversation view into an account-wide inbox.
+for native Bluesky, Mastodon, Facebook Page and Instagram publications. They do
+not add comment support to every destination or turn the stored conversation view
+into an account-wide inbox.
 
 Existing channels keep their rules until you update them (see
 [update built-in requirements](/docs/channels/#update-built-in-requirements)). Selected publication versions

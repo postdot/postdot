@@ -442,6 +442,96 @@ export function registerPublicationOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'publications comments get',
+                'Read the stored comment snapshot for a published publication.'
+            )
+        )
+        command.requiredOption('--publication <value>', 'Publication id')
+        runOperation<{ publication: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .comments.get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications comments refresh',
+                'Refresh the latest public comment snapshot from the platform.'
+            )
+        )
+        command.requiredOption('--publication <value>', 'Publication id')
+        runOperation<{ publication: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .comments.refresh.post({})
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications comments replies',
+                'Read outgoing conversation reply history for a publication.'
+            )
+        )
+        command.requiredOption('--publication <value>', 'Publication id')
+        command.option('--before <value>', 'Cursor reply id')
+        runOperation<{ publication: string; before?: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .comments.replies.get(
+                        options.before ? { query: { before: options.before } } : undefined
+                    )
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications comments reply',
+                'Send a public text reply to a stored comment.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <value>', 'Publication id')
+        command.requiredOption('--parent <value>', 'Parent comment id or URI')
+        command.requiredOption('--text <value>', 'Reply text')
+        command.option('--request-id <value>', 'Client request UUID for idempotent retries')
+        runOperation<{
+            publication: string
+            parent: string
+            text: string
+            requestId?: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+                .comments.replies.post({
+                    requestId: options.requestId ?? crypto.randomUUID(),
+                    parentUri: options.parent,
+                    text: options.text,
+                })
+        )
+    }
+
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'publications first-comment get',
                 'Read prepared first comment and its independent outcome.'
             )

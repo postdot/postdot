@@ -1714,6 +1714,19 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/events',
                 '/api/notifications/events',
             ])
+            const commentsPath = '/api/projects/{projectId}/publications/{publicationId}/comments'
+            expect(specification.paths[commentsPath]?.get?.operationId).toBe(
+                'getPublicationComments'
+            )
+            expect(specification.paths[`${commentsPath}/refresh`]?.post?.operationId).toBe(
+                'refreshPublicationComments'
+            )
+            expect(specification.paths[`${commentsPath}/replies`]?.get?.operationId).toBe(
+                'getPublicationReplies'
+            )
+            expect(specification.paths[`${commentsPath}/replies`]?.post?.operationId).toBe(
+                'sendPublicationReply'
+            )
             const firstCommentPath =
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment'
             expect(specification.paths[firstCommentPath]?.get?.operationId).toBe(
