@@ -165,7 +165,7 @@ export function PublicationDraftPreview({
                                 : bleedMedia
                                   ? 'h-auto max-h-[560px] w-full object-cover'
                                   : compactMedia
-                                    ? 'h-auto max-h-60 w-full object-cover'
+                                    ? 'h-auto max-h-44 w-auto max-w-full'
                                     : 'h-auto max-h-[510px] w-full object-cover'
                         )}
                     />
@@ -201,7 +201,7 @@ export function PublicationDraftPreview({
                             className={cn(
                                 mediaDisplay(asset),
                                 'w-full',
-                                compactMedia && !bleedMedia
+                                compactMedia
                                     ? 'h-28 object-cover'
                                     : fittedMosaic
                                       ? 'h-full object-cover'

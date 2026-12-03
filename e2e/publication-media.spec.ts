@@ -1712,7 +1712,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     })
     await page.reload()
     await expect(composerText(page)).toHaveCount(0)
-    await expect(page.locator('[data-publication-preview-media="true"] > div')).toHaveCount(1)
+    await expect(page.locator('[data-publication-preview-media="true"] img')).toHaveCount(1)
     await page.unrouteAll({ behavior: 'wait' })
 
     await page.getByRole('link', { name: 'Media', exact: true }).click()
