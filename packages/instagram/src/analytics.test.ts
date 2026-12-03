@@ -102,6 +102,7 @@ test('handles Instagram Story media type differences and low-viewer threshold cl
             requestedMetrics.push(url.searchParams.get('metric') ?? '')
             return Response.json({
                 data: [
+                    { name: 'views', period: 'lifetime', values: [{ value: 120 }] },
                     { name: 'reach', period: 'lifetime', values: [{ value: 88 }] },
                     { name: 'shares', period: 'lifetime', values: [{ value: 2 }] },
                     { name: 'total_interactions', period: 'lifetime', values: [{ value: 5 }] },
@@ -114,14 +115,14 @@ test('handles Instagram Story media type differences and low-viewer threshold cl
         accessToken: 'ig-token',
         mediaId: '1789002',
     })
-    expect(requestedMetrics).toEqual(['reach,shares,total_interactions'])
+    expect(requestedMetrics).toEqual(['views,reach,shares,total_interactions'])
     expect(story.kind).toBe('available')
     if (story.kind !== 'available') throw new Error('Expected available story insights')
     expect(story.mediaProductType).toBe('STORY')
     expect(story.metrics.reach).toEqual({ value: 88, availability: 'measured', observedAt: null })
     expect(story.metrics.views).toEqual({
-        value: null,
-        availability: 'not_supported',
+        value: 120,
+        availability: 'measured',
         observedAt: null,
     })
     expect(story.metrics.likes.availability).toBe('not_supported')
@@ -151,7 +152,8 @@ test('handles Instagram Story media type differences and low-viewer threshold cl
     expect(low.kind).toBe('available')
     if (low.kind !== 'available') throw new Error('Expected not_reported story metrics')
     expect(low.metrics.reach.availability).toBe('not_reported')
-    expect(low.metrics.views.availability).toBe('not_supported')
+    expect(low.metrics.views.availability).toBe('not_reported')
+    expect(low.metrics.likes.availability).toBe('not_supported')
 })
 
 test('reads Instagram account insights with metric_type=total_value on Unified Graph host', async () => {
@@ -205,6 +207,11 @@ test('maps Instagram Graph errors cleanly', async () => {
         {
             status: 429,
             body: { error: { code: 4, message: 'Application request limit reached' } },
+            expected: 'rate_limited',
+        },
+        {
+            status: 400,
+            body: { error: { code: 80002, message: 'Too many calls to this Instagram account' } },
             expected: 'rate_limited',
         },
         {

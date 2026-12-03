@@ -173,6 +173,11 @@ test('maps Facebook Graph error codes and invalid inputs cleanly', async () => {
         },
         {
             status: 400,
+            body: { error: { code: 80001, message: 'Too many calls to this Page account' } },
+            expected: 'rate_limited',
+        },
+        {
+            status: 400,
             body: {
                 error: {
                     code: 100,

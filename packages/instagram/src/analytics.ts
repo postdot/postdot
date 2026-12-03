@@ -35,8 +35,8 @@ export type InstagramMediaMetricName = (typeof instagramMediaMetricNames)[number
 
 /**
  * Metrics supported per media product type in INSTAGRAM_GRAPH_VERSION.
- * Stories expose reach, shares, replies, and total_interactions (views/likes/comments/saved
- * are not supported on Story insights and stories expire after 24 hours).
+ * Stories expose views, reach, shares, replies and total_interactions (likes, comments and
+ * saved are not supported on Story insights, and stories expire after 24 hours).
  */
 export const INSTAGRAM_MEDIA_METRICS_BY_TYPE: Readonly<
     Record<InstagramMediaProductType, readonly InstagramMediaMetricName[]>
@@ -52,7 +52,7 @@ export const INSTAGRAM_MEDIA_METRICS_BY_TYPE: Readonly<
         'total_interactions',
     ],
     REELS: ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'total_interactions'],
-    STORY: ['reach', 'shares', 'total_interactions'],
+    STORY: ['views', 'reach', 'shares', 'total_interactions'],
 }
 
 /**
@@ -385,7 +385,14 @@ function classifyInstagramInsightsError(
         if (code === 190 || code === 10 || code === 200 || code === 283) {
             return 'not_authorized'
         }
-        if (code === 4 || code === 17 || code === 32 || code === 613) {
+        // Application, user and Business Use Case (80001-80014) throttles.
+        if (
+            code === 4 ||
+            code === 17 ||
+            code === 32 ||
+            code === 613 ||
+            (typeof code === 'number' && code >= 80_001 && code <= 80_014)
+        ) {
             return 'rate_limited'
         }
         if (code === 100) {

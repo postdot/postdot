@@ -232,7 +232,14 @@ function classifyFacebookInsightsError(
         if (code === 190 || code === 10 || code === 200 || code === 283) {
             return 'not_authorized'
         }
-        if (code === 4 || code === 17 || code === 32 || code === 613) {
+        // Application, user and Business Use Case (80001-80014) throttles.
+        if (
+            code === 4 ||
+            code === 17 ||
+            code === 32 ||
+            code === 613 ||
+            (typeof code === 'number' && code >= 80_001 && code <= 80_014)
+        ) {
             return 'rate_limited'
         }
         if (code === 100) {
