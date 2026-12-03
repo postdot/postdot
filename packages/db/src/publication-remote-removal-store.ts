@@ -318,6 +318,7 @@ export function createPublicationRemoteRemovalStore(
             readonly now: number
             readonly leaseDurationMs: number
             readonly expectedExternalId?: string
+            readonly acceptsPublicationId?: boolean
         }): Promise<ClaimRemoteRemovalResult> => {
             const projectId = requireNonBlank(input.projectId, 'projectId')
             const publicationId = requireNonBlank(input.publicationId, 'publicationId')
@@ -416,7 +417,9 @@ export function createPublicationRemoteRemovalStore(
                     ))!
                     return { kind: 'already_removed', remoteRemoval: toRemoteRemoval(refreshed)! }
                 }
-                return { kind: 'missing_external_id' }
+                if (!input.acceptsPublicationId || threadMessages.length > 0) {
+                    return { kind: 'missing_external_id' }
+                }
             }
 
             const leaseExpiresAt = now + Math.max(1_000, input.leaseDurationMs)

@@ -587,6 +587,7 @@ export * from './publication-thread-store'
 export * from './publication-remote-removal-store'
 export {
     destinationIdentity,
+    readChannelDestination,
     sameDestination,
     type ChannelDestinationIdentity,
 } from './channel-destination'

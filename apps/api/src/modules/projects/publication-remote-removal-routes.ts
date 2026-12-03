@@ -31,7 +31,7 @@ export function registerPublicationRemoteRemovalRoutes<
                 summary: 'Remove a published publication from its platform',
                 tags: ['Publications'],
                 description:
-                    'Removes a published channel version from the remote platform, on channels whose provider supports it. Thread publications remove every recorded message. Deleting something already gone on the platform succeeds idempotently. Keeps the post and publication record in Postdot (separate from moving the post to the trash). Requires a project owner, or an editor when the project policy editorsCanRemovePublishedPosts is enabled. Emits publication.removed on success. API keys need publication:remove_remote.',
+                    'Removes a published channel version from the remote platform, on channels whose provider supports it. Thread publications remove every recorded message. On DEV, returns the article to draft. On a Custom HTTP channel with retraction enabled, sends its configured request. Deleting something already gone on the platform succeeds idempotently. Keeps the post and publication record in Postdot (separate from moving the post to the trash). Requires a project owner, or an editor when the project policy editorsCanRemovePublishedPosts is enabled. Emits publication.removed on success. API keys need publication:remove_remote.',
             },
             params: publicationParams,
             body: Type.Optional(

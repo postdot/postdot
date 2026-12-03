@@ -26,6 +26,8 @@ export function PublicationRemoteRemovalDialog({
     platformNote,
     projectId,
     requiresReconnect = false,
+    unpublish = false,
+    retraction = false,
 }: {
     readonly channelId: string
     readonly channelLabel: string
@@ -40,21 +42,46 @@ export function PublicationRemoteRemovalDialog({
     readonly platformNote?: string
     readonly projectId: string
     readonly requiresReconnect?: boolean
+    readonly unpublish?: boolean
+    readonly retraction?: boolean
 }) {
     useLanguage()
+
+    const action = unpublish
+        ? m.publication_remote_removal_dev_action()
+        : retraction
+          ? m.publication_remote_removal_custom_action()
+          : m.publication_remote_removal_confirm({ platform: platformName })
+    const progress = unpublish
+        ? m.publication_remote_removal_dev_pending()
+        : retraction
+          ? m.publication_remote_removal_custom_pending()
+          : m.publication_remote_removal_removing({ platform: platformName })
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-md" data-publication-remote-removal-dialog="true">
                 <DialogHeader>
                     <DialogTitle>
-                        {m.publication_remote_removal_title({ platform: platformName })}
+                        {unpublish
+                            ? m.publication_remote_removal_dev_title()
+                            : retraction
+                              ? m.publication_remote_removal_custom_title()
+                              : m.publication_remote_removal_title({ platform: platformName })}
                     </DialogTitle>
                     <DialogDescription>
-                        {m.publication_remote_removal_description({
-                            platform: platformName,
-                            channel: channelLabel,
-                        })}
+                        {unpublish
+                            ? m.publication_remote_removal_dev_description({
+                                  channel: channelLabel,
+                              })
+                            : retraction
+                              ? m.publication_remote_removal_custom_description({
+                                    channel: channelLabel,
+                                })
+                              : m.publication_remote_removal_description({
+                                    platform: platformName,
+                                    channel: channelLabel,
+                                })}
                     </DialogDescription>
                 </DialogHeader>
                 {isThread ? (
@@ -96,9 +123,7 @@ export function PublicationRemoteRemovalDialog({
                         disabled={pending || confirmDisabled}
                         aria-busy={pending}
                         onClick={() => void onConfirm()}>
-                        {pending
-                            ? m.publication_remote_removal_removing({ platform: platformName })
-                            : m.publication_remote_removal_confirm({ platform: platformName })}
+                        {pending ? progress : action}
                     </Button>
                 </DialogFooter>
             </DialogContent>
