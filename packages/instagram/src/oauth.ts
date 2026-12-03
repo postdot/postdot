@@ -136,9 +136,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function hasUnifiedDebugScope(
     debugData: Record<string, unknown> | null,
+    clientId: string,
     permission: string
 ): boolean {
     if (!debugData || !isRecord(debugData.data)) return false
+    // Only metadata describing a valid token issued to this application counts.
+    if (debugData.data.is_valid !== true || debugData.data.app_id !== clientId) return false
     const scopes = debugData.data.scopes
     if (Array.isArray(scopes) && scopes.some(scope => scope === permission)) return true
     const granular = debugData.data.granular_scopes
@@ -813,13 +816,40 @@ export function createInstagramOAuth(options: {
             // fallback meAppScopedId
         }
 
+        // Scope inspection needs the token metadata even when neither the lifetime
+        // nor the account lookup required it. A failed read only omits insights.
+        if (debugData === null) {
+            try {
+                const target = new URL('https://graph.facebook.com/v26.0/debug_token')
+                target.searchParams.set('input_token', accessToken)
+                const response = await fetcher(target, {
+                    method: 'GET',
+                    redirect: 'error',
+                    cache: 'no-store',
+                    credentials: 'omit',
+                    signal: AbortSignal.timeout(requestTimeoutMs),
+                    headers: {
+                        authorization: `Bearer ${options.clientId}|${options.clientSecret}`,
+                        accept: 'application/json',
+                    },
+                })
+                const payload: unknown = await response.json().catch(() => null)
+                if (response.ok && isRecord(payload) && !carriesProviderError(payload))
+                    debugData = payload
+            } catch {
+                // insights stay ungranted; publishing is unaffected
+            }
+        }
+
         const unifiedScopes: string[] = [
             'instagram_business_basic',
             'instagram_business_content_publish',
             'instagram_basic',
             'instagram_content_publish',
         ]
-        if (hasUnifiedDebugScope(debugData, INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION)) {
+        if (
+            hasUnifiedDebugScope(debugData, options.clientId, INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION)
+        ) {
             unifiedScopes.push(INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION)
         }
 
