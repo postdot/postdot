@@ -1022,7 +1022,11 @@ test('Unified login records the insights permission from token metadata on the c
                 is_valid: true,
                 app_id: clientId,
                 expires_at: 1_800_003_600,
-                scopes: ['instagram_basic', 'instagram_content_publish', 'instagram_manage_insights'],
+                scopes: [
+                    'instagram_basic',
+                    'instagram_content_publish',
+                    'instagram_manage_insights',
+                ],
             },
         }
     )
