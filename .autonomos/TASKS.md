@@ -5,7 +5,6 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[PROV-781]** Support reposts and reactions on published channels (#117) `Priority: 🔵` `Complexity: L`
 - [x] **[PROV-776]** Expand provider analytics wave 1: Mastodon account, Facebook Page and Instagram insights (#113) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-776.md)
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
@@ -27,7 +26,8 @@ Login, the DEV unpublish and opt-in Custom HTTP retraction (PROV-773). See the [
 Published edits (#112, PROV-775) use the same account checks, with confirmed
 channel changes kept alongside the original delivery. Platform pinning (#116,
 PROV-777) uses fenced requests and preserves confirmed pin state for Studio,
-the API, MCP and the CLI.
+the API, MCP and the CLI. Reactions and reposts (#117, PROV-781) share that
+claim and journal across the same surfaces.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
