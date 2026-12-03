@@ -52,7 +52,7 @@ describe('ADR-091 provider neutrality in packages/db/src', () => {
             "const tools = 'devtools'",
             "const axis = 'x'",
             "if (axis === 'x') {}",
-            "const offset = point.x === 0 ? 1 : 2",
+            'const offset = point.x === 0 ? 1 : 2',
             "if (grid === 'x') {}",
             'const indexProvider = list[index]',
             "const example = 'https://example.test' // bluesky",

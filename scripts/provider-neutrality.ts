@@ -20,8 +20,26 @@ const providerNamePattern =
     /youtube|bluesky|mastodon|linkedin|facebook|instagram|discord|telegram|devto(?!ol)|\bdev\.to\b|twitter|\bx\.com\b|\bbsky\.(?:app|social)\b/i
 // Match the single-letter provider only in provider-specific contexts. In shared UI,
 // 'x' also denotes a coordinate or a drag axis.
-const xProviderPattern =
-    /(?:@postdot\/x|@iconify-icons\/logos\/x|(?:^|\/)providers\/x|\/publisher\/x)(?:[/'"`]|$)|(?:\bx|X)(?:Publisher|Callback|OAuth|ChannelProfile|PostText|Provider|Application|Connection|Runtime|Adapters)\w*|\w*(?:[kK]ind|[pP]rofile(?:Id)?|[pP]rovider(?:Id)?|[pP]latform|[cC]ontract(?:Id)?|[pP]ublisher|Id|\bid)\s*[!=]==?\s*['"]x['"]|['"]x['"]\s*[!=]==?\s*[\w.?]*(?:[kK]ind|[pP]rofile(?:Id)?|[pP]rovider(?:Id)?|[pP]latform|[cC]ontract(?:Id)?|[pP]ublisher|Id|\bid)\b|\bcase\s+['"]x['"]\s*:/
+const providerFieldWords = [
+    'kind',
+    'profile(?:Id)?',
+    'provider(?:Id)?',
+    'platform',
+    'contract(?:Id)?',
+    'publisher',
+]
+const providerField = `(?:${providerFieldWords
+    .map(word => `[${word[0]}${word[0]!.toUpperCase()}]${word.slice(1)}`)
+    .join('|')}|Id|\\bid)`
+const xProviderPattern = new RegExp(
+    [
+        String.raw`(?:@postdot\/x|@iconify-icons\/logos\/x|(?:^|\/)providers\/x|\/publisher\/x)(?:[/'"\`]|$)`,
+        String.raw`(?:\bx|X)(?:Publisher|Callback|OAuth|ChannelProfile|PostText|Provider|Application|Connection|Runtime|Adapters)\w*`,
+        String.raw`\w*${providerField}\s*[!=]==?\s*['"]x['"]`,
+        String.raw`['"]x['"]\s*[!=]==?\s*[\w.?]*${providerField}\b`,
+        String.raw`\bcase\s+['"]x['"]\s*:`,
+    ].join('|')
+)
 
 export function findProviderViolations(
     file: string,

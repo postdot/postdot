@@ -14,12 +14,14 @@ import { Elysia } from 'elysia'
 const unTracedPaths = new Set(['/health', '/ready', '/metrics'])
 const routedSpans = new WeakSet<Span>()
 
-// Routes whose final path segment is a bearer token.
+// Routes whose segment after the prefix is a bearer token.
 const tokenPathPrefixes = [
     '/api/media/public/',
     '/api/access/invitations/',
     '/api/auth/reset-password/',
 ] as const
+// Fixed segments that share a token prefix but carry no secret.
+const literalTokenSegments = new Set(['accept'])
 
 /** Replace a bearer token carried in the request path before it reaches logs or spans. */
 export function requestPathForTelemetry(path: string): string {
@@ -27,6 +29,9 @@ export function requestPathForTelemetry(path: string): string {
     if (prefix === undefined) return path
     const rest = path.slice(prefix.length)
     const separator = rest.indexOf('/')
+    const segment = separator === -1 ? rest : rest.slice(0, separator)
+    // A route template (":invitationId") or a fixed segment is not a secret.
+    if (segment.startsWith(':') || literalTokenSegments.has(segment)) return path
     return `${prefix}:token${separator === -1 ? '' : rest.slice(separator)}`
 }
 

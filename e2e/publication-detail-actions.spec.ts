@@ -118,25 +118,35 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await page.route(
         url => url.pathname === `/api/projects/${projectId}/publications`,
         async route => {
-            const response = await route.fetch()
-            const payload = await response.json()
-            for (const publication of payload.publications) {
-                if (publication.id === publicationId) {
-                    publication.state = lifecycleState === 'due' ? 'scheduled' : 'failed'
+            try {
+                const response = await route.fetch()
+                const payload = await response.json()
+                for (const publication of payload.publications) {
+                    if (publication.id === publicationId) {
+                        publication.state = lifecycleState === 'due' ? 'scheduled' : 'failed'
+                    }
                 }
+                await route.fulfill({ response, json: payload })
+            } catch (error) {
+                // A reload or the end of the test can dispose the response mid-request.
+                if (!/disposed|closed|ended/i.test(String(error))) throw error
             }
-            await route.fulfill({ response, json: payload })
         }
     )
     // The post editor reads the post on its own; a newer post makes this channel behind.
     await page.route(
         url => url.pathname === `/api/projects/${projectId}/posts/${baselineEditor.editor.post.id}`,
         async route => {
-            const response = await route.fetch()
-            const payload = await response.json()
-            if (sourceConflict)
-                payload.post.sourceRevision = baselineEditor.editor.draft.sourceRevision + 1
-            await route.fulfill({ response, json: payload })
+            try {
+                const response = await route.fetch()
+                const payload = await response.json()
+                if (sourceConflict)
+                    payload.post.sourceRevision = baselineEditor.editor.draft.sourceRevision + 1
+                await route.fulfill({ response, json: payload })
+            } catch (error) {
+                // A reload or the end of the test can dispose the response mid-request.
+                if (!/disposed|closed|ended/i.test(String(error))) throw error
+            }
         }
     )
     await page.route(

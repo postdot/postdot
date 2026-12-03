@@ -421,6 +421,7 @@ function ExistingPostEditor({
                         // half way; every update is checked against its expected revision.
                         disabled={blocked || session.dirty}
                         onApplied={() => void session.reload()}
+                        onRefresh={() => void session.reload()}
                     />
                 ) : null}
                 {session.sessionEnded ? (

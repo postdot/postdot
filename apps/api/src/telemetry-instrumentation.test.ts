@@ -104,6 +104,15 @@ describe('HTTP server spans', () => {
         expect(requestPathForTelemetry('/api/things/42')).toBe('/api/things/42')
     })
 
+    test('keeps route templates and fixed segments under a token prefix', () => {
+        expect(requestPathForTelemetry('/api/access/invitations/accept')).toBe(
+            '/api/access/invitations/accept'
+        )
+        expect(requestPathForTelemetry('/api/access/invitations/:invitationId')).toBe(
+            '/api/access/invitations/:invitationId'
+        )
+    })
+
     test('continues the trace from an incoming traceparent header', async () => {
         const traceId = '4bf92f3577b34da6a3ce929d0e0e4736'
         await app.handle(
