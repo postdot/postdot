@@ -219,7 +219,16 @@ new draft post from an existing one, and
 commands. Use `projects create`, `channels create`, and `workspaces channels`
 to set up destinations and share channels. Use `channels upgrade-profile --confirm`
 to apply shipped channel rules and `publications approvals --help` to review
-approval actions. The `analytics` group reads Postdot and provider metrics.
+approval actions. The `analytics` group reads Postdot and provider metrics, including
+Mastodon, Facebook and Instagram snapshots on supporting servers.
+
+On an alpha.15 server, use `postdot posts trash` to find recoverable posts and
+`postdot posts restore --help` to bring one back. Run `postdot publications --help` for
+editing, pinning, reposting, liking, reading comments or removing a channel version
+on its platform. Available actions depend on the connection and permissions. Inspect
+the publication and review the target before confirming a platform write.
+See the [CLI reference](https://postdot.app/docs/cli-reference/) for request IDs,
+quotes, project guidelines, Assistant memory and media retention.
 
 Use Studio for browser OAuth provider connections and audit log inspection.
 For DEV Community, Telegram, Discord and custom HTTP connections, run

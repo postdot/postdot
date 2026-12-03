@@ -131,10 +131,10 @@ installed transitive and optional dependencies.
 | `entities`                                 | 9.0.0             | BSD-2-Clause              |
 | `exact-mirror`                             | 1.2.8             | MIT                       |
 | `frimousse`                                | 0.4.0             | MIT                       |
-| `fumadocs-core`                            | 16.19.7           | MIT                       |
+| `fumadocs-core`                            | 16.19.8           | MIT                       |
 | `fumadocs-mdx`                             | 15.6.4            | MIT                       |
-| `fumadocs-openapi`                         | 12.6.7            | MIT                       |
-| `fumadocs-ui`                              | 16.19.7           | MIT                       |
+| `fumadocs-openapi`                         | 12.6.8            | MIT                       |
+| `fumadocs-ui`                              | 16.19.8           | MIT                       |
 | `json-schema-typed`                        | 9.0.0             | BSD-3-Clause              |
 | `lenis`                                    | 1.3.29            | MIT                       |
 | `marked`                                   | 17.0.6            | MIT                       |
@@ -142,7 +142,7 @@ installed transitive and optional dependencies.
 | `micromark-extension-gfm-strikethrough`    | 2.1.0             | MIT                       |
 | `motion`                                   | 13.4.6            | MIT                       |
 | `mp4box`                                   | 2.6.0             | BSD-3-Clause              |
-| `nodemailer`                               | 10.6.1            | MIT-0                     |
+| `nodemailer`                               | 10.6.3            | MIT-0                     |
 | `oauth4webapi`                             | 3.8.9             | MIT                       |
 | `openapi-types`                            | 12.1.3            | MIT                       |
 | `pino`                                     | 10.4.0            | MIT                       |

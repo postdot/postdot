@@ -344,6 +344,10 @@ postdot settings assistant connections list
 postdot settings assistant set --enable
 ```
 
+Read your own memory setting with `postdot assistant memory status` or
+MCP `get_assistant_memory_settings`. Memory applies when your setting and the
+installation setting are both on.
+
 Dictation has its own settings: `GET` and `PUT /api/settings/assistant/transcription`,
 `POST /api/settings/assistant/transcription/test`, the MCP tools
 `get_transcription_settings`, `save_transcription_settings` and `test_transcription_settings`,

@@ -19,7 +19,7 @@ const providers = [
     { name: 'Telegram', Icon: Telegram },
     { name: 'Facebook', Icon: Facebook },
     { name: 'Instagram', Icon: Instagram },
-    { name: 'YouTube', Icon: YouTube, upcoming: true },
+    { name: 'YouTube', Icon: YouTube },
 ]
 
 export function PublicDestinations() {
@@ -51,17 +51,13 @@ export function PublicDestinations() {
                             {providers.map(provider => (
                                 <li
                                     key={provider.name}
-                                    data-upcoming={provider.upcoming || undefined}
                                     className={
                                         provider.name === 'X' ? 'home-provider-x' : undefined
                                     }>
                                     <span className="home-provider-symbol">
                                         <provider.Icon width={28} height={28} aria-hidden="true" />
                                     </span>
-                                    <span className="home-provider-name">
-                                        {provider.name}
-                                        {provider.upcoming && <small>Coming soon</small>}
-                                    </span>
+                                    <span className="home-provider-name">{provider.name}</span>
                                 </li>
                             ))}
                             <li>
