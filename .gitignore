@@ -17,6 +17,7 @@ build/
 .cspellcache
 storybook-static/
 coverage/
+__pycache__/
 playwright-report/
 test-results/
 apps/web/src/locales/
