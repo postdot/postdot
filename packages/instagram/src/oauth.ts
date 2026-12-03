@@ -837,7 +837,7 @@ export function createInstagramOAuth(options: {
                 if (response.ok && isRecord(payload) && !carriesProviderError(payload))
                     debugData = payload
             } catch {
-                // insights stay ungranted; publishing is unaffected
+                // insights stay unavailable; publishing is unaffected
             }
         }
 
