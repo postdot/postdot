@@ -17,8 +17,10 @@ const builtInProviderNames = [
 ] as const
 
 const providerImportPattern = new RegExp(`@postdot/(?:${builtInProviderNames.join('|')})\\b`, 'i')
+// Match inside identifiers too (hasYouTubeCheckpoint, youtube_upload_checkpoints);
+// "devto" must not match "devtools".
 const providerNamePattern = new RegExp(
-    `\\b(?:${builtInProviderNames.join('|')})(?:_[a-z0-9_]+)?\\b`,
+    builtInProviderNames.map(name => (name === 'devto' ? 'devto(?!ol)' : name)).join('|'),
     'i'
 )
 
@@ -49,26 +51,45 @@ function listSourceFiles(dir: string): string[] {
 function stripComments(source: string): string {
     return source
         .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '))
-        .replace(/\/\/[^\n]*/g, '')
+        // Keep URLs such as https://provider.example inside strings.
+        .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+}
+
+function findViolations(rel: string, raw: string): string[] {
+    const allowed = allowedNonCommentMatches.get(rel) ?? []
+    const violations: string[] = []
+    for (const [index, line] of stripComments(raw).split('\n').entries()) {
+        if (allowed.some(pattern => pattern.test(line))) continue
+        if (providerImportPattern.test(line) || providerNamePattern.test(line)) {
+            violations.push(`${rel}:${index + 1}: ${line.trim()}`)
+        }
+    }
+    return violations
 }
 
 describe('ADR-091 provider neutrality in packages/db/src', () => {
     test('shared database modules do not import or name specific built-in providers', () => {
-        const violations: string[] = []
-        for (const file of listSourceFiles(dbSrcDir)) {
-            const rel = relative(dbSrcDir, file).replaceAll('\\', '/')
-            const raw = readFileSync(file, 'utf8')
-            const code = stripComments(raw)
-            const allowed = allowedNonCommentMatches.get(rel) ?? []
-
-            const lines = code.split('\n')
-            for (const [index, line] of lines.entries()) {
-                if (allowed.some(pattern => pattern.test(line))) continue
-                if (providerImportPattern.test(line) || providerNamePattern.test(line)) {
-                    violations.push(`${rel}:${index + 1}: ${line.trim()}`)
-                }
-            }
-        }
+        const violations = listSourceFiles(dbSrcDir).flatMap(file =>
+            findViolations(
+                relative(dbSrcDir, file).replaceAll('\\', '/'),
+                readFileSync(file, 'utf8')
+            )
+        )
         expect(violations).toEqual([])
+    })
+
+    test('the guard flags provider identifiers, tables, branches and imports', () => {
+        const samples = [
+            "import { profile } from '@postdot/youtube'",
+            'const hasYouTubeCheckpoint = true',
+            "sql.statement('select 1 from youtube_upload_checkpoints')",
+            "if (provider === 'mastodon') return",
+            "const url = 'https://bsky.app' // bluesky",
+            "const link = 'https://www.linkedin.com/feed'",
+        ]
+        expect(samples.map(sample => findViolations('sample.ts', sample).length)).toEqual([
+            1, 1, 1, 1, 0, 1,
+        ])
+        expect(findViolations('sample.ts', "const tools = 'devtools'")).toEqual([])
     })
 })

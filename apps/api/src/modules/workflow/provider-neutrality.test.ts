@@ -27,8 +27,10 @@ const providerImportPattern = new RegExp(
     `(?:@postdot/|providers/)(?:${builtInProviderNames.join('|')})\\b`,
     'i'
 )
+// Match inside identifiers too (hasYouTubeCheckpoint, youtube_upload_checkpoints);
+// "devto" must not match "devtools".
 const providerNamePattern = new RegExp(
-    `\\b(?:${builtInProviderNames.join('|')})(?:_[a-z0-9_]+)?\\b`,
+    builtInProviderNames.map(name => (name === 'devto' ? 'devto(?!ol)' : name)).join('|'),
     'i'
 )
 
@@ -51,7 +53,8 @@ function listSourceFiles(dir: string): string[] {
 function stripComments(source: string): string {
     return source
         .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '))
-        .replace(/\/\/[^\n]*/g, '')
+        // Keep URLs such as https://provider.example inside strings.
+        .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
 }
 
 describe('ADR-091 provider neutrality in shared workflow and media modules', () => {
