@@ -3745,6 +3745,7 @@
     "publication_edit_poll_unavailable": "Telegram ne permet pas de modifier les sondages publiés.",
     "publication_edit_manual": "Ce canal a été publié manuellement. Modifiez la publication directement sur la plateforme.",
     "publication_edit_unsupported": "L’API de cette plateforme ne permet pas de modifier les publications depuis Postdot.",
+    "publication_edit_clear_field": "Vider ce champ",
     "publication_edit_confirm": "Appliquer la modification",
     "publication_edit_review": "Vérifier les modifications",
     "publication_edit_updated": "Publication modifiée sur {platform}",

@@ -3745,6 +3745,7 @@
     "publication_edit_poll_unavailable": "Telegram erlaubt keine Änderungen an veröffentlichten Umfragen.",
     "publication_edit_manual": "Diese Kanalversion wurde manuell veröffentlicht. Nehmen Sie Änderungen direkt auf der Plattform vor.",
     "publication_edit_unsupported": "Die API dieser Plattform erlaubt keine Änderungen an veröffentlichten Beiträgen über Postdot.",
+    "publication_edit_clear_field": "Dieses Feld leeren",
     "publication_edit_confirm": "Änderung übernehmen",
     "publication_edit_review": "Änderungen prüfen",
     "publication_edit_updated": "Beitrag auf {platform} aktualisiert",

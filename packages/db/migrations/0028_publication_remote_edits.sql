@@ -20,3 +20,6 @@ CREATE TABLE publication_remote_edits (
 
 CREATE INDEX publication_remote_edits_expiry_idx
     ON publication_remote_edits (lease_expires_at) WHERE finished_at IS NULL;
+
+CREATE UNIQUE INDEX publication_remote_edits_claim_token_uidx
+    ON publication_remote_edits (claim_token);

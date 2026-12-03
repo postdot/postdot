@@ -5,6 +5,8 @@ import { createCustomHttpTransport } from '@postdot/custom-http'
 import {
     createAccessStore,
     createManualStore,
+    createPublicationRemoteEditStore,
+    createPublicationRemoteRemovalStore,
     createPublicationThreadStore,
     createWorkflowStore,
     type DatabaseHandle,
@@ -14,6 +16,7 @@ import { mastodonChannelProfile, mastodonThreadChannelProfile } from '@postdot/m
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { createPublicationRemoteEditService } from './publication-remote-edit-service'
 import { createPublicationRemoteRemovalService } from './publication-remote-removal-service'
 
 type Mode = 'success' | 'gone' | 'unauthorized' | 'hang' | 'limit_middle_message'
@@ -22,7 +25,12 @@ type Mode = 'success' | 'gone' | 'unauthorized' | 'hang' | 'limit_middle_message
 async function fixture({
     thread = false,
     customRetraction,
-}: { thread?: boolean; customRetraction?: boolean } = {}) {
+    editFetch,
+}: {
+    thread?: boolean
+    customRetraction?: boolean
+    editFetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+} = {}) {
     const custom = customRetraction !== undefined
     const providerId = custom ? 'custom_http' : 'mastodon'
     const endpointUrl = custom ? 'https://receiver.example/' : 'https://social.example'
@@ -44,6 +52,7 @@ async function fixture({
         mastodon: {
             fetcher: async (url, init) => {
                 const path = new URL(String(url)).pathname
+                if (init?.method === 'PUT' && editFetch) return editFetch(url, init)
                 if (init?.method === 'DELETE' && path.startsWith('/api/v1/statuses/')) {
                     expect(new Headers(init.headers).get('authorization')).toBe(
                         'Bearer synthetic-removal-token'
@@ -90,6 +99,11 @@ async function fixture({
         database,
         publisher,
         publicationRemoteRemoval: service,
+        publicationRemoteEdit: createPublicationRemoteEditService({
+            database,
+            publisher,
+            timeoutMs: 150,
+        }),
         allowAdditionalSignups: true,
     })
     async function request(path: string, cookie: string, body?: unknown) {
@@ -516,6 +530,19 @@ test('refuses when the channel now points at another account, without contacting
         const response = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
         expect(response.status).toBe(409)
         expect(await response.json()).toMatchObject({ error: { code: 'destination_changed' } })
+        const edit = await f.request(
+            f.path.replace('remove-remote', 'edit-remote'),
+            f.owner.cookie,
+            {
+                requestId: 'wrong-account',
+                expectedExternalId: '100',
+                expectedRevision: null,
+                content: { text: 'Revision' },
+            }
+        )
+        expect(edit.status).toBe(409)
+        expect(await edit.json()).toMatchObject({ error: { code: 'destination_changed' } })
+        expect(await editEvents(f.database, f.publicationId)).toEqual([])
         expect(f.deletes).toEqual([])
         expect(await auditActions(f.database, f.publicationId)).toEqual([])
     } finally {
@@ -592,3 +619,166 @@ test('refuses a custom webhook that did not opt in to retraction', async () => {
         await closeTestDatabase(f.database)
     }
 })
+
+test('edits a published channel once per request and preserves the original target', async () => {
+    const sends: unknown[] = []
+    const f = await fixture({
+        editFetch: async (url, init) => {
+            expect(new URL(String(url)).pathname).toBe('/api/v1/statuses/100')
+            expect(new Headers(init?.headers).get('authorization')).toBe(
+                'Bearer synthetic-removal-token'
+            )
+            sends.push(JSON.parse(String(init?.body)))
+            return Response.json({ id: '100' })
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'edit-remote')
+        const before = await f.request(path, f.owner.cookie)
+        expect(before.status).toBe(200)
+        expect(await before.json()).toMatchObject({
+            content: { text: 'Source' },
+            revision: null,
+            externalId: '100',
+        })
+        const input = {
+            requestId: 'edit-1',
+            expectedExternalId: '100',
+            expectedRevision: null,
+            content: { text: 'Revised' },
+        }
+        expect(
+            (await f.request(path, f.owner.cookie, { ...input, expectedExternalId: '999' })).status
+        ).toBe(409)
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const response = await f.request(path, f.owner.cookie, input)
+            expect(response.status).toBe(200)
+            expect(await response.json()).toEqual({ state: 'updated' })
+        }
+        expect(sends).toEqual([{ status: 'Revised' }])
+        expect(
+            (await f.request(path, f.owner.cookie, { ...input, requestId: 'stale-revision' }))
+                .status
+        ).toBe(409)
+        expect(
+            (
+                await f.request(path, f.owner.cookie, {
+                    ...input,
+                    content: { text: 'Changed request' },
+                })
+            ).status
+        ).toBe(409)
+        expect(await (await f.request(path, f.owner.cookie)).json()).toMatchObject({
+            content: { text: 'Revised' },
+            revision: 'edit-1',
+        })
+        const editor = await createManualStore(f.database).getPublicationEditorState(
+            f.project.id,
+            f.publicationId,
+            f.owner.id
+        )
+        expect(editor?.publication.state).toBe('published')
+        expect(editor?.selectedTarget?.content).toMatchObject({ text: 'Source' })
+        expect(editor?.remoteEditContent).toEqual({ text: 'Revised' })
+        expect(await editEvents(f.database, f.publicationId)).toEqual(['publication.edit_updated'])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('journals definitive refusals and keeps a late success uncertain after timeout', async () => {
+    let calls = 0
+    const f = await fixture({
+        editFetch: async (_url, init) => {
+            calls++
+            if (calls === 1) return Response.json({}, { status: 422 })
+            await new Promise<void>(resolve =>
+                init?.signal?.addEventListener('abort', () => resolve())
+            )
+            return Response.json({ id: '100' })
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'edit-remote')
+        const input = {
+            expectedExternalId: '100',
+            expectedRevision: null,
+            content: { text: 'Revised' },
+        }
+        const first = await f.request(path, f.owner.cookie, { ...input, requestId: 'rejected' })
+        expect(await first.json()).toMatchObject({ state: 'failed', code: 'invalid_content' })
+        const second = await f.request(path, f.owner.cookie, { ...input, requestId: 'late' })
+        expect(await second.json()).toMatchObject({ state: 'uncertain', code: 'provider_timeout' })
+        expect(await editEvents(f.database, f.publicationId)).toEqual([
+            'publication.edit_failed',
+            'publication.edit_uncertain',
+        ])
+        expect(await (await f.request(path, f.owner.cookie)).json()).toMatchObject({
+            revision: null,
+            content: { text: 'Source' },
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('fences concurrent edits and removals and recovers expired attempts from the effect marker', async () => {
+    const f = await fixture()
+    try {
+        const edits = createPublicationRemoteEditStore(f.database)
+        const input = {
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            requestId: 'first',
+            expectedExternalId: '100',
+            expectedRevision: null,
+            content: { text: 'Revision' },
+            now: 100,
+            leaseExpiresAt: 200,
+        }
+        const claimed = await edits.claim(input)
+        if (claimed.kind !== 'claimed') throw new Error(claimed.kind)
+        expect((await edits.claim({ ...input, requestId: 'parallel' })).kind).toBe('write_conflict')
+        expect((await edits.claim(input)).kind).toBe('in_progress')
+        expect(
+            (
+                await createPublicationRemoteRemovalStore(f.database).claimRemoval({
+                    ...input,
+                    actorRole: 'owner',
+                    claimToken: 'attempted-removal',
+                    leaseDurationMs: 200,
+                })
+            ).kind
+        ).toBe('in_progress')
+        expect(await edits.start(claimed.edit, 101)).toBe(true)
+        expect(await edits.start(claimed.edit, 102)).toBe(false)
+        await edits.recover(201)
+        expect(await edits.finalize(claimed.edit, 202, { state: 'updated' })).toBeNull()
+        const replay = await edits.claim(input)
+        expect(replay).toMatchObject({ kind: 'completed', outcome: { state: 'uncertain' } })
+        const second = await edits.claim({
+            ...input,
+            requestId: 'second',
+            now: 202,
+            leaseExpiresAt: 300,
+        })
+        expect(second.kind).toBe('claimed')
+        await edits.recover(301)
+        expect(await editEvents(f.database, f.publicationId)).toEqual([
+            'publication.edit_uncertain',
+            'publication.edit_failed',
+        ])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+async function editEvents(database: DatabaseHandle, publicationId: string) {
+    const rows = await database.sql
+        .statement<{ action: string }, [string]>(`
+        select action from audit_events where entity_id = ?1 and action like 'publication.edit_%' order by sequence
+    `)
+        .all(publicationId)
+    return rows.map(row => row.action)
+}

@@ -33,7 +33,10 @@ export interface ProviderEdit {
     readonly prepareToken?: (
         target: EditTarget,
         context: EditContext
-    ) => Promise<{ accessToken: string; fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response> } | null>
+    ) => Promise<{
+        accessToken: string
+        fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+    } | null>
     readonly prepareRequest: (
         target: EditTarget,
         token: string,

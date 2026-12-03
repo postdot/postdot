@@ -1,6 +1,11 @@
 import { readRemoteEditResponse, type RemoteEditRequest } from '@postdot/core'
 
-export function mastodonEditRequest(origin: string, id: string, token: string, text: string): RemoteEditRequest {
+export function mastodonEditRequest(
+    origin: string,
+    id: string,
+    token: string,
+    text: string
+): RemoteEditRequest {
     return {
         url: `${origin}/api/v1/statuses/${id}`,
         method: 'PUT',

@@ -124,13 +124,15 @@ export async function verifyPublishedDestination(
     }
 
     // A channel can be switched away and later reconnected to the original destination.
-    const snapshot = await database.sql.statement<{ json: string | null }, [string, string]>(`
+    const snapshot = await database.sql
+        .statement<{ json: string | null }, [string, string]>(`
         select destination_snapshot_json as json
         from publication_execution_revisions
         where project_id = ?1 and publication_id = ?2
         order by created_at desc, id desc
         limit 1
-    `).get(projectId, publicationId)
+    `)
+        .get(projectId, publicationId)
     if (!snapshot?.json) return { ok: false, destination: null }
 
     const published = JSON.parse(snapshot.json) as ChannelDestinationIdentity

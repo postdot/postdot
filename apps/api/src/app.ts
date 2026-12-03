@@ -121,10 +121,13 @@ import {
     type PublicationFirstCommentService,
 } from './modules/projects/publication-first-comment-service'
 import {
+    createPublicationRemoteEditService,
+    type PublicationRemoteEditService,
+} from './modules/projects/publication-remote-edit-service'
+import {
     createPublicationRemoteRemovalService,
     type PublicationRemoteRemovalService,
 } from './modules/projects/publication-remote-removal-service'
-import { createPublicationRemoteEditService, type PublicationRemoteEditService } from './modules/projects/publication-remote-edit-service'
 import {
     createPublicationRepliesService,
     type PublicationRepliesService,
@@ -601,7 +604,9 @@ function createDomainApp({
                 publicationFirstComments:
                     publicationFirstComments ??
                     createPublicationFirstCommentService({ database, publisher }),
-                publicationRemoteEdit: publicationRemoteEdit ?? createPublicationRemoteEditService({ database, publisher, onWorkScheduled }),
+                publicationRemoteEdit:
+                    publicationRemoteEdit ??
+                    createPublicationRemoteEditService({ database, publisher, onWorkScheduled }),
                 publicationRemoteRemoval:
                     publicationRemoteRemoval ??
                     createPublicationRemoteRemovalService({
@@ -847,7 +852,7 @@ export function createApp({
         publicationReplies,
         publicationFirstComments,
         publicationRemoteEdit,
-    publicationRemoteRemoval,
+        publicationRemoteRemoval,
         blueskyCommentsReader,
         mastodonCommentsReader,
         mastodonAnalyticsReader,

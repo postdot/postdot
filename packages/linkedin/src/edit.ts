@@ -1,6 +1,10 @@
 import type { RemoteEditRequest } from '@postdot/core'
 
-import { LINKEDIN_API_BASE_URL, LINKEDIN_DEFAULT_API_VERSION, LINKEDIN_RESTLI_PROTOCOL_VERSION } from './contract'
+import {
+    LINKEDIN_API_BASE_URL,
+    LINKEDIN_DEFAULT_API_VERSION,
+    LINKEDIN_RESTLI_PROTOCOL_VERSION,
+} from './contract'
 
 export function linkedinEditRequest(urn: string, token: string, text: string): RemoteEditRequest {
     return {

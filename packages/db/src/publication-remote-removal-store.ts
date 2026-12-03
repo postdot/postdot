@@ -8,10 +8,7 @@ import {
     type RemoteRemovalOutcome,
 } from '@postdot/core'
 
-import {
-    verifyPublishedDestination,
-    type ChannelDestinationIdentity,
-} from './channel-destination'
+import { verifyPublishedDestination, type ChannelDestinationIdentity } from './channel-destination'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { createPublicationThreadStore } from './publication-thread-store'
@@ -326,7 +323,12 @@ export function createPublicationRemoteRemovalStore(
                 return { kind: 'external_id_mismatch' }
             }
 
-            const verified = await verifyPublishedDestination(database, projectId, publicationId, row.channelId)
+            const verified = await verifyPublishedDestination(
+                database,
+                projectId,
+                publicationId,
+                row.channelId
+            )
             if (!verified.ok) return { kind: 'destination_changed' }
 
             const threadMessages = await threadStore.listPublication(projectId, publicationId)

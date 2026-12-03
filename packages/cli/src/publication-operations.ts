@@ -516,19 +516,43 @@ export function registerPublicationOperations(program: Command) {
         )
     }
     {
-        const command = useProject(commandAt(program, 'publications edit-details', 'Read fields that can be edited on the platform.'))
+        const command = useProject(
+            commandAt(
+                program,
+                'publications edit-details',
+                'Read fields that can be edited on the platform.'
+            )
+        )
         command.requiredOption('--publication <id>', 'Publication id')
-        runOperation<{ publication: string }>(command, 'project', ({ client, projectId, options }) =>
-            client.api.projects({ projectId }).publications({ publicationId: options.publication })['edit-remote'].get()
+        runOperation<{ publication: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['edit-remote'].get()
         )
     }
     {
-        const command = useProject(commandAt(program, 'publications edit-remote', 'Edit a published publication on its platform.'))
+        const command = useProject(
+            commandAt(
+                program,
+                'publications edit-remote',
+                'Edit a published publication on its platform.'
+            )
+        )
         requireConfirmation(command)
         command.requiredOption('--publication <id>', 'Publication id')
-        command.requiredOption('--expected-external-id <id>', 'External identifier returned by edit-details')
+        command.requiredOption(
+            '--expected-external-id <id>',
+            'External identifier returned by edit-details'
+        )
         command.option('--expected-revision <id>', 'Revision returned by edit-details, if present')
-        command.requiredOption('--request-id <id>', 'Unique identifier to reuse when retrying the same request')
+        command.requiredOption(
+            '--request-id <id>',
+            'Unique identifier to reuse when retrying the same request'
+        )
         command.requiredOption('--content-file <path>', 'JSON file containing the fields to update')
         runOperation<{
             publication: string
@@ -537,12 +561,15 @@ export function registerPublicationOperations(program: Command) {
             requestId: string
             contentFile: string
         }>(command, 'project', async ({ client, projectId, options }) =>
-            client.api.projects({ projectId }).publications({ publicationId: options.publication })['edit-remote'].post({
-                requestId: options.requestId,
-                expectedExternalId: options.expectedExternalId,
-                expectedRevision: options.expectedRevision ?? null,
-                content: await readJsonObject(options.contentFile),
-            })
+            client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+                ['edit-remote'].post({
+                    requestId: options.requestId,
+                    expectedExternalId: options.expectedExternalId,
+                    expectedRevision: options.expectedRevision ?? null,
+                    content: await readJsonObject(options.contentFile),
+                })
         )
     }
     {

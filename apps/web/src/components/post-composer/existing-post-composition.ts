@@ -7,7 +7,6 @@ import {
 import { toDateTimeLocal } from '@/lib/date-time'
 import { canEditPublication } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
-
 import { providerForProfile } from '@/providers/registry'
 
 import type { ExistingPostData } from './load-existing-post'
@@ -58,7 +57,9 @@ export function compositionFromPost(
                 : editor.profile.profile
             const edit = editor.remoteEditContent
             const text = edit?.text === undefined ? base : withChannelText(profile, base, edit.text)
-            const content = edit ? (providerForProfile(profile)?.projectRemoteEdit?.(text, edit) ?? text) : text
+            const content = edit
+                ? (providerForProfile(profile)?.projectRemoteEdit?.(text, edit) ?? text)
+                : text
             return {
                 id: editor.publication.id,
                 channelId: editor.channel.id,

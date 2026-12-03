@@ -32,8 +32,13 @@ export interface ProviderDefinition {
     readonly editor: 'plain' | 'article' | 'discord'
     readonly supportsRemoteRemoval?: boolean
     readonly supportsRemoteEdit?: boolean
-    readonly projectRemoteEdit?: (content: Record<string, unknown>, edit: RemoteEditContent) => Record<string, unknown>
-    readonly remoteEditUnavailable?: (content: Readonly<Record<string, unknown>>) => string | undefined
+    readonly projectRemoteEdit?: (
+        content: Record<string, unknown>,
+        edit: RemoteEditContent
+    ) => Record<string, unknown>
+    readonly remoteEditUnavailable?: (
+        content: Readonly<Record<string, unknown>>
+    ) => string | undefined
     readonly unpublishesOnRemoteRemoval?: boolean
     readonly remoteRemovalUnsupported?: (
         connection: PublisherConnection | null

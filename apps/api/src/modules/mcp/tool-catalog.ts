@@ -495,7 +495,8 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'editPublicationOnPlatform',
         confirm: true,
         openWorld: true,
-        guidance: 'Edits a published channel version on its platform. Read its edit details first, show the proposed changes, then get confirmation. Reuse the request ID if retrying the same request. Check the platform before retrying an uncertain outcome.',
+        guidance:
+            'Edits a published channel version on its platform. Read its edit details first, show the proposed changes, then get confirmation. Reuse the request ID if retrying the same request. Check the platform before retrying an uncertain outcome.',
     },
     {
         operationId: 'removePublicationFromPlatform',

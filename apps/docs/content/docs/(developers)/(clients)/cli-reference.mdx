@@ -223,6 +223,30 @@ that post on the platform directly. It needs a key with `publication:remove_remo
 owner (or an editor when the project policy allows removing published posts)
 and a Postdot 0.1.0-alpha.15 server.
 
+## Edit a published channel version
+
+Read the editable fields and the expected external ID. Include
+`--expected-revision` when the result contains a revision.
+
+```bash
+postdot publications edit-details --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+postdot publications edit-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" \
+  --expected-external-id "$EXTERNAL_ID" --request-id "$REQUEST_ID" \
+  --content-file edit.json --confirm --json
+```
+
+Include only the fields you want to change in `edit.json`. For example,
+`{"text":"The release is now available."}` updates the publishable text. Reuse
+the same request ID and payload if the response was lost. When the result is
+`uncertain`, check the platform before sending a new edit.
+
+Project owners and editors can apply an edit. API keys also need
+`publication:dispatch` to call
+`POST /api/projects/{projectId}/publications/{publicationId}/edit-remote`. Read
+the edit details with `GET` on the same path. MCP clients can use
+`get_publication_platform_edit` and `edit_publication_on_platform`. The latter
+requires confirmation.
+
 ## Inspect and schedule
 
 ```sh

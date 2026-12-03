@@ -410,7 +410,11 @@ export function createProjectModule(input: ProjectModuleOptions) {
             access: options.access,
         }
     )
-    const editRoutes = registerPublicationRemoteEditRoutes(publicationRoutes, options.publicationRemoteEdit, options.access)
+    const editRoutes = registerPublicationRemoteEditRoutes(
+        publicationRoutes,
+        options.publicationRemoteEdit,
+        options.access
+    )
     const mediaRoutes = registerMediaRoutes(editRoutes, options.media, options.access, {
         urlImporter: options.mediaUrlImporter,
     })

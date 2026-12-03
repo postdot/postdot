@@ -42,7 +42,7 @@ export {
     type WebhookDeliveryEventType,
     type WebhookEventType,
 } from '@postdot/core'
-import type { WebhookEventType } from '@postdot/core'
+import type { RemoteEditContent, WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
@@ -1854,7 +1854,12 @@ export const api = {
     },
 
     async getPublicationPlatformEdit(projectId: string, publicationId: string) {
-        return unwrap(await client.api.projects({ projectId }).publications({ publicationId })['edit-remote'].get())
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['edit-remote'].get()
+        )
     },
 
     async editPublicationOnPlatform(
@@ -1864,13 +1869,21 @@ export const api = {
             requestId: string
             expectedExternalId: string
             expectedRevision: string | null
-            content: import('@postdot/core').RemoteEditContent
+            content: RemoteEditContent
         }
     ) {
-        return unwrap(await client.api.projects({ projectId }).publications({ publicationId })['edit-remote'].post({
-            ...input,
-            content: { ...input.content, tags: input.content.tags ? [...input.content.tags] : undefined },
-        }))
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['edit-remote'].post({
+                    ...input,
+                    content: {
+                        ...input.content,
+                        tags: input.content.tags ? [...input.content.tags] : undefined,
+                    },
+                })
+        )
     },
 
     async removePublicationFromPlatform(

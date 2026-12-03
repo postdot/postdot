@@ -6,7 +6,6 @@ import {
     type PublicationTagFilter,
 } from '@postdot/core'
 
-import { createPublicationRemoteEditStore } from '../publication-remote-edit-store'
 import type { DatabaseHandle } from '../client'
 import type {
     PublicationEditorState,
@@ -14,6 +13,7 @@ import type {
     PublicationWorkingDraft,
 } from '../manual-store'
 import { readPublicationMovement } from '../publication-move-state'
+import { createPublicationRemoteEditStore } from '../publication-remote-edit-store'
 import { createPublicationThreadStore } from '../publication-thread-store'
 import { jsonEachTextFromSql, jsonGroupArrayTextSql, scalarMaxSql } from '../sql/dialect'
 import {
@@ -1032,9 +1032,15 @@ export function createPublicationReadStore(
                     }
 
                     return {
-                        remoteEditContent: publicationRow.state === 'published'
-                            ? (await createPublicationRemoteEditStore(database).readLatest(normalizedProjectId, normalizedPublicationId))?.content
-                            : undefined,
+                        remoteEditContent:
+                            publicationRow.state === 'published'
+                                ? (
+                                      await createPublicationRemoteEditStore(database).readLatest(
+                                          normalizedProjectId,
+                                          normalizedPublicationId
+                                      )
+                                  )?.content
+                                : undefined,
                         threadMessages: await createPublicationThreadStore(
                             database
                         ).listPublication(normalizedProjectId, normalizedPublicationId),

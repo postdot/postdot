@@ -27,6 +27,6 @@ export interface RemoteEditRequest {
 export async function readRemoteEditResponse(response: Response): Promise<Record<string, unknown>> {
     const body: unknown = await response.json().catch(() => null)
     return typeof body === 'object' && body !== null && !Array.isArray(body)
-        ? body as Record<string, unknown>
+        ? (body as Record<string, unknown>)
         : {}
 }
