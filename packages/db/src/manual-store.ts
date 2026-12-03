@@ -394,8 +394,11 @@ export interface PublicationSummary extends Publication {
 }
 
 export interface PublicationEditorState {
-    /** Set when the connected server cannot publish the profile's native quotes. */
-    readonly quoteUnavailable?: 'server_unsupported'
+    /**
+     * Set when native quotes are not offered: the connected server cannot publish them, or the
+     * provider application has quote posts off because the platform's API plan may exclude them.
+     */
+    readonly quoteUnavailable?: 'server_unsupported' | 'plan_unavailable'
     readonly threadMessages?: readonly PublicationThreadMessage[]
     readonly remoteEditContent?: RemoteEditContent
     readonly movement?: PublicationMovement

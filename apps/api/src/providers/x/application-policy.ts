@@ -17,4 +17,5 @@ export const xApplicationPolicy = {
         }
     },
     oauthMode: () => null,
+    quotePostsSetting: true,
 } as const satisfies ProviderApplicationPolicy<'x'>

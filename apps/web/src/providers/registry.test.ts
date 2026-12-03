@@ -88,10 +88,10 @@ test('four installed modules author native quotes and name the quoted author', (
         '@bob@other.example'
     )
     expect(author('linkedin', 'https://www.linkedin.com/feed/update/urn:li:share:1')).toBeNull()
-    // Only a server that reports no quote support explains itself.
+    // Mastodon explains a server without quotes, X an application without the quote setting.
     expect(
         quoting.filter(provider => provider.quote?.unavailable).map(provider => provider.id)
-    ).toEqual(['mastodon'])
+    ).toEqual(['mastodon', 'x'])
     const field = providerRegistry.get('x')!.fields!.find(item => item.path === '/quoteUrl')!
     expect(field.summarize('https://x.com/postdot/status/1?s=20')).toBe('x.com/postdot/status/1')
     expect(

@@ -16,7 +16,7 @@ export const mastodonProvider = {
         author: url =>
             quoteHandle(url, /^\/@([^/]+)\/\d/, true) ??
             quoteHandle(url, /^\/users\/([^/]+)\/statuses\//, true),
-        unavailable: locale => m.quote_server_unsupported({}, { locale }),
+        unavailable: (_reason, locale) => m.quote_server_unsupported({}, { locale }),
     },
     name: 'Mastodon',
     suggestedName: 'Mastodon',

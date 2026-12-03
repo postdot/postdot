@@ -260,7 +260,8 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'updateProviderApplicationConfiguration',
         confirm: true,
-        guidance: 'Updates or disables OAuth client credentials for a provider.',
+        guidance:
+            'Updates or disables OAuth client credentials for a provider. quotePostsEnabled turns native X quote posts on for an X application whose API plan includes quotes; X removed quotes from self-serve plans, so it stays off by default.',
     },
     {
         operationId: 'getProviderApplicationUsage',

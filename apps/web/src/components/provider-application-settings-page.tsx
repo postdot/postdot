@@ -161,6 +161,7 @@ export function ProviderApplicationSettingsPage() {
                     : 'loopback',
             clientSecret: '',
             isDefault: application.isDefault,
+            quotePostsEnabled: application.quotePostsEnabled,
         })
         setError(null)
         setNotice(null)

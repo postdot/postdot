@@ -2,7 +2,11 @@ import { DomainInvariantError, QuoteTargetError } from '@postdot/core'
 
 import type { ManualStore } from '../modules/projects/types'
 import type { PublisherRuntime } from '../modules/publishers/runtime'
+import { applicationQuotePostsEnabled } from './quote-contract'
 import { serverProviders } from './registry'
+
+/** Why the editor offers no quote: the server lacks quotes, or the API plan needs an opt-in. */
+export type QuoteUnavailableReason = 'server_unsupported' | 'plan_unavailable'
 
 /** How long a server's quote support answer is reused by editor reads. */
 const AVAILABILITY_TTL_MS = 10 * 60_000
@@ -35,6 +39,8 @@ export function createQuoteValidation(
             if (!provider || !('quote' in provider))
                 throw new QuoteTargetError('This channel does not support native quotes')
             provider.quote.check(content, Array.isArray(content.media) && content.media.length > 0)
+            if ('applicationOptIn' in provider.quote && !(await optedIn(projectId, connection)))
+                throw new QuoteTargetError(provider.quote.applicationOptIn.refusal)
 
             const secrets = await publisher?.credentialStore.resolvePublisherCredentialSecrets(
                 projectId,
@@ -54,6 +60,21 @@ export function createQuoteValidation(
             if (!(error instanceof QuoteTargetError)) throw error
             throw new DomainInvariantError('invalid_content', error.message)
         }
+    }
+
+    async function optedIn(
+        projectId: string,
+        connection: { readonly credentialId: string }
+    ): Promise<boolean> {
+        if (!publisher) return false
+        const credential = await publisher.credentialStore.getPublisherCredential(
+            projectId,
+            connection.credentialId
+        )
+        return applicationQuotePostsEnabled(
+            publisher.providerApplicationStore,
+            credential?.providerApplicationId
+        )
     }
 
     async function checkDraft(
@@ -82,23 +103,26 @@ export function createQuoteValidation(
             readonly contractId?: string
             readonly revision?: string
         }
-    ): Promise<'server_unsupported' | undefined> {
+    ): Promise<QuoteUnavailableReason | undefined> {
         if (execution.kind !== 'built_in') return
         const provider = serverProviders.find(item => item.id === execution.contractId)
         if (
             !provider ||
             !('quote' in provider) ||
-            !('available' in provider.quote) ||
             provider.profile.execution.kind !== 'built_in' ||
             provider.profile.execution.revision !== execution.revision
         )
             return
+        const gated = 'applicationOptIn' in provider.quote
+        if (!gated && !('available' in provider.quote)) return
         const connection = await publisher?.publisherStore.getPublisherConnection(
             projectId,
             channelId,
             subjectId
         )
         if (!connection || connection.state !== 'active') return
+        if (gated && !(await optedIn(projectId, connection))) return 'plan_unavailable'
+        if (!('available' in provider.quote)) return
         const key = `${provider.id} ${connection.endpointUrl ?? ''}`
         const cached = supported.get(key)
         if (cached && cached.expiresAt > now())

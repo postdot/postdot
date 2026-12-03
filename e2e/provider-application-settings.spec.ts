@@ -89,6 +89,63 @@ test('configures an Instagram application with distinct credentials and retains 
     expect(JSON.stringify(retained)).not.toContain('synthetic-instagram-secret')
 })
 
+test('turns X quote posts on for an X application and keeps them off by default', async ({
+    page,
+}, info) => {
+    const suffix = randomUUID().slice(0, 8)
+    const name = `X quotes ${suffix}`
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+    await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'X operator',
+            email: `x-quotes-${suffix}@postdot.local`,
+            password: 'x-quotes-fixture-password',
+        },
+    })
+    await page.goto('/dashboard/settings/provider-applications?projectId=none')
+    await page.getByRole('button', { name: en.provider_apps_new, exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true }).click()
+    await page.getByRole('option', { name: en.provider_apps_provider_x, exact: true }).click()
+    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(name)
+    await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill('x-client')
+    await dialog.getByLabel(en.provider_apps_client_secret, { exact: true }).fill('x-secret')
+    const quotes = dialog.getByRole('switch', { name: en.provider_apps_x_quote_posts })
+    await expect(quotes).not.toBeChecked()
+    await expect(dialog).toContainText(en.provider_apps_x_quote_posts_help)
+    const created = page.waitForResponse(
+        response =>
+            response.url().endsWith('/api/settings/provider-applications') &&
+            response.request().method() === 'POST'
+    )
+    await dialog.getByRole('button', { name: en.provider_apps_create, exact: true }).click()
+    const { application } = await (await created).json()
+    expect(application).toMatchObject({ providerId: 'x', quotePostsEnabled: false })
+    await expect(dialog).toHaveCount(0)
+
+    const row = page
+        .locator('article')
+        .filter({ has: page.getByRole('heading', { name, exact: true }) })
+    await row.getByRole('button', { name: en.common_edit, exact: true }).click()
+    await quotes.click()
+    await expect(quotes).toBeChecked()
+    await page.screenshot({ path: info.outputPath('x-quote-posts.png') })
+    await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    const stored = async () =>
+        (
+            (await (await page.request.get('/api/settings/provider-applications')).json())
+                .applications as { id: string; quotePostsEnabled: boolean }[]
+        ).find(item => item.id === application.id)?.quotePostsEnabled
+    expect(await stored()).toBe(true)
+    await row.getByRole('button', { name: en.common_edit, exact: true }).click()
+    await expect(quotes).toBeChecked()
+    await quotes.click()
+    await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(await stored()).toBe(false)
+})
+
 test('keeps publisher application configuration in a focused and recoverable form', async ({
     page,
 }, testInfo) => {
