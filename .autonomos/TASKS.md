@@ -9,7 +9,7 @@
 - [x] **[PROV-780]** Support native quote posts on Bluesky, X, Mastodon 4.5+ and LinkedIn (#115) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-780.md)
 - [x] **[PROV-776]** Expand provider analytics wave 1: Mastodon account, Facebook Page and Instagram insights (#113) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-776.md)
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
-- [/] **[UX-774]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-UX-774.md), awaiting owner design review
+- [/] **[UX-774]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-UX-774.md), design points validated, awaiting merge
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction
