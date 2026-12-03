@@ -788,3 +788,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## Closed 2026-12-03
 
 - [x] **[PROV-775]** Edit published posts on supporting platforms `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [GitHub #112](https://github.com/postdot/postdot/issues/112)
+- [x] **[PROV-777]** Pin and unpin published posts on supporting platforms `Priority: 🔵` `Complexity: L` `Completed: 2026-12-03` [GitHub #116](https://github.com/postdot/postdot/issues/116)
