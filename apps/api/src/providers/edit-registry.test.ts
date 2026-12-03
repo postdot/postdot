@@ -222,7 +222,10 @@ test('mastodon edit reads the live status and resends its media, warning and pol
     })
     expect(requests).toEqual(['GET /api/v1/statuses/222222222222222222'])
     const request = adapter.prepareRequest(
-        { ...target, content: { poll: { options: ['A', 'B'], expiresIn: 86_400, hideTotals: true } } },
+        {
+            ...target,
+            content: { poll: { options: ['A', 'B'], expiresIn: 86_400, hideTotals: true } },
+        },
         token,
         text,
         current,
