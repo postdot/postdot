@@ -80,4 +80,20 @@ export const devtoProvider = {
                 connection.externalAccountId,
         }),
     preview: { layout: 'article', accountDriven: true },
+    comments: {
+        readOnly: true,
+        textLimit: 0,
+        maxLength: 0,
+        countUnit: 'utf16',
+        count: text => text.length,
+        inspectable: externalId => /^[1-9]\d*$/.test(externalId),
+        linkAllowed: url => {
+            try {
+                const parsed = new URL(url)
+                return parsed.protocol === 'https:' && parsed.hostname === 'dev.to'
+            } catch {
+                return false
+            }
+        },
+    },
 } as const satisfies ProviderDefinition

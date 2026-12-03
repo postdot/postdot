@@ -85,6 +85,8 @@ export function createFacebookOAuth(options: {
                 clientId: options.clientId,
                 callbackUri: options.callbackUri,
                 scopes: FACEBOOK_OAUTH_PERMISSIONS,
+                // cspell:disable-next-line
+                additionalParameters: { auth_type: 'rerequest' },
             })
         },
         async complete(input: {
