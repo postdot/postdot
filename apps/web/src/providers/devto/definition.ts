@@ -79,7 +79,7 @@ export const devtoProvider = {
                 connection.externalAccountName ??
                 connection.externalAccountId,
         }),
-    preview: { layout: 'article', accountDriven: true },
+    preview: { layout: 'article', accountDriven: true, mediaFirst: true },
     comments: {
         readOnly: true,
         textLimit: 0,

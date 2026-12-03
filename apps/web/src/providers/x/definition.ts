@@ -44,5 +44,9 @@ export const xProvider = {
             : m.publisher_member({
                   account: connection.externalAccountName ?? connection.externalAccountId,
               }),
-    preview: { layout: 'social', accountDriven: true },
+    preview: {
+        layout: 'social',
+        accountDriven: true,
+        mediaClassName: 'rounded-2xl border border-[#cfd9de] dark:border-[#2f3336]',
+    },
 } as const satisfies ProviderDefinition

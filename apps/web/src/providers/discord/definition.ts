@@ -26,5 +26,9 @@ export const discordProvider = {
                 connection.destination?.id ??
                 connection.externalAccountId,
         }),
-    preview: { layout: 'message', accountDriven: true },
+    preview: {
+        layout: 'message',
+        accountDriven: true,
+        mediaClassName: 'max-w-[400px] rounded-lg',
+    },
 } as const satisfies ProviderDefinition

@@ -19,7 +19,7 @@ export const youtubeProvider = {
         connection.externalAccountName ??
         connection.externalAccountId,
     connectionHint: m.youtube_channel_pick_hint,
-    preview: { layout: 'social', accountDriven: false },
+    preview: { layout: 'social', accountDriven: false, menu: 'vertical' },
     fieldLabels: {
         '/title': locale => m.youtube_video_title({}, { locale }),
         '/description': locale => m.youtube_video_description({}, { locale }),

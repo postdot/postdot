@@ -162,6 +162,8 @@ export const mastodonProvider = {
         accountDriven: true,
         mosaic: 'tight',
         Poll: MastodonPollPreview,
+        menu: 'none',
+        mediaClassName: 'rounded-lg',
     },
     comments: {
         countUnit: 'utf16',

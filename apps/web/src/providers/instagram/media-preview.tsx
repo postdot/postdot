@@ -25,41 +25,45 @@ export function InstagramMediaPreview({
         asset.asset.defaultAccessibilityText ??
         ''
     return (
-        <div data-instagram-carousel-preview className="mt-3 min-w-0">
-            <div
-                data-publication-preview-media
-                className="overflow-hidden rounded-md bg-surface-inset">
+        // Instagram draws the media edge to edge, the carousel's arrows over its sides and its
+        // position in a pill at the top right.
+        <div data-instagram-carousel-preview className="relative min-w-0">
+            <div data-publication-preview-media className="overflow-hidden bg-surface-inset">
                 <MediaPreview
                     projectId={asset.asset.projectId}
                     asset={asset}
                     representation={readyRepresentation(asset)}
                     alt={description}
                     sizes={mediaPreviewSizes}
-                    className="flex h-auto max-h-[420px] w-full items-center justify-center object-contain"
+                    className="block h-auto max-h-[560px] w-full object-cover"
                 />
             </div>
             {media.length > 1 ? (
-                <div className="mt-2 flex items-center justify-between gap-2">
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        label={m.media_viewer_previous()}
-                        onClick={() => setPosition((index - 1 + media.length) % media.length)}>
-                        <AltArrowLeftIcon aria-hidden="true" />
-                    </IconButton>
-                    <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+                <>
+                    <span
+                        className="absolute end-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-xs tabular-nums text-white"
+                        aria-live="polite">
                         {m.media_viewer_position({ current: index + 1, total: media.length })}
                     </span>
                     <IconButton
                         type="button"
                         variant="ghost"
-                        size="icon"
+                        size="icon-sm"
+                        className="absolute start-2 top-1/2 -translate-y-1/2 rounded-full bg-white/85 text-black hover:bg-white"
+                        label={m.media_viewer_previous()}
+                        onClick={() => setPosition((index - 1 + media.length) % media.length)}>
+                        <AltArrowLeftIcon aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full bg-white/85 text-black hover:bg-white"
                         label={m.media_viewer_next()}
                         onClick={() => setPosition((index + 1) % media.length)}>
                         <AltArrowRightIcon aria-hidden="true" />
                     </IconButton>
-                </div>
+                </>
             ) : null}
         </div>
     )

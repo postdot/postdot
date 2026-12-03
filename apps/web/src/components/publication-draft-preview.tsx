@@ -2,10 +2,11 @@ import { parseQuoteUrl, QUOTE_URL_PATH } from '@postdot/core'
 import { cn } from '@postdot/ui/lib/utils'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { HeartIcon } from '@solar-icons/react/linear/heart'
+import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { ShareIcon } from '@solar-icons/react/linear/share'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
@@ -110,16 +111,77 @@ export function PublicationDraftPreview({
     // ages or engagement.
     const authorName = channel.name
     const compactMedia = article || !accountDriven
+    const card = definition?.preview.card === true
+    // Media drawn edge to edge across the card: LinkedIn, Facebook, Instagram, Telegram and
+    // DEV's cover image.
+    const bleedMedia = card || professional || (article && definition?.preview.mediaFirst)
+    const mediaFirst = definition?.preview.mediaFirst === true
+    const showActions = social && definition?.preview.actions !== false
+    const menu = definition?.preview.menu ?? 'horizontal'
     const spacedMosaic =
         definition?.preview.mosaic === 'spaced' && media.length >= 2 && media.length <= 4
     const tightMosaic = wideContent && media.length >= 2 && media.length <= 4
     const fittedMosaic = spacedMosaic || tightMosaic
 
-    const renderDefaultMedia = () =>
-        media.length > 0 ? (
+    const accessibilityText = (asset: MediaReference) =>
+        mediaSelections?.find(selection => selection.assetId === asset.asset.id)
+            ?.accessibilityText ??
+        asset.asset.defaultAccessibilityText ??
+        ''
+    // An image or a video is a block: as a flex box it loses its own height.
+    const mediaDisplay = (asset: MediaReference) =>
+        ['image', 'video'].includes(readyRepresentation(asset)?.family ?? '')
+            ? 'block'
+            : 'flex items-center justify-center text-xs font-medium uppercase text-muted-foreground'
+    const renderDefaultMedia = () => {
+        if (media.length === 0) return null
+        const spaced =
+            !bleedMedia && (preview.hasText || (preview.showTitle && preview.title !== ''))
+        if (media.length === 1) {
+            // One image keeps its own shape, as every platform draws it: across the card on
+            // card platforms, in the platform's frame under the text elsewhere.
+            const asset = media[0]!
+            return (
+                <div
+                    data-publication-preview-media="true"
+                    className={cn(
+                        'group/copy relative min-w-0 overflow-hidden',
+                        spaced && !mediaFirst ? 'mt-3' : '',
+                        bleedMedia
+                            ? 'w-full'
+                            : cn('w-full', definition?.preview.mediaClassName ?? 'rounded-lg')
+                    )}>
+                    <MediaPreview
+                        playable
+                        sizes={mediaPreviewSizes}
+                        alt={accessibilityText(asset)}
+                        projectId={asset.asset.projectId}
+                        asset={asset}
+                        representation={readyRepresentation(asset)}
+                        className={cn(
+                            mediaDisplay(asset),
+                            article && mediaFirst
+                                ? 'aspect-[1000/420] w-full object-cover'
+                                : bleedMedia
+                                  ? 'h-auto max-h-[560px] w-full object-cover'
+                                  : compactMedia
+                                    ? 'h-auto max-h-60 w-full object-cover'
+                                    : 'h-auto max-h-[510px] w-full object-cover'
+                        )}
+                    />
+                    {copyable ? (
+                        <MediaCopyTools
+                            asset={asset}
+                            accessibilityText={accessibilityText(asset)}
+                        />
+                    ) : null}
+                </div>
+            )
+        }
+        return (
             <div
                 data-publication-preview-media="true"
-                className={`${preview.hasText || (preview.showTitle && preview.title !== '') ? 'mt-4' : ''} grid min-w-0 ${tightMosaic ? 'gap-0.5' : spacedMosaic ? 'gap-1' : 'gap-2'} ${tightMosaic ? 'aspect-[3/2]' : spacedMosaic && media.length < 4 ? 'aspect-[2/1]' : ''} ${(fittedMosaic && media.length === 3) || (tightMosaic && media.length === 4) ? 'grid-rows-2' : ''} ${media.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                className={`${spaced && !mediaFirst ? 'mt-3' : ''} grid min-w-0 ${tightMosaic ? 'gap-0.5' : spacedMosaic ? 'gap-1' : bleedMedia ? 'gap-0.5' : 'gap-2'} ${tightMosaic ? 'aspect-[3/2]' : spacedMosaic && media.length < 4 ? 'aspect-[2/1]' : ''} ${(fittedMosaic && media.length === 3) || (tightMosaic && media.length === 4) ? 'grid-rows-2' : ''} grid-cols-2`}>
                 {media.map((asset, index) => (
                     <div
                         key={`${asset.asset.id}-${index}`}
@@ -127,50 +189,48 @@ export function PublicationDraftPreview({
                             'group/copy relative min-h-0 min-w-0 overflow-hidden bg-surface-inset',
                             fittedMosaic && media.length === 3 && index === 0 ? 'row-span-2' : '',
                             spacedMosaic && media.length === 4 ? 'aspect-[3/2]' : '',
-                            professional ? 'rounded-sm' : 'rounded-md'
+                            bleedMedia ? '' : 'rounded-md'
                         )}>
                         <MediaPreview
                             playable
                             sizes={mediaPreviewSizes}
-                            alt={
-                                mediaSelections?.find(
-                                    selection => selection.assetId === asset.asset.id
-                                )?.accessibilityText ??
-                                asset.asset.defaultAccessibilityText ??
-                                ''
-                            }
+                            alt={accessibilityText(asset)}
                             projectId={asset.asset.projectId}
                             asset={asset}
                             representation={readyRepresentation(asset)}
                             className={cn(
-                                'flex w-full items-center justify-center text-xs font-medium uppercase text-muted-foreground',
-                                compactMedia
-                                    ? media.length === 1
-                                        ? 'h-auto max-h-44 object-contain'
-                                        : 'h-28 object-cover'
+                                mediaDisplay(asset),
+                                'w-full',
+                                compactMedia && !bleedMedia
+                                    ? 'h-28 object-cover'
                                     : fittedMosaic
                                       ? 'h-full object-cover'
-                                      : media.length === 1
-                                        ? 'h-auto max-h-[420px] object-contain'
-                                        : 'aspect-[4/3] object-cover'
+                                      : 'aspect-[4/3] object-cover'
                             )}
                         />
                         {copyable ? (
                             <MediaCopyTools
                                 asset={asset}
-                                accessibilityText={
-                                    mediaSelections?.find(
-                                        selection => selection.assetId === asset.asset.id
-                                    )?.accessibilityText ??
-                                    asset.asset.defaultAccessibilityText ??
-                                    ''
-                                }
+                                accessibilityText={accessibilityText(asset)}
                             />
                         ) : null}
                     </div>
                 ))}
             </div>
-        ) : null
+        )
+    }
+    const mediaPart = ProviderMedia ? (
+        <Suspense fallback={renderDefaultMedia()}>
+            <ProviderMedia
+                media={media}
+                mediaSelections={mediaSelections}
+                target={target}
+                renderFallback={renderDefaultMedia}
+            />
+        </Suspense>
+    ) : (
+        renderDefaultMedia()
+    )
 
     const postBody = (
         <>
@@ -217,6 +277,9 @@ export function PublicationDraftPreview({
                         <p
                             data-publication-preview-content="true"
                             className={`${preview.showTitle && preview.title !== '' ? 'mt-3' : ''} whitespace-pre-wrap break-words text-sm ${professional ? 'leading-5' : 'leading-6'}`}>
+                            {definition?.preview.captionAuthor ? (
+                                <span className="me-1.5 font-semibold">{authorName}</span>
+                            ) : null}
                             {preview.body}
                         </p>
                     )}
@@ -224,18 +287,7 @@ export function PublicationDraftPreview({
             ) : null}
 
             {Poll ? <Poll poll={pollValue} /> : null}
-            {ProviderMedia ? (
-                <Suspense fallback={renderDefaultMedia()}>
-                    <ProviderMedia
-                        media={media}
-                        mediaSelections={mediaSelections}
-                        target={target}
-                        renderFallback={renderDefaultMedia}
-                    />
-                </Suspense>
-            ) : (
-                renderDefaultMedia()
-            )}
+            {bleedMedia ? null : mediaPart}
 
             {quote ? (
                 // The platform embeds the quoted post as a card under the new text.
@@ -281,6 +333,18 @@ export function PublicationDraftPreview({
             ) : null}
         </>
     )
+    const headerMenu =
+        !social || menu === 'none' ? null : menu === 'vertical' ? (
+            <MenuDotsVerticalIcon
+                aria-hidden="true"
+                className={cn('size-5', professional ? 'text-[#666c72]' : 'text-muted-foreground')}
+            />
+        ) : (
+            <MenuDotsIcon
+                aria-hidden="true"
+                className={cn('size-5', professional ? 'text-[#666c72]' : 'text-muted-foreground')}
+            />
+        )
     const socialActions = Footer ? (
         <Footer />
     ) : (
@@ -314,18 +378,15 @@ export function PublicationDraftPreview({
                             : 'rounded-lg'
                 )}>
                 {threadLayout ? (
+                    // Every message of a self-thread is a post of its own on the platform, with
+                    // its menu and its action row (UX-774).
                     <ol data-thread-preview aria-label={m.thread_title()} className="px-4 pt-4">
                         <li className="flex gap-3" data-thread-first>
                             <ThreadGutter channel={channel} continues />
-                            <div className="min-w-0 flex-1 pb-5">
-                                <ThreadAuthor name={authorName} />
+                            <div className="min-w-0 flex-1 pb-4">
+                                <ThreadAuthor name={authorName} menu={headerMenu} />
                                 <div className="mt-0.5">{postBody}</div>
-                                <div
-                                    aria-hidden="true"
-                                    data-publication-preview-social-actions
-                                    className="mt-3 flex max-w-sm items-center justify-between text-muted-foreground [&_svg]:size-[1.125rem]">
-                                    {socialActions}
-                                </div>
+                                <ThreadActions>{socialActions}</ThreadActions>
                             </div>
                         </li>
                         {thread.map((reply, index) => (
@@ -334,8 +395,8 @@ export function PublicationDraftPreview({
                                     channel={channel}
                                     continues={index < thread.length - 1}
                                 />
-                                <div className="min-w-0 flex-1 pb-5">
-                                    <ThreadAuthor name={authorName} />
+                                <div className="min-w-0 flex-1 pb-4">
+                                    <ThreadAuthor name={authorName} menu={headerMenu} />
                                     <CopyableText
                                         action={`copy-message-${index + 2}`}
                                         label={m.preview_copy_message({ number: index + 2 })}
@@ -344,6 +405,7 @@ export function PublicationDraftPreview({
                                             {reply.text}
                                         </p>
                                     </CopyableText>
+                                    <ThreadActions>{socialActions}</ThreadActions>
                                 </div>
                             </li>
                         ))}
@@ -353,42 +415,61 @@ export function PublicationDraftPreview({
                         <header
                             className={cn(
                                 'flex min-w-0 items-center gap-2.5',
-                                professional ? 'px-3 pt-3 pb-1' : 'px-4 pt-4 pb-2'
+                                professional
+                                    ? 'px-3 pt-3 pb-1'
+                                    : card
+                                      ? 'px-3 py-3'
+                                      : 'px-4 pt-4 pb-2'
                             )}>
-                            <ChannelAvatar channel={channel} size="lg" className="rounded-full" />
+                            <ChannelAvatar
+                                channel={channel}
+                                size={card && !professional ? 'md' : 'lg'}
+                                className="rounded-full"
+                            />
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-semibold">{authorName}</p>
                             </div>
-                            {social ? (
-                                <MenuDotsVerticalIcon
-                                    aria-hidden="true"
-                                    className={cn(
-                                        'size-5',
-                                        professional ? 'text-[#666c72]' : 'text-muted-foreground'
-                                    )}
-                                />
-                            ) : null}
+                            {headerMenu}
                         </header>
 
+                        {mediaFirst && bleedMedia ? mediaPart : null}
+                        {mediaFirst && showActions ? (
+                            <div
+                                aria-hidden="true"
+                                data-publication-preview-social-actions
+                                className={cn(
+                                    'flex items-center text-muted-foreground',
+                                    definition?.preview.footerClassName ?? 'gap-4 px-3 pt-3'
+                                )}>
+                                {socialActions}
+                            </div>
+                        ) : null}
                         <div
                             className={cn(
                                 'min-w-0',
-                                (social && !professional && !wideContent) || message
+                                (social && !professional && !wideContent && !card) || message
                                     ? 'pl-16 pr-4 pb-4 pt-2'
                                     : professional
                                       ? 'px-3 pb-2 pt-1'
-                                      : 'px-4 pb-4 pt-2'
+                                      : card
+                                        ? mediaFirst
+                                            ? 'px-3 pb-4 pt-2'
+                                            : 'px-4 pb-3 pt-0'
+                                        : 'px-4 pb-4 pt-2'
                             )}>
                             {postBody}
                         </div>
-                        {social ? (
+                        {bleedMedia && !mediaFirst ? mediaPart : null}
+                        {showActions && !mediaFirst ? (
                             <div
                                 aria-hidden="true"
                                 data-publication-preview-social-actions
                                 className={cn(
                                     'flex items-center justify-between text-muted-foreground [&_svg]:size-4',
                                     definition?.preview.footerClassName ??
-                                        'max-w-sm px-5 pb-4 pl-16 [&_svg]:size-5'
+                                        (card
+                                            ? 'max-w-sm px-4 py-3 [&_svg]:size-5'
+                                            : 'max-w-sm px-5 pb-4 pl-16 [&_svg]:size-5')
                                 )}>
                                 {socialActions}
                             </div>
@@ -449,11 +530,22 @@ function ThreadGutter({
     )
 }
 
-function ThreadAuthor({ name }: { readonly name: string }) {
+function ThreadAuthor({ name, menu }: { readonly name: string; readonly menu: ReactNode }) {
     return (
         <div className="flex min-w-0 items-center gap-2">
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</p>
-            <MenuDotsVerticalIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+            {menu}
+        </div>
+    )
+}
+
+function ThreadActions({ children }: { readonly children: ReactNode }) {
+    return (
+        <div
+            aria-hidden="true"
+            data-publication-preview-social-actions
+            className="mt-3 flex max-w-sm items-center justify-between text-muted-foreground [&_svg]:size-[1.125rem]">
+            {children}
         </div>
     )
 }

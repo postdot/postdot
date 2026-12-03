@@ -4,6 +4,7 @@ import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
 import { application } from './application'
+import Footer from './preview-footer'
 
 const InstagramMediaPreview = lazy(() =>
     import('./media-preview').then(module => ({ default: module.InstagramMediaPreview }))
@@ -102,6 +103,11 @@ export const instagramProvider = {
         layout: 'social',
         accountDriven: false,
         Media: InstagramMediaPreview,
+        Footer,
+        card: true,
+        mediaFirst: true,
+        captionAuthor: true,
+        footerClassName: 'gap-4 px-3 pb-1 pt-3 text-foreground [&_svg]:size-6',
     },
     comments: {
         textLimit: 2_200,

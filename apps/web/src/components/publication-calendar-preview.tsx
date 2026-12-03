@@ -211,6 +211,7 @@ export function PublicationCalendarPreview({
                                 return (
                                     <li
                                         key={item.id}
+                                        className="min-w-0"
                                         data-calendar-preview-channel={item.channelId}>
                                         {group.length > 1 ? (
                                             <button

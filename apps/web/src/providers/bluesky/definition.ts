@@ -125,6 +125,7 @@ export const blueskyProvider = {
         Media: BlueskyLinkMediaPreview,
         accountDriven: true,
         mosaic: 'spaced',
+        mediaClassName: 'rounded-lg',
     },
     comments: {
         countUnit: 'graphemes',
