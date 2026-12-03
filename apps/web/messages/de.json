@@ -3829,5 +3829,20 @@
     "publication_pin_activity_updated": "Anheftung auf der Plattform geändert",
     "publication_pin_activity_failed": "Anheftung konnte nicht geändert werden",
     "publication_pin_activity_uncertain": "Änderung der Anheftung unbestätigt",
-    "publication_pin_activity_reconciled": "Anheftung auf der Plattform überprüft"
+    "publication_pin_activity_reconciled": "Anheftung auf der Plattform überprüft",
+    "publication_engagement_like": "Auf {platform} gefällt mir",
+    "publication_engagement_unlike": "Gefällt mir auf {platform} entfernen",
+    "publication_engagement_repost": "Auf {platform} erneut teilen",
+    "publication_engagement_undo_repost": "Erneutes Teilen auf {platform} rückgängig machen",
+    "publication_engagement_reconnect": "Verbinden Sie diesen Kanal erneut, um die Aktion zu aktivieren.",
+    "publication_engagement_approved_app": "Diese Aktion erfordert eine genehmigte Community Management App.",
+    "publication_engagement_destination": "Dieser Kanal ist mit einem anderen Konto verbunden.",
+    "publication_engagement_rate_limit": "Die Plattform begrenzt Anfragen. Versuchen Sie es später erneut.",
+    "publication_engagement_announcement": "Für das erneute Teilen ist ein Ankündigungskanal erforderlich.",
+    "publication_engagement_permission": "Das verbundene Konto benötigt die Berechtigung für diese Aktion.",
+    "publication_engagement_one_way": "Sie können diese Aktion über Postdot nur einmal ausführen.",
+    "publication_engagement_failed": "Der Beitrag konnte auf der Plattform nicht geändert werden.",
+    "publication_engagement_uncertain": "Die Plattform hat die Aktion nicht bestätigt. Prüfen Sie den Beitrag dort.",
+    "publication_engagement_updated": "Auf der Plattform aktualisiert",
+    "publication_engagement_confirm": "Möchten Sie diese Aktion über {channel} ausführen? In einem Thread betrifft sie die erste Nachricht."
 }

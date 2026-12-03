@@ -15,3 +15,5 @@ export { createLinkedInVideoPublisher, type LinkedInVideoPublisher } from './vid
 export * from './removal'
 
 export * from './edit'
+
+export * from './engagement'

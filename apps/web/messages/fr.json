@@ -3829,5 +3829,20 @@
     "publication_pin_activity_updated": "Épingle modifiée sur la plateforme",
     "publication_pin_activity_failed": "Échec de la modification de l’épingle",
     "publication_pin_activity_uncertain": "Modification de l’épingle à vérifier",
-    "publication_pin_activity_reconciled": "Épingle vérifiée sur la plateforme"
+    "publication_pin_activity_reconciled": "Épingle vérifiée sur la plateforme",
+    "publication_engagement_like": "Aimer sur {platform}",
+    "publication_engagement_unlike": "Retirer la mention J’aime sur {platform}",
+    "publication_engagement_repost": "Repartager sur {platform}",
+    "publication_engagement_undo_repost": "Annuler le repartage sur {platform}",
+    "publication_engagement_reconnect": "Reconnectez ce canal pour activer cette action.",
+    "publication_engagement_approved_app": "Cette action nécessite une application Community Management approuvée.",
+    "publication_engagement_destination": "Ce canal est connecté à un autre compte.",
+    "publication_engagement_rate_limit": "La plateforme limite les requêtes. Réessayez plus tard.",
+    "publication_engagement_announcement": "Le repartage nécessite un canal d’annonces.",
+    "publication_engagement_permission": "Le compte connecté doit avoir l’autorisation d’effectuer cette action.",
+    "publication_engagement_one_way": "Vous ne pouvez effectuer cette action qu’une fois depuis Postdot.",
+    "publication_engagement_failed": "Impossible de modifier la publication sur la plateforme.",
+    "publication_engagement_uncertain": "La plateforme n’a pas confirmé l’action. Vérifiez la publication sur la plateforme.",
+    "publication_engagement_updated": "Mis à jour sur la plateforme",
+    "publication_engagement_confirm": "Effectuer cette action depuis {channel} ? Pour un fil, elle s’applique au premier message."
 }

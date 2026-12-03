@@ -78,6 +78,7 @@ import { registerPublicationFirstCommentRoutes } from './publication-first-comme
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
 import { registerPublicationRemoteEditRoutes } from './publication-remote-edit-routes'
 import type { PublicationRemoteEditService } from './publication-remote-edit-service'
+import { registerPublicationRemoteEngagementRoutes } from './publication-remote-engagement-routes'
 import { registerPublicationRemotePinRoutes } from './publication-remote-pin-routes'
 import type { PublicationRemotePinService } from './publication-remote-pin-service'
 import { registerPublicationRemoteRemovalRoutes } from './publication-remote-removal-routes'
@@ -176,6 +177,7 @@ export interface ProjectModuleOptions {
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
     readonly publicationRemoteEdit: PublicationRemoteEditService
+    readonly publicationRemoteEngagement: Record<'like' | 'repost', PublicationRemotePinService>
     readonly publicationRemotePin: PublicationRemotePinService
     readonly publicationRemoteRemoval: PublicationRemoteRemovalService
     readonly publicationComments: PublicationCommentStore
@@ -431,7 +433,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.publicationRemotePin,
         options.access
     )
-    const mediaRoutes = registerMediaRoutes(pinRoutes, options.media, options.access, {
+    const engagementRoutes = registerPublicationRemoteEngagementRoutes(
+        pinRoutes,
+        options.publicationRemoteEngagement,
+        options.access
+    )
+    const mediaRoutes = registerMediaRoutes(engagementRoutes, options.media, options.access, {
         urlImporter: options.mediaUrlImporter,
     })
     const identityImageRoutes = registerIdentityImageRoutes(mediaRoutes, {

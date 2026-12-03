@@ -3,7 +3,10 @@ import { pinFailure, type PinFailure, type PinFetcher, type PinRequest } from '@
 import type { PublisherRuntime } from '../modules/publishers/runtime'
 import type { ProviderRemovalTarget } from './removal-contract'
 
-export type PinTarget = Omit<ProviderRemovalTarget, 'items'> & { readonly externalId: string }
+export type PinTarget = Omit<ProviderRemovalTarget, 'items'> & {
+    readonly externalId: string
+    readonly actionReference?: string | null
+}
 
 export interface PinContext {
     readonly publisher: PublisherRuntime
@@ -24,8 +27,9 @@ export interface ProviderPinSession {
 export interface ProviderPin {
     readonly id: string
     readonly supportsRemotePin: true
+    readonly usesRepostReceipt?: boolean
     readonly canUndo?: boolean
-    readonly unavailableReason?: string
+    readonly missingScopeReason?: string
     readonly replacesPrevious?: boolean
     readonly hasScope?: (scopes: readonly string[]) => boolean
     readonly open: (

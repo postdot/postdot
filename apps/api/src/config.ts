@@ -103,6 +103,7 @@ const environmentDefinitions = {
     POSTDOT_MEDIA_PUBLIC_URL_SECRET: env.secret({ example: exampleMediaPublicUrlSecret }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY: env.hexSecret({ example: examplePublisherEncryptionKey }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: env.string({ defaultValue: 'v1', minLength: 1 }),
+    LINKEDIN_COMMUNITY_MANAGEMENT: env.boolean({ defaultValue: false }),
     LINKEDIN_CLIENT_ID: env.optionalString({ minLength: 1 }),
     LINKEDIN_CLIENT_SECRET: env.optionalString({ minLength: 1 }),
     BLUESKY_CLIENT_METADATA_URL: env.optionalString({ minLength: 1 }),
@@ -262,6 +263,7 @@ export interface PostdotConfig {
     readonly publishers: {
         readonly instagram?: { readonly configId: string }
         readonly linkedin?: {
+            readonly communityManagement?: boolean
             readonly clientId: string
             readonly clientSecret: string
         }
@@ -565,6 +567,9 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
     const linkedin =
         hasLinkedInClientId && hasLinkedInClientSecret
             ? {
+                  ...(environment.LINKEDIN_COMMUNITY_MANAGEMENT
+                      ? { communityManagement: true }
+                      : {}),
                   clientId: environment.LINKEDIN_CLIENT_ID,
                   clientSecret: environment.LINKEDIN_CLIENT_SECRET,
               }

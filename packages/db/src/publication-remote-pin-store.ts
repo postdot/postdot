@@ -112,6 +112,18 @@ export function createPublicationRemotePinStore(
             `)
                 .run(crypto.randomUUID(), Number(result.pinned), pin.projectId, pin.publicationId)
         }
+        if (
+            current.action === 'repost' &&
+            result.state === 'updated' &&
+            result.reference !== undefined
+        ) {
+            await sql
+                .statement<never, [string | null, string, string]>(`
+                update publications set remote_repost_reference = ?1
+                where project_id = ?2 and id = ?3
+            `)
+                .run(result.reference, pin.projectId, pin.publicationId)
+        }
         // A platform that keeps one pin per account unpins the previous post itself.
         if (current.action === 'pin' && exclusive && result.state === 'updated' && result.pinned) {
             await sql
@@ -268,6 +280,27 @@ export function createPublicationRemotePinStore(
         return { revision: row?.revision ?? null, pinned: row?.pinned === 1 }
     }
 
+    async function readRepostReceipt(projectId: string, publicationId: string) {
+        const row = await sql
+            .statement<{ reference: string | null; outcome: string | null }, [string, string]>(`
+            select remote_repost_reference as reference,
+                (select outcome_json from publication_remote_pins as operations
+                    where operations.project_id = publications.project_id
+                      and operations.publication_id = publications.id
+                      and operations.action = 'repost' and finished_at is not null
+                      and outcome_json is not null and effect_started_at is not null
+                    order by finished_at desc, request_id desc limit 1) as outcome
+            from publications where project_id = ?1 and id = ?2
+        `)
+            .get(projectId, publicationId)
+        return {
+            reference: row?.reference ?? null,
+            uncertain: row?.outcome
+                ? (JSON.parse(row.outcome) as RemotePinOutcome).state === 'uncertain'
+                : false,
+        }
+    }
+
     const reconcile = defineTransaction(
         database,
         async (input: {
@@ -372,6 +405,7 @@ export function createPublicationRemotePinStore(
 
     return {
         readLatest,
+        readRepostReceipt,
         reconcile: reconcile.immediate,
         nextExpiry: async () => (await nextExpiry.get())?.at ?? null,
         async renew(pin: PinRow, now: number, leaseExpiresAt: number) {
