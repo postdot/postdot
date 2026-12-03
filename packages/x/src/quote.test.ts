@@ -7,7 +7,7 @@ import { X_QUOTE_EXECUTION_CONTRACT_REVISION } from './contract'
 import { xQuoteChannelProfile } from './profile'
 import { xChannelProfileValidationAdapter } from './profile-validation'
 import { createXPublisher } from './publisher'
-import { resolveXQuote, xQuoteId } from './quote'
+import { X_QUOTE_PLAN_REFUSED_MESSAGE, resolveXQuote, xQuoteId } from './quote'
 
 function fixture(responses: readonly Response[]) {
     const calls: { readonly input: string | URL | Request; readonly init?: RequestInit }[] = []
@@ -111,5 +111,73 @@ describe('X quote publication', () => {
         expect(outcome.type === 'permanent_failure' && outcome.errorMessage).toContain(
             'X refused the quote'
         )
+    })
+})
+
+describe('X quote plan refusal', () => {
+    it('maps the 403 not-authorized-for-resource problem to the plan refusal', async () => {
+        const { fetcher } = fixture([
+            Response.json(
+                {
+                    detail: 'You can only reply to or quote posts where you are mentioned or are the author.',
+                    status: 403,
+                    title: 'Authorization Error',
+                    type: 'https://api.x.com/2/problems/not-authorized-for-resource',
+                },
+                { status: 403 }
+            ),
+        ])
+        const outcome = await createXPublisher({ fetcher }).publishTweet({
+            accessToken: 'token',
+            text: 'Quote',
+            quoteId: '100',
+        })
+        expect(outcome).toEqual({
+            type: 'permanent_failure',
+            effectOccurred: false,
+            code: 'forbidden',
+            errorMessage: X_QUOTE_PLAN_REFUSED_MESSAGE,
+        })
+    })
+
+    it('maps a client-forbidden plan problem the same way', async () => {
+        const { fetcher } = fixture([
+            Response.json(
+                {
+                    title: 'Client Forbidden',
+                    type: 'https://api.x.com/2/problems/client-forbidden',
+                },
+                { status: 403 }
+            ),
+        ])
+        const outcome = await createXPublisher({ fetcher }).publishTweet({
+            accessToken: 'token',
+            text: 'Quote',
+            quoteId: '100',
+        })
+        expect(outcome.type === 'permanent_failure' && outcome.errorMessage).toBe(
+            X_QUOTE_PLAN_REFUSED_MESSAGE
+        )
+    })
+
+    it('keeps the plain 403 message for a post that is not a quote', async () => {
+        const { fetcher } = fixture([
+            Response.json(
+                {
+                    detail: 'You are not permitted to perform this action.',
+                    type: 'https://api.x.com/2/problems/not-authorized-for-resource',
+                },
+                { status: 403 }
+            ),
+        ])
+        const outcome = await createXPublisher({ fetcher }).publishTweet({
+            accessToken: 'token',
+            text: 'Plain',
+        })
+        expect(outcome).toMatchObject({
+            type: 'permanent_failure',
+            code: 'forbidden',
+            errorMessage: 'You are not permitted to perform this action.',
+        })
     })
 })

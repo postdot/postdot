@@ -75,6 +75,13 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         completionCandidates(program, ['postdot', 'settings', 'provider-applications', ''], 3)
     ).toEqual(['create', 'help', 'list', 'update', 'usage'])
     expect(
+        completionCandidates(
+            program,
+            ['postdot', 'settings', 'provider-applications', 'update', '--quote-posts', ''],
+            5
+        )
+    ).toEqual(['off', 'on'])
+    expect(
         completionCandidates(program, ['postdot', 'settings', 'assistant', 'connections', ''], 4)
     ).toEqual(['add', 'delete', 'help', 'list', 'remove', 'test', 'update'])
     expect(
@@ -1147,6 +1154,50 @@ test('projects guidelines and guideline-limits commands call the expected endpoi
                     'GET /api/settings/assistant/guideline-limits',
                     'PUT /api/settings/assistant/guideline-limits',
                 ])
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings provider-applications update turns X quote posts on and off without JSON', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-quote-posts-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const bodies: unknown[] = []
+    try {
+        await withMockServer(
+            async (request, url) => {
+                if (
+                    url.pathname === '/api/settings/provider-applications/app-x' &&
+                    request.method === 'PATCH'
+                ) {
+                    const body = (await request.json()) as Record<string, unknown>
+                    bodies.push(body)
+                    return jsonResponse({ application: { id: 'app-x', ...body } })
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, '--json', ...args],
+                        { from: 'user' }
+                    )
+                const update = ['settings', 'provider-applications', 'update']
+                await captureStdout(() =>
+                    run([...update, '--application', 'app-x', '--quote-posts', 'on'])
+                )
+                await captureStdout(() =>
+                    run([...update, '--application', 'app-x', '--quote-posts', 'off'])
+                )
+                expect(bodies).toEqual([{ quotePostsEnabled: true }, { quotePostsEnabled: false }])
+                await expect(run([...update, '--application', 'app-x'])).rejects.toMatchObject({
+                    code: 'invalid_input',
+                })
             }
         )
     } finally {

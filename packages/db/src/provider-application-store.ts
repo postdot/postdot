@@ -24,6 +24,8 @@ export interface ProviderApplicationConfiguration<Id extends string = string> {
     readonly clientId: string | null
     readonly clientMetadataUrl: string | null
     readonly handleResolver: string | null
+    /** Whether native quote posts are on; only applications whose platform gates quotes by plan. */
+    readonly quotePostsEnabled: boolean
     /** Derived from the provider-specific configuration shape; not persisted separately. */
     readonly oauthMode: ProviderApplicationOAuthMode | null
     readonly state: ProviderApplicationState
@@ -53,6 +55,7 @@ export interface CreateProviderApplicationInput<Id extends string = string> {
     readonly clientMetadataUrl?: string | null
     readonly handleResolver?: string | null
     readonly clientSecret?: string | null
+    readonly quotePostsEnabled?: boolean
     readonly state?: ProviderApplicationState
     readonly isDefault?: boolean
     readonly createdByUserId: string
@@ -66,6 +69,7 @@ export interface UpdateProviderApplicationInput {
     readonly handleResolver?: string | null
     /** Undefined preserves the current secret; null removes it for secretless providers. */
     readonly clientSecret?: string | null
+    readonly quotePostsEnabled?: boolean
     readonly state?: ProviderApplicationState
     readonly isDefault?: boolean
 }
@@ -93,6 +97,7 @@ interface ProviderApplicationRow {
     readonly clientId: string | null
     readonly clientMetadataUrl: string | null
     readonly handleResolver: string | null
+    readonly quotePostsEnabled: number
     readonly state: ProviderApplicationState
     readonly isDefault: number
     readonly createdByUserId: string
@@ -111,6 +116,7 @@ const applicationColumns = `
     client_id as clientId,
     client_metadata_url as clientMetadataUrl,
     handle_resolver as handleResolver,
+    quote_posts_enabled as quotePostsEnabled,
     state,
     is_default as isDefault,
     created_by_user_id as createdByUserId,
@@ -177,6 +183,11 @@ export function createProviderApplicationStore<const Id extends string>(
             ...selected.normalize(input, normalizationOptions),
         }
     }
+    function quotePosts(providerId: string, value: boolean | undefined): number {
+        if (value === true && policy(providerId).quotePostsSetting !== true)
+            throw new Error(`${providerId} application configuration does not accept quotePostsEnabled`)
+        return value === true ? 1 : 0
+    }
     function toConfiguration(row: ProviderApplicationRow): ProviderApplicationConfiguration<Id> {
         const clientSecret = envelope(row)
         return {
@@ -186,6 +197,7 @@ export function createProviderApplicationStore<const Id extends string>(
             clientId: row.clientId,
             clientMetadataUrl: row.clientMetadataUrl,
             handleResolver: row.handleResolver,
+            quotePostsEnabled: Number(row.quotePostsEnabled) === 1,
             oauthMode: policy(row.providerId).oauthMode(row),
             state: state(row.state),
             isDefault: row.isDefault === 1,
@@ -241,13 +253,15 @@ export function createProviderApplicationStore<const Id extends string>(
             clientSecretCiphertext: Uint8Array | null,
             clientSecretNonce: Uint8Array | null,
             timestamp: number,
+            quotePostsEnabled: number,
         ]
     >(`
         insert into provider_application_configurations (
             id, provider_id, name, client_id, client_metadata_url, handle_resolver,
             state, is_default, created_by_user_id, encryption_version, encryption_key_id,
-            client_secret_ciphertext, client_secret_nonce, created_at, updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14)
+            client_secret_ciphertext, client_secret_nonce, created_at, updated_at,
+            quote_posts_enabled
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14, ?15)
     `)
     const updateStatement = sql.statement<
         { readonly changes: number },
@@ -264,6 +278,7 @@ export function createProviderApplicationStore<const Id extends string>(
             clientSecretNonce: Uint8Array | null,
             timestamp: number,
             id: string,
+            quotePostsEnabled: number,
         ]
     >(`
         update provider_application_configurations
@@ -277,7 +292,8 @@ export function createProviderApplicationStore<const Id extends string>(
             encryption_key_id = ?8,
             client_secret_ciphertext = ?9,
             client_secret_nonce = ?10,
-            updated_at = ?11
+            updated_at = ?11,
+            quote_posts_enabled = ?13
         where id = ?12
     `)
     const clearDefaultsStatement = sql.statement<
@@ -447,6 +463,7 @@ export function createProviderApplicationStore<const Id extends string>(
             return database.sql.transaction(async () => {
                 const normalized = normalizeApplication(input)
                 const createdByUserId = requireNonBlank(input.createdByUserId, 'createdByUserId')
+                const quotePostsEnabled = quotePosts(normalized.providerId, input.quotePostsEnabled)
                 const applicationId = createId()
                 const applicationState = input.state ?? 'active'
                 const isDefault = await requireDefaultPolicy(
@@ -476,7 +493,8 @@ export function createProviderApplicationStore<const Id extends string>(
                         secret?.keyId ?? null,
                         secret?.ciphertext ?? null,
                         secret?.nonce ?? null,
-                        timestamp
+                        timestamp,
+                        quotePostsEnabled
                     )
                     if (inserted.changes !== 1)
                         throw new Error('Provider application was not created')
@@ -511,6 +529,10 @@ export function createProviderApplicationStore<const Id extends string>(
                     },
                     { preserveMissingSecret: input.clientSecret === undefined }
                 )
+                const quotePostsEnabled = quotePosts(
+                    existing.providerId,
+                    input.quotePostsEnabled ?? Number(existing.quotePostsEnabled) === 1
+                )
                 const applicationState = input.state ?? existing.state
                 const isDefault = await requireDefaultPolicy(
                     provider(existing.providerId),
@@ -540,7 +562,8 @@ export function createProviderApplicationStore<const Id extends string>(
                         secret?.ciphertext ?? null,
                         secret?.nonce ?? null,
                         timestamp,
-                        existing.id
+                        existing.id,
+                        quotePostsEnabled
                     )
                     if (!isDefault && existing.isDefault === 1 && applicationState !== 'active') {
                         await promoteFallbackStatement.run(existing.providerId, timestamp)

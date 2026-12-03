@@ -11,7 +11,7 @@ import type {
     XUser,
 } from './contract'
 import { X_API_BASE_URL, X_DEFAULT_TIMEOUT_MS, X_MEDIA_CATEGORY_TWEET_IMAGE } from './contract'
-import { X_QUOTE_REFUSED_MESSAGE } from './quote'
+import { X_QUOTE_PLAN_REFUSED_MESSAGE, X_QUOTE_REFUSED_MESSAGE } from './quote'
 
 function operationSuccess<Value>(value: Value): XOperationResult<Value> {
     return { kind: 'success', value }
@@ -70,6 +70,25 @@ function responseMessage(body: unknown, fallback: string, secrets: readonly stri
     const raw = readResponseText(body)
     if (raw === null) return fallback
     return redactSecrets(raw, secrets).slice(0, 500)
+}
+
+/** The RFC 7807 problem type X sends with a refusal, such as `.../not-authorized-for-resource`. */
+function readProblemType(body: unknown): string | null {
+    if (!isRecord(body)) return null
+    if (typeof body.type === 'string') return body.type
+    const first: unknown = Array.isArray(body.errors) ? body.errors[0] : undefined
+    return isRecord(first) && typeof first.type === 'string' ? first.type : null
+}
+
+/**
+ * X answers a quote its API plan or summoning rules exclude with these problem types
+ * (403 `not-authorized-for-resource`, or `client-forbidden` when the plan lacks the endpoint).
+ */
+function isXPlanRefusal(type: string | null | undefined): boolean {
+    return (
+        typeof type === 'string' &&
+        /\/problems\/(?:not-authorized-for-resource|client-forbidden|client-not-enrolled)$/.test(type)
+    )
 }
 
 function readResponseText(body: unknown): string | null {
@@ -232,7 +251,10 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
         accessToken: string | undefined,
         context: 'read' | 'media' | 'tweet',
         remoteMediaId?: string
-    ): Promise<JsonResponse | { readonly failure: XOperationFailure }> {
+    ): Promise<
+        | JsonResponse
+        | { readonly failure: XOperationFailure; readonly problemType?: string | null }
+    > {
         try {
             const response = await fetcher(url, {
                 ...init,
@@ -248,6 +270,7 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
                         accessToken === undefined ? [] : [accessToken],
                         remoteMediaId
                     ),
+                    problemType: readProblemType(parsed.body),
                 }
             }
             return parsed
@@ -398,7 +421,9 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
                 )
                     return permanentFailure(
                         'forbidden',
-                        `${X_QUOTE_REFUSED_MESSAGE} ${result.failure.errorMessage}`
+                        isXPlanRefusal(result.problemType)
+                            ? X_QUOTE_PLAN_REFUSED_MESSAGE
+                            : `${X_QUOTE_REFUSED_MESSAGE} ${result.failure.errorMessage}`
                     )
                 return result.failure
             }

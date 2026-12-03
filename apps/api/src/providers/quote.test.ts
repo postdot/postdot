@@ -8,7 +8,7 @@ import {
 } from '@postdot/core'
 import { linkedinChannelProfileValidationAdapter } from '@postdot/linkedin'
 import { mastodonChannelProfileValidationAdapter } from '@postdot/mastodon'
-import { xChannelProfileValidationAdapter } from '@postdot/x'
+import { X_QUOTE_POSTS_OFF_MESSAGE, xChannelProfileValidationAdapter } from '@postdot/x'
 
 import { createQuoteValidation } from './quote-validation'
 import { serverProviders } from './registry'
@@ -40,6 +40,10 @@ describe('native quote capability', () => {
         expect(
             quoteProviders.filter(provider => 'available' in provider.quote).map(p => p.id)
         ).toEqual(['mastodon'])
+        // Only X grants quotes on some API plans, so only X waits for the operator's opt-in.
+        expect(
+            quoteProviders.filter(provider => 'applicationOptIn' in provider.quote).map(p => p.id)
+        ).toEqual(['x'])
     })
 
     const compiler = new ChannelProfileCompiler({
@@ -82,7 +86,14 @@ type Connection = {
     externalAccountId: string
 }
 
-function validation(connection: Connection | null, routes: Record<string, () => Response> = {}) {
+function validation(
+    connection: Connection | null,
+    routes: Record<string, () => Response> = {},
+    application: { state: string; quotePostsEnabled: boolean } | null = {
+        state: 'active',
+        quotePostsEnabled: true,
+    }
+) {
     const requests: string[] = []
     const manual = {
         getChannelProfileState: async () => ({
@@ -93,6 +104,11 @@ function validation(connection: Connection | null, routes: Record<string, () => 
         publisherStore: { getPublisherConnection: async () => connection },
         credentialStore: {
             resolvePublisherCredentialSecrets: async () => ({ accessToken: 'token' }),
+            getPublisherCredential: async () => ({ providerApplicationId: 'application' }),
+        },
+        providerApplicationStore: {
+            getProviderApplicationConfiguration: async (id: string) =>
+                id === 'application' ? application : null,
         },
         quoteNetworkFetcher: async (input: URL) => {
             requests.push(input.href)
@@ -228,5 +244,43 @@ describe('quote checks before scheduling', () => {
                 mastodon.profile.execution as never
             )
         ).toBeUndefined()
+    })
+
+    it('refuses an X quote while the X application has quote posts off', async () => {
+        for (const application of [
+            { state: 'active', quotePostsEnabled: false },
+            { state: 'disabled', quotePostsEnabled: true },
+            null,
+        ]) {
+            const { quotes } = validation(connection('x'), {}, application)
+            expect(
+                await refusal(
+                    quotes.checkContent('project', 'channel', 'user', {
+                        text: 'Quote',
+                        quoteUrl: 'https://x.com/a/status/1',
+                    })
+                )
+            ).toBe(X_QUOTE_POSTS_OFF_MESSAGE)
+        }
+    })
+
+    it('reports the X plan opt-in on the editor of the quote profile only', async () => {
+        const x = quoteProviders.find(provider => provider.id === 'x')!
+        const off = validation(connection('x'), {}, { state: 'active', quotePostsEnabled: false })
+        expect(
+            await off.quotes.availability('project', 'channel', 'user', x.profile.execution as never)
+        ).toBe('plan_unavailable')
+        expect(
+            await off.quotes.availability('project', 'channel', 'user', {
+                kind: 'built_in',
+                contractId: 'x',
+                revision: 'post-v2',
+            })
+        ).toBeUndefined()
+        const on = validation(connection('x'))
+        expect(
+            await on.quotes.availability('project', 'channel', 'user', x.profile.execution as never)
+        ).toBeUndefined()
+        expect(on.requests).toEqual([])
     })
 })

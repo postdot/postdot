@@ -1,6 +1,7 @@
 import { isXPostTextValid } from '@postdot/x'
 
 import { withThreadExecution } from '../../modules/workflow/providers/thread'
+import { applicationQuotePostsEnabled } from '../quote-contract'
 import type { ProviderWorkerContext } from '../worker-context'
 import { xApplicationPolicy } from './application-policy'
 import { xPublisherConnectionPolicy } from './connection-policy'
@@ -17,9 +18,12 @@ export const xModule = {
     application: xApplicationPolicy,
 } as const
 export const createXAdapters = ({ publisher }: ProviderWorkerContext) => {
+    const quotePostsEnabled = (providerApplicationId: string | null) =>
+        applicationQuotePostsEnabled(publisher.providerApplicationStore, providerApplicationId)
     const adapter = createXProviderAdapter({
         oauth: publisher.x,
         resolveOAuth: publisher.resolveXOAuth,
+        quotePostsEnabled,
     })
     return [
         withThreadExecution(adapter, quoteRevision, isXPostTextValid, {

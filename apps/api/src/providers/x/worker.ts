@@ -50,6 +50,11 @@ export interface XProviderAdapterOptions {
     readonly createPublisher?: () => XPublisher
     readonly fetcher?: XFetcher
     readonly refreshAccessToken?: typeof refreshAccessToken
+    /**
+     * Whether the X application that issued the credential has quote posts on. Without it,
+     * quotes stay off: X removed them from self-serve API plans.
+     */
+    readonly quotePostsEnabled?: (providerApplicationId: string | null) => Promise<boolean>
 }
 
 export function createXProviderAdapter(
@@ -144,6 +149,7 @@ async function executeXPublication(input: {
             return {
                 kind: 'ready',
                 accessToken,
+                providerApplicationId: context.credential.providerApplicationId ?? null,
                 markReconnectRequired: context.markReconnectRequired,
             } as const
         },
@@ -184,6 +190,12 @@ async function executeXPublication(input: {
     if (target.content.quoteUrl !== undefined) {
         try {
             quotePolicy.check(target.content, target.media.length > 0)
+            // A quote scheduled before the setting was turned off fails here, never silently
+            // publishing without the quoted post.
+            if (
+                !(await (options.quotePostsEnabled?.(prepared.providerApplicationId) ?? false))
+            )
+                throw new QuoteTargetError(quotePolicy.applicationOptIn.refusal)
             quoteId = await quotePolicy.resolve(target.content.quoteUrl, {
                 accessToken,
                 endpointUrl: null,
