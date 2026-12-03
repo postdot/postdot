@@ -27,17 +27,20 @@ export function createHttpTracingPlugin(enabled: boolean) {
         .wrap(handle => request => {
             const url = new URL(request.url)
             if (unTracedPaths.has(url.pathname)) return handle(request)
+            const path = url.pathname.startsWith('/api/media/public/')
+                ? '/api/media/public/:token'
+                : url.pathname
             const parent = propagation.extract(
                 context.active(),
                 Object.fromEntries(request.headers.entries())
             )
             return tracer.startActiveSpan(
-                `${request.method} ${url.pathname}`,
+                `${request.method} ${path}`,
                 {
                     kind: SpanKind.SERVER,
                     attributes: {
                         'http.request.method': request.method,
-                        'url.path': url.pathname,
+                        'url.path': path,
                         'url.scheme': url.protocol.replace(':', ''),
                     },
                 },

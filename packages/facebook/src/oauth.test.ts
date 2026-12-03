@@ -69,13 +69,15 @@ test('the standards-validated callback exchanges only through the fixed Meta end
     const request = requests[0]!
     expect(request.url.origin).toBe('https://graph.facebook.com')
     expect(request.url.pathname).toBe('/v26.0/oauth/access_token')
-    expect(Object.fromEntries(request.url.searchParams)).toEqual({
+    expect(request.url.search).toBe('')
+    expect(Object.fromEntries(new URLSearchParams(String(request.init?.body)))).toEqual({
+        grant_type: 'authorization_code',
         client_id: clientId,
         client_secret: clientSecret,
         code: 'synthetic-one-use-code',
         redirect_uri: callbackUri,
     })
-    expect(request.init?.method).toBe('GET')
+    expect(request.init?.method).toBe('POST')
     expect(request.init?.redirect).toBe('error')
     expect(request.init?.cache).toBe('no-store')
     expect(request.init?.signal).toBeInstanceOf(AbortSignal)

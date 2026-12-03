@@ -1080,7 +1080,10 @@ test('Unified inspects debug_token scopes for instagram_manage_comments without 
     const result = await item.complete()
     expect(result.tokens.scopes).toContain('instagram_manage_comments')
     for (const req of item.requests) {
-        expect(req.toString()).not.toContain(clientSecret)
+        expect(req.searchParams.has('access_token')).toBe(false)
+        expect(req.searchParams.has('input_token')).toBe(false)
+        expect(req.href).not.toContain(clientSecret)
+        expect(req.href).not.toContain('synthetic-unified-token')
     }
 
     const wrongApp = await unifiedLifetimeFixture(

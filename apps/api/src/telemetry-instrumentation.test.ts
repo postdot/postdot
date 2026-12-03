@@ -53,6 +53,7 @@ describe('HTTP server spans', () => {
             set.status = 503
             return { error: 'unavailable' }
         })
+        .get('/api/media/public/:token', () => 'media')
         .get('/health', () => 'ok')
 
     test('names the span after the route template and records no query string', async () => {
@@ -67,6 +68,13 @@ describe('HTTP server spans', () => {
         expect(span?.attributes['url.path']).toBe('/api/things/42')
         expect(span?.attributes['http.response.status_code']).toBe(200)
         expect(JSON.stringify(span?.attributes)).not.toContain('secret')
+    })
+
+    test('redacts signed media path tokens from server spans', async () => {
+        await app.handle(new Request('http://postdot.test/api/media/public/signed-secret'))
+        const [span] = spans.getFinishedSpans()
+        expect(span?.attributes['url.path']).toBe('/api/media/public/:token')
+        expect(JSON.stringify(span?.attributes)).not.toContain('signed-secret')
     })
 
     test('continues the trace from an incoming traceparent header', async () => {
@@ -121,6 +129,17 @@ describe('outgoing calls and background work', () => {
         expect(JSON.stringify(client?.attributes)).not.toContain('secret')
         expect(client?.parentSpanContext?.spanId).toBe(work?.spanContext().spanId)
         expect(seenHeaders[0]?.has('traceparent')).toBe(false)
+    })
+
+    test('outbound exceptions do not export request URLs', async () => {
+        const url = 'https://provider.test/oauth/access_token?client_secret=synthetic-secret'
+        const fetcher = tracedFetcher(async () => {
+            throw new Error(`Failed to fetch ${url}`)
+        })
+        await expect(fetcher(url)).rejects.toThrow(url)
+        const [span] = spans.getFinishedSpans()
+        expect(span?.status.code).toBe(2)
+        expect(JSON.stringify(span?.events)).not.toContain('synthetic-secret')
     })
 
     test('a failed work item records the error', async () => {
