@@ -1686,6 +1686,12 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/analytics/provider/devto',
                 '/api/projects/{projectId}/analytics/provider/devto/latest',
                 '/api/projects/{projectId}/analytics/provider/devto/collect',
+                '/api/projects/{projectId}/analytics/provider/facebook',
+                '/api/projects/{projectId}/analytics/provider/facebook/latest',
+                '/api/projects/{projectId}/analytics/provider/facebook/collect',
+                '/api/projects/{projectId}/analytics/provider/instagram',
+                '/api/projects/{projectId}/analytics/provider/instagram/latest',
+                '/api/projects/{projectId}/analytics/provider/instagram/collect',
                 '/api/projects/{projectId}/analytics/provider/mastodon',
                 '/api/projects/{projectId}/analytics/provider/mastodon/latest',
                 '/api/projects/{projectId}/analytics/provider/mastodon/collect',
@@ -1741,6 +1747,23 @@ describe('Postdot API', () => {
                 specification.paths['/api/projects/{projectId}/analytics/provider/devto/collect']
                     ?.post?.operationId
             ).toBe('collectDevtoProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/facebook']?.get
+                    ?.operationId
+            ).toBe('getFacebookProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/facebook/collect']
+                    ?.post?.operationId
+            ).toBe('collectFacebookProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/instagram']?.get
+                    ?.operationId
+            ).toBe('getInstagramProviderAnalytics')
+            expect(
+                specification.paths[
+                    '/api/projects/{projectId}/analytics/provider/instagram/collect'
+                ]?.post?.operationId
+            ).toBe('collectInstagramProviderAnalytics')
             expect(specification.paths['/api/projects/{projectId}/members']?.get?.operationId).toBe(
                 'listProjectMembers'
             )

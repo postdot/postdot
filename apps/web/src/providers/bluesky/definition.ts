@@ -76,6 +76,11 @@ export const blueskyProvider = {
             { key: 'quoteCount', label: () => m.performance_quotes() },
             { key: 'bookmarkCount', label: () => m.performance_bookmarks() },
         ],
+        accountMetrics: [
+            { key: 'followersCount', label: () => m.performance_followers() },
+            { key: 'followsCount', label: () => m.performance_following() },
+            { key: 'postsCount', label: () => m.performance_posts() },
+        ],
         listLatest: async (reader, projectId, ids) => {
             const read = reader.listLatestBlueskyProviderAnalytics
             if (!read) throw new Error('Provider analytics reader is unavailable')
@@ -85,6 +90,21 @@ export const blueskyProvider = {
             const collect = reader.collectBlueskyProviderAnalytics
             if (!collect) throw new Error('Provider analytics collector is unavailable')
             return collect(projectId, channelId, publicationId)
+        },
+        listAccountLatest: async (reader, projectId, channelId) => {
+            const read = reader.listBlueskyProviderAnalytics
+            if (!read) throw new Error('Provider analytics reader is unavailable')
+            return read(projectId, {
+                subjectType: 'account',
+                postdotEntityType: 'channel',
+                postdotEntityId: channelId,
+                limit: 30,
+            })
+        },
+        collectAccount: async (reader, projectId, channelId) => {
+            const collect = reader.collectBlueskyProviderAnalytics
+            if (!collect) throw new Error('Provider analytics collector is unavailable')
+            return collect(projectId, channelId)
         },
     },
     loadConnection: () => import('./connection'),

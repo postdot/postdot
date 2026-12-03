@@ -52,6 +52,7 @@ the Unified Login template:
 4. Under **Permissions**, include:
     - `instagram_basic`
     - `instagram_content_publish`
+    - `instagram_manage_insights` (required for media and account insights in Performance)
     - `instagram_manage_messages`
 5. Use the template's **System-user access token**. Check its expiration in
    the configuration preview. Postdot preserves a verified non-expiring token
@@ -111,6 +112,15 @@ in the media editor.
 For a channel created with the earlier single-image rules, choose **Review new
 rules** in **Channels**, then **Update to the latest rules**, review the impact and
 apply. Existing selected publication versions keep their original rules. Adapt a pending draft explicitly when it should use the new profile.
+
+## Insights and analytics
+
+Postdot collects Instagram media insights (views, reach, likes, comments, shares, saved, and total interactions) and account insights (views, reach, accounts engaged, and total interactions) on demand from **Performance**, the API, MCP, and the CLI.
+
+- **Unified Login (Facebook Login for Business)**: include `instagram_manage_insights` in your Business Login configuration.
+- **Direct Instagram Login**: Postdot requests `instagram_business_manage_insights` during authorization.
+- **Existing connections**: channels connected before insights permissions were added continue publishing normally and show a reconnect prompt in **Performance** until reconnected with insights access.
+- **Media type differences**: Feed posts, Carousels, and Reels report `views` and engagement counters (retired legacy metrics such as `impressions` and `plays` are not requested). Stories report `views`, `reach`, `shares`, and `total_interactions` only during their 24-hour window and require at least 5 viewers.
 
 ## Delete a published post
 

@@ -8,6 +8,12 @@ export const INSTAGRAM_PUBLISH_PERMISSIONS = [
     'instagram_business_basic',
     'instagram_business_content_publish',
 ] as const
+export const INSTAGRAM_DIRECT_INSIGHTS_PERMISSION = 'instagram_business_manage_insights' as const
+export const INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION = 'instagram_manage_insights' as const
+export const INSTAGRAM_OAUTH_PERMISSIONS = [
+    ...INSTAGRAM_PUBLISH_PERMISSIONS,
+    INSTAGRAM_DIRECT_INSIGHTS_PERMISSION,
+] as const
 /** Conservative application envelope below the documented 8 MB provider ceiling. */
 export const INSTAGRAM_MAX_IMAGES = 10
 export const INSTAGRAM_MAX_IMAGE_BYTES = 8_000_000

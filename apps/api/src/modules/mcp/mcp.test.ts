@@ -183,6 +183,30 @@ describe('MCP endpoint', () => {
                     false,
                 ],
                 [
+                    'get_facebook_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/facebook',
+                    false,
+                ],
+                [
+                    'collect_facebook_provider_analytics',
+                    'POST',
+                    '/api/projects/{projectId}/analytics/provider/facebook/collect',
+                    true,
+                ],
+                [
+                    'get_instagram_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/instagram',
+                    false,
+                ],
+                [
+                    'collect_instagram_provider_analytics',
+                    'POST',
+                    '/api/projects/{projectId}/analytics/provider/instagram/collect',
+                    true,
+                ],
+                [
                     'get_mastodon_provider_analytics',
                     'GET',
                     '/api/projects/{projectId}/analytics/provider/mastodon',

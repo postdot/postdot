@@ -1543,6 +1543,88 @@ const fixtures = [
         },
     ],
     [
+        ['analytics', 'facebook', 'history', '--project', 'test-projectId'],
+        'GET /api/projects/test-projectId/analytics/provider/facebook',
+        {},
+        null,
+    ],
+    [
+        [
+            'analytics',
+            'facebook',
+            'latest',
+            '--project',
+            'test-projectId',
+            '--publication-ids',
+            'test-one,test-two',
+        ],
+        'GET /api/projects/test-projectId/analytics/provider/facebook/latest',
+        {
+            publicationIds: ['test-one', 'test-two'],
+        },
+        null,
+    ],
+    [
+        [
+            'analytics',
+            'facebook',
+            'collect',
+            '--project',
+            'test-projectId',
+            '--channel-id',
+            'test-channelId',
+            '--publication-id',
+            'test-publicationId',
+        ],
+        'POST /api/projects/test-projectId/analytics/provider/facebook/collect',
+        {},
+        {
+            channelId: 'test-channelId',
+            publicationId: 'test-publicationId',
+        },
+    ],
+    [
+        ['analytics', 'instagram', 'history', '--project', 'test-projectId'],
+        'GET /api/projects/test-projectId/analytics/provider/instagram',
+        {},
+        null,
+    ],
+    [
+        [
+            'analytics',
+            'instagram',
+            'latest',
+            '--project',
+            'test-projectId',
+            '--publication-ids',
+            'test-one,test-two',
+        ],
+        'GET /api/projects/test-projectId/analytics/provider/instagram/latest',
+        {
+            publicationIds: ['test-one', 'test-two'],
+        },
+        null,
+    ],
+    [
+        [
+            'analytics',
+            'instagram',
+            'collect',
+            '--project',
+            'test-projectId',
+            '--channel-id',
+            'test-channelId',
+            '--publication-id',
+            'test-publicationId',
+        ],
+        'POST /api/projects/test-projectId/analytics/provider/instagram/collect',
+        {},
+        {
+            channelId: 'test-channelId',
+            publicationId: 'test-publicationId',
+        },
+    ],
+    [
         [
             'publications',
             'first-comment',
