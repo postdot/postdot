@@ -42,7 +42,13 @@ import {
     type MastodonPublishOutcome,
     type MastodonPublisher,
 } from '@postdot/mastodon'
-import { X_PROVIDER, xChannelProfile, type XPublishOutcome, type XPublisher } from '@postdot/x'
+import {
+    X_PROVIDER,
+    X_QUOTE_POSTS_OFF_MESSAGE,
+    xChannelProfile,
+    type XPublishOutcome,
+    type XPublisher,
+} from '@postdot/x'
 
 import {
     createBlueskyProviderAdapter,
@@ -1030,6 +1036,60 @@ describe('built-in provider adapter conformance', () => {
             expect(completedExpiry).toBe(now + 3_600_000)
             expect(publishedTweet).toBe(true)
             expect(outcome).toEqual({ type: 'published', externalId: 'tweet-with-media' })
+        })
+
+        it('fails an X quote clearly while the X application has quote posts off', async () => {
+            const quoteIds: (string | undefined)[] = []
+            const publisher: XPublisher = {
+                async getMe() {
+                    throw new Error('must not be called')
+                },
+                async uploadMedia() {
+                    throw new Error('must not be called')
+                },
+                async publishTweet(input) {
+                    quoteIds.push(input.quoteId)
+                    return { type: 'published', externalId: 'tweet-quote' }
+                },
+            }
+            const applications: (string | null)[] = []
+            const credentials = createCredentialPort({
+                available: true,
+                providerSession: null,
+                providerApplicationId: 'x-application',
+            })
+            const target = createTarget(xCase, {
+                content: { text: 'Worth a read', media: [], quoteUrl: 'https://x.com/a/status/7' },
+            })
+            const execute = (enabled: boolean | undefined) =>
+                createXProviderAdapter({
+                    publisher,
+                    ...(enabled === undefined
+                        ? {}
+                        : {
+                              quotePostsEnabled: async (id: string | null) => {
+                                  applications.push(id)
+                                  return enabled
+                              },
+                          }),
+                }).execute({
+                    target,
+                    now,
+                    credentials: credentials.port,
+                    providerMediaDeliveryStore: createUncalledMediaDeliveryPort(),
+                })
+
+            // A quote scheduled before the setting went off never publishes without its quote.
+            for (const enabled of [false, undefined]) {
+                expect(await execute(enabled)).toMatchObject({
+                    type: 'permanent_failure',
+                    errorMessage: X_QUOTE_POSTS_OFF_MESSAGE,
+                })
+            }
+            expect(quoteIds).toEqual([])
+            expect(await execute(true)).toEqual({ type: 'published', externalId: 'tweet-quote' })
+            expect(quoteIds).toEqual(['7'])
+            expect(applications).toEqual(['x-application', 'x-application'])
         })
 
         it('rejects overweight post text before dispatching', async () => {
