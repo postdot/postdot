@@ -3864,7 +3864,7 @@
     "publication_engagement_mastodon_favourite": "Auf Mastodon favorisieren",
     "publication_engagement_mastodon_unfavourite": "Favorisierung auf Mastodon entfernen",
     "publication_engagement_mastodon_boost": "Auf Mastodon teilen",
-    "publication_engagement_mastodon_unboost": "Teilen auf Mastodon rückgängig machen",
+    "publication_engagement_mastodon_undo_boost": "Teilen auf Mastodon rückgängig machen",
     "publication_engagement_react_thumbs_up": "Mit Daumen hoch reagieren",
     "publication_engagement_remove_thumbs_up": "Daumen-hoch-Reaktion entfernen",
     "publication_engagement_telegram_forward": "Erneut in diesen Chat weiterleiten",

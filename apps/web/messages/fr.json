@@ -3864,7 +3864,7 @@
     "publication_engagement_mastodon_favourite": "Ajouter aux favoris sur Mastodon",
     "publication_engagement_mastodon_unfavourite": "Retirer des favoris sur Mastodon",
     "publication_engagement_mastodon_boost": "Partager sur Mastodon",
-    "publication_engagement_mastodon_unboost": "Annuler le partage sur Mastodon",
+    "publication_engagement_mastodon_undo_boost": "Annuler le partage sur Mastodon",
     "publication_engagement_react_thumbs_up": "Réagir avec un pouce levé",
     "publication_engagement_remove_thumbs_up": "Retirer le pouce levé",
     "publication_engagement_telegram_forward": "Transférer à nouveau dans ce chat",

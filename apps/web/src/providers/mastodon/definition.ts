@@ -30,7 +30,7 @@ export const mastodonProvider = {
                 ? m.publication_engagement_mastodon_unfavourite()
                 : m.publication_engagement_mastodon_favourite()
             : active
-              ? m.publication_engagement_mastodon_unboost()
+              ? m.publication_engagement_mastodon_undo_boost()
               : m.publication_engagement_mastodon_boost(),
     supportsRemoteEdit: true,
     remoteRemovalNote: () => m.publication_remote_removal_mastodon_note(),
