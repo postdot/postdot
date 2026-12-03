@@ -140,5 +140,12 @@ function quoteIssues(
                 'A Mastodon quote cannot include attachments or a poll. Remove them or the post to quote.'
             )
         )
+    if (issues.length === 0 && content.visibility === 'direct')
+        issues.push(
+            quoteValidationIssue(
+                'quote.combination',
+                'A Mastodon quote cannot be a private mention. Choose another visibility or remove the post to quote.'
+            )
+        )
     return issues
 }

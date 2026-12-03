@@ -10,13 +10,21 @@ import { checkQuoteCombination, type ProviderQuotePolicy } from '../quote-contra
 
 export const quoteRevision = MASTODON_QUOTE_EXECUTION_CONTRACT_REVISION
 export const quoteProfile = mastodonQuoteChannelProfile
-/** Mastodon 4.5 quotes carry text only: attachments and polls are refused beside a quote. */
+/**
+ * Mastodon 4.5 quotes carry text only: attachments and polls are refused beside a quote, and
+ * Mastodon refuses a quote sent as a private mention (`direct` visibility).
+ */
 export const quotePolicy = {
-    check: (content, hasMedia) =>
+    check: (content, hasMedia) => {
         checkQuoteCombination(
             hasMedia || content.poll !== undefined,
             'A Mastodon quote cannot include attachments or a poll'
-        ),
+        )
+        checkQuoteCombination(
+            content.visibility === 'direct',
+            'A Mastodon quote cannot be a private mention. Choose another visibility.'
+        )
+    },
     resolve: (url, context) =>
         resolveMastodonQuote(url, {
             origin: requireOrigin(context.endpointUrl),

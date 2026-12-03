@@ -41,7 +41,7 @@ export interface MastodonQuoteContext {
 
 /**
  * Resolves a Mastodon post link into the local status ID `quoted_status_id` needs.
- * A link on the connected server carries that ID and is read without a token. A link on
+ * A link on the connected server carries that ID and is read as the account. A link on
  * another server is looked up through search, which only works when the connection may
  * search: otherwise the author is asked for the link as their own server shows it.
  */
@@ -59,12 +59,15 @@ export async function resolveMastodonQuote(
     let status: MastodonQuotedStatus | null | undefined
     if (target.url.origin === origin) {
         try {
+            // Read as the connected account: its own followers-only posts are quotable, and
+            // `quote_approval.current_user` then answers for this account.
             status = (await fetchQuoteData(
                 new URL(`/api/v1/statuses/${target.id}`, origin),
-                fetcher
+                fetcher,
+                { accessToken: context.accessToken }
             )) as MastodonQuotedStatus | null
         } catch (error) {
-            // Some servers hide statuses from anonymous readers; Mastodon decides at publication.
+            // A refused read is not proof the quote is refused; Mastodon decides at publication.
             if (error instanceof QuoteTargetForbiddenError) return target.id
             throw error
         }

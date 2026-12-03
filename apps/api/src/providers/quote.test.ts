@@ -160,6 +160,16 @@ describe('quote checks before scheduling', () => {
                 )
             )
         ).toContain('cannot include attachments')
+        expect(
+            await refusal(
+                validation(connection('mastodon', 'https://social.example')).quotes.checkContent(
+                    'project',
+                    'channel',
+                    'user',
+                    { quoteUrl: 'https://social.example/@a/1', visibility: 'direct' }
+                )
+            )
+        ).toContain('cannot be a private mention')
         const old = validation(connection('mastodon', 'https://social.example'), {
             'https://social.example/api/v2/instance': () =>
                 Response.json({ api_versions: { mastodon: 6 } }),

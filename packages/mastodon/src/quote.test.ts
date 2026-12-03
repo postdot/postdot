@@ -74,7 +74,7 @@ describe('Mastodon quote support', () => {
 })
 
 describe('Mastodon quote resolution', () => {
-    it('reads a post on the connected server without the account token', async () => {
+    it('reads a post on the connected server as the connected account', async () => {
         const { calls, fetcher } = server({
             [`${origin}/api/v2/instance`]: v7,
             [`${origin}/api/v1/statuses/1100`]: () =>
@@ -87,7 +87,7 @@ describe('Mastodon quote resolution', () => {
                 fetcher,
             })
         ).toBe('1100')
-        expect(calls.map(call => call.authorization)).toEqual([null, null])
+        expect(calls.map(call => call.authorization)).toEqual([null, 'Bearer secret'])
     })
 
     it('looks up a post from another server through search with the account token', async () => {
@@ -270,6 +270,9 @@ describe('Mastodon quote authoring', () => {
                 poll: { options: ['a', 'b'], expiresIn: 300 },
             })
         ).toEqual(['quote.combination'])
+        expect(validate({ quoteUrl: `${origin}/@alice/1`, visibility: 'direct' })).toEqual([
+            'quote.combination',
+        ])
         expect(validate({ quoteUrl: `${origin}/@alice/1` })).toEqual([])
     })
 })

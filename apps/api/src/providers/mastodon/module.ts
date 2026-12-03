@@ -31,10 +31,14 @@ export const createMastodonAdapters = ({ fetcher: mastodonFetcher }: ProviderWor
                     ? null
                     : 'Choose public, unlisted or followers-only visibility for the thread',
             validateReceipt: mastodonModule.thread.validateReceipt,
+            // Only the first message quotes; every message keeps who may quote it.
             continuationContent: content => ({
                 text: content.text,
                 media: [],
                 ...readMastodonStatusOptions(content),
+                ...(content.quoteApprovalPolicy === undefined
+                    ? {}
+                    : { quoteApprovalPolicy: content.quoteApprovalPolicy }),
             }),
         }
     ),
