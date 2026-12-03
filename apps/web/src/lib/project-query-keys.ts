@@ -12,6 +12,8 @@ export const projectQueryKeys = {
     publicationQueues: (projectId: string) => ['project', projectId, 'publication-queues'] as const,
     publicationDestinations: (projectId: string) =>
         ['project', projectId, 'publication-destinations'] as const,
+    publicationPins: (projectId: string) =>
+        [...projectQueryKeys.data(projectId), 'publication-pin'] as const,
     publicationEditors: (projectId: string) =>
         ['project', projectId, 'publication-editor'] as const,
     projectTagsCatalog: (projectId: string) =>

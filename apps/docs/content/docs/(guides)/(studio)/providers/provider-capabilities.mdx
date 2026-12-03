@@ -37,6 +37,21 @@ provider maximum. A link and photo attachments remain separate Facebook formats.
 See [Instagram](/docs/providers/instagram/#publishing-and-media-requirements) and
 [Bluesky link cards](/docs/providers/bluesky/#add-a-link-card) for format details.
 
+## Pin a published post
+
+Mastodon, Bluesky, Discord and Telegram support pinning posts sent by Postdot.
+For threads and albums, the action applies to the first message.
+
+| Destination | Pinning requirements                                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Mastodon    | Reconnect older channels for `write:accounts` and `read:statuses`. Unpin a post if the profile reaches its limit.    |
+| Bluesky     | Reconnect older channels for `repo:app.bsky.actor.profile?action=update`. Pinning replaces the previous profile pin. |
+| Discord     | Give the bot permission to pin messages in the destination channel.                                                  |
+| Telegram    | Give the bot `can_pin_messages` in a group or `can_edit_messages` in a broadcast channel.                            |
+
+X, LinkedIn, Facebook Page, Instagram and DEV Community do not expose pinning
+through their publishing APIs. Manual channels have no platform connection.
+
 ## Write a thread
 
 X, Bluesky and Mastodon support destination-specific threads of up to 25 messages

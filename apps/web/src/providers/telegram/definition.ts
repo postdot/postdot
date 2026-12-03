@@ -14,6 +14,7 @@ export const telegramProvider = {
     name: 'Telegram',
     suggestedName: 'Telegram',
     supportsRemoteRemoval: true,
+    supportsRemotePin: true,
     supportsRemoteEdit: true,
     remoteEditUnavailable: content =>
         content.poll != null ? m.publication_edit_poll_unavailable() : undefined,

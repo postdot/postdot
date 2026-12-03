@@ -1,6 +1,8 @@
 import type { BlobRef } from '@atproto/api'
 import type { ExternalEffectOutcome } from '@postdot/core'
 
+import { BLUESKY_PIN_SCOPE } from './pin'
+
 export const BLUESKY_PROVIDER = 'bluesky' as const
 export const BLUESKY_IMAGE_EXECUTION_CONTRACT_REVISION = 'post-v1'
 export const BLUESKY_VIDEO_EXECUTION_CONTRACT_REVISION = 'post-v2'
@@ -30,10 +32,14 @@ export const BLUESKY_PRE_DELETE_REQUIRED_SCOPES = [
     ...BLUESKY_IMAGE_SCOPES,
     ...BLUESKY_VIDEO_SCOPES,
 ] as const
-export const BLUESKY_REQUIRED_SCOPES = [
+export const BLUESKY_PRE_PIN_REQUIRED_SCOPES = [
     ...BLUESKY_IMAGE_SCOPES,
     BLUESKY_DELETE_SCOPE,
     ...BLUESKY_VIDEO_SCOPES,
+] as const
+export const BLUESKY_REQUIRED_SCOPES = [
+    ...BLUESKY_PRE_PIN_REQUIRED_SCOPES,
+    BLUESKY_PIN_SCOPE,
 ] as const
 export const BLUESKY_MAX_GRAPHEMES = 300
 export const BLUESKY_MAX_TEXT_LENGTH = 3_000

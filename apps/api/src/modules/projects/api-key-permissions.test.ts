@@ -456,3 +456,9 @@ it('editing a published channel uses dispatch permission', () => {
     expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
     expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
 })
+
+it('pinning a published channel uses dispatch permission', () => {
+    const path = '/api/projects/project-1/publications/publication-1/pin-remote'
+    expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
+    expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
+})

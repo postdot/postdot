@@ -15,6 +15,7 @@ const BlueskyLinkMediaPreview = lazy(() =>
 export const blueskyProvider = {
     id: 'bluesky',
     supportsRemoteRemoval: true,
+    supportsRemotePin: true,
     fields: [
         threadField('bluesky', 'post-v4'),
         {

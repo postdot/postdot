@@ -255,6 +255,11 @@ describe('MCP endpoint', () => {
             }
             // Browser OAuth, invitation acceptance, binary streams, and audit logs stay outside MCP.
             const names = tools.map(tool => tool.name)
+            expect(names).toContain('get_publication_platform_pin')
+            expect(tools.find(tool => tool.name === 'set_publication_platform_pin')).toMatchObject({
+                capability: 'publication:dispatch',
+                method: 'POST',
+            })
             for (const hidden of [
                 'start_x_publisher_connection',
                 'start_bluesky_publisher_connection',

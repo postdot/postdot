@@ -4,3 +4,4 @@ export { createDiscordPublisher } from './publisher'
 export * from './removal'
 
 export * from './edit'
+export * from './pin'

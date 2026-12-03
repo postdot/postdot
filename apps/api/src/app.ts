@@ -133,6 +133,10 @@ import {
     type PublicationRemoteEditService,
 } from './modules/projects/publication-remote-edit-service'
 import {
+    createPublicationRemotePinService,
+    type PublicationRemotePinService,
+} from './modules/projects/publication-remote-pin-service'
+import {
     createPublicationRemoteRemovalService,
     type PublicationRemoteRemovalService,
 } from './modules/projects/publication-remote-removal-service'
@@ -245,6 +249,7 @@ export interface PostdotAppOptions {
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
     readonly publicationRemoteEdit?: PublicationRemoteEditService
+    readonly publicationRemotePin?: PublicationRemotePinService
     readonly publicationRemoteRemoval?: PublicationRemoteRemovalService
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
@@ -309,6 +314,7 @@ function createDomainApp({
     publicationReplies,
     publicationFirstComments,
     publicationRemoteEdit,
+    publicationRemotePin,
     publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
@@ -623,6 +629,9 @@ function createDomainApp({
                 publicationRemoteEdit:
                     publicationRemoteEdit ??
                     createPublicationRemoteEditService({ database, publisher, onWorkScheduled }),
+                publicationRemotePin:
+                    publicationRemotePin ??
+                    createPublicationRemotePinService({ database, publisher, onWorkScheduled }),
                 publicationRemoteRemoval:
                     publicationRemoteRemoval ??
                     createPublicationRemoteRemovalService({
@@ -707,6 +716,7 @@ export function createApp({
     publicationReplies,
     publicationFirstComments,
     publicationRemoteEdit,
+    publicationRemotePin,
     publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
@@ -876,6 +886,7 @@ export function createApp({
         publicationReplies,
         publicationFirstComments,
         publicationRemoteEdit,
+        publicationRemotePin,
         publicationRemoteRemoval,
         blueskyCommentsReader,
         mastodonCommentsReader,

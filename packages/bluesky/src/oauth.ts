@@ -17,6 +17,7 @@ import { buildAtprotoLoopbackClientMetadata } from '@atproto/oauth-types'
 import {
     BLUESKY_IMAGE_SCOPES,
     BLUESKY_PRE_DELETE_REQUIRED_SCOPES,
+    BLUESKY_PRE_PIN_REQUIRED_SCOPES,
     BLUESKY_REQUIRED_SCOPES,
 } from './contract'
 
@@ -328,8 +329,13 @@ export function blueskySessionClientMetadata(
         redirect_uris: [redirectUri],
         scope: BLUESKY_PRE_DELETE_REQUIRED_SCOPES.join(' '),
     })
+    const legacyWithoutPin = buildAtprotoLoopbackClientMetadata({
+        redirect_uris: [redirectUri],
+        scope: BLUESKY_PRE_PIN_REQUIRED_SCOPES.join(' '),
+    })
     const stored = JSON.parse(serializedSession) as { postdotClientId?: string }
     if (stored.postdotClientId === metadata.client_id) return metadata
+    if (stored.postdotClientId === legacyWithoutPin.client_id) return legacyWithoutPin
     if (stored.postdotClientId === legacyWithoutDelete.client_id) return legacyWithoutDelete
     if (
         stored.postdotClientId !== undefined &&

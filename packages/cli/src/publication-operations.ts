@@ -574,6 +574,59 @@ export function registerPublicationOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(program, 'publications pin-details', 'Read pin availability and state.')
+        )
+        command.requiredOption('--publication <id>', 'Publication id')
+        command.option('--refresh', 'Read the current pin from the platform')
+        runOperation<{ publication: string; refresh?: boolean }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['pin-remote'].get({ query: options.refresh ? { refresh: 'true' } : {} })
+        )
+    }
+    for (const pinned of [true, false]) {
+        const action = pinned ? 'pin' : 'unpin'
+        const command = useProject(
+            commandAt(
+                program,
+                `publications ${action}-remote`,
+                `${pinned ? 'Pin' : 'Unpin'} a published publication on its platform.`
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <id>', 'Publication id')
+        command.requiredOption(
+            '--expected-external-id <id>',
+            'External identifier returned by pin-details'
+        )
+        command.option('--expected-revision <id>', 'Revision returned by pin-details, if present')
+        command.requiredOption(
+            '--request-id <id>',
+            'Unique identifier to reuse when retrying the same request'
+        )
+        runOperation<{
+            publication: string
+            expectedExternalId: string
+            expectedRevision?: string
+            requestId: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+                ['pin-remote'].post({
+                    requestId: options.requestId,
+                    expectedExternalId: options.expectedExternalId,
+                    expectedRevision: options.expectedRevision ?? null,
+                    pinned,
+                })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(
                 program,
                 'publications remove-remote',

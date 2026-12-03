@@ -5,7 +5,9 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { toast } from '@postdot/ui/components/toast'
+import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
@@ -37,6 +39,8 @@ import * as m from '@/paraglide/messages.js'
 import { providerForProfile } from '@/providers/registry'
 
 import { ManualPublicationKit } from './manual-publication-kit'
+import { PublicationPinDialog } from './publication-pin-dialog'
+import { usePublicationPin } from './use-publication-pin'
 
 export function PostChannelPanel({
     part,
@@ -254,6 +258,19 @@ export function PostChannelPanel({
         !editUnavailable &&
         Boolean(publication.externalId)
 
+    const pin = usePublicationPin({
+        projectId: publication.projectId,
+        publicationId: publication.id,
+        platform: editProvider?.name ?? m.publication_pin_platform_fallback(),
+        visible: part === 'status' && publishedOnPlatform,
+        supported:
+            publication.deliveryMode === 'automatic' && editProvider?.supportsRemotePin === true,
+        blocked: lifecycleBlocked || removeRemotePending,
+        onRefresh,
+        onAccessRefused,
+        getAccessEpoch,
+    })
+
     if (part === 'status') {
         const channelAccountLabel =
             provider && channelConnection
@@ -268,13 +285,13 @@ export function PostChannelPanel({
                     timeZone={timeZone}
                     connection={channelConnection}
                     readOnly={blocked}
-                    pending={lifecycleBlocked || removeRemotePending}
+                    pending={lifecycleBlocked || removeRemotePending || pin.pending}
                     cancelDisabled={lifecycleBlocked}
                     retryDisabled={lifecycleBlocked}
                     remoteRemovalPlatform={removalPlatform}
                     remoteRemovalUnpublish={unpublish}
                     remoteRemovalRetraction={hasCustomRetraction}
-                    remoteRemovalDisabled={lifecycleBlocked || removeRemotePending}
+                    remoteRemovalDisabled={lifecycleBlocked || removeRemotePending || pin.pending}
                     remoteRemovalUnavailable={removalUnavailable}
                     onRemoveRemote={
                         canRemoveOnPlatform && !unsupportedRemoval
@@ -310,24 +327,48 @@ export function PostChannelPanel({
                                   )
                     }
                     otherActions={
-                        canEditOnPlatform && editProvider ? (
-                            <DropdownMenu>
+                        publishedOnPlatform &&
+                        !blocked &&
+                        publication.deliveryMode === 'automatic' ? (
+                            <DropdownMenu
+                                onOpenChange={open => {
+                                    if (open) void pin.check()
+                                }}>
                                 <DropdownMenuTrigger
                                     render={
-                                        <Button
+                                        <IconButton
                                             type="button"
                                             variant="ghost"
-                                            size="sm"
-                                            disabled={lifecycleBlocked || removeRemotePending}
+                                            size="icon-sm"
+                                            label={m.publication_edit_channel_menu()}
+                                            disabled={
+                                                lifecycleBlocked ||
+                                                removeRemotePending ||
+                                                pin.pending
+                                            }
                                         />
                                     }>
-                                    {m.publication_edit_channel_menu()}
+                                    <MenuDotsIcon aria-hidden="true" className="rotate-90" />
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
+                                    {canEditOnPlatform && editProvider ? (
+                                        <DropdownMenuItem
+                                            data-publication-action="edit-remote"
+                                            onClick={() => setEditRemoteOpen(true)}>
+                                            {m.publication_edit_action({
+                                                platform: editProvider.name,
+                                            })}
+                                        </DropdownMenuItem>
+                                    ) : null}
                                     <DropdownMenuItem
-                                        data-publication-action="edit-remote"
-                                        onClick={() => setEditRemoteOpen(true)}>
-                                        {m.publication_edit_action({ platform: editProvider.name })}
+                                        data-publication-action="pin-remote"
+                                        disabled={pin.disabled}
+                                        onClick={pin.choose}
+                                        className="flex-col items-start">
+                                        <span>{pin.label}</span>
+                                        {pin.reason ? (
+                                            <span className="max-w-52 text-xs">{pin.reason}</span>
+                                        ) : null}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -341,6 +382,16 @@ export function PostChannelPanel({
                             </Button>
                         ) : undefined
                     }
+                />
+                {pin.pinned && publishedOnPlatform ? (
+                    <p className="text-xs text-muted-foreground">
+                        {m.publication_pin_pinned({ platform: pin.platform })}
+                    </p>
+                ) : null}
+                <PublicationPinDialog
+                    pin={pin}
+                    channel={channelAccountLabel}
+                    thread={(editor.threadMessages?.length ?? 0) > 1}
                 />
                 {editUnavailable ? (
                     <p className="text-sm text-muted-foreground">{editUnavailable}</p>
