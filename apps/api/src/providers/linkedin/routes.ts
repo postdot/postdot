@@ -165,7 +165,12 @@ export function registerLinkedInPublisherRoutes<const Routes extends Record<stri
                                 ? LINKEDIN_ORGANIZATION_REQUIRED_SCOPES
                                 : LINKEDIN_MEMBER_REQUIRED_SCOPES),
                             ...(linkedin.communityManagement
-                                ? [linkedinReactionScope(destination.type)]
+                                ? [
+                                      linkedinReactionScope(destination.type),
+                                      ...(destination.type === 'organization'
+                                          ? ['r_organization_social_feed']
+                                          : []),
+                                  ]
                                 : []),
                         ],
                     })

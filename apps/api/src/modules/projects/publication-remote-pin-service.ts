@@ -215,6 +215,8 @@ export function createPublicationRemotePinService(options: {
                 ...(await store.readLatest(input.projectId, input.publicationId)),
                 externalId,
                 replacesPrevious: adapter?.replacesPrevious ?? false,
+                canUndo: adapter?.canUndo !== false,
+                metered: adapter?.metered === true,
                 reason: reason ?? null,
             })
             if (publication.remoteRemoval && publication.remoteRemoval.state !== 'failed')
@@ -275,10 +277,6 @@ export function createPublicationRemotePinService(options: {
                 // A failed observation leaves the last confirmed state available.
             }
             return result()
-        },
-
-        async canUndo(input: Address) {
-            return (await load(input))?.adapter?.canUndo !== false
         },
 
         async pin(

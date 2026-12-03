@@ -628,7 +628,6 @@ export function registerPublicationOperations(program: Command) {
                     ['engagement-remote'].post({
                         action,
                         active,
-                        confirm: true,
                         requestId: options.requestId,
                         expectedExternalId: options.expectedExternalId,
                         expectedRevision: options.expectedRevision ?? null,

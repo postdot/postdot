@@ -7,6 +7,7 @@ export function xPlatformEngagement(action: 'like' | 'repost'): ProviderPin {
     return {
         id: 'x',
         supportsRemotePin: true,
+        metered: true,
         hasScope: scopes => scopes.includes(action === 'like' ? 'like.write' : 'tweet.write'),
         async open(target, context) {
             if (!/^\d+$/.test(target.externalId) || !/^\d+$/.test(target.externalAccountId))

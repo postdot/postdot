@@ -15,6 +15,7 @@ export function projectRefreshKeys(projectId: string, scope: string) {
     const publications = [
         projectQueryKeys.publications(projectId),
         projectQueryKeys.publicationPins(projectId),
+        projectQueryKeys.publicationEngagement(projectId),
         projectQueryKeys.duePublications(projectId),
         projectQueryKeys.publicationQueues(projectId),
         projectQueryKeys.deliveryAnalytics(projectId),

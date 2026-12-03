@@ -268,6 +268,18 @@ Project owners and editors can apply the change. API keys need
 Pass `pinned: true` to pin or `pinned: false` to unpin. Read the pin details
 with `GET` on the same path. Use `?refresh=true` to check the platform.
 
+### React to or repost a published channel version
+
+Use `postdot publications like-details` or `repost-details` with
+`--project` and `--publication`. Add `--refresh` to check the platform where
+it supports reading the current state.
+
+Run `like-remote`, `unlike-remote`, `repost-remote` or `undo-repost-remote`
+with `--project`, `--publication`, `--expected-external-id`, `--request-id`
+and `--confirm`. Pass `--expected-revision` when the details include a
+revision. Writes require `publication:dispatch`. Reuse the request ID for a
+transport retry of the same action.
+
 ## Inspect and schedule
 
 ```sh
@@ -684,15 +696,3 @@ ICO bytes and re-encodes them as a square WebP at most 256 × 256 pixels. Remote
 URLs follow the outbound network policy on every redirect. A successful response
 includes the resource's `websiteUrl`, `imageUrl` and `imageSource`; `--json` also
 preserves any favicon warning. Image changes do not publish content.
-
-### React to or repost a published channel version
-
-Use `postdot publications like-details` or `repost-details` with
-`--project` and `--publication`. Add `--refresh` to check the platform where
-it supports reading the current state.
-
-Run `like-remote`, `unlike-remote`, `repost-remote` or `undo-repost-remote`
-with `--project`, `--publication`, `--expected-external-id`, `--request-id`
-and `--confirm`. Pass `--expected-revision` when the details include a
-revision. Writes require `publication:dispatch`. Reuse the request ID for a
-transport retry of the same action.

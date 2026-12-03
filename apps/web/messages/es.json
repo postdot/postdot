@@ -3844,5 +3844,10 @@
     "publication_engagement_failed": "No se pudo cambiar la publicación en la plataforma.",
     "publication_engagement_uncertain": "La plataforma no confirmó la acción. Comprueba la publicación allí.",
     "publication_engagement_updated": "Actualizado en la plataforma",
-    "publication_engagement_confirm": "¿Quieres realizar esta acción desde {channel}? En un hilo, se aplica al primer mensaje."
+    "publication_engagement_confirm": "¿Quieres realizar esta acción desde {channel}? En un hilo, se aplica al primer mensaje.",
+    "publication_engagement_metered": "La plataforma puede cobrar por esta solicitud.",
+    "publication_engagement_activity_updated": "Reacción o republicación actualizada",
+    "publication_engagement_activity_failed": "No se pudo cambiar la reacción o republicación",
+    "publication_engagement_activity_uncertain": "Reacción o republicación pendiente de confirmación",
+    "publication_engagement_activity_reconciled": "Estado de la reacción o republicación comprobado"
 }

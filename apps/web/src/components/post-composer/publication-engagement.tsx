@@ -13,6 +13,7 @@ import { useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, ApiError } from '@/lib/api'
+import { projectQueryKeys } from '@/lib/project-query-keys'
 import * as m from '@/paraglide/messages.js'
 
 const actions = ['like', 'repost'] as const
@@ -75,7 +76,7 @@ export function usePublicationEngagement(options: {
     } | null>(null)
     const details = useQueries({
         queries: actions.map(action => ({
-            queryKey: ['publication-platform-engagement', projectId, publicationId, action],
+            queryKey: [...projectQueryKeys.publicationEngagement(projectId), publicationId, action],
             queryFn: () =>
                 api.getPublicationPlatformEngagement(projectId, publicationId, action, true),
             enabled: opened,
@@ -166,6 +167,11 @@ export function usePublicationEngagement(options: {
                                 {m.publication_engagement_confirm({ channel })}
                             </DialogDescription>
                         </DialogHeader>
+                        {confirmation.details.metered ? (
+                            <p className="text-sm text-muted-foreground">
+                                {m.publication_engagement_metered()}
+                            </p>
+                        ) : null}
                         {!confirmation.details.canUndo ? (
                             <p className="text-sm text-muted-foreground">
                                 {m.publication_engagement_one_way()}

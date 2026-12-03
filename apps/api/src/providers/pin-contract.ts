@@ -29,6 +29,7 @@ export interface ProviderPin {
     readonly supportsRemotePin: true
     readonly usesRepostReceipt?: boolean
     readonly canUndo?: boolean
+    readonly metered?: boolean
     readonly missingScopeReason?: string
     readonly replacesPrevious?: boolean
     readonly hasScope?: (scopes: readonly string[]) => boolean

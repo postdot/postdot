@@ -52,6 +52,29 @@ For threads and albums, the action applies to the first message.
 X, LinkedIn, Facebook Page, Instagram and DEV Community do not expose pinning
 through their publishing APIs. Manual channels have no platform connection.
 
+## React to or repost a published post
+
+Open the published channel's action menu, choose the action and confirm the
+account shown. Postdot acts on the first message of a thread or album. The menu
+shows the confirmed state and offers undo where the platform supports it.
+
+| Destination | Available actions and requirements                                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon    | Boost and favourite. Reconnect for `write:favourites`. Boost uses `write:statuses`.                                                                                    |
+| Bluesky     | Repost and like. Reconnect for create and delete access to `app.bsky.feed.repost` and `app.bsky.feed.like` and read access to `app.bsky.feed.getPosts`.                |
+| X           | Repost and like. Reconnect for `like.write`. Repost uses `tweet.write`. Confirming an action may incur an X API charge.                                                |
+| Discord     | Add or remove a thumbs-up with Read Message History and Add Reactions. Crossposting requires an announcement channel and has no API undo.                              |
+| Telegram    | Add or remove a thumbs-up in chats that allow it. Reposting forwards the message to the same chat. Undo deletes the forwarded copy if Telegram still permits deletion. |
+| LinkedIn    | Add or remove a reaction with an approved Community Management app and a matching `w_member_social_feed` or `w_organization_social_feed` grant.                        |
+
+To enable approved LinkedIn reactions, set `LINKEDIN_COMMUNITY_MANAGEMENT=true`
+alongside the approved app's `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET`,
+then reconnect the channel. The flag requests the additional grant for that
+client ID.
+
+When the result is uncertain, check the post on the platform. Postdot holds
+an unconfirmed Telegram forward to avoid sending a second copy.
+
 ## Write a thread
 
 X, Bluesky and Mastodon support destination-specific threads of up to 25 messages
@@ -158,26 +181,3 @@ protocol behavior; a real delivery verifies only the account/format tested.
 Do not infer entitlement or free provider reads from an OAuth grant alone.
 See [connections](/docs/providers/) and
 [deployment configuration](/docs/provider-configuration/) for setup boundaries.
-
-## React to or repost a published post
-
-Open the published channel's action menu, choose the action and confirm the
-account shown. Postdot acts on the first message of a thread or album. The menu
-shows the confirmed state and offers undo where the platform supports it.
-
-| Destination | Available actions and requirements                                                                                                                                     |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mastodon    | Boost and favourite. Reconnect for `write:favourites`. Boost uses `write:statuses`.                                                                                    |
-| Bluesky     | Repost and like. Reconnect for create and delete access to `app.bsky.feed.repost` and `app.bsky.feed.like` and read access to `app.bsky.feed.getPosts`.                |
-| X           | Repost and like. Reconnect for `like.write`. Repost uses `tweet.write`. Confirming an action may incur an X API charge.                                                |
-| Discord     | Add or remove a thumbs-up with Read Message History and Add Reactions. Crossposting requires an announcement channel and has no API undo.                              |
-| Telegram    | Add or remove a thumbs-up in chats that allow it. Reposting forwards the message to the same chat. Undo deletes the forwarded copy if Telegram still permits deletion. |
-| LinkedIn    | Add or remove a reaction with an approved Community Management app and a matching `w_member_social_feed` or `w_organization_social_feed` grant.                        |
-
-To enable approved LinkedIn reactions, set `LINKEDIN_COMMUNITY_MANAGEMENT=true`
-alongside the approved app's `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET`,
-then reconnect the channel. The flag requests the additional grant for that
-client ID.
-
-When the result is uncertain, check the post on the platform. Postdot holds
-an unconfirmed Telegram forward to avoid sending a second copy.

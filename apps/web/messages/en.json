@@ -3844,5 +3844,10 @@
     "publication_engagement_failed": "Could not change the post on the platform.",
     "publication_engagement_uncertain": "The platform did not confirm the action. Check the post there.",
     "publication_engagement_updated": "Updated on the platform",
-    "publication_engagement_confirm": "Apply this action from {channel}? For a thread, it applies to the first message."
+    "publication_engagement_confirm": "Apply this action from {channel}? For a thread, it applies to the first message.",
+    "publication_engagement_metered": "The platform may charge for this request.",
+    "publication_engagement_activity_updated": "Reaction or repost updated",
+    "publication_engagement_activity_failed": "Reaction or repost failed",
+    "publication_engagement_activity_uncertain": "Reaction or repost awaiting confirmation",
+    "publication_engagement_activity_reconciled": "Reaction or repost state checked"
 }

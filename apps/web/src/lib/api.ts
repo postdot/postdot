@@ -1917,7 +1917,7 @@ export const api = {
             await client.api
                 .projects({ projectId })
                 .publications({ publicationId })
-                ['engagement-remote'].post({ ...input, confirm: true })
+                ['engagement-remote'].post(input)
         )
     },
 

@@ -66,6 +66,7 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
                         reason: action === 'like' ? reason : 'unsupported',
                         externalId: '100',
                         canUndo: true,
+                        metered: true,
                     },
                 })
                 return
@@ -89,6 +90,7 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
         await action.click()
         const dialog = page.getByRole('dialog', { name: label })
         await expect(dialog).toContainText('Mastodon community')
+        await expect(dialog).toContainText('The platform may charge for this request.')
         expect(requests).toHaveLength(expectedActive ? 0 : 1)
         await dialog.getByRole('button', { name: label }).click()
         await expect(dialog).toBeHidden()
@@ -101,7 +103,6 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
         {
             action: 'like',
             active: true,
-            confirm: true,
             requestId: expect.any(String),
             expectedExternalId: '100',
             expectedRevision: null,
@@ -109,7 +110,6 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
         {
             action: 'like',
             active: false,
-            confirm: true,
             requestId: expect.any(String),
             expectedExternalId: '100',
             expectedRevision: 'liked',

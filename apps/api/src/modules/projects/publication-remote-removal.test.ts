@@ -1110,7 +1110,6 @@ test('engagement checks stored scopes and makes no outbound call when a grant is
                 await f.request(path, f.owner.cookie, {
                     action: 'like',
                     active: true,
-                    confirm: true,
                     requestId: 'missing-scope',
                     expectedExternalId: '100',
                     expectedRevision: null,
@@ -1138,7 +1137,6 @@ test('engagement persists and reconciles independently of pin state', async () =
         const input = {
             action: 'like',
             active: true,
-            confirm: true,
             requestId: 'like-once',
             expectedExternalId: '100',
             expectedRevision: null,

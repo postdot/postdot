@@ -48,6 +48,7 @@ export function registerPublicationRemoteEngagementRoutes<
                         externalId: nullableString,
                         reason: nullableString,
                         canUndo: Type.Boolean(),
+                        metered: Type.Boolean(),
                     }),
                     ...errors,
                 },
@@ -68,7 +69,8 @@ export function registerPublicationRemoteEngagementRoutes<
                     revision: details.revision,
                     externalId: details.externalId,
                     reason: details.reason,
-                    canUndo: await service.canUndo(address),
+                    canUndo: details.canUndo,
+                    metered: details.metered,
                 }
             }
         )
@@ -80,7 +82,7 @@ export function registerPublicationRemoteEngagementRoutes<
                     operationId: 'setPublicationPlatformEngagement',
                     summary: 'Set or undo a reaction or repost on a published channel version',
                     description:
-                        'Requires publication:dispatch. Pass confirm: true, the external identifier and revision from the engagement details. Reuse the request ID for retries of the same request.',
+                        'Requires publication:dispatch. Pass the external identifier and revision from the engagement details. Reuse the request ID for retries of the same request.',
                     tags: ['Publications'],
                 },
                 params: publicationParams,
@@ -88,7 +90,6 @@ export function registerPublicationRemoteEngagementRoutes<
                     {
                         action: engagementAction,
                         active: Type.Boolean(),
-                        confirm: Type.Literal(true),
                         requestId: Type.String({ minLength: 1, maxLength: 128 }),
                         expectedExternalId: Type.String({ minLength: 1, maxLength: 2048 }),
                         expectedRevision: Type.Union([

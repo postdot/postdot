@@ -3844,5 +3844,10 @@
     "publication_engagement_failed": "Impossible de modifier la publication sur la plateforme.",
     "publication_engagement_uncertain": "La plateforme n’a pas confirmé l’action. Vérifiez la publication sur la plateforme.",
     "publication_engagement_updated": "Mis à jour sur la plateforme",
-    "publication_engagement_confirm": "Effectuer cette action depuis {channel} ? Pour un fil, elle s’applique au premier message."
+    "publication_engagement_confirm": "Effectuer cette action depuis {channel} ? Pour un fil, elle s’applique au premier message.",
+    "publication_engagement_metered": "La plateforme peut facturer cette requête.",
+    "publication_engagement_activity_updated": "Réaction ou repartage mis à jour",
+    "publication_engagement_activity_failed": "Échec de la réaction ou du repartage",
+    "publication_engagement_activity_uncertain": "Réaction ou repartage en attente de confirmation",
+    "publication_engagement_activity_reconciled": "État de la réaction ou du repartage vérifié"
 }
