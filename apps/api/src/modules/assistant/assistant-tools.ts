@@ -11,6 +11,12 @@ import {
     type AssistantBlock,
 } from '@postdot/core'
 
+import {
+    assistantAnalyticsProviders,
+    assistantAnalyticsMetricDescription,
+    assistantAnalyticsUnavailable,
+} from '../../providers/operation-registry'
+
 /**
  * The assistant's own tools (SPEC-018 step 2, AI-710). Each one is a short, plain operation
  * built on the public API, so it goes through the same checks as MCP and the CLI, but with
@@ -1965,11 +1971,10 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
             properties: {
                 project: projectParameter,
                 publication: publicationParameter,
-                provider: { type: 'string', enum: ['bluesky', 'mastodon', 'devto'] },
+                provider: { type: 'string', enum: [...assistantAnalyticsProviders] },
                 metric: {
                     type: 'string',
-                    description:
-                        'Exact provider metric key, such as Bluesky likeCount, Mastodon favourites_count or DEV page_views.',
+                    description: assistantAnalyticsMetricDescription,
                 },
                 from: dateParameter,
                 until: {
@@ -1983,11 +1988,8 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
         async run(input, api) {
             const project = await resolveProject(api, input.project)
             const id = publicationId(input)
-            const provider = input.provider
-            if (provider !== 'bluesky' && provider !== 'mastodon' && provider !== 'devto')
-                throw new AssistantToolError(
-                    'Saved engagement is available for Bluesky, Mastodon and DEV.'
-                )
+            const provider = assistantAnalyticsProviders.find(id => id === input.provider)
+            if (!provider) throw new AssistantToolError(assistantAnalyticsUnavailable)
             const metric = requiredText(input.metric, 'an engagement metric')
             if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(metric))
                 throw new AssistantToolError('Use an exact provider metric key.')

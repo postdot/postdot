@@ -27,7 +27,16 @@ export const mastodonProvider = {
     supportsRemoteEdit: true,
     remoteRemovalNote: () => m.publication_remote_removal_mastodon_note(),
     fields: [
-        threadField('mastodon', ['status-v4', 'status-v5']),
+        threadField(
+            'mastodon',
+            ['status-v4', 'status-v5'],
+            text => ({
+                count: text.length,
+                limit: 500,
+                invalid: !text.trim() || text.length > 500,
+            }),
+            ['/visibility']
+        ),
         quoteField('mastodon', ['status-v5']),
         {
             kind: 'provider:mastodon:poll',
@@ -90,6 +99,7 @@ export const mastodonProvider = {
         share: paths.mastodon_share,
     },
     analytics: {
+        assistantHistory: true,
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listMastodonProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')

@@ -16,9 +16,8 @@ import {
     type ProviderApplicationProvider,
 } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
+import { defaultApplicationProvider, defaultHandleResolver } from '@/providers/application-settings'
 import { providerRegistry } from '@/providers/registry'
-
-export type BlueskyOAuthMode = 'loopback' | 'web'
 
 export interface ProviderApplicationFormState {
     readonly providerId: ProviderApplicationProvider
@@ -26,19 +25,19 @@ export interface ProviderApplicationFormState {
     readonly clientId: string
     readonly clientMetadataUrl: string
     readonly handleResolver: string
-    readonly blueskyOAuthMode: BlueskyOAuthMode
+    readonly oauthMode: 'loopback' | 'web'
     readonly clientSecret: string
     readonly isDefault: boolean
 }
 
 export function newProviderApplicationForm(): ProviderApplicationFormState {
     return {
-        providerId: 'linkedin',
+        providerId: defaultApplicationProvider,
         name: '',
         clientId: '',
         clientMetadataUrl: '',
-        handleResolver: 'https://bsky.social',
-        blueskyOAuthMode: 'loopback',
+        handleResolver: defaultHandleResolver,
+        oauthMode: 'loopback',
         clientSecret: '',
         isDefault: false,
     }
@@ -52,10 +51,7 @@ export function ProviderApplicationForm({
     onFormChange,
     onSubmit,
     pending,
-    xCallbackUri,
-    facebookCallbackUri,
-    instagramCallbackUri,
-    youtubeCallbackUri,
+    callbacks,
 }: {
     readonly editingApplication?: ProviderApplication
     readonly editingId: string | null
@@ -64,10 +60,7 @@ export function ProviderApplicationForm({
     readonly onFormChange: Dispatch<SetStateAction<ProviderApplicationFormState>>
     readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void
     readonly pending: boolean
-    readonly instagramCallbackUri?: string
-    readonly youtubeCallbackUri?: string
-    readonly facebookCallbackUri?: string
-    readonly xCallbackUri: string
+    readonly callbacks: Readonly<Record<string, string>>
 }) {
     const canSubmit =
         form.name.trim() !== '' &&
@@ -82,10 +75,7 @@ export function ProviderApplicationForm({
                         editingId={editingId}
                         form={form}
                         onFormChange={onFormChange}
-                        xCallbackUri={xCallbackUri}
-                        facebookCallbackUri={facebookCallbackUri}
-                        instagramCallbackUri={instagramCallbackUri}
-                        youtubeCallbackUri={youtubeCallbackUri}
+                        callbacks={callbacks}
                         preserveSecret={editingApplication?.hasClientSecret === true}
                     />
 

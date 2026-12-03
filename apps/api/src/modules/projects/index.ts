@@ -1,5 +1,4 @@
 import type { PostdotAuth } from '@postdot/auth'
-import type { BlueskyFetcher, BlueskyThreadReader } from '@postdot/bluesky'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import type { ResourceLifecycleStore } from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
@@ -19,29 +18,14 @@ import type {
     TaxonomyStore,
     WebhookStore,
 } from '@postdot/db'
-import type { DevtoCommentsReader } from '@postdot/devto'
-import type { DevtoFetcher } from '@postdot/devto'
-import type { DiscordFetcher } from '@postdot/discord'
-import type {
-    FacebookAnalyticsReader,
-    FacebookCommentsReader,
-    FacebookFetcher,
-} from '@postdot/facebook'
-import type {
-    InstagramAnalyticsReader,
-    InstagramCommentsReader,
-    InstagramFetcher,
-} from '@postdot/instagram'
-import type { MastodonThreadReader, MastodonAnalyticsReader } from '@postdot/mastodon'
-import type { TelegramFetcher } from '@postdot/telegram'
 import type { Logger } from 'pino'
 
 import { createAuthenticatedElysia } from '../../plugins/auth'
-import { createBlueskyAnalyticsService } from '../../providers/bluesky/analytics'
-import { createDevtoAnalyticsService } from '../../providers/devto/analytics'
-import { createFacebookAnalyticsService } from '../../providers/facebook/analytics'
-import { createInstagramAnalyticsService } from '../../providers/instagram/analytics'
-import { createMastodonAnalyticsService } from '../../providers/mastodon/analytics'
+import {
+    createProjectCommentsReaders,
+    registerProjectProviderAnalytics,
+    type ProjectProviderOptions,
+} from '../../providers/project-routes'
 import { createQuoteValidation } from '../../providers/quote-validation'
 import type { RecoveryService } from '../../recovery'
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
@@ -78,12 +62,10 @@ import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
 import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
-import { registerMastodonAnalyticsRoutes } from './mastodon-analytics-routes'
 import { registerProjectMemberRoutes } from './member-routes'
 import { registerNotificationRoutes } from './notification-routes'
 import { registerPostRoutes } from './post-routes'
 import { registerPostTrashRoutes } from './post-trash-routes'
-import { registerProviderAnalyticsRoutes } from './provider-analytics-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
 import { registerPublicationFirstCommentRoutes } from './publication-first-comment-routes'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
@@ -150,7 +132,7 @@ function isProjectAccessPath(projectId: string, requestPath: string): boolean {
     )
 }
 
-export interface ProjectModuleOptions {
+export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly resourceLifecycle: ResourceLifecycleStore
     readonly auth: PostdotAuth
     readonly manualStore: ManualStore
@@ -162,9 +144,6 @@ export interface ProjectModuleOptions {
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
     readonly now?: () => number
-    readonly discordFetcher?: DiscordFetcher
-    readonly telegramFetcher?: TelegramFetcher
-    readonly devtoFetcher?: DevtoFetcher
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
     readonly trashSettings: InstallationTrashSettingsStore
@@ -191,16 +170,6 @@ export interface ProjectModuleOptions {
     readonly publicationRemoteRemoval: PublicationRemoteRemovalService
     readonly publicationComments: PublicationCommentStore
     readonly database?: DatabaseHandle
-    readonly blueskyCommentsReader?: BlueskyThreadReader
-    readonly mastodonCommentsReader?: MastodonThreadReader
-    readonly facebookCommentsReader?: FacebookCommentsReader
-    readonly instagramCommentsReader?: InstagramCommentsReader
-    readonly devtoCommentsReader?: DevtoCommentsReader
-    readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
-    readonly facebookAnalyticsReader?: FacebookAnalyticsReader
-    readonly facebookAnalyticsFetcher?: FacebookFetcher
-    readonly instagramAnalyticsReader?: InstagramAnalyticsReader
-    readonly instagramAnalyticsFetcher?: InstagramFetcher
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
     readonly webhooks: WebhookStore
@@ -208,9 +177,6 @@ export interface ProjectModuleOptions {
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
-    readonly blueskyAnalyticsFetcher?: BlueskyFetcher
-    readonly blueskyAnalyticsTimeoutMs?: number
-    readonly blueskyAnalyticsNow?: () => number
     readonly eventJournal: EventJournalStore
     readonly projectChanges?: ProjectRealtimeHub
     readonly userChanges?: UserRealtimeHub
@@ -406,13 +372,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access
     )
     const publisherRoutes = registerPublisherRoutes(channelProfileRoutes, options.publisher, {
+        ...options,
         channels: options.manualStore,
-        access: options.access,
-        logger: options.logger,
-        onWorkScheduled: options.onWorkScheduled,
-        discordFetcher: options.discordFetcher,
-        telegramFetcher: options.telegramFetcher,
-        devtoFetcher: options.devtoFetcher,
     })
     const postRoutes = registerPostTrashRoutes(
         registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
@@ -463,66 +424,14 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.emailAlerts
     )
     const analyticsRoutes = registerAnalyticsRoutes(notificationRoutes, options.analytics)
-    const providerAnalyticsRoutes = registerProviderAnalyticsRoutes(
-        analyticsRoutes,
-        options.providerAnalytics,
-        createBlueskyAnalyticsService({
-            providerAnalytics: options.providerAnalytics,
-            publisher: options.publisher,
-            fetcher: options.blueskyAnalyticsFetcher,
-            timeoutMs: options.blueskyAnalyticsTimeoutMs,
-            now: options.blueskyAnalyticsNow,
-        }),
-        createDevtoAnalyticsService({
-            providerAnalytics: options.providerAnalytics,
-            publisher: options.publisher,
-            fetcher: options.devtoFetcher,
-            now: options.now,
-        }),
-        createFacebookAnalyticsService({
-            providerAnalytics: options.providerAnalytics,
-            publisher: options.publisher,
-            manual: options.manualStore,
-            access: options.access,
-            reader: options.facebookAnalyticsReader,
-            fetcher: options.facebookAnalyticsFetcher,
-            now: options.now,
-        }),
-        createInstagramAnalyticsService({
-            providerAnalytics: options.providerAnalytics,
-            publisher: options.publisher,
-            manual: options.manualStore,
-            access: options.access,
-            reader: options.instagramAnalyticsReader,
-            fetcher: options.instagramAnalyticsFetcher,
-            now: options.now,
-        }),
-        options.access
-    )
-    const mastodonAnalyticsRoutes = registerMastodonAnalyticsRoutes(
-        providerAnalyticsRoutes,
-        options.providerAnalytics,
-        createMastodonAnalyticsService({
-            providerAnalytics: options.providerAnalytics,
-            manual: options.manualStore,
-            access: options.access,
-            publisher: options.publisher,
-            reader: options.mastodonAnalyticsReader,
-            now: options.now,
-        }),
-        options.access
-    )
-    const commentRoutes = registerPublicationCommentsRoutes(mastodonAnalyticsRoutes, {
+    const providerAnalyticsRoutes = registerProjectProviderAnalytics(analyticsRoutes, options)
+    const commentRoutes = registerPublicationCommentsRoutes(providerAnalyticsRoutes, {
         store: options.publicationComments,
         manual: options.manualStore,
         access: options.access,
         publisher: options.publisher,
         database: options.database,
-        reader: options.blueskyCommentsReader,
-        mastodonReader: options.mastodonCommentsReader,
-        facebookReader: options.facebookCommentsReader,
-        instagramReader: options.instagramCommentsReader,
-        devtoReader: options.devtoCommentsReader,
+        readers: createProjectCommentsReaders(options),
         now: options.now,
     })
     const replyRoutes = registerPublicationRepliesRoutes(commentRoutes, {

@@ -8,6 +8,10 @@ import {
 import { Type } from 'typebox'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import {
+    applicationCallbackFields,
+    presentApplicationCallbacks,
+} from '../../providers/application-presentation'
 import { providerApplicationIds } from '../../providers/registry'
 import type { PublisherRuntime } from './runtime'
 
@@ -66,10 +70,7 @@ const errorSchema = Type.Object({
 
 const applicationListSchema = Type.Object({
     applications: Type.Array(applicationSchema),
-    xCallbackUri: Type.String({ minLength: 1 }),
-    facebookCallbackUri: Type.String({ minLength: 1 }),
-    instagramCallbackUri: Type.String({ minLength: 1 }),
-    youtubeCallbackUri: Type.String({ minLength: 1 }),
+    ...applicationCallbackFields,
 })
 const applicationResponseSchema = Type.Object({ application: applicationSchema })
 const applicationUsageSchema = Type.Object({
@@ -118,10 +119,7 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                 return {
                     applications:
                         await publisher.providerApplicationStore.listProviderApplicationConfigurations(),
-                    xCallbackUri: publisher.xCallbackUri,
-                    facebookCallbackUri: publisher.facebookCallbackUri,
-                    instagramCallbackUri: publisher.instagramCallbackUri,
-                    youtubeCallbackUri: publisher.youtubeCallbackUri,
+                    ...presentApplicationCallbacks(publisher),
                 }
             }
         )

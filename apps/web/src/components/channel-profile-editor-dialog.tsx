@@ -392,7 +392,10 @@ export function ChannelProfileEditorDialog({
                                     ? m.profile_update_rules()
                                     : shippedTemplateText !== null
                                       ? m.profile_load_shipped_template()
-                                      : m.profile_load_latest_linkedin_template()}
+                                      : (providerForProfile(
+                                            activeDefinition
+                                        )?.templateUpgrade?.loadLabel?.() ??
+                                        m.profile_load_shipped_template())}
                             </Button>
                             {upgradeAvailable ? (
                                 <p className="text-xs text-muted-foreground">

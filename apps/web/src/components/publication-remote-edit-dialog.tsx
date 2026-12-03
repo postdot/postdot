@@ -16,6 +16,7 @@ import { useState } from 'react'
 
 import { api, ApiError, formatApiError } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
+import { providerRegistry } from '@/providers/registry'
 
 type EditDetails = Awaited<ReturnType<typeof api.getPublicationPlatformEdit>>
 type EditField = keyof RemoteEditContent
@@ -24,7 +25,7 @@ function value(content: RemoteEditContent, field: EditField) {
     return field === 'tags' ? (content.tags ?? []).join(', ') : (content[field] ?? '')
 }
 
-function label(field: EditField, notice: EditDetails['notice']) {
+function label(field: EditField, notice: EditDetails['notice'], providerId: string) {
     switch (field) {
         case 'text':
             return notice === 'caption' ? m.publication_edit_caption() : m.profile_field_body()
@@ -35,9 +36,9 @@ function label(field: EditField, notice: EditDetails['notice']) {
         case 'coverUrl':
             return m.publication_edit_cover()
         case 'canonicalUrl':
-            return m.devto_field_canonical_url()
+            return providerRegistry.get(providerId)?.fieldLabels?.['/canonical_url']?.() ?? field
         case 'series':
-            return m.devto_field_series()
+            return providerRegistry.get(providerId)?.fieldLabels?.['/series']?.() ?? field
     }
 }
 
@@ -51,6 +52,7 @@ interface Props {
     projectId: string
     publicationId: string
     platform: string
+    providerId: string
     channel: string
     thread: boolean
     onClose: () => void
@@ -178,7 +180,7 @@ export function PublicationRemoteEditDialog(props: Props) {
                                 setChanges(previous => ({ ...previous, [field]: next }))
                             return (
                                 <label key={field} className="block space-y-1.5 text-sm">
-                                    <span>{label(field, info.notice)}</span>
+                                    <span>{label(field, info.notice, props.providerId)}</span>
                                     {field === 'text' ? (
                                         <Textarea
                                             value={fieldValue}
@@ -201,7 +203,9 @@ export function PublicationRemoteEditDialog(props: Props) {
                     <dl className="max-h-56 space-y-3 overflow-y-auto rounded-md border border-border p-3 text-sm">
                         {dirty.map(field => (
                             <div key={field}>
-                                <dt className="font-medium">{label(field, info.notice)}</dt>
+                                <dt className="font-medium">
+                                    {label(field, info.notice, props.providerId)}
+                                </dt>
                                 <dd className="whitespace-pre-wrap break-words text-muted-foreground">
                                     {changes[field]?.trim() || m.publication_edit_clear_field()}
                                 </dd>

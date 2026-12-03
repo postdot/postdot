@@ -398,6 +398,7 @@ export function PostChannelPanel({
                 ) : null}
                 {editRemoteOpen && canEditOnPlatform && editProvider ? (
                     <PublicationRemoteEditDialog
+                        providerId={editProvider.id}
                         projectId={publication.projectId}
                         publicationId={publication.id}
                         platform={editProvider.name}
@@ -619,9 +620,7 @@ export function PostChannelPanel({
                     return uncertain
                         ? {
                               position: uncertain.position,
-                              needsCid:
-                                  editor.profile.profile.execution.kind === 'built_in' &&
-                                  editor.profile.profile.execution.contractId === 'bluesky',
+                              needsCid: provider?.threadReceiptNeedsCid === true,
                           }
                         : undefined
                 })()}

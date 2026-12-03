@@ -1,80 +1,68 @@
 import { describe, expect, test } from 'bun:test'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 
+import {
+    builtInProviderNames,
+    scanProviderNeutrality,
+} from '../../../../../scripts/provider-neutrality'
 import {
     composeConfirmedReceiptReader,
     createPostPublishCheckSchedulers,
     type PostPublishCheck,
 } from './post-publish-checks'
 
-const modulesDir = join(import.meta.dir, '..')
-const sharedModuleSubdirs = ['workflow', 'media'] as const
+const apiSrc = join(import.meta.dir, '../..')
+const webSrc = join(apiSrc, '../../web/src')
 
-const builtInProviderNames = [
-    'youtube',
-    'bluesky',
-    'mastodon',
-    'linkedin',
-    'facebook',
-    'instagram',
-    'discord',
-    'telegram',
-    'devto',
-] as const
+const apiComposition = new Set([
+    'app.ts',
+    'config.ts',
+    'index.ts',
+    'providers/application-presentation.ts',
+    'providers/comments-readers.ts',
+    'providers/diagnostic-hosts.ts',
+    'providers/edit-registry.ts',
+    'providers/engagement-registry.ts',
+    'providers/operation-registry.ts',
+    'providers/pin-registry.ts',
+    'providers/project-routes.ts',
+    'providers/registry.ts',
+    'providers/removal-registry.ts',
+    'providers/routes.ts',
+])
 
-const providerImportPattern = new RegExp(
-    `(?:@postdot/|providers/)(?:${builtInProviderNames.join('|')})\\b`,
-    'i'
-)
-// Match inside identifiers too (hasYouTubeCheckpoint, youtube_upload_checkpoints);
-// "devto" must not match "devtools".
-const providerNamePattern = new RegExp(
-    builtInProviderNames.map(name => (name === 'devto' ? 'devto(?!ol)' : name)).join('|'),
-    'i'
-)
+const webComposition = new Set([
+    'providers/api.ts',
+    'providers/application-settings.ts',
+    'providers/connection-callbacks.ts',
+    'providers/editor-dialects.ts',
+    'providers/identity-logos.ts',
+    'providers/registry.ts',
+])
 
-function listSourceFiles(dir: string): string[] {
-    const entries = readdirSync(dir, { withFileTypes: true })
-    const files: string[] = []
-    for (const entry of entries) {
-        const fullPath = join(dir, entry.name)
-        if (entry.isDirectory()) {
-            if (entry.name === '__tests__') continue
-            files.push(...listSourceFiles(fullPath))
-            continue
-        }
-        if (!entry.name.endsWith('.ts') || entry.name.endsWith('.test.ts')) continue
-        files.push(fullPath)
-    }
-    return files
+const providerDirs = new Set<string>(builtInProviderNames.map(name => `providers/${name}`))
+
+function isProviderOwned(path: string) {
+    return providerDirs.has(path) || path.split('/').at(-1) === '__tests__'
 }
 
-function stripComments(source: string): string {
-    return (
-        source
-            .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '))
-            // Keep URLs such as https://provider.example inside strings.
-            .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
-    )
-}
+describe('ADR-091 provider neutrality in shared application source', () => {
+    test('shared API modules do not import or name specific built-in providers', () => {
+        expect(
+            scanProviderNeutrality(
+                apiSrc,
+                path => apiComposition.has(path) || isProviderOwned(path)
+            )
+        ).toEqual([])
+    })
 
-describe('ADR-091 provider neutrality in shared workflow and media modules', () => {
-    test('shared workflow and media modules do not import or name specific built-in providers', () => {
-        const violations: string[] = []
-        for (const subdir of sharedModuleSubdirs) {
-            for (const file of listSourceFiles(join(modulesDir, subdir))) {
-                const rel = relative(modulesDir, file).replaceAll('\\', '/')
-                const code = stripComments(readFileSync(file, 'utf8'))
-                const lines = code.split('\n')
-                for (const [index, line] of lines.entries()) {
-                    if (providerImportPattern.test(line) || providerNamePattern.test(line)) {
-                        violations.push(`${rel}:${index + 1}: ${line.trim()}`)
-                    }
-                }
-            }
-        }
-        expect(violations).toEqual([])
+    test('shared Studio modules do not import or name specific built-in providers', () => {
+        expect(
+            scanProviderNeutrality(
+                webSrc,
+                path => path === 'paraglide' || webComposition.has(path) || isProviderOwned(path)
+            )
+        ).toEqual([])
     })
 
     test('post-publish check contract composes receipt readers and schedulers for any provider', async () => {

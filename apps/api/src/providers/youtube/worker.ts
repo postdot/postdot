@@ -199,7 +199,8 @@ export function createYouTubeProviderAdapter(
                           'Restore the YouTube platform setup and check the existing upload.'
                       )
                     : permanentFailure('Configure the YouTube application before publishing')
-            const fetcher = effectFetcher(signal, application.fetcher, input.assertActive)
+            // The provider-issued upload URL includes a resumable session credential.
+            const fetcher = effectFetcher(signal, application.fetcher ?? fetch, input.assertActive)
             const client = createYouTubeUploadClient(fetcher)
             const credential = await resolveYouTubeAccessToken({
                 projectId: target.projectId,

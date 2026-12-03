@@ -1,6 +1,7 @@
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
+import { PublicationDiscordBody } from './publication-body'
 
 export const discordProvider = {
     id: 'discord',
@@ -20,5 +21,5 @@ export const discordProvider = {
                 connection.destination?.id ??
                 connection.externalAccountId,
         }),
-    preview: { layout: 'message', accountDriven: true },
+    preview: { layout: 'message', accountDriven: true, Body: PublicationDiscordBody },
 } as const satisfies ProviderDefinition

@@ -84,6 +84,8 @@ export interface CustomHttpRequest {
     readonly method: string
     readonly url: URL
     readonly address: ResolvedNetworkAddress
+    /** Skip HTTP tracing for a request with authentication in its path. */
+    readonly sensitivePath?: true
     readonly headers: Readonly<Record<string, string>>
     readonly body: CustomHttpRequestBody | null
     readonly maxResponseBytes: number

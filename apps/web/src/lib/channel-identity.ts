@@ -1,4 +1,5 @@
 import type { Channel } from '@/lib/api'
+import { channelIcons } from '@/providers/identity-logos'
 
 export type ChannelIdentityPeer = Pick<
     Channel,
@@ -7,22 +8,7 @@ export type ChannelIdentityPeer = Pick<
 
 export function channelVariant(channelId: string, channels: readonly ChannelIdentityPeer[]) {
     const channel = channels.find(item => item.id === channelId)
-    if (
-        channel === undefined ||
-        ![
-            'linkedin',
-            'x',
-            'bluesky',
-            'mastodon',
-            'discord',
-            'telegram',
-            'devto',
-            'facebook',
-            'instagram',
-            'youtube',
-        ].includes(channel.profileId)
-    )
-        return undefined
+    if (!channel || !Object.hasOwn(channelIcons, channel.profileId)) return undefined
     const peers = channels
         .filter(item => item.profileId === channel.profileId)
         .toSorted(

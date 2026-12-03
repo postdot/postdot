@@ -1,13 +1,8 @@
-import type { BlueskyThreadReader } from '@postdot/bluesky'
 import type { AccessStore, DatabaseHandle, PublicationCommentStore } from '@postdot/db'
-import type { DevtoCommentsReader } from '@postdot/devto'
-import type { FacebookCommentsReader } from '@postdot/facebook'
-import type { InstagramCommentsReader } from '@postdot/instagram'
-import type { MastodonThreadReader } from '@postdot/mastodon'
 import { Type } from 'typebox'
 import { Value } from 'typebox/value'
 
-import { createProviderCommentsReaders } from '../../providers/comments-readers'
+import type { createProviderCommentsReaders } from '../../providers/comments-readers'
 import type { PublisherRuntime } from '../publishers/runtime'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { errorResponse, publicationParams } from './models'
@@ -27,15 +22,11 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
         access: AccessStore
         publisher?: PublisherRuntime
         database?: DatabaseHandle
-        reader?: BlueskyThreadReader
-        mastodonReader?: MastodonThreadReader
-        facebookReader?: FacebookCommentsReader
-        instagramReader?: InstagramCommentsReader
-        devtoReader?: DevtoCommentsReader
+        readers: ReturnType<typeof createProviderCommentsReaders>
         now?: () => number
     }
 ) {
-    const readers = createProviderCommentsReaders(options)
+    const { readers } = options
     const now = options.now ?? Date.now
     async function identity(projectId: string, publicationId: string, subjectId: string) {
         const editor = await options.manual.getPublicationEditorState(

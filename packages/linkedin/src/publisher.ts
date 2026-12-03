@@ -262,7 +262,7 @@ export function createLinkedInImagePublisher(
                     const providerMessage = await readProviderMessage(
                         uploadResponse,
                         input.accessToken,
-                        [uploadUrl.toString()]
+                        [uploadUrlValue, uploadUrl.href, ...uploadUrl.searchParams.values()]
                     )
                     return classifyImageResponse(
                         uploadResponse,

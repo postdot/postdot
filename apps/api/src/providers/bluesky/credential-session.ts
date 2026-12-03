@@ -1,4 +1,8 @@
-import { readBlueskySessionTokenSet, restoreBlueskySession } from '@postdot/bluesky'
+import {
+    readBlueskySessionTokenSet,
+    restoreBlueskySession,
+    type BlueskyFetcher,
+} from '@postdot/bluesky'
 import type { PublisherCredentialRefreshContext } from '@postdot/db'
 
 import type { PublisherCredentialExecutionPort } from '../../modules/workflow/providers/registry'
@@ -115,4 +119,9 @@ export async function restoreCredentialBlueskySession(input: {
         if (!input.signal?.aborted) await initial.markReconnectRequired()
         throw error
     }
+}
+
+export interface SessionOverrides {
+    readonly restoreSession?: typeof restoreBlueskySession
+    readonly contextFetcher?: BlueskyFetcher
 }

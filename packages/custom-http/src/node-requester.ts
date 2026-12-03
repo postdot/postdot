@@ -8,6 +8,7 @@ import { withHttpClientSpan } from './tracing'
 export function createNodeHttpRequester(): CustomHttpRequester {
     return {
         request(input, signal) {
+            if (input.sensitivePath) return requestWithNode(input, signal)
             return withHttpClientSpan(input.method, input.url, () => requestWithNode(input, signal))
         },
     }

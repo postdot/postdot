@@ -30,7 +30,8 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
         const history =
             typeof publicationId === 'string' &&
             /^[A-Za-z0-9_-]{1,100}$/.test(publicationId) &&
-            (provider === 'bluesky' || provider === 'mastodon' || provider === 'devto') &&
+            typeof provider === 'string' &&
+            providerRegistry.get(provider)?.analytics?.assistantHistory === true &&
             typeof metric === 'string' &&
             /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(metric) &&
             (from === undefined || to === undefined || from < to)

@@ -1,4 +1,3 @@
-import type { BlueskyFetcher, restoreBlueskySession } from '@postdot/bluesky'
 import { processNextExternalEffect, type ExternalEffectOutcome } from '@postdot/core'
 import {
     createAccessStore,
@@ -10,6 +9,7 @@ import {
 } from '@postdot/db'
 import { Value } from 'typebox/value'
 
+import type { EngagementContext } from '../../providers/engagement-contract'
 import { providerEngagement } from '../../providers/engagement-registry'
 import { providerCommentPolicies } from '../../providers/registry'
 import { commentPolicy } from '../../providers/registry'
@@ -20,8 +20,8 @@ export function createPublicationRepliesService(options: {
     database: DatabaseHandle
     publisher: PublisherRuntime
     now?: () => number
-    restoreSession?: typeof restoreBlueskySession
-    contextFetcher?: BlueskyFetcher
+    restoreSession?: EngagementContext['restoreSession']
+    contextFetcher?: EngagementContext['contextFetcher']
     performReply?: (
         work: PublicationReplyWork,
         signal: AbortSignal

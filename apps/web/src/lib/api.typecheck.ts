@@ -1,3 +1,4 @@
+import type { FacebookPageChoices } from '@postdot/client'
 import type {
     WebApiRequests,
     MediaListPage,
@@ -9,7 +10,6 @@ import type {
     PublicationListSort,
     RecoveryState,
     ChannelProfilePresets,
-    FacebookPageChoices,
     ProviderApplication,
     ProviderApplicationProvider,
     ProviderApplicationState,
