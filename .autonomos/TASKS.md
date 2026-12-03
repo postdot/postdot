@@ -11,8 +11,6 @@
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[PROV-782]** Enforce provider boundaries and keep credentials out of request URLs (#126, #130) `Priority: 🟠` `Complexity: M`
-
 ## Current direction
 
 The current published image is `0.1.0-alpha.14` (`ef5c42743`, `RELEASE-747`), with native
