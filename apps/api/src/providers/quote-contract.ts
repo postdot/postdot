@@ -19,6 +19,26 @@ export interface ProviderQuotePolicy {
     readonly check: (content: Content, hasMedia: boolean) => void
     readonly resolve: (value: unknown, context: QuoteResolutionContext) => Promise<unknown>
     readonly available?: (context: QuoteResolutionContext) => Promise<boolean>
+    /**
+     * Present when the platform grants quotes only on some API plans: quotes stay off until an
+     * operator turns them on in the provider application, and `refusal` says why otherwise.
+     */
+    readonly applicationOptIn?: { readonly refusal: string }
+}
+
+/** Whether the provider application that issued a credential has native quote posts on. */
+export async function applicationQuotePostsEnabled(
+    store: {
+        getProviderApplicationConfiguration(
+            id: string
+        ): Promise<{ readonly state: string; readonly quotePostsEnabled: boolean } | null>
+    },
+    providerApplicationId: string | null | undefined
+): Promise<boolean> {
+    // Deployment (environment) applications have no stored row, so they cannot opt in.
+    if (!providerApplicationId) return false
+    const application = await store.getProviderApplicationConfiguration(providerApplicationId)
+    return application?.state === 'active' && application.quotePostsEnabled
 }
 
 export function checkQuoteCombination(incompatible: boolean, message: string): void {

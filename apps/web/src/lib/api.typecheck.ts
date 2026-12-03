@@ -351,6 +351,7 @@ export type InferredProviderApplicationContracts = [
     Assert<Equal<ProviderApplicationOAuthMode, 'loopback' | 'web'>>,
     Assert<Equal<Extract<keyof ProviderApplication, 'clientSecret'>, never>>,
     Assert<Equal<ProviderApplication['hasClientSecret'], boolean>>,
+    Assert<Equal<ProviderApplication['quotePostsEnabled'], boolean>>,
     Assert<Equal<ProviderApplication['oauthMode'], ProviderApplicationOAuthMode | null>>,
     Assert<
         Equal<
@@ -362,6 +363,7 @@ export type InferredProviderApplicationContracts = [
                 readonly clientMetadataUrl?: string | null
                 readonly handleResolver?: string | null
                 readonly clientSecret?: string | null
+                readonly quotePostsEnabled?: boolean
                 readonly state?: ProviderApplicationState
                 readonly isDefault?: boolean
             }

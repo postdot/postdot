@@ -28,6 +28,8 @@ export interface ProviderApplicationFormState {
     readonly oauthMode: 'loopback' | 'web'
     readonly clientSecret: string
     readonly isDefault: boolean
+    /** Native quote posts, for applications whose platform grants quotes by API plan. */
+    readonly quotePostsEnabled: boolean
 }
 
 export function newProviderApplicationForm(): ProviderApplicationFormState {
@@ -40,6 +42,7 @@ export function newProviderApplicationForm(): ProviderApplicationFormState {
         oauthMode: 'loopback',
         clientSecret: '',
         isDefault: false,
+        quotePostsEnabled: false,
     }
 }
 

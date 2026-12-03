@@ -602,7 +602,12 @@ export const publicationEditorStateSchema = Type.Unsafe<PublicationEditorState>(
         profile: channelProfileVersionSchema,
         draft: publicationWorkingDraftSchema,
         remoteEditContent: Type.Optional(remoteEditContentSchema),
-        quoteUnavailable: Type.Optional(Type.Literal('server_unsupported')),
+        quoteUnavailable: Type.Optional(
+            Type.Union([Type.Literal('server_unsupported'), Type.Literal('plan_unavailable')], {
+                description:
+                    'Why native quotes are not offered: server_unsupported when the connected server cannot publish them, plan_unavailable when the provider application has quote posts off because the platform grants them only on some API plans.',
+            })
+        ),
         threadMessages: Type.Optional(
             Type.Array(
                 Type.Object({

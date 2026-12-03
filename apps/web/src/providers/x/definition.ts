@@ -30,7 +30,11 @@ export const xProvider = {
         }),
         quoteField('x', ['post-v3']),
     ],
-    quote: { author: url => quoteHandle(url, /^\/(?!i\/)([A-Za-z0-9_]{1,15})\/status/) },
+    quote: {
+        author: url => quoteHandle(url, /^\/(?!i\/)([A-Za-z0-9_]{1,15})\/status/),
+        // X removed quotes from its self-serve API plans; the X application opts in.
+        unavailable: (_reason, locale) => m.quote_x_plan_unavailable({}, { locale }),
+    },
     name: 'X',
     suggestedName: 'X.com',
     profileLabel: () => m.channel_x_profile(),

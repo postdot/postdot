@@ -89,8 +89,14 @@ export interface ProviderDefinition {
     /** Native quotes: how the quoted card names its author, and why quotes may be off. */
     readonly quote?: {
         readonly author: (url: URL) => string | null
-        /** Shown when the connected server does not accept quotes. */
-        readonly unavailable?: (locale?: Locale) => string
+        /**
+         * Why quotes are off: the connected server does not accept them, or the provider
+         * application has them off because the platform grants them only on some API plans.
+         */
+        readonly unavailable?: (
+            reason: 'server_unsupported' | 'plan_unavailable',
+            locale?: Locale
+        ) => string
     }
     readonly fields?: readonly ProviderFieldDefinition[]
     readonly validationMessages?: Readonly<Record<string, () => string>>

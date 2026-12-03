@@ -2266,6 +2266,37 @@ describe('access HTTP routes', () => {
                 }
             )
             expect(createdApp.status).toBe(201)
+            const xApplication = (await createdApp.json()) as {
+                application: { id: string; quotePostsEnabled: boolean }
+            }
+            // X quote posts stay off until an operator on an eligible X plan turns them on.
+            expect(xApplication.application.quotePostsEnabled).toBe(false)
+            const quotesOn = await bearerJsonRequest(
+                app,
+                `/api/settings/provider-applications/${xApplication.application.id}`,
+                wsKey,
+                { method: 'PATCH', body: JSON.stringify({ quotePostsEnabled: true }) }
+            )
+            expect(quotesOn.status).toBe(200)
+            expect(await quotesOn.json()).toMatchObject({
+                application: { quotePostsEnabled: true, hasClientSecret: true },
+            })
+            const linkedinQuotes = await bearerJsonRequest(
+                app,
+                '/api/settings/provider-applications',
+                wsKey,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        providerId: 'linkedin',
+                        name: 'Agent LinkedIn App',
+                        clientId: 'linkedin-client',
+                        clientSecret: 'linkedin-secret',
+                        quotePostsEnabled: true,
+                    }),
+                }
+            )
+            expect(linkedinQuotes.status).toBe(400)
 
             // Disable member via PATCH /api/access/members/:userId and verify Better Auth banned sync.
             const disabled = await bearerJsonRequest(

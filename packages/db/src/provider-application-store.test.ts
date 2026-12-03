@@ -124,6 +124,60 @@ describe('provider application store', () => {
         }
     })
 
+    it('keeps X quote posts off by default and accepts the setting only for X', async () => {
+        const fixture = await createFixture()
+
+        try {
+            const created = await fixture.store.createProviderApplication({
+                providerId: 'x',
+                name: 'Postdot X',
+                clientId: 'x-client-id',
+                clientSecret: 'x-client-secret',
+                createdByUserId: 'user-1',
+            })
+            if (created.kind !== 'created') throw new Error('X application was not created')
+            expect(created.configuration.quotePostsEnabled).toBe(false)
+
+            const enabled = await fixture.store.updateProviderApplication({
+                id: created.configuration.id,
+                quotePostsEnabled: true,
+            })
+            expect(enabled).toMatchObject({
+                kind: 'updated',
+                configuration: { quotePostsEnabled: true, hasClientSecret: true },
+            })
+            // Other edits keep the setting.
+            expect(
+                await fixture.store.updateProviderApplication({
+                    id: created.configuration.id,
+                    name: 'Postdot X Pro',
+                })
+            ).toMatchObject({ configuration: { quotePostsEnabled: true } })
+            expect((await fixture.store.resolveProviderApplication('x'))?.quotePostsEnabled).toBe(
+                true
+            )
+            expect(
+                await fixture.store.updateProviderApplication({
+                    id: created.configuration.id,
+                    quotePostsEnabled: false,
+                })
+            ).toMatchObject({ configuration: { quotePostsEnabled: false } })
+
+            await expect(
+                fixture.store.createProviderApplication({
+                    providerId: 'linkedin',
+                    name: 'Postdot LinkedIn',
+                    clientId: 'linkedin-client-id',
+                    clientSecret: 'linkedin-secret',
+                    quotePostsEnabled: true,
+                    createdByUserId: 'user-1',
+                })
+            ).rejects.toThrow('does not accept quotePostsEnabled')
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('validates provider-specific configuration shapes', async () => {
         const fixture = await createFixture()
 
