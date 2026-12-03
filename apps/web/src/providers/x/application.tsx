@@ -1,4 +1,10 @@
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@postdot/ui/components/field'
+import {
+    Field,
+    FieldContent,
+    FieldDescription,
+    FieldLabel,
+    FieldTitle,
+} from '@postdot/ui/components/field'
 import { Switch } from '@postdot/ui/components/switch'
 
 import * as m from '@/paraglide/messages.js'

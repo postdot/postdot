@@ -45,10 +45,12 @@ const applicationBody = Type.Object({
     clientMetadataUrl: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
     handleResolver: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
     clientSecret: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
-    quotePostsEnabled: Type.Optional(Type.Boolean({
-        description:
-            'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
-    })),
+    quotePostsEnabled: Type.Optional(
+        Type.Boolean({
+            description:
+                'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
+        })
+    ),
     state: Type.Optional(stateSchema),
     isDefault: Type.Optional(Type.Boolean()),
 })
@@ -61,9 +63,9 @@ const updateBody = Type.Partial(
         handleResolver: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
         clientSecret: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
         quotePostsEnabled: Type.Boolean({
-        description:
-            'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
-    }),
+            description:
+                'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
+        }),
         state: stateSchema,
         isDefault: Type.Boolean(),
     })

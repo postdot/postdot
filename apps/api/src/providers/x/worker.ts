@@ -192,9 +192,7 @@ async function executeXPublication(input: {
             quotePolicy.check(target.content, target.media.length > 0)
             // A quote scheduled before the setting was turned off fails here, never silently
             // publishing without the quoted post.
-            if (
-                !(await (options.quotePostsEnabled?.(prepared.providerApplicationId) ?? false))
-            )
+            if (!(await (options.quotePostsEnabled?.(prepared.providerApplicationId) ?? false)))
                 throw new QuoteTargetError(quotePolicy.applicationOptIn.refusal)
             quoteId = await quotePolicy.resolve(target.content.quoteUrl, {
                 accessToken,

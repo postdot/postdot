@@ -153,9 +153,9 @@ describe('provider application store', () => {
                     name: 'Postdot X Pro',
                 })
             ).toMatchObject({ configuration: { quotePostsEnabled: true } })
-            expect(
-                (await fixture.store.resolveProviderApplication('x'))?.quotePostsEnabled
-            ).toBe(true)
+            expect((await fixture.store.resolveProviderApplication('x'))?.quotePostsEnabled).toBe(
+                true
+            )
             expect(
                 await fixture.store.updateProviderApplication({
                     id: created.configuration.id,

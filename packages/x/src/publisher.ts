@@ -87,7 +87,9 @@ function readProblemType(body: unknown): string | null {
 function isXPlanRefusal(type: string | null | undefined): boolean {
     return (
         typeof type === 'string' &&
-        /\/problems\/(?:not-authorized-for-resource|client-forbidden|client-not-enrolled)$/.test(type)
+        /\/problems\/(?:not-authorized-for-resource|client-forbidden|client-not-enrolled)$/.test(
+            type
+        )
     )
 }
 
@@ -252,8 +254,7 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
         context: 'read' | 'media' | 'tweet',
         remoteMediaId?: string
     ): Promise<
-        | JsonResponse
-        | { readonly failure: XOperationFailure; readonly problemType?: string | null }
+        JsonResponse | { readonly failure: XOperationFailure; readonly problemType?: string | null }
     > {
         try {
             const response = await fetcher(url, {

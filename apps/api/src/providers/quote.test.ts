@@ -268,7 +268,12 @@ describe('quote checks before scheduling', () => {
         const x = quoteProviders.find(provider => provider.id === 'x')!
         const off = validation(connection('x'), {}, { state: 'active', quotePostsEnabled: false })
         expect(
-            await off.quotes.availability('project', 'channel', 'user', x.profile.execution as never)
+            await off.quotes.availability(
+                'project',
+                'channel',
+                'user',
+                x.profile.execution as never
+            )
         ).toBe('plan_unavailable')
         expect(
             await off.quotes.availability('project', 'channel', 'user', {

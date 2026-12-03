@@ -185,7 +185,9 @@ export function createProviderApplicationStore<const Id extends string>(
     }
     function quotePosts(providerId: string, value: boolean | undefined): number {
         if (value === true && policy(providerId).quotePostsSetting !== true)
-            throw new Error(`${providerId} application configuration does not accept quotePostsEnabled`)
+            throw new Error(
+                `${providerId} application configuration does not accept quotePostsEnabled`
+            )
         return value === true ? 1 : 0
     }
     function toConfiguration(row: ProviderApplicationRow): ProviderApplicationConfiguration<Id> {
