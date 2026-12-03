@@ -185,6 +185,23 @@ export function registerAssistantMemoryCommands(program: Command) {
             output(body, `Deleted ${body.deleted} saved preferences.`, options)
         })
 
+    memory
+        .command('status')
+        .description('Read your Assistant memory setting and whether it applies.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.assistant['memory-settings'].get())
+            output(
+                body,
+                [
+                    `Your setting: ${body.enabled ? 'on' : 'off'}`,
+                    `Installation setting: ${body.installation.enabled ? 'on' : 'off'}`,
+                    `Applies to your conversations: ${body.active ? 'yes' : 'no'}`,
+                ].join('\n'),
+                options
+            )
+        })
+
     for (const action of ['enable', 'disable'] as const) {
         memory
             .command(action)

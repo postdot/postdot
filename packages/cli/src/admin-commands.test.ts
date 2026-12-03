@@ -1012,6 +1012,9 @@ test('assistant memory commands manage the caller’s preferences and administra
                 expect(bodies.at(-1)).toEqual({ projectId: null })
                 await run(['assistant', 'memory', 'remove', 'm1'])
                 await run(['assistant', 'memory', 'clear', '--confirm'])
+                expect(await run(['assistant', 'memory', 'status'])).toContain(
+                    'Applies to your conversations: yes'
+                )
                 expect(await run(['assistant', 'memory', 'enable'])).toContain('Memory is on.')
                 await run([
                     'settings',
@@ -1031,6 +1034,7 @@ test('assistant memory commands manage the caller’s preferences and administra
                         'PATCH /api/assistant/memories/m1',
                         'DELETE /api/assistant/memories/m1',
                         'DELETE /api/assistant/memories?confirm=true',
+                        'GET /api/assistant/memory-settings',
                         'PUT /api/assistant/memory-settings',
                         'PUT /api/settings/assistant',
                     ])

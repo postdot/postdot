@@ -102,3 +102,14 @@ are under `workspaces channels` in the CLI and use workspace-specific MCP tools.
 Use `media download` to stream verified bytes to a new local file. Both clients
 can inspect media usage and manage deletion or restoration. Use `analytics` in
 the CLI or the provider analytics tools in MCP to read metric history.
+
+## Publishing and engagement in alpha.15
+
+Use `postdot posts trash` or MCP `list_trashed_posts` to find recoverable posts.
+For platform edit, pin, removal, comments, repost or like operations, read the
+[CLI reference](https://postdot.app/docs/cli-reference/) or
+[MCP reference](https://postdot.app/docs/mcp/) and check the publication's current
+capabilities. Confirm the exact target and content before dispatch. Reuse an
+action's request ID after an uncertain result when its contract supports that.
+The legacy single-provider Assistant fields and test alias were removed in alpha.15.
+Use the connection APIs above.

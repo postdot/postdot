@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import type { ReleaseIdentity } from '../apps/web/src/lib/release-identity'
+import AxeBuilder from './support/accessibility'
 
 const studio: ReleaseIdentity =
     process.env.POSTDOT_E2E_PRODUCTION_WEB === 'true'

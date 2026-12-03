@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+
+import AxeBuilder from './support/accessibility'
 
 test('keeps core project surfaces free of automated accessibility violations', async ({ page }) => {
     test.setTimeout(120_000)

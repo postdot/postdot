@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu, switchTheme } from './locale'
+import AxeBuilder from './support/accessibility'
 
 test('edits personal identity and safely changes the password across settings layouts', async ({
     page,

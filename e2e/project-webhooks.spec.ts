@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import AxeBuilder from './support/accessibility'
 
 // UX-697 (SPEC-014): a project owner adds a webhook, sees its signing secret once, reads its
 // deliveries and deletes it. The endpoint check resolves DNS, so the API is answered here.

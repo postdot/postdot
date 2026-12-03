@@ -4,12 +4,12 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { file as mediaFile } from './media-upload-fixture'
+import AxeBuilder from './support/accessibility'
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
 

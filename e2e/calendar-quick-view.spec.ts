@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import AxeBuilder from './support/accessibility'
 
 // UX-774: the calendar quick view reads as the post and keeps one action in front: a due
 // manual post offers "Mark published", the rest waits in the post's menu.

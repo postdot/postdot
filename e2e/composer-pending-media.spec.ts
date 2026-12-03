@@ -1,11 +1,11 @@
-// cspell:words filechooser
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { accounts } from './composer-account-fixture'
 import { file, waitForStoredUpload } from './media-upload-fixture'
+// cspell:words filechooser
+import AxeBuilder from './support/accessibility'
 
 for (const [locale, copy, theme] of [
     ['en', en, 'dark'],

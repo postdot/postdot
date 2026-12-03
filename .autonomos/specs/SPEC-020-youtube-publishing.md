@@ -1,6 +1,6 @@
 # SPEC-020 — YouTube publishing for self-hosted Postdot
 
-- Status: draft
+- Status: publishing scope implemented on main (#106, #122, #124); follow-up capabilities below remain proposed
 - Scope: YouTube channel connection, video authoring, delivery, and source-media lifecycle
 - Provenance: YT-765, owner request on 2026-12-02 and evidence below
 - Accepted delivery scope: installation-wide source budget and configurable retention are governed by [ADR-108](../decisions/ADR-108-media-budget-and-video-retention.md), which supersedes the budget and retention parts below.

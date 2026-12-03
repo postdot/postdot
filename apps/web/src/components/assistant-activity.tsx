@@ -56,7 +56,7 @@ export function AssistantReasoningContent({
             {truncated ? (
                 <span
                     data-assistant-reasoning-truncated="true"
-                    className="mt-2 block text-muted-foreground/70">
+                    className="mt-2 block text-muted-foreground">
                     {`… ${m.assistant_reasoning_truncated()}`}
                 </span>
             ) : null}

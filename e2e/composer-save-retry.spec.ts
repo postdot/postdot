@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import de from '../apps/web/messages/de.json' with { type: 'json' }
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import es from '../apps/web/messages/es.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
+import AxeBuilder from './support/accessibility'
 
 test.use({ reducedMotion: 'reduce' })
 

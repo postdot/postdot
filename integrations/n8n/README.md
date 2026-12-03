@@ -88,12 +88,15 @@ Use **Postdot Trigger** to start a workflow when events happen in a Postdot proj
 
 - `post.created`: A post and its first publications were created.
 - `post.updated`: The post text, title or media changed.
+- `post.deleted`: A post was moved to the trash.
+- `post.restored`: A post was restored from the trash.
 - `publication.scheduled`: A publication got a date, or its date changed.
 - `publication.cancelled`: A scheduled publication was cancelled.
 - `publication.review_requested`: A publication was submitted for approval.
 - `publication.review_decided`: An approval request was approved or rejected.
 - `publication.due`: A manual publication reached its time.
 - `publication.published`: A publication went out, or was recorded as published by hand.
+- `publication.removed`: A published publication was deleted on its platform.
 - `publication.failed`: An automatic delivery failed with no retry left.
 - `publication.needs_review`: Postdot could not confirm whether a delivery happened.
 

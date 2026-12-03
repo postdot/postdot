@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+
+import AxeBuilder from './support/accessibility'
 
 // ISSUE-208: a manual publication is recreated by hand, so its text and media leave Postdot in
 // one action each, from the post page.

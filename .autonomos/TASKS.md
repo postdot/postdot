@@ -5,12 +5,9 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [x] **[PROV-779]** Expand comment reading, replies, and first comments wave 1 with MCP and CLI parity (#114) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-779.md)
-- [x] **[PROV-780]** Support native quote posts on Bluesky, X, Mastodon 4.5+ and LinkedIn (#115) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-780.md)
-- [x] **[PROV-776]** Expand provider analytics wave 1: Mastodon account, Facebook Page and Instagram insights (#113) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-776.md)
-- [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
-- [/] **[UX-774]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-UX-774.md), design points validated, awaiting merge
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
+
+- [/] **[RELEASE-748]** Prepare Postdot 0.1.0-alpha.15 `Priority: 🟠` `Complexity: L`
 
 ## Current direction
 
@@ -20,7 +17,7 @@ AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.13`, alongside 
 model picker and token usage (`ASSIST-951`), Assistant write scope and approvals
 ([ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), `AI-744`) and
 the rich composer with inline images (`AI-742`). Distribution notices remain packaged; release
-policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 and #80.
+policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78 (#79 and #80 are fixed for alpha.15).
 UX-743 adds post-level Cancel all and Duplicate as draft; CONTENT-764 adds local post deletion
 with a trash, restore and permanent deletion ([ADR-107](decisions/ADR-107-deleting-posts.md)).
 Platform removal for GitHub #94 covers Mastodon, X and Bluesky (PROV-769), plus

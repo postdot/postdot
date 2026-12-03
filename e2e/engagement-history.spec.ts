@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import AxeBuilder from './support/accessibility'
 
 for (const [provider, metrics] of [
     ['bluesky', ['likeCount', 'replyCount', 'repostCount']],

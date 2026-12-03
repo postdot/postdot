@@ -20,11 +20,12 @@
  *    Telegram), tags, and posts fanned out to those channels across March 2035: published,
  *    scheduled, a draft and one manual post that is due.
  * 3. Opens Studio in Chromium with the clock frozen at {@link FROZEN_NOW}, in light and in
- *    dark, and captures each view. The server clock cannot be moved, so the demo month lies
+ *    dark, and captures the calendar, queue, composer and post at 1440 and 390 px.
+ *    The server clock cannot be moved, so the demo month lies
  *    years ahead of it: every scheduled time is valid when it is created, and the picture
  *    does not change from one run to the next (nothing shows a real date or time).
- * 4. Encodes each capture to the WebP and AVIF files the site references, at the existing
- *    names (`<view>-<theme>.webp|avif`, `<view>-detail-<theme>.webp|avif`).
+ * 4. Encodes each capture to the WebP and AVIF files the site references, using the view,
+ *    theme and, for mobile and detail captures, a suffix before the theme.
  *
  * The Assistant has no model configured; the sidebar still shows the Studio/Assistant switch,
  * and every picture stays in Studio. No address, token or person other than the demo names is
@@ -59,6 +60,7 @@ type Theme = 'light' | 'dark'
 const themes: readonly Theme[] = ['light', 'dark']
 
 const FULL = { width: 1440, height: 1000 } as const
+const MOBILE = { width: 390, height: 844 } as const
 const DETAIL_WIDTH = 1128
 
 // ---------------------------------------------------------------------------------------
@@ -365,6 +367,7 @@ async function waitForUrl(url: string, timeoutMs: number): Promise<void> {
 
 interface Seeded {
     readonly projectId: string
+    readonly publishedChannelId: string
     /** A cover the composer view attaches, as a person would from their disk. */
     readonly attachment: Buffer
     readonly storageState: Awaited<ReturnType<APIRequestContext['storageState']>>
@@ -469,6 +472,7 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
         assetIds.push(finalized.media.asset.id)
     }
 
+    let publishedChannelId: string | undefined
     for (const post of demoPosts) {
         const first = Date.UTC(2035, 2, post.day, post.hour, post.minute ?? 0)
         const imageId = post.image === undefined ? undefined : assetIds[post.image]
@@ -500,6 +504,9 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
         )
         for (const publication of created.publications) {
             if (post.status === 'published') {
+                if (publication.channelId === channelIds.get('mastodon') && imageId) {
+                    publishedChannelId ??= publication.id
+                }
                 // Recorded by hand: nothing reaches a real platform.
                 await send(
                     api,
@@ -532,15 +539,16 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
 
     const storageState = await api.storageState()
     await api.dispose()
-    return { projectId, attachment: covers[0]!, storageState }
+    if (!publishedChannelId) throw new Error('No published Mastodon example was seeded')
+    return { projectId, publishedChannelId, attachment: covers[0]!, storageState }
 }
 
 // ---------------------------------------------------------------------------------------
 // Capture
 // ---------------------------------------------------------------------------------------
 
-type View = 'calendar' | 'queue' | 'compose'
-const viewNames: readonly View[] = ['calendar', 'queue', 'compose']
+const viewNames = ['calendar', 'queue', 'compose', 'post'] as const
+type View = (typeof viewNames)[number]
 
 /** Both the full window and, for calendar and queue, the crop the home page shows. */
 interface Shot {
@@ -655,7 +663,7 @@ async function takeView(
 async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Promise<Shot[]> {
     const { projectId } = seeded
     const shots: Shot[] = []
-    const full = async (name: View) =>
+    const full = async (name: View | `${View}-mobile`) =>
         shots.push({
             file: `${name}-${theme}`,
             png: await page.screenshot({ type: 'png', animations: 'disabled', caret: 'hide' }),
@@ -668,6 +676,10 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
             .waitFor()
         await settle(page)
         await full('calendar')
+        await page.setViewportSize(MOBILE)
+        await settle(page)
+        await full('calendar-mobile')
+        await page.setViewportSize(FULL)
         await narrowToDetail(page)
         const box = await page.locator('[data-calendar="reui"]').boundingBox()
         if (box === null) throw new Error('The calendar has no box')
@@ -684,6 +696,10 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
         await page.locator('a[data-publication-edit-link="true"]').first().waitFor()
         await settle(page)
         await full('queue')
+        await page.setViewportSize(MOBILE)
+        await settle(page)
+        await full('queue-mobile')
+        await page.setViewportSize(FULL)
         await narrowToDetail(page)
         const box = await page.getByRole('tablist').first().boundingBox()
         if (box === null) throw new Error('The queue has no tabs')
@@ -695,6 +711,14 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
                 clip: { x: box.x, y: box.y, width: DETAIL_WIDTH, height: 700 },
             }),
         })
+    } else if (view === 'post') {
+        await openView(page, projectId, `publications/${seeded.publishedChannelId}`)
+        await page.getByText('Field Notes on Mastodon', { exact: true }).first().waitFor()
+        await settle(page)
+        await full('post')
+        await page.setViewportSize(MOBILE)
+        await settle(page)
+        await full('post-mobile')
     } else {
         await openView(page, projectId, 'publications/new?date=2035-03-15&time=10:00')
         const editor = page.locator('[contenteditable="true"]').first()
@@ -730,6 +754,16 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
         )
         await settle(page)
         await full('compose')
+        await page.setViewportSize(MOBILE)
+        await settle(page)
+        await full('compose-mobile')
+        if (theme === 'light') {
+            // The dark capture starts with the same empty composer.
+            await page.setViewportSize(FULL)
+            await page.reload()
+            await page.getByRole('button', { name: 'Start over', exact: true }).click()
+            await page.locator('[data-new-publication-restored]').waitFor({ state: 'hidden' })
+        }
     }
     return shots
 }

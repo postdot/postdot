@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+
+import AxeBuilder from './support/accessibility'
 
 async function setup(page: Page) {
     await page.addInitScript(() => {

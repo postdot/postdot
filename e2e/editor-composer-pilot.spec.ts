@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import { switchTheme } from './locale'
+import AxeBuilder from './support/accessibility'
 import {
     composerText,
     compositionSaved,

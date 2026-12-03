@@ -74,10 +74,16 @@ view. The tools `attach_workspace_channel`, `withdraw_workspace_channel`,
 `transfer_workspace_channel_management`, and `configure_workspace_channel_cadence`
 use the current revision and require `confirm: true`.
 
-Use `get_bluesky_provider_analytics`, `get_devto_provider_analytics`, and
-`get_mastodon_provider_analytics` to page through already collected metrics.
+Use `get_bluesky_provider_analytics`, `get_devto_provider_analytics`,
+`get_mastodon_provider_analytics`, `get_facebook_provider_analytics` or
+`get_instagram_provider_analytics` to page through already collected metrics.
 `permanently_delete_project_media` requires `media:permanently_delete` and
 `confirm: true`. Transfer local media files through the CLI.
+
+Use `get_publication_platform_edit` to read the current text and editing capability.
+Use `edit_publication_on_platform` with confirmation of the proposed text and the
+published target. Use `remove_publication_from_platform` to remove a supported
+channel version from the platform after confirming the target.
 
 Use `get_publication_platform_pin` to read the current pin and whether pinning
 replaces a previous pin. Use `set_publication_platform_pin` with
