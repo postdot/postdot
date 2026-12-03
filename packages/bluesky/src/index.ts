@@ -9,3 +9,4 @@ export * from './reply'
 export * from './removal'
 
 export * from './external'
+export * from './pin'

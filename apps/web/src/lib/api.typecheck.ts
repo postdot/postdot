@@ -390,16 +390,41 @@ type BoundaryMethod =
     | 'signOut'
     | 'acceptOrganizationInvitation'
     | 'acceptProjectInvitation'
-type UntypedApplicationMethods = {
-    [Key in Exclude<keyof typeof api, BoundaryMethod>]: unknown extends Awaited<
-        ReturnType<(typeof api)[Key]>
-    >
+type ApplicationMethod = Exclude<keyof typeof api, BoundaryMethod>
+
+type MethodsStartingWith<Initial extends string> = Extract<ApplicationMethod, `${Initial}${string}`>
+
+type UntypedApplicationMethod<Key extends ApplicationMethod> = Key extends ApplicationMethod
+    ? unknown extends Awaited<ReturnType<(typeof api)[Key]>>
         ? Key
         : never
-}[Exclude<keyof typeof api, BoundaryMethod>]
+    : never
+
+type MethodsAThroughF = MethodsStartingWith<'a' | 'b' | 'c' | 'd' | 'e' | 'f'>
+type MethodsStartingWithG = MethodsStartingWith<'g'>
+type MethodsHThroughK = MethodsStartingWith<'h' | 'i' | 'j' | 'k'>
+type MethodsStartingWithL = MethodsStartingWith<'l'>
+type MethodsMThroughR = MethodsStartingWith<'m' | 'n' | 'o' | 'p' | 'q' | 'r'>
+type MethodsStartingWithSOrT = MethodsStartingWith<'s' | 't'>
+type OtherMethods = Exclude<
+    ApplicationMethod,
+    | MethodsAThroughF
+    | MethodsStartingWithG
+    | MethodsHThroughK
+    | MethodsStartingWithL
+    | MethodsMThroughR
+    | MethodsStartingWithSOrT
+>
 
 export type InferredApplicationJsonContracts = [
-    Assert<Equal<UntypedApplicationMethods, never>>,
+    // Evaluate groups independently to stay within TypeScript's instantiation limit.
+    Assert<Equal<UntypedApplicationMethod<MethodsAThroughF>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsStartingWithG>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsHThroughK>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsStartingWithL>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsMThroughR>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsStartingWithSOrT>, never>>,
+    Assert<Equal<UntypedApplicationMethod<OtherMethods>, never>>,
     Assert<Equal<Awaited<ReturnType<typeof api.listMedia>>, MediaListPage>>,
     Assert<Equal<Awaited<ReturnType<typeof api.getMediaUsage>>, MediaAssetUsage>>,
     Assert<Equal<Awaited<ReturnType<typeof api.deleteMedia>>, MediaDeletion>>,

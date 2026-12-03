@@ -42,3 +42,6 @@ export {
     type RemoteEditOutcome,
     type RemoteEditRequest,
 } from './remote-edit'
+
+export type { RemotePinOutcome } from './remote-pin'
+export * from './pin-protocol'

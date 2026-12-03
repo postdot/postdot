@@ -32,6 +32,7 @@ export interface ProviderDefinition {
     readonly editor: 'plain' | 'article' | 'discord'
     readonly supportsRemoteRemoval?: boolean
     readonly supportsRemoteEdit?: boolean
+    readonly supportsRemotePin?: boolean
     readonly projectRemoteEdit?: (
         content: Record<string, unknown>,
         edit: RemoteEditContent

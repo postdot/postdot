@@ -1886,6 +1886,33 @@ export const api = {
         )
     },
 
+    async getPublicationPlatformPin(projectId: string, publicationId: string, refresh = false) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['pin-remote'].get({ query: refresh ? { refresh: 'true' } : {} })
+        )
+    },
+
+    async setPublicationPlatformPin(
+        projectId: string,
+        publicationId: string,
+        input: {
+            requestId: string
+            expectedExternalId: string
+            expectedRevision: string | null
+            pinned: boolean
+        }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['pin-remote'].post(input)
+        )
+    },
+
     async removePublicationFromPlatform(
         projectId: string,
         publicationId: string,

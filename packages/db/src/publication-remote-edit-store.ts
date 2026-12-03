@@ -147,7 +147,7 @@ export function createPublicationRemoteEditStore(database: DatabaseHandle) {
             update publications set remote_edit_claim_token = ?1
             where project_id = ?2 and id = ?3 and external_id = ?4
               and state = 'published' and delivery_mode = 'automatic'
-              and remote_edit_claim_token is null
+              and remote_edit_claim_token is null and remote_pin_claim_token is null
               and (remote_removal_state is null or remote_removal_state = 'failed')
               and exists (select 1 from posts where posts.project_id = publications.project_id
                 and posts.id = publications.post_id and deleted_at is null)

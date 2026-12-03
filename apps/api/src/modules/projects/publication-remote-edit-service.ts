@@ -2,6 +2,7 @@ import type { RemoteEditContent, RemoteEditOutcome, RemoteEditRequest } from '@p
 import {
     createManualStore,
     createPublicationRemoteEditStore,
+    createPublicationRemotePinStore,
     destinationIdentity,
     readChannelDestination,
     sameDestination,
@@ -69,6 +70,7 @@ export function createPublicationRemoteEditService(options: {
     fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 }) {
     const store = createPublicationRemoteEditStore(options.database)
+    const pins = createPublicationRemotePinStore(options.database)
     const manual = createManualStore(options.database)
     const now = options.now ?? Date.now
     const timeoutMs = options.timeoutMs ?? 30_000
@@ -143,6 +145,7 @@ export function createPublicationRemoteEditService(options: {
             }
         ) {
             await store.recover(now())
+            await pins.recover(now())
             const loaded = await load(input)
             if (loaded.kind !== 'loaded') return loaded
             const { adapter, publication, source, description } = loaded

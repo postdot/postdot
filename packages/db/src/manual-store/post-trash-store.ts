@@ -192,12 +192,21 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
           and post_id = ?2
         order by created_at, id
     `)
-    const activeRemoteEdits = sql.statement<{ publicationId: string }, [string, string, number]>(`
+    const activePlatformChanges = sql.statement<
+        { publicationId: string },
+        [string, string, number]
+    >(`
         select publications.id as "publicationId"
         from publications
         join publication_remote_edits edits on edits.claim_token = publications.remote_edit_claim_token
         where publications.project_id = ?1 and publications.post_id = ?2
           and edits.finished_at is null and edits.lease_expires_at > ?3
+        union all
+        select publications.id as "publicationId"
+        from publications
+        join publication_remote_pins pins on pins.claim_token = publications.remote_pin_claim_token
+        where publications.project_id = ?1 and publications.post_id = ?2
+          and pins.finished_at is null and pins.lease_expires_at > ?3
     `)
     // A resumable upload waits between transfers and while the platform processes the
     // upload; its session or receipt must stay with the post until the job settles.
@@ -443,7 +452,7 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
             // stopped server and no longer holds the post.
             const checkedAt = options.now()
             const sending = new Set(
-                (await activeRemoteEdits.all(input.projectId, input.postId, checkedAt)).map(
+                (await activePlatformChanges.all(input.projectId, input.postId, checkedAt)).map(
                     edit => edit.publicationId
                 )
             )

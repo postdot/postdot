@@ -412,7 +412,7 @@ export function createPublicationRemoteRemovalStore(
                     where project_id = ?5
                       and id = ?6
                       and state = 'published'
-                      and remote_edit_claim_token is null
+                      and remote_edit_claim_token is null and remote_pin_claim_token is null
                       and (remote_removal_state is null or remote_removal_state in ('failed', 'ambiguous'))
                 `)
                 .run(claimToken, leaseExpiresAt, now, actor.id, projectId, publicationId)

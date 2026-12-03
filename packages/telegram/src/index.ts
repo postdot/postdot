@@ -5,3 +5,4 @@ export * from './poll'
 export * from './removal'
 
 export * from './edit'
+export * from './pin'

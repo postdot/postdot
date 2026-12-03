@@ -179,6 +179,14 @@ function publicationActivityTitle(action: string) {
             return m.activity_publication_edit_failed()
         case 'publication.edit_uncertain':
             return m.activity_publication_edit_uncertain()
+        case 'publication.pin_updated':
+            return m.publication_pin_activity_updated()
+        case 'publication.pin_failed':
+            return m.publication_pin_activity_failed()
+        case 'publication.pin_uncertain':
+            return m.publication_pin_activity_uncertain()
+        case 'publication.pin_reconciled':
+            return m.publication_pin_activity_reconciled()
         case 'publication.removed':
             return m.activity_publication_removed()
         case 'publication.removal_failed':
