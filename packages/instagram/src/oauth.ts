@@ -12,6 +12,7 @@ import {
     INSTAGRAM_GRAPH_VERSION,
     INSTAGRAM_OAUTH_PERMISSIONS,
     INSTAGRAM_PUBLISH_PERMISSIONS,
+    INSTAGRAM_UNIFIED_COMMENTS_PERMISSION,
     INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION,
     type InstagramFetcher,
 } from './publisher'
@@ -145,13 +146,10 @@ function hasUnifiedDebugScope(
     const scopes = debugData.data.scopes
     if (Array.isArray(scopes) && scopes.some(scope => scope === permission)) return true
     const granular = debugData.data.granular_scopes
-    if (
+    return (
         Array.isArray(granular) &&
         granular.some(entry => isRecord(entry) && entry.scope === permission)
-    ) {
-        return true
-    }
-    return false
+    )
 }
 
 function validToken(value: unknown): value is string {
@@ -527,6 +525,7 @@ export function createInstagramOAuth(options: {
                     data.expires_at < 0
                 )
                     throw new Error('invalid token metadata')
+                debugData = payload
                 if (data.expires_at === 0) nonExpiring = true
                 else {
                     expiresInSeconds = Math.floor((data.expires_at * 1000 - now()) / 1000)
@@ -578,25 +577,27 @@ export function createInstagramOAuth(options: {
         }
 
         if (!accountId || !username) {
-            try {
-                const debugUrl = new URL('https://graph.facebook.com/v26.0/debug_token')
-                debugUrl.search = new URLSearchParams({
-                    input_token: accessToken,
-                    access_token: `${options.clientId}|${options.clientSecret}`,
-                }).toString()
-                const debugRes = await fetcher(debugUrl, {
-                    method: 'GET',
-                    redirect: 'error',
-                    cache: 'no-store',
-                    credentials: 'omit',
-                    signal: AbortSignal.timeout(requestTimeoutMs),
-                    headers: { accept: 'application/json' },
-                })
-                debugData = (await debugRes.json().catch(() => null)) as Record<
-                    string,
-                    unknown
-                > | null
-            } catch {}
+            if (debugData === null) {
+                try {
+                    const debugUrl = new URL('https://graph.facebook.com/v26.0/debug_token')
+                    debugUrl.searchParams.set('input_token', accessToken)
+                    const debugRes = await fetcher(debugUrl, {
+                        method: 'GET',
+                        redirect: 'error',
+                        cache: 'no-store',
+                        credentials: 'omit',
+                        signal: AbortSignal.timeout(requestTimeoutMs),
+                        headers: {
+                            authorization: `Bearer ${options.clientId}|${options.clientSecret}`,
+                            accept: 'application/json',
+                        },
+                    })
+                    const payload: unknown = await debugRes.json().catch(() => null)
+                    if (debugRes.ok && isRecord(payload) && !carriesProviderError(payload)) {
+                        debugData = payload
+                    }
+                } catch {}
+            }
 
             let targetId: string | null = null
             const granular =
@@ -816,8 +817,8 @@ export function createInstagramOAuth(options: {
             // fallback meAppScopedId
         }
 
-        // Scope inspection needs the token metadata even when neither the lifetime
-        // nor the account lookup required it. A failed read only omits insights.
+        // Inspect token metadata once when absent so optional Unified Login scopes
+        // (insights, comments) are recorded. A failed read only omits them.
         if (debugData === null) {
             try {
                 const target = new URL('https://graph.facebook.com/v26.0/debug_token')
@@ -834,10 +835,11 @@ export function createInstagramOAuth(options: {
                     },
                 })
                 const payload: unknown = await response.json().catch(() => null)
-                if (response.ok && isRecord(payload) && !carriesProviderError(payload))
+                if (response.ok && isRecord(payload) && !carriesProviderError(payload)) {
                     debugData = payload
+                }
             } catch {
-                // insights stay unavailable; publishing is unaffected
+                // optional scopes stay omitted; publishing is unaffected
             }
         }
 
@@ -851,6 +853,11 @@ export function createInstagramOAuth(options: {
             hasUnifiedDebugScope(debugData, options.clientId, INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION)
         ) {
             unifiedScopes.push(INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION)
+        }
+        if (
+            hasUnifiedDebugScope(debugData, options.clientId, INSTAGRAM_UNIFIED_COMMENTS_PERMISSION)
+        ) {
+            unifiedScopes.push(INSTAGRAM_UNIFIED_COMMENTS_PERMISSION)
         }
 
         return {

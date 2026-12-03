@@ -87,6 +87,7 @@ test('the authorization request uses the fixed Instagram host, both publish scop
     expect(first.url.searchParams.get('scope')?.split(' ').sort()).toEqual([
         'instagram_business_basic',
         'instagram_business_content_publish',
+        'instagram_business_manage_comments',
         'instagram_business_manage_insights',
     ])
     expect(first.state.length).toBeGreaterThanOrEqual(32)
@@ -1050,4 +1051,39 @@ test('Unified login ignores insights scopes from metadata for another applicatio
     )
     const result = await item.complete()
     expect(result.tokens.scopes).not.toContain('instagram_manage_insights')
+})
+
+test('Unified inspects debug_token scopes for instagram_manage_comments without putting secrets in URLs', async () => {
+    const item = await unifiedLifetimeFixture(
+        { expires_in: 5183944 },
+        {
+            data: {
+                is_valid: true,
+                app_id: clientId,
+                scopes: [
+                    'instagram_basic',
+                    'instagram_content_publish',
+                    'instagram_manage_comments',
+                ],
+            },
+        }
+    )
+    const result = await item.complete()
+    expect(result.tokens.scopes).toContain('instagram_manage_comments')
+    for (const req of item.requests) {
+        expect(req.toString()).not.toContain(clientSecret)
+    }
+
+    const wrongApp = await unifiedLifetimeFixture(
+        { expires_in: 5183944 },
+        {
+            data: {
+                is_valid: true,
+                app_id: '999999999',
+                scopes: ['instagram_manage_comments'],
+            },
+        }
+    )
+    const omitted = await wrongApp.complete()
+    expect(omitted.tokens.scopes).not.toContain('instagram_manage_comments')
 })
