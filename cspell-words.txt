@@ -170,3 +170,6 @@ Systran
 Hootsuite
 Publer
 Typefully
+appview
+postgate
+resharing
