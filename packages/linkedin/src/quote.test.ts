@@ -100,10 +100,10 @@ describe('LinkedIn quote resolution', () => {
             })
         ).rejects.toThrow('could not be found')
         await expect(
-            resolveLinkedInQuote(
-                'https://www.linkedin.com/posts/alice_launch-activity-7300-abcd',
-                { accessToken: 'token', fetcher: api({}).fetcher }
-            )
+            resolveLinkedInQuote('https://www.linkedin.com/posts/alice_launch-activity-7300-abcd', {
+                accessToken: 'token',
+                fetcher: api({}).fetcher,
+            })
         ).rejects.toThrow('Use the link from Embed this post')
     })
 
