@@ -12,6 +12,8 @@
 - [/] **[UX-774]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-UX-774.md), design points validated, awaiting merge
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [/] **[RELEASE-748]** Prepare Postdot 0.1.0-alpha.15 `Priority: 🟠` `Complexity: L`
+
 ## Current direction
 
 The current published image is `0.1.0-alpha.14` (`ef5c42743`, `RELEASE-747`), with native
