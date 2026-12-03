@@ -110,3 +110,31 @@ export async function publicationDestinationConfirmed(
         )?.confirmed === 1
     )
 }
+
+export async function verifyPublishedDestination(
+    database: DatabaseHandle,
+    projectId: string,
+    publicationId: string,
+    channelId: string
+): Promise<{ readonly ok: boolean; readonly destination: ChannelDestinationIdentity | null }> {
+    const current = await readChannelDestination(database, projectId, channelId)
+    if (current === null) return { ok: true, destination: null }
+    if (await publicationDestinationConfirmed(database, projectId, publicationId)) {
+        return { ok: true, destination: current }
+    }
+
+    // A channel can be switched away and later reconnected to the original destination.
+    const snapshot = await database.sql.statement<{ json: string | null }, [string, string]>(`
+        select destination_snapshot_json as json
+        from publication_execution_revisions
+        where project_id = ?1 and publication_id = ?2
+        order by created_at desc, id desc
+        limit 1
+    `).get(projectId, publicationId)
+    if (!snapshot?.json) return { ok: false, destination: null }
+
+    const published = JSON.parse(snapshot.json) as ChannelDestinationIdentity
+    return sameDestination(published, current)
+        ? { ok: true, destination: current }
+        : { ok: false, destination: null }
+}

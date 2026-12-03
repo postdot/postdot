@@ -394,6 +394,7 @@ export interface PublicationSummary extends Publication {
 
 export interface PublicationEditorState {
     readonly threadMessages?: readonly PublicationThreadMessage[]
+    readonly remoteEditContent?: import('@postdot/core').RemoteEditContent
     readonly movement?: PublicationMovement
     readonly publication: Publication
     readonly post: Post

@@ -3,3 +3,5 @@ export * from './publisher'
 export * from './profile'
 export * from './poll'
 export * from './removal'
+
+export * from './edit'

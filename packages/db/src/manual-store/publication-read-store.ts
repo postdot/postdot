@@ -6,6 +6,7 @@ import {
     type PublicationTagFilter,
 } from '@postdot/core'
 
+import { createPublicationRemoteEditStore } from '../publication-remote-edit-store'
 import type { DatabaseHandle } from '../client'
 import type {
     PublicationEditorState,
@@ -1031,6 +1032,9 @@ export function createPublicationReadStore(
                     }
 
                     return {
+                        remoteEditContent: publicationRow.state === 'published'
+                            ? (await createPublicationRemoteEditStore(database).readLatest(normalizedProjectId, normalizedPublicationId))?.content
+                            : undefined,
                         threadMessages: await createPublicationThreadStore(
                             database
                         ).listPublication(normalizedProjectId, normalizedPublicationId),

@@ -616,3 +616,4 @@ export {
 } from './resumable-upload-checkpoints'
 export { jsonExtractTextSql } from './sql/dialect'
 export * from './project-guideline-store'
+export { createPublicationRemoteEditStore } from './publication-remote-edit-store'

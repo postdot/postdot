@@ -7,6 +7,7 @@
 
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
+- [/] **[PROV-775]** Edit published posts on supporting platforms `Priority: 🟠` `Complexity: L` [GitHub #112](https://github.com/postdot/postdot/issues/112)
 
 ## Current direction
 
