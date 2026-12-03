@@ -27,6 +27,7 @@ import {
     createLinkedInImagesPostPayload,
     createLinkedInTextPostPayload,
 } from './payload'
+import { LINKEDIN_QUOTE_REFUSED_MESSAGE } from './quote'
 
 export function createLinkedInTextPublisher(
     options: LinkedInTextPublisherOptions = {}
@@ -38,6 +39,11 @@ export function createLinkedInTextPublisher(
 
     return {
         async publishText(input) {
+            if (input.quoteUrn && !/^urn:li:(?:share|ugcPost):\d{1,20}$/.test(input.quoteUrn))
+                return permanentFailure(
+                    'invalid_input',
+                    'The LinkedIn reshare identifier is invalid'
+                )
             const validationError = validateInput(input)
             if (validationError !== null) return validationError
 
@@ -60,6 +66,7 @@ export function createLinkedInTextPublisher(
                             createLinkedInTextPostPayload({
                                 destination: normalizeDestination(input.destination),
                                 commentary: input.commentary,
+                                quoteUrn: input.quoteUrn,
                             })
                         ),
                         signal: controller.signal,
@@ -81,7 +88,15 @@ export function createLinkedInTextPublisher(
                 }
 
                 const providerMessage = await readProviderMessage(response, input.accessToken)
-                return classifyResponse(response, providerMessage)
+                const outcome = classifyResponse(response, providerMessage)
+                return input.quoteUrn &&
+                    outcome.type === 'permanent_failure' &&
+                    (response.status === 403 || response.status === 422)
+                    ? {
+                          ...outcome,
+                          errorMessage: `${LINKEDIN_QUOTE_REFUSED_MESSAGE} ${outcome.errorMessage}`,
+                      }
+                    : outcome
             } finally {
                 clearTimeout(timeout)
             }

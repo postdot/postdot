@@ -2,6 +2,7 @@ import { sourceContentSchema } from '@postdot/core'
 import { PostCompositionConflictError, type AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { copyFirstComments } from './duplicate-first-comments'
@@ -21,6 +22,7 @@ import type { AuthenticatedElysia, ManualStore } from './types'
 export interface PostRouteOptions {
     readonly projectChanges?: ProjectRealtimeHub
     readonly onWorkScheduled?: () => void
+    readonly quotes?: ReturnType<typeof createQuoteValidation>
     readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
 }
 
@@ -477,6 +479,15 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                             message: 'Scheduling a publication requires publication:dispatch',
                         },
                     })
+                }
+                for (const publication of body.publications) {
+                    if (publication.scheduledAt != null && publication.deliveryMode === 'automatic')
+                        await options.quotes?.checkContent(
+                            params.projectId,
+                            publication.channelId,
+                            user.id,
+                            publication.targetContent
+                        )
                 }
                 const created = await manualStore.createPost({
                     projectId: params.projectId,

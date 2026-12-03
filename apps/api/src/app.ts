@@ -60,6 +60,7 @@ import {
     type InstagramAnalyticsReader,
     type InstagramFetcher,
 } from '@postdot/instagram'
+import { linkedinChannelProfileValidationAdapter } from '@postdot/linkedin'
 import {
     mastodonChannelProfileValidationAdapter,
     type MastodonThreadReader,
@@ -410,6 +411,7 @@ function createDomainApp({
                     instagramChannelProfileValidationAdapter,
                     youtubeChannelProfileValidationAdapter,
                     mastodonChannelProfileValidationAdapter,
+                    linkedinChannelProfileValidationAdapter,
                 ],
             }),
         media,

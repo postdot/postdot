@@ -83,6 +83,7 @@ export type LinkedInMediaUploadOutcome =
       })
 
 export interface PublishLinkedInTextInput {
+    readonly quoteUrn?: string
     readonly accessToken: string
     readonly destination: LinkedInDestination
     readonly commentary: string
