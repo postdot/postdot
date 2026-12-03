@@ -28,9 +28,11 @@ export function blueskyPin(did: string, postUri: string) {
         return fetcher(`/xrpc/com.atproto.repo.getRecord?${query}`, { redirect: 'manual' })
     }
 
+    // A missing profile record is a known state: nothing is pinned, and pinning needs a profile.
     async function readProfile(fetcher: PinFetcher) {
         const response = await readRecord(profile, 'self', fetcher)
         const data = await readPinResponse(response)
+        if (response.status === 400 && data.error === 'RecordNotFound') return null
         if (
             !response.ok ||
             data.uri !== profileUri ||
@@ -57,6 +59,7 @@ export function blueskyPin(did: string, postUri: string) {
     return {
         async read(fetcher: PinFetcher) {
             const current = await readProfile(fetcher)
+            if (current === null) return false
             return current ? pinnedUri(current.value) === postUri : undefined
         },
         async request(
@@ -64,10 +67,17 @@ export function blueskyPin(did: string, postUri: string) {
             fetcher: PinFetcher
         ): Promise<PinRequest | boolean | ReturnType<typeof pinFailure>> {
             const current = await readProfile(fetcher)
-            if (!current)
+            if (current === null) {
+                if (!pinned) return false
                 return pinFailure(
                     'profile_unavailable',
                     'Set up your Bluesky profile before pinning a post'
+                )
+            }
+            if (!current)
+                return pinFailure(
+                    'profile_unreadable',
+                    'The Bluesky profile could not be read. Try again later'
                 )
             const wasPinned = pinnedUri(current.value) === postUri
             if (wasPinned === pinned) return wasPinned

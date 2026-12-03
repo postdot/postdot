@@ -88,3 +88,20 @@ test('unpinning leaves another post pinned and removes only the requested pin', 
     })
     expect(await protocol.read(current(post))).toBe(true)
 })
+
+test('treats a missing profile as unpinned and separates it from an unreadable profile', async () => {
+    const protocol = blueskyPin(did, post)!
+    const missing = async () =>
+        Response.json(
+            { error: 'RecordNotFound', message: 'Could not locate record' },
+            { status: 400 }
+        )
+    const unavailable = async () => Response.json({ error: 'InternalServerError' }, { status: 500 })
+    expect(await protocol.read(missing)).toBe(false)
+    expect(await protocol.request(false, missing)).toBe(false)
+    expect(await protocol.request(true, missing)).toMatchObject({ code: 'profile_unavailable' })
+    expect(await protocol.read(unavailable)).toBeUndefined()
+    expect(await protocol.request(false, unavailable)).toMatchObject({
+        code: 'profile_unreadable',
+    })
+})
