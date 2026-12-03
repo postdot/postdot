@@ -215,7 +215,9 @@ Provider setup remains provider-specific:
 - LinkedIn and X use provider applications with client identifiers and secrets,
   plus the exact callback URLs required by each provider. A production OAuth
   deployment will normally use HTTPS, while local provider rules must be
-  checked against the provider's current application policy.
+  checked against the provider's current application policy. X quote posts
+  stay off until **Quote posts** is turned on for a stored X application, since X
+  grants quotes only on some API plans. See [X quotes](/docs/providers/x/#quote-a-post).
 - DEV.to uses an API key entered when connecting its project channel and does
   not use the Bluesky metadata or callback model.
 - Providers with per-instance or token-based flows may need only the instance

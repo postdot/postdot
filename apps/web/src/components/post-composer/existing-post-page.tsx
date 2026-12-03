@@ -564,10 +564,10 @@ function ExistingPostEditor({
                                     channelId: activeEditor.channel.id,
                                 }}
                                 quoteUnavailable={
-                                    activeEditor.quoteUnavailable === 'server_unsupported'
+                                    activeEditor.quoteUnavailable
                                         ? providerRegistry
                                               .forExecution(activeEditor.profile.profile.execution)
-                                              ?.quote?.unavailable?.()
+                                              ?.quote?.unavailable?.(activeEditor.quoteUnavailable)
                                         : undefined
                                 }
                                 disabled={blocked || target.locked === true}

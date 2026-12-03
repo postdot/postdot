@@ -50,6 +50,11 @@ export interface XProviderAdapterOptions {
     readonly createPublisher?: () => XPublisher
     readonly fetcher?: XFetcher
     readonly refreshAccessToken?: typeof refreshAccessToken
+    /**
+     * Whether the X application that issued the credential has quote posts on. Without it,
+     * quotes stay off: X removed them from self-serve API plans.
+     */
+    readonly quotePostsEnabled?: (providerApplicationId: string | null) => Promise<boolean>
 }
 
 export function createXProviderAdapter(
@@ -84,9 +89,20 @@ async function executeXPublication(input: {
                     kind: 'failed',
                     outcome: permanentFailure('The publisher credential is unavailable'),
                 } as const
+            const applicationId = context.credential.providerApplicationId ?? null
+            if (
+                target.content.quoteUrl !== undefined &&
+                !(await options.quotePostsEnabled?.(applicationId))
+            ) {
+                return {
+                    kind: 'failed',
+                    outcome: permanentFailure(quotePolicy.applicationOptIn.refusal),
+                } as const
+            }
+
             const secrets = context.secrets
             const oauth = options.resolveOAuth
-                ? await options.resolveOAuth(context.credential.providerApplicationId ?? null)
+                ? await options.resolveOAuth(applicationId)
                 : options.oauth
 
             let accessToken = secrets.accessToken

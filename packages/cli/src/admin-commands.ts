@@ -1822,18 +1822,37 @@ export function registerAdminCommands(program: Command) {
         })
     providerApps
         .command('update')
-        .description('Update an OAuth provider application configuration from JSON.')
+        .description('Update an OAuth provider application configuration from JSON or options.')
         .requiredOption('--application <id>', 'Provider application identifier')
-        .requiredOption('--input <file|->', 'JSON object or stdin (-)')
+        .option('--input <file|->', 'JSON object or stdin (-)')
+        .addOption(
+            new Option(
+                '--quote-posts <state>',
+                'Native quote posts (X only; X grants them on some API plans only)'
+            ).choices(['on', 'off'])
+        )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
-                Options & { application: string; input: string }
+                Options & { application: string; input?: string; quotePosts?: 'on' | 'off' }
             >()
+            if (options.input === undefined && options.quotePosts === undefined) {
+                throw new CliError('Pass --input or --quote-posts.', 'invalid_input', 2)
+            }
             const route = connection(options).api.settings['provider-applications']({
                 applicationId: options.application,
             })
-            const input = await readJsonObject<Parameters<typeof route.patch>[0]>(options.input)
-            const body = await result(route.patch(input))
+            const input =
+                options.input === undefined
+                    ? {}
+                    : await readJsonObject<Parameters<typeof route.patch>[0]>(options.input)
+            const body = await result(
+                route.patch({
+                    ...input,
+                    ...(options.quotePosts === undefined
+                        ? {}
+                        : { quotePostsEnabled: options.quotePosts === 'on' }),
+                })
+            )
             output(body, `Updated provider application ${body.application.id}.`, options)
         })
     providerApps

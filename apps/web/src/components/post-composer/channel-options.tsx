@@ -80,7 +80,8 @@ export function ChannelOptions({
                                     type="button"
                                     variant="outline"
                                     size="xs"
-                                    disabled={disabled || Boolean(unavailable)}
+                                    // A quote set before quotes went off stays removable.
+                                    disabled={disabled || (Boolean(unavailable) && unset(value))}
                                     title={unavailable}
                                     aria-label={
                                         unavailable ? `${field.label}. ${unavailable}` : undefined
