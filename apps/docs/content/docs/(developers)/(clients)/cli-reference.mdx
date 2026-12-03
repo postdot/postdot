@@ -247,6 +247,27 @@ the edit details with `GET` on the same path. MCP clients can use
 `get_publication_platform_edit` and `edit_publication_on_platform`. The latter
 requires confirmation.
 
+## Pin or unpin a published channel version
+
+Read the external ID and current pin revision. Add `--expected-revision` to
+the write command when the result contains a revision.
+
+```bash
+postdot publications pin-details --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --refresh --json
+postdot publications pin-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" \
+  --expected-external-id "$EXTERNAL_ID" --request-id "$REQUEST_ID" --confirm --json
+```
+
+Use `unpin-remote` with the same options to unpin. Reuse the request ID for a
+retry of the same request. After an `uncertain` outcome, check the platform
+before submitting a new request.
+
+Project owners and editors can apply the change. API keys need
+`publication:dispatch` to call
+`POST /api/projects/{projectId}/publications/{publicationId}/pin-remote`.
+Pass `pinned: true` to pin or `pinned: false` to unpin. Read the pin details
+with `GET` on the same path. Use `?refresh=true` to check the platform.
+
 ## Inspect and schedule
 
 ```sh

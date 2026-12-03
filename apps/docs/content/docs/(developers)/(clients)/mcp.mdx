@@ -79,6 +79,11 @@ Use `get_bluesky_provider_analytics`, `get_devto_provider_analytics`, and
 `permanently_delete_project_media` requires `media:permanently_delete` and
 `confirm: true`. Transfer local media files through the CLI.
 
+Use `get_publication_platform_pin` to read the current pin and whether pinning
+replaces a previous pin. Use `set_publication_platform_pin` with
+`publication:dispatch` and `confirm: true` to pin or unpin a published channel
+version.
+
 Every tool declares whether it only reads, whether it can destroy data, and whether
 it reaches an external service.
 

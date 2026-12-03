@@ -15,9 +15,12 @@ you do not need to manually create a global provider application in Postdot.
 3. Continue to Mastodon and authorize the account you want to publish from.
 4. Return to Studio and verify the connected account and instance.
 
-Postdot requests `read:accounts`, `write:media` and `write:statuses`. These cover
-account verification, attachment upload and status publication. The instance must
-allow application registration and the requested access.
+Postdot requests `read:accounts`, `read:statuses`, `write:media`,
+`write:statuses` and `write:accounts`. These cover account verification, reading
+the current pin, attachment upload, publishing and pinning. If Studio asks for
+permission, reconnect the channel in **Channels**. If the connection is still active, use
+**Disconnect** first, then authorize the same account. If the profile reaches
+its pin limit, unpin a post before adding another.
 
 For a public installation, configure Postdot's HTTPS origin before connecting.
 The callback is `/api/oauth/mastodon/callback` on that origin; Postdot registers
