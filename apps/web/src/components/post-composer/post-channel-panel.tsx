@@ -276,6 +276,7 @@ export function PostChannelPanel({
         projectId: publication.projectId,
         publicationId: publication.id,
         platform: editProvider?.name ?? m.publication_pin_platform_fallback(),
+        label: editProvider?.engagementLabel,
         blocked: lifecycleBlocked || removeRemotePending,
         onRefresh,
         onAccessRefused,

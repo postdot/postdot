@@ -3860,5 +3860,14 @@
     "publication_engagement_activity_updated": "Réaction ou repartage mis à jour",
     "publication_engagement_activity_failed": "Échec de la réaction ou du repartage",
     "publication_engagement_activity_uncertain": "Réaction ou repartage en attente de confirmation",
-    "publication_engagement_activity_reconciled": "État de la réaction ou du repartage vérifié"
+    "publication_engagement_activity_reconciled": "État de la réaction ou du repartage vérifié",
+    "publication_engagement_mastodon_favourite": "Ajouter aux favoris sur Mastodon",
+    "publication_engagement_mastodon_unfavourite": "Retirer des favoris sur Mastodon",
+    "publication_engagement_mastodon_boost": "Partager sur Mastodon",
+    "publication_engagement_mastodon_unboost": "Annuler le partage sur Mastodon",
+    "publication_engagement_react_thumbs_up": "Réagir avec 👍",
+    "publication_engagement_remove_thumbs_up": "Retirer la réaction 👍",
+    "publication_engagement_telegram_forward": "Transférer à nouveau dans ce chat",
+    "publication_engagement_telegram_delete_forward": "Supprimer la copie transférée",
+    "publication_engagement_discord_publish": "Publier sur les serveurs abonnés"
 }

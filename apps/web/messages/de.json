@@ -3840,8 +3840,8 @@
     "publication_pin_activity_failed": "Anheftung konnte nicht geändert werden",
     "publication_pin_activity_uncertain": "Änderung der Anheftung unbestätigt",
     "publication_pin_activity_reconciled": "Anheftung auf der Plattform überprüft",
-    "publication_engagement_like": "Auf {platform} gefällt mir",
-    "publication_engagement_unlike": "Gefällt mir auf {platform} entfernen",
+    "publication_engagement_like": "Auf {platform} mit „Gefällt mir“ markieren",
+    "publication_engagement_unlike": "„Gefällt mir“ auf {platform} entfernen",
     "publication_engagement_repost": "Auf {platform} erneut teilen",
     "publication_engagement_undo_repost": "Erneutes Teilen auf {platform} rückgängig machen",
     "publication_engagement_reconnect": "Verbinden Sie diesen Kanal erneut, um die Aktion zu aktivieren.",
@@ -3860,5 +3860,14 @@
     "publication_engagement_activity_updated": "Reaktion oder geteilten Beitrag aktualisiert",
     "publication_engagement_activity_failed": "Reaktion oder erneutes Teilen fehlgeschlagen",
     "publication_engagement_activity_uncertain": "Bestätigung der Reaktion oder des erneuten Teilens ausstehend",
-    "publication_engagement_activity_reconciled": "Status der Reaktion oder des erneuten Teilens geprüft"
+    "publication_engagement_activity_reconciled": "Status der Reaktion oder des erneuten Teilens geprüft",
+    "publication_engagement_mastodon_favourite": "Auf Mastodon favorisieren",
+    "publication_engagement_mastodon_unfavourite": "Favorisierung auf Mastodon entfernen",
+    "publication_engagement_mastodon_boost": "Auf Mastodon teilen",
+    "publication_engagement_mastodon_unboost": "Teilen auf Mastodon rückgängig machen",
+    "publication_engagement_react_thumbs_up": "Mit 👍 reagieren",
+    "publication_engagement_remove_thumbs_up": "👍-Reaktion entfernen",
+    "publication_engagement_telegram_forward": "Erneut in diesen Chat weiterleiten",
+    "publication_engagement_telegram_delete_forward": "Weitergeleitete Kopie löschen",
+    "publication_engagement_discord_publish": "Auf folgenden Servern veröffentlichen"
 }

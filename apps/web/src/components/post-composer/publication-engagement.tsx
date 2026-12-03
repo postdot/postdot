@@ -20,7 +20,10 @@ const actions = ['like', 'repost'] as const
 type Action = (typeof actions)[number]
 type Details = Awaited<ReturnType<typeof api.getPublicationPlatformEngagement>>
 
-function actionLabel(action: Action, active: boolean, platform: string) {
+type Labeler = (action: Action, active: boolean) => string
+
+function actionLabel(action: Action, active: boolean, platform: string, label?: Labeler) {
+    if (label) return label(action, active)
     if (action === 'like')
         return active
             ? m.publication_engagement_unlike({ platform })
@@ -60,6 +63,7 @@ export function usePublicationEngagement(options: {
     projectId: string
     publicationId: string
     platform: string
+    label?: Labeler
     blocked: boolean
     getAccessEpoch: () => number
     onAccessRefused: () => void
@@ -127,7 +131,10 @@ export function usePublicationEngagement(options: {
         setOpened,
         items: actions.map((action, index) => {
             const item = details[index]?.data
-            if (!item || item.reason === 'unsupported') return null
+            // Hide actions this destination cannot offer, such as crossposting outside an
+            // announcement channel, instead of listing them disabled.
+            if (!item || item.reason === 'unsupported' || item.reason === 'announcement_required')
+                return null
             const oneWay = item.active && !item.canUndo
             const reason = oneWay ? m.publication_engagement_one_way() : reasonLabel(item.reason)
             return (
@@ -146,14 +153,21 @@ export function usePublicationEngagement(options: {
                         setError(undefined)
                         setConfirmation({ action, details: item, requestId: crypto.randomUUID() })
                     }}>
-                    <span>{actionLabel(action, item.active && item.canUndo, platform)}</span>
+                    <span>
+                        {actionLabel(action, item.active && item.canUndo, platform, options.label)}
+                    </span>
                     {reason ? <span className="max-w-52 text-xs">{reason}</span> : null}
                 </DropdownMenuItem>
             )
         }),
         dialog(channel: string, thread: boolean) {
             if (!confirmation) return null
-            const label = actionLabel(confirmation.action, confirmation.details.active, platform)
+            const label = actionLabel(
+                confirmation.action,
+                confirmation.details.active,
+                platform,
+                options.label
+            )
             return (
                 <Dialog
                     open

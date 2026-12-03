@@ -33,6 +33,8 @@ export interface ProviderDefinition {
     readonly supportsRemoteRemoval?: boolean
     readonly supportsRemoteEdit?: boolean
     readonly supportsRemotePin?: boolean
+    /** Platform vocabulary for engagement actions; the shared wording applies otherwise. */
+    readonly engagementLabel?: (action: 'like' | 'repost', active: boolean) => string
     readonly projectRemoteEdit?: (
         content: Record<string, unknown>,
         edit: RemoteEditContent

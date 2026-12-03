@@ -81,8 +81,8 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     const menu = page.getByRole('button', { name: 'Channel actions' })
     for (const [label, expectedActive] of [
-        ['Like on Mastodon', true],
-        ['Remove like on Mastodon', false],
+        ['Favourite on Mastodon', true],
+        ['Remove favourite on Mastodon', false],
     ] as const) {
         await menu.click()
         const action = page.getByRole('menuitem', { name: label, exact: true })

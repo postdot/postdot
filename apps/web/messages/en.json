@@ -3860,5 +3860,14 @@
     "publication_engagement_activity_updated": "Reaction or repost updated",
     "publication_engagement_activity_failed": "Reaction or repost failed",
     "publication_engagement_activity_uncertain": "Reaction or repost awaiting confirmation",
-    "publication_engagement_activity_reconciled": "Reaction or repost state checked"
+    "publication_engagement_activity_reconciled": "Reaction or repost state checked",
+    "publication_engagement_mastodon_favourite": "Favourite on Mastodon",
+    "publication_engagement_mastodon_unfavourite": "Remove favourite on Mastodon",
+    "publication_engagement_mastodon_boost": "Boost on Mastodon",
+    "publication_engagement_mastodon_unboost": "Undo boost on Mastodon",
+    "publication_engagement_react_thumbs_up": "React with 👍",
+    "publication_engagement_remove_thumbs_up": "Remove 👍 reaction",
+    "publication_engagement_telegram_forward": "Forward again to this chat",
+    "publication_engagement_telegram_delete_forward": "Delete the forwarded copy",
+    "publication_engagement_discord_publish": "Publish to following servers"
 }
