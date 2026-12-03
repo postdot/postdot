@@ -6056,7 +6056,6 @@ describe('Postdot API', () => {
             expect(connectionStartBody.provider).toBe('x')
             // Scopes are normalized (sorted) by the OAuth boundary.
             expect(connectionStartBody.scopes).toEqual([
-                'like.write',
                 'media.write',
                 'offline.access',
                 'tweet.read',

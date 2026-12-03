@@ -62,7 +62,7 @@ shows the confirmed state and offers undo where the platform supports it.
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Mastodon    | Boost and favourite. Reconnect for `write:favourites`. Boost uses `write:statuses`.                                                                                    |
 | Bluesky     | Repost and like. Reconnect for create and delete access to `app.bsky.feed.repost` and `app.bsky.feed.like` and read access to `app.bsky.feed.getPosts`.                |
-| X           | Repost and like. Reconnect for `like.write`. Repost uses `tweet.write`. Confirming an action may incur an X API charge.                                                |
+| X           | Repost, which uses `tweet.write`. X removed likes from self-serve API plans in April 2026. Confirming a repost may incur an X API charge.                              |
 | Discord     | Add or remove a thumbs-up with Read Message History and Add Reactions. Crossposting requires an announcement channel and has no API undo.                              |
 | Telegram    | Add or remove a thumbs-up in chats that allow it. Reposting forwards the message to the same chat. Undo deletes the forwarded copy if Telegram still permits deletion. |
 | LinkedIn    | Add or remove a reaction with an approved Community Management app and a matching `w_member_social_feed` or `w_organization_social_feed` grant.                        |

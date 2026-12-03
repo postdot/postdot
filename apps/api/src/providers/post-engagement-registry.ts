@@ -3,18 +3,17 @@ import { discordPlatformEngagement } from './discord/post-engagement'
 import { linkedinPlatformReaction } from './linkedin/post-engagement'
 import { mastodonPlatformEngagement } from './mastodon/post-engagement'
 import { telegramPlatformEngagement } from './telegram/post-engagement'
-import { xPlatformEngagement } from './x/engagement'
+import { xPlatformRepost } from './x/engagement'
 
 const shared = [
     blueskyPlatformEngagement,
     discordPlatformEngagement,
     mastodonPlatformEngagement,
-    xPlatformEngagement,
     telegramPlatformEngagement,
 ]
 const installed = {
     like: [...shared.map(factory => factory('like')), linkedinPlatformReaction],
-    repost: shared.map(factory => factory('repost')),
+    repost: [...shared.map(factory => factory('repost')), xPlatformRepost],
 }
 
 export function providerPostEngagement(action: keyof typeof installed, id: string) {
