@@ -29,7 +29,8 @@ export interface LinkedInQuoteCandidates {
 /**
  * Reads a LinkedIn post link. `/feed/update/urn:li:share:…` and the embed link name the post
  * exactly. `/posts/…-activity-…` and `urn:li:activity:…` name the feed activity, whose number
- * the post usually shares as a `share` or `ugcPost` URN, so both are tried.
+ * the post sometimes shares as a `share` or `ugcPost` URN, so both are tried before asking
+ * for the exact link.
  */
 export function parseLinkedInQuoteUrl(value: unknown): LinkedInQuoteCandidates {
     const url = parseQuoteUrl(value)
@@ -102,6 +103,11 @@ export async function resolveLinkedInQuote(
     if (forbidden)
         throw new QuoteTargetError(
             'This LinkedIn connection cannot read posts. Use the link from Embed this post on LinkedIn, which names the post exactly.'
+        )
+    // A feed activity number often differs from the post's own URN number.
+    if (!target.exact)
+        throw new QuoteTargetError(
+            'The LinkedIn post could not be found from this link. Use the link from Embed this post on LinkedIn, which names the post exactly.'
         )
     throw new QuoteTargetError('The LinkedIn post could not be found')
 }
