@@ -129,10 +129,7 @@ function Calendar({
                     '[&>button]:font-semibold [&>button]:text-primary data-[selected=true]:[&>button]:text-primary-foreground',
                     defaultClassNames.today
                 ),
-                outside: cn(
-                    'text-muted-foreground/45 aria-selected:text-muted-foreground/70',
-                    defaultClassNames.outside
-                ),
+                outside: cn('text-muted-foreground', defaultClassNames.outside),
                 disabled: cn('text-muted-foreground/45 opacity-100', defaultClassNames.disabled),
                 hidden: cn('invisible', defaultClassNames.hidden),
                 ...classNames,
