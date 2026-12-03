@@ -9,7 +9,7 @@
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [x] **[PROV-779]** Support native quote posts on Bluesky, X, Mastodon 4.5+ and LinkedIn (#115) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-779.md)
+- [x] **[PROV-780]** Support native quote posts on Bluesky, X, Mastodon 4.5+ and LinkedIn (#115) `Priority: 🟠` `Complexity: L` [Worklog](worklogs/2026-12-03-PROV-780.md)
 
 ## Current direction
 
@@ -28,7 +28,7 @@ Login, the DEV unpublish and opt-in Custom HTTP retraction (PROV-773). See the [
 Published edits (#112, PROV-775) use the same account checks, with confirmed
 channel changes kept alongside the original delivery. Platform pinning (#116,
 PROV-777) uses fenced requests and preserves confirmed pin state for Studio,
-the API, MCP and the CLI. Native quote posts (#115, PROV-779) cover Bluesky, X,
+the API, MCP and the CLI. Native quote posts (#115, PROV-780) cover Bluesky, X,
 Mastodon 4.5+ and LinkedIn reposts, checked with the platform before scheduling.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
