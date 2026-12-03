@@ -287,6 +287,24 @@ export function moveProjectSchedule(
     return typeof result === 'number' ? result + (((timestamp % 60_000) + 60_000) % 60_000) : result
 }
 
+/**
+ * A time of day in the project zone ("1:41 PM", "13:41"), optionally with the short weekday
+ * ("Thu 13:41"), for lists already grouped by day such as the Queue agenda.
+ */
+export function formatProjectTime(
+    timestamp: number,
+    timeZone: string,
+    locale: string = getLocale(),
+    { weekday = false }: { readonly weekday?: boolean } = {}
+): string {
+    return new Intl.DateTimeFormat(locale, {
+        ...(weekday ? { weekday: 'short' as const } : {}),
+        hour: hourStyle(locale),
+        minute: '2-digit',
+        timeZone,
+    }).format(new Date(timestamp))
+}
+
 /** "1:41 PM" on a 12-hour dial, "13:41" / "02:30" on a 24-hour one (the locale's own short time). */
 function hourStyle(locale: string): 'numeric' | '2-digit' {
     return usesTwelveHourClock(locale) ? 'numeric' : '2-digit'

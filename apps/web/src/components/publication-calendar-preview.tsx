@@ -49,6 +49,7 @@ import {
     type PublicationSummary,
 } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
+import { formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { loadPostPublications } from '@/lib/post-publications'
 import {
@@ -123,6 +124,21 @@ export function PublicationCalendarPreview({
             profileId: '',
         }
 
+    const whenOf = (item: PublicationSummary) =>
+        item.state === 'published' ? (item.publishedAt ?? item.scheduledAt) : item.scheduledAt
+    const dayOf = (timestamp: number) => {
+        const parts = getZonedDateTimeParts(timestamp, timeZone)
+        return `${parts.year}-${parts.month}-${parts.day}`
+    }
+    const openedWhen = publication ? whenOf(publication) : null
+    // The day was picked on the calendar: a channel on that same day reads as its time alone.
+    const channelTime = (item: PublicationSummary) => {
+        const when = whenOf(item)
+        return when !== null && openedWhen !== null && dayOf(when) === dayOf(openedWhen)
+            ? formatProjectTime(when, timeZone, locale)
+            : formatSchedule(when, timeZone, locale)
+    }
+
     return (
         <Dialog
             open={leading !== null}
@@ -183,13 +199,7 @@ export function PublicationCalendarPreview({
                                             {item.channelName}
                                         </span>
                                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                                            {formatSchedule(
-                                                item.state === 'published'
-                                                    ? (item.publishedAt ?? item.scheduledAt)
-                                                    : item.scheduledAt,
-                                                timeZone,
-                                                locale
-                                            )}
+                                            {channelTime(item)}
                                         </span>
                                         <PublicationStatus
                                             due={duePublicationIds.has(item.id)}
@@ -534,10 +544,7 @@ function PostQuickActions({
                             {m.post_cancel_all()}
                         </DropdownMenuItem>
                     ) : null}
-                    <RemoteRemovalMenuItem
-                        removal={remoteRemoval}
-                        publicationId={publication.id}
-                    />
+                    <RemoteRemovalMenuItem removal={remoteRemoval} publicationId={publication.id} />
                     <DropdownMenuItem
                         data-calendar-preview-trash="true"
                         onClick={() => void openPostDialog('delete')}
