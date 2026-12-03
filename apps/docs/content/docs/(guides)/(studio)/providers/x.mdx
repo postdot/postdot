@@ -42,9 +42,27 @@ for message limits, attachments and interrupted delivery.
 
 ## Quote a post
 
-Choose **Post to quote** and paste an `x.com` post link. X accepts quotes through
-its API only on some API plans, and an author can limit who may quote a post, so
-X gives the final answer at publication. See [quoting a post](/docs/providers/provider-capabilities/#quote-a-post).
+Quotes are off by default. On 20 April 2026 X removed quote posts from its
+self-serve API plans ([X API changelog](https://docs.x.com/changelog)), so most X
+applications cannot publish them. Until they are turned on, the **Post to quote**
+option is unavailable and says why.
+
+If your X API plan includes quotes, an administrator turns on **Quote posts** in
+**Settings > Platforms** for the X application. The same setting is
+`quotePostsEnabled` on `PATCH /api/settings/provider-applications/{applicationId}`,
+the `update_provider_application_configuration` MCP tool and
+`postdot settings provider-applications update --application <id> --quote-posts on`.
+An X application configured only through environment variables cannot turn
+quotes on. Add it in Settings instead.
+
+Then choose **Post to quote** and paste an `x.com` post link. An author can still
+limit who may quote a post, so X gives the final answer at publication. See
+[quoting a post](/docs/providers/provider-capabilities/#quote-a-post).
+
+A post scheduled with a quote before the setting was turned off fails at
+publication with that reason. It never goes out without its quote. When X refuses
+a quote because of the API plan (`403 not-authorized-for-resource`), the delivery
+result says so instead of reporting a generic failure.
 
 ## If the connection fails
 

@@ -103,12 +103,12 @@ Postdot checks the link with the platform before it schedules the post, and agai
 when it publishes. A link that names no post, a post that was deleted, or a post
 whose author does not allow quotes stops scheduling with the reason.
 
-| Destination | Quote rules                                                                                                                                                                                                               |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bluesky     | Paste a `bsky.app` post link. Images or a video can accompany the quote. A link card cannot. Postdot reads the post from the public Bluesky AppView and refuses posts whose author disabled quotes.                       |
-| X           | Paste an `x.com` or `twitter.com` post link. Images can accompany the quote. X decides at publication: it allows quotes through its API only on some API plans, and an author can limit who may quote a post.             |
-| Mastodon    | Paste the post link. A link from another server is looked up through your server. The server must run Mastodon 4.5 or later. A quote carries text only. **Who can quote this post** sets the new post's own quote policy. |
-| LinkedIn    | Paste the post link. The repost carries your commentary only. When the LinkedIn app cannot read posts, use the link from **Embed this post**, which names the post exactly.                                               |
+| Destination | Quote rules                                                                                                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky     | Paste a `bsky.app` post link. Images or a video can accompany the quote. A link card cannot. Postdot reads the post from the public Bluesky AppView and refuses posts whose author disabled quotes.                                                  |
+| X           | Quotes are off until an administrator turns on **Quote posts** for the X application, because X removed quotes from its self-serve API plans. Paste an `x.com` or `twitter.com` post link. Images can accompany the quote. X decides at publication. |
+| Mastodon    | Paste the post link. A link from another server is looked up through your server. The server must run Mastodon 4.5 or later. A quote carries text only. **Who can quote this post** sets the new post's own quote policy.                            |
+| LinkedIn    | Paste the post link. The repost carries your commentary only. When the LinkedIn app cannot read posts, use the link from **Embed this post**, which names the post exactly.                                                                          |
 
 Existing channels need the shipped quote-capable template and an explicitly
 adapted draft before the option appears. In a thread, the quote belongs to the
