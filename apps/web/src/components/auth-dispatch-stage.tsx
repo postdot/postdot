@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
-import { dispatchExampleDestinations as destinations } from '@/providers/identity-logos'
+import { dispatchExampleDestinations as destinations } from '@/providers/dispatch-example'
 
 type DestinationState = (typeof destinations)[number]['state']
 

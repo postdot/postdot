@@ -1,7 +1,14 @@
+import { lazy } from 'react'
+
 import type { PublisherCallbackResult } from '@/lib/publisher-connection-feedback'
 import * as m from '@/paraglide/messages.js'
 
-import { FacebookPagePickerDialog } from './facebook/page-picker-dialog'
+// Route search parsing runs in the entry bundle; the picker loads only when a selection is shown.
+const FacebookPagePickerDialog = lazy(() =>
+    import('./facebook/page-picker-dialog').then(module => ({
+        default: module.FacebookPagePickerDialog,
+    }))
+)
 
 export interface ProviderSelectionSearch {
     facebook_selection?: string

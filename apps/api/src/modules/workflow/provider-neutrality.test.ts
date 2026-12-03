@@ -39,6 +39,7 @@ const webComposition = new Set([
     'providers/api.ts',
     'providers/application-settings.ts',
     'providers/connection-callbacks.ts',
+    'providers/dispatch-example.ts',
     'providers/editor-dialects.ts',
     'providers/identity-logos.ts',
     'providers/registry.ts',

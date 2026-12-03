@@ -21,10 +21,3 @@ export const channelIcons = {
     x: xIcon,
     youtube: youtubeIcon,
 } as const
-
-export const dispatchExampleDestinations = [
-    { name: 'X', icon: xIcon, state: 'published' },
-    { name: 'LinkedIn', icon: linkedinIcon, state: 'queued' },
-    { name: 'Instagram', icon: instagramIcon, state: 'review' },
-    { name: 'Bluesky', icon: blueskyIcon, state: 'draft' },
-] as const

@@ -30,8 +30,9 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
         const history =
             typeof publicationId === 'string' &&
             /^[A-Za-z0-9_-]{1,100}$/.test(publicationId) &&
+            // Search validation runs in the entry bundle, so the registry check waits for render.
             typeof provider === 'string' &&
-            providerRegistry.get(provider)?.analytics?.assistantHistory === true &&
+            /^[a-z][a-z0-9-]{0,31}$/.test(provider) &&
             typeof metric === 'string' &&
             /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(metric) &&
             (from === undefined || to === undefined || from < to)
@@ -57,7 +58,10 @@ function readTimestamp(value: unknown) {
 function PerformanceRoute() {
     const { tagIds, days, deliveryChannel, publicationId, provider, metric, from, to } =
         Route.useSearch()
-    return publicationId && provider && metric ? (
+    return publicationId &&
+        provider &&
+        metric &&
+        providerRegistry.get(provider)?.analytics?.assistantHistory === true ? (
         <PerformanceHistory
             key={`${publicationId}:${provider}:${metric}:${from}:${to}`}
             publicationId={publicationId}

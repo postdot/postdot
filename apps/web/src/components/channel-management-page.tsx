@@ -5,7 +5,7 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 
 import { ChannelCreationDialog } from '@/components/channel-creation-dialog'
 import {
@@ -119,21 +119,23 @@ export function ChannelManagementPage({
             headerChildren={<ChannelScopeSwitch scope="project" projectId={project.id} />}
             title={m.channels_title()}>
             {providerSelection && SelectionDialog && canEditProject ? (
-                <SelectionDialog
-                    key={providerSelection.selection}
-                    projectId={project.id}
-                    channelId={providerSelection.channelId}
-                    channelName={
-                        channels.find(channel => channel.id === providerSelection.channelId)
-                            ?.name ?? providerSelection.providerName
-                    }
-                    selection={providerSelection.selection}
-                    onClose={() => void onDismissPublisherFeedback?.()}
-                    onConnected={async () => {
-                        await onDismissPublisherFeedback?.()
-                        await onRefreshProject()
-                    }}
-                />
+                <Suspense fallback={null}>
+                    <SelectionDialog
+                        key={providerSelection.selection}
+                        projectId={project.id}
+                        channelId={providerSelection.channelId}
+                        channelName={
+                            channels.find(channel => channel.id === providerSelection.channelId)
+                                ?.name ?? providerSelection.providerName
+                        }
+                        selection={providerSelection.selection}
+                        onClose={() => void onDismissPublisherFeedback?.()}
+                        onConnected={async () => {
+                            await onDismissPublisherFeedback?.()
+                            await onRefreshProject()
+                        }}
+                    />
+                </Suspense>
             ) : null}
 
             {error && lifecycle === null ? (
