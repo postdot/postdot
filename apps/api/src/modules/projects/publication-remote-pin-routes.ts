@@ -50,12 +50,13 @@ export function registerPublicationRemotePinRoutes<const Routes extends Record<s
                 const membership = await access.getProjectMembership(params.projectId, user.id)
                 if (!membership) return status(403, forbidden)
                 const canRefresh = membership.role === 'owner' || membership.role === 'editor'
-                return (
-                    (await remotePin.describe(
-                        { ...params, subjectId: user.id },
-                        query.refresh === 'true' && canRefresh
-                    )) ?? status(404, notFound)
+                const details = await remotePin.describe(
+                    { ...params, subjectId: user.id },
+                    query.refresh === 'true' && canRefresh
                 )
+                if (!details) return status(404, notFound)
+                const { pinned, revision, externalId, reason, replacesPrevious } = details
+                return { pinned, revision, externalId, reason, replacesPrevious }
             }
         )
         .post(

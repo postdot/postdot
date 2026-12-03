@@ -1,0 +1,47 @@
+import { pinFailure, readPinResponse, type PinFetcher, type PinRequest } from '@postdot/core'
+
+export function mastodonEngagement(
+    origin: string,
+    id: string,
+    token: string,
+    action: 'like' | 'repost'
+) {
+    const url = new URL(`/api/v1/statuses/${id}`, origin).href
+    const headers = { authorization: `Bearer ${token}` }
+    const verb = action === 'like' ? 'favourite' : 'reblog'
+    const field = action === 'like' ? 'favourited' : 'reblogged'
+
+    async function observe(response: Response) {
+        const status = await readPinResponse(response)
+        const original = status.id === id ? status : status.reblog
+        if (
+            typeof original !== 'object' ||
+            original === null ||
+            !('id' in original) ||
+            original.id !== id
+        )
+            return
+        const value = (original as Record<string, unknown>)[field]
+        return typeof value === 'boolean' ? value : undefined
+    }
+
+    return {
+        async read(fetcher: PinFetcher) {
+            const response = await fetcher(url, { headers, redirect: 'manual' })
+            if (response.status === 429)
+                return pinFailure(
+                    'rate_limited',
+                    'The platform is limiting requests. Try again later'
+                )
+            return response.ok ? observe(response) : undefined
+        },
+        request(active: boolean): PinRequest {
+            return {
+                url: `${url}/${active ? verb : `un${verb}`}`,
+                method: 'POST',
+                headers,
+                observe,
+            }
+        },
+    }
+}

@@ -30,6 +30,8 @@ channel changes kept alongside the original delivery. Platform pinning (#116,
 PROV-777) uses fenced requests and preserves confirmed pin state for Studio,
 the API, MCP and the CLI. Native quote posts (#115, PROV-780) cover Bluesky, X,
 Mastodon 4.5+ and LinkedIn reposts, checked with the platform before scheduling.
+Reactions and reposts (#117, PROV-781) share the platform action claim and
+journal across Studio, the API, MCP and the CLI.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),

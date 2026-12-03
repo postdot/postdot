@@ -790,3 +790,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[PROV-775]** Edit published posts on supporting platforms `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [GitHub #112](https://github.com/postdot/postdot/issues/112)
 - [x] **[PROV-777]** Pin and unpin published posts on supporting platforms `Priority: 🔵` `Complexity: L` `Completed: 2026-12-03` [GitHub #116](https://github.com/postdot/postdot/issues/116)
 - [x] **[PROV-782]** Enforce provider boundaries and keep credentials out of request URLs (#126, #130) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-03` [Worklog](../../worklogs/2026-12-03-PROV-782.md)
+- [x] **[PROV-781]** Support reposts and reactions on published channels (#117) `Priority: 🔵` `Complexity: L` `Completed: 2026-12-03` [Worklog](../../worklogs/2026-12-03-PROV-781.md)

@@ -15,6 +15,14 @@ export const telegramProvider = {
     suggestedName: 'Telegram',
     supportsRemoteRemoval: true,
     supportsRemotePin: true,
+    engagementLabel: (action, active) =>
+        action === 'like'
+            ? active
+                ? m.publication_engagement_remove_thumbs_up()
+                : m.publication_engagement_react_thumbs_up()
+            : active
+              ? m.publication_engagement_telegram_delete_forward()
+              : m.publication_engagement_telegram_forward(),
     supportsRemoteEdit: true,
     remoteEditUnavailable: content =>
         content.poll != null ? m.publication_edit_poll_unavailable() : undefined,

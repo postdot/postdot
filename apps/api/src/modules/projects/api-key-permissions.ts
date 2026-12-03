@@ -640,7 +640,12 @@ export function requiredApiKeyCapability(
     }
 
     if (resource === 'publications') {
-        if (detail.length === 2 && (detail[1] === 'edit-remote' || detail[1] === 'pin-remote')) {
+        if (
+            detail.length === 2 &&
+            (detail[1] === 'edit-remote' ||
+                detail[1] === 'pin-remote' ||
+                detail[1] === 'engagement-remote')
+        ) {
             if (normalizedMethod === 'GET') return 'project:read'
             return normalizedMethod === 'POST' ? 'publication:dispatch' : null
         }

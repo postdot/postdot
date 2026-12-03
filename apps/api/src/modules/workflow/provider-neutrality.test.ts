@@ -25,6 +25,7 @@ const apiComposition = new Set([
     'providers/engagement-registry.ts',
     'providers/operation-registry.ts',
     'providers/pin-registry.ts',
+    'providers/post-engagement-registry.ts',
     'providers/project-routes.ts',
     'providers/registry.ts',
     'providers/removal-registry.ts',

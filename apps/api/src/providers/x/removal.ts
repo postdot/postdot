@@ -2,11 +2,12 @@ import type { RemoteRemovalOutcome } from '@postdot/core'
 import { refreshAccessToken } from '@postdot/oauth'
 import { deleteXTweet, type XFetcher } from '@postdot/x'
 
+import { effectFetcher } from '../../modules/workflow/providers/effect-fetcher'
 import type { ProviderRemoval } from '../removal-contract'
 
 const REFRESH_BUFFER_MS = 60_000
 
-async function prepareXAccessToken(input: {
+export async function prepareXAccessToken(input: {
     readonly projectId: string
     readonly credentialId: string
     readonly forceRefresh: boolean
@@ -67,6 +68,7 @@ async function prepareXAccessToken(input: {
                         clientId: oauth.clientId,
                         clientAuthentication: oauth.clientAuthentication,
                         refreshToken,
+                        fetcher: effectFetcher(input.signal),
                     })
                     const newExpiresAt =
                         refreshed.expiresInSeconds !== null

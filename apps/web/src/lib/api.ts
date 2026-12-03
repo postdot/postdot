@@ -1886,6 +1886,41 @@ export const api = {
         )
     },
 
+    async getPublicationPlatformEngagement(
+        projectId: string,
+        publicationId: string,
+        action: 'like' | 'repost',
+        refresh = false
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['engagement-remote'].get({
+                    query: { action, refresh: refresh ? 'true' : undefined },
+                })
+        )
+    },
+
+    async setPublicationPlatformEngagement(
+        projectId: string,
+        publicationId: string,
+        input: {
+            action: 'like' | 'repost'
+            active: boolean
+            requestId: string
+            expectedExternalId: string
+            expectedRevision: string | null
+        }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['engagement-remote'].post(input)
+        )
+    },
+
     async getPublicationPlatformPin(projectId: string, publicationId: string, refresh = false) {
         return unwrap(
             await client.api

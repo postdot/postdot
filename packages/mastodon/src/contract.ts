@@ -16,6 +16,7 @@ export const MASTODON_REQUIRED_SCOPES = [
     'write:media',
     'write:statuses',
     MASTODON_PIN_SCOPE,
+    'write:favourites',
 ] as const
 export const MASTODON_DEFAULT_MAX_CHARACTERS = 500
 export const MASTODON_DEFAULT_MAX_MEDIA_ATTACHMENTS = 4

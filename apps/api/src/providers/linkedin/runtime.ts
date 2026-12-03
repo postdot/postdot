@@ -12,6 +12,7 @@ import { clientSecretPost, type OAuthAuthorizationServer } from '@postdot/oauth'
 import type { ProviderRuntimeContext } from '../runtime-context'
 export interface LinkedInRuntimeOptions {
     readonly linkedin?: {
+        readonly communityManagement?: boolean
         readonly clientId: string
         readonly clientSecret: string
         readonly authorizationServer?: OAuthAuthorizationServer
@@ -58,6 +59,9 @@ export function createLinkedInRuntime({
             if (configured.clientId === null || configured.clientSecret === null) return undefined
             return {
                 applicationId: configured.id,
+                communityManagement:
+                    options.linkedin?.clientId === configured.clientId &&
+                    options.linkedin.communityManagement === true,
                 clientId: configured.clientId,
                 clientSecret: configured.clientSecret,
                 authorizationServer:

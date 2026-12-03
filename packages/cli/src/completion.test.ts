@@ -99,3 +99,8 @@ test('completion generation supports JSON and rejects unsupported shells', async
         expect(script).toContain('__complete')
     }
 })
+
+test('completes engagement operations and their confirmation flag', () => {
+    expect(complete('publications', 'like-')).toEqual(['like-details', 'like-remote'])
+    expect(complete('publications', 'undo-repost-remote', '--')).toContain('--confirm')
+})
