@@ -176,7 +176,11 @@ POSTDOT_INSTAGRAM_CONFIG_ID=your_meta_configuration_id
    configuration using the **Instagram API (Unified Login)** template.
 3. Select **Instagram accounts** under Assets, request `instagram_basic`,
    `instagram_content_publish`, `instagram_manage_insights` (for Performance insights),
-   and `instagram_manage_messages`, and select **System-user access token**.
+   `instagram_manage_comments` (for comments, replies and first comments), and
+   `instagram_manage_messages`, and select **System-user access token**.
+   Direct Instagram Login requests `instagram_business_basic`,
+   `instagram_business_content_publish`, `instagram_business_manage_insights` and
+   `instagram_business_manage_comments`.
 4. Register the deployment callback under **Facebook Login for Business** ->
    **Settings** -> **Valid OAuth Redirect URIs**:
    `https://<postdot-domain>/api/oauth/instagram/callback`.
@@ -190,6 +194,11 @@ Facebook Page publishing uses Meta OAuth with the permissions `pages_show_list`,
 insights in **Performance**, also grant `read_insights` in your Meta app setup.
 Existing connections without `read_insights` continue publishing normally and
 show a reconnect prompt in **Performance** until reconnected.
+
+To read comments, reply and post first comments, Postdot also requests
+`pages_read_user_content` and `pages_manage_engagement`. Connections made
+before these permissions continue publishing and show a reconnect prompt in
+the comments panel until reconnected.
 
 ## YouTube
 

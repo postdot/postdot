@@ -135,6 +135,19 @@ If you connected using Instagram Login, delete the post in Instagram.
 See [Meta's Instagram media reference](https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/#deleting)
 for the current permissions and supported media.
 
+## Comments and first comments
+
+Postdot can read comments and replies, send comment replies and post prepared
+first comments on published Instagram media.
+
+- **Facebook Login (Unified Login)**: add `instagram_manage_comments` to your
+  Meta Business Login configuration and reconnect the channel.
+- **Direct Instagram Login**: reconnect the channel so Meta grants
+  `instagram_business_manage_comments`.
+
+Connections without comment permission continue publishing normally and show a
+reconnect notice in the comments section without making outbound comment calls.
+
 ## If authorization or delivery fails
 
 - **App mode and permissions**: When the Meta app is in Development mode, only
