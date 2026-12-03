@@ -72,14 +72,15 @@ channel versions keep their own content.
 
 | Platform      | Editable content                                                                                                     |
 | ------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Mastodon      | Post text. Visibility and attachments stay fixed. Changing poll options on Mastodon can reset votes.                 |
+| Mastodon      | Post text. Visibility, attachments, content warning and poll stay as published. A closed poll blocks the edit.       |
 | DEV Community | Title, Markdown body, tags, cover image URL, canonical URL and series.                                               |
 | Discord       | Text of a message sent by the connected bot.                                                                         |
 | Telegram      | Text of a message sent by the connected bot, or the caption of its media or album. Published polls cannot be edited. |
 | LinkedIn      | Commentary. Published media stays fixed.                                                                             |
 | Facebook Page | Page post message.                                                                                                   |
 
-For a thread, the editor changes the first message. The platform applies its
+For a thread, only the first message changes; later messages stay as published.
+The platform applies its
 current content limits. Bluesky, X and Instagram do not expose published-post
 editing through their APIs. For manual channels and versions published by hand,
 make changes directly on the platform.

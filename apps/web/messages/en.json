@@ -3742,6 +3742,7 @@
     "publication_edit_tags": "Tags, separated by commas",
     "publication_edit_cover": "Cover image URL",
     "publication_edit_poll_votes": "Changing a published poll’s options can reset its votes. Only the post text can be changed here.",
+    "publication_edit_thread_first": "Only the first message of this thread changes. The other messages stay as published.",
     "publication_edit_poll_unavailable": "Telegram does not allow editing published polls.",
     "publication_edit_manual": "This channel was published by hand. Make any changes directly on the platform.",
     "publication_edit_unsupported": "This platform’s API does not allow editing published posts from Postdot.",

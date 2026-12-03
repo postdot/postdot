@@ -3742,6 +3742,7 @@
     "publication_edit_tags": "Etiquetas separadas por comas",
     "publication_edit_cover": "URL de la imagen de portada",
     "publication_edit_poll_votes": "Cambiar las opciones de una encuesta publicada puede reiniciar los votos. Aquí solo puedes editar el texto de la publicación.",
+    "publication_edit_thread_first": "Solo cambia el primer mensaje de este hilo. Los demás mensajes se quedan como se publicaron.",
     "publication_edit_poll_unavailable": "Telegram no permite editar encuestas publicadas.",
     "publication_edit_manual": "Este canal se publicó manualmente. Haz los cambios directamente en la plataforma.",
     "publication_edit_unsupported": "La API de esta plataforma no permite editar publicaciones desde Postdot.",

@@ -351,6 +351,7 @@ export function PostChannelPanel({
                         publicationId={publication.id}
                         platform={editProvider.name}
                         channel={channelAccountLabel}
+                        thread={(editor.threadMessages?.length ?? 0) > 1}
                         onClose={() => setEditRemoteOpen(false)}
                         onUpdated={onRefresh}
                         onAccessRefused={onAccessRefused}

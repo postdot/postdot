@@ -3742,6 +3742,7 @@
     "publication_edit_tags": "Durch Kommas getrennte Schlagwörter",
     "publication_edit_cover": "URL des Titelbilds",
     "publication_edit_poll_votes": "Wenn Sie die Optionen einer veröffentlichten Umfrage ändern, können Stimmen zurückgesetzt werden. Hier können Sie nur den Beitragstext ändern.",
+    "publication_edit_thread_first": "Nur die erste Nachricht dieses Threads wird geändert. Die übrigen Nachrichten bleiben wie veröffentlicht.",
     "publication_edit_poll_unavailable": "Telegram erlaubt keine Änderungen an veröffentlichten Umfragen.",
     "publication_edit_manual": "Diese Kanalversion wurde manuell veröffentlicht. Nehmen Sie Änderungen direkt auf der Plattform vor.",
     "publication_edit_unsupported": "Die API dieser Plattform erlaubt keine Änderungen an veröffentlichten Beiträgen über Postdot.",

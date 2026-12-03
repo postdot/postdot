@@ -3742,6 +3742,7 @@
     "publication_edit_tags": "Étiquettes séparées par des virgules",
     "publication_edit_cover": "URL de l’image de couverture",
     "publication_edit_poll_votes": "Modifier les options d’un sondage publié peut réinitialiser ses votes. Ici, vous pouvez seulement modifier le texte de la publication.",
+    "publication_edit_thread_first": "Seul le premier message de ce fil est modifié. Les autres messages restent tels qu’ils ont été publiés.",
     "publication_edit_poll_unavailable": "Telegram ne permet pas de modifier les sondages publiés.",
     "publication_edit_manual": "Ce canal a été publié manuellement. Modifiez la publication directement sur la plateforme.",
     "publication_edit_unsupported": "L’API de cette plateforme ne permet pas de modifier les publications depuis Postdot.",

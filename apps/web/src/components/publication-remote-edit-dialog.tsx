@@ -52,6 +52,7 @@ interface Props {
     publicationId: string
     platform: string
     channel: string
+    thread: boolean
     onClose: () => void
     onUpdated: () => Promise<unknown>
     onAccessRefused: () => void
@@ -159,6 +160,11 @@ export function PublicationRemoteEditDialog(props: Props) {
                 </DialogHeader>
                 {details.isPending ? <p role="status">{m.common_loading()}</p> : null}
                 {details.error ? <p role="alert">{editError(details.error)}</p> : null}
+                {props.thread ? (
+                    <p className="text-sm text-muted-foreground">
+                        {m.publication_edit_thread_first()}
+                    </p>
+                ) : null}
                 {info?.notice === 'poll_votes' ? (
                     <p className="text-sm text-muted-foreground">
                         {m.publication_edit_poll_votes()}
