@@ -21,7 +21,7 @@ const providerNamePattern =
 // Match the single-letter provider only in provider-specific contexts. In shared UI,
 // 'x' also denotes a coordinate or a drag axis.
 const xProviderPattern =
-    /(?:@postdot\/x|@iconify-icons\/logos\/x|(?:^|\/)providers\/x|\/publisher\/x)(?:[/'"`]|$)|(?:\bx|X)(?:Publisher|Callback|OAuth|ChannelProfile|PostText|Provider|Application|Connection|Runtime|Adapters)\w*|\b(?:provider(?:Id)?|contractId|platform)\s*[!=]==?\s*['"]x['"]/
+    /(?:@postdot\/x|@iconify-icons\/logos\/x|(?:^|\/)providers\/x|\/publisher\/x)(?:[/'"`]|$)|(?:\bx|X)(?:Publisher|Callback|OAuth|ChannelProfile|PostText|Provider|Application|Connection|Runtime|Adapters)\w*|\w*(?:[kK]ind|[pP]rofile(?:Id)?|[pP]rovider(?:Id)?|[pP]latform|[cC]ontract(?:Id)?|[pP]ublisher|Id|\bid)\s*[!=]==?\s*['"]x['"]|['"]x['"]\s*[!=]==?\s*[\w.?]*(?:[kK]ind|[pP]rofile(?:Id)?|[pP]rovider(?:Id)?|[pP]latform|[cC]ontract(?:Id)?|[pP]ublisher|Id|\bid)\b|\bcase\s+['"]x['"]\s*:/
 
 export function findProviderViolations(
     file: string,
