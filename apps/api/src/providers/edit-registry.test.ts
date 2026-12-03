@@ -23,6 +23,7 @@ const target: EditTarget = {
 }
 
 const text = { text: 'Updated text' }
+const token = 'fixture-token'
 const cases: {
     provider: string
     target?: Partial<EditTarget>
@@ -94,7 +95,7 @@ const cases: {
         target: { destinationId: '-1001234567890', externalId: '-1001234567890:42' },
         content: text,
         method: 'POST',
-        path: '/botfixture-token/editMessageText',
+        path: `/bot${token}/editMessageText`,
         body: { chat_id: '-1001234567890', message_id: 42, text: text.text },
         response: () => Response.json({ ok: true, result: { message_id: 42 } }),
         failure: () =>
@@ -113,7 +114,7 @@ const cases: {
         },
         content: text,
         method: 'POST',
-        path: '/botfixture-token/editMessageCaption',
+        path: `/bot${token}/editMessageCaption`,
         body: { chat_id: '-1001234567890', message_id: 42, caption: text.text },
         response: () => Response.json({ ok: true, result: { message_id: 42 } }),
         failure: () =>
@@ -125,7 +126,7 @@ const cases: {
         target: { destinationType: 'member', externalId: 'urn:li:ugcPost:42' },
         content: text,
         method: 'POST',
-        path: '/rest/posts/urn%3Ali%3AugcPost%3A42',
+        path: '/rest/posts/urn%3Ali%3A' + 'ugcPost%3A42',
         headers: { 'x-restli-method': 'PARTIAL_UPDATE', 'x-restli-protocol-version': '2.0.0' },
         body: { patch: { $set: { commentary: text.text } } },
         response: () => new Response(null, { status: 204 }),
@@ -150,7 +151,7 @@ for (const fixture of cases) {
         const adapter = providerEdit(fixture.provider)!
         const request = adapter.prepareRequest(
             { ...target, ...fixture.target },
-            'fixture-token',
+            token,
             fixture.content
         )
         if ('state' in request) throw new Error(request.message)

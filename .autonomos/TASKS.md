@@ -7,7 +7,6 @@
 
 - [/] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` [Draft scope](specs/SPEC-020-youtube-publishing.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
-- [/] **[PROV-775]** Edit published posts on supporting platforms `Priority: 🟠` `Complexity: L` [GitHub #112](https://github.com/postdot/postdot/issues/112)
 
 ## Current direction
 
@@ -23,6 +22,8 @@ with a trash, restore and permanent deletion ([ADR-107](decisions/ADR-107-deleti
 Platform removal for GitHub #94 covers Mastodon, X and Bluesky (PROV-769), plus
 Discord, Telegram, LinkedIn and Facebook Page (PROV-771), then Instagram with Facebook
 Login, the DEV unpublish and opt-in Custom HTTP retraction (PROV-773). See the [parity audit](reviews/platform-action-parity.md) (#95).
+Published edits (#112, PROV-775) use the same account checks, with confirmed
+channel changes kept alongside the original delivery.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),
