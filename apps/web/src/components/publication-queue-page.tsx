@@ -9,8 +9,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
-import { PublicationList } from '@/components/dashboard-publication-parts'
-import type { EmptyStateIllustration } from '@/components/empty-state'
+import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
@@ -21,6 +20,7 @@ import { PublicationBulkCancellationDialog } from '@/components/publication-bulk
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { QueryErrorState } from '@/components/query-error-state'
+import { QueueAgenda } from '@/components/queue-agenda'
 import { api, formatApiError, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
@@ -78,6 +78,7 @@ export function PublicationQueuePage({
         onPurgePost,
         onRestorePost,
         onDuplicateDraftPublication,
+        onDuplicatePost,
         onPublish,
         onRetryPublication,
         onReschedulePublications,
@@ -159,6 +160,10 @@ export function PublicationQueuePage({
         setSelectedPublicationIds(new Set())
     }, [initialTagIdsKey])
     const duePublicationIds = useMemo(() => new Set(due.map(publication => publication.id)), [due])
+    const channelsById = useMemo(
+        () => new Map(channels.map(channel => [channel.id, channel])),
+        [channels]
+    )
     const channel = channels.find(item => item.id === channelId)
     const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual'
     const queueHasWork =
@@ -244,11 +249,14 @@ export function PublicationQueuePage({
         selectedPublications.every(publication => publication.state === 'scheduled')
     const canCancelSelection = canRescheduleSelection
 
-    function togglePublicationSelection(publicationId: string) {
+    /** A row is a post (every visible channel of it) or one channel. */
+    function changeRowSelection(rows: readonly PublicationSummary[], selected: boolean) {
         setSelectedPublicationIds(current => {
             const next = new Set(current)
-            if (next.has(publicationId)) next.delete(publicationId)
-            else next.add(publicationId)
+            for (const publication of rows) {
+                if (selected) next.add(publication.id)
+                else next.delete(publication.id)
+            }
             return next
         })
     }
@@ -294,6 +302,16 @@ export function PublicationQueuePage({
             clearPublicationSelection()
         }
         return succeeded
+    }
+
+    function duplicatePost(postId: string) {
+        void onDuplicatePost(postId).then(copy => {
+            if (copy === null) return
+            void navigate({
+                to: '/dashboard/projects/$projectId/posts/$postId',
+                params: { projectId: project.id, postId: copy },
+            })
+        })
     }
 
     function duplicateDraft(publicationId: string) {
@@ -612,13 +630,15 @@ export function PublicationQueuePage({
                                     },
                                 ]}
                                 ariaLabel={m.queue_bulk_actions()}
+                                allSelected={allVisibleSelected}
                                 clearLabel={m.queue_clear_selection()}
                                 onClear={clearPublicationSelection}
+                                onToggleAll={toggleAllVisiblePublications}
+                                toggleAllLabel={m.queue_select_all_visible()}
                                 selectedCount={selectedCount}
                                 selectionSummary={m.queue_selected_publications({
                                     count: selectedCount,
                                 })}
-                                showClearSelection={!allVisibleSelected}
                             />
                         </div>
                     ) : null}
@@ -650,9 +670,9 @@ export function PublicationQueuePage({
                     )
                 ) : queueQuery.isError && useServerQueue ? (
                     <QueryErrorState onRetry={() => void queueQuery.refetch()} />
-                ) : (
-                    <PublicationList
-                        emptyAction={
+                ) : visiblePublications.length === 0 ? (
+                    <EmptyState
+                        action={
                             hasActiveFilters ? (
                                 <Button
                                     onClick={() => {
@@ -692,54 +712,50 @@ export function PublicationQueuePage({
                                 </Button>
                             )
                         }
-                        emptyDescription={
+                        description={
                             needsFirstChannel && filter === 'all'
                                 ? m.channels_empty_description()
                                 : queueEmptyDescription(filter)
                         }
-                        emptyIllustration={queueEmptyIllustration(filter)}
-                        emptyLayout="default"
-                        emptyTitle={
+                        illustration={queueEmptyIllustration(filter)}
+                        layout="default"
+                        title={
                             needsFirstChannel && filter === 'all'
                                 ? m.overview_setup_channels_title()
                                 : queueEmptyTitle(filter)
                         }
-                        onToggleSelection={
-                            canEditProject
-                                ? publication => togglePublicationSelection(publication.id)
-                                : undefined
-                        }
-                        duePublicationIds={duePublicationIds}
-                        onDeleteDraft={
-                            canEditProject
+                        className="mt-4"
+                        data-publication-empty-state="true"
+                    />
+                ) : (
+                    <QueueAgenda
+                        actions={{
+                            onPublish: canEditProject ? onPublish : undefined,
+                            onUndoPublish: canEditProject ? onUndoPublish : undefined,
+                            onRetry: canEditProject ? onRetryPublication : undefined,
+                            onDeleteDraft: canEditProject
                                 ? publication => setDraftToDelete(publication.id)
-                                : undefined
-                        }
-                        onDuplicateDraft={canEditProject ? duplicateDraft : undefined}
-                        onCancelPost={
-                            canEditProject
+                                : undefined,
+                            onDuplicateDraft: canEditProject ? duplicateDraft : undefined,
+                            onDuplicatePost: canEditProject ? duplicatePost : undefined,
+                            onCancelPost: canEditProject
                                 ? (postId, scheduled) =>
                                       void openPostCancellation(postId, scheduled)
-                                : undefined
-                        }
-                        onDeletePost={
-                            canEditProject
+                                : undefined,
+                            onDeletePost: canEditProject
                                 ? (postId, visible) => void openPostDeletion(postId, visible)
-                                : undefined
-                        }
-                        onPublish={canEditProject ? onPublish : undefined}
-                        onUndoPublish={canEditProject ? onUndoPublish : undefined}
-                        onRetry={canEditProject ? onRetryPublication : undefined}
+                                : undefined,
+                        }}
+                        channelsById={channelsById}
+                        duePublicationIds={duePublicationIds}
+                        onToggleSelection={canEditProject ? changeRowSelection : undefined}
                         pending={pending}
                         publications={visiblePublications}
-                        showPostLink
-                        groupByPost={view === 'posts'}
-                        allSelected={allVisibleSelected}
-                        onToggleAll={canEditProject ? toggleAllVisiblePublications : undefined}
                         readOnly={!canEditProject}
                         selectedPublicationIds={selectedPublicationIds}
-                        showCreationDate={filter === 'draft'}
+                        sort={sort}
                         timeZone={project.timeZone}
+                        view={view}
                     />
                 )}
                 {filter !== 'deleted' &&

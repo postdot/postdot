@@ -310,7 +310,10 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     await expectNoHorizontalOverflow(page)
     const publicationLinks = page.locator('a[data-publication-edit-link="true"]')
     await expect(publicationLinks).toHaveCount(2)
-    await expect(publicationLinks.nth(0)).toContainText('E2E-121 narrow new publication content')
+    // UX-772: one agenda row per post; its channels are marks linking to each version.
+    await expect(page.locator('[data-publication-selection-card]').first()).toContainText(
+        'E2E-121 narrow new publication content'
+    )
 
     await page.setViewportSize({ width: 768, height: 900 })
     await expectNoHorizontalOverflow(page)

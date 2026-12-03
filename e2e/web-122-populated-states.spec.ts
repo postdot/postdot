@@ -173,14 +173,14 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.locator('[data-active-filters="true"]')).toHaveCount(0)
     await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(8)
     await expect(page.locator('[data-queue-publication-list="true"]')).toHaveCount(1)
-    const publicationTable = page.locator('[data-publication-table-header="true"]')
-    // Per post by default (ADR-103 §3): the post heads each group, rows name the channel.
-    await expect(publicationTable).toContainText('Channel')
-    await expect(publicationTable).toContainText('Action')
-    await expect(
-        publicationTable.locator('[data-queue-select-all="true"] input[type="checkbox"]')
-    ).toHaveCount(1)
-    await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toHaveCount(0)
+    // UX-772: an agenda, per post by default (ADR-103 §3): what needs a hand leads, then the
+    // work by when it happens; each channel is a mark linking to its version.
+    const agenda = page.locator('[data-queue-agenda]')
+    await expect(agenda.locator('[data-queue-section]').first()).toHaveAttribute(
+        'data-queue-section',
+        'attention'
+    )
+    await expect(page.getByRole('heading', { name: /^Needs attention \d+$/ })).toHaveCount(1)
 
     await page.getByRole('tab', { name: 'Needs attention 1', exact: true }).click()
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toHaveCount(1)
@@ -240,12 +240,12 @@ test('explains why a draft appears in the attention queue', async ({ page }, inf
     )
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     const review = page
-        .locator('[data-publication-edit-link="true"]')
+        .locator('[data-publication-selection-card="true"]')
         .filter({ hasText: 'Review draft' })
     const compatible = page
-        .locator('[data-publication-edit-link="true"]')
+        .locator('[data-publication-selection-card="true"]')
         .filter({ hasText: 'Compatible draft' })
-    await expect(review).toContainText('Draft')
+    await expect(review.locator('[data-queue-channel-state="draft"]')).toHaveCount(1)
     await expect(review).toContainText('Review required')
     await expect(compatible).not.toContainText('Review required')
     for (const width of [1280, 390]) {

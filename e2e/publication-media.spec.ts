@@ -9,6 +9,7 @@ import { openLanguageMenu, switchTheme } from './locale'
 import {
     composerText,
     compositionSaved,
+    editActiveChannel,
     openAllChannels,
     openChannel,
     saveButton,
@@ -1499,10 +1500,12 @@ test('persists mixed and media-only publications through the dashboard', async (
     const calendarLeadId = await calendarEditorEvent.getAttribute('data-event-id')
     await calendarEditorEvent.click()
     await expect(page.getByRole('heading', { name: sourceText, exact: true })).toBeVisible()
+    // UX-772: the quick view draws the selected channel as its platform shows it, so a
+    // channel with its own text reads that text under the post title.
     await expect(
         page
             .getByRole('region', { name: 'Content', exact: true })
-            .getByText(sourceText, { exact: true })
+            .getByText(targetText, { exact: true })
     ).toBeVisible()
     await page
         .locator('[data-calendar-preview]')
@@ -1529,8 +1532,8 @@ test('persists mixed and media-only publications through the dashboard', async (
     await calendarEditorEvent.click()
     await expect(
         page
-            .getByRole('region', { name: 'Content', exact: true })
-            .getByText(editedCalendarSource, { exact: true })
+            .locator('[data-calendar-preview]')
+            .getByRole('heading', { name: editedCalendarSource, exact: true })
     ).toBeVisible()
     await page.getByRole('button', { name: 'Close', exact: true }).click()
     // This journey compares channel rows, so it reads the queue per channel.
@@ -1542,6 +1545,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     ).toBeVisible()
 
     await mixedPublications.filter({ hasText: channelName }).first().click()
+    await editActiveChannel(page)
     // The edit made from the calendar changed the post text, kept as pending work (ADR-103
     // §6); each channel keeps its own text in its tab (SPEC-013).
     await expect(page.getByRole('heading', { name: editedCalendarSource, level: 1 })).toBeVisible()
@@ -1626,7 +1630,11 @@ test('persists mixed and media-only publications through the dashboard', async (
     expect(assetId).toEqual(expect.any(String))
 
     await page.getByRole('link', { name: /Back to queue/ }).click()
-    await mixedPublications.filter({ hasText: secondChannelName }).first().click()
+    // Queue reads per post again: each channel is its mark, named by its accessible label.
+    await mixedPublications
+        .and(page.getByRole('link', { name: new RegExp(secondChannelName) }))
+        .first()
+        .click()
     await expect(page.getByRole('heading', { name: editedCalendarSource, level: 1 })).toBeVisible()
     await expect(composerText(page)).toHaveText(secondTargetText)
     const secondMixedTarget = await savedTargetContent(page)
@@ -1639,6 +1647,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     await expect(
         page.getByRole('heading', { name: 'Media · 1', exact: true, level: 1 })
     ).toBeVisible()
+    await editActiveChannel(page)
     // A media-only post opens with an empty editor and its media; the editor toolbar sits above
     // the attachments in every theme and width.
     const mediaOnlyEditor = page.locator('[data-new-publication-editor="true"]')

@@ -813,16 +813,12 @@ test('opens the shared post from queue and keeps every destination reachable', a
     const pair = await createDraftPair(page)
     const first = await pair.read(page, pair.first)
     await page.goto(`/dashboard/projects/${pair.id}/queue?filter=draft`)
-    const cards = page.locator('[data-publication-selection-card="true"]')
-    await expect(cards).toHaveCount(2)
-    const card = cards.filter({ hasText: 'First channel' })
-    // Per post by default: the post link heads its group of channels.
-    await page
-        .locator('[data-queue-post-group]')
-        .filter({ has: card })
-        .getByRole('link', { name: 'View post', exact: true })
-        .first()
-        .click()
+    // UX-772: per post by default, one row per post with its channels as marks; the row
+    // opens the shared post.
+    const rows = page.locator('[data-queue-post-group]')
+    await expect(rows).toHaveCount(1)
+    await expect(rows.locator('[data-publication-edit-link="true"]')).toHaveCount(2)
+    await rows.locator('[data-queue-row-link]').click()
     await expect(page).toHaveURL(new RegExp(`/posts/${first.post.id}$`))
     await expect(
         page.getByRole('heading', { level: 1, name: 'Initial common source', exact: true })

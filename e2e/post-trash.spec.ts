@@ -91,6 +91,10 @@ test('moves posts to the trash, restores them and deletes them permanently', asy
 
     // A published post: the confirmation says it stays on the platform and links to it.
     await page.goto(`/dashboard/projects/${project.id}/queue?filter=published`)
+    // UX-772: post actions are in the row's menu.
+    await page
+        .locator(`[data-queue-post-group="${published.post.id}"] [data-publication-row-actions]`)
+        .click()
     await page.locator(`[data-queue-delete-post="${published.post.id}"]`).click()
     const publishedDialog = page.locator('[data-post-delete-dialog]')
     await expect(publishedDialog).toContainText('Published on this channel:')

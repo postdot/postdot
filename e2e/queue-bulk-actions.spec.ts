@@ -133,7 +133,8 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
 
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     const selectionToggles = page.locator('[data-publication-selection-toggle="true"]')
-    await expect(selectionToggles).toHaveCount(3)
+    // UX-772: a row is a post; its checkbox selects every visible channel of it.
+    await expect(selectionToggles).toHaveCount(2)
     // ADR-103 §3: the queue lists a post once with its channels by default.
     const view = page.getByRole('group', { name: 'Queue view', exact: true })
     await expect(view.getByRole('button', { name: 'Per post', exact: true })).toHaveAttribute(
@@ -144,18 +145,22 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     const groups = page.locator('[data-queue-post-group]')
     await expect(groups).toHaveCount(2)
     await expect(groups.first().locator('[data-publication-selection-toggle="true"]')).toHaveCount(
-        2
+        1
     )
-    await expect(groups.first()).toContainText('Scheduled')
-    await expect(groups.first()).toContainText('Draft')
-    await expect(
-        groups.first().getByRole('link', { name: 'View post', exact: true })
-    ).toHaveAttribute('href', `/dashboard/projects/${projectId}/posts/${firstPublication.postId}`)
+    // Each channel is its mark with a state dot, named in full for assistive technology.
+    await expect(groups.first().locator('[data-queue-channel-state="scheduled"]')).toHaveCount(1)
+    await expect(groups.first().locator('[data-queue-channel-state="draft"]')).toHaveCount(1)
+    await expect(groups.first().locator('[data-queue-row-link]')).toHaveAttribute(
+        'href',
+        `/dashboard/projects/${projectId}/posts/${firstPublication.postId}`
+    )
     await groups.first().locator('[data-publication-selection-toggle="true"]').first().click()
     await expect(page.locator('[data-publication-selection-active="true"]')).toHaveCount(1)
     await view.getByRole('button', { name: 'Per channel', exact: true }).click()
     await expect(page).toHaveURL(/view=channels/)
-    await expect(page.locator('[data-publication-selection-active="true"]')).toHaveCount(1)
+    // The selection is of channels: the post's two channels stay selected one by one.
+    await expect(page.locator('[data-publication-selection-active="true"]')).toHaveCount(2)
+    await page.locator('[data-bulk-clear-selection="true"]').click()
     await view.getByRole('button', { name: 'Per post', exact: true }).click()
     await page.reload()
     await expect(groups).toHaveCount(2)
@@ -165,7 +170,7 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     await page.getByRole('tab', { name: /^All / }).click()
     await expect(groups).toHaveCount(2)
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(groups.first().getByRole('link', { name: 'View post', exact: true })).toBeVisible()
+    await expect(groups.first().locator('[data-queue-row-link]')).toBeVisible()
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
@@ -178,27 +183,27 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     const queueBulkActionBar = page.locator('[data-bulk-action-bar="true"]')
     // Nothing selected: no selection bar, and the toolbar keeps its shape.
     await expect(queueBulkActionBar).toHaveCount(0)
-    const publicationTable = page.locator('[data-publication-table-header="true"]')
-    const initialTableTop = await publicationTable.evaluate(
-        element => element.getBoundingClientRect().top
-    )
-    const selectAllControl = page.locator('[data-queue-select-all="true"]')
-    const selectAllCheckbox = selectAllControl.locator('input[type="checkbox"]')
-    await expect(selectAllControl).toBeVisible()
+    const agenda = page.locator('[data-queue-agenda]')
+    const initialListTop = await agenda.evaluate(element => element.getBoundingClientRect().top)
+    // Checkboxes wait for the pointer or the keyboard; "Select all" lives in the floating bar.
+    await expect(selectionToggles.first()).toHaveCSS('opacity', '0')
+    await selectionToggles.first().locator('input').focus()
+    await expect(selectionToggles.first()).toHaveCSS('opacity', '1')
+    await selectionToggles.first().click()
+    const selectAllControl = queueBulkActionBar.locator('[data-bulk-select-all="true"]')
     await selectAllControl.click()
     await expect(page.locator('[data-publication-selection-active="true"]')).toHaveCount(3)
-    await expect(selectAllCheckbox).toBeChecked()
+    await expect(selectAllControl).toHaveAttribute('aria-pressed', 'true')
     await expect
-        .poll(async () => {
-            const tableTop = await publicationTable.evaluate(
-                element => element.getBoundingClientRect().top
+        .poll(async () =>
+            Math.abs(
+                (await agenda.evaluate(element => element.getBoundingClientRect().top)) -
+                    initialListTop
             )
-            return Math.abs(tableTop - initialTableTop)
-        })
+        )
         .toBeLessThanOrEqual(1)
-    await selectAllControl.click()
+    await queueBulkActionBar.locator('[data-bulk-clear-selection="true"]').click()
     await expect(page.locator('[data-publication-selection-active="true"]')).toHaveCount(0)
-    await expect(selectAllCheckbox).not.toBeChecked()
     await expect(
         queueBulkActionBar.getByRole('button', { name: 'Reschedule', exact: true })
     ).toHaveCount(0)

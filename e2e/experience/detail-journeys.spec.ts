@@ -78,7 +78,7 @@ for (const [locale, copy, theme] of [
         await page.goto(`${base}/queue?filter=draft`)
         await page.getByRole('button', { name: copy.queue_view_posts, exact: true }).click()
         const group = page.locator(`[data-queue-post-group="${draft.post.id}"]`)
-        await group.getByRole('link', { name: copy.post_view, exact: true }).click()
+        await group.locator('[data-queue-row-link]').click()
         await expect(page).toHaveURL(new RegExp(`/posts/${draft.post.id}$`))
         await expect(
             page.getByRole('region', { name: copy.post_destinations, exact: true })

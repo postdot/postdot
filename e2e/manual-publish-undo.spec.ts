@@ -54,6 +54,8 @@ test('undoes a mistaken manual publication record from the queue and the publica
     await page.getByRole('button', { name: 'Mark published', exact: true }).click()
     await page.getByRole('tab', { name: /^Published/ }).click()
     await expect(page).toHaveURL(/filter=published/)
+    // UX-772: the correction is in the row's menu.
+    await page.locator('[data-publication-row-actions]').first().click()
     const historyUndo = page.locator('[data-publication-action="undo-publish"]')
     await expect(historyUndo).toHaveText('Not published after all')
     await historyUndo.click()
