@@ -851,6 +851,15 @@ test('unified login complete exchanges code against graph.facebook.com and resol
                 })
             }
             if (url.pathname.endsWith('/debug_token')) {
+                expect(url.search).toBe('')
+                expect(init?.method).toBe('POST')
+                expect(new Headers(init?.headers).get('authorization')).toBe(
+                    `Bearer ${clientId}|${clientSecret}`
+                )
+                expect(new URLSearchParams(String(init?.body)).get('method')).toBe('GET')
+                expect(new URLSearchParams(String(init?.body)).get('input_token')).toBe(
+                    'synthetic-unified-token'
+                )
                 return Response.json({ data: { app_id: clientId, is_valid: true, expires_at: 0 } })
             }
             if (url.pathname.endsWith('/me/assigned_instagram_accounts')) {

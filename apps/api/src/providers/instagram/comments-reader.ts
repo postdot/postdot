@@ -40,6 +40,7 @@ export function presentInstagramComments(
             text: comment.text,
             createdAt: comment.createdAt,
             externalUrl: null,
+            ...(comment.canReply === false ? { canReply: false } : {}),
         })),
     }
 }

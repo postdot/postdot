@@ -87,10 +87,31 @@ describe('Instagram comments reader', () => {
                     depth: 1,
                     authorId: null,
                     authorHandle: 'postdot_official',
+                    canReply: false,
                     text: 'Thank you!',
                     createdAt: Date.parse('2026-12-01T11:05:00+0000'),
                 },
             ],
+        })
+    })
+
+    test('keeps hidden comments readable and disables replies to them', async () => {
+        const reader = createInstagramCommentsReader({
+            fetcher: async () =>
+                Response.json({
+                    data: [
+                        {
+                            id: commentId,
+                            text: 'Hidden by the account',
+                            hidden: true,
+                            replies: { data: [] },
+                        },
+                    ],
+                }),
+        })
+        expect(await reader.readMediaComments({ accessToken, mediaId })).toMatchObject({
+            kind: 'available',
+            comments: [{ id: commentId, text: 'Hidden by the account', canReply: false }],
         })
     })
 

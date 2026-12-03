@@ -320,6 +320,28 @@ export function createInstagramOAuth(options: {
     const now = options.now ?? Date.now
     const isUnified = Boolean(options.configId)
 
+    async function readUnifiedTokenMetadata(accessToken: string) {
+        try {
+            // Graph's method override keeps the inspected token out of the request URL.
+            const response = await fetcher('https://graph.facebook.com/v26.0/debug_token', {
+                method: 'POST',
+                body: new URLSearchParams({ method: 'GET', input_token: accessToken }),
+                redirect: 'error',
+                cache: 'no-store',
+                credentials: 'omit',
+                signal: AbortSignal.timeout(requestTimeoutMs),
+                headers: {
+                    authorization: `Bearer ${options.clientId}|${options.clientSecret}`,
+                    accept: 'application/json',
+                },
+            })
+            const data: unknown = await response.json().catch(() => null)
+            return response.ok && isRecord(data) && !carriesProviderError(data) ? data : null
+        } catch {
+            return null
+        }
+    }
+
     /** The provider documents a literal `#_` artifact on the callback URL. */
     function callbackParameters(parameters: URL): URL {
         if (parameters.hash === '') return parameters
@@ -497,25 +519,10 @@ export function createInstagramOAuth(options: {
             if (Object.hasOwn(tokenPayload, 'expires_in') && tokenPayload.expires_in !== 0)
                 throw new InstagramOAuthError('exchange_failed')
             try {
-                const target = new URL('https://graph.facebook.com/v26.0/debug_token')
-                target.searchParams.set('input_token', accessToken)
-                const response = await fetcher(target, {
-                    method: 'GET',
-                    redirect: 'error',
-                    cache: 'no-store',
-                    credentials: 'omit',
-                    signal: AbortSignal.timeout(requestTimeoutMs),
-                    headers: {
-                        authorization: `Bearer ${options.clientId}|${options.clientSecret}`,
-                        accept: 'application/json',
-                    },
-                })
-                const payload: unknown = await response.json().catch(() => null)
-                const data = isRecord(payload) ? payload.data : null
+                const payload = await readUnifiedTokenMetadata(accessToken)
+                const data = payload?.data
                 if (
-                    !response.ok ||
-                    !isRecord(payload) ||
-                    carriesProviderError(payload) ||
+                    !payload ||
                     !isRecord(data) ||
                     carriesProviderError(data) ||
                     data.is_valid !== true ||
@@ -525,7 +532,6 @@ export function createInstagramOAuth(options: {
                     data.expires_at < 0
                 )
                     throw new Error('invalid token metadata')
-                debugData = payload
                 if (data.expires_at === 0) nonExpiring = true
                 else {
                     expiresInSeconds = Math.floor((data.expires_at * 1000 - now()) / 1000)
@@ -577,27 +583,7 @@ export function createInstagramOAuth(options: {
         }
 
         if (!accountId || !username) {
-            if (debugData === null) {
-                try {
-                    const debugUrl = new URL('https://graph.facebook.com/v26.0/debug_token')
-                    debugUrl.searchParams.set('input_token', accessToken)
-                    const debugRes = await fetcher(debugUrl, {
-                        method: 'GET',
-                        redirect: 'error',
-                        cache: 'no-store',
-                        credentials: 'omit',
-                        signal: AbortSignal.timeout(requestTimeoutMs),
-                        headers: {
-                            authorization: `Bearer ${options.clientId}|${options.clientSecret}`,
-                            accept: 'application/json',
-                        },
-                    })
-                    const payload: unknown = await debugRes.json().catch(() => null)
-                    if (debugRes.ok && isRecord(payload) && !carriesProviderError(payload)) {
-                        debugData = payload
-                    }
-                } catch {}
-            }
+            debugData ??= await readUnifiedTokenMetadata(accessToken)
 
             let targetId: string | null = null
             const granular =
@@ -819,29 +805,7 @@ export function createInstagramOAuth(options: {
 
         // Inspect token metadata once when absent so optional Unified Login scopes
         // (insights, comments) are recorded. A failed read only omits them.
-        if (debugData === null) {
-            try {
-                const target = new URL('https://graph.facebook.com/v26.0/debug_token')
-                target.searchParams.set('input_token', accessToken)
-                const response = await fetcher(target, {
-                    method: 'GET',
-                    redirect: 'error',
-                    cache: 'no-store',
-                    credentials: 'omit',
-                    signal: AbortSignal.timeout(requestTimeoutMs),
-                    headers: {
-                        authorization: `Bearer ${options.clientId}|${options.clientSecret}`,
-                        accept: 'application/json',
-                    },
-                })
-                const payload: unknown = await response.json().catch(() => null)
-                if (response.ok && isRecord(payload) && !carriesProviderError(payload)) {
-                    debugData = payload
-                }
-            } catch {
-                // optional scopes stay omitted; publishing is unaffected
-            }
-        }
+        debugData ??= await readUnifiedTokenMetadata(accessToken)
 
         const unifiedScopes: string[] = [
             'instagram_business_basic',

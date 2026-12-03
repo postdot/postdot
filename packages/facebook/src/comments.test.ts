@@ -99,6 +99,35 @@ describe('Facebook Page comments reader', () => {
         })
     })
 
+    test('paginates using the cursor on the original Graph endpoint', async () => {
+        const calls: URL[] = []
+        const reader = createFacebookCommentsReader({
+            fetcher: async input => {
+                const url = new URL(String(input))
+                calls.push(url)
+                return url.searchParams.has('after')
+                    ? Response.json({ data: [{ id: '1002', message: 'Second page' }] })
+                    : Response.json({
+                          data: [{ id: '1001', message: 'First page' }],
+                          paging: {
+                              next: 'https://other.example/next',
+                              cursors: { after: 'opaque' },
+                          },
+                      })
+            },
+        })
+
+        expect(await reader.readPostComments({ pageToken, postId })).toMatchObject({
+            kind: 'available',
+            truncated: false,
+            comments: [{ id: '1001' }, { id: '1002' }],
+        })
+        expect(calls.map(url => [url.origin, url.searchParams.get('after')])).toEqual([
+            ['https://graph.facebook.com', null],
+            ['https://graph.facebook.com', 'opaque'],
+        ])
+    })
+
     test('maps Meta auth, missing, rate-limit (including Business Use Case 80001-80014), and network errors', async () => {
         const cases = [
             {

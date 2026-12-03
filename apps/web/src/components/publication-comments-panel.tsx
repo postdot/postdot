@@ -183,6 +183,7 @@ export function PublicationCommentsPanel({
                                                                 {comment.text}
                                                             </p>
                                                             {!readOnly &&
+                                                            comment.canReply !== false &&
                                                             canRefresh &&
                                                             replies.data?.pages[0]?.canReply &&
                                                             replyTo === null ? (

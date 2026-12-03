@@ -23,6 +23,7 @@ export const publicationCommentSnapshotSchema = Type.Object({
         Type.Object({
             id: Type.String(),
             parentUri: nullableText,
+            canReply: Type.Optional(Type.Boolean()),
             depth: Type.Integer({ minimum: 0, maximum: 6 }),
             availability: Type.Union([
                 Type.Literal('available'),

@@ -102,7 +102,7 @@ function parseRetryAfterMs(response: Response): number | undefined {
     const delay = response.headers.get('retry-after')
     if (!delay || !/^\d+$/.test(delay)) return undefined
     const seconds = Number(delay)
-    if (!Number.isSafeInteger(seconds) || seconds < 0 || seconds > 86_400) return undefined
+    if (!Number.isSafeInteger(seconds) || seconds <= 0 || seconds > 86_400) return undefined
     return seconds * 1_000
 }
 
@@ -174,66 +174,93 @@ export function createFacebookCommentsReader(
                 : AbortSignal.timeout(timeoutMs)
 
             try {
-                const response = await fetcher(url, {
-                    method: 'GET',
-                    redirect: 'error',
-                    cache: 'no-store',
-                    credentials: 'omit',
-                    signal: combinedSignal,
-                    headers: {
-                        authorization: `Bearer ${pageToken}`,
-                        accept: 'application/json',
-                    },
-                })
-                const envelope: unknown = await response.json().catch(() => null)
-                if (!response.ok || !isRecord(envelope) || Object.hasOwn(envelope, 'error')) {
-                    return {
-                        kind: 'unavailable',
-                        rootUri: postId,
-                        availability: classifyReadError(response, envelope),
-                    }
-                }
-                if (!Array.isArray(envelope.data)) {
-                    return {
-                        kind: 'unavailable',
-                        rootUri: postId,
-                        availability: 'invalid_response',
-                    }
-                }
-
                 const comments: FacebookCommentItem[] = []
-                let truncated = Boolean(isRecord(envelope.paging) && envelope.paging.next)
+                let truncated = false
+                const seenCursors = new Set<string>()
+                for (let page = 0; page < 4; page++) {
+                    const response = await fetcher(url, {
+                        method: 'GET',
+                        redirect: 'error',
+                        cache: 'no-store',
+                        credentials: 'omit',
+                        signal: combinedSignal,
+                        headers: {
+                            authorization: `Bearer ${pageToken}`,
+                            accept: 'application/json',
+                        },
+                    })
+                    const envelope: unknown = await response.json().catch(() => null)
+                    if (!response.ok || !isRecord(envelope) || Object.hasOwn(envelope, 'error')) {
+                        if (page > 0) {
+                            truncated = true
+                            break
+                        }
+                        return {
+                            kind: 'unavailable',
+                            rootUri: postId,
+                            availability: classifyReadError(response, envelope),
+                        }
+                    }
+                    if (!Array.isArray(envelope.data)) {
+                        if (page > 0) {
+                            truncated = true
+                            break
+                        }
+                        return {
+                            kind: 'unavailable',
+                            rootUri: postId,
+                            availability: 'invalid_response',
+                        }
+                    }
 
-                for (const rawComment of envelope.data) {
-                    const item = parseCommentNode(rawComment, 0, null)
-                    if (!item) continue
-                    if (comments.length >= FACEBOOK_MAX_COMMENTS) {
+                    const paging = isRecord(envelope.paging) ? envelope.paging : null
+                    const hasNext = Boolean(paging?.next)
+                    for (const rawComment of envelope.data) {
+                        const item = parseCommentNode(rawComment, 0, null)
+                        if (!item) continue
+                        if (comments.length >= FACEBOOK_MAX_COMMENTS) {
+                            truncated = true
+                            break
+                        }
+                        comments.push(item)
+
+                        if (
+                            isRecord(rawComment) &&
+                            isRecord(rawComment.comments) &&
+                            Array.isArray(rawComment.comments.data)
+                        ) {
+                            if (
+                                isRecord(rawComment.comments.paging) &&
+                                rawComment.comments.paging.next
+                            ) {
+                                truncated = true
+                            }
+                            for (const rawReply of rawComment.comments.data) {
+                                const reply = parseCommentNode(rawReply, 1, item.id)
+                                if (!reply) continue
+                                if (comments.length >= FACEBOOK_MAX_COMMENTS) {
+                                    truncated = true
+                                    break
+                                }
+                                comments.push(reply)
+                            }
+                        }
+                    }
+
+                    if (!hasNext) break
+                    const cursors = isRecord(paging?.cursors) ? paging.cursors : null
+                    const after = nonEmptyString(cursors?.after)
+                    if (
+                        !after ||
+                        page === 3 ||
+                        comments.length >= FACEBOOK_MAX_COMMENTS ||
+                        seenCursors.has(after)
+                    ) {
                         truncated = true
                         break
                     }
-                    comments.push(item)
-
-                    if (
-                        isRecord(rawComment) &&
-                        isRecord(rawComment.comments) &&
-                        Array.isArray(rawComment.comments.data)
-                    ) {
-                        if (
-                            isRecord(rawComment.comments.paging) &&
-                            rawComment.comments.paging.next
-                        ) {
-                            truncated = true
-                        }
-                        for (const rawReply of rawComment.comments.data) {
-                            const reply = parseCommentNode(rawReply, 1, item.id)
-                            if (!reply) continue
-                            if (comments.length >= FACEBOOK_MAX_COMMENTS) {
-                                truncated = true
-                                break
-                            }
-                            comments.push(reply)
-                        }
-                    }
+                    seenCursors.add(after)
+                    url.searchParams.set('after', after)
                 }
 
                 return {
@@ -318,15 +345,36 @@ export function createFacebookCommentWriter(
                         errorMessage: 'The Facebook comment outcome could not be confirmed',
                     }
                 }
+                const code =
+                    isRecord(envelope) && isRecord(envelope.error) ? envelope.error.code : null
+                if (
+                    response.status === 429 ||
+                    (typeof code === 'number' && isFacebookThrottleCode(code))
+                ) {
+                    const resumeAfterMs = parseRetryAfterMs(response)
+                    if (resumeAfterMs !== undefined) {
+                        return {
+                            type: 'deferred',
+                            effectOccurred: false,
+                            errorMessage: 'Facebook rate limited the comment request',
+                            resumeAfterMs,
+                        }
+                    }
+                    return {
+                        type: 'retryable_failure',
+                        effectOccurred: false,
+                        errorMessage: 'Facebook rate limited the comment request',
+                    }
+                }
                 if (
                     response.status >= 400 &&
                     response.status < 500 &&
                     isRecord(envelope) &&
                     isRecord(envelope.error) &&
-                    Number.isSafeInteger(envelope.error.code) &&
-                    (envelope.error.code as number) > 0
+                    typeof code === 'number' &&
+                    Number.isSafeInteger(code) &&
+                    code > 0
                 ) {
-                    const code = envelope.error.code as number
                     if (code === 190) {
                         return {
                             type: 'permanent_failure',
@@ -341,33 +389,11 @@ export function createFacebookCommentWriter(
                             errorMessage: 'The Facebook Page does not grant comment permission',
                         }
                     }
-                    if (response.status === 429 || isFacebookThrottleCode(code)) {
-                        const resumeAfterMs = parseRetryAfterMs(response)
-                        if (resumeAfterMs !== undefined) {
-                            return {
-                                type: 'deferred',
-                                effectOccurred: false,
-                                errorMessage: 'Facebook rate limited the comment request',
-                                resumeAfterMs,
-                            }
-                        }
-                        return {
-                            type: 'retryable_failure',
-                            effectOccurred: false,
-                            errorMessage: 'Facebook rate limited the comment request',
-                        }
-                    }
+
                     return {
                         type: 'permanent_failure',
                         effectOccurred: false,
                         errorMessage: 'Facebook rejected the comment request',
-                    }
-                }
-                if (response.status === 429) {
-                    return {
-                        type: 'retryable_failure',
-                        effectOccurred: false,
-                        errorMessage: 'Facebook rate limited the comment request',
                     }
                 }
                 return {
