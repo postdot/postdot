@@ -30,6 +30,8 @@ async function fixture({
     editFetch,
     pinFetch,
     pinScope = false,
+    likeScope = false,
+    engagementFetch,
     pinDelayMs,
     pinTimeoutMs,
 }: {
@@ -37,6 +39,8 @@ async function fixture({
     customRetraction?: boolean
     pinFetch?: (url: string, init?: RequestInit) => Promise<Response>
     pinScope?: boolean
+    likeScope?: boolean
+    engagementFetch?: (url: string, init?: RequestInit) => Promise<Response>
     pinDelayMs?: number
     pinTimeoutMs?: number
     editFetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
@@ -62,6 +66,8 @@ async function fixture({
         mastodon: {
             fetcher: async (url, init) => {
                 const path = new URL(String(url)).pathname
+                if (engagementFetch && path.startsWith('/api/v1/statuses/'))
+                    return engagementFetch(String(url), init)
                 if (init?.method === 'PUT' && editFetch) return editFetch(url, init)
                 if (init?.method === 'GET' && path === '/api/v1/statuses/100')
                     return Response.json({
@@ -212,7 +218,12 @@ async function fixture({
         projectId: project.id,
         connectedByActorId: actorId,
         providerId,
-        scopes: ['read:accounts', 'write:statuses', ...(pinScope ? ['write:accounts'] : [])],
+        scopes: [
+            'read:accounts',
+            'write:statuses',
+            ...(pinScope ? ['write:accounts'] : []),
+            ...(likeScope ? ['write:favourites'] : []),
+        ],
         externalAccountId: '10',
         externalAccountName: 'owner.test',
         accessToken: custom
@@ -1077,6 +1088,170 @@ test('a pin that replaces the account pin clears the previous pin on the same ch
         expect(await pins.readLatest(f.project.id, 'previous-pin')).toMatchObject({
             pinned: false,
             revision: expect.any(String),
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('engagement checks stored scopes and makes no outbound call when a grant is missing', async () => {
+    const f = await fixture({
+        engagementFetch: async () => {
+            throw new Error('Unexpected provider request')
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'engagement-remote')
+        expect(
+            await (await f.request(`${path}?action=like&refresh=true`, f.owner.cookie)).json()
+        ).toMatchObject({ active: false, reason: 'reconnect_required' })
+        expect(
+            await (
+                await f.request(path, f.owner.cookie, {
+                    action: 'like',
+                    active: true,
+                    requestId: 'missing-scope',
+                    expectedExternalId: '100',
+                    expectedRevision: null,
+                })
+            ).json()
+        ).toMatchObject({ state: 'failed', code: 'reconnect_required' })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('engagement persists and reconciles independently of pin state', async () => {
+    let favourited = false
+    const requests: string[] = []
+    const f = await fixture({
+        likeScope: true,
+        async engagementFetch(url) {
+            requests.push(new URL(url).pathname)
+            if (url.endsWith('/favourite')) favourited = true
+            return Response.json({ id: '100', favourited })
+        },
+    })
+    try {
+        const path = f.path.replace('remove-remote', 'engagement-remote')
+        const input = {
+            action: 'like',
+            active: true,
+            requestId: 'like-once',
+            expectedExternalId: '100',
+            expectedRevision: null,
+        }
+        for (let i = 0; i < 2; i++) {
+            const result = await f.request(path, f.owner.cookie, input)
+            expect(await result.json()).toEqual({ state: 'updated', active: true })
+        }
+        expect(requests).toEqual(['/api/v1/statuses/100', '/api/v1/statuses/100/favourite'])
+        expect(
+            await createPublicationRemotePinStore(f.database).readLatest(
+                f.project.id,
+                f.publicationId
+            )
+        ).toEqual({ pinned: false, revision: null })
+        favourited = false
+        expect(
+            await (await f.request(`${path}?action=like&refresh=true`, f.owner.cookie)).json()
+        ).toMatchObject({ active: false, revision: expect.any(String) })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('engagement claims serialize with pins and recovery retains the action identity', async () => {
+    const f = await fixture()
+    try {
+        const likes = createPublicationRemotePinStore(f.database, 'like')
+        const reposts = createPublicationRemotePinStore(f.database, 'repost')
+        const pins = createPublicationRemotePinStore(f.database)
+        const now = Date.now()
+        const input = {
+            ...pinInput,
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            now,
+            leaseExpiresAt: now + 60_000,
+        }
+        const attempts = await Promise.all([likes.claim(input), likes.claim(input)])
+        expect(attempts.map(attempt => attempt.kind).sort()).toEqual(['claimed', 'in_progress'])
+        const claim = attempts.find(attempt => attempt.kind === 'claimed')!
+        expect((await reposts.claim({ ...input, requestId: 'repost' })).kind).toBe('write_conflict')
+        expect(await likes.start(claim.pin, now + 1)).toBe(true)
+        await pins.recover(now + 60_001)
+        expect(await likes.claim(input)).toMatchObject({
+            kind: 'completed',
+            outcome: { state: 'uncertain' },
+        })
+        const audit = await f.database.sql
+            .statement<{ action: string }, [string]>(
+                "select action from audit_events where entity_id = ?1 and action = 'publication.like_uncertain'"
+            )
+            .get(f.publicationId)
+        expect(audit?.action).toBe('publication.like_uncertain')
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('engagement persists repost receipts and distinguishes an unconfirmed forward', async () => {
+    const f = await fixture()
+    try {
+        const reposts = createPublicationRemotePinStore(f.database, 'repost')
+        const now = Date.now()
+        const input = {
+            ...pinInput,
+            projectId: f.project.id,
+            publicationId: f.publicationId,
+            subjectId: f.owner.id,
+            now,
+            leaseExpiresAt: now + 60_000,
+        }
+        const forwarded = await reposts.claim(input)
+        if (forwarded.kind !== 'claimed') throw new Error('Expected a repost claim')
+        expect(await reposts.start(forwarded.pin, now + 1)).toBe(true)
+        await reposts.finalize(forwarded.pin, now + 2, {
+            state: 'updated',
+            pinned: true,
+            reference: '42',
+        })
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: '42',
+            uncertain: false,
+        })
+        const latest = await reposts.readLatest(f.project.id, f.publicationId)
+        const undo = await reposts.claim({
+            ...input,
+            requestId: 'undo-repost',
+            expectedRevision: latest.revision,
+            pinned: false,
+        })
+        if (undo.kind !== 'claimed') throw new Error('Expected an undo claim')
+        expect(await reposts.start(undo.pin, now + 3)).toBe(true)
+        await reposts.finalize(undo.pin, now + 4, {
+            state: 'updated',
+            pinned: false,
+            reference: null,
+        })
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: null,
+            uncertain: false,
+        })
+        const next = await reposts.readLatest(f.project.id, f.publicationId)
+        const unknown = await reposts.claim({
+            ...input,
+            requestId: 'lost-confirmation',
+            expectedRevision: next.revision,
+        })
+        if (unknown.kind !== 'claimed') throw new Error('Expected a new repost claim')
+        expect(await reposts.start(unknown.pin, now + 5)).toBe(true)
+        await reposts.recover(now + 60_001)
+        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+            reference: null,
+            uncertain: true,
         })
     } finally {
         await closeTestDatabase(f.database)

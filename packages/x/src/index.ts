@@ -5,4 +5,5 @@ export * from './publisher'
 export * from './removal'
 export * from './text'
 
+export * from './engagement'
 export * from './quote'
