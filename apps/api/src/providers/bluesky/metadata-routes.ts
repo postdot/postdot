@@ -1,7 +1,7 @@
 import { Elysia } from 'elysia'
 import { Type, type Static } from 'typebox'
 
-import type { PublisherRuntime } from './runtime'
+import type { PublisherRuntime } from '../../modules/publishers/runtime'
 
 const blueskyClientMetadataSchema = Type.Object({
     client_id: Type.String({ minLength: 1 }),

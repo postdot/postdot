@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import type { BlueskyThreadPost } from '@postdot/bluesky'
 
-import { presentPublicationComments } from './publication-comments-view'
+import { presentPublicationComments } from '../../providers/bluesky/comments-view'
 
 test('presents replies without repeating the source or inventing unavailable comment content', () => {
     const root: BlueskyThreadPost = {

@@ -5,18 +5,13 @@ import { useState } from 'react'
 import { ConfiguredPublicationEditor } from '@/components/configured-publication-editor'
 import { type EditorProfile } from '@/lib/editor-experiment/configuration'
 import * as m from '@/paraglide/messages.js'
+import {
+    editorDemoProfiles as profiles,
+    editorDemoSamples as samples,
+    editorDemoProfileName as profileName,
+} from '@/providers/editor-dialects'
 
-const profiles: EditorProfile[] = ['plain', 'discord', 'article']
-const samples: Record<EditorProfile, string> = {
-    plain: 'Hello 👋\n\n**This stays literal.**\nhttps://example.com\n',
-    discord: '**Hello** 👋\n\n__Underline__ and ||spoiler||',
-    article: '## Hello 👋\n\n- First\n- Second\n\n> A quotation\n\n```js\nconst answer = 42\n```',
-}
 const storageKey = 'postdot-editor-experiment-v1'
-
-function profileName(profile: EditorProfile) {
-    return profile === 'plain' ? m.editor_lab_plain() : profile === 'discord' ? 'Discord' : 'DEV.to'
-}
 
 /** Development-only sandbox: never reads or writes a real composition. */
 export function EditorExperimentPage() {

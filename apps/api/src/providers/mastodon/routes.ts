@@ -52,6 +52,7 @@ export function registerMastodonPublisherRoutes<const Routes extends Record<stri
 ) {
     const { authorizationAttemptStore, credentialStore, mastodon, publisherStore } = publisher
 
+    const fetcher = options.mastodonFetcher ?? publisher.mastodon.fetcher
     return app
         .post(
             '/api/projects/:projectId/channels/:channelId/publisher/mastodon/connect',
@@ -147,9 +148,7 @@ export function registerMastodonPublisherRoutes<const Routes extends Record<stri
                 const callbackUri = mastodon.callbackUri
                 const mastodonClient = createMastodonPublisher({
                     baseUrl: instanceUrl,
-                    ...(options.mastodonFetcher === undefined
-                        ? {}
-                        : { fetcher: options.mastodonFetcher }),
+                    ...(fetcher === undefined ? {} : { fetcher }),
                 })
                 const application = await mastodonClient.registerApplication({
                     clientName: mastodon.clientName,
@@ -369,15 +368,11 @@ export function registerMastodonPublisherRoutes<const Routes extends Record<stri
                         callbackParameters,
                         callbackUri: mastodon.callbackUri,
                         codeVerifier: consumed.codeVerifier,
-                        ...(options.mastodonFetcher === undefined
-                            ? {}
-                            : { fetcher: options.mastodonFetcher }),
+                        ...(fetcher === undefined ? {} : { fetcher }),
                     })
                     const mastodonClient = createMastodonPublisher({
                         baseUrl: authorizationState.instanceUrl,
-                        ...(options.mastodonFetcher === undefined
-                            ? {}
-                            : { fetcher: options.mastodonFetcher }),
+                        ...(fetcher === undefined ? {} : { fetcher }),
                     })
                     const account = await mastodonClient.verifyCredentials(tokenSet.accessToken)
                     if (account.kind === 'failure') {

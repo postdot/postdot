@@ -347,6 +347,9 @@ async function buildMappedRequest(
     return {
         method: request.method,
         url,
+        ...(input.connection.authentication.kind === 'path'
+            ? { sensitivePath: true as const }
+            : {}),
         address: endpoint.selectedAddress,
         headers,
         body,

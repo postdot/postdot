@@ -3,9 +3,9 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 
-import { FacebookPagePickerDialog } from '@/components/facebook-page-picker-dialog'
 import { ApiError } from '@/lib/api'
 import { LanguageProvider } from '@/lib/i18n'
+import { FacebookPagePickerDialog } from '@/providers/facebook/page-picker-dialog'
 
 const meta = {
     title: 'Channels/Facebook Pages',

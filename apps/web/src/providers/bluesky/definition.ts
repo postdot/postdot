@@ -15,11 +15,17 @@ const BlueskyLinkMediaPreview = lazy(() =>
 
 export const blueskyProvider = {
     id: 'bluesky',
+    threadReceiptNeedsCid: true,
     quote: { author: url => quoteHandle(url, /^\/profile\/([^/]+)\/post\//) },
     supportsRemoteRemoval: true,
     supportsRemotePin: true,
     fields: [
-        threadField('bluesky', ['post-v4', 'post-v5']),
+        threadField('bluesky', ['post-v4', 'post-v5'], text => {
+            const count = [
+                ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
+            ].length
+            return { count, limit: 300, invalid: !text.trim() || count > 300 || text.length > 3000 }
+        }),
         quoteField('bluesky', ['post-v5']),
         {
             kind: 'provider:bluesky:external',
@@ -59,6 +65,7 @@ export const blueskyProvider = {
         share: paths.bluesky_share,
     },
     analytics: {
+        assistantHistory: true,
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listBlueskyProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')

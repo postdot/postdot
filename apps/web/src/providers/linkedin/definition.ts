@@ -11,7 +11,11 @@ export const linkedinProvider = {
     fields: [quoteField('linkedin', ['member-post-v5'])],
     // LinkedIn post links name a feed activity, not a person.
     quote: { author: () => null },
-    templateUpgrade: { revision: 'member-post-v2', presetId: 'linkedin' },
+    templateUpgrade: {
+        revision: 'member-post-v2',
+        presetId: 'linkedin',
+        loadLabel: () => m.profile_load_latest_linkedin_template(),
+    },
     markerClassName: 'text-primary',
     name: 'LinkedIn',
     suggestedName: 'LinkedIn',

@@ -27,12 +27,12 @@ export default function BlueskyApplicationFields({
                         loopback: m.provider_apps_bluesky_oauth_mode_loopback(),
                         web: m.provider_apps_bluesky_oauth_mode_web(),
                     }}
-                    value={form.blueskyOAuthMode}
+                    value={form.oauthMode}
                     onValueChange={value => {
                         if (value !== 'loopback' && value !== 'web') return
                         onFormChange(current => ({
                             ...current,
-                            blueskyOAuthMode: value,
+                            oauthMode: value,
                         }))
                     }}>
                     <SelectTrigger id="provider-application-bluesky-mode">
@@ -48,12 +48,12 @@ export default function BlueskyApplicationFields({
                     </SelectContent>
                 </Select>
                 <FieldDescription>
-                    {form.blueskyOAuthMode === 'loopback'
+                    {form.oauthMode === 'loopback'
                         ? m.provider_apps_bluesky_loopback_help()
                         : m.provider_apps_bluesky_web_help()}
                 </FieldDescription>
             </Field>
-            {form.blueskyOAuthMode === 'web' ? (
+            {form.oauthMode === 'web' ? (
                 <Field className="gap-1.5">
                     <FieldLabel htmlFor="provider-application-metadata">
                         {m.provider_apps_client_metadata_url()}

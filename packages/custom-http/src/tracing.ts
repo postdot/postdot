@@ -32,7 +32,8 @@ export function withHttpClientSpan<T extends { readonly status: number }>(
                 if (response.status >= 500) span.setStatus({ code: SpanStatusCode.ERROR })
                 return response
             } catch (error) {
-                span.recordException(error instanceof Error ? error : String(error))
+                // Transport errors can echo credential-bearing URLs.
+                span.recordException({ name: 'OutboundRequestError' })
                 span.setStatus({ code: SpanStatusCode.ERROR })
                 throw error
             } finally {

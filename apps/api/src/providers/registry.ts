@@ -99,3 +99,12 @@ export function validateThreadReceipt(input: ThreadReceiptValidationInput): bool
         provider.thread.validateReceipt(input.receipt, input.destination?.externalAccountId)
     )
 }
+
+export function configuredDeploymentApplications(options: ProviderRuntimeOptions) {
+    return [
+        ...(options.linkedin ? ['linkedin'] : []),
+        ...(options.bluesky ? ['bluesky'] : []),
+        ...(options.facebook ? ['facebook'] : []),
+        ...(options.x ? ['x'] : []),
+    ]
+}

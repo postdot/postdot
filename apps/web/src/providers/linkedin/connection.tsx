@@ -8,6 +8,7 @@ export default function Connection(props: ProviderConnectionProps) {
         <OAuthConnectionDialog
             channel={props.channel}
             provider="LinkedIn"
+            chooseOrganization
             disabled={props.disabled}
             reconnect={props.reconnect}
             applications={props.applications}

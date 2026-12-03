@@ -1,3 +1,4 @@
+import type { FacebookPageChoices } from '@postdot/client'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -9,7 +10,7 @@ import {
 } from '@postdot/ui/components/dialog'
 import { useEffect, useRef, useState } from 'react'
 
-import { api, ApiError, formatApiError, type FacebookPageChoices } from '@/lib/api'
+import { api, ApiError, formatApiError } from '@/lib/api'
 import { useConnectionAction } from '@/lib/use-connection-action'
 import * as m from '@/paraglide/messages.js'
 
