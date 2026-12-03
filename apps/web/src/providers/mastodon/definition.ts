@@ -95,6 +95,11 @@ export const mastodonProvider = {
             { key: 'reblogs_count', label: () => m.performance_boosts() },
             { key: 'replies_count', label: () => m.performance_replies() },
         ],
+        accountMetrics: [
+            { key: 'followers_count', label: () => m.performance_followers() },
+            { key: 'following_count', label: () => m.performance_following() },
+            { key: 'statuses_count', label: () => m.performance_posts() },
+        ],
         listLatest: async (reader, projectId, ids) => {
             const read = reader.listLatestMastodonProviderAnalytics
             if (!read) throw new Error('Provider analytics reader is unavailable')
@@ -104,6 +109,21 @@ export const mastodonProvider = {
             const collect = reader.collectMastodonProviderAnalytics
             if (!collect) throw new Error('Provider analytics collector is unavailable')
             return collect(projectId, channelId, publicationId)
+        },
+        listAccountLatest: async (reader, projectId, channelId) => {
+            const read = reader.listMastodonProviderAnalytics
+            if (!read) throw new Error('Provider analytics reader is unavailable')
+            return read(projectId, {
+                subjectType: 'account',
+                postdotEntityType: 'channel',
+                postdotEntityId: channelId,
+                limit: 30,
+            })
+        },
+        collectAccount: async (reader, projectId, channelId) => {
+            const collect = reader.collectMastodonProviderAnalytics
+            if (!collect) throw new Error('Provider analytics collector is unavailable')
+            return collect(projectId, channelId)
         },
     },
     loadConnection: () => import('./connection'),

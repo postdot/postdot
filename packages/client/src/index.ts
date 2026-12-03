@@ -312,6 +312,12 @@ export type WebApiRequests = {
         | 'metricName'
         | 'cursor'
     >
+    listFacebookProviderAnalytics: Readonly<
+        RequestQuery<ProjectRoute['analytics']['provider']['facebook']['get']>
+    >
+    listInstagramProviderAnalytics: Readonly<
+        RequestQuery<ProjectRoute['analytics']['provider']['instagram']['get']>
+    >
     listNotifications: Pick<
         RequestQuery<ProjectRoute['notifications']['get']>,
         'before' | 'limit' | 'view'

@@ -12,7 +12,21 @@ import { telegramProvider } from './telegram/definition'
 import { xProvider } from './x/definition'
 import { youtubeProvider } from './youtube/definition'
 
-export const installedProviders = [
+export type BuiltInProviderId =
+    | typeof linkedinProvider.id
+    | typeof blueskyProvider.id
+    | typeof mastodonProvider.id
+    | typeof xProvider.id
+    | typeof discordProvider.id
+    | typeof telegramProvider.id
+    | typeof facebookProvider.id
+    | typeof instagramProvider.id
+    | typeof devtoProvider.id
+    | typeof youtubeProvider.id
+
+export const installedProviders: readonly (ProviderDefinition & {
+    readonly id: BuiltInProviderId
+})[] = [
     linkedinProvider,
     blueskyProvider,
     mastodonProvider,
@@ -23,8 +37,7 @@ export const installedProviders = [
     instagramProvider,
     devtoProvider,
     youtubeProvider,
-] as const
-export type BuiltInProviderId = (typeof installedProviders)[number]['id']
+]
 
 export function createProviderRegistry(definitions: readonly ProviderDefinition[]) {
     const byId = new Map<string, ProviderDefinition>()

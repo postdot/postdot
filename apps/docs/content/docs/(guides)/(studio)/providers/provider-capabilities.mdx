@@ -8,20 +8,20 @@ the selected channel's active profile and connection in Studio before preparing
 a publication. The table describes implemented support; it is not proof of live
 acceptance for every format, account entitlement or permission grant.
 
-| Destination | Publishing                                                | Saved performance / conversations                             |
-| ----------- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| Bluesky     | Text, images, MP4, link card or thread                    | Post observations and public conversation snapshots/replies   |
-| Mastodon    | Text, images, MP4, poll or thread                         | Status observations and public conversation snapshots/replies |
-| DEV.to      | Markdown article with optional cover                      | Article observations; no conversation workflow                |
-| Discord     | Message with images or MP4                                | No native performance/conversation surface                    |
-| X           | Weighted text, images or thread                           | No native performance/conversation surface                    |
-| LinkedIn    | Member/organization text, images or MP4                   | No native performance/conversation surface                    |
-| Telegram    | Message, photo/video, album or anonymous text-answer poll | No native performance/conversation surface                    |
-| Facebook    | Page text, link or up to ten photos                       | No native performance/conversation surface                    |
-| Instagram   | One JPEG or 2–10 JPEGs in a carousel                      | No native performance/conversation surface                    |
-| YouTube     | One MP4, including files eligible for Shorts              | No native performance/conversation surface                    |
-| Manual      | Record your own delivery result                           | No native provider collector                                  |
-| Custom HTTP | Profile-defined request and response interpretation       | No native provider collector                                  |
+| Destination | Publishing                                                | Saved performance / conversations                                          |
+| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Bluesky     | Text, images, MP4, link card or thread                    | Post and account observations, public conversation snapshots/replies       |
+| Mastodon    | Text, images, MP4, poll or thread                         | Status and account observations, public conversation snapshots/replies     |
+| DEV.to      | Markdown article with optional cover                      | Article observations; no conversation workflow                             |
+| Discord     | Message with images or MP4                                | No native performance/conversation surface                                 |
+| X           | Weighted text, images or thread                           | No native performance/conversation surface                                 |
+| LinkedIn    | Member/organization text, images or MP4                   | No native performance/conversation surface                                 |
+| Telegram    | Message, photo/video, album or anonymous text-answer poll | No native performance/conversation surface                                 |
+| Facebook    | Page text, link or up to ten photos                       | Post and Page insights (`read_insights`); no conversation workflow         |
+| Instagram   | One JPEG or 2–10 JPEGs in a carousel                      | Media and account insights (insights permission); no conversation workflow |
+| YouTube     | One MP4, including files eligible for Shorts              | No native performance/conversation surface                                 |
+| Manual      | Record your own delivery result                           | No native provider collector                                               |
+| Custom HTTP | Profile-defined request and response interpretation       | No native provider collector                                               |
 
 [First comments](/docs/first-comments/) are a separate automatic-delivery feature
 for native Bluesky and Mastodon publications. They do not add comment support to

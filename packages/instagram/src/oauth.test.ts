@@ -87,6 +87,7 @@ test('the authorization request uses the fixed Instagram host, both publish scop
     expect(first.url.searchParams.get('scope')?.split(' ').sort()).toEqual([
         'instagram_business_basic',
         'instagram_business_content_publish',
+        'instagram_business_manage_insights',
     ])
     expect(first.state.length).toBeGreaterThanOrEqual(32)
     expect(first.state).not.toBe(second.state)
@@ -935,7 +936,9 @@ test('Unified lifetime keeps an explicit finite duration and never pretends to r
     const result = await item.complete()
     expect(result.tokens.expiresInSeconds).toBe(3600)
     expect(result.tokenLifetime).toBeUndefined()
-    expect(item.requests.some(url => url.pathname.endsWith('/debug_token'))).toBe(false)
+    // The only token metadata read is the scope inspection, which cannot alter the lifetime.
+    expect(item.requests.filter(url => url.pathname.endsWith('/debug_token'))).toHaveLength(1)
+    expect(result.tokens.scopes).not.toContain('instagram_manage_insights')
     const count = item.requests.length
     await expect(
         item.oauth.refresh({
@@ -1009,4 +1012,42 @@ test('Unified accepts a provider-confirmed zero expiration without a synthetic d
     const result = await item.complete()
     expect(result.tokens.expiresInSeconds).toBeNull()
     expect(result.tokenLifetime).toBe('non_expiring')
+})
+
+test('Unified login records the insights permission from token metadata on the common path', async () => {
+    const item = await unifiedLifetimeFixture(
+        { expires_in: 3600 },
+        {
+            data: {
+                is_valid: true,
+                app_id: clientId,
+                expires_at: 1_800_003_600,
+                scopes: [
+                    'instagram_basic',
+                    'instagram_content_publish',
+                    'instagram_manage_insights',
+                ],
+            },
+        }
+    )
+    const result = await item.complete()
+    expect(result.tokens.expiresInSeconds).toBe(3600)
+    expect(result.tokens.scopes).toContain('instagram_manage_insights')
+    const inspection = item.requests.find(url => url.pathname.endsWith('/debug_token'))
+    expect(inspection?.searchParams.has('access_token')).toBe(false)
+})
+
+test('Unified login ignores insights scopes from metadata for another application', async () => {
+    const item = await unifiedLifetimeFixture(
+        { expires_in: 3600 },
+        {
+            data: {
+                is_valid: true,
+                app_id: '999999',
+                scopes: ['instagram_manage_insights'],
+            },
+        }
+    )
+    const result = await item.complete()
+    expect(result.tokens.scopes).not.toContain('instagram_manage_insights')
 })

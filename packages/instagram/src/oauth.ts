@@ -10,7 +10,9 @@ import {
 import {
     INSTAGRAM_GRAPH_ORIGIN,
     INSTAGRAM_GRAPH_VERSION,
+    INSTAGRAM_OAUTH_PERMISSIONS,
     INSTAGRAM_PUBLISH_PERMISSIONS,
+    INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION,
     type InstagramFetcher,
 } from './publisher'
 
@@ -130,6 +132,26 @@ type AccountRead =
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function hasUnifiedDebugScope(
+    debugData: Record<string, unknown> | null,
+    clientId: string,
+    permission: string
+): boolean {
+    if (!debugData || !isRecord(debugData.data)) return false
+    // Only metadata describing a valid token issued to this application counts.
+    if (debugData.data.is_valid !== true || debugData.data.app_id !== clientId) return false
+    const scopes = debugData.data.scopes
+    if (Array.isArray(scopes) && scopes.some(scope => scope === permission)) return true
+    const granular = debugData.data.granular_scopes
+    if (
+        Array.isArray(granular) &&
+        granular.some(entry => isRecord(entry) && entry.scope === permission)
+    ) {
+        return true
+    }
+    return false
 }
 
 function validToken(value: unknown): value is string {
@@ -470,6 +492,7 @@ export function createInstagramOAuth(options: {
         if (!validToken(accessToken)) throw new InstagramOAuthError('exchange_failed')
         let expiresInSeconds = readRequiredExpiration(tokenPayload)
         let nonExpiring = false
+        let debugData: Record<string, unknown> | null = null
         if (expiresInSeconds === null) {
             // Missing/zero expiry needs explicit provider confirmation; malformed
             // finite metadata must never become a non-expiring credential.
@@ -510,6 +533,7 @@ export function createInstagramOAuth(options: {
                     if (expiresInSeconds <= 0 || expiresInSeconds > maximumExpiresInSeconds)
                         throw new Error('invalid token lifetime')
                 }
+                debugData = payload
             } catch {
                 throw new InstagramOAuthError('exchange_failed')
             }
@@ -554,7 +578,6 @@ export function createInstagramOAuth(options: {
         }
 
         if (!accountId || !username) {
-            let debugData: Record<string, unknown> | null = null
             try {
                 const debugUrl = new URL('https://graph.facebook.com/v26.0/debug_token')
                 debugUrl.search = new URLSearchParams({
@@ -793,6 +816,43 @@ export function createInstagramOAuth(options: {
             // fallback meAppScopedId
         }
 
+        // Scope inspection needs the token metadata even when neither the lifetime
+        // nor the account lookup required it. A failed read only omits insights.
+        if (debugData === null) {
+            try {
+                const target = new URL('https://graph.facebook.com/v26.0/debug_token')
+                target.searchParams.set('input_token', accessToken)
+                const response = await fetcher(target, {
+                    method: 'GET',
+                    redirect: 'error',
+                    cache: 'no-store',
+                    credentials: 'omit',
+                    signal: AbortSignal.timeout(requestTimeoutMs),
+                    headers: {
+                        authorization: `Bearer ${options.clientId}|${options.clientSecret}`,
+                        accept: 'application/json',
+                    },
+                })
+                const payload: unknown = await response.json().catch(() => null)
+                if (response.ok && isRecord(payload) && !carriesProviderError(payload))
+                    debugData = payload
+            } catch {
+                // insights stay unavailable; publishing is unaffected
+            }
+        }
+
+        const unifiedScopes: string[] = [
+            'instagram_business_basic',
+            'instagram_business_content_publish',
+            'instagram_basic',
+            'instagram_content_publish',
+        ]
+        if (
+            hasUnifiedDebugScope(debugData, options.clientId, INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION)
+        ) {
+            unifiedScopes.push(INSTAGRAM_UNIFIED_INSIGHTS_PERMISSION)
+        }
+
         return {
             graphOrigin: 'https://graph.facebook.com',
             ...(nonExpiring ? { tokenLifetime: 'non_expiring' as const } : {}),
@@ -800,12 +860,7 @@ export function createInstagramOAuth(options: {
                 accessToken,
                 refreshToken: null,
                 expiresInSeconds,
-                scopes: [
-                    'instagram_business_basic',
-                    'instagram_business_content_publish',
-                    'instagram_basic',
-                    'instagram_content_publish',
-                ],
+                scopes: unifiedScopes,
                 tokenType: 'bearer',
             },
             account: {
@@ -838,7 +893,7 @@ export function createInstagramOAuth(options: {
                 authorizationServer: server,
                 clientId: options.clientId,
                 callbackUri: options.callbackUri,
-                scopes: INSTAGRAM_PUBLISH_PERMISSIONS,
+                scopes: INSTAGRAM_OAUTH_PERMISSIONS,
             })
         },
         async complete(input: {

@@ -53,6 +53,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_telegram_profile',
             'channel_x_profile',
             'delivery_engagement_title',
+            'performance_engagements',
+            'performance_interactions',
             'source_review_source',
             'delivery_destination',
             'thread_count',

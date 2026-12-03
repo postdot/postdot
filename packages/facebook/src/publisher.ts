@@ -9,6 +9,11 @@ export const FACEBOOK_PUBLISH_PERMISSIONS = [
     'pages_read_engagement',
     'pages_manage_posts',
 ] as const
+export const FACEBOOK_INSIGHTS_PERMISSION = 'read_insights' as const
+export const FACEBOOK_OAUTH_PERMISSIONS = [
+    ...FACEBOOK_PUBLISH_PERMISSIONS,
+    FACEBOOK_INSIGHTS_PERMISSION,
+] as const
 
 export type FacebookFailureCode =
     | 'invalid_input'

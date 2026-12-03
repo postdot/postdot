@@ -117,6 +117,20 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/settings/media', 'instance:admin'],
         ['PUT', '/api/settings/media', 'instance:admin'],
         ['GET', '/api/projects/project-1/analytics/provider/devto', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/facebook', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/facebook/latest', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/analytics/provider/facebook/collect',
+            'analytics:refresh',
+        ],
+        ['GET', '/api/projects/project-1/analytics/provider/instagram', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/instagram/latest', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/analytics/provider/instagram/collect',
+            'analytics:refresh',
+        ],
         ['GET', '/api/projects/project-1/analytics/provider/mastodon/latest', 'project:read'],
         [
             'POST',

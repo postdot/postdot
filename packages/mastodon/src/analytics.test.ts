@@ -169,3 +169,108 @@ test('terminates even when the transport ignores cancellation', async () => {
         availability: 'temporarily_unavailable',
     })
 })
+
+test('reads Mastodon account counters from verify_credentials with bearer auth', async () => {
+    const requests: { url: string; auth: string | null }[] = []
+    const reader = createMastodonAnalyticsReader({
+        fetcher: async (input, init) => {
+            const headers = new Headers(init?.headers)
+            requests.push({ url: String(input), auth: headers.get('authorization') })
+            expect(init?.method).toBe('GET')
+            expect(init?.credentials).toBe('omit')
+            expect(init?.redirect).toBe('error')
+            return Response.json({
+                id: '42',
+                username: 'postdot',
+                acct: 'postdot',
+                url: 'https://social.example/@postdot',
+                followers_count: 312,
+                following_count: 18,
+                statuses_count: 95,
+            })
+        },
+    })
+
+    const read = await reader.getAccountMetrics({
+        baseUrl: 'https://social.example',
+        accessToken: 'mastodon-access-token',
+        expectedAccountId: '42',
+    })
+    expect(requests).toEqual([
+        {
+            url: 'https://social.example/api/v1/accounts/verify_credentials',
+            auth: 'Bearer mastodon-access-token',
+        },
+    ])
+    expect(read).toEqual({
+        kind: 'available',
+        requestedUri: 'https://social.example/api/v1/accounts/verify_credentials',
+        accountId: '42',
+        acct: 'postdot',
+        metrics: {
+            followers_count: { value: 312, availability: 'measured' },
+            following_count: { value: 18, availability: 'measured' },
+            statuses_count: { value: 95, availability: 'measured' },
+        },
+    })
+})
+
+test('maps Mastodon account analytics errors, mismatches, and partial counters', async () => {
+    for (const [statusCode, availability] of [
+        [401, 'not_authorized'],
+        [403, 'not_authorized'],
+        [404, 'not_found'],
+        [429, 'rate_limited'],
+        [503, 'temporarily_unavailable'],
+    ] as const) {
+        const reader = createMastodonAnalyticsReader({
+            fetcher: async () => new Response('{"error":"denied"}', { status: statusCode }),
+        })
+        expect(
+            await reader.getAccountMetrics({
+                baseUrl: 'https://social.example',
+                accessToken: 'tok',
+            })
+        ).toMatchObject({ kind: 'unavailable', availability })
+    }
+
+    const mismatch = createMastodonAnalyticsReader({
+        fetcher: async () =>
+            Response.json({
+                id: '99',
+                acct: 'other',
+                url: 'https://social.example/@other',
+                followers_count: 1,
+                following_count: 1,
+                statuses_count: 1,
+            }),
+    })
+    expect(
+        await mismatch.getAccountMetrics({
+            baseUrl: 'https://social.example',
+            accessToken: 'tok',
+            expectedAccountId: '42',
+        })
+    ).toMatchObject({ kind: 'unavailable', availability: 'invalid_response' })
+
+    const partial = createMastodonAnalyticsReader({
+        fetcher: async () =>
+            Response.json({
+                id: '42',
+                acct: 'postdot',
+                url: 'https://social.example/@postdot',
+                followers_count: 0,
+                following_count: null,
+                statuses_count: -5,
+            }),
+    })
+    const partialRead = await partial.getAccountMetrics({
+        baseUrl: 'https://social.example',
+        accessToken: 'tok',
+    })
+    expect(partialRead.kind === 'available' && partialRead.metrics).toEqual({
+        followers_count: { value: 0, availability: 'measured' },
+        following_count: { value: null, availability: 'not_reported' },
+        statuses_count: { value: null, availability: 'invalid_response' },
+    })
+})

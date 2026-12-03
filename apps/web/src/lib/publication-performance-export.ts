@@ -22,6 +22,8 @@ export type PerformanceExportReader = Pick<
     | 'listPublications'
     | 'listLatestBlueskyProviderAnalytics'
     | 'listLatestDevtoProviderAnalytics'
+    | 'listLatestFacebookProviderAnalytics'
+    | 'listLatestInstagramProviderAnalytics'
     | 'listLatestMastodonProviderAnalytics'
 > &
     Partial<typeof api>

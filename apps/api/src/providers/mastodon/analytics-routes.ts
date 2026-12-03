@@ -20,7 +20,7 @@ import type {
 
 const mastodonAnalyticsCollectionBody = Type.Object({
     channelId: Type.String({ minLength: 1 }),
-    publicationId: Type.String({ minLength: 1 }),
+    publicationId: Type.Optional(Type.String({ minLength: 1 })),
 })
 const mastodonAnalyticsCollectionResponseSchema = Type.Unsafe<MastodonAnalyticsCollectionResponse>(
     Type.Object({
@@ -130,7 +130,7 @@ export function registerMastodonAnalyticsRoutes<const Routes extends Record<stri
                 },
                 detail: {
                     operationId: 'collectMastodonProviderAnalytics',
-                    summary: 'Collect one bounded Mastodon publication snapshot',
+                    summary: 'Collect a bounded Mastodon publication or account snapshot',
                     tags: ['Provider Analytics'],
                 },
             },
