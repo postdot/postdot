@@ -319,6 +319,13 @@ describe('MCP endpoint', () => {
                 tools.find(tool => tool.name === 'test_transcription_settings')?.annotations
                     .readOnlyHint
             ).toBe(true)
+            // X quote posts are a runtime setting on the X application, reachable through MCP.
+            const applicationUpdate = tools.find(
+                tool => tool.name === 'update_provider_application_configuration'
+            )
+            expect(applicationUpdate?.requiresConfirmation({})).toBe(true)
+            expect(JSON.stringify(applicationUpdate?.inputSchema)).toContain('quotePostsEnabled')
+            expect(applicationUpdate?.description).toContain('quotePostsEnabled')
             const listPresetsTool = tools.find(tool => tool.name === 'list_channel_profile_presets')
             expect(listPresetsTool?.capability).toBe('project:read')
             expect(listPresetsTool?.annotations.readOnlyHint).toBe(true)
