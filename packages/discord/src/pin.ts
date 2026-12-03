@@ -123,7 +123,11 @@ export function discordPin(channelId: string, messageId: string, botId: string, 
                 observe: response => (response.status === 204 ? pinned : undefined),
                 async reject(response) {
                     const { code } = await readPinResponse(response)
-                    if (response.status === 403 || code === missingPermissions || code === missingAccess)
+                    if (
+                        response.status === 403 ||
+                        code === missingPermissions ||
+                        code === missingAccess
+                    )
                         return discordPinPermission()
                     if (code === maximumPins)
                         return pinFailure(

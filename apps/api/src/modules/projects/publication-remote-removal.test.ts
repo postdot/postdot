@@ -1052,9 +1052,13 @@ test('a pin that replaces the account pin clears the previous pin on the same ch
     const f = await fixture({ pinScope: true })
     try {
         const { sql } = f.database
-        await sql.statement('create temp table previous_pin as select * from publications where id = ?').run(f.publicationId)
         await sql
-            .statement("update previous_pin set id = 'previous-pin', external_id = '101', remote_pinned = 1")
+            .statement('create temp table previous_pin as select * from publications where id = ?')
+            .run(f.publicationId)
+        await sql
+            .statement(
+                "update previous_pin set id = 'previous-pin', external_id = '101', remote_pinned = 1"
+            )
             .run()
         await sql.statement('insert into publications select * from previous_pin').run()
         const pins = createPublicationRemotePinStore(f.database)
