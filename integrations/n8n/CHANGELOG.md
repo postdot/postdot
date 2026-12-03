@@ -1,5 +1,13 @@
 # @postdot/n8n-nodes-postdot
 
+## 0.1.0-alpha.6
+
+### Patch Changes
+
+- d2e0e0b: Update the Postdot node icon to the new flat two-tone Postdot mark.
+- 3ec4a70: Offer the `post.deleted`, `post.restored` and `publication.removed` events in **Postdot Trigger**.
+  They need a Postdot 0.1.0-alpha.15 server.
+
 ## 0.1.0-alpha.5
 
 ### Minor Changes

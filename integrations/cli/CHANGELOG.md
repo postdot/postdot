@@ -1,5 +1,54 @@
 # @postdot/cli
 
+## 0.1.0-alpha.11
+
+### Minor Changes
+
+- a76490d: Add project guideline commands for reading and updating a project's shared voice, plus installation controls for guideline limits.
+
+### Patch Changes
+
+- 24eea2c: Add `postdot assistant memory list|add|edit|remove|export|clear|enable|disable` to manage the
+  preferences the Assistant remembers for you, `postdot settings assistant set --memory on|off`
+  with the four memory limits, `postdot settings assistant memory counts|erase` for administrators,
+  and the `memory:read` and `memory:write` API key actions. Requires a Postdot 0.1.0-alpha.15
+  server.
+  
+  Add `postdot assistant memory status` to inspect the personal and installation switches.
+- 83f052c: Add platform edit, pin and unpin, repost and undo repost, and like and unlike commands
+  for published channel versions. Expand remote removal beyond the initial three providers.
+  Support native quotes when saving channel drafts. X quotes and likes require the
+  installation's X API plan to allow them.
+- 36f6885: Add `postdot posts cancel --post <id>` to cancel every scheduled channel of a post in one step
+  (`--expected-publications` refuses when the scheduled set changed), and `postdot posts duplicate
+  --post <id>` to start a new draft post from a cancelled or published one. Requires a Postdot
+  0.1.0-alpha.15 server.
+- 8c1aa20: Add `postdot posts delete`, `posts restore`, `posts purge --confirm` and `posts trash` to move a
+  post to the trash, bring it back, delete it permanently and list the trash. Add `postdot projects
+  policy get|set --editors-remove-published on|off` and `postdot settings trash get|set
+  --post-retention-days <days>`, and the `publication:delete` API key action. Requires a Postdot
+  0.1.0-alpha.15 server.
+- 83f052c: Add Mastodon, Facebook and Instagram provider analytics. Expand comment snapshots,
+  replies and first comments on supported Facebook, Instagram and DEV channels.
+- 83f052c: Expose project video retention settings and report provider-neutral upload checkpoints,
+  processing and source retention. Keep copied first comments when duplicating a post and
+  include the new publication lifecycle events in webhook responses.
+  Server errors redact credentials carried in provider request URLs and headers.
+- bd14ce2: Add `postdot publications remove-remote --publication <id> [--expected-external-id <id>] --confirm`
+  to delete a published Mastodon, X or Bluesky post on its platform, and the
+  `publication:remove_remote` API key action. Requires a Postdot 0.1.0-alpha.15 server.
+- 40d76a4: Remove the legacy single-provider flags (`--provider`, `--server-url`, `--model`, `--models`,
+  `--context-window`, `--default-context-window`, `--api-key-file`, `--api-key-stdin`,
+  `--remove-api-key`) from `postdot settings assistant set` and remove `postdot settings assistant
+  test`. Manage provider connections with `postdot settings assistant connections
+  list|add|update|test|remove`. Add `--post <id>` to `postdot publications list`. Requires a Postdot
+  0.1.0-alpha.15 server.
+- 61b09ef: Add `postdot media retention get|set --temporary on|off` to choose whether a video moves to the
+  trash after confirmed delivery, `postdot settings media get|set` for the media budget
+  (`--max-source-bytes`, `--no-budget`) and temporary video retention (`--video-retention-days`),
+  and accept `--profile youtube` in `postdot channels create`. Requires a Postdot server with
+  YouTube publishing.
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes
