@@ -1,4 +1,4 @@
-import { withThreadAuthoring } from '@postdot/core'
+import { withQuoteAuthoring, withThreadAuthoring } from '@postdot/core'
 import type { ChannelProfileDefinition } from '@postdot/core'
 
 import {
@@ -13,6 +13,7 @@ import {
     BLUESKY_MAX_IMAGE_BYTES,
     BLUESKY_MAX_TEXT_LENGTH,
     BLUESKY_PROVIDER,
+    BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION,
 } from './contract'
 
 export const blueskyImageChannelProfile: ChannelProfileDefinition = {
@@ -161,4 +162,9 @@ export const blueskyThreadChannelProfile = withThreadAuthoring(
     blueskyChannelProfile,
     'post-v4',
     BLUESKY_MAX_TEXT_LENGTH
+)
+
+export const blueskyQuoteChannelProfile = withQuoteAuthoring(
+    blueskyThreadChannelProfile,
+    BLUESKY_QUOTE_EXECUTION_CONTRACT_REVISION
 )

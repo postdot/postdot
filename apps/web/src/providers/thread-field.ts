@@ -4,7 +4,7 @@ import type { ProviderFieldDefinition } from './contract'
 
 export function threadField(
     provider: 'x' | 'bluesky' | 'mastodon',
-    revision: string
+    revisions: readonly string[]
 ): ProviderFieldDefinition {
     return {
         kind: `provider:${provider}:thread`,
@@ -17,7 +17,7 @@ export function threadField(
             return (
                 execution?.kind === 'built_in' &&
                 execution.contractId === provider &&
-                execution.revision === revision
+                revisions.includes(String(execution.revision))
             )
         },
         loadControl: () =>

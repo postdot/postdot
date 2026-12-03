@@ -2,6 +2,7 @@ import { DomainInvariantError } from '@postdot/core'
 import type { AccessStore, PublicationDestinationState } from '@postdot/db'
 import { Type } from 'typebox'
 
+import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { copyFirstComments } from './duplicate-first-comments'
@@ -59,6 +60,7 @@ const destinationStateSchema = Type.Unsafe<PublicationDestinationState>(
 export interface PublicationRouteOptions {
     readonly projectChanges?: ProjectRealtimeHub
     readonly onWorkScheduled?: () => void
+    readonly quotes?: ReturnType<typeof createQuoteValidation>
     readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
 }
 
@@ -824,6 +826,12 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
+                await options.quotes?.checkDraft(
+                    params.projectId,
+                    params.publicationId,
+                    user.id,
+                    body.expectedDraftRevision
+                )
                 const request = await manualStore.submitPublicationForApproval({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
@@ -887,6 +895,13 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         error: { code: 'not_found', message: 'Approval request not found' },
                     })
                 }
+                await options.quotes?.checkDraft(
+                    params.projectId,
+                    params.publicationId,
+                    user.id,
+                    request.draftRevision,
+                    true
+                )
                 const publication = await manualStore.approvePublicationApprovalRequest({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
@@ -1003,7 +1018,13 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         error: { code: 'not_found', message: 'Publication not found' },
                     })
                 }
-                return { editor }
+                const quoteUnavailable = await options.quotes?.availability(
+                    params.projectId,
+                    editor.channel.id,
+                    user.id,
+                    editor.profile.profile.execution
+                )
+                return { editor: quoteUnavailable ? { ...editor, quoteUnavailable } : editor }
             }
         )
         .patch(
@@ -1322,6 +1343,14 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     }))
                 ) {
                     return status(403, forbiddenProjectMutation())
+                }
+                if (body.deliveryMode !== 'manual') {
+                    await options.quotes?.checkDraft(
+                        params.projectId,
+                        params.publicationId,
+                        user.id,
+                        body.expectedRevision
+                    )
                 }
                 const publication = await manualStore.promotePublicationDraft({
                     projectId: params.projectId,

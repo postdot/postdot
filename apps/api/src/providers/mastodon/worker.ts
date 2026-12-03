@@ -1,3 +1,4 @@
+import { QuoteTargetError, readQuoteApprovalPolicy } from '@postdot/core'
 import type { ExternalEffectOutcome } from '@postdot/core'
 import type { PublisherExecutionTarget } from '@postdot/db'
 import {
@@ -31,6 +32,7 @@ import type {
     BuiltInProviderExecutionInput,
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
+import { quotePolicy } from './quote'
 import { parseProviderSession, mastodonAuthorizationServer, expiryFromSeconds } from './session'
 import { prepareMastodonVideo } from './video'
 
@@ -173,6 +175,22 @@ async function executeMastodonPublication(input: {
     const text = readMastodonTextContent(target.content)
     if (text === null) return permanentFailure('The execution revision has no Mastodon status text')
 
+    let quoteId: string | undefined
+    if (target.content.quoteUrl !== undefined) {
+        try {
+            quotePolicy.check(target.content, target.media.length > 0)
+            quoteId = await quotePolicy.resolve(target.content.quoteUrl, {
+                accessToken,
+                endpointUrl: instanceUrl,
+                externalAccountId: target.externalAccountId,
+                fetcher: effectFetcher(execution.signal, options.fetcher, execution.assertActive),
+            })
+        } catch (error) {
+            if (!(error instanceof QuoteTargetError)) throw error
+            return permanentFailure(error.message)
+        }
+    }
+
     const poll =
         target.content.poll === undefined ? undefined : readMastodonPoll(target.content.poll)
     if (
@@ -229,6 +247,8 @@ async function executeMastodonPublication(input: {
                 : {}),
             ...(poll === undefined ? {} : { poll }),
             mediaIds: mediaResult.mediaIds,
+            quoteId,
+            quoteApprovalPolicy: readQuoteApprovalPolicy(target.content.quoteApprovalPolicy),
             ...readMastodonStatusOptions(target.content),
             ...(execution.threadMessage
                 ? { visibility: readMastodonStatusOptions(target.content).visibility ?? 'public' }

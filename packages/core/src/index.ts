@@ -43,5 +43,6 @@ export {
     type RemoteEditRequest,
 } from './remote-edit'
 
+export * from './quote-target'
 export type { RemotePinOutcome } from './remote-pin'
 export * from './pin-protocol'

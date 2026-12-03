@@ -1,3 +1,4 @@
+import { QuoteTargetError } from '@postdot/core'
 import type { ExternalEffectOutcome } from '@postdot/core'
 import type { PublisherExecutionTarget } from '@postdot/db'
 import {
@@ -32,6 +33,7 @@ import type {
     BuiltInProviderExecutionInput,
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
+import { quotePolicy } from './quote'
 
 export interface XOAuthConfig {
     readonly authorizationServer: OAuthAuthorizationServer
@@ -178,6 +180,21 @@ async function executeXPublication(input: {
         )
     }
 
+    let quoteId: string | undefined
+    if (target.content.quoteUrl !== undefined) {
+        try {
+            quotePolicy.check(target.content, target.media.length > 0)
+            quoteId = await quotePolicy.resolve(target.content.quoteUrl, {
+                accessToken,
+                endpointUrl: null,
+                fetcher: effectFetcher(execution.signal, options.fetcher, execution.assertActive),
+            })
+        } catch (error) {
+            if (!(error instanceof QuoteTargetError)) throw error
+            return permanentFailure(error.message)
+        }
+    }
+
     const mediaResult = await prepareXMedia({
         target,
         accessToken,
@@ -200,6 +217,7 @@ async function executeXPublication(input: {
             text,
             replyToId: execution.threadMessage?.parent.externalId,
             mediaIds: mediaResult.mediaIds,
+            quoteId,
         })
     } catch {
         return ambiguousFailure('The X tweet publication outcome is unknown')

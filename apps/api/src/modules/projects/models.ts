@@ -601,6 +601,7 @@ export const publicationEditorStateSchema = Type.Unsafe<PublicationEditorState>(
         profile: channelProfileVersionSchema,
         draft: publicationWorkingDraftSchema,
         remoteEditContent: Type.Optional(remoteEditContentSchema),
+        quoteUnavailable: Type.Optional(Type.Literal('server_unsupported')),
         threadMessages: Type.Optional(
             Type.Array(
                 Type.Object({
@@ -943,10 +944,16 @@ export const savePublicationComposerDraftBody = Type.Object({
     content: publicationComposerDraftContentSchema,
 })
 
+/** Native profiles may carry a quote target alongside their usual draft fields. */
+const quoteTargetContentDescription =
+    'Fields of the channel profile. Where the profile declares quoteUrl, set it to the HTTPS link of the post to quote; promotion checks it with the platform. Where it declares quoteApprovalPolicy, choose public, followers or nobody.'
+
 export const savePublicationDraftBody = Type.Object({
     expectedRevision: Type.Integer({ minimum: 1 }),
     sourceContent: Type.Optional(sourceContentSchema),
-    targetContent: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
+    targetContent: Type.Optional(
+        Type.Record(Type.String(), Type.Unknown(), { description: quoteTargetContentDescription })
+    ),
 })
 
 export const adoptPublicationDraftProfileBody = Type.Object({
@@ -954,7 +961,9 @@ export const adoptPublicationDraftProfileBody = Type.Object({
     expectedSourceRevision: Type.Integer({ minimum: 1 }),
     expectedProfileVersionId: Type.String({ minLength: 1 }),
     activeProfileVersionId: Type.String({ minLength: 1 }),
-    targetContent: Type.Record(Type.String(), Type.Unknown()),
+    targetContent: Type.Record(Type.String(), Type.Unknown(), {
+        description: quoteTargetContentDescription,
+    }),
     previousLocalContent: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
 })
 

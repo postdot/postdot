@@ -28,6 +28,7 @@ import {
     unsetTargetFieldValue,
 } from '@/lib/target-editor'
 import * as m from '@/paraglide/messages.js'
+import type { ProviderFieldContext } from '@/providers/contract'
 import { ProviderFieldControl } from '@/providers/field-control'
 import { providerField, providerTextRule } from '@/providers/registry'
 
@@ -38,6 +39,7 @@ const ConfiguredEditor = lazy(() =>
 )
 
 interface TargetFieldControlProps {
+    readonly context?: ProviderFieldContext
     readonly target?: Readonly<Record<string, unknown>>
     readonly error?: string
     readonly editorProfile?: 'discord' | 'article'
@@ -51,6 +53,7 @@ interface TargetFieldControlProps {
 }
 
 export function TargetFieldControl({
+    context,
     target,
     error,
     editorProfile,
@@ -89,6 +92,7 @@ export function TargetFieldControl({
         return (
             <ProviderFieldControl
                 definition={extension}
+                context={context}
                 target={target}
                 fieldId={fieldId}
                 value={value}

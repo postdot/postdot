@@ -11,6 +11,7 @@ export interface LinkedInTextPostPayload {
     }
     readonly lifecycleState: 'PUBLISHED'
     readonly isReshareDisabledByAuthor: false
+    readonly reshareContext?: { readonly parent: string }
 }
 
 export interface LinkedInImagePostPayload {
@@ -35,6 +36,7 @@ export interface LinkedInImagePostPayload {
 export function createLinkedInTextPostPayload(input: {
     readonly destination: LinkedInDestination
     readonly commentary: string
+    readonly quoteUrn?: string
 }): LinkedInTextPostPayload {
     return {
         author: createLinkedInDestinationUrn(input.destination),
@@ -47,6 +49,7 @@ export function createLinkedInTextPostPayload(input: {
         },
         lifecycleState: 'PUBLISHED',
         isReshareDisabledByAuthor: false,
+        ...(input.quoteUrn ? { reshareContext: { parent: input.quoteUrn } } : {}),
     }
 }
 
