@@ -17,7 +17,7 @@ AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.13`, alongside 
 model picker and token usage (`ASSIST-951`), Assistant write scope and approvals
 ([ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), `AI-744`) and
 the rich composer with inline images (`AI-742`). Distribution notices remain packaged; release
-policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 and #80.
+policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78 (#79 and #80 are fixed for alpha.15).
 UX-743 adds post-level Cancel all and Duplicate as draft; CONTENT-764 adds local post deletion
 with a trash, restore and permanent deletion ([ADR-107](decisions/ADR-107-deleting-posts.md)).
 Platform removal for GitHub #94 covers Mastodon, X and Bluesky (PROV-769), plus

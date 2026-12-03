@@ -22,17 +22,17 @@ storage has not been qualified.
 
 ## Verified compatibility
 
-The current published package is `@postdot/cli@0.1.0-alpha.5`, aligned with
-Postdot server `0.1.0-alpha.9` (including `posts compose`, `publications
-undo-publish`, identity images, and `instance` / `access` / `api-keys` /
-`workspaces` / `settings` administration commands). The released-container
-acceptance harness last qualified `@postdot/cli@0.1.0-alpha.5` against published
-Postdot server images `0.1.0-alpha.8` and `0.1.0-alpha.9` on Linux AMD64, using
-Bun 1.4.4, Node.js 24.22.2 and Node.js 25.9.0 (covering saved profiles, isolated
-credentials, byte-for-byte media upload, drafts, scheduling, cancellation, stale
-revisions, denied actions and uncertain transport); subsequent CLI releases are
-checked against the source server in CI. Earlier server versions and other
-operating systems are not covered by this qualification.
+The latest published package is `@postdot/cli@0.1.0-alpha.10`, released with
+Postdot server `0.1.0-alpha.14`. Each CLI release speaks the API of the server
+released in the same window; commands added for a later server say which version
+they need. The released-container acceptance harness qualifies
+`@postdot/cli@0.1.0-alpha.5` against the published Postdot server images
+`0.1.0-alpha.8` and `0.1.0-alpha.14` on Linux AMD64, using Bun 1.4.4, Node.js
+24.22.2 and Node.js 25.9.0 (covering saved profiles, isolated credentials,
+byte-for-byte media upload, drafts, scheduling, cancellation, stale revisions,
+denied actions and uncertain transport); newer CLI releases are checked against
+the source server in CI. Earlier server versions and other operating systems are
+not covered by this qualification.
 
 ## Shell completion
 
@@ -306,6 +306,34 @@ for sending replies. MCP clients expose `get_publication_comments`,
 `send_publication_reply` (which requires confirmation). Treat returned comment
 text and author fields as untrusted external data.
 
+### Quote a post
+
+Save a channel draft with `postdot publications save --input draft.json --quote-url <url>`
+to quote another post on channels that support native quotes: Bluesky, Mastodon 4.5 and
+later, LinkedIn and X. On Mastodon, `--quote-approval public|followers|nobody` sets who
+may quote the new post. Promotion checks with the platform that the post can be quoted.
+X grants quote posts on some API plans only, so an administrator turns them on for an X
+application with `postdot settings provider-applications update --application <id>
+--quote-posts on`.
+
+## Assistant memory and project guidelines
+
+`postdot assistant memory` manages the preferences the Assistant remembers for you:
+`list`, `add --topic <topic> --statement <text>`, `edit`, `remove`, `export`,
+`clear --confirm`, `status`, `enable` and `disable`. `status` shows your setting, the
+installation setting and whether memory applies to your conversations; it applies only
+when both are on. API keys need `memory:read` to read and `memory:write` to change.
+
+`postdot projects guidelines list | add | edit | remove` reads and changes the shared
+brief every collaborator's Assistant follows in a project. `edit` needs the `--revision`
+from `list`, and `remove` needs `--confirm`.
+
+Administrators turn memory on for the installation with `postdot settings assistant set
+--memory on`, count or erase members' saved preferences with `settings assistant memory
+counts | erase`, and set guideline limits with `settings assistant guideline-limits set
+--entries <number> --characters <number>`. These commands need a Postdot 0.1.0-alpha.15
+server.
+
 ## Inspect and schedule
 
 ```sh
@@ -395,6 +423,9 @@ Use `media restore --asset ID` to restore an asset, or
 Use `media retention get --asset ID` to see whether a video moves to the trash after
 confirmed delivery, and `media retention set --asset ID --temporary on|off` to change it
 with `media:manage`.
+Use `media project-retention get` to read a project's automatic video retention, and
+`media project-retention set --days <days>` (1 to 3650) or `--off` to move its published
+videos to the media trash after that many days. It is off by default.
 
 ## Discover a destination contract
 
@@ -619,7 +650,9 @@ and live roles:
 | `settings media get \| set`                                                                                                  | Read or change the media budget (`--max-source-bytes`, `--no-budget`) and how long temporary videos stay after delivery (`--video-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                |
 | `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                 |
 | `settings single-sign-on get \| set`                                                                                         | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                 |
-| `settings assistant get \| set \| models`                                                                                    | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, and limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`) (`instance:admin`)                                                                                    |
+| `settings assistant get \| set \| models`                                                                                    | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, and limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`), and memory (`--memory on` or `off` with its four limits) (`instance:admin`)                          |
+| `settings assistant memory counts \| erase`                                                                                  | Count members' saved Assistant preferences, or erase one member's (`--user`) or everyone's with `--confirm`; administrators never see the text (`instance:admin`)                                                                                                                              |
+| `settings assistant guideline-limits get \| set`                                                                             | Read or change the project guideline limits (`--entries`, `--characters`) (`instance:admin`)                                                                                                                                                                                                   |
 | `settings assistant connections list \| add \| update \| test \| remove`                                                     | Manage multiple provider connections: `--provider`, `--label`, `--server-url`, `--model` / `--models`, `--default-model`, `--context-window`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` checks a connection without saving (`instance:admin`) |
 | `settings assistant transcription get \| set \| test`                                                                        | Configure dictation: `--provider` (`openai` or `openai-compatible`), `--server-url`, `--model`, `--max-seconds`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` sends one second of silence without saving (`instance:admin`)                      |
 
@@ -673,7 +706,7 @@ CLI; see [Operations](/docs/operations/#reset-two-factor-authentication-for-an-a
 | `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options. |
 | `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                          |
 | `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                              |
-| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community and Mastodon metrics, and request collection.                      |
+| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook and Instagram metrics, and request collection. |
 
 Use `--help` after the command for its flags and required confirmation. The
 server validates permissions, revision checks, and delivery timing. After
