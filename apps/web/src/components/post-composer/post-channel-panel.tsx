@@ -13,14 +13,14 @@ import { PublicationEditorTargetSection } from '@/components/publication-editor-
 import { PublicationFirstCommentPanel } from '@/components/publication-first-comment-panel'
 import { PublicationLifecyclePanel } from '@/components/publication-lifecycle-panel'
 import {
-    publicationRemovalTraits,
-    publicationRemovalUnavailable,
-} from '@/components/publication-remote-removal-dialog'
-import {
     PublicationOutcomePanel,
     type PublicationOutcomeResolutionInput,
 } from '@/components/publication-outcome-panel'
 import { PublicationProfileAdoption } from '@/components/publication-profile-adoption'
+import {
+    publicationRemovalTraits,
+    publicationRemovalUnavailable,
+} from '@/components/publication-remote-removal-dialog'
 import { PublicationThreadProgress } from '@/components/publication-thread-progress'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'

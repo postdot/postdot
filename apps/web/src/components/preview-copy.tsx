@@ -98,9 +98,10 @@ export function CopyableText({
 }) {
     if (text === undefined || text.trim() === '') return <>{children}</>
     return (
-        <div className={cn('group/copy relative', className)} data-preview-copyable={action}>
+        // The text keeps a gutter for its copy button, so the button never covers a word.
+        <div className={cn('group/copy relative pe-8', className)} data-preview-copyable={action}>
             {children}
-            <div className="absolute -top-1 -right-1">
+            <div className="absolute -top-1 right-0">
                 <CopyControl
                     action={action}
                     label={label}

@@ -103,6 +103,9 @@ export function ExistingPostChannels({
                                 connection.state === 'active'
                         )
                     const result = session.applyResults[target.id]
+                    // A chip is a tab: mark, name and state. The selected one also carries its
+                    // time and its menu, so the row stays one line with several channels (UX-772).
+                    const active = composition.activeContentScopeId === target.id
                     return (
                         <div
                             key={target.id}
@@ -165,8 +168,9 @@ export function ExistingPostChannels({
                                     <TooltipContent>{m.editor_channel_customized()}</TooltipContent>
                                 </Tooltip>
                             ) : null}
-                            {editor.publication.scheduledAt !== null ||
-                            editor.publication.publishedAt !== null ? (
+                            {active &&
+                            (editor.publication.scheduledAt !== null ||
+                                editor.publication.publishedAt !== null) ? (
                                 <span
                                     data-channel-time
                                     className="hidden shrink-0 ps-1 text-xs tabular-nums text-muted-foreground page-sm:inline">
@@ -253,44 +257,51 @@ export function ExistingPostChannels({
                                     </div>
                                 </PopoverContent>
                             </Popover>
-                            <ChannelMenu
-                                blocked={blocked}
-                                content={compositionChannelContent(composition, editor)}
-                                customized={target.customized === true}
-                                disabled={disabled}
-                                editor={editor}
-                                getAccessEpoch={getAccessEpoch}
-                                locked={target.locked === true}
-                                onAccessRefused={onAccessRefused}
-                                onRefresh={() => session.reload()}
-                                onResetText={() => composition.useSharedTargetContent(target.id)}
-                                publication={publication}
-                                pending={actions.pending || session.saving || session.applying}
-                                onDuplicateDraft={
-                                    !blocked && !target.locked
-                                        ? id => {
-                                              const epoch = getAccessEpoch()
-                                              void session.flush().then(async saved => {
-                                                  if (!saved || epoch !== getAccessEpoch()) return
-                                                  const copy =
-                                                      await actions.onDuplicateDraftPublication(id)
-                                                  if (copy && epoch === getAccessEpoch())
-                                                      await refreshAndSelect(copy.id)
-                                              })
-                                          }
-                                        : undefined
-                                }
-                                onDeleteDraft={
-                                    !blocked && !target.locked
-                                        ? publication => setDeleteId(publication.id)
-                                        : undefined
-                                }
-                                onMove={
-                                    !blocked && editor.movement?.canMove
-                                        ? () => setMoveId(target.id)
-                                        : undefined
-                                }
-                            />
+                            {active ? (
+                                <ChannelMenu
+                                    blocked={blocked}
+                                    content={compositionChannelContent(composition, editor)}
+                                    customized={target.customized === true}
+                                    disabled={disabled}
+                                    editor={editor}
+                                    getAccessEpoch={getAccessEpoch}
+                                    locked={target.locked === true}
+                                    onAccessRefused={onAccessRefused}
+                                    onRefresh={() => session.reload()}
+                                    onResetText={() =>
+                                        composition.useSharedTargetContent(target.id)
+                                    }
+                                    publication={publication}
+                                    pending={actions.pending || session.saving || session.applying}
+                                    onDuplicateDraft={
+                                        !blocked && !target.locked
+                                            ? id => {
+                                                  const epoch = getAccessEpoch()
+                                                  void session.flush().then(async saved => {
+                                                      if (!saved || epoch !== getAccessEpoch())
+                                                          return
+                                                      const copy =
+                                                          await actions.onDuplicateDraftPublication(
+                                                              id
+                                                          )
+                                                      if (copy && epoch === getAccessEpoch())
+                                                          await refreshAndSelect(copy.id)
+                                                  })
+                                              }
+                                            : undefined
+                                    }
+                                    onDeleteDraft={
+                                        !blocked && !target.locked
+                                            ? publication => setDeleteId(publication.id)
+                                            : undefined
+                                    }
+                                    onMove={
+                                        !blocked && editor.movement?.canMove
+                                            ? () => setMoveId(target.id)
+                                            : undefined
+                                    }
+                                />
+                            ) : null}
                         </div>
                     )
                 })}
