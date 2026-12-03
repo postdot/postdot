@@ -14,8 +14,20 @@ import { Elysia } from 'elysia'
 const unTracedPaths = new Set(['/health', '/ready', '/metrics'])
 const routedSpans = new WeakSet<Span>()
 
+// Routes whose final path segment is a bearer token.
+const tokenPathPrefixes = [
+    '/api/media/public/',
+    '/api/access/invitations/',
+    '/api/auth/reset-password/',
+] as const
+
+/** Replace a bearer token carried in the request path before it reaches logs or spans. */
 export function requestPathForTelemetry(path: string): string {
-    return path.startsWith('/api/media/public/') ? '/api/media/public/:token' : path
+    const prefix = tokenPathPrefixes.find(candidate => path.startsWith(candidate))
+    if (prefix === undefined) return path
+    const rest = path.slice(prefix.length)
+    const separator = rest.indexOf('/')
+    return `${prefix}:token${separator === -1 ? '' : rest.slice(separator)}`
 }
 
 /**

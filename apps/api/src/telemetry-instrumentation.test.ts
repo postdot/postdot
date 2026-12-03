@@ -14,7 +14,12 @@ import { Elysia } from 'elysia'
 
 import { createPostdotLogger } from './plugins/logger'
 import { readTelemetryStatus } from './telemetry'
-import { createHttpTracingPlugin, emitProblemLog, withWorkSpan } from './telemetry-instrumentation'
+import {
+    createHttpTracingPlugin,
+    emitProblemLog,
+    requestPathForTelemetry,
+    withWorkSpan,
+} from './telemetry-instrumentation'
 
 const spans = new InMemorySpanExporter()
 const logRecords = new InMemoryLogRecordExporter()
@@ -75,6 +80,28 @@ describe('HTTP server spans', () => {
         const [span] = spans.getFinishedSpans()
         expect(span?.attributes['url.path']).toBe('/api/media/public/:token')
         expect(JSON.stringify(span?.attributes)).not.toContain('signed-secret')
+    })
+
+    test('redacts invitation and password reset tokens from server spans', async () => {
+        for (const path of [
+            '/api/access/invitations/invite-secret',
+            '/api/auth/reset-password/reset-secret',
+        ]) {
+            spans.reset()
+            await app.handle(new Request(`http://postdot.test${path}`))
+            const [span] = spans.getFinishedSpans()
+            expect(String(span?.attributes['url.path'])).toEndWith('/:token')
+            expect(JSON.stringify([span?.name, span?.attributes])).not.toMatch(
+                /invite-secret|reset-secret/
+            )
+        }
+    })
+
+    test('keeps the suffix after a redacted path token', () => {
+        expect(requestPathForTelemetry('/api/media/public/abc/file.png')).toBe(
+            '/api/media/public/:token/file.png'
+        )
+        expect(requestPathForTelemetry('/api/things/42')).toBe('/api/things/42')
     })
 
     test('continues the trace from an incoming traceparent header', async () => {
