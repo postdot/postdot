@@ -77,30 +77,30 @@ test('pins and unpins a published channel from its menu and explains missing acc
     const menu = page.getByRole('button', { name: 'Channel actions' })
     const indicator = page
         .locator('[data-post-channel-status]')
-        .getByText('Pinned on platform', { exact: true })
+        .getByText('Pinned on Mastodon', { exact: true })
     await menu.click()
-    const pin = page.getByRole('menuitem', { name: 'Pin on platform', exact: true })
+    const pin = page.getByRole('menuitem', { name: 'Pin on Mastodon', exact: true })
     await expect(pin).toBeEnabled()
     await pin.click()
-    const pinDialog = page.getByRole('dialog', { name: 'Pin on platform' })
+    const pinDialog = page.getByRole('dialog', { name: 'Pin on Mastodon' })
     await expect(pinDialog).toContainText('Pin the published post on Mastodon community?')
     await page.screenshot({
         path: testInfo.outputPath('platform-pin-desktop.png'),
         animations: 'disabled',
     })
     expect(requests).toEqual([])
-    await pinDialog.getByRole('button', { name: 'Pin on platform' }).click()
+    await pinDialog.getByRole('button', { name: 'Pin on Mastodon' }).click()
     await expect(pinDialog).toBeHidden()
     await expect(indicator).toBeVisible()
 
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.setViewportSize({ width: 390, height: 844 })
     await menu.click()
-    const unpin = page.getByRole('menuitem', { name: 'Unpin on platform', exact: true })
+    const unpin = page.getByRole('menuitem', { name: 'Unpin on Mastodon', exact: true })
     await expect(unpin).toBeEnabled()
     await unpin.click()
-    const unpinDialog = page.getByRole('dialog', { name: 'Unpin on platform' })
-    await unpinDialog.getByRole('button', { name: 'Unpin on platform' }).click()
+    const unpinDialog = page.getByRole('dialog', { name: 'Unpin on Mastodon' })
+    await unpinDialog.getByRole('button', { name: 'Unpin on Mastodon' }).click()
     await expect(unpinDialog).toBeHidden()
     await expect(indicator).toBeHidden()
     expect(requests).toEqual([
@@ -121,7 +121,7 @@ test('pins and unpins a published channel from its menu and explains missing acc
     reason = 'reconnect_required'
     await menu.click()
     const unavailable = page.getByRole('menuitem', {
-        name: 'Pin on platform Reconnect this channel to pin posts.',
+        name: 'Pin on Mastodon Reconnect this channel to pin posts.',
     })
     await expect(unavailable).toBeDisabled()
     await page.screenshot({

@@ -33,7 +33,9 @@ export function PublicationPinDialog({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {unpin ? m.publication_pin_unpin_action() : m.publication_pin_action()}
+                        {unpin
+                            ? m.publication_pin_unpin_action({ platform: pin.platform })
+                            : m.publication_pin_action({ platform: pin.platform })}
                     </DialogTitle>
                     <DialogDescription>
                         {unpin
@@ -57,7 +59,9 @@ export function PublicationPinDialog({
                         type="button"
                         disabled={pin.pending || pin.uncertain}
                         onClick={() => void pin.confirm()}>
-                        {unpin ? m.publication_pin_unpin_action() : m.publication_pin_action()}
+                        {unpin
+                            ? m.publication_pin_unpin_action({ platform: pin.platform })
+                            : m.publication_pin_action({ platform: pin.platform })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

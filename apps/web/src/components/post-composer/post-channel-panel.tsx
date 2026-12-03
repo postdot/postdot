@@ -261,6 +261,7 @@ export function PostChannelPanel({
     const pin = usePublicationPin({
         projectId: publication.projectId,
         publicationId: publication.id,
+        platform: editProvider?.name ?? m.publication_pin_platform_fallback(),
         visible: part === 'status' && publishedOnPlatform,
         supported:
             publication.deliveryMode === 'automatic' && editProvider?.supportsRemotePin === true,
@@ -326,7 +327,9 @@ export function PostChannelPanel({
                                   )
                     }
                     otherActions={
-                        publishedOnPlatform && !blocked ? (
+                        publishedOnPlatform &&
+                        !blocked &&
+                        publication.deliveryMode === 'automatic' ? (
                             <DropdownMenu
                                 onOpenChange={open => {
                                     if (open) void pin.check()
@@ -381,7 +384,9 @@ export function PostChannelPanel({
                     }
                 />
                 {pin.pinned && publishedOnPlatform ? (
-                    <p className="text-xs text-muted-foreground">{m.publication_pin_pinned()}</p>
+                    <p className="text-xs text-muted-foreground">
+                        {m.publication_pin_pinned({ platform: pin.platform })}
+                    </p>
                 ) : null}
                 <PublicationPinDialog
                     pin={pin}

@@ -24,6 +24,8 @@ function reasonFor(code: string | null | undefined) {
             return m.publication_pin_destination_changed()
         case 'pin_limit':
             return m.publication_pin_limit()
+        case 'profile_unavailable':
+            return m.publication_pin_profile()
         case 'profile_changed':
         case 'in_progress':
         case 'write_conflict':
@@ -36,6 +38,7 @@ function reasonFor(code: string | null | undefined) {
 export function usePublicationPin(options: {
     projectId: string
     publicationId: string
+    platform: string
     visible: boolean
     supported: boolean
     blocked: boolean
@@ -111,8 +114,8 @@ export function usePublicationPin(options: {
             if (outcome.state === 'updated') {
                 toast.add({
                     title: outcome.pinned
-                        ? m.publication_pin_pinned()
-                        : m.publication_pin_unpinned(),
+                        ? m.publication_pin_pinned({ platform: options.platform })
+                        : m.publication_pin_unpinned({ platform: options.platform }),
                     type: 'success',
                 })
                 setConfirmation(null)
@@ -150,7 +153,10 @@ export function usePublicationPin(options: {
     }
 
     return {
-        label: details?.pinned ? m.publication_pin_unpin_action() : m.publication_pin_action(),
+        label: details?.pinned
+            ? m.publication_pin_unpin_action({ platform: options.platform })
+            : m.publication_pin_action({ platform: options.platform }),
+        platform: options.platform,
         pinned: supported && details?.pinned === true,
         disabled: options.blocked || pending || checking || Boolean(reason) || !details?.externalId,
         reason,
