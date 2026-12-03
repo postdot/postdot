@@ -12,3 +12,5 @@ export * from './edit'
 
 export * from './quote'
 export * from './pin'
+
+export * from './engagement'

@@ -11,7 +11,11 @@ import type {
     XUser,
 } from './contract'
 import { X_API_BASE_URL, X_DEFAULT_TIMEOUT_MS, X_MEDIA_CATEGORY_TWEET_IMAGE } from './contract'
-import { X_QUOTE_PLAN_REFUSED_MESSAGE, X_QUOTE_REFUSED_MESSAGE } from './quote'
+import {
+    X_QUOTE_PLAN_REFUSED_MESSAGE,
+    X_QUOTE_REFUSED_MESSAGE,
+    X_QUOTE_TARGET_REFUSED_MESSAGE,
+} from './quote'
 
 function operationSuccess<Value>(value: Value): XOperationResult<Value> {
     return { kind: 'success', value }
@@ -80,17 +84,16 @@ function readProblemType(body: unknown): string | null {
     return isRecord(first) && typeof first.type === 'string' ? first.type : null
 }
 
-/**
- * X answers a quote its API plan or summoning rules exclude with these problem types
- * (403 `not-authorized-for-resource`, or `client-forbidden` when the plan lacks the endpoint).
- */
-function isXPlanRefusal(type: string | null | undefined): boolean {
-    return (
-        typeof type === 'string' &&
-        /\/problems\/(?:not-authorized-for-resource|client-forbidden|client-not-enrolled)$/.test(
-            type
-        )
-    )
+function quoteRefusalMessage(type: string | null | undefined, detail: string): string {
+    switch (type) {
+        case 'https://api.x.com/2/problems/not-authorized-for-resource':
+            return X_QUOTE_TARGET_REFUSED_MESSAGE
+        case 'https://api.x.com/2/problems/client-forbidden':
+        case 'https://api.x.com/2/problems/client-not-enrolled':
+            return X_QUOTE_PLAN_REFUSED_MESSAGE
+        default:
+            return `${X_QUOTE_REFUSED_MESSAGE} ${detail}`
+    }
 }
 
 function readResponseText(body: unknown): string | null {
@@ -422,9 +425,7 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
                 )
                     return permanentFailure(
                         'forbidden',
-                        isXPlanRefusal(result.problemType)
-                            ? X_QUOTE_PLAN_REFUSED_MESSAGE
-                            : `${X_QUOTE_REFUSED_MESSAGE} ${result.failure.errorMessage}`
+                        quoteRefusalMessage(result.problemType, result.failure.errorMessage)
                     )
                 return result.failure
             }

@@ -39,6 +39,7 @@ import * as m from '@/paraglide/messages.js'
 import { providerForProfile } from '@/providers/registry'
 
 import { ManualPublicationKit } from './manual-publication-kit'
+import { usePublicationEngagement } from './publication-engagement'
 import { PublicationPinDialog } from './publication-pin-dialog'
 import { usePublicationPin } from './use-publication-pin'
 
@@ -271,6 +272,17 @@ export function PostChannelPanel({
         getAccessEpoch,
     })
 
+    const engagement = usePublicationEngagement({
+        projectId: publication.projectId,
+        publicationId: publication.id,
+        platform: editProvider?.name ?? m.publication_pin_platform_fallback(),
+        label: editProvider?.engagementLabel,
+        blocked: lifecycleBlocked || removeRemotePending,
+        onRefresh,
+        onAccessRefused,
+        getAccessEpoch,
+    })
+
     if (part === 'status') {
         const channelAccountLabel =
             provider && channelConnection
@@ -332,6 +344,7 @@ export function PostChannelPanel({
                         publication.deliveryMode === 'automatic' ? (
                             <DropdownMenu
                                 onOpenChange={open => {
+                                    engagement.setOpened(open)
                                     if (open) void pin.check()
                                 }}>
                                 <DropdownMenuTrigger
@@ -344,7 +357,8 @@ export function PostChannelPanel({
                                             disabled={
                                                 lifecycleBlocked ||
                                                 removeRemotePending ||
-                                                pin.pending
+                                                pin.pending ||
+                                                engagement.pending
                                             }
                                         />
                                     }>
@@ -370,6 +384,7 @@ export function PostChannelPanel({
                                             <span className="max-w-52 text-xs">{pin.reason}</span>
                                         ) : null}
                                     </DropdownMenuItem>
+                                    {engagement.items}
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         ) : !blocked && editor.movement?.canMove ? (
@@ -388,6 +403,7 @@ export function PostChannelPanel({
                         {m.publication_pin_pinned({ platform: pin.platform })}
                     </p>
                 ) : null}
+                {engagement.dialog(channelAccountLabel, (editor.threadMessages?.length ?? 0) > 1)}
                 <PublicationPinDialog
                     pin={pin}
                     channel={channelAccountLabel}

@@ -25,9 +25,11 @@ export async function resolveXQuote(value: unknown): Promise<string> {
 export const X_QUOTE_POSTS_OFF_MESSAGE =
     'X quote posts are off. X includes quotes only in some API plans, so an administrator turns them on in the X application settings when the plan allows it.'
 
-/** X's plan refusal (403 not-authorized-for-resource), shown instead of a generic failure. */
 export const X_QUOTE_PLAN_REFUSED_MESSAGE =
-    'X refused the quote because the API plan of this X application does not allow it. X removed quote posts from its self-serve plans in April 2026 and limits them to posts that mention the account.'
+    'X denied this application access to quote posts. Check that the application has an X API plan that includes quote posts.'
+
+export const X_QUOTE_TARGET_REFUSED_MESSAGE =
+    'X refused the quote for this post. If X restricts which posts your account can quote, choose a post that mentions the account or that the account wrote.'
 
 /** The author-facing reason when X refuses a quote. */
 export const X_QUOTE_REFUSED_MESSAGE =

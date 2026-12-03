@@ -7,7 +7,12 @@ import { X_QUOTE_EXECUTION_CONTRACT_REVISION } from './contract'
 import { xQuoteChannelProfile } from './profile'
 import { xChannelProfileValidationAdapter } from './profile-validation'
 import { createXPublisher } from './publisher'
-import { X_QUOTE_PLAN_REFUSED_MESSAGE, resolveXQuote, xQuoteId } from './quote'
+import {
+    X_QUOTE_PLAN_REFUSED_MESSAGE,
+    X_QUOTE_TARGET_REFUSED_MESSAGE,
+    resolveXQuote,
+    xQuoteId,
+} from './quote'
 
 function fixture(responses: readonly Response[]) {
     const calls: { readonly input: string | URL | Request; readonly init?: RequestInit }[] = []
@@ -115,7 +120,7 @@ describe('X quote publication', () => {
 })
 
 describe('X quote plan refusal', () => {
-    it('maps the 403 not-authorized-for-resource problem to the plan refusal', async () => {
+    it('maps the 403 not-authorized-for-resource problem to the target refusal', async () => {
         const { fetcher } = fixture([
             Response.json(
                 {
@@ -136,11 +141,11 @@ describe('X quote plan refusal', () => {
             type: 'permanent_failure',
             effectOccurred: false,
             code: 'forbidden',
-            errorMessage: X_QUOTE_PLAN_REFUSED_MESSAGE,
+            errorMessage: X_QUOTE_TARGET_REFUSED_MESSAGE,
         })
     })
 
-    it('maps a client-forbidden plan problem the same way', async () => {
+    it('maps a client-forbidden problem to the plan refusal', async () => {
         const { fetcher } = fixture([
             Response.json(
                 {

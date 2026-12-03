@@ -52,17 +52,18 @@ If your X API plan includes quotes, an administrator turns on **Quote posts** in
 `quotePostsEnabled` on `PATCH /api/settings/provider-applications/{applicationId}`,
 the `update_provider_application_configuration` MCP tool and
 `postdot settings provider-applications update --application <id> --quote-posts on`.
-An X application configured only through environment variables cannot turn
-quotes on. Add it in Settings instead.
+If you configured X through environment variables, add the application in
+**Settings > Platforms**, then reconnect the channel using that application.
 
 Then choose **Post to quote** and paste an `x.com` post link. An author can still
 limit who may quote a post, so X gives the final answer at publication. See
 [quoting a post](/docs/providers/provider-capabilities/#quote-a-post).
 
 A post scheduled with a quote before the setting was turned off fails at
-publication with that reason. It never goes out without its quote. When X refuses
-a quote because of the API plan (`403 not-authorized-for-resource`), the delivery
-result says so instead of reporting a generic failure.
+publication with that reason. When X refuses the target post
+(`403 not-authorized-for-resource`), the delivery result explains the restriction.
+If it applies to your account, choose a post that mentions the account or that
+the account wrote.
 
 ## If the connection fails
 

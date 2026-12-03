@@ -1052,6 +1052,7 @@ describe('built-in provider adapter conformance', () => {
                     return { type: 'published', externalId: 'tweet-quote' }
                 },
             }
+            let oauthLookups = 0
             const applications: (string | null)[] = []
             const credentials = createCredentialPort({
                 available: true,
@@ -1064,6 +1065,10 @@ describe('built-in provider adapter conformance', () => {
             const execute = (enabled: boolean | undefined) =>
                 createXProviderAdapter({
                     publisher,
+                    async resolveOAuth() {
+                        oauthLookups += 1
+                        return undefined
+                    },
                     ...(enabled === undefined
                         ? {}
                         : {
@@ -1087,8 +1092,10 @@ describe('built-in provider adapter conformance', () => {
                 })
             }
             expect(quoteIds).toEqual([])
+            expect(oauthLookups).toBe(0)
             expect(await execute(true)).toEqual({ type: 'published', externalId: 'tweet-quote' })
             expect(quoteIds).toEqual(['7'])
+            expect(oauthLookups).toBe(1)
             expect(applications).toEqual(['x-application', 'x-application'])
         })
 

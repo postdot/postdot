@@ -8,6 +8,7 @@ export interface PinRequest {
     readonly method: 'PUT' | 'DELETE' | 'POST'
     readonly headers?: Readonly<Record<string, string>>
     readonly body?: Record<string, unknown>
+    readonly reference?: () => string | null
     readonly observe: (response: Response) => Promise<boolean | undefined> | boolean | undefined
     readonly reject?: (response: Response) => Promise<PinFailure | undefined>
 }

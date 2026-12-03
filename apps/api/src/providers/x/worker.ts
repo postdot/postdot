@@ -89,9 +89,20 @@ async function executeXPublication(input: {
                     kind: 'failed',
                     outcome: permanentFailure('The publisher credential is unavailable'),
                 } as const
+            const applicationId = context.credential.providerApplicationId ?? null
+            if (
+                target.content.quoteUrl !== undefined &&
+                !(await options.quotePostsEnabled?.(applicationId))
+            ) {
+                return {
+                    kind: 'failed',
+                    outcome: permanentFailure(quotePolicy.applicationOptIn.refusal),
+                } as const
+            }
+
             const secrets = context.secrets
             const oauth = options.resolveOAuth
-                ? await options.resolveOAuth(context.credential.providerApplicationId ?? null)
+                ? await options.resolveOAuth(applicationId)
                 : options.oauth
 
             let accessToken = secrets.accessToken
@@ -149,7 +160,6 @@ async function executeXPublication(input: {
             return {
                 kind: 'ready',
                 accessToken,
-                providerApplicationId: context.credential.providerApplicationId ?? null,
                 markReconnectRequired: context.markReconnectRequired,
             } as const
         },
@@ -190,10 +200,6 @@ async function executeXPublication(input: {
     if (target.content.quoteUrl !== undefined) {
         try {
             quotePolicy.check(target.content, target.media.length > 0)
-            // A quote scheduled before the setting was turned off fails here, never silently
-            // publishing without the quoted post.
-            if (!(await (options.quotePostsEnabled?.(prepared.providerApplicationId) ?? false)))
-                throw new QuoteTargetError(quotePolicy.applicationOptIn.refusal)
             quoteId = await quotePolicy.resolve(target.content.quoteUrl, {
                 accessToken,
                 endpointUrl: null,

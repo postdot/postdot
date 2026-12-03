@@ -662,6 +662,69 @@ export function registerPublicationOperations(program: Command) {
                 })
         )
     }
+    for (const action of ['like', 'repost'] as const) {
+        const details = useProject(
+            commandAt(
+                program,
+                `publications ${action}-details`,
+                `Read ${action} availability and state.`
+            )
+        )
+        details.requiredOption('--publication <id>', 'Publication id')
+        details.option('--refresh', 'Read the current state from the platform')
+        runOperation<{ publication: string; refresh?: boolean }>(
+            details,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['engagement-remote'].get({
+                        query: { action, refresh: options.refresh ? 'true' : undefined },
+                    })
+        )
+        for (const active of [true, false]) {
+            const verb = active ? action : action === 'like' ? 'unlike' : 'undo-repost'
+            const command = useProject(
+                commandAt(
+                    program,
+                    `publications ${verb}-remote`,
+                    `Change the ${action} state on the platform.`
+                )
+            )
+            requireConfirmation(command)
+            command.requiredOption('--publication <id>', 'Publication id')
+            command.requiredOption(
+                '--expected-external-id <id>',
+                `External identifier returned by ${action}-details`
+            )
+            command.option(
+                '--expected-revision <id>',
+                `Revision returned by ${action}-details, if present`
+            )
+            command.requiredOption(
+                '--request-id <id>',
+                'Unique identifier to reuse when retrying the same request'
+            )
+            runOperation<{
+                publication: string
+                expectedExternalId: string
+                expectedRevision?: string
+                requestId: string
+            }>(command, 'project', ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['engagement-remote'].post({
+                        action,
+                        active,
+                        requestId: options.requestId,
+                        expectedExternalId: options.expectedExternalId,
+                        expectedRevision: options.expectedRevision ?? null,
+                    })
+            )
+        }
+    }
     {
         const command = useProject(
             commandAt(program, 'publications pin-details', 'Read pin availability and state.')

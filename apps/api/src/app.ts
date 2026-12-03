@@ -158,6 +158,7 @@ import { createClientIpPolicy } from './plugins/client-ip'
 import { createErrorHandler } from './plugins/error-handler'
 import { createHttpPolicy } from './plugins/http-policy'
 import { createPostdotLogger, createRequestLogger } from './plugins/logger'
+import { providerPostEngagement } from './providers/post-engagement-registry'
 import { validateThreadReceipt } from './providers/registry'
 import { recoveryBlocksRequest, type RecoveryService } from './recovery'
 import { guardRequestBody } from './request-body'
@@ -644,6 +645,22 @@ function createDomainApp({
                 publicationRemotePin:
                     publicationRemotePin ??
                     createPublicationRemotePinService({ database, publisher, onWorkScheduled }),
+                publicationRemoteEngagement: {
+                    like: createPublicationRemotePinService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                        action: 'like',
+                        findAdapter: id => providerPostEngagement('like', id),
+                    }),
+                    repost: createPublicationRemotePinService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                        action: 'repost',
+                        findAdapter: id => providerPostEngagement('repost', id),
+                    }),
+                },
                 publicationRemoteRemoval:
                     publicationRemoteRemoval ??
                     createPublicationRemoteRemovalService({
