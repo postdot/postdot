@@ -18,6 +18,10 @@ export function PostChannelPreview({
         ? (editor.selectedTargetProfile ?? editor.profile).profile
         : editor.profile.profile
     const selections = getTargetMediaSelections(profile, content)
+    // A channel published by hand is copied from its preview, one block at a time.
+    const copyable =
+        editor.publication.deliveryMode === 'manual' &&
+        ['draft', 'scheduled', 'ready'].includes(editor.publication.state)
     const ids = [...new Set(selections.map(selection => selection.assetId))]
     const query = useQuery({
         queryKey: ['post-composer-preview-media', editor.publication.projectId, ids],
@@ -39,6 +43,7 @@ export function PostChannelPreview({
             mediaSelections={selections}
             postContent={getTargetPreviewBody(profile, content)}
             postTitle={getTargetPreviewTitle(profile, content)}
+            copyable={copyable}
         />
     )
 }

@@ -111,6 +111,9 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
 
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     const action = page.locator('[data-publication-action="remove-remote"]')
+    // UX-774: deleting on the platform is in the channel's menu.
+    const menu = page.locator('[data-channel-active] [data-publication-row-actions]')
+    await menu.click()
     await expect(action).toHaveText('Delete on Mastodon')
 
     // The confirmation says what happens on the platform and in Postdot.
@@ -141,6 +144,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     await expect(page.locator('[data-publication-remote-removal-failed="true"]')).toHaveText(
         'Reconnect the channel to continue.'
     )
+    await menu.click()
     await action.click()
 
     // An unconfirmed outcome stays visible and offers a retry.
@@ -152,11 +156,12 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(dialog).toBeHidden()
     await expect(page.locator('[data-publication-remote-removal-ambiguous="true"]')).toBeVisible()
-    await expect(action).toHaveText('Try deleting on Mastodon again')
     await page.locator('[data-publication-lifecycle="true"]').screenshot({
         path: testInfo.outputPath('remote-removal-ambiguous.png'),
         animations: 'disabled',
     })
+    await menu.click()
+    await expect(action).toHaveText('Try deleting on Mastodon again')
 
     // The retry confirms the removal; the channel shows who removed it and when.
     await action.click()
@@ -231,6 +236,9 @@ test('explains why an older Telegram publication cannot be deleted before confir
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     const action = page.locator('[data-publication-action="remove-remote"]')
+    // UX-774: deleting on the platform is in the channel's menu.
+    const menu = page.locator('[data-channel-active] [data-publication-row-actions]')
+    await menu.click()
     await expect(action).toHaveAccessibleName('Delete on Telegram')
     await action.click()
     const dialog = page.getByRole('dialog')
@@ -241,7 +249,8 @@ test('explains why an older Telegram publication cannot be deleted before confir
         'After that, delete the post in Telegram.'
     )
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
-    await expect(action).toBeDisabled()
+    await menu.click()
+    await expect(action).toHaveAttribute('aria-disabled', 'true')
     await expect(action).toHaveAccessibleDescription(/available only within 48 hours/)
     expect(requests).toBe(0)
 })
@@ -334,13 +343,13 @@ for (const provider of ['devto', 'instagram'] as const) {
 
         await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
         const action = page.locator('[data-publication-action="remove-remote"]')
+        // UX-774: platform removal is in the channel's menu; a refusal shows disabled there.
+        await page.locator('[data-channel-active] [data-publication-row-actions]').click()
         if (provider === 'instagram') {
-            await expect(
-                page.getByText('Instagram only allows post deletion through Facebook Login.', {
-                    exact: false,
-                })
-            ).toBeVisible()
-            await expect(action).toHaveCount(0)
+            await expect(action).toHaveAttribute('aria-disabled', 'true')
+            await expect(action).toHaveAccessibleDescription(
+                /Instagram only allows post deletion through Facebook Login\./
+            )
         } else {
             await expect(action).toHaveAccessibleName('Unpublish on DEV')
             await action.click()

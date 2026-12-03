@@ -90,6 +90,7 @@ export const devtoProvider = {
     preview: {
         layout: 'article',
         accountDriven: true,
+        mediaFirst: true,
         BeforeTitle: ArticleStatus,
         AfterTitle: ArticleTags,
     },

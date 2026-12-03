@@ -107,7 +107,12 @@ for (const profile of ['x', 'bluesky', 'mastodon']) {
         await expect(thread.getByLabel('Message 2', { exact: true })).toHaveValue(
             'The third message'
         )
-        await expect(preview.locator('li').first()).toContainText('The third message')
+        // UX-774: replies follow the first post as a connected conversation, unnumbered.
+        await expect(preview.locator('[data-thread-message]').first()).toContainText(
+            'The third message'
+        )
+        await expect(preview.locator('[data-thread-line]')).toHaveCount(2)
+        await expect(preview).not.toContainText('Message 2')
         await expect
             .poll(
                 async () =>

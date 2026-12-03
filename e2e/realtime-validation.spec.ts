@@ -202,9 +202,9 @@ test('refreshes an open publication editor after a worker state change', async (
     )
 
     await publicationLink.click()
-    await expect(page.locator('[data-publication-lifecycle="true"]')).toBeVisible()
+    // UX-774: the channel chip carries the state; the action line appears only with an action.
     await expect(
-        page.locator('[data-publication-lifecycle="true"]').getByText('Scheduled', { exact: true })
+        page.locator('[data-channel-active]').getByText('Scheduled', { exact: true })
     ).toBeVisible()
     await expect
         .poll(() => readEventSource(page))
@@ -230,7 +230,7 @@ test('refreshes an open publication editor after a worker state change', async (
 
     await expect.poll(() => editorRequestCount, { timeout: 10_000 }).toBeGreaterThan(1)
     await expect(
-        page.locator('[data-publication-lifecycle="true"]').getByText('Failed', { exact: true })
+        page.locator('[data-channel-active]').getByText('Failed', { exact: true })
     ).toBeVisible()
     await expect(page.locator('[data-publication-error="true"]')).toContainText(
         'The worker could not deliver this publication'

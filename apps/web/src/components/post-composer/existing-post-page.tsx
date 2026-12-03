@@ -187,6 +187,32 @@ function ExistingPostEditor({
             : composition.onSourceMediaChange,
     }
     const blocked = readOnly || session.sessionEnded !== null || access.status !== 'confirmed'
+    // UX-774: a channel that is finished, locked or published by hand opens as the platform
+    // shows it; Edit switches it to its editor. A draft opens in its editor.
+    const [editingIds, setEditingIds] = useState<ReadonlySet<string>>(() => new Set())
+    const activeReadsByDefault =
+        activeTarget !== undefined &&
+        activeEditor !== undefined &&
+        (activeTarget.locked === true ||
+            activeEditor.publication.state === 'published' ||
+            (activeEditor.publication.deliveryMode === 'manual' &&
+                activeEditor.publication.state !== 'draft'))
+    const activeReading =
+        activeReadsByDefault &&
+        activeTarget !== undefined &&
+        !editingIds.has(activeTarget.id) &&
+        !session.pendingIds.has(activeTarget.id)
+    const canSwitchReading = activeReadsByDefault && activeTarget?.locked !== true && !blocked
+    function changeReading(reading: boolean) {
+        if (!activeTarget) return
+        const id = activeTarget.id
+        setEditingIds(current => {
+            const next = new Set(current)
+            if (reading) next.delete(id)
+            else next.add(id)
+            return next
+        })
+    }
     const staleCount = countStaleChannelVersions(
         data.publications,
         channels,
@@ -550,16 +576,26 @@ function ExistingPostEditor({
                             />
                         ) : null
                     }
+                    channelTextMode={false}
+                    channelReadView={target =>
+                        activeReading && activeEditor && previewContent ? (
+                            <div className="min-w-0 max-w-[40rem]" data-channel-read-view>
+                                <PostChannelPreview
+                                    editor={activeEditor}
+                                    content={previewContent}
+                                    locked={target.locked === true}
+                                />
+                            </div>
+                        ) : null
+                    }
                     channelStatus={target =>
                         activeEditor ? (
                             <PostChannelPanel
                                 part="status"
                                 key={`status:${target.id}`}
                                 editor={activeEditor}
-                                backToCalendar={backToCalendar}
-                                canRemovePublished={
-                                    policy.data?.permissions.canRemovePublishedPosts ?? false
-                                }
+                                reading={activeReading}
+                                onReadingChange={canSwitchReading ? changeReading : undefined}
                                 content={previewContent!}
                                 locked={target.locked === true}
                                 blocked={blocked}
@@ -618,7 +654,7 @@ function ExistingPostEditor({
                                     part="details"
                                     key={target.id}
                                     editor={activeEditor}
-                                    backToCalendar={backToCalendar}
+                                    reading={activeReading}
                                     content={previewContent!}
                                     locked={target.locked === true}
                                     blocked={blocked}

@@ -84,7 +84,13 @@ export const facebookProvider = {
                 connection.externalAccountName ??
                 connection.externalAccountId,
         }),
-    preview: { layout: 'social', accountDriven: true, Footer },
+    preview: {
+        layout: 'social',
+        accountDriven: true,
+        Footer,
+        card: true,
+        footerClassName: 'gap-6 px-4 pb-3 pt-3 text-sm font-semibold [&_svg]:size-5',
+    },
     comments: {
         textLimit: 8_000,
         maxLength: 8_000,

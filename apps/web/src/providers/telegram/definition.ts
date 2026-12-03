@@ -72,5 +72,9 @@ export const telegramProvider = {
         layout: 'social',
         accountDriven: false,
         Poll: TelegramPollPreview,
+        menu: 'none',
+        card: true,
+        mediaFirst: true,
+        actions: false,
     },
 } as const satisfies ProviderDefinition

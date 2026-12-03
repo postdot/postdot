@@ -81,13 +81,21 @@ test('keeps failed and ambiguous publications legible across queue and overview'
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
 
-    const failedPublication = page.getByRole('link').filter({ hasText: failedTitle })
-    const ambiguousPublication = page.getByRole('link').filter({ hasText: ambiguousTitle })
+    // UX-774: the state is the dot on the channel mark, named in its accessible label.
+    const failedCard = page
+        .locator('[data-publication-selection-card="true"]')
+        .filter({ hasText: failedTitle })
     const ambiguousCard = page
         .locator('[data-publication-selection-card="true"]')
         .filter({ hasText: ambiguousTitle })
-    await expect(failedPublication).toContainText('Failed')
-    await expect(ambiguousPublication).toContainText('Needs attention')
+    await expect(failedCard.locator('[data-queue-channel-state="failed"]')).toHaveAttribute(
+        'aria-label',
+        /Failed/
+    )
+    await expect(ambiguousCard.locator('[data-queue-channel-state="ambiguous"]')).toHaveAttribute(
+        'aria-label',
+        /Needs attention/
+    )
     await expect(
         ambiguousCard.getByRole('button', { name: 'Check status', exact: true })
     ).toBeVisible()
@@ -116,11 +124,13 @@ test('keeps failed and ambiguous publications legible across queue and overview'
 
     await openLanguageMenu(page)
     await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
-    await expect(page.getByRole('link').filter({ hasText: failedTitle })).toContainText(
-        frenchTranslation('publication_state_failed')
+    await expect(failedCard.locator('[data-queue-channel-state="failed"]')).toHaveAttribute(
+        'aria-label',
+        new RegExp(frenchTranslation('publication_state_failed'))
     )
-    await expect(page.getByRole('link').filter({ hasText: ambiguousTitle })).toContainText(
-        frenchTranslation('publication_state_needs_review')
+    await expect(ambiguousCard.locator('[data-queue-channel-state="ambiguous"]')).toHaveAttribute(
+        'aria-label',
+        new RegExp(frenchTranslation('publication_state_needs_review'))
     )
 
     await page.setViewportSize({ width: 1280, height: 720 })
@@ -350,29 +360,24 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${variant.theme}\\b`))
         const cards = page.locator('[data-publication-selection-card]')
         await expect(cards).toHaveCount(6)
-        await expect(cards.first()).toContainText(scenarios[0]!.title)
+        await expect(cards.filter({ hasText: scenarios[0]!.title })).toHaveCount(1)
         await expect(cards.locator('[data-publication-action="record-published"]')).toHaveCount(1)
         await expect(cards.locator('[data-publication-action="retry"]')).toHaveCount(1)
         await expect(cards.locator('[data-publication-action="review-outcome"]')).toHaveCount(1)
         if (variant.width >= 1024) {
-            const alignment = await page.locator('[data-publication-list]').evaluate(list => {
-                const header = list.querySelector('[data-publication-table-header]')!
-                const headingColumns = header.querySelector(':scope > div')!
-                const destination = headingColumns.children[1]!.getBoundingClientRect()
-                const action = headingColumns.children[2]!.getBoundingClientRect()
-                return [...list.querySelectorAll('[data-publication-edit-link]')].map(link => ({
-                    destinationOffset: Math.abs(
-                        link.children[1]!.getBoundingClientRect().left - destination.left
-                    ),
-                    actionOffset: Math.abs(
-                        link.nextElementSibling!.getBoundingClientRect().right - action.right
-                    ),
+            // Agenda rows share their columns: titles and menus line up across sections.
+            const alignment = await page.locator('[data-publication-list]').evaluate(list =>
+                [...list.querySelectorAll('[data-publication-selection-card]')].map(row => ({
+                    title: row.querySelector('[data-queue-row-link]')!.getBoundingClientRect().left,
+                    menu: row
+                        .querySelector('[data-publication-row-actions]')!
+                        .getBoundingClientRect().right,
                 }))
-            })
+            )
             expect(alignment).toHaveLength(6)
             for (const row of alignment) {
-                expect(row.destinationOffset).toBeLessThanOrEqual(1)
-                expect(row.actionOffset).toBeLessThanOrEqual(1)
+                expect(Math.abs(row.title - alignment[0]!.title)).toBeLessThanOrEqual(1)
+                expect(Math.abs(row.menu - alignment[0]!.menu)).toBeLessThanOrEqual(1)
             }
         }
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])

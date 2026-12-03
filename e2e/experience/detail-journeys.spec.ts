@@ -78,7 +78,7 @@ for (const [locale, copy, theme] of [
         await page.goto(`${base}/queue?filter=draft`)
         await page.getByRole('button', { name: copy.queue_view_posts, exact: true }).click()
         const group = page.locator(`[data-queue-post-group="${draft.post.id}"]`)
-        await group.getByRole('link', { name: copy.post_view, exact: true }).click()
+        await group.locator('[data-queue-row-link]').click()
         await expect(page).toHaveURL(new RegExp(`/posts/${draft.post.id}$`))
         await expect(
             page.getByRole('region', { name: copy.post_destinations, exact: true })
@@ -162,7 +162,8 @@ for (const [locale, copy, theme] of [
                     page.getByRole('region', { name: copy.post_destinations, exact: true })
                 ).toContainText('Community')
             else {
-                await expect(page.locator('[data-publication-lifecycle]')).toBeVisible()
+                // UX-774: the channel chip carries the state and the time.
+                await expect(page.locator('[data-channel-active]')).toBeVisible()
                 await expect(
                     page.getByRole('button', { name: copy.add_destination_title, exact: true })
                 ).toBeVisible()
@@ -193,10 +194,15 @@ for (const [locale, copy, theme] of [
                         '[data-publication-action="cancel"], [data-publication-action="record-published"], [data-publication-action="retry"]'
                     )
                 ).toHaveCount(0)
+            } else if (label === 'scheduled') {
+                // A channel published by hand opens as the platform shows it (UX-774).
+                await expect(page.locator('[data-channel-read-view]')).toBeVisible()
+                await expect(channelEditor).toBeHidden()
+                await page.locator('[data-channel-active] [data-publication-row-actions]').click()
+                await expect(page.locator('[data-publication-action="cancel"]')).toBeVisible()
+                await page.keyboard.press('Escape')
             } else {
                 await expect(channelEditor).toBeVisible()
-                if (label === 'scheduled')
-                    await expect(page.locator('[data-publication-action="cancel"]')).toBeVisible()
             }
             for (const width of [1920, 820, 390]) {
                 await page.setViewportSize({ width, height: 900 })
@@ -225,6 +231,9 @@ for (const [locale, copy, theme] of [
                     expect(violations).toEqual([])
                 }
                 if (label === 'scheduled' && width === 390) {
+                    await page
+                        .locator('[data-channel-active] [data-publication-row-actions]')
+                        .click()
                     const cancel = page.locator('[data-publication-action="cancel"]')
                     await cancel.hover()
                     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
@@ -313,7 +322,8 @@ for (const [locale, copy, theme] of [
                 await page.unroute(`**${apiPath}`)
                 if (status === 503 && kind === 'publication') {
                     await page.getByRole('button', { name: copy.common_retry, exact: true }).click()
-                    await expect(page.locator('[data-publication-lifecycle]')).toBeVisible()
+                    // UX-774: the channel chip carries the state and the time.
+                    await expect(page.locator('[data-channel-active]')).toBeVisible()
                     await page
                         .getByRole('link', { name: copy.editor_back_to_calendar, exact: true })
                         .click()

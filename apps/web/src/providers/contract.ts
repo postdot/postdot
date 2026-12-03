@@ -85,6 +85,24 @@ export interface ProviderDefinition {
         readonly AfterTitle?: ComponentType<{ readonly target?: Readonly<Record<string, unknown>> }>
         readonly Poll?: ComponentType<{ readonly poll: unknown }>
         readonly footerClassName?: string
+        /**
+         * How the platform draws its post menu: a horizontal "…" (the default), a vertical ⋮,
+         * or none in the header (Mastodon keeps it in the action row, Telegram has none).
+         */
+        readonly menu?: 'horizontal' | 'vertical' | 'none'
+        /**
+         * The platform draws the post as a card: text across the full width under the header
+         * and media edge to edge (Facebook, Instagram, Telegram), not in an avatar column.
+         */
+        readonly card?: boolean
+        /** The media comes before the text, which reads as its caption (Instagram, Telegram). */
+        readonly mediaFirst?: boolean
+        /** The caption starts with the account name in bold (Instagram). */
+        readonly captionAuthor?: boolean
+        /** false: the platform shows no reply, repost or like row under the post (Telegram). */
+        readonly actions?: boolean
+        /** The frame of one image under the text, such as X's rounded border. */
+        readonly mediaClassName?: string
     }
     /** Native quotes: how the quoted card names its author, and why quotes may be off. */
     readonly quote?: {
@@ -112,7 +130,6 @@ export interface ProviderDefinition {
         readonly presetId: string
         readonly loadLabel?: () => string
     }
-    readonly markerClassName?: string
     readonly authoring?: { readonly preserveEmptyHeadline: boolean }
     readonly text?: {
         readonly algorithm: string

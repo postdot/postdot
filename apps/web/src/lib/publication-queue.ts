@@ -1,4 +1,5 @@
 import type { PublicationSummary } from '@/lib/api'
+import { getZonedDateTimeParts } from '@/lib/date-time'
 
 export type QueueFilter =
     | 'all'
@@ -131,4 +132,169 @@ export function groupQueuePublicationsByPost(publications: readonly PublicationS
         group.publications.push(publication)
     }
     return [...groups.values()]
+}
+
+export type AgendaSectionId =
+    | 'attention'
+    | 'today'
+    | 'tomorrow'
+    | 'week'
+    | 'later'
+    | 'unscheduled'
+    | 'published'
+    | 'cancelled'
+    | 'yesterday'
+    | 'earlier'
+    | 'all'
+
+export interface AgendaItem {
+    readonly key: string
+    readonly postId: string
+    readonly publications: readonly PublicationSummary[]
+    /** When the item happens: its next delivery, or when it went out. */
+    readonly time: number | null
+    readonly attention: boolean
+}
+
+export function isEditSort(sort: PublicationQueueSort) {
+    return sort.startsWith('updated') || sort.startsWith('created')
+}
+
+function needsAttention(publication: PublicationSummary, due: ReadonlySet<string>) {
+    return (
+        due.has(publication.id) ||
+        publication.state === 'failed' ||
+        publication.state === 'ambiguous' ||
+        publication.draftReviewState === 'review_required'
+    )
+}
+
+export function deliveredAt(publication: PublicationSummary) {
+    return publication.state === 'published'
+        ? (publication.publishedAt ?? publication.scheduledAt)
+        : publication.scheduledAt
+}
+
+/** Civil day number of a timestamp in the project time zone, for day arithmetic. */
+function civilDay(timestamp: number, timeZone: string) {
+    const parts = getZonedDateTimeParts(timestamp, timeZone)
+    return Math.floor(Date.UTC(parts.year, parts.month - 1, parts.day) / 86_400_000)
+}
+
+/**
+ * Queue as an agenda (UX-774): rows (a post, or one channel) grouped by when they happen.
+ * Work needing a hand leads, then Today, Tomorrow, the rest of this week (Monday-first, as in
+ * the calendar), Later, undated drafts, and history. A list made only of published work reads
+ * back in time instead (Today, Yesterday, Earlier). Orders chosen by edit or creation date are
+ * kept as one list.
+ */
+export function agendaSections(
+    publications: readonly PublicationSummary[],
+    view: 'posts' | 'queue',
+    sort: PublicationQueueSort,
+    due: ReadonlySet<string>,
+    timeZone: string,
+    now = Date.now()
+): { readonly id: AgendaSectionId; readonly items: readonly AgendaItem[] }[] {
+    const groups =
+        view === 'posts'
+            ? groupQueuePublicationsByPost(publications)
+            : publications.map(publication => ({
+                  postId: publication.postId,
+                  publications: [publication],
+              }))
+    const items: AgendaItem[] = groups.map(group => {
+        const open = group.publications.filter(
+            publication => publication.state !== 'published' && publication.state !== 'cancelled'
+        )
+        const times = (open.length > 0 ? open : group.publications)
+            .map(deliveredAt)
+            .filter((time): time is number => time !== null)
+        return {
+            key: view === 'posts' ? group.postId : group.publications[0]!.id,
+            postId: group.postId,
+            publications: group.publications,
+            time:
+                times.length === 0
+                    ? null
+                    : open.length > 0
+                      ? Math.min(...times)
+                      : Math.max(...times),
+            attention: group.publications.some(publication => needsAttention(publication, due)),
+        }
+    })
+    // The order a person asked for (edited, created) is kept as one list.
+    if (isEditSort(sort)) return items.length ? [{ id: 'all', items }] : []
+
+    const finished = (item: AgendaItem, state: 'published' | 'cancelled') =>
+        item.publications.every(
+            publication =>
+                publication.state === state ||
+                (state === 'published' && publication.state === 'cancelled')
+        ) && item.publications.some(publication => publication.state === state)
+    const today = civilDay(now, timeZone)
+    const history = items.length > 0 && items.every(item => finished(item, 'published'))
+    // A list that is only work needing a hand (its own tab) needs no heading saying so.
+    if (!history && items.every(item => item.attention)) return [{ id: 'all', items }]
+    const byId = new Map<AgendaSectionId, AgendaItem[]>()
+    for (const item of items) {
+        let id: AgendaSectionId
+        if (history) {
+            const day = item.time === null ? today : civilDay(item.time, timeZone)
+            id = day >= today ? 'today' : day === today - 1 ? 'yesterday' : 'earlier'
+        } else if (item.attention) id = 'attention'
+        else if (finished(item, 'cancelled')) id = 'cancelled'
+        else if (finished(item, 'published')) id = 'published'
+        else if (item.time === null) id = 'unscheduled'
+        else {
+            const day = civilDay(item.time, timeZone)
+            // Monday-first weeks, as in the calendar.
+            const weekEnd = today + (6 - ((today + 3) % 7))
+            id =
+                day <= today
+                    ? 'today'
+                    : day === today + 1
+                      ? 'tomorrow'
+                      : day <= weekEnd
+                        ? 'week'
+                        : 'later'
+        }
+        const list = byId.get(id) ?? []
+        list.push(item)
+        byId.set(id, list)
+    }
+    const order: AgendaSectionId[] = history
+        ? ['today', 'yesterday', 'earlier']
+        : sort === 'scheduled_desc'
+          ? [
+                'attention',
+                'later',
+                'week',
+                'tomorrow',
+                'today',
+                'unscheduled',
+                'published',
+                'cancelled',
+            ]
+          : [
+                'attention',
+                'today',
+                'tomorrow',
+                'week',
+                'later',
+                'unscheduled',
+                'published',
+                'cancelled',
+            ]
+    const descending = history || sort === 'scheduled_desc'
+    return order.flatMap(id => {
+        const list = byId.get(id)
+        if (!list) return []
+        const sorted = [...list].sort((left, right) => {
+            if (left.time === null || right.time === null) return 0
+            const latestFirst = descending || id === 'published' || id === 'cancelled'
+            return latestFirst ? right.time - left.time : left.time - right.time
+        })
+        return [{ id, items: sorted }]
+    })
 }

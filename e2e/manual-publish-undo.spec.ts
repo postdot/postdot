@@ -54,6 +54,8 @@ test('undoes a mistaken manual publication record from the queue and the publica
     await page.getByRole('button', { name: 'Mark published', exact: true }).click()
     await page.getByRole('tab', { name: /^Published/ }).click()
     await expect(page).toHaveURL(/filter=published/)
+    // UX-774: the correction is in the row's menu.
+    await page.locator('[data-publication-row-actions]').first().click()
     const historyUndo = page.locator('[data-publication-action="undo-publish"]')
     await expect(historyUndo).toHaveText('Not published after all')
     await historyUndo.click()
@@ -61,6 +63,8 @@ test('undoes a mistaken manual publication record from the queue and the publica
 
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     await page.locator('[data-publication-action="record-published"]').click()
+    // UX-774: the undo is a rare correction, in the channel's menu.
+    await page.locator('[data-channel-active] [data-publication-row-actions]').click()
     const undo = page.locator('[data-publication-action="undo-publish"]')
     await expect(undo).toHaveText('Not published after all')
     await undo.click()

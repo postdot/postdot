@@ -1229,7 +1229,12 @@ test('gives Studio bottom actions priority over the launcher and keeps toasts ab
 
     await page.goto(`${base}/queue`)
     await expect(launcher).toBeVisible()
-    await page.getByRole('checkbox', { name: en.queue_select_all_visible }).press('Space')
+    // UX-774: a row's checkbox starts a selection; Select all lives in the selection bar.
+    await page
+        .locator('[data-publication-selection-card]')
+        .first()
+        .getByRole('checkbox')
+        .press('Space')
     await expect(page.locator('[data-queue-selection-bar]')).toBeVisible()
     await expect(launcher).toHaveCSS('display', 'none')
     await expect(column).toHaveCSS('padding-bottom', '0px')
