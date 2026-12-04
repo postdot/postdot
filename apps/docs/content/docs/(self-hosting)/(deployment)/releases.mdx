@@ -53,11 +53,13 @@ Existing channels keep how they are published: channels on a manual profile beco
 channels. LinkedIn comments, replies, analytics and reactions now need Community Management on
 the stored LinkedIn application. On the first start, stored applications whose client ID
 matches `LINKEDIN_CLIENT_ID` turn it on when `LINKEDIN_COMMUNITY_MANAGEMENT` was set; turn it
-on in Settings > Platforms otherwise. Later changes in Studio, the API or the CLI win. The MCP
-`refresh_publication_comments` tool now needs `confirm: true`, because X bills each read. Clients that send
-`postdot-structured-text: require` receive `422 structured_text_required` for text with
-markers, and can keep the text as written by resending the same request with the returned
-`structureAcknowledgement` in `postdot-structured-text-acknowledgement`.
+on in Settings > Platforms otherwise. Later changes in Studio, the API or the CLI win.
+
+The MCP `refresh_publication_comments` tool now needs `confirm: true`, because X bills each
+read. Clients that send `postdot-structured-text: require` receive
+`422 structured_text_required` for text with markers. To keep the text as written, resend
+the same request with the returned `structureAcknowledgement` in
+`postdot-structured-text-acknowledgement`.
 
 ## 0.1.0-alpha.15
 
