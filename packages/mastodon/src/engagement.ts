@@ -25,6 +25,13 @@ export function mastodonEngagement(
         return typeof value === 'boolean' ? value : undefined
     }
 
+    function restrictedRepost() {
+        return pinFailure(
+            'repost_visibility_restricted',
+            'Only public or unlisted posts can be reposted'
+        )
+    }
+
     return {
         async read(fetcher: PinFetcher) {
             const response = await fetcher(url, { headers, redirect: 'manual' })
@@ -35,12 +42,28 @@ export function mastodonEngagement(
                 )
             return response.ok ? observe(response) : undefined
         },
-        request(active: boolean): PinRequest {
+        request(active: boolean, fetcher?: PinFetcher): PinRequest {
             return {
                 url: `${url}/${active ? verb : `un${verb}`}`,
                 method: 'POST',
                 headers,
                 observe,
+                async reject(response) {
+                    if (
+                        !fetcher ||
+                        action !== 'repost' ||
+                        !active ||
+                        ![403, 422].includes(response.status)
+                    )
+                        return
+                    const post = await readPinResponse(
+                        await fetcher(url, { headers, redirect: 'manual' }).catch(
+                            () => new Response(null, { status: 503 })
+                        )
+                    )
+                    if (post.visibility === 'private' || post.visibility === 'direct')
+                        return restrictedRepost()
+                },
             }
         },
     }

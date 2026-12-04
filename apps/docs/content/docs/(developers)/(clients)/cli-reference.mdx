@@ -277,6 +277,16 @@ and `--confirm`. Pass `--expected-revision` when the details include a
 revision. Writes require `publication:dispatch`. Reuse the request ID for a
 transport retry of the same action.
 
+### Record the outcome of an uncertain action
+
+Check the post on the platform. Run `postdot publications platform-review list`
+with `--project` and `--publication` to find the action and attempt ID. Then run
+`postdot publications platform-review resolve` with the same project and
+publication, `--action`, `--attempt-id`, `--observed done|not_done`, and
+`--confirm`. Resolving requires `publication:dispatch`. For a completed
+repost or comment, pass `--external-id` if you have the platform identifier.
+For a published quote post, pass `--external-id` and optionally `--external-url`.
+
 ### Read comments and send replies
 
 For published Bluesky, Mastodon, Facebook Page, Instagram and DEV.to posts, read

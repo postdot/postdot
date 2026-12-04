@@ -219,6 +219,8 @@ export function createPublicationRemotePinService(options: {
                 metered: adapter?.metered === true,
                 reason: reason ?? null,
             })
+            if (await store.hasUncertainWrite(input.projectId, input.publicationId))
+                return result('platform_review_required')
             if (publication.remoteRemoval && publication.remoteRemoval.state !== 'failed')
                 return result(conflict.code)
             if (!adapter || !firstId) return result(unsupported.code)
@@ -240,11 +242,14 @@ export function createPublicationRemotePinService(options: {
             if (adapter.hasScope && !adapter.hasScope(connection.scopes))
                 return result(adapter.missingScopeReason ?? reconnectToPin().code)
             if (adapter.usesRepostReceipt) {
-                const receipt = await store.readRepostReceipt(input.projectId, input.publicationId)
+                const receipt = await store.readActionReceipt(input.projectId, input.publicationId)
                 if (receipt.uncertain && !receipt.reference)
                     return result('previous_repost_uncertain')
             }
             if (!reconcile) return result()
+            const receipt = adapter.recheckBeforeUndo
+                ? await store.readActionReceipt(input.projectId, input.publicationId)
+                : undefined
             const latest = await store.readLatest(input.projectId, input.publicationId)
             const signal = AbortSignal.timeout(Math.min(timeoutMs, 5000))
             try {
@@ -255,13 +260,18 @@ export function createPublicationRemotePinService(options: {
                     firstId,
                     publication.externalUrl,
                     destination,
-                    signal
+                    signal,
+                    receipt?.reference
                 )
                 if ('state' in session) return result(session.code)
                 const fetcher = pinFetcher(signal, options.fetcher ?? session.fetcher)
                 const eligibility = await session.eligibility?.(fetcher)
                 if (eligibility) return result(eligibility.code)
-                const pinned = await session.read(fetcher)
+                let pinned = await session.read(fetcher)
+                if (pinned === false && latest.pinned && adapter.recheckBeforeUndo) {
+                    if (receipt?.reference) return result()
+                    pinned = await session.read(fetcher)
+                }
                 if (typeof pinned === 'object') return result(pinned.code)
                 if (pinned !== undefined && pinned !== latest.pinned) {
                     await store.reconcile({
@@ -331,9 +341,10 @@ export function createPublicationRemotePinService(options: {
                         'undo_unsupported',
                         'This action cannot be undone through the platform API'
                     )
-                const receipt = adapter!.usesRepostReceipt
-                    ? await store.readRepostReceipt(input.projectId, input.publicationId)
-                    : undefined
+                const receipt =
+                    adapter!.usesRepostReceipt || adapter!.recheckBeforeUndo
+                        ? await store.readActionReceipt(input.projectId, input.publicationId)
+                        : undefined
                 if (receipt?.uncertain && !receipt.reference)
                     return {
                         state: 'uncertain',
@@ -356,10 +367,14 @@ export function createPublicationRemotePinService(options: {
                 if (eligibility) return eligibility
                 // Reading first keeps retries idempotent and avoids platforms that reject a
                 // repeated pin; an unreadable state falls through to the request.
-                const current = await session.read(fetcher).catch(() => undefined)
+                let current = await session.read(fetcher).catch(() => undefined)
+                const recheckUndo = !input.pinned && adapter!.recheckBeforeUndo
+                if (recheckUndo && current === false)
+                    current = await session.read(fetcher).catch(() => undefined)
                 if (typeof current === 'object') return current
+                const undoFromReceipt = recheckUndo && Boolean(receipt?.reference)
                 const request =
-                    current === input.pinned
+                    current === input.pinned && !undoFromReceipt
                         ? current
                         : await session.request(input.pinned, fetcher)
                 if (typeof request !== 'boolean' && 'state' in request) return request

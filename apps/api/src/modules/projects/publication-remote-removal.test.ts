@@ -5,6 +5,7 @@ import { createCustomHttpTransport } from '@postdot/custom-http'
 import {
     createAccessStore,
     createManualStore,
+    createPublicationPlatformReviewStore,
     createPublicationRemoteEditStore,
     createPublicationRemotePinStore,
     createPublicationRemoteRemovalStore,
@@ -461,7 +462,7 @@ test('records an authentication failure as failed and asks to reconnect', async 
     }
 })
 
-test('records a timeout as ambiguous, then a retry completes the removal', async () => {
+test('records a timeout and requires review before another removal', async () => {
     const f = await fixture()
     try {
         f.setMode('hang')
@@ -469,6 +470,27 @@ test('records a timeout as ambiguous, then a retry completes the removal', async
         expect(await response.json()).toMatchObject({
             remoteRemoval: { state: 'ambiguous', requiresReconnect: false },
         })
+        expect((await f.request(f.path, f.owner.cookie, {})).status).toBe(409)
+        expect(f.deletes).toEqual(['100'])
+        const path = f.path.replace('remove-remote', 'platform-review')
+        const {
+            actions: [action],
+        } = (await (await f.request(path, f.owner.cookie)).json()) as {
+            actions: { id: string; action: string }[]
+        }
+        expect(action).toMatchObject({ action: 'remove' })
+        const input = { action: 'remove', attemptId: action!.id, observed: 'not_done' }
+        const reviewed = await f.request(path, f.owner.cookie, input)
+        expect(await reviewed.json()).toEqual({ resolved: true })
+        expect((await f.request(path, f.owner.cookie, input)).status).toBe(409)
+        const audit = await f.database.sql
+            .statement<{ actorId: string; metadata: string }, [string]>(`
+            select actor_id as "actorId", metadata_json as metadata from audit_events
+            where entity_id = ?1 and action = 'publication.platform_action_reviewed'
+        `)
+            .get(f.publicationId)
+        expect(audit?.actorId).toBeTruthy()
+        expect(JSON.parse(audit!.metadata)).toMatchObject(input)
         f.setMode('gone')
         const retried = await f.request(f.path, f.owner.cookie, { expectedExternalId: '100' })
         expect(await retried.json()).toMatchObject({ remoteRemoval: { state: 'removed' } })
@@ -813,8 +835,24 @@ test('fences concurrent edits and removals and recovers expired attempts from th
         expect(await edits.finalize(claimed.edit, 202, { state: 'updated' })).toBeNull()
         const replay = await edits.claim(input)
         expect(replay).toMatchObject({ kind: 'completed', outcome: { state: 'uncertain' } })
+        expect((await edits.claim({ ...input, requestId: 'blocked' })).kind).toBe('write_conflict')
+        expect(
+            await createPublicationPlatformReviewStore(f.database).resolve({
+                ...input,
+                action: 'edit',
+                attemptId: input.requestId,
+                observed: 'done',
+                role: 'owner',
+                now: 202,
+            })
+        ).toBe('resolved')
+        expect(await edits.readLatest(f.project.id, f.publicationId)).toEqual({
+            revision: input.requestId,
+            content: input.content,
+        })
         const second = await edits.claim({
             ...input,
+            expectedRevision: input.requestId,
             requestId: 'second',
             now: 202,
             leaseExpiresAt: 300,
@@ -1048,6 +1086,17 @@ test('serializes competing pin claims and fences edit, removal and trash', async
             now: at + 60_003,
             leaseExpiresAt: at + 120_000,
         }
+        expect((await pins.claim(beforeSend)).kind).toBe('write_conflict')
+        expect(
+            await createPublicationPlatformReviewStore(f.database).resolve({
+                ...input,
+                action: 'pin',
+                attemptId: input.requestId,
+                observed: 'not_done',
+                role: 'owner',
+                now: beforeSend.now,
+            })
+        ).toBe('resolved')
         expect((await pins.claim(beforeSend)).kind).toBe('claimed')
         await pins.recover(at + 120_001)
         expect(await pins.claim(beforeSend)).toMatchObject({
@@ -1218,7 +1267,7 @@ test('engagement persists repost receipts and distinguishes an unconfirmed forwa
             pinned: true,
             reference: '42',
         })
-        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+        expect(await reposts.readActionReceipt(f.project.id, f.publicationId)).toEqual({
             reference: '42',
             uncertain: false,
         })
@@ -1236,7 +1285,7 @@ test('engagement persists repost receipts and distinguishes an unconfirmed forwa
             pinned: false,
             reference: null,
         })
-        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+        expect(await reposts.readActionReceipt(f.project.id, f.publicationId)).toEqual({
             reference: null,
             uncertain: false,
         })
@@ -1249,10 +1298,105 @@ test('engagement persists repost receipts and distinguishes an unconfirmed forwa
         if (unknown.kind !== 'claimed') throw new Error('Expected a new repost claim')
         expect(await reposts.start(unknown.pin, now + 5)).toBe(true)
         await reposts.recover(now + 60_001)
-        expect(await reposts.readRepostReceipt(f.project.id, f.publicationId)).toEqual({
+        expect(await reposts.readActionReceipt(f.project.id, f.publicationId)).toEqual({
             reference: null,
             uncertain: true,
         })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('reviews an ambiguous quote using the frozen execution and the publication journal', async () => {
+    const f = await fixture({ thread: true })
+    try {
+        const { sql } = f.database
+        const timestamp = Date.now()
+        await sql
+            .statement(`
+            update publications set state = 'ambiguous', error_message = 'Platform confirmation missing',
+                external_id = null, external_url = null, published_at = null, published_by_actor_id = null, updated_at = ?2
+              where id = ?1
+        `)
+            .run(f.publicationId, timestamp)
+        await sql
+            .statement(`
+            update jobs set state = 'failed', claim_token = null, lease_expires_at = null, claimed_at = ?1, started_at = ?1, effect_started_at = ?1,
+                completed_at = ?1, error_message = 'Platform confirmation missing'
+            where publication_id = ?2
+        `)
+            .run(timestamp, f.publicationId)
+        await sql
+            .statement(`
+            update publication_execution_revisions set content_json = ?1 where publication_id = ?2
+        `)
+            .run(
+                JSON.stringify({ quoteUrl: 'https://social.example/quote', text: 'Quote text' }),
+                f.publicationId
+            )
+        const path = f.path.replace('remove-remote', 'platform-review')
+        const { actions } = (await (await f.request(path, f.owner.cookie)).json()) as {
+            actions: { action: string; id: string; text: string; requestedActive: boolean | null }[]
+        }
+        expect(actions).toEqual([
+            { action: 'quote', id: expect.any(String), text: 'Quote text', requestedActive: null },
+        ])
+        const done = { action: 'quote', attemptId: actions[0]!.id, observed: 'done' }
+        expect((await f.request(path, f.owner.cookie, done)).status).toBe(400)
+        expect(
+            await (
+                await f.request(path, f.owner.cookie, {
+                    ...done,
+                    externalId: '101',
+                    externalUrl: 'https://social.example/101',
+                })
+            ).json()
+        ).toEqual({ resolved: true })
+        expect((await f.request(path, f.owner.cookie, { ...done, externalId: '101' })).status).toBe(
+            409
+        )
+        const result = await sql
+            .statement<{ state: string; externalId: string }, [string]>(`
+            select state, external_id as "externalId" from publications where id = ?1
+        `)
+            .get(f.publicationId)
+        expect(result).toEqual({ state: 'published', externalId: '101' })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('confirms an observed thread removal and marks the recorded messages without resending', async () => {
+    const f = await fixture({ thread: true })
+    try {
+        f.setMode('hang')
+        expect(await (await f.request(f.path, f.owner.cookie, {})).json()).toMatchObject({
+            remoteRemoval: { state: 'ambiguous' },
+        })
+        const path = f.path.replace('remove-remote', 'platform-review')
+        const { actions } = (await (await f.request(path, f.owner.cookie)).json()) as {
+            actions: { id: string }[]
+        }
+        expect(
+            (
+                await f.request(path, f.owner.cookie, {
+                    action: 'remove',
+                    attemptId: actions[0]!.id,
+                    observed: 'done',
+                })
+            ).status
+        ).toBe(200)
+        expect(f.deletes).toEqual(['102'])
+        const messages = await createPublicationThreadStore(f.database).listPublication(
+            f.project.id,
+            f.publicationId
+        )
+        expect(messages).toHaveLength(3)
+        expect(messages.every(message => message.remoteRemovedAt != null)).toBe(true)
+        expect(await auditActions(f.database, f.publicationId)).toEqual([
+            'publication.removal_ambiguous',
+            'publication.removed',
+        ])
     } finally {
         await closeTestDatabase(f.database)
     }

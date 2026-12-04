@@ -21,6 +21,16 @@ describe('user API-key capability policy', () => {
         ],
         ['GET', '/api/projects/project-1/publications/publication-1/comments', 'project:read'],
         [
+            'GET',
+            '/api/projects/project-1/publications/publication-1/platform-review',
+            'project:read',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/platform-review',
+            'publication:dispatch',
+        ],
+        [
             'POST',
             '/api/projects/project-1/publications/publication-1/comments/refresh',
             'publication:manage',

@@ -556,7 +556,21 @@ export function createPublicationReplyStore(
                         createdAt: input.now,
                         updatedAt: input.now,
                     }
-                    if (!(await eligible(row))) return null
+                    const publication = await sql
+                        .statement<{ id: string }, [string, string]>(`
+                        update publications set updated_at = updated_at
+                        where project_id = ?1 and id = ?2 returning id
+                    `)
+                        .get(row.projectId, row.publicationId)
+                    if (!publication || !(await eligible(row))) return null
+                    const duplicate = await sql
+                        .statement<{ id: string }, [string, string, string, string]>(`
+                        select id from publication_comment_replies
+                        where project_id = ?1 and publication_id = ?2
+                          and parent_uri = ?3 and text = ?4 and state = 'ambiguous'
+                    `)
+                        .get(row.projectId, row.publicationId, row.parentUri, row.text)
+                    if (duplicate) return null
                     await insertReplyStatement.run(
                         row.id,
                         row.projectId,

@@ -11,6 +11,7 @@ import { createAccessStore } from './access-store'
 import { verifyPublishedDestination } from './channel-destination'
 import { defineTransaction, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
+import { commentNotSentAfterReview } from './publication-platform-review-store'
 import { jsonExtractTextSql } from './sql/dialect'
 import type { SqlDialect } from './sql/port'
 
@@ -683,7 +684,8 @@ export function createPublicationFirstCommentStore(
             last_error = null
         where id = ?8
           and revision = ?9
-          and state in ('waiting', 'pending', 'suspended')
+          and (state in ('waiting', 'pending', 'suspended')
+            or (state = 'failed' and last_error = '${commentNotSentAfterReview}'))
         returning ${firstCommentColumns}
     `)
     const cancelFirstCommentStatement = db.statement<
@@ -1143,7 +1145,7 @@ export function createPublicationFirstCommentStore(
                 const publication = await loadPublicationStatement.get(projectId, publicationId)
                 if (publication === null) return false
                 const existing = await row(projectId, publicationId)
-                if (existing !== null) return isEditableState(existing.state)
+                if (existing !== null) return canSaveComment(existing)
                 if (publication.deliveryMode !== 'automatic') return false
                 if (publication.state !== 'draft' && publication.state !== 'scheduled') return false
                 return (await nativeProviderForChannel(projectId, publication.channelId)) !== null
@@ -1292,7 +1294,7 @@ export function createPublicationFirstCommentStore(
                         ) {
                             return { kind: 'saved', firstComment: existing }
                         }
-                        if (!isEditableState(existing.state)) return { kind: 'conflict' }
+                        if (!canSaveComment(existing)) return { kind: 'conflict' }
                         // Re-enabling requires the current configuration revision: a delayed
                         // duplicate of an earlier request must not silently lift suspension.
                         if (existing.revision !== expectedRevision) return { kind: 'conflict' }
@@ -1570,6 +1572,13 @@ export function createPublicationFirstCommentStore(
 }
 
 export type PublicationFirstCommentStore = ReturnType<typeof createPublicationFirstCommentStore>
+
+function canSaveComment(comment: PublicationFirstComment): boolean {
+    return (
+        isEditableState(comment.state) ||
+        (comment.state === 'failed' && comment.lastError === commentNotSentAfterReview)
+    )
+}
 
 function isEditableState(state: PublicationFirstCommentState): boolean {
     return (editableStates as readonly string[]).includes(state)

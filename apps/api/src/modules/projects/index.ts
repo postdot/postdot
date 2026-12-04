@@ -69,6 +69,7 @@ import { registerPostTrashRoutes } from './post-trash-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
 import { registerPublicationFirstCommentRoutes } from './publication-first-comment-routes'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
+import { registerPublicationPlatformReviewRoutes } from './publication-platform-review-routes'
 import { registerPublicationRemoteEditRoutes } from './publication-remote-edit-routes'
 import type { PublicationRemoteEditService } from './publication-remote-edit-service'
 import { registerPublicationRemoteEngagementRoutes } from './publication-remote-engagement-routes'
@@ -171,7 +172,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly publicationRemotePin: PublicationRemotePinService
     readonly publicationRemoteRemoval: PublicationRemoteRemovalService
     readonly publicationComments: PublicationCommentStore
-    readonly database?: DatabaseHandle
+    readonly database: DatabaseHandle
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
     readonly webhooks: WebhookStore
@@ -416,7 +417,14 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.publicationRemoteEngagement,
         options.access
     )
-    const mediaRoutes = registerMediaRoutes(engagementRoutes, options.media, options.access, {
+    const platformReviewRoutes = registerPublicationPlatformReviewRoutes(
+        engagementRoutes,
+        options.database,
+        options.access,
+        options.manualStore,
+        options.publicationRemotePin
+    )
+    const mediaRoutes = registerMediaRoutes(platformReviewRoutes, options.media, options.access, {
         urlImporter: options.mediaUrlImporter,
     })
     const identityImageRoutes = registerIdentityImageRoutes(mediaRoutes, {

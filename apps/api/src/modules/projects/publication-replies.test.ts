@@ -443,6 +443,22 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
             expect(JSON.stringify(result)).not.toContain('secret diagnostic')
             await f.worker.processDueEvents(Date.now())
             expect(f.effects).toHaveLength(2)
+            expect((await f.request(f.path, f.owner.cookie, f.body())).status).toBe(409)
+            const review = f.path.replace('comments/replies', 'platform-review')
+            expect(
+                (
+                    await f.request(review, f.owner.cookie, {
+                        action: 'reply',
+                        attemptId: result.replies[0]!.id,
+                        observed: 'done',
+                    })
+                ).status
+            ).toBe(200)
+            const history = (await (
+                await f.request(f.path, f.owner.cookie)
+            ).json()) as PublicationRepliesResponse
+            expect(history.replies[0]!.state).toBe('sent')
+            expect(f.effects).toHaveLength(2)
         } finally {
             await f.worker.stop()
             await closeTestDatabase(f.database)

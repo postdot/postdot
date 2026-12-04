@@ -478,6 +478,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Moves the post to the trash for the retention period, cancelling its scheduled channels. A published channel stays on the platform: Postdot only forgets it. Read the post first, then name its scheduled and published channels and get agreement. Pass expectedPublishedPublicationIds with the published channels you named.',
     },
     { operationId: 'getPublicationPlatformEdit' },
+    { operationId: 'listUncertainPublicationPlatformActions' },
+    {
+        operationId: 'resolveUncertainPublicationPlatformAction',
+        confirm: true,
+        guidance:
+            'List the uncertain actions first. Ask the user what they observed on the platform and record that observation for the selected attempt.',
+    },
     { operationId: 'getPublicationPlatformEngagement', openWorld: true },
     {
         operationId: 'setPublicationPlatformEngagement',

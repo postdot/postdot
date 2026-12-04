@@ -104,3 +104,10 @@ test('completes engagement operations and their confirmation flag', () => {
     expect(complete('publications', 'like-')).toEqual(['like-details', 'like-remote'])
     expect(complete('publications', 'undo-repost-remote', '--')).toContain('--confirm')
 })
+
+test('completes platform review commands and observed outcomes', () => {
+    expect(complete('publications', 'platform-review', '')).toEqual(['help', 'list', 'resolve'])
+    expect(complete('publications', 'platform-review', 'resolve', '--observed', 'n')).toEqual([
+        'not_done',
+    ])
+})

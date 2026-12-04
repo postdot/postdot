@@ -25,6 +25,7 @@ export type RemoteRemovalServiceResult =
     | { readonly kind: 'not_published'; readonly state: string }
     | { readonly kind: 'unsupported'; readonly message: string }
     | { readonly kind: 'in_progress' }
+    | { readonly kind: 'platform_review_required' }
     | { readonly kind: 'external_id_mismatch' }
     | { readonly kind: 'missing_external_id' }
     | { readonly kind: 'destination_changed' }
@@ -119,6 +120,7 @@ export function createPublicationRemoteRemovalService(
                 case 'forbidden':
                 case 'not_published':
                 case 'in_progress':
+                case 'platform_review_required':
                 case 'external_id_mismatch':
                 case 'missing_external_id':
                 case 'destination_changed':

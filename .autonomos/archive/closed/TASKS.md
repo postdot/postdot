@@ -798,3 +798,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` `Completed: 2026-12-03` [Scope](../../specs/SPEC-020-youtube-publishing.md)
 - [x] **[UX-774]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../alpha-15/worklogs/2026-12-03-UX-774.md)
 - [x] **[RELEASE-748]** Publish Postdot 0.1.0-alpha.15 `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../../worklogs/2026-12-03-RELEASE-748.md)
+
+## Closed 2026-12-04
+
+- [x] **[REC-936]** Resolve uncertain platform actions after review `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04` [#136](https://github.com/postdot/postdot/issues/136)

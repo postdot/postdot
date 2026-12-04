@@ -1641,6 +1641,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/edit-remote',
                 '/api/projects/{projectId}/publications/{publicationId}/pin-remote',
                 '/api/projects/{projectId}/publications/{publicationId}/engagement-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/platform-review',
                 '/api/projects/{projectId}/media/uploads',
                 '/api/projects/{projectId}/media/uploads/{intentId}',
                 '/api/projects/{projectId}/media/uploads/{intentId}/finalize',

@@ -30,6 +30,7 @@ import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import * as m from '@/paraglide/messages.js'
 import { providerForProfile } from '@/providers/registry'
 
+import { PublicationPlatformReview } from './publication-platform-review'
 import { usePublicationPin } from './use-publication-pin'
 
 export function PostChannelPanel({
@@ -114,6 +115,10 @@ export function PostChannelPanel({
     }
     const publishedOnPlatform =
         publication.state === 'published' && publication.remoteRemoval?.state !== 'removed'
+    const quoteNeedsReview =
+        publication.state === 'ambiguous' &&
+        typeof (editor.selectedTarget?.content ?? content).quoteUrl === 'string' &&
+        !editor.threadMessages?.some(message => ['sending', 'ambiguous'].includes(message.state))
     const editProvider = providerForProfile(
         (editor.selectedTargetProfile ?? editor.profile).profile
     )
@@ -173,29 +178,43 @@ export function PostChannelPanel({
                                   )
                     }
                     trailing={
-                        onReadingChange ? (
-                            reading ? (
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    data-channel-edit
-                                    disabled={disabled}
-                                    onClick={() => onReadingChange(false)}>
-                                    <PenIcon aria-hidden="true" />
-                                    {m.common_edit()}
-                                </Button>
-                            ) : (
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    data-channel-read
-                                    disabled={pendingChanges}
-                                    onClick={() => onReadingChange(true)}>
-                                    <EyeIcon aria-hidden="true" />
-                                    {m.common_done()}
-                                </Button>
-                            )
-                        ) : undefined
+                        <div className="flex flex-wrap items-center gap-2">
+                            {(publishedOnPlatform || quoteNeedsReview) &&
+                            publication.deliveryMode === 'automatic' &&
+                            !blocked ? (
+                                <PublicationPlatformReview
+                                    key={publication.id}
+                                    projectId={publication.projectId}
+                                    publicationId={publication.id}
+                                    externalUrl={publication.externalUrl}
+                                    refreshKey={`${publication.updatedAt}:${publication.remoteRemoval?.state ?? ''}`}
+                                    onRefresh={onRefresh}
+                                />
+                            ) : null}
+                            {onReadingChange ? (
+                                reading ? (
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        data-channel-edit
+                                        disabled={disabled}
+                                        onClick={() => onReadingChange(false)}>
+                                        <PenIcon aria-hidden="true" />
+                                        {m.common_edit()}
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        data-channel-read
+                                        disabled={pendingChanges}
+                                        onClick={() => onReadingChange(true)}>
+                                        <EyeIcon aria-hidden="true" />
+                                        {m.common_done()}
+                                    </Button>
+                                )
+                            ) : null}
+                        </div>
                     }
                 />
                 {editor.movement?.fromPublicationId ? (
@@ -332,21 +351,23 @@ export function PostChannelPanel({
                     await onRefresh()
                 }}
             />
-            <PublicationOutcomePanel
-                publication={publication}
-                onResolve={reconcile}
-                threadMessage={(() => {
-                    const uncertain = editor.threadMessages?.find(message =>
-                        ['sending', 'ambiguous'].includes(message.state)
-                    )
-                    return uncertain
-                        ? {
-                              position: uncertain.position,
-                              needsCid: provider?.threadReceiptNeedsCid === true,
-                          }
-                        : undefined
-                })()}
-            />
+            {quoteNeedsReview ? null : (
+                <PublicationOutcomePanel
+                    publication={publication}
+                    onResolve={reconcile}
+                    threadMessage={(() => {
+                        const uncertain = editor.threadMessages?.find(message =>
+                            ['sending', 'ambiguous'].includes(message.state)
+                        )
+                        return uncertain
+                            ? {
+                                  position: uncertain.position,
+                                  needsCid: provider?.threadReceiptNeedsCid === true,
+                              }
+                            : undefined
+                    })()}
+                />
+            )}
             {publication.state === 'published' &&
             publication.externalId &&
             editor.profile.profile.execution.kind === 'built_in' &&

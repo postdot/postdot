@@ -18,3 +18,14 @@ test('uses favourite and reblog endpoints and reads boost wrappers', async () =>
         code: 'rate_limited',
     })
 })
+
+test('explains why a server rejected a boost of a restricted post', async () => {
+    const session = mastodonEngagement('https://social.example', '10', 'fixture', 'repost')
+    const request = session.request(true, async () =>
+        Response.json({ id: '10', visibility: 'private' })
+    )
+    expect(await request.reject?.(new Response(null, { status: 403 }))).toMatchObject({
+        state: 'failed',
+        code: 'repost_visibility_restricted',
+    })
+})
