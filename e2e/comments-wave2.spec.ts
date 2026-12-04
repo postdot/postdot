@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { fulfillEditedJson } from './support/route'
 
 async function publishedChannelVersion(
     page: Page,
@@ -35,16 +36,15 @@ async function publishedChannelVersion(
     const publicationId: string = publications[0].id
     const publicationPath = `/api/projects/${project.id}/publications/${publicationId}`
     await page.route(`**${publicationPath}/editor`, async route => {
-        const actual = await route.fetch()
-        const body = await actual.json()
-        body.editor.publication = {
-            ...body.editor.publication,
-            state: 'published',
-            externalId: input.externalId,
-            externalUrl: null,
-            publishedAt: Date.now(),
-        }
-        await route.fulfill({ response: actual, json: body })
+        await fulfillEditedJson(route, body => {
+            body.editor.publication = {
+                ...body.editor.publication,
+                state: 'published',
+                externalId: input.externalId,
+                externalUrl: null,
+                publishedAt: Date.now(),
+            }
+        })
     })
     return { projectId: project.id as string, publicationId, publicationPath }
 }

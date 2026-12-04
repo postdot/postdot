@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
+import { fulfillEditedJson } from './support/route'
 
 async function setup(page: Page) {
     await page.addInitScript(() => {
@@ -185,10 +186,9 @@ test('warns about incomplete history and suppresses misleading period changes', 
     const { base, project, channels } = await setup(page)
     await publishManually(page, base, channels[0]!.id)
     await page.route(`**${base}/analytics?*`, async route => {
-        const response = await route.fetch()
-        const report = await response.json()
-        report.coverage.skippedFactCount = 1
-        await route.fulfill({ response, json: report })
+        await fulfillEditedJson(route, report => {
+            report.coverage.skippedFactCount = 1
+        })
     })
     await page.goto(`/dashboard/projects/${project.id}/performance`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
@@ -253,13 +253,12 @@ test('hides destination filter for a single channel, adapts non-zero counters, a
 
     await page.route(`**${base}/analytics?*`, async route => {
         if (new URL(route.request().url()).searchParams.has('from')) return route.continue()
-        const response = await route.fetch()
-        const report = await response.json()
-        report.historical.publications.published = 0
-        report.historical.publications.failed = 2
-        report.historical.retries.scheduled = 1
-        report.historical.buckets = []
-        await route.fulfill({ response, json: report })
+        await fulfillEditedJson(route, report => {
+            report.historical.publications.published = 0
+            report.historical.publications.failed = 2
+            report.historical.retries.scheduled = 1
+            report.historical.buckets = []
+        })
     })
 
     await page.goto(`/dashboard/projects/${project.id}/performance`)

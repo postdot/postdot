@@ -79,7 +79,12 @@ focus, live updates, several tabs or people, real browser APIs.
 
 - Locate with `getByRole` and `getByLabel`; use retrying assertions (`toBeVisible`,
   `toHaveText`, `expect.poll`); never `waitForTimeout`.
-- Match faked routes on `url.pathname`, so query strings cannot bypass the fake.
+- Do not click a control that the app may legitimately disable first (a live event can
+  freeze the editor); `click()` then waits for an enabled target until the test times out.
+  Focus it, or assert the state that both paths reach.
+- Rewrite real responses with `fulfillEditedJson` from `e2e/support/route.ts`: a refetch
+  aborts the request and a bare `route.fetch()` then fails with "Response has been
+  disposed". Match routes on `url.pathname`, so query strings cannot bypass the fake.
 - Audit accessibility with `AxeBuilder` from `e2e/support/accessibility.ts`, which waits
   for animations and theme transitions.
 - Playwright runs serially. Never pass `--workers` above 1.

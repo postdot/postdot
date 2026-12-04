@@ -35,6 +35,7 @@ async function fixture({
     engagementFetch,
     pinDelayMs,
     pinTimeoutMs,
+    editTimeoutMs,
 }: {
     thread?: boolean
     customRetraction?: boolean
@@ -44,6 +45,8 @@ async function fixture({
     engagementFetch?: (url: string, init?: RequestInit) => Promise<Response>
     pinDelayMs?: number
     pinTimeoutMs?: number
+    /** Only the timeout scenario shortens the edit deadline; others keep the production one. */
+    editTimeoutMs?: number
     editFetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 } = {}) {
     const custom = customRetraction !== undefined
@@ -92,12 +95,10 @@ async function fixture({
                             { error: 'The access token is invalid' },
                             { status: 401 }
                         )
-                    if (mode === 'hang')
-                        return new Promise<Response>((_resolve, reject) => {
-                            init.signal?.addEventListener('abort', () =>
-                                reject(new DOMException('Timeout', 'TimeoutError'))
-                            )
-                        })
+                    // The platform received the request and never answered in time. Rejecting
+                    // here, rather than waiting for a short real timer, keeps the outcome
+                    // independent of how long the claim and credential reads took.
+                    if (mode === 'hang') throw new DOMException('Timeout', 'TimeoutError')
                     return Response.json({ id: '100', text: 'Source' })
                 }
                 return Response.json({ id: '10' })
@@ -107,7 +108,6 @@ async function fixture({
     const service = createPublicationRemoteRemovalService({
         database,
         publisher,
-        timeoutMs: 50,
         customHttpTransport: createCustomHttpTransport({
             resolveHostname: async () => [{ address: '8.8.8.8', family: 4 }],
             requester: {
@@ -145,7 +145,7 @@ async function fixture({
         publicationRemoteEdit: createPublicationRemoteEditService({
             database,
             publisher,
-            timeoutMs: 150,
+            timeoutMs: editTimeoutMs,
         }),
         allowAdditionalSignups: true,
     })
@@ -768,12 +768,14 @@ test('edits a published channel once per request and preserves the original targ
 test('journals definitive refusals and keeps a late success uncertain after timeout', async () => {
     let calls = 0
     const f = await fixture({
+        editTimeoutMs: 150,
         editFetch: async (_url, init) => {
             calls++
             if (calls === 1) return Response.json({}, { status: 422 })
-            await new Promise<void>(resolve =>
+            await new Promise<void>(resolve => {
+                if (init?.signal?.aborted) resolve()
                 init?.signal?.addEventListener('abort', () => resolve())
-            )
+            })
             return Response.json({ id: '100' })
         },
     })

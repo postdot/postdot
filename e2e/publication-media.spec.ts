@@ -14,6 +14,7 @@ import {
     openChannel,
     saveButton,
 } from './support/post-editor'
+import { fulfillEditedJson } from './support/route'
 
 const e2eApiPort = process.env.POSTDOT_E2E_API_PORT
 if (e2eApiPort === undefined) {
@@ -1694,22 +1695,14 @@ test('persists mixed and media-only publications through the dashboard', async (
     const mediaOnlyPublicationId = new URL(page.url()).pathname.split('/').at(-1)
     if (!mediaOnlyPublicationId) throw new Error('Expected a media-only publication id')
     const readOnlyEditorRoute = `**/api/projects/${firstProjectId}/publications/${mediaOnlyPublicationId}/editor`
-    await page.route(readOnlyEditorRoute, async route => {
-        const response = await route.fetch()
-        const payload = (await response.json()) as {
-            editor: { publication: Record<string, unknown> }
-        }
-        await route.fulfill({
-            status: response.status(),
-            contentType: 'application/json',
-            body: JSON.stringify({
-                editor: {
-                    ...payload.editor,
-                    publication: { ...payload.editor.publication, state: 'published' },
-                },
-            }),
-        })
-    })
+    await page.route(readOnlyEditorRoute, route =>
+        fulfillEditedJson(route, payload => ({
+            editor: {
+                ...payload.editor,
+                publication: { ...payload.editor.publication, state: 'published' },
+            },
+        }))
+    )
     await page.reload()
     await expect(composerText(page)).toHaveCount(0)
     await expect(page.locator('[data-publication-preview-media="true"] img')).toHaveCount(1)

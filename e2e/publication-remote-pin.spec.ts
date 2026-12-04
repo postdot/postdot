@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { fulfillEditedJson } from './support/route'
+
 test('pins and unpins a published channel from its menu and explains missing access', async ({
     page,
 }, testInfo) => {
@@ -40,16 +42,15 @@ test('pins and unpins a published channel from its menu and explains missing acc
     await page.route(
         url => url.pathname === `${publicationPath}/editor`,
         async route => {
-            const response = await route.fetch()
-            const body = await response.json()
-            body.editor.publication = {
-                ...body.editor.publication,
-                state: 'published',
-                externalId: '100',
-                externalUrl: 'https://social.example/@community/100',
-                publishedAt: Date.UTC(2026, 10, 30, 9, 0),
-            }
-            await route.fulfill({ response, json: body })
+            await fulfillEditedJson(route, body => {
+                body.editor.publication = {
+                    ...body.editor.publication,
+                    state: 'published',
+                    externalId: '100',
+                    externalUrl: 'https://social.example/@community/100',
+                    publishedAt: Date.UTC(2026, 10, 30, 9, 0),
+                }
+            })
         }
     )
     let pinned = false

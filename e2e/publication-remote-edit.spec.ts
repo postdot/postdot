@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { fulfillEditedJson } from './support/route'
+
 test('opens a published channel for reading and confirms an edit from its menu', async ({
     page,
 }, testInfo) => {
@@ -40,17 +42,16 @@ test('opens a published channel for reading and confirms an edit from its menu',
     await page.route(
         url => url.pathname === `${publicationPath}/editor`,
         async route => {
-            const response = await route.fetch()
-            const body = await response.json()
-            body.editor.publication = {
-                ...body.editor.publication,
-                state: 'published',
-                externalId: '100',
-                externalUrl: 'https://social.example/@community/100',
-                publishedAt: Date.UTC(2026, 10, 30, 9, 0),
-            }
-            if (editedText) body.editor.remoteEditContent = { text: editedText }
-            await route.fulfill({ response, json: body })
+            await fulfillEditedJson(route, body => {
+                body.editor.publication = {
+                    ...body.editor.publication,
+                    state: 'published',
+                    externalId: '100',
+                    externalUrl: 'https://social.example/@community/100',
+                    publishedAt: Date.UTC(2026, 10, 30, 9, 0),
+                }
+                if (editedText) body.editor.remoteEditContent = { text: editedText }
+            })
         }
     )
     const requests: unknown[] = []

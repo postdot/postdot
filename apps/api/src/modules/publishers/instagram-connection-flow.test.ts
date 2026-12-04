@@ -492,9 +492,12 @@ test('two concurrent authorizations keep a single connection', async () => {
     }
 })
 
-test('an unknown provider lifetime is refused instead of being replaced by a default', async () => {
-    for (const expiresInSeconds of [null, 0, -1, 1.5, Number.POSITIVE_INFINITY]) {
-        const f = await fixture({ expiresInSeconds: expiresInSeconds as number | null })
+// One test per value: each opens its own database, which is slow on PostgreSQL, so a single
+// loop over all of them outgrew the per-test budget on a busy runner.
+test.each([null, 0, -1, 1.5, Number.POSITIVE_INFINITY])(
+    'an unknown provider lifetime (%p) is refused instead of being replaced by a default',
+    async expiresInSeconds => {
+        const f = await fixture({ expiresInSeconds })
         try {
             const { url } = await f.flow.start(f.binding, '/dashboard/channels')
             await expect(f.flow.complete(f.binding, f.callback(url))).rejects.toMatchObject({
@@ -506,7 +509,7 @@ test('an unknown provider lifetime is refused instead of being replaced by a def
             await closeTestDatabase(f.database)
         }
     }
-})
+)
 
 test('a missing publishing scope is refused', async () => {
     const f = await fixture({ scopes: [INSTAGRAM_PUBLISH_PERMISSIONS[0]] })
