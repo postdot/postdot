@@ -8,6 +8,8 @@ import { api } from '@/lib/api'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 
+import { keepQuotes } from './pending-quote-keeping'
+
 export type PostPendingQuote = Awaited<
     ReturnType<typeof api.listPostPendingQuotes>
 >['pendingQuotes'][number]
@@ -18,31 +20,15 @@ export interface PublishedPostLink {
     readonly url: string
 }
 
-/**
- * Keeps quotes on the post before a split takes them out of the text. Returns the IDs this call
- * added, so an undo removes those and leaves quotes that were already waiting.
- */
-export async function keepPendingQuotes(
+/** Keeps quotes on the post before a split takes them out of the text: see `keepQuotes`. */
+export function keepPendingQuotes(
     client: QueryClient,
     projectId: string,
     postId: string,
     quotes: readonly { readonly label: string; readonly text: string }[]
 ): Promise<string[]> {
     const key = projectQueryKeys.postPendingQuotes(projectId, postId)
-    const known = new Set(
-        (await api.listPostPendingQuotes(projectId, postId)).pendingQuotes.map(quote => quote.id)
-    )
-    const added: string[] = []
-    for (const quote of quotes) {
-        const result = await api.addPostPendingQuote(projectId, postId, quote)
-        client.setQueryData(key, result)
-        for (const item of result.pendingQuotes)
-            if (!known.has(item.id)) {
-                known.add(item.id)
-                added.push(item.id)
-            }
-    }
-    return added
+    return keepQuotes(api, client, key, projectId, postId, quotes)
 }
 
 /** Removes quotes a split added, when the split is undone. */

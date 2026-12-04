@@ -24,6 +24,7 @@ export default function ThreadSplitDialog({
     replyInThread,
     cleanPostText,
     open,
+    applying = false,
     onOpenChange,
     onApply,
 }: {
@@ -38,6 +39,8 @@ export default function ThreadSplitDialog({
         readonly onCheckedChange: (checked: boolean) => void
     }
     readonly open: boolean
+    /** The quotes are being kept on the post: the split waits for them. */
+    readonly applying?: boolean
     readonly onOpenChange: (open: boolean) => void
     readonly onApply: () => void
 }) {
@@ -130,6 +133,9 @@ export default function ThreadSplitDialog({
                                 </FieldLabel>
                                 <FieldDescription>
                                     {m.thread_split_post_text_help()}
+                                    {cleanPostText.keepsOthers
+                                        ? ` ${m.thread_split_post_text_others()}`
+                                        : null}
                                 </FieldDescription>
                             </div>
                         </Field>
@@ -143,6 +149,7 @@ export default function ThreadSplitDialog({
                         ref={applyButton}
                         type="button"
                         data-thread-split-apply
+                        disabled={applying}
                         onClick={onApply}>
                         {m.thread_split_action()}
                     </Button>

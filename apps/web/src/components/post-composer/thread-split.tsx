@@ -74,6 +74,7 @@ export function ThreadSplitSuggestion({
     )
     const [open, setOpen] = useState(false)
     const [cleanPostText, setCleanPostText] = useState(true)
+    const [keeping, setKeeping] = useState(false)
     const client = useQueryClient()
     const commentKey = [
         ...projectQueryKeys.publicationEditor(projectId, publicationId),
@@ -101,19 +102,23 @@ export function ThreadSplitSuggestion({
     const replyInThread = detection.reply !== null && proposal.firstComment === null
 
     async function apply() {
-        setOpen(false)
-        // The quote leaves the text only once the post keeps it.
+        // The quote leaves the text only once the post keeps it. The dialog stays open meanwhile,
+        // so nothing is typed into the text this split is about to replace.
         const postText = cleanPostText ? post.postText : undefined
         const quotes = [...proposal.separatePosts, ...(postText?.quotes ?? [])]
         let keptQuotes: string[] = []
         if (quotes.length > 0) {
+            setKeeping(true)
             try {
                 keptQuotes = await keepPendingQuotes(client, projectId, post.postId, quotes)
             } catch {
                 toast.add({ title: m.thread_split_quote_failed(), type: 'error' })
                 return
+            } finally {
+                setKeeping(false)
             }
         }
+        setOpen(false)
         const previous = structuredClone(target) as Record<string, unknown>
         const [first, ...rest] = proposal.messages
         const current = readTargetField(target, threadPath)
@@ -194,7 +199,10 @@ export function ThreadSplitSuggestion({
                                 : undefined
                         }
                         open={open}
-                        onOpenChange={setOpen}
+                        applying={keeping}
+                        onOpenChange={next => {
+                            if (!keeping) setOpen(next)
+                        }}
                         onApply={() => void apply()}
                     />
                 </Suspense>
