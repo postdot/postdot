@@ -38,6 +38,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { EmptyState } from '@/components/empty-state'
+import { ChannelAvatar } from '@/components/identity-visuals'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -285,6 +286,7 @@ export function AssistantMemoryPage() {
                                                 })
                                             }
                                         />
+                                        <ChannelAvatar channel={channel} size="xs" />
                                         <bdi>{channel.name}</bdi>
                                     </label>
                                 ))}

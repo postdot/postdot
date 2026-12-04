@@ -1,5 +1,6 @@
 import type {
     Actor,
+    ChannelExecutionMode,
     ChannelProfileDefinition,
     ChannelProfileVersionState,
     DeliveryMode,
@@ -46,6 +47,7 @@ export interface ChannelRow {
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
+    readonly executionMode?: ChannelExecutionMode
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -141,6 +143,7 @@ export interface WorkingDraftRow {
 export interface ProfileImpactWorkingDraftRow {
     readonly id: string
     readonly publicationId: string
+    readonly profileVersionId: string
     readonly contentJson: string
     readonly deliveryMode: DeliveryMode
     readonly revision: number
@@ -150,6 +153,7 @@ export interface ProfileImpactTargetRow {
     readonly id: string
     readonly publicationId: string
     readonly targetRevisionId: string
+    readonly profileVersionId: string
     readonly contentJson: string
     readonly deliveryMode: DeliveryMode
     readonly scheduledAt: number | null

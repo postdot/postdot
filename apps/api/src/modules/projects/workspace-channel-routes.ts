@@ -43,6 +43,7 @@ const channelSchema = Type.Object({
             Type.Null(),
         ])
     ),
+    executionMode: Type.Optional(Type.Union([Type.Literal('automatic'), Type.Literal('manual')])),
     revision: Type.Integer(),
     createdAt: Type.Integer(),
     updatedAt: Type.Integer(),

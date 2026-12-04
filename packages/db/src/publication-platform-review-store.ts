@@ -85,6 +85,8 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
         update publications set updated_at = updated_at
         where project_id = ?1 and id = ?2 and delivery_mode = 'automatic'
           and state = 'published'
+          and exists (select 1 from channels where channels.id = publications.channel_id
+            and channels.execution_mode = 'automatic')
           and remote_edit_claim_token is null and remote_pin_claim_token is null
           and (remote_removal_state is null or remote_removal_state in ('failed', 'ambiguous'))
           and exists (select 1 from posts where posts.project_id = publications.project_id
@@ -109,6 +111,8 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
                 on execution.project_id = jobs.project_id and execution.job_id = jobs.id
             where p.project_id = ?1 and p.id = ?2 and p.delivery_mode = 'automatic'
               and p.state = 'ambiguous' and posts.deleted_at is null
+              and exists (select 1 from channels where channels.id = p.channel_id
+                and channels.execution_mode = 'automatic')
               and jobs.state = 'failed' and jobs.effect_started_at is not null
               and not exists (select 1 from publication_thread_messages
                 where project_id = p.project_id and execution_revision_id = execution.id
@@ -134,6 +138,8 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
                 .statement<{ id: string }, Address>(`
             update publications set updated_at = updated_at
             where project_id = ?1 and id = ?2 and state = 'ambiguous' and delivery_mode = 'automatic'
+              and exists (select 1 from channels where channels.id = publications.channel_id
+                and channels.execution_mode = 'automatic')
               and not exists (select 1 from resource_lifecycles where kind = 'project'
                 and resource_id = ?1 and state <> 'active')
             returning id
@@ -341,6 +347,8 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
             where p.project_id = ?1 and p.id = ?2 and posts.deleted_at is null
               and p.delivery_mode = 'automatic' and p.state = 'published'
               and (p.remote_removal_state is null or p.remote_removal_state <> 'removed')
+              and exists (select 1 from channels where channels.id = p.channel_id
+                and channels.execution_mode = 'automatic')
         `)
             .get(...address)
         const quote = publication ? null : await readQuoteAttempt(...address)

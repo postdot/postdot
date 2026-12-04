@@ -428,10 +428,14 @@ export function createPublicationCreationStore(
                               )
                     const targetContentJson = canonicalJson(targetContent)
                     const deliveryMode = publicationInput.deliveryMode ?? 'manual'
-                    if (deliveryMode === 'automatic' && profile.execution.kind === 'manual') {
+                    if (
+                        deliveryMode === 'automatic' &&
+                        (profile.execution.kind === 'manual' ||
+                            channelRow.executionMode === 'manual')
+                    ) {
                         throw new DomainInvariantError(
                             'invalid_input',
-                            `Channel ${channelRow.id} has no automatic execution contract`
+                            `Channel ${channelRow.id} is published by hand`
                         )
                     }
                     const targetRevisionId =

@@ -159,11 +159,31 @@ export interface ActivateChannelProfileInput extends PreviewChannelProfileActiva
     readonly expectedRevision?: number
 }
 
+/**
+ * Gives a channel published by hand a built-in platform profile (GH #146). The channel stays
+ * published by hand; drafts and scheduled versions carry their content across by field meaning.
+ */
+export interface ConvertChannelProfileInput {
+    readonly projectId: string
+    readonly channelId: string
+    readonly subjectId: string
+    readonly profile: ChannelProfileDefinition
+}
+
 export interface ChannelProfileActivationResult {
     readonly channel: Channel
     readonly profile: ChannelProfileVersion
     readonly assessment: ChannelProfileImpactAssessment
 }
+
+export type ChannelProfileConversionResult =
+    | (ChannelProfileActivationResult & { readonly upgraded: true })
+    | {
+          readonly upgraded: false
+          readonly channel: Channel
+          readonly profile: ChannelProfileVersion
+          readonly assessment: null
+      }
 
 export interface CreatePostPublicationInput {
     readonly channelId: string
@@ -465,6 +485,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                channels.website_url as websiteUrl,
                channels.image_url as imageUrl,
                channels.image_source as imageSource,
+               channels.execution_mode as executionMode,
                channels.created_at as createdAt,
                channels.updated_at as updatedAt,
                publishers.id as publisherId,
@@ -865,6 +886,46 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 input.createdAt
             )
         },
+        resolveTargetMedia: async (profile, content, projectId, subjectId) =>
+            await resolveTargetMedia(
+                profile,
+                content,
+                projectId,
+                subjectId,
+                media,
+                publicMediaUrlAvailable
+            ),
+        insertTargetRevision: async input =>
+            await insertTargetRevisionStatement.run(
+                input.id,
+                input.projectId,
+                input.publicationId,
+                input.sequence,
+                input.profileVersionId,
+                input.sourceRevision,
+                input.deliveryMode,
+                input.mediaReferenceCount,
+                input.contentJson,
+                input.contentHash,
+                input.profileHash,
+                input.schemaHash,
+                input.validationIssuesJson,
+                input.createdByActorId,
+                input.createdAt
+            ),
+        insertTargetRevisionMedia: async input =>
+            await insertTargetRevisionMediaStatement.run(
+                input.id,
+                input.projectId,
+                input.targetRevisionId,
+                input.assetId,
+                input.representationId,
+                input.position,
+                input.contentPath,
+                input.role,
+                input.accessibilityText,
+                input.createdAt
+            ),
     })
 
     const publicationAuthoringStore = createPublicationAuthoringStore(database, {

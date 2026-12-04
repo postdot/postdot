@@ -6,6 +6,7 @@ import {
     formatApiError,
     type ChannelCreationOutcome,
     type ChannelCreationProfile,
+    type ChannelPlatformProfile,
     type WebApiRequests,
 } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -20,13 +21,19 @@ export function useProjectChannelActions(onCreated?: (channelId: string) => void
 
     async function onCreateChannel(
         name: string,
-        profile: ChannelCreationProfile
+        profile: ChannelCreationProfile,
+        executionMode?: 'automatic' | 'manual'
     ): Promise<ChannelCreationOutcome> {
         if (name.trim() === '') return { created: false, profileIssues: [], profileIssueCount: 0 }
         setError(null)
         setPending(true)
         try {
-            const { channel } = await api.createChannel(project.id, name.trim(), profile)
+            const { channel } = await api.createChannel(
+                project.id,
+                name.trim(),
+                profile,
+                executionMode
+            )
             const response = await api.listChannels(project.id)
             onCreated?.(channel.id)
             queryClient.setQueryData(projectResourceQueries.channels(project.id).queryKey, response)
@@ -65,6 +72,18 @@ export function useProjectChannelActions(onCreated?: (channelId: string) => void
         updateChannel(() => api.restoreChannel(project.id, channelId, revision))
     const onDeleteChannel = (channelId: string, revision: number) =>
         updateChannel(() => api.deleteChannel(project.id, channelId, revision))
+    /** GH #146: a channel published by hand takes a platform's rules and stays manual. */
+    async function onConvertChannel(channelId: string, profile: ChannelPlatformProfile) {
+        setError(null)
+        setPending(true)
+        try {
+            const result = await api.convertChannelProfile(project.id, channelId, profile)
+            await onRefreshProject()
+            return result
+        } finally {
+            setPending(false)
+        }
+    }
     async function onDisconnectPublisher(channelId: string) {
         await updateChannel(() => api.disconnectPublisher(project.id, channelId))
     }
@@ -89,6 +108,7 @@ export function useProjectChannelActions(onCreated?: (channelId: string) => void
         onRestoreChannel,
         onDeleteChannel,
         onDisconnectPublisher,
+        onConvertChannel,
         onRefreshProject,
         onConnectCustomHttpPublisher,
         onPublisherConnected,

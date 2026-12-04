@@ -18,6 +18,7 @@ import {
 } from '@postdot/ui/components/select'
 import { useState } from 'react'
 
+import { ChannelAvatar } from '@/components/identity-visuals'
 import {
     api,
     formatApiError,
@@ -51,7 +52,7 @@ export function PublicationMoveDialog({
     const [error, setError] = useState<string | null>(null)
     const targets = channels.filter(c => c.id !== snapshot.channel.id && c.state === 'active')
     const selected = targets.find(c => c.id === target?.id)
-    const automatic = selected?.execution !== undefined && selected.execution.kind !== 'manual'
+    const automatic = selected !== undefined && selected.executionMode !== 'manual'
     return (
         <Dialog
             open
@@ -74,8 +75,7 @@ export function PublicationMoveDialog({
                             onValueChange={id => {
                                 const next = targets.find(c => c.id === id) ?? null
                                 setTarget(next)
-                                if (!next?.execution || next.execution.kind === 'manual')
-                                    setMode('manual')
+                                if (!next || next.executionMode === 'manual') setMode('manual')
                             }}>
                             <SelectTrigger
                                 id="publication-move-channel"
@@ -86,7 +86,8 @@ export function PublicationMoveDialog({
                             <SelectContent>
                                 {targets.map(channel => (
                                     <SelectItem key={channel.id} value={channel.id}>
-                                        {channel.name}
+                                        <ChannelAvatar channel={channel} size="xs" />
+                                        <span className="min-w-0">{channel.name}</span>
                                     </SelectItem>
                                 ))}
                             </SelectContent>

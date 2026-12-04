@@ -10,7 +10,7 @@ import type { ProviderDefinition } from '../contract'
 import { quoteField, quoteHandle } from '../quote-field'
 import { threadField } from '../thread-field'
 import { application } from './application'
-import Glyph from './preview-glyph'
+import Footer from './preview-footer'
 import { XWeightedTextCount } from './text-count'
 
 export const xProvider = {
@@ -52,7 +52,6 @@ export const xProvider = {
         maxWeightedLength: X_MAX_WEIGHTED_POST_LENGTH,
         weightedLengthAlgorithm: X_TEXT_COUNTING_ALGORITHM,
     },
-    Glyph,
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         connection.destination?.type === 'organization'
@@ -138,6 +137,7 @@ export const xProvider = {
     preview: {
         layout: 'social',
         accountDriven: true,
+        Footer,
         mediaClassName: 'rounded-2xl border border-[#cfd9de] dark:border-[#2f3336]',
     },
 } as const satisfies ProviderDefinition

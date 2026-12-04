@@ -13,6 +13,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { DateTimePicker } from '@/components/date-time-picker'
+import { ChannelAvatar } from '@/components/identity-visuals'
 import { StatusText } from '@/components/status-text'
 import { api } from '@/lib/api'
 import {
@@ -181,7 +182,7 @@ function PublicationApprovalRequestRow({
     }
 
     const publicationTitle = editorQuery.data?.post.title || m.publication_untitled()
-    const channelName = editorQuery.data?.channel.name
+    const channel = editorQuery.data?.channel
 
     return (
         <>
@@ -194,7 +195,12 @@ function PublicationApprovalRequestRow({
                         {publicationTitle}
                     </Link>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        {channelName ? <span>{channelName}</span> : null}
+                        {channel ? (
+                            <span className="inline-flex min-w-0 items-center gap-1.5">
+                                <ChannelAvatar channel={channel} size="xs" />
+                                <span className="min-w-0">{channel.name}</span>
+                            </span>
+                        ) : null}
                         <span>
                             {m.approval_requests_proposed_for({
                                 date: formatProjectDateTime(

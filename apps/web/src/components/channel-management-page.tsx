@@ -12,6 +12,7 @@ import {
     ChannelLifecycleDialog,
     type ChannelLifecycleAction,
 } from '@/components/channel-lifecycle-dialog'
+import { ChannelPlatformDialog } from '@/components/channel-platform-dialog'
 import { ChannelProfileEditorDialog } from '@/components/channel-profile-editor-dialog'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
@@ -58,6 +59,7 @@ export function ChannelManagementPage({
         error,
         onArchiveChannel,
         onConnectCustomHttpPublisher,
+        onConvertChannel,
         onPublisherConnected,
         onCreateChannel,
         onDeleteChannel,
@@ -80,6 +82,7 @@ export function ChannelManagementPage({
     const [profileChannel, setProfileChannel] = useState<Channel | null>(null)
     const [cadenceChannel, setCadenceChannel] = useState<Channel | null>(null)
     const [sharingChannel, setSharingChannel] = useState<Channel | null>(null)
+    const [platformChannel, setPlatformChannel] = useState<Channel | null>(null)
     const [lifecycle, setLifecycle] = useState<{
         readonly action: ChannelLifecycleAction
         readonly channel: Channel
@@ -168,6 +171,7 @@ export function ChannelManagementPage({
                         onLifecycleAction={(action, channel) => setLifecycle({ action, channel })}
                         onCadence={setCadenceChannel}
                         onShare={canEditProject ? setSharingChannel : undefined}
+                        onChoosePlatform={canEditProject ? setPlatformChannel : undefined}
                         onPublisherConnected={onPublisherConnected}
                         onConnectCustomHttpPublisher={onConnectCustomHttpPublisher}
                         onDisconnectPublisher={onDisconnectPublisher}
@@ -185,6 +189,14 @@ export function ChannelManagementPage({
                 )}
             </section>
 
+            {platformChannel ? (
+                <ChannelPlatformDialog
+                    channel={platformChannel}
+                    pending={pending}
+                    onClose={() => setPlatformChannel(null)}
+                    onConvert={onConvertChannel}
+                />
+            ) : null}
             {cadenceChannel ? (
                 <ChannelCadenceDialog
                     channel={cadenceChannel}

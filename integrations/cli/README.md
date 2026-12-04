@@ -217,8 +217,10 @@ cancels every scheduled channel of a post in one step, `posts duplicate` starts 
 new draft post from an existing one, and
 `projects`, `workspaces` and `channels` include website and identity image
 commands. Use `projects create`, `channels create`, and `workspaces channels`
-to set up destinations and share channels. Use `channels upgrade-profile --confirm`
-to apply shipped channel rules and `publications approvals --help` to review
+to set up destinations and share channels. `channels create --execution-mode manual`
+keeps a platform's rules for a channel you publish by hand. Use
+`channels upgrade-profile --confirm` to apply shipped channel rules, or add
+`--profile <platform>` to give a generic channel published by hand a platform's rules, and `publications approvals --help` to review
 approval actions. The `analytics` group reads Postdot and provider metrics, including
 Mastodon, Facebook and Instagram snapshots on supporting servers.
 

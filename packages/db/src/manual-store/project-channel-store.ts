@@ -6,6 +6,7 @@ import {
     requireTimestamp,
     type Actor,
     type Channel,
+    type ChannelExecutionMode,
     type ChannelProfileDefinition,
     type Project,
 } from '@postdot/core'
@@ -25,6 +26,8 @@ export interface ChannelListItem extends Channel {
         | { readonly kind: 'manual' }
         | { readonly kind: 'declarative_http' }
         | { readonly kind: 'built_in'; readonly contractId: string }
+    /** How publications leave Postdot; a manual profile is always published by hand. */
+    readonly executionMode: ChannelExecutionMode
     /** The active profile, for server-side checks only; routes do not return it. */
     readonly activeProfile?: ChannelProfileDefinition
 }
@@ -49,6 +52,8 @@ export interface CreateChannelInput {
     readonly subjectId: string
     readonly name: string
     readonly profile?: ChannelProfileDefinition
+    /** Defaults to `manual` for a manual profile and `automatic` otherwise (GH #146). */
+    readonly executionMode?: ChannelExecutionMode
 }
 
 export interface CreatedProject {
@@ -152,6 +157,7 @@ export function createProjectChannelStore(
                channels.website_url as websiteUrl,
                channels.image_url as imageUrl,
                channels.image_source as imageSource,
+               channels.execution_mode as executionMode,
                channels.created_at as createdAt,
                channels.updated_at as updatedAt
         from project_channel_contexts as channels
@@ -349,7 +355,12 @@ export function createProjectChannelStore(
                         authorizeSharing: async () => false,
                     },
                 },
-                { projectId: input.projectId, name: input.name, profile: input.profile }
+                {
+                    projectId: input.projectId,
+                    name: input.name,
+                    profile: input.profile,
+                    executionMode: input.executionMode,
+                }
             )
             if (created.kind !== 'created') return null
 
@@ -364,6 +375,7 @@ export function createProjectChannelStore(
                 JSON.stringify({
                     name: channel.name,
                     profileId: channel.profileId,
+                    executionMode: channel.executionMode,
                 }),
                 channel.createdAt
             )
@@ -471,6 +483,10 @@ export function createProjectChannelStore(
                         ...toChannel(row),
                         ...(options.includeActiveProfile === true ? { activeProfile } : {}),
                         shared: row.shared === 1,
+                        executionMode:
+                            execution.kind === 'manual'
+                                ? ('manual' as const)
+                                : (row.executionMode ?? 'automatic'),
                         execution:
                             execution.kind === 'built_in'
                                 ? { kind: execution.kind, contractId: execution.contractId }

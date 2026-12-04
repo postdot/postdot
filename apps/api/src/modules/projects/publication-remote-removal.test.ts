@@ -1417,6 +1417,33 @@ test('confirms an observed thread removal and marks the recorded messages withou
     }
 })
 
+test('refuses a platform review on a channel published by hand, even with a platform profile', async () => {
+    const f = await fixture()
+    try {
+        f.setMode('hang')
+        await f.request(f.path, f.owner.cookie, {})
+        const path = f.path.replace('remove-remote', 'platform-review')
+        const { actions } = (await (await f.request(path, f.owner.cookie)).json()) as {
+            actions: { id: string }[]
+        }
+        expect(actions).toHaveLength(1)
+        const sent = [...f.deletes]
+        // The mode cannot change through the API yet; this stands in for a channel published by hand.
+        await f.database.sql
+            .statement(`
+            update channels set execution_mode = 'manual'
+            where id = (select channel_id from publications where id = ?1)
+        `)
+            .run(f.publicationId)
+        expect(await (await f.request(path, f.owner.cookie)).json()).toEqual({ actions: [] })
+        const review = { action: 'remove', attemptId: actions[0]!.id, observed: 'done' }
+        expect((await f.request(path, f.owner.cookie, review)).status).toBe(409)
+        expect(f.deletes).toEqual(sent)
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
 test('settles a reviewed removal once under concurrent reviews and keeps the removal fact complete', async () => {
     const f = await fixture()
     try {

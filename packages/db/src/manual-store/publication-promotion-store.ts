@@ -57,7 +57,7 @@ interface ApprovalTargetRevisionRow {
     readonly schemaHash: string
 }
 
-interface TargetRevisionInsert {
+export interface TargetRevisionInsert {
     readonly id: string
     readonly projectId: string
     readonly publicationId: string
@@ -75,7 +75,7 @@ interface TargetRevisionInsert {
     readonly createdAt: number
 }
 
-interface TargetRevisionMediaInsert {
+export interface TargetRevisionMediaInsert {
     readonly id: string
     readonly projectId: string
     readonly targetRevisionId: string
@@ -483,6 +483,7 @@ export function createPublicationPromotionStore(
             if (
                 input.deliveryMode === 'automatic' &&
                 (channelRow.publisherId === null ||
+                    channelRow.executionMode === 'manual' ||
                     profileResult.value.profile.execution.kind === 'manual')
             ) {
                 throw new DomainInvariantError(
