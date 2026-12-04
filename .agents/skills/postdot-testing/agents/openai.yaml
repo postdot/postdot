@@ -1,0 +1,4 @@
+interface:
+  display_name: "Postdot Testing"
+  short_description: "Write deterministic Postdot tests and prove changes narrowly"
+  default_prompt: "Use $postdot-testing to write, review or deflake a Postdot test, then run the pre-push proof."
