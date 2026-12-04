@@ -1,3 +1,8 @@
+# Postdot agents
+
+Read `AGENT.md` for project context. To release, follow
+`.agents/skills/postdot-release/SKILL.md` (summary in `RELEASING.md`).
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know

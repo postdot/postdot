@@ -37,6 +37,10 @@ Image rollback alone does not reverse migrations or external publication effects
 `container-release.yml` validates source/tag authorization, invokes native candidate
 acceptance, builds the multi-platform image and checks its manifest. It records
 visibility; it does not automatically change a private package to public.
+Since 2026-12-04 the exact source may be a commit of `main` with a successful push CI run
+or the CI-tested head of the open `release/<version>` pull request that contains `main`;
+that pull request merges with a merge commit so the release tag stays on `main`
+(`.agents/skills/postdot-release/SKILL.md`).
 
 The first publication is recorded in RELEASE-579 and the public release page.
 The original policy and its historical candidate examples remain in the

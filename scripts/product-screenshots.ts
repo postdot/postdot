@@ -8,7 +8,7 @@
  *     bun run screenshots -- --only calendar,queue   # a subset of the views
  *     bun run screenshots -- --keep-png /tmp/shots   # also keep the lossless captures
  *
- * RELEASING.md section 1 step 3 asks for this before every release.
+ * The postdot-release skill (documentation step) asks for this before every release.
  *
  * How it works
  *
