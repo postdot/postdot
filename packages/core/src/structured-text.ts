@@ -222,6 +222,17 @@ export function proposeStructuredSplit(
     }
 }
 
+/**
+ * The same text with its structure markers removed, for a channel that publishes one message:
+ * the parts follow each other as paragraphs and the reply closes the text. Quotes are left out,
+ * since they belong to another account.
+ */
+export function plainStructuredText(detection: StructuredTextDetection): string {
+    const parts = detection.messages.map(message => message.text)
+    if (detection.reply !== null) parts.push(detection.reply)
+    return parts.join('\n\n')
+}
+
 /** Whether a channel profile's content takes thread messages. */
 export function profileSupportsThread(profile: { readonly contentSchema: unknown }): boolean {
     const schema = profile.contentSchema

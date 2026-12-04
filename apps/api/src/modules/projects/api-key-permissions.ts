@@ -614,6 +614,12 @@ export function requiredApiKeyCapability(
         if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'destinations' && normalizedMethod === 'POST')
             return 'publication:manage'
+        if (detail.length === 2 && detail[1] === 'pending-quotes') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:manage' : null
+        }
+        if (detail.length === 3 && detail[1] === 'pending-quotes' && normalizedMethod === 'DELETE')
+            return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'duplicate' && normalizedMethod === 'POST')
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cancel' && normalizedMethod === 'POST')

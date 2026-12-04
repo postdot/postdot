@@ -2589,9 +2589,35 @@
     "thread_split_reply_comment": "Wird der erste Kommentar unter der ersten Nachricht.",
     "thread_split_reply_last": "Wird die letzte Nachricht: Dieser Kanal hat hier keinen ersten Kommentar.",
     "thread_split_quote": "Nicht in diesem Thread",
-    "thread_split_quote_help": "„{label}“ ist für ein anderes Konto gedacht. Erstellen Sie es als eigenen Beitrag im Kanal dieses Kontos.",
+    "thread_split_quote_help": "„{label}“ ist für ein anderes Konto gedacht. Es bleibt als ausstehendes Zitat an diesem Beitrag, damit Sie es von diesem Konto aus posten, sobald dieser Beitrag veröffentlicht ist.",
     "thread_split_done": "In {count} Nachrichten aufgeteilt",
     "thread_split_comment_failed": "Der Thread ist aufgeteilt, aber der erste Kommentar wurde nicht gespeichert.",
+    "thread_split_quote_kept": "Das Zitat wartet am Beitrag, bis Sie es posten.",
+    "thread_split_quote_failed": "Nichts wurde geändert: Das Zitat konnte nicht am Beitrag gespeichert werden.",
+    "thread_split_post_text": "Markierungen auch aus dem Beitragstext entfernen",
+    "thread_split_post_text_help": "Später hinzugefügte Kanäle beginnen mit dem Beitragstext.",
+    "thread_split_post_text_others": "Andere als Thread geschriebene Kanäle behalten ihren Text.",
+    "thread_split_channels_hint": "Einige Kanalversionen sind noch als Thread geschrieben.",
+    "thread_split_post_text_cleaned": "Markierungen aus dem Beitragstext entfernt",
+    "thread_split_on_channel": "In {channel} aufteilen",
+    "thread_split_clean_post_text": "Markierungen entfernen",
+    "pending_quote_title": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Ausstehendes Zitat",
+                "countPlural=other": "Ausstehende Zitate"
+            }
+        }
+    ],
+    "pending_quote_waiting": "Posten Sie es vom anderen Konto, sobald dieser Beitrag veröffentlicht ist, und entfernen Sie es dann hier.",
+    "pending_quote_ready": "Dieser Beitrag ist veröffentlicht: Zitieren Sie seinen Link vom anderen Konto und entfernen Sie das Zitat dann hier.",
+    "pending_quote_copy": "Zitattext kopieren",
+    "pending_quote_copy_link": "Link von {channel} kopieren",
+    "pending_quote_remove": "Ausstehendes Zitat entfernen",
+    "pending_quote_removed": "Ausstehendes Zitat entfernt",
+    "pending_quote_remove_failed": "Das ausstehende Zitat konnte nicht entfernt werden.",
     "delivery_title": "Veröffentlichung",
     "delivery_period": "Zeitraum der Veröffentlichung",
     "delivery_period_days": "Letzte {days} Tage",

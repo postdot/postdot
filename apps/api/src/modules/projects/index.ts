@@ -64,6 +64,7 @@ import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectMemberRoutes } from './member-routes'
 import { registerNotificationRoutes } from './notification-routes'
+import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
 import { registerPostRoutes } from './post-routes'
 import { registerPostTrashRoutes } from './post-trash-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
@@ -379,12 +380,20 @@ export function createProjectModule(input: ProjectModuleOptions) {
         channels: options.manualStore,
     })
     const postRoutes = registerPostTrashRoutes(
-        registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
-            quotes: createQuoteValidation(options.manualStore, options.publisher),
-            onWorkScheduled: options.onWorkScheduled,
-            projectChanges: options.projectChanges,
-            firstComments: options.publicationFirstComments,
-        }),
+        registerPostPendingQuoteRoutes(
+            registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+                quotes: createQuoteValidation(options.manualStore, options.publisher),
+                onWorkScheduled: options.onWorkScheduled,
+                projectChanges: options.projectChanges,
+                firstComments: options.publicationFirstComments,
+            }),
+            {
+                database: options.database,
+                manualStore: options.manualStore,
+                access: options.access,
+                now: options.now,
+            }
+        ),
         options.manualStore,
         options.access,
         options.trashSettings,

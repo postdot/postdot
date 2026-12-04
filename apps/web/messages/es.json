@@ -2589,9 +2589,35 @@
     "thread_split_reply_comment": "Va al primer comentario, publicado bajo el primer mensaje.",
     "thread_split_reply_last": "Pasa a ser el último mensaje: este canal no tiene primer comentario aquí.",
     "thread_split_quote": "Fuera de este hilo",
-    "thread_split_quote_help": "“{label}” es para otra cuenta. Créalo como una publicación aparte en el canal de esa cuenta.",
+    "thread_split_quote_help": "“{label}” es para otra cuenta. Queda en este post como cita pendiente, para publicarla desde esa cuenta cuando este se publique.",
     "thread_split_done": "Dividido en {count} mensajes",
     "thread_split_comment_failed": "El hilo está dividido, pero el primer comentario no se guardó.",
+    "thread_split_quote_kept": "La cita espera en el post hasta que la publiques.",
+    "thread_split_quote_failed": "No ha cambiado nada: no se pudo guardar la cita en el post.",
+    "thread_split_post_text": "Quitar también los marcadores del texto del post",
+    "thread_split_post_text_help": "Los canales que añadas después parten del texto del post.",
+    "thread_split_post_text_others": "Los demás canales escritos como hilo conservan su texto.",
+    "thread_split_channels_hint": "Algunas versiones de canal siguen escritas como un hilo.",
+    "thread_split_post_text_cleaned": "Marcadores quitados del texto del post",
+    "thread_split_on_channel": "Dividir en {channel}",
+    "thread_split_clean_post_text": "Quitar los marcadores",
+    "pending_quote_title": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Cita pendiente",
+                "countPlural=other": "Citas pendientes"
+            }
+        }
+    ],
+    "pending_quote_waiting": "Publícala desde la otra cuenta cuando este post se publique y luego quítala de aquí.",
+    "pending_quote_ready": "Este post está publicado: cita su enlace desde la otra cuenta y luego quita la cita de aquí.",
+    "pending_quote_copy": "Copiar el texto de la cita",
+    "pending_quote_copy_link": "Copiar el enlace de {channel}",
+    "pending_quote_remove": "Quitar la cita pendiente",
+    "pending_quote_removed": "Cita pendiente quitada",
+    "pending_quote_remove_failed": "No se pudo quitar la cita pendiente.",
     "delivery_title": "Publicación",
     "delivery_period": "Periodo de publicación",
     "delivery_period_days": "Últimos {days} días",

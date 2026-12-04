@@ -2589,9 +2589,35 @@
     "thread_split_reply_comment": "Goes to the first comment, posted under the first message.",
     "thread_split_reply_last": "Becomes the last message: this channel has no first comment here.",
     "thread_split_quote": "Not in this thread",
-    "thread_split_quote_help": "“{label}” is meant for another account. Create it as a separate post on that account’s channel.",
+    "thread_split_quote_help": "“{label}” is meant for another account. It stays on this post as a pending quote, to post from that account once this one is published.",
     "thread_split_done": "Split into {count} messages",
     "thread_split_comment_failed": "The thread is split, but the first comment was not saved.",
+    "thread_split_quote_kept": "The quote waits on the post until you post it.",
+    "thread_split_quote_failed": "Nothing changed: the quote could not be kept on the post.",
+    "thread_split_post_text": "Also remove the markers from the post text",
+    "thread_split_post_text_help": "Channels added later start from the post text.",
+    "thread_split_post_text_others": "Other channels written as a thread keep their text.",
+    "thread_split_channels_hint": "Some channel versions are still written as a thread.",
+    "thread_split_post_text_cleaned": "Markers removed from the post text",
+    "thread_split_on_channel": "Split on {channel}",
+    "thread_split_clean_post_text": "Remove the markers",
+    "pending_quote_title": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Pending quote",
+                "countPlural=other": "Pending quotes"
+            }
+        }
+    ],
+    "pending_quote_waiting": "Post it from the other account once this post is published, then remove it here.",
+    "pending_quote_ready": "This post is published: quote its link from the other account, then remove the quote here.",
+    "pending_quote_copy": "Copy quote text",
+    "pending_quote_copy_link": "Copy the link of {channel}",
+    "pending_quote_remove": "Remove pending quote",
+    "pending_quote_removed": "Pending quote removed",
+    "pending_quote_remove_failed": "The pending quote could not be removed.",
     "delivery_title": "Publishing",
     "delivery_period": "Delivery period",
     "delivery_period_days": "Last {days} days",

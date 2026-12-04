@@ -73,6 +73,13 @@ describe('user API-key capability policy', () => {
         ['PUT', '/api/projects/project-1/posts/post-1/composition', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts/post-1/cancel', 'publication:dispatch'],
         ['POST', '/api/projects/project-1/posts/post-1/duplicate', 'publication:manage'],
+        ['GET', '/api/projects/project-1/posts/post-1/pending-quotes', 'project:read'],
+        ['POST', '/api/projects/project-1/posts/post-1/pending-quotes', 'publication:manage'],
+        [
+            'DELETE',
+            '/api/projects/project-1/posts/post-1/pending-quotes/quote-1',
+            'publication:manage',
+        ],
         ['DELETE', '/api/projects/project-1/posts/post-1', 'publication:delete'],
         ['POST', '/api/projects/project-1/posts/post-1/restore', 'publication:delete'],
         [
@@ -365,6 +372,8 @@ describe('user API-key capability policy', () => {
             'POST',
             '/api/projects/project-1/webhooks/webhook-1/deliveries/delivery-1/redeliver/extra',
         ],
+        ['DELETE', '/api/projects/project-1/posts/post-1/pending-quotes'],
+        ['GET', '/api/projects/project-1/posts/post-1/pending-quotes/quote-1'],
         ['GET', '/api/instance/users'],
         ['GET', '/api/unregistered-project-operation'],
     ] as const)('keeps %s %s outside API-key access', (method, path) => {

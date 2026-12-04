@@ -465,6 +465,17 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: `Saves drafts without promotion. Pass confirm:true when rescheduling existing work. ${structuredText}`,
     },
     { operationId: 'addPostDestinationDrafts', guidance: structuredText },
+    { operationId: 'listPostPendingQuotes' },
+    {
+        operationId: 'addPostPendingQuote',
+        guidance:
+            'For a quote from another account that needs the published link: keep it here instead of in the post text, and tell the person.',
+    },
+    {
+        operationId: 'removePostPendingQuote',
+        destructive: true,
+        guidance: 'Only once the person says the quote is posted or no longer wanted.',
+    },
     {
         operationId: 'cancelPost',
         destructive: true,
