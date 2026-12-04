@@ -485,6 +485,10 @@ export function createPublicationOutcomeStore(
                 metadataJson: JSON.stringify({
                     fromState: publication.state,
                     toState: reconciled.state,
+                    observed: input.resolution === 'published' ? 'done' : 'not_done',
+                    ...(input.reviewedQuoteAttemptId
+                        ? { action: 'quote', attemptId: input.reviewedQuoteAttemptId }
+                        : {}),
                     externalId: reconciled.externalId,
                     externalUrl: reconciled.externalUrl,
                     errorMessage: reconciled.errorMessage,

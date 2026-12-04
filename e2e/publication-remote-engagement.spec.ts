@@ -78,7 +78,45 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
             await route.fulfill({ json: { state: 'updated', active } })
         }
     )
+    let needsReview = true
+    await page.route(
+        url => url.pathname === `${publicationPath}/platform-review`,
+        async route => {
+            if (route.request().method() === 'GET') {
+                await route.fulfill({
+                    json: {
+                        actions: needsReview
+                            ? [{ action: 'like', id: 'timeout', requestedActive: true, text: null }]
+                            : [],
+                    },
+                })
+                return
+            }
+            expect(route.request().postDataJSON()).toEqual({
+                action: 'like',
+                attemptId: 'timeout',
+                observed: 'not_done',
+            })
+            needsReview = false
+            await route.fulfill({ json: { resolved: true } })
+        }
+    )
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
+    const uncertain = page.getByRole('button', { name: 'Check on platform' })
+    await expect(uncertain).toBeVisible()
+    await uncertain.click()
+    const review = page.getByRole('dialog', { name: 'Record what happened' })
+    await review.getByRole('button', { name: 'Like', exact: true }).click()
+    await review.screenshot({
+        path: testInfo.outputPath('platform-review-desktop.png'),
+        animations: 'disabled',
+    })
+    await expect(review.getByRole('link', { name: 'Open on platform' })).toHaveAttribute(
+        'href',
+        'https://social.example/@community/100'
+    )
+    await review.getByRole('button', { name: 'I checked: it did not happen' }).click()
+    await expect(uncertain).toBeHidden()
     const menu = page.getByRole('button', { name: 'Channel actions' })
     for (const [label, expectedActive] of [
         ['Favourite on Mastodon', true],

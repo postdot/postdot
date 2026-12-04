@@ -11,6 +11,7 @@ import {
 import { verifyPublishedDestination, type ChannelDestinationIdentity } from './channel-destination'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
+import { createPublicationPlatformReviewStore } from './publication-platform-review-store'
 import { createPublicationThreadStore } from './publication-thread-store'
 
 export interface RemoteRemovalItem {
@@ -45,7 +46,7 @@ export type ClaimRemoteRemovalResult =
     | { readonly kind: 'forbidden' }
     | { readonly kind: 'not_published'; readonly state: PublicationState }
     | { readonly kind: 'already_removed'; readonly remoteRemoval: PublicationRemoteRemoval }
-    | { readonly kind: 'in_progress' }
+    | { readonly kind: 'in_progress' | 'platform_review_required' }
     | { readonly kind: 'external_id_mismatch' }
     | { readonly kind: 'missing_external_id' }
     | { readonly kind: 'destination_changed' }
@@ -101,6 +102,7 @@ export function createPublicationRemoteRemovalStore(
     const sql = database.sql
     const createId = options.createId ?? (() => crypto.randomUUID())
     const journal = createEventJournalStore(database)
+    const review = createPublicationPlatformReviewStore(database)
     const threadStore = createPublicationThreadStore(database)
 
     const loadPublicationStatement = sql.statement<
@@ -195,7 +197,7 @@ export function createPublicationRemoteRemovalStore(
         const ambiguous = row.remoteRemovalEffectStartedAt !== null
         const nextState = ambiguous ? 'ambiguous' : 'failed'
         const errorMessage = ambiguous
-            ? 'The platform removal attempt expired before completing; check the platform or try again'
+            ? 'The platform removal attempt expired before completing. Check the platform and review the outcome'
             : 'The platform removal attempt expired before contacting the platform'
 
         const updated = await sql
@@ -295,6 +297,11 @@ export function createPublicationRemoteRemovalStore(
             const actor = await loadActorBySubjectStatement.get(projectId, input.subjectId)
             if (!actor) return { kind: 'not_found' }
 
+            await sql
+                .statement(`
+                update publications set updated_at = updated_at where project_id = ?1 and id = ?2
+            `)
+                .run(projectId, publicationId)
             let row = await loadPublicationStatement.get(projectId, publicationId)
             if (!row) return { kind: 'not_found' }
 
@@ -312,6 +319,12 @@ export function createPublicationRemoteRemovalStore(
             }
             if (row.remoteRemovalState === 'removed') {
                 return { kind: 'already_removed', remoteRemoval: toRemoteRemoval(row)! }
+            }
+            if (
+                row.remoteRemovalState === 'ambiguous' ||
+                (await review.hasUncertainWrite(projectId, publicationId))
+            ) {
+                return { kind: 'platform_review_required' }
             }
             if (row.remoteRemovalState === 'running') {
                 return { kind: 'in_progress' }
@@ -427,7 +440,7 @@ export function createPublicationRemoteRemovalStore(
                       and id = ?6
                       and state = 'published'
                       and remote_edit_claim_token is null and remote_pin_claim_token is null
-                      and (remote_removal_state is null or remote_removal_state in ('failed', 'ambiguous'))
+                      and (remote_removal_state is null or remote_removal_state = 'failed')
                 `)
                 .run(claimToken, leaseExpiresAt, now, actor.id, projectId, publicationId)
 

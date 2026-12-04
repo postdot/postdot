@@ -104,6 +104,12 @@ Use `get_publication_platform_engagement` to read a published channel's
 reaction or repost state. `set_publication_platform_engagement` requires
 `publication:dispatch` and confirmation of the account and action.
 
+Use `list_uncertain_publication_platform_actions` to find actions awaiting
+review. Ask the user what they saw on the platform, then pass that observation
+to `resolve_uncertain_publication_platform_action` with `confirm: true` and
+`publication:dispatch`. Reviewing a removal also requires `publication:remove_remote`.
+If a quote post was published, include its platform identifier.
+
 ### Confirmation and secret handling
 
 Calls that can change what is published, when or where, as well as administrative,

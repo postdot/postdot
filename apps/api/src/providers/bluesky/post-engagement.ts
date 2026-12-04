@@ -9,8 +9,14 @@ export function blueskyPlatformEngagement(action: 'like' | 'repost'): ProviderPo
         id: 'bluesky',
         supportsRemoteEngagement: true,
         hasScope,
+        recheckBeforeUndo: true,
         async open(target, context) {
-            const protocol = blueskyEngagement(target.externalAccountId, target.externalId, action)
+            const protocol = blueskyEngagement(
+                target.externalAccountId,
+                target.externalId,
+                action,
+                target.actionReference
+            )
             if (!protocol) return invalidPinTarget()
             const restored = await restoreCredentialBlueskySession({
                 projectId: target.projectId,

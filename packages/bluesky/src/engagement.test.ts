@@ -48,3 +48,19 @@ test('reads the authenticated post and uses strong references and owned record k
         body: { rkey: 'reaction' },
     })
 })
+
+test('can undo a just-created reaction when the app view has not indexed its receipt', async () => {
+    const did = 'did:plc:owner'
+    const uri = `at://${did}/app.bsky.feed.post/post`
+    const reference = `at://${did}/app.bsky.feed.like/receipt`
+    const session = blueskyEngagement(did, uri, 'like', reference)!
+    expect(
+        await session.read(async () =>
+            Response.json({ posts: [{ uri, cid: 'fixture-cid', viewer: {} }] })
+        )
+    ).toBe(false)
+    expect(session.request(false)).toMatchObject({
+        url: '/xrpc/com.atproto.repo.deleteRecord',
+        body: { rkey: 'receipt' },
+    })
+})

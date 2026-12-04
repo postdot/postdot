@@ -50,17 +50,22 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     await page.route(
         url => url.pathname === `${publicationPath}/editor`,
         async route => {
-            const actual = await route.fetch()
-            const body = await actual.json()
-            body.editor.publication = {
-                ...body.editor.publication,
-                state: 'published',
-                externalId: '100',
-                externalUrl: 'https://social.example/@community/100',
-                publishedAt,
-                remoteRemoval,
+            try {
+                const actual = await route.fetch()
+                const body = await actual.json()
+                body.editor.publication = {
+                    ...body.editor.publication,
+                    state: 'published',
+                    externalId: '100',
+                    externalUrl: 'https://social.example/@community/100',
+                    publishedAt,
+                    remoteRemoval,
+                }
+                await route.fulfill({ response: actual, json: body })
+            } catch (error) {
+                // A refetch or the end of the test can dispose the response mid-request.
+                if (!/disposed|closed|ended/i.test(String(error))) throw error
             }
-            await route.fulfill({ response: actual, json: body })
         }
     )
     const requests: unknown[] = []
@@ -86,27 +91,49 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
             await route.fulfill({ json: { remoteRemoval, alreadyGone: false } })
             return
         }
-        remoteRemoval =
-            requests.length === 3
-                ? {
-                      state: 'ambiguous',
-                      removedAt: null,
-                      removedBy: null,
-                      errorMessage: null,
-                      requiresReconnect: false,
-                      requestedAt: Date.now(),
-                  }
-                : {
-                      state: 'removed',
-                      removedAt,
-                      removedBy: { id: 'actor', displayName: 'Removal owner' },
-                      errorMessage: null,
-                      requiresReconnect: false,
-                      requestedAt: Date.now(),
-                  }
-        await route.fulfill({
-            json: { remoteRemoval, alreadyGone: requests.length > 3 },
+        remoteRemoval = {
+            state: 'ambiguous',
+            removedAt: null,
+            removedBy: null,
+            errorMessage: null,
+            requiresReconnect: false,
+            requestedAt: Date.now(),
+        }
+        await route.fulfill({ json: { remoteRemoval, alreadyGone: false } })
+    })
+    await page.route(`**${publicationPath}/platform-review`, async route => {
+        if (route.request().method() === 'GET') {
+            await route.fulfill({
+                json: {
+                    actions:
+                        remoteRemoval?.state === 'ambiguous'
+                            ? [
+                                  {
+                                      action: 'remove',
+                                      id: 'timeout',
+                                      requestedActive: null,
+                                      text: null,
+                                  },
+                              ]
+                            : [],
+                },
+            })
+            return
+        }
+        expect(route.request().postDataJSON()).toEqual({
+            action: 'remove',
+            attemptId: 'timeout',
+            observed: 'done',
         })
+        remoteRemoval = {
+            state: 'removed',
+            removedAt,
+            removedBy: { id: 'actor', displayName: 'Removal owner' },
+            errorMessage: null,
+            requiresReconnect: false,
+            requestedAt: Date.now(),
+        }
+        await route.fulfill({ json: { resolved: true } })
     })
 
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
@@ -147,10 +174,10 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     await menu.click()
     await action.click()
 
-    // An unconfirmed outcome stays visible and offers a retry.
+    // An unconfirmed removal stays visible and can be reviewed.
     await dialog.locator('[data-publication-remote-removal-confirm="true"]').click()
     await expect(dialog.getByRole('alert')).toContainText(
-        'Postdot could not confirm whether Mastodon deleted this post.'
+        'Check what happened on the platform, then record what you found.'
     )
     expect(requests).toEqual(Array.from({ length: 3 }, () => ({ expectedExternalId: '100' })))
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -160,18 +187,22 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
         path: testInfo.outputPath('remote-removal-ambiguous.png'),
         animations: 'disabled',
     })
-    await menu.click()
-    await expect(action).toHaveText('Try deleting on Mastodon again')
-
-    // The retry confirms the removal; the channel shows who removed it and when.
-    await action.click()
-    await dialog.locator('[data-publication-remote-removal-confirm="true"]').click()
-    await expect(dialog).toBeHidden()
+    await page.getByRole('button', { name: 'Check on platform' }).click()
+    const review = page.getByRole('dialog', { name: 'Record what happened' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await review.getByRole('button', { name: 'Remove from platform' }).click()
+    await review.screenshot({
+        path: testInfo.outputPath('platform-review-mobile.png'),
+        animations: 'disabled',
+    })
+    await review.getByRole('button', { name: 'I checked: it happened' }).click()
+    await expect(review).toBeHidden()
     await expect(page.locator('[data-publication-remote-removed="true"]')).toHaveText(
         /^Removed from Mastodon by Removal owner on /
     )
     await expect(action).toHaveCount(0)
-    expect(requests).toHaveLength(4)
+    expect(requests).toHaveLength(3)
 
     await page.setViewportSize({ width: 390, height: 844 })
     expect(
@@ -294,15 +325,20 @@ for (const provider of ['devto', 'instagram'] as const) {
         await page.route(
             url => url.pathname === `${path}/editor`,
             async route => {
-                const response = await route.fetch()
-                const body = await response.json()
-                body.editor.publication = {
-                    ...body.editor.publication,
-                    state: 'published',
-                    externalId: '123',
-                    publishedAt: Date.now(),
+                try {
+                    const response = await route.fetch()
+                    const body = await response.json()
+                    body.editor.publication = {
+                        ...body.editor.publication,
+                        state: 'published',
+                        externalId: '123',
+                        publishedAt: Date.now(),
+                    }
+                    await route.fulfill({ response, json: body })
+                } catch (error) {
+                    // A refetch or the end of the test can dispose the response mid-request.
+                    if (!/disposed|closed|ended/i.test(String(error))) throw error
                 }
-                await route.fulfill({ response, json: body })
             }
         )
         await page.route(`**/api/projects/${project.id}/publishers`, async route => {

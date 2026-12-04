@@ -1906,6 +1906,28 @@ export const api = {
         )
     },
 
+    async listPlatformActions(projectId: string, publicationId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['platform-review'].get()
+        )
+    },
+
+    async resolvePlatformAction(
+        projectId: string,
+        publicationId: string,
+        input: WebApiRequests['resolvePlatformAction']
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['platform-review'].post(input)
+        )
+    },
+
     async getPublicationPlatformEngagement(
         projectId: string,
         publicationId: string,

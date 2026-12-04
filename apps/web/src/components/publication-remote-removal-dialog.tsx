@@ -191,6 +191,7 @@ export function publicationRemovalUnavailable(
     publication: Pick<Publication, 'remoteRemoval'>,
     now = Date.now()
 ) {
+    if (publication.remoteRemoval?.state === 'ambiguous') return m.platform_review_instruction()
     if (traits.unsupportedReason) return traits.unsupportedReason
     if (!traits.window) return undefined
     return publication.remoteRemoval?.errorCode === 'removal_window_expired' ||
@@ -208,7 +209,7 @@ export function publicationRemovalActionLabel(
     if (traits.unpublish) return m.publication_remote_removal_dev_action()
     if (traits.retraction) return m.publication_remote_removal_custom_action()
     const state = publication.remoteRemoval?.state
-    return state === 'ambiguous' || state === 'running'
+    return state === 'failed'
         ? m.publication_remote_removal_retry_action({ platform: traits.platformName ?? '' })
         : m.publication_remote_removal_action({ platform: traits.platformName ?? '' })
 }

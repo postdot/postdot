@@ -325,6 +325,7 @@ export interface UndoManualPublicationInput {
 }
 
 export interface ReconcileAmbiguousPublicationInput {
+    readonly reviewedQuoteAttemptId?: string
     readonly threadMessagePosition?: number
     readonly externalCid?: string
     readonly projectId: string

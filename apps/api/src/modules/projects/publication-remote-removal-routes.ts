@@ -99,6 +99,14 @@ export function registerPublicationRemoteRemovalRoutes<
                             message: result.message,
                         },
                     })
+                case 'platform_review_required':
+                    return status(409, {
+                        error: {
+                            code: result.kind,
+                            message:
+                                'Review the uncertain action on the platform before trying again',
+                        },
+                    })
                 case 'in_progress':
                     return status(409, {
                         error: {

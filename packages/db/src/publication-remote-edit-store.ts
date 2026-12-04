@@ -3,6 +3,7 @@ import { createDomainEvent, type RemoteEditContent, type RemoteEditOutcome } fro
 import { verifyPublishedDestination } from './channel-destination'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
+import { createPublicationPlatformReviewStore } from './publication-platform-review-store'
 
 interface EditRow {
     projectId: string
@@ -19,6 +20,7 @@ interface EditRow {
 export function createPublicationRemoteEditStore(database: DatabaseHandle) {
     const { sql } = database
     const journal = createEventJournalStore(database)
+    const review = createPublicationPlatformReviewStore(database)
     const columns = `project_id as "projectId", publication_id as "publicationId",
         request_id as "requestId", claim_token as "claimToken", actor_id as "actorId",
         content_json as content, outcome_json as outcome, effect_started_at as started, lease_expires_at as "leaseExpiresAt"`
@@ -165,6 +167,7 @@ export function createPublicationRemoteEditStore(database: DatabaseHandle) {
                 row.channelId
             )
             if (
+                (await review.hasUncertainWrite(projectId, publicationId)) ||
                 (latest?.revision ?? null) !== input.expectedRevision ||
                 !verified.destination ||
                 !verified.ok

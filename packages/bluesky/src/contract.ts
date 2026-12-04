@@ -1,7 +1,7 @@
 import type { BlobRef } from '@atproto/api'
 import type { ExternalEffectOutcome } from '@postdot/core'
 
-import { BLUESKY_ENGAGEMENT_SCOPES } from './engagement'
+import { BLUESKY_ENGAGEMENT_SCOPES } from './engagement-scope'
 import { BLUESKY_PIN_SCOPE } from './pin'
 
 export const BLUESKY_PROVIDER = 'bluesky' as const

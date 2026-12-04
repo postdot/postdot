@@ -8,6 +8,7 @@ import {
 } from './channel-destination'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
+import { createPublicationPlatformReviewStore } from './publication-platform-review-store'
 
 type PublicationToggle = 'pin' | 'like' | 'repost'
 
@@ -37,6 +38,7 @@ export function createPublicationRemotePinStore(
     const { sql } = database
     const { revision, value } = toggleColumns[action]
     const journal = createEventJournalStore(database)
+    const review = createPublicationPlatformReviewStore(database)
     const columns = `project_id as "projectId", publication_id as "publicationId",
         request_id as "requestId", claim_token as "claimToken", actor_id as "actorId",
         action, desired_pin as pinned, outcome_json as outcome, effect_started_at as started, lease_expires_at as "leaseExpiresAt"`
@@ -219,6 +221,7 @@ export function createPublicationRemotePinStore(
                 row.channelId
             )
             if (
+                (await review.hasUncertainWrite(projectId, publicationId)) ||
                 (latest?.revision ?? null) !== input.expectedRevision ||
                 !verified.destination ||
                 !verified.ok
@@ -286,24 +289,28 @@ export function createPublicationRemotePinStore(
         return { revision: row?.revision ?? null, pinned: row?.pinned === 1 }
     }
 
-    async function readRepostReceipt(projectId: string, publicationId: string) {
+    async function readActionReceipt(projectId: string, publicationId: string) {
         const row = await sql
-            .statement<{ reference: string | null; outcome: string | null }, [string, string]>(`
-            select remote_repost_reference as reference,
+            .statement<
+                { reference: string | null; outcome: string | null },
+                [string, string, PublicationToggle]
+            >(`
+            select case when ?3 = 'repost' then remote_repost_reference else null end as reference,
                 (select outcome_json from publication_remote_pins as operations
                     where operations.project_id = publications.project_id
                       and operations.publication_id = publications.id
-                      and operations.action = 'repost' and finished_at is not null
+                      and operations.action = ?3 and finished_at is not null
                       and outcome_json is not null and effect_started_at is not null
                     order by finished_at desc, request_id desc limit 1) as outcome
             from publications where project_id = ?1 and id = ?2
         `)
-            .get(projectId, publicationId)
+            .get(projectId, publicationId, action)
+        const outcome = row?.outcome ? (JSON.parse(row.outcome) as RemotePinOutcome) : null
         return {
-            reference: row?.reference ?? null,
-            uncertain: row?.outcome
-                ? (JSON.parse(row.outcome) as RemotePinOutcome).state === 'uncertain'
-                : false,
+            reference:
+                row?.reference ??
+                (outcome?.state === 'updated' ? (outcome.reference ?? null) : null),
+            uncertain: outcome?.state === 'uncertain',
         }
     }
 
@@ -337,7 +344,8 @@ export function createPublicationRemotePinStore(
             returning post_id as "postId"
         `)
                 .get(input.projectId, input.publicationId, input.revision)
-            if (!row) return
+            if (!row || (await review.hasUncertainWrite(input.projectId, input.publicationId)))
+                return
             const current = await readChannelDestination(database, input.projectId, input.channelId)
             if (!current || !sameDestination(input.destination, current)) return
             await sql
@@ -415,7 +423,8 @@ export function createPublicationRemotePinStore(
 
     return {
         readLatest,
-        readRepostReceipt,
+        readActionReceipt,
+        hasUncertainWrite: review.hasUncertainWrite,
         reconcile: reconcile.immediate,
         nextExpiry: async () => (await nextExpiry.get())?.at ?? null,
         async renew(pin: PinRow, now: number, leaseExpiresAt: number) {
