@@ -189,6 +189,8 @@ export function AssistantMemoryPage() {
                             maxLength={assistantMemoryStatementMaxLength}
                             placeholder={m.memory_statement_placeholder()}
                             value={draft.statement}
+                            // Saving closes the form: nothing typed meanwhile could be kept.
+                            readOnly={pending}
                             onChange={event =>
                                 setDraft({ ...draft, statement: event.target.value })
                             }
@@ -208,7 +210,7 @@ export function AssistantMemoryPage() {
                                         topic: value as AssistantMemoryTopic,
                                     })
                             }}>
-                            <SelectTrigger id="assistant-memory-topic">
+                            <SelectTrigger id="assistant-memory-topic" disabled={pending}>
                                 <SelectValue>
                                     {(value: AssistantMemoryTopic) => memoryTopicLabel(value)}
                                 </SelectValue>
@@ -232,7 +234,7 @@ export function AssistantMemoryPage() {
                                 if (value !== null)
                                     setDraft({ ...draft, scope: value, channelIds: [] })
                             }}>
-                            <SelectTrigger id="assistant-memory-scope">
+                            <SelectTrigger id="assistant-memory-scope" disabled={pending}>
                                 <SelectValue>
                                     {(value: string) =>
                                         value === allProjects
@@ -256,7 +258,7 @@ export function AssistantMemoryPage() {
                         </Select>
                     </Field>
                     {draft.scope === allProjects ? null : (
-                        <fieldset className="grid gap-1">
+                        <fieldset className="grid gap-1" disabled={pending}>
                             <legend className="text-sm font-medium">
                                 {m.memory_channels_label()}
                             </legend>

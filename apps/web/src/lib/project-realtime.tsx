@@ -22,6 +22,7 @@ const projectRealtimeEventTypes = [
     'channel.profile_activated',
     'post.created',
     'post.source.updated',
+    'post.pending_quotes.updated',
     'publication.created',
     'publication.destination_confirmed',
     'publication.profile_assessed',
@@ -611,6 +612,16 @@ function ProjectRealtimeBridge({
 
                 if (signal.event.type === 'project.media_previews.updated') {
                     for (const listener of mediaPreviewListeners.get(projectId) ?? []) listener()
+                    return
+                }
+                if (signal.event.type === 'post.pending_quotes.updated') {
+                    // Only the post's quotes changed: its text and channels did not.
+                    void queryClient.invalidateQueries({
+                        queryKey: projectQueryKeys.postPendingQuotes(
+                            projectId,
+                            signal.event.entity.id
+                        ),
+                    })
                     return
                 }
                 if (signal.event.type === 'project.timezone_updated') {

@@ -1259,13 +1259,15 @@ function MediaAttachmentPickerView({
                 setAssets(current => upsertAssets(current, [editedAsset]).slice(0, MEDIA_PAGE_SIZE))
             }
 
-            const sourceSelection = value.find(item => item.assetId === sourceAssetId)
+            // The selection as it is now: attachments can change while the edit uploads.
+            const selection = currentValueRef.current
+            const sourceSelection = selection.find(item => item.assetId === sourceAssetId)
             const draftSelection = pendingLibrarySelectionRef.current?.find(
                 item => item.assetId === sourceAssetId
             )
             if (sourceSelection !== undefined) {
                 const defaultAccessibilityText = editedAsset.asset.defaultAccessibilityText
-                const nextValue = value.map(item => {
+                const nextValue = selection.map(item => {
                     if (item.assetId !== sourceAssetId) return item
                     if (item.accessibilityText !== undefined) {
                         return { ...item, assetId: editedAsset.asset.id }
@@ -1278,7 +1280,7 @@ function MediaAttachmentPickerView({
                           }
                 })
                 currentValueRef.current = nextValue
-                onChange(nextValue)
+                onChangeRef.current(nextValue)
             } else if (draftSelection !== undefined) {
                 const defaultAccessibilityText = editedAsset.asset.defaultAccessibilityText
                 const nextDraft = (pendingLibrarySelectionRef.current ?? []).map(item => {

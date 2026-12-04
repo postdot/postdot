@@ -52,6 +52,7 @@ import { ChannelContinuation } from './channel-options'
 import { ExistingPostChannels } from './existing-post-channels'
 import { compositionChannelContent, compositionSource } from './existing-post-composition'
 import { ExistingPostTags } from './existing-post-tags'
+import { keepQuotesThenRewrite } from './pending-quote-keeping'
 import { PostChannelPreview } from './post-channel-preview'
 import { PostComposer } from './post-composer'
 import { forgetPendingQuotes, keepPendingQuotes, PostPendingQuotes } from './post-pending-quotes'
@@ -283,23 +284,35 @@ function ExistingPostEditor({
                 )
         }
     }
+    // Read after an await: the post text and channels as they are now, not as they were when
+    // the action started (GH #158).
+    const latestCleanup = useRef({ postTextDetection, cleanPostText })
+    latestCleanup.current = { postTextDetection, cleanPostText }
+    const [cleaning, setCleaning] = useState(false)
     async function cleanPostTextFromShared() {
-        if (!postTextDetection) return
-        let keptQuotes: string[] = []
-        if (postTextDetection.quotes.length > 0) {
-            try {
-                keptQuotes = await keepPendingQuotes(
-                    queryClient,
-                    project.id,
-                    data.post.id,
-                    postTextDetection.quotes
-                )
-            } catch {
-                toast.add({ title: m.thread_split_quote_failed(), type: 'error' })
-                return
-            }
+        if (!postTextDetection || cleaning) return
+        setCleaning(true)
+        let result: { readonly kept: readonly string[]; readonly undo: () => void } | null
+        try {
+            // The quotes are saved first; the markers then leave the text as it is by then, so
+            // typing goes on while they save.
+            result = await keepQuotesThenRewrite({
+                quotes: () => latestCleanup.current.postTextDetection?.quotes ?? null,
+                keep: quotes =>
+                    quotes.length > 0
+                        ? keepPendingQuotes(queryClient, project.id, data.post.id, quotes)
+                        : Promise.resolve([]),
+                forget: ids => forgetPendingQuotes(queryClient, project.id, data.post.id, ids),
+                rewrite: () => latestCleanup.current.cleanPostText(),
+            })
+        } catch {
+            toast.add({ title: m.thread_split_quote_failed(), type: 'error' })
+            return
+        } finally {
+            setCleaning(false)
         }
-        const undo = cleanPostText()
+        if (result === null) return
+        const { kept: keptQuotes, undo } = result
         toast.add({
             title: m.thread_split_post_text_cleaned(),
             description: keptQuotes.length > 0 ? m.thread_split_quote_kept() : undefined,
@@ -709,7 +722,7 @@ function ExistingPostEditor({
                             <SharedThreadHint
                                 postTextMarked={postTextDetection !== null}
                                 channels={markedChannels}
-                                disabled={session.applying}
+                                disabled={session.applying || cleaning}
                                 onSplit={requestSplit}
                                 onCleanPostText={() => void cleanPostTextFromShared()}
                             />
