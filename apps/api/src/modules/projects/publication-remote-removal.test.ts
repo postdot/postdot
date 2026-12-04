@@ -154,7 +154,8 @@ async function fixture({
             new Request(baseURL + path, {
                 method: body === undefined ? 'GET' : 'POST',
                 headers: {
-                    cookie,
+                    // A value of the form `Bearer <token>` authenticates with an API key.
+                    ...(cookie.startsWith('Bearer ') ? { authorization: cookie } : { cookie }),
                     origin: baseURL,
                     ...(body === undefined ? {} : { 'content-type': 'application/json' }),
                 },
@@ -795,6 +796,20 @@ test('journals definitive refusals and keeps a late success uncertain after time
             revision: null,
             content: { text: 'Source' },
         })
+
+        // The stored outcome is read as JSON, whatever order its keys were written in.
+        await f.database.sql
+            .statement(`
+            update publication_remote_edits set outcome_json = ?1 where request_id = 'late'
+        `)
+            .run('{"message":"","code":"provider_timeout","state":"uncertain"}')
+        const review = f.path.replace('remove-remote', 'platform-review')
+        expect(await (await f.request(review, f.owner.cookie)).json()).toEqual({
+            actions: [{ action: 'edit', id: 'late', text: null, requestedActive: null }],
+        })
+        const blocked = await f.request(path, f.owner.cookie, { ...input, requestId: 'blocked' })
+        expect(blocked.status).toBe(409)
+        expect(calls).toBe(2)
     } finally {
         await closeTestDatabase(f.database)
     }
@@ -1427,8 +1442,32 @@ test('settles a reviewed removal once under concurrent reviews and keeps the rem
         })
         expect((await f.request(path, editor.cookie, input)).status).toBe(403)
 
+        // An API key needs the removal capability the action itself requires, not only dispatch.
+        const key = async (actionAccess: string[]) =>
+            `Bearer ${
+                (
+                    (await (
+                        await f.request('/api/api-keys', f.owner.cookie, {
+                            name: `Review key ${actionAccess.length}`,
+                            projectIds: [f.project.id],
+                            actionAccess,
+                        })
+                    ).json()) as { token: string }
+                ).token
+            }`
+        const dispatchOnly = await key(['publication:dispatch'])
+        const refused = await f.request(path, dispatchOnly, input)
+        expect(refused.status).toBe(403)
+        expect(await refused.json()).toMatchObject({
+            error: { code: 'insufficient_api_key_permissions' },
+        })
+        expect(
+            (await f.request(path, await key(['publication:remove_remote']), input)).status
+        ).toBe(403)
+        const removalKey = await key(['publication:dispatch', 'publication:remove_remote'])
+
         const statuses = await Promise.all([
-            f.request(path, f.owner.cookie, input),
+            f.request(path, removalKey, input),
             f.request(path, f.owner.cookie, input),
         ]).then(responses => responses.map(response => response.status).sort())
         expect(statuses).toEqual([200, 409])

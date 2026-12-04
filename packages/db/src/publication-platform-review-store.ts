@@ -3,6 +3,7 @@ import { createDomainEvent, parseQuoteUrl } from '@postdot/core'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { createPublicationThreadStore } from './publication-thread-store'
+import { jsonExtractTextSql } from './sql/dialect'
 
 type Action = 'edit' | 'pin' | 'like' | 'repost' | 'remove' | 'comment' | 'reply' | 'quote'
 export const commentNotSentAfterReview =
@@ -65,7 +66,8 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
             where project_id = ?1 and publication_id = ?2 and effect_started_at is not null
               and finished_at is not null
         ) attempts
-        where position = 1 and outcome_json like '{"state":"uncertain",%'
+        where position = 1
+          and ${jsonExtractTextSql(sql.dialect, 'outcome_json', ['state'])} = 'uncertain'
     `)
 
     const lock = sql.statement<
