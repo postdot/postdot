@@ -18,6 +18,7 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { ChannelAvatar } from '@/components/identity-visuals'
 import { api, ApiError, type ChannelListItem } from '@/lib/api'
 import { loadPostPublications } from '@/lib/post-publications'
 import * as m from '@/paraglide/messages.js'
@@ -162,7 +163,8 @@ function DestinationForm({
                     <SelectContent>
                         {channels.map(channel => (
                             <SelectItem key={channel.id} value={channel.id}>
-                                {channel.name}
+                                <ChannelAvatar channel={channel} size="xs" />
+                                <span className="min-w-0">{channel.name}</span>
                             </SelectItem>
                         ))}
                     </SelectContent>

@@ -18,6 +18,7 @@ import {
 } from '@postdot/ui/components/select'
 import { useState } from 'react'
 
+import { ChannelAvatar } from '@/components/identity-visuals'
 import {
     api,
     formatApiError,
@@ -85,7 +86,8 @@ export function PublicationMoveDialog({
                             <SelectContent>
                                 {targets.map(channel => (
                                     <SelectItem key={channel.id} value={channel.id}>
-                                        {channel.name}
+                                        <ChannelAvatar channel={channel} size="xs" />
+                                        <span className="min-w-0">{channel.name}</span>
                                     </SelectItem>
                                 ))}
                             </SelectContent>
