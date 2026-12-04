@@ -1,13 +1,10 @@
 -- postdot:common
 -- One-time upgrade steps that need runtime configuration, such as environment values,
--- that a migration cannot read. A migration records a step as pending; the first server
--- start that runs it records completed_at in the same transaction, so it never runs again.
+-- that a migration cannot read. A row records a completed step: the server inserts it in
+-- the same transaction as the step, so a step runs once and a failed step runs again on
+-- the next start. Migrations seed no rows, so a freshly migrated database stays empty for
+-- backup restore and engine transfer, and a transfer carries the completed steps over.
 CREATE TABLE "installation_upgrade_steps" (
     "id" text PRIMARY KEY NOT NULL,
-    "completed_at" bigint
+    "completed_at" bigint NOT NULL
 );
-
--- Stored LinkedIn applications gained the Community Management setting in 0033. The step
--- turns it on once for the application that LINKEDIN_COMMUNITY_MANAGEMENT used to enable.
-INSERT INTO "installation_upgrade_steps" ("id")
-VALUES ('linkedin_community_management_from_environment');

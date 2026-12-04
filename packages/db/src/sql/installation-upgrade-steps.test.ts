@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import type { PublisherRuntimeOptions } from '../../../../apps/api/src/modules/publishers/runtime'
 import {
@@ -9,8 +12,10 @@ import { providerApplicationPolicies } from '../../../../apps/api/src/providers/
 import type { DatabaseHandle } from '../client'
 import { createSecretCipher } from '../encrypted-secret-crypto'
 import { runInstallationUpgradeStep } from '../installation-upgrade-steps'
+import { runMigrations } from '../migrations'
 import { createProviderApplicationStore } from '../provider-application-store'
 import { insertRow } from '../testing'
+import { exportDatabase, importDatabase } from '../transfer/database-transfer'
 import { loadPortableMigrations, runPortableMigrations } from './migrator'
 import { testEngines } from './test-engines'
 
@@ -94,11 +99,11 @@ async function communityManagement(database: DatabaseHandle) {
 
 async function marker(database: DatabaseHandle) {
     const row = await database.sql
-        .statement<{ completedAt: number | null }, [string]>(
+        .statement<{ completedAt: number }, [string]>(
             'select completed_at as "completedAt" from installation_upgrade_steps where id = ?1'
         )
         .get(linkedInCommunityManagementUpgradeStep)
-    return row === null ? undefined : row.completedAt === null ? null : Number(row.completedAt)
+    return row === null ? undefined : Number(row.completedAt)
 }
 
 describe('LinkedIn Community Management upgrade carry-over', () => {
@@ -108,7 +113,7 @@ describe('LinkedIn Community Management upgrade carry-over', () => {
             try {
                 const database = opened.database
                 await seedPreviousRelease(database)
-                expect(await marker(database)).toBeNull()
+                expect(await marker(database)).toBeUndefined()
                 const { runtime, store } = linkedInRuntime(database, true)
 
                 expect(await runtime.carryOverLinkedInCommunityManagement()).toBe(1)
@@ -189,17 +194,66 @@ describe('LinkedIn Community Management upgrade carry-over', () => {
                         database,
                         linkedInCommunityManagementUpgradeStep,
                         async () => {
+                            // The step's own writes roll back with the failure.
+                            await database.sql
+                                .statement(
+                                    'update provider_application_configurations set community_management_enabled = 1'
+                                )
+                                .run()
                             throw new Error('step failed')
                         }
                     )
                 ).rejects.toThrow('step failed')
-                expect(await marker(database)).toBeNull()
+                expect(await marker(database)).toBeUndefined()
+                expect((await communityManagement(database))['environment-match']).toBe(false)
+
                 expect(
-                    await runInstallationUpgradeStep(database, 'unknown-step', async () => 1)
-                ).toEqual({ kind: 'skipped' })
+                    await linkedInRuntime(
+                        database,
+                        true
+                    ).runtime.carryOverLinkedInCommunityManagement()
+                ).toBe(1)
+                expect(await marker(database)).toBe(at + 2)
             } finally {
                 await opened.close()
             }
         })
     }
+
+    for (const from of testEngines)
+        for (const to of testEngines)
+            test(`a transfer ${from.name} -> ${to.name} into a fresh database keeps the step completed`, async () => {
+                const source = await from.open()
+                const target = await to.open()
+                const directory = await mkdtemp(join(tmpdir(), 'postdot-upgrade-step-transfer-'))
+                try {
+                    await seedPreviousRelease(source.database)
+                    expect(
+                        await linkedInRuntime(
+                            source.database,
+                            true
+                        ).runtime.carryOverLinkedInCommunityManagement()
+                    ).toBe(1)
+                    await exportDatabase(source.database, join(directory, 'export'))
+
+                    // A freshly migrated target holds no rows, so the import accepts it.
+                    await runMigrations(target.database)
+                    await importDatabase(target.database, join(directory, 'export'))
+
+                    expect(await marker(target.database)).toBe(at + 2)
+                    expect(
+                        await linkedInRuntime(
+                            target.database,
+                            true
+                        ).runtime.carryOverLinkedInCommunityManagement()
+                    ).toBeUndefined()
+                    expect(await communityManagement(target.database)).toEqual(
+                        await communityManagement(source.database)
+                    )
+                } finally {
+                    await rm(directory, { recursive: true, force: true })
+                    await target.close()
+                    await source.close()
+                }
+            }, 30_000)
 })

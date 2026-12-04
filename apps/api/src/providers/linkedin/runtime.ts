@@ -30,7 +30,7 @@ const defaultLinkedInAuthorizationServer: OAuthAuthorizationServer = {
     // requirements; state validation remains enabled for this server flow.
     pkce: 'disabled',
 }
-/** Recorded as pending by migration 0034_installation_upgrade_steps. */
+/** Its completion row lives in installation_upgrade_steps (migration 0034). */
 export const linkedInCommunityManagementUpgradeStep =
     'linkedin_community_management_from_environment'
 export function createLinkedInRuntime({
