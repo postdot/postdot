@@ -283,7 +283,8 @@ Check the post on the platform. Run `postdot publications platform-review list`
 with `--project` and `--publication` to find the action and attempt ID. Then run
 `postdot publications platform-review resolve` with the same project and
 publication, `--action`, `--attempt-id`, `--observed done|not_done`, and
-`--confirm`. Resolving requires `publication:dispatch`. For a completed
+`--confirm`. Resolving requires `publication:dispatch`, and a removal also
+requires `publication:remove_remote`. For a completed
 repost or comment, pass `--external-id` if you have the platform identifier.
 For a published quote post, pass `--external-id` and optionally `--external-url`.
 

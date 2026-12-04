@@ -107,7 +107,8 @@ reaction or repost state. `set_publication_platform_engagement` requires
 Use `list_uncertain_publication_platform_actions` to find actions awaiting
 review. Ask the user what they saw on the platform, then pass that observation
 to `resolve_uncertain_publication_platform_action` with `confirm: true` and
-`publication:dispatch`. If a quote post was published, include its platform identifier.
+`publication:dispatch`. Reviewing a removal also requires `publication:remove_remote`.
+If a quote post was published, include its platform identifier.
 
 ### Confirmation and secret handling
 

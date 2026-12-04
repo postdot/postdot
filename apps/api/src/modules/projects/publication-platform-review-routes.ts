@@ -5,6 +5,7 @@ import {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { apiKeyHasCapability, type PostdotApiKeyCapability } from './api-key-permissions'
 import { errorResponse, publicationParams } from './models'
 import type { PublicationRemotePinService } from './publication-remote-pin-service'
 import type { AuthenticatedElysia, ManualStore } from './types'
@@ -20,6 +21,11 @@ const actions = Type.Union([
     Type.Literal('reply'),
     Type.Literal('quote'),
 ])
+// Reviewing an outcome records the effect of the action itself, so an API key also needs
+// the dedicated capability that action requires beyond publication:dispatch.
+const dedicatedCapabilities: Partial<Record<string, PostdotApiKeyCapability>> = {
+    remove: 'publication:remove_remote',
+}
 const errors = { 400: errorResponse, 401: errorResponse, 403: errorResponse, 409: errorResponse }
 const forbidden = {
     error: {
@@ -90,14 +96,26 @@ export function registerPublicationPlatformReviewRoutes<
                     operationId: 'resolveUncertainPublicationPlatformAction',
                     summary: 'Record an observed platform outcome and release the action',
                     description:
-                        'Requires publication:dispatch. Check the platform and read the pending action before submitting. For a thread removal, confirm completion only after checking every message. Supply the platform identifier for a published quote post, or for a completed repost or comment if available.',
+                        'Requires publication:dispatch. Reviewing a remote removal also requires publication:remove_remote. Check the platform and read the pending action before submitting. For a thread removal, confirm completion only after checking every message. Supply the platform identifier for a published quote post, or for a completed repost or comment if available.',
                     tags: ['Publications'],
                 },
                 response: { 200: Type.Object({ resolved: Type.Literal(true) }), ...errors },
             },
-            async ({ params, user, body, status }) => {
+            async ({ params, user, body, status, authMethod, apiKeyPermissions }) => {
                 const role = (await access.getProjectMembership(params.projectId, user.id))?.role
                 if (role !== 'owner' && role !== 'editor') return status(403, forbidden)
+                const dedicated = dedicatedCapabilities[body.action]
+                if (
+                    authMethod === 'user_api_key' &&
+                    dedicated &&
+                    !apiKeyHasCapability(apiKeyPermissions ?? null, dedicated)
+                )
+                    return status(403, {
+                        error: {
+                            code: 'insufficient_api_key_permissions',
+                            message: `Reviewing this action also requires ${dedicated}`,
+                        },
+                    })
                 if (body.action === 'quote') {
                     const externalId = body.externalId?.trim()
                     if (body.observed === 'done' && !externalId)
