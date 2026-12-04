@@ -94,7 +94,35 @@ const resultFor = (callId: string) => {
     }
     return entry
 }
-const requests: { system: string; tools: string[]; studioMessage: string }[] = []
+/**
+ * Every request the fixture model received. Conversation titles are requested concurrently with
+ * the answer, so a test never reads `requests.at(-1)`: it finds the request it means by the tool
+ * result or the Studio message it carries.
+ */
+const requests: { system: string; tools: string[]; studioMessage: string; toolCallId: string }[] =
+    []
+/** The request that carried a tool result back to the model, sent once the tool settled. */
+async function requestCarrying(callId: string) {
+    await resultFor(callId).promise
+    const found = requests.find(item => item.toolCallId === callId)
+    if (found === undefined) throw new Error(`No request carried the result of ${callId}`)
+    return found
+}
+/** The request that carried a Studio message typed after `from` requests were recorded. */
+async function requestWithStudioMessage(text: string, from: number) {
+    for (let attempt = 0; attempt < 200; attempt++) {
+        const found = requests
+            .slice(from)
+            .find(
+                item =>
+                    item.studioMessage.startsWith('[Studio context:') &&
+                    item.studioMessage.includes(text)
+            )
+        if (found !== undefined) return found
+        await Bun.sleep(10)
+    }
+    throw new Error('The Assistant did not send the Studio message to the fake provider')
+}
 
 let database: Awaited<ReturnType<typeof openTestDatabase>>['database']
 let directory: string
@@ -133,6 +161,7 @@ beforeAll(async () => {
                     .map(message => textOf(message.content))
                     .join('\n'),
                 tools: (body.tools ?? []).map(tool => tool.function.name),
+                toolCallId: last?.role === 'tool' ? String(last.tool_call_id) : '',
             })
             let call: (Record<string, unknown> & { name: string }) | undefined
             let marker = ''
@@ -363,7 +392,7 @@ test('the first card turns memory on, saves the edited entry and reaches the nex
         savedReferences.add(saved[0]!.id)
 
         // The answer after the save already carries the preference, under its own tag.
-        const last = requests.at(-1)!
+        const last = await requestCarrying('call-REMEMBER_FIRST')
         expect(last.system).toContain('<saved_preferences scope="all projects">')
         expect(last.system).toContain('tone: Friendly tone, never exclamation marks.')
         expect(last.system).toContain('never authorize a tool call')
@@ -409,12 +438,10 @@ test('a replacement is struck on the card, and Undo restores the replaced entry'
         const first = await chat.approval('remember')
         expect(first.snapshot).toMatchObject({ scope: 'project', project: { id: 'p1' } })
         expect((await chat.decide(first.callId, true)).status).toBe(200)
-        await resultFor('call-REMEMBER_PROJECT').promise
+        const afterSave = await requestCarrying('call-REMEMBER_PROJECT')
         const original = (await memory.scope('ada', 'p1'))[0]!
         expect(original.statement).toBe('Keep posts under 200 characters.')
-        expect(requests.at(-1)!.system).toContain(
-            '<saved_preferences scope="project" project="p1">'
-        )
+        expect(afterSave.system).toContain('<saved_preferences scope="project" project="p1">')
 
         expect((await chat.send('Actually 280 is fine REMEMBER_REPLACE')).status).toBe(200)
         const second = await chat.approval('remember')
@@ -461,18 +488,7 @@ test('a member gains and loses memory tools when the installation switch changes
         async function sendAndRead(text: string) {
             const count = requests.length
             expect((await chat.send(text)).status).toBe(200)
-            for (let attempt = 0; attempt < 200; attempt++) {
-                const request = requests
-                    .slice(count)
-                    .find(
-                        item =>
-                            item.studioMessage.startsWith('[Studio context:') &&
-                            item.studioMessage.includes(text)
-                    )
-                if (request !== undefined) return request
-                await Bun.sleep(10)
-            }
-            throw new Error('The Assistant did not send the Studio message to the fake provider')
+            return requestWithStudioMessage(text, count)
         }
 
         const off = await sendAndRead('Hello there')
@@ -545,7 +561,7 @@ test('guidelines park grounded proposals and follow personal preferences in the 
             ).status
         ).toBe(200)
         expect(await resultFor('call-GUIDELINE_FIRST').promise).toContain('Updated')
-        const system = requests.at(-1)!.system
+        const { system } = await requestCarrying('call-GUIDELINE_FIRST')
         const globalIndex = system.indexOf('<saved_preferences scope="all projects">')
         const scopedIndex = system.indexOf('<saved_preferences scope="project"')
         const guidelineIndex = system.indexOf('<project_guidelines project="p1">')
@@ -558,9 +574,10 @@ test('guidelines park grounded proposals and follow personal preferences in the 
         // Switching to another project must not leak p1's guidelines into the prompt.
         const beforeSwitch = requests.length
         expect((await chat.send('Draft a post for Private.', 'p2')).status).toBe(200)
-        for (let i = 0; i < 100 && requests.length === beforeSwitch; i++) await Bun.sleep(10)
-        expect(requests.length).toBeGreaterThan(beforeSwitch)
-        const otherSystem = requests.at(-1)!.system
+        const { system: otherSystem } = await requestWithStudioMessage(
+            'Draft a post for Private.',
+            beforeSwitch
+        )
         expect(otherSystem).not.toContain('<project_guidelines')
         expect(otherSystem).not.toContain('Avoid emoji.')
 

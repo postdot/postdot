@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { fulfillEditedJson } from './support/route'
+
 test('Facebook Page degrades calmly to a reconnect notice when comment scopes are missing', async ({
     page,
 }) => {
@@ -36,16 +38,15 @@ test('Facebook Page degrades calmly to a reconnect notice when comment scopes ar
     const publicationPath = `/api/projects/${project.id}/publications/${publicationId}`
 
     await page.route(`**${publicationPath}/editor`, async route => {
-        const actual = await route.fetch()
-        const body = await actual.json()
-        body.editor.publication = {
-            ...body.editor.publication,
-            state: 'published',
-            externalId: '12345_67890',
-            externalUrl: null,
-            publishedAt: Date.now(),
-        }
-        await route.fulfill({ response: actual, json: body })
+        await fulfillEditedJson(route, body => {
+            body.editor.publication = {
+                ...body.editor.publication,
+                state: 'published',
+                externalId: '12345_67890',
+                externalUrl: null,
+                publishedAt: Date.now(),
+            }
+        })
     })
     await page.route(`**${publicationPath}/comments**`, async route => {
         if (route.request().url().includes('/replies')) {
@@ -120,16 +121,15 @@ test('DEV.to renders read-only nested comments safely without calling replies or
     let firstCommentRequests = 0
 
     await page.route(`**${publicationPath}/editor`, async route => {
-        const actual = await route.fetch()
-        const body = await actual.json()
-        body.editor.publication = {
-            ...body.editor.publication,
-            state: 'published',
-            externalId: '54321',
-            externalUrl: 'https://dev.to/author/engineering-write-up-54321',
-            publishedAt: Date.now(),
-        }
-        await route.fulfill({ response: actual, json: body })
+        await fulfillEditedJson(route, body => {
+            body.editor.publication = {
+                ...body.editor.publication,
+                state: 'published',
+                externalId: '54321',
+                externalUrl: 'https://dev.to/author/engineering-write-up-54321',
+                publishedAt: Date.now(),
+            }
+        })
     })
     await page.route(`**${publicationPath}/first-comment**`, async route => {
         firstCommentRequests++

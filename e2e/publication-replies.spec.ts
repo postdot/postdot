@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
+import { fulfillEditedJson } from './support/route'
 
 for (const provider of ['bluesky', 'mastodon'] as const) {
     const platform = provider === 'mastodon' ? 'Mastodon' : 'Bluesky'
@@ -45,18 +46,17 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
                 ? 'https://social.example/api/v1/statuses/200'
                 : 'at://did:plc:reader/app.bsky.feed.post/comment'
         await page.route(`**${path}/editor`, async route => {
-            const actual = await route.fetch()
-            const body = await actual.json()
-            body.editor.publication = {
-                ...body.editor.publication,
-                state: 'published',
-                externalId: provider === 'mastodon' ? '100' : root,
-                ...(provider === 'mastodon'
-                    ? { externalUrl: 'https://social.example/@owner/100' }
-                    : {}),
-                publishedAt: Date.now(),
-            }
-            await route.fulfill({ response: actual, json: body })
+            await fulfillEditedJson(route, body => {
+                body.editor.publication = {
+                    ...body.editor.publication,
+                    state: 'published',
+                    externalId: provider === 'mastodon' ? '100' : root,
+                    ...(provider === 'mastodon'
+                        ? { externalUrl: 'https://social.example/@owner/100' }
+                        : {}),
+                    publishedAt: Date.now(),
+                }
+            })
         })
         await page.route(`**${path}/comments`, route =>
             route.fulfill({
@@ -145,10 +145,9 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
             await route.fulfill({ json: history() })
         })
         await page.route(`**/api/projects/${project.id}/membership`, async route => {
-            const actual = await route.fetch()
-            const body = await actual.json()
-            if (viewer) body.membership.role = 'viewer'
-            await route.fulfill({ response: actual, json: body })
+            await fulfillEditedJson(route, body => {
+                if (viewer) body.membership.role = 'viewer'
+            })
         })
         await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
         const panel = page

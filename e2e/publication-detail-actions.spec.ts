@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
 import { composerText, editActiveChannel, saveButton } from './support/post-editor'
+import { fulfillEditedJson } from './support/route'
 
 // Seeded local copies are written in UTC; the project must share that time zone.
 test.use({ timezoneId: 'UTC' })
@@ -127,35 +128,23 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await page.route(
         url => url.pathname === `/api/projects/${projectId}/publications`,
         async route => {
-            try {
-                const response = await route.fetch()
-                const payload = await response.json()
+            await fulfillEditedJson(route, payload => {
                 for (const publication of payload.publications) {
                     if (publication.id === publicationId) {
                         publication.state = lifecycleState === 'due' ? 'scheduled' : 'failed'
                     }
                 }
-                await route.fulfill({ response, json: payload })
-            } catch (error) {
-                // A reload or the end of the test can dispose the response mid-request.
-                if (!/disposed|closed|ended/i.test(String(error))) throw error
-            }
+            })
         }
     )
     // The post editor reads the post on its own; a newer post makes this channel behind.
     await page.route(
         url => url.pathname === `/api/projects/${projectId}/posts/${baselineEditor.editor.post.id}`,
         async route => {
-            try {
-                const response = await route.fetch()
-                const payload = await response.json()
+            await fulfillEditedJson(route, payload => {
                 if (sourceConflict)
                     payload.post.sourceRevision = baselineEditor.editor.draft.sourceRevision + 1
-                await route.fulfill({ response, json: payload })
-            } catch (error) {
-                // A reload or the end of the test can dispose the response mid-request.
-                if (!/disposed|closed|ended/i.test(String(error))) throw error
-            }
+            })
         }
     )
     await page.route(

@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { fulfillEditedJson } from './support/route'
 
 test('makes a revoked publisher connection actionable', async ({ page }) => {
     test.setTimeout(45_000)
@@ -136,19 +137,19 @@ test('targets connection repair from automatic publication detail without changi
             mutations.push(request.url())
     })
     await page.route(`**${editorUrl}`, async route => {
-        const response = await route.fetch()
-        const data = await response.json()
-        data.editor.publication.deliveryMode = deliveryMode
-        data.editor.publication.state = publicationState
-        data.editor.publication.errorMessage =
-            publicationState === 'failed' ? 'The destination rejected the previous attempt.' : null
-        await route.fulfill({ response, json: data })
+        await fulfillEditedJson(route, data => {
+            data.editor.publication.deliveryMode = deliveryMode
+            data.editor.publication.state = publicationState
+            data.editor.publication.errorMessage =
+                publicationState === 'failed'
+                    ? 'The destination rejected the previous attempt.'
+                    : null
+        })
     })
     await page.route(`**/api/projects/${projectId}/membership`, async route => {
-        const response = await route.fetch()
-        const data = await response.json()
-        if (viewer) data.membership.role = 'viewer'
-        await route.fulfill({ response, json: data })
+        await fulfillEditedJson(route, data => {
+            if (viewer) data.membership.role = 'viewer'
+        })
     })
     await page.route(`**/api/projects/${projectId}/publishers`, async route => {
         const response = await route.fetch()

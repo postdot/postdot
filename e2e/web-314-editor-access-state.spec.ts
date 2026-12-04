@@ -77,7 +77,11 @@ test('an ambiguous signal suspends writes, verifies once, then shows removal', a
         // The first write attempted after the revocation is refused by the
         // server, which starts the one-shot verification and freezes the
         // editor while the membership read is held.
-        await sourceBody.click()
+        // The live revocation signal can freeze the editor (aria-disabled) before this
+        // write; a click would then wait forever for an enabled target. Focusing does
+        // not, and both paths start the same verification.
+        await sourceBody.focus()
+        await editorPage.keyboard.press('ControlOrMeta+End')
         await editorPage.keyboard.type(' plus an attempt after the revocation')
         await expect(editorPage.getByText('Checking project access…')).toBeVisible({
             timeout: 90_000,
@@ -888,7 +892,11 @@ test('defers the editor reread after confirmation and starts nothing first', asy
         expect(removalResponse.status()).toBe(200)
 
         // The first write attempted after the revocation starts verification.
-        await sourceBody.click()
+        // The live revocation signal can freeze the editor (aria-disabled) before this
+        // write; a click would then wait forever for an enabled target. Focusing does
+        // not, and both paths start the same verification.
+        await sourceBody.focus()
+        await editorPage.keyboard.press('ControlOrMeta+End')
         await editorPage.keyboard.type(' plus a revealing attempt')
         await expect(editorPage.getByText('Checking project access…')).toBeVisible({
             timeout: 90_000,
@@ -1009,7 +1017,11 @@ test('a failing reread stays suspended with explicit resume', async ({ page }) =
         )
         expect(removalResponse.status()).toBe(200)
 
-        await sourceBody.click()
+        // The live revocation signal can freeze the editor (aria-disabled) before this
+        // write; a click would then wait forever for an enabled target. Focusing does
+        // not, and both paths start the same verification.
+        await sourceBody.focus()
+        await editorPage.keyboard.press('ControlOrMeta+End')
         await editorPage.keyboard.type(' plus a revealing attempt')
         await expect(editorPage.getByText('Checking project access…')).toBeVisible({
             timeout: 90_000,

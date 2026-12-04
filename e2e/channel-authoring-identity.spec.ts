@@ -7,6 +7,7 @@ import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
 import { editActiveChannel } from './support/post-editor'
+import { fulfillEditedJson } from './support/route'
 
 const fill = (template: string, values: Record<string, string>) =>
     template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '')
@@ -78,10 +79,9 @@ test('explains missing provider setup to a project owner without installation ad
     const projectId = await createAccountAndProject(page, randomUUID().slice(0, 8))
     // The E2E signup seam grants administration. Exercise the non-admin
     // presentation with the same server payload, changing only that capability.
-    await page.route('**/api/access', async route => {
-        const response = await route.fetch()
-        await route.fulfill({ response, json: { ...(await response.json()), isAdmin: false } })
-    })
+    await page.route('**/api/access', route =>
+        fulfillEditedJson(route, body => ({ ...body, isAdmin: false }))
+    )
     expect(
         (
             await page.request.post(`/api/projects/${projectId}/channels`, {
@@ -326,14 +326,12 @@ test('keeps Bluesky connection failures inside the dialog and preserves the hand
             .getByText(en.publisher_setup_required, { exact: true })
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Connect Bluesky', exact: true })).toHaveCount(0)
-    await page.route('**/publishers', async route => {
-        const response = await route.fetch()
-        const body = await response.json()
-        await route.fulfill({
-            response,
-            json: { ...body, oauthReadiness: { ...body.oauthReadiness, bluesky: 'ready' } },
-        })
-    })
+    await page.route('**/publishers', route =>
+        fulfillEditedJson(route, body => ({
+            ...body,
+            oauthReadiness: { ...body.oauthReadiness, bluesky: 'ready' },
+        }))
+    )
     await page.reload()
     await page.getByRole('button', { name: 'Connect Bluesky', exact: true }).click()
     const dialog = page.getByRole('dialog')
@@ -498,10 +496,9 @@ test('keeps connection errors and retries in each form without losing entered de
     })
     expect(linkedin.status()).toBe(201)
     await page.route(`**/api/projects/${projectId}/publishers`, async route => {
-        const response = await route.fetch()
-        const data = await response.json()
-        data.oauthReadiness.linkedin = 'ready'
-        await route.fulfill({ response, json: data })
+        await fulfillEditedJson(route, data => {
+            data.oauthReadiness.linkedin = 'ready'
+        })
     })
     await page.reload()
     await page.getByRole('button', { name: 'Connect LinkedIn', exact: true }).click()

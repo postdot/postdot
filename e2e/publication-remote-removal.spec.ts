@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { fulfillEditedJson } from './support/route'
+
 test.use({ timezoneId: 'UTC' })
 
 /**
@@ -50,9 +52,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     await page.route(
         url => url.pathname === `${publicationPath}/editor`,
         async route => {
-            try {
-                const actual = await route.fetch()
-                const body = await actual.json()
+            await fulfillEditedJson(route, body => {
                 body.editor.publication = {
                     ...body.editor.publication,
                     state: 'published',
@@ -61,11 +61,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
                     publishedAt,
                     remoteRemoval,
                 }
-                await route.fulfill({ response: actual, json: body })
-            } catch (error) {
-                // A refetch or the end of the test can dispose the response mid-request.
-                if (!/disposed|closed|ended/i.test(String(error))) throw error
-            }
+            })
         }
     )
     const requests: unknown[] = []
@@ -248,15 +244,14 @@ test('explains why an older Telegram publication cannot be deleted before confir
     const publishedAt = now - 48 * 60 * 60 * 1000 + 60_000
     await page.clock.install({ time: now })
     await page.route(`**${publicationPath}/editor`, async route => {
-        const actual = await route.fetch()
-        const body = await actual.json()
-        body.editor.publication = {
-            ...body.editor.publication,
-            state: 'published',
-            externalId: '-100456:7,8',
-            publishedAt,
-        }
-        await route.fulfill({ response: actual, json: body })
+        await fulfillEditedJson(route, body => {
+            body.editor.publication = {
+                ...body.editor.publication,
+                state: 'published',
+                externalId: '-100456:7,8',
+                publishedAt,
+            }
+        })
     })
     let requests = 0
     await page.route(`**${publicationPath}/remove-remote`, async route => {
@@ -325,20 +320,14 @@ for (const provider of ['devto', 'instagram'] as const) {
         await page.route(
             url => url.pathname === `${path}/editor`,
             async route => {
-                try {
-                    const response = await route.fetch()
-                    const body = await response.json()
+                await fulfillEditedJson(route, body => {
                     body.editor.publication = {
                         ...body.editor.publication,
                         state: 'published',
                         externalId: '123',
                         publishedAt: Date.now(),
                     }
-                    await route.fulfill({ response, json: body })
-                } catch (error) {
-                    // A refetch or the end of the test can dispose the response mid-request.
-                    if (!/disposed|closed|ended/i.test(String(error))) throw error
-                }
+                })
             }
         )
         await page.route(`**/api/projects/${project.id}/publishers`, async route => {
