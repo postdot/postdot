@@ -128,6 +128,11 @@ channel with threads is saved, and the command names the channel; `--json` retur
 proposed split in `structureWarnings`. Intentional lists, scores and section labels
 can stay in the text of one post.
 
+A quote can only be posted once the quoted post is out. Until then, keep its text on the
+post with `postdot posts pending-quotes add --post <id> --label <who posts it> --text <text>`.
+Studio shows it under the post; `posts pending-quotes list` returns it with its ID, and
+`posts pending-quotes remove --post <id> --quote <id>` removes it once it is posted.
+
 ## Save a post composition
 
 ```sh

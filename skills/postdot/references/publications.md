@@ -58,7 +58,8 @@ it when the intent is unclear.
   Until then, keep its text on the post: POST
   `/api/projects/{projectId}/posts/{postId}/pending-quotes` with `label` (who posts
   it) and `text`. Studio shows it under the post. DELETE
-  `.../pending-quotes/{quoteId}` once the person says it is posted.
+  `.../pending-quotes/{quoteId}` once the person says it is posted. The CLI
+  equivalent is `postdot posts pending-quotes list|add|remove`.
 
 When a text with such markers reaches a channel with threads, the write still
 succeeds and the response carries `structureWarnings` with the proposed split.
