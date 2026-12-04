@@ -166,6 +166,13 @@ describe('channel lifecycle store', () => {
                 subjectId: 'user-1',
                 expectedRevision: 1,
             })
+            // A channel published by hand refuses publishers (GH #146); this one stands for an
+            // automatic channel.
+            await fixture.database.sql
+                .statement<never, [string]>(
+                    "update channels set execution_mode = 'automatic' where id = ?1"
+                )
+                .run(fixture.channel.id)
             await fixture.database.sql
                 .statement<never, [string, string, string, string]>(
                     'insert into publishers (id, workspace_id, channel_id, kind) values (?1, ?2, ?3, ?4)'

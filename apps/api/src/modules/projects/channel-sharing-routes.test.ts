@@ -432,6 +432,10 @@ it('scopes and attributes a single spacing override independently from planning 
         expect(created.status).toBe(201)
         const publicationId = ((await created.json()) as { publications: { id: string }[] })
             .publications[0]!.id
+        // A channel published by hand refuses automatic work (GH #146).
+        await f.database.sql
+            .statement("update channels set execution_mode='automatic' where id=?")
+            .run(f.channel.id)
         await f.database.sql
             .statement("update publications set delivery_mode='automatic' where id=?")
             .run(publicationId)
@@ -548,6 +552,9 @@ it('lists workspace channels without widening key scope, transfers management an
                 `insert into publisher_credentials (id,workspace_id,provider_id,external_account_id,external_account_name,scopes,state,connected_by_actor_id,encryption_version,encryption_key_id,access_token_ciphertext,access_token_nonce,created_at,updated_at) values ('ws-cred-1',?,'bluesky','did:plc:ws-secret','@ws-secret.bsky.social','[]','active',?,1,'test-v1',?,?,100,100)`
             )
             .run(workspaceId, workspaceActorId, new Uint8Array(17), new Uint8Array(12))
+        await f.database.sql
+            .statement("update channels set execution_mode='automatic' where id=?")
+            .run(f.channel.id)
         await f.database.sql
             .statement(
                 `insert into publishers (id,workspace_id,channel_id,kind,created_at,updated_at) values ('ws-pub-1',?,?,'custom_http',100,100)`
