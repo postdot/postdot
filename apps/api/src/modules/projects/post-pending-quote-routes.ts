@@ -102,12 +102,17 @@ export function registerPostPendingQuoteRoutes<const Routes extends Record<strin
                     return status(403, forbiddenProjectMutation())
                 if (!(await visible(params.projectId, params.postId, user.id)))
                     return status(404, notFound)
-                const added = await store.add(params.projectId, params.postId, {
-                    id: randomUUID(),
-                    label: body.label.trim(),
-                    text: body.text.trim(),
-                    createdAt: options.now?.() ?? Date.now(),
-                })
+                const added = await store.add(
+                    params.projectId,
+                    params.postId,
+                    {
+                        id: randomUUID(),
+                        label: body.label.trim(),
+                        text: body.text.trim(),
+                        createdAt: options.now?.() ?? Date.now(),
+                    },
+                    user.id
+                )
                 if (added === null)
                     return status(409, {
                         error: {
@@ -144,7 +149,13 @@ export function registerPostPendingQuoteRoutes<const Routes extends Record<strin
                     return status(403, forbiddenProjectMutation())
                 if (!(await visible(params.projectId, params.postId, user.id)))
                     return status(404, notFound)
-                await store.remove(params.projectId, params.postId, params.quoteId)
+                await store.remove(
+                    params.projectId,
+                    params.postId,
+                    params.quoteId,
+                    user.id,
+                    options.now?.() ?? Date.now()
+                )
                 return { pendingQuotes: await store.list(params.projectId, params.postId) }
             }
         )

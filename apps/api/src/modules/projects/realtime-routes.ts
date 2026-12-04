@@ -38,6 +38,7 @@ const supportedProjectEventSubjects = {
     'channel.profile_activated': 'channel',
     'post.created': 'post',
     'post.source.updated': 'post',
+    'post.pending_quotes.updated': 'post',
     'publication.created': 'publication',
     'publication.destination_confirmed': 'publication',
     'publication.profile_assessed': 'publication',

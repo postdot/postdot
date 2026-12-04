@@ -212,6 +212,33 @@ describe('project realtime event source', () => {
         expect(fake.closed).toBe(true)
     })
 
+    test('accepts pending quote changes so other open views of the post refetch them', () => {
+        const fake = new FakeEventSource()
+        const signals: unknown[] = []
+        const source = createProjectRealtimeClient('project-1', () => fake)
+        source.subscribe(signal => signals.push(signal))
+        fake.emit(
+            'project.update',
+            JSON.stringify({
+                id: 'quote-kept',
+                cursor: 'event-sequence:1',
+                projectId: 'project-1',
+                version: 1,
+                type: 'post.pending_quotes.updated',
+                entity: { type: 'post', id: 'post-1' },
+                occurredAt: 1_800_000_000_000,
+                payload: {},
+            })
+        )
+        expect(signals).toMatchObject([
+            {
+                kind: 'update',
+                event: { type: 'post.pending_quotes.updated', entity: { id: 'post-1' } },
+            },
+        ])
+        source.close()
+    })
+
     test('accepts taxonomy invalidation events without exposing their payload', () => {
         const fake = new FakeEventSource()
         const signals: unknown[] = []
