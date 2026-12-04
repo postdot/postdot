@@ -1,9 +1,74 @@
-import { type Command } from 'commander'
+import { Option, type Command } from 'commander'
 
 import { commaSeparatedIds, nonnegativeInteger, readJsonArray, readJsonObject } from './input'
 import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
 
 export function registerPublicationOperations(program: Command) {
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications platform-review list',
+                'List platform actions awaiting review.'
+            )
+        )
+        command.requiredOption('--publication <id>', 'Publication id')
+        runOperation<{ publication: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    ['platform-review'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publications platform-review resolve',
+                'Record what you observed after checking the platform.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--publication <id>', 'Publication id')
+        command.requiredOption('--attempt-id <id>', 'Attempt id from platform-review list')
+        command.addOption(
+            new Option('--action <action>', 'Platform action')
+                .choices(['edit', 'pin', 'like', 'repost', 'remove', 'comment', 'reply', 'quote'])
+                .makeOptionMandatory()
+        )
+        command.addOption(
+            new Option('--observed <outcome>', 'Observed outcome')
+                .choices(['done', 'not_done'])
+                .makeOptionMandatory()
+        )
+        command.option(
+            '--external-id <id>',
+            'Platform identifier of a completed quote post, repost or comment'
+        )
+        command.option('--external-url <url>', 'URL of the published quote post, if available')
+        runOperation<{
+            publication: string
+            attemptId: string
+            action: 'edit' | 'pin' | 'like' | 'repost' | 'remove' | 'comment' | 'reply' | 'quote'
+            observed: 'done' | 'not_done'
+            externalId?: string
+            externalUrl?: string
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .publications({ publicationId: options.publication })
+                ['platform-review'].post({
+                    action: options.action,
+                    attemptId: options.attemptId,
+                    observed: options.observed,
+                    externalId: options.externalId,
+                    externalUrl: options.externalUrl,
+                })
+        )
+    }
     {
         const command = useProject(
             commandAt(program, 'publications tags list', 'List tags assigned to a publication.')

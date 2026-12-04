@@ -16,6 +16,8 @@ function reasonFor(code: string | null | undefined) {
         case 'unsupported':
             return m.publication_pin_unsupported()
         case 'authentication_required':
+        case 'platform_review_required':
+            return m.platform_review_instruction()
         case 'reconnect_required':
             return m.publication_pin_reconnect()
         case 'pin_permission_required':

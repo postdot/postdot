@@ -257,6 +257,13 @@ describe('MCP endpoint', () => {
             const names = tools.map(tool => tool.name)
             expect(names).toContain('get_publication_platform_pin')
             expect(names).toContain('get_publication_platform_engagement')
+            expect(names).toContain('list_uncertain_publication_platform_actions')
+            expect(
+                tools.find(tool => tool.name === 'resolve_uncertain_publication_platform_action')
+            ).toMatchObject({
+                capability: 'publication:dispatch',
+                method: 'POST',
+            })
             expect(
                 tools.find(tool => tool.name === 'set_publication_platform_engagement')
             ).toMatchObject({

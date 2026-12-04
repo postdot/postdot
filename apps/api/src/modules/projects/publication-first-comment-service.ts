@@ -16,7 +16,7 @@ import type {
     PublicationFirstCommentSave,
 } from './publication-first-comment-models'
 
-const editableStates = new Set(['waiting', 'pending', 'suspended'])
+const cancellableStates = new Set(['waiting', 'pending', 'suspended'])
 const failed = (errorMessage: string): ExternalEffectOutcome => ({
     type: 'permanent_failure',
     beforeDispatch: true,
@@ -62,11 +62,7 @@ export function createPublicationFirstCommentService(options: {
         if ((!supported && row === null) || !providerId) return null
         const canManage = await access.canAccessProject(projectId, subjectId, 'editor')
         const canConfigure =
-            canManage &&
-            supported &&
-            (row === null
-                ? ['draft', 'scheduled'].includes(editor.publication.state)
-                : editableStates.has(row.state))
+            canManage && supported && (await store.canConfigure(projectId, publicationId))
         const author =
             row === null
                 ? null
@@ -199,7 +195,7 @@ export function createPublicationFirstCommentService(options: {
             if (
                 !current.canManage ||
                 !current.firstComment ||
-                !editableStates.has(current.firstComment.state)
+                !cancellableStates.has(current.firstComment.state)
             )
                 return { kind: 'conflict' } as const
             return store.cancel({ ...input, now: now() })

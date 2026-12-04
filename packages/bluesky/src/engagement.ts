@@ -1,43 +1,22 @@
 import { pinFailure, readPinResponse, type PinFetcher, type PinRequest } from '@postdot/core'
 
+import { engagementAppView, engagementCollection } from './engagement-scope'
 import { parseBlueskyPostUri } from './removal'
 
-const appView = 'did:web:api.bsky.app#bsky_appview'
-const readScope = 'rpc:app.bsky.feed.getPosts?aud=did:web:api.bsky.app%23bsky_appview'
-const collectionFor = (action: 'like' | 'repost') => `app.bsky.feed.${action}`
-const writeScope = (action: 'like' | 'repost') =>
-    `repo:${collectionFor(action)}?action=create&action=delete`
-export const BLUESKY_ENGAGEMENT_SCOPES = [writeScope('like'), writeScope('repost'), readScope]
+export { BLUESKY_ENGAGEMENT_SCOPES, hasBlueskyEngagementScope } from './engagement-scope'
 
-export function hasBlueskyEngagementScope(scopes: readonly string[], action: 'like' | 'repost') {
-    if (scopes.includes('transition:generic')) return true
-    const collection = `repo:${collectionFor(action)}`
-    return (
-        ['create', 'delete'].every(verb =>
-            scopes.some(scope => {
-                const [resource, query] = scope.split('?')
-                return (
-                    (resource === collection || resource === 'repo:*') &&
-                    (!query || new URLSearchParams(query).getAll('action').includes(verb))
-                )
-            })
-        ) &&
-        scopes.some(scope => {
-            const [resource, query] = scope.split('?')
-            const audience = new URLSearchParams(query).get('aud')
-            return (
-                resource === 'rpc:app.bsky.feed.getPosts' &&
-                (audience === appView || audience === '*')
-            )
-        })
-    )
-}
-
-export function blueskyEngagement(did: string, uri: string, action: 'like' | 'repost') {
+export function blueskyEngagement(
+    did: string,
+    uri: string,
+    action: 'like' | 'repost',
+    reference?: string | null
+) {
     const post = parseBlueskyPostUri(uri)
     if (!post || post.did !== did) return null
-    const collection = collectionFor(action)
+    const collection = engagementCollection(action)
     const prefix = `at://${did}/${collection}/`
+    const knownRecord = reference?.startsWith(prefix) ? reference.slice(prefix.length) : ''
+    const savedKey = /^[a-zA-Z0-9._~-]+$/.test(knownRecord) ? knownRecord : null
     let observation: { cid: string; rkey: string | null } | undefined
 
     return {
@@ -45,7 +24,7 @@ export function blueskyEngagement(did: string, uri: string, action: 'like' | 're
             const response = await fetcher(
                 `/xrpc/app.bsky.feed.getPosts?${new URLSearchParams({ uris: uri })}`,
                 {
-                    headers: { 'atproto-proxy': appView },
+                    headers: { 'atproto-proxy': engagementAppView },
                     redirect: 'manual',
                 }
             )
@@ -69,12 +48,19 @@ export function blueskyEngagement(did: string, uri: string, action: 'like' | 're
             return rkey !== null
         },
         request(active: boolean): PinRequest | ReturnType<typeof pinFailure> {
-            if (!observation)
+            if (!observation && (active || !savedKey))
                 return pinFailure(
                     'engagement_unreadable',
                     'The Bluesky post could not be read. Try again later'
                 )
-            const { cid, rkey } = observation
+            const rkey = observation?.rkey ?? savedKey
+            if (!active && !rkey)
+                return pinFailure(
+                    'engagement_unreadable',
+                    'The platform has not confirmed the current reaction. Try again shortly'
+                )
+            const cid = observation?.cid
+            let receipt: string | null = null
             return {
                 url: `/xrpc/com.atproto.repo.${active ? 'createRecord' : 'deleteRecord'}`,
                 method: 'POST',
@@ -89,12 +75,13 @@ export function blueskyEngagement(did: string, uri: string, action: 'like' | 're
                           },
                       }
                     : { repo: did, collection, rkey },
+                reference: () => receipt,
                 async observe(response) {
                     const data = await readPinResponse(response)
                     if (!active) return response.ok ? false : undefined
-                    return typeof data.uri === 'string' && data.uri.startsWith(prefix)
-                        ? true
-                        : undefined
+                    if (typeof data.uri !== 'string' || !data.uri.startsWith(prefix)) return
+                    receipt = data.uri
+                    return true
                 },
             }
         },

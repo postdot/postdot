@@ -27,6 +27,7 @@ export interface ProviderPinSession {
 export interface ProviderToggle {
     readonly id: string
     readonly usesRepostReceipt?: boolean
+    readonly recheckBeforeUndo?: boolean
     readonly canUndo?: boolean
     readonly metered?: boolean
     readonly missingScopeReason?: string

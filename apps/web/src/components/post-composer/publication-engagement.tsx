@@ -37,6 +37,8 @@ function reasonLabel(reason: string | null) {
     switch (reason) {
         case null:
             return undefined
+        case 'platform_review_required':
+            return m.platform_review_instruction()
         case 'reconnect_required':
         case 'authentication_required':
             return m.publication_engagement_reconnect()
@@ -48,6 +50,8 @@ function reasonLabel(reason: string | null) {
             return m.publication_engagement_rate_limit()
         case 'announcement_required':
             return m.publication_engagement_announcement()
+        case 'repost_visibility_restricted':
+            return m.publication_engagement_visibility_restricted()
         case 'permission_required':
             return m.publication_engagement_permission()
         case 'previous_repost_uncertain':

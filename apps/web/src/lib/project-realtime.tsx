@@ -46,6 +46,8 @@ const projectRealtimeEventTypes = [
     'publication.edit_updated',
     'publication.edit_failed',
     'publication.edit_uncertain',
+    'publication.platform_action_reviewed',
+    'publication_reply.ambiguous',
     'publication.like_updated',
     'publication.like_failed',
     'publication.like_uncertain',

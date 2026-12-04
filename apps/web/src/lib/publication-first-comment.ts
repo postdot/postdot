@@ -117,7 +117,10 @@ export function firstCommentFormEditable(
 ): boolean {
     if (disabled || !response.canConfigure) return false
     if (response.firstComment === null) return true
-    return isFirstCommentEditableState(response.firstComment.state)
+    return (
+        isFirstCommentEditableState(response.firstComment.state) ||
+        response.firstComment.state === 'failed'
+    )
 }
 
 /** Cancelling unsent work is the destructive action, so it needs management. */

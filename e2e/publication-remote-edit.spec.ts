@@ -112,4 +112,5 @@ test('opens a published channel for reading and confirms an edit from its menu',
         },
     ])
     await expect(page.getByText('We launched on Monday.', { exact: true }).first()).toBeVisible()
+    await page.unrouteAll({ behavior: 'wait' })
 })

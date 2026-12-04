@@ -16,6 +16,7 @@ export function projectRefreshKeys(projectId: string, scope: string) {
         projectQueryKeys.publications(projectId),
         projectQueryKeys.publicationPins(projectId),
         projectQueryKeys.publicationEngagement(projectId),
+        [...projectQueryKeys.data(projectId), 'platform-review'],
         projectQueryKeys.duePublications(projectId),
         projectQueryKeys.publicationQueues(projectId),
         projectQueryKeys.deliveryAnalytics(projectId),

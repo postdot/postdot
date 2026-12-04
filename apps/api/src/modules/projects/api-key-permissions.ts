@@ -644,7 +644,8 @@ export function requiredApiKeyCapability(
             detail.length === 2 &&
             (detail[1] === 'edit-remote' ||
                 detail[1] === 'pin-remote' ||
-                detail[1] === 'engagement-remote')
+                detail[1] === 'engagement-remote' ||
+                detail[1] === 'platform-review')
         ) {
             if (normalizedMethod === 'GET') return 'project:read'
             return normalizedMethod === 'POST' ? 'publication:dispatch' : null
