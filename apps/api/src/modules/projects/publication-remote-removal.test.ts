@@ -1401,3 +1401,54 @@ test('confirms an observed thread removal and marks the recorded messages withou
         await closeTestDatabase(f.database)
     }
 })
+
+test('settles a reviewed removal once under concurrent reviews and keeps the removal fact complete', async () => {
+    const f = await fixture()
+    try {
+        f.setMode('hang')
+        await f.request(f.path, f.owner.cookie, {})
+        const path = f.path.replace('remove-remote', 'platform-review')
+        const { actions } = (await (await f.request(path, f.owner.cookie)).json()) as {
+            actions: { id: string }[]
+        }
+        const input = { action: 'remove', attemptId: actions[0]!.id, observed: 'done' }
+
+        const access = createAccessStore(f.database)
+        const editor = await f.signup('review-editor@postdot.local')
+        await access.updateInstanceMembership({
+            actorUserId: f.owner.id,
+            userId: editor.id,
+            role: 'member',
+        })
+        await access.grantProjectUserAccess({
+            projectId: f.project.id,
+            userId: editor.id,
+            role: 'editor',
+        })
+        expect((await f.request(path, editor.cookie, input)).status).toBe(403)
+
+        const statuses = await Promise.all([
+            f.request(path, f.owner.cookie, input),
+            f.request(path, f.owner.cookie, input),
+        ]).then(responses => responses.map(response => response.status).sort())
+        expect(statuses).toEqual([200, 409])
+        expect(f.deletes).toEqual(['100'])
+
+        const removed = await f.database.sql
+            .statement<{ metadata: string }, [string]>(`
+            select metadata_json as metadata from audit_events
+            where entity_id = ?1 and action = 'publication.removed'
+        `)
+            .all(f.publicationId)
+        expect(removed).toHaveLength(1)
+        expect(JSON.parse(removed[0]!.metadata)).toMatchObject({
+            externalId: '100',
+            externalUrl: expect.any(String),
+            alreadyGone: false,
+            observed: 'done',
+        })
+        expect(await (await f.request(path, f.owner.cookie)).json()).toEqual({ actions: [] })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})

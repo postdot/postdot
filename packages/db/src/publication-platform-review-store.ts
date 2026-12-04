@@ -69,7 +69,15 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
     `)
 
     const lock = sql.statement<
-        { postId: string; channelId: string; actorId: string; canRemove: number },
+        {
+            postId: string
+            channelId: string
+            scheduledAt: number | null
+            externalId: string | null
+            externalUrl: string | null
+            actorId: string
+            canRemove: number
+        },
         [string, string, string]
     >(`
         update publications set updated_at = updated_at
@@ -82,7 +90,8 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
           and not exists (select 1 from resource_lifecycles where kind = 'project'
             and resource_id = ?1 and state <> 'active')
           and exists (select 1 from actors where project_id = ?1 and subject_id = ?3)
-        returning post_id as "postId", channel_id as "channelId",
+        returning post_id as "postId", channel_id as "channelId", scheduled_at as "scheduledAt",
+          external_id as "externalId", external_url as "externalUrl",
           (select id from actors where project_id = ?1 and subject_id = ?3) as "actorId",
           (select editors_remove_published_posts from projects where id = ?1) as "canRemove"
     `)
@@ -310,6 +319,7 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
                 payload: {
                     ...context,
                     deliveryMode: 'automatic',
+                    ...(action === 'remove' && done ? { alreadyGone: false } : {}),
                     action,
                     attemptId,
                     observed,
