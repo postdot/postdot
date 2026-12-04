@@ -76,6 +76,11 @@ export const projectTagsSchema = Type.Object({
 })
 export type ProjectCategoryResponse = Static<typeof projectCategorySchema>
 export type ProjectTagResponse = Static<typeof projectTagSchema>
+const channelExecutionModeSchema = Type.Union([Type.Literal('automatic'), Type.Literal('manual')], {
+    description:
+        'How publications leave Postdot. manual: published by hand, with the platform rules, preview and thread messages of the profile; no publisher can be connected. Channels with the generic manual-message profile are always manual.',
+})
+
 export const channelSchema = Type.Unsafe<Channel>(
     Type.Intersect([
         Type.Omit(channelRowSchema, [
@@ -98,6 +103,7 @@ export const channelListItemSchema = Type.Intersect([
         canManage: Type.Optional(Type.Boolean()),
         /** A newer version of this channel's shipped rules exists (GH #48). */
         profileUpgradeAvailable: Type.Optional(Type.Boolean()),
+        executionMode: channelExecutionModeSchema,
         execution: Type.Union([
             Type.Object({ kind: Type.Literal('manual') }),
             Type.Object({ kind: Type.Literal('declarative_http') }),
@@ -882,6 +888,7 @@ export const updateProjectMemberBody = Type.Object({
 
 export const createChannelBody = Type.Object({
     name: Type.String({ minLength: 1 }),
+    executionMode: Type.Optional(channelExecutionModeSchema),
     profile: Type.Optional(
         Type.Union([
             Type.Enum(['manual-message' as const, ...serverProviders.map(provider => provider.id)]),
@@ -904,6 +911,20 @@ export const saveChannelProfileDraftBody = Type.Object({
     profile: Type.Record(Type.String(), Type.Unknown()),
     expectedRevision: Type.Optional(Type.Integer({ minimum: 0 })),
 })
+
+export const upgradeChannelProfileBody = Type.Optional(
+    Type.Object({
+        profile: Type.Optional(
+            Type.Enum(
+                serverProviders.map(provider => provider.id),
+                {
+                    description:
+                        'Give a channel published by hand with generic content rules the built-in profile of this platform. The channel stays published by hand; drafts and scheduled publications keep their text as the first message. Omit to upgrade a built-in channel to its current shipped preset.',
+                }
+            )
+        ),
+    })
+)
 
 export const activateChannelProfileBody = Type.Object({
     expectedRevision: Type.Optional(Type.Integer({ minimum: 1 })),

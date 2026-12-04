@@ -30,6 +30,7 @@ export function toChannel(row: ChannelRow): Channel {
         websiteUrl: row.websiteUrl ?? null,
         imageUrl: row.imageUrl ?? null,
         imageSource: row.imageSource ?? null,
+        executionMode: row.executionMode ?? 'automatic',
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }

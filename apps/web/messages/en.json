@@ -3878,5 +3878,17 @@
     "publication_engagement_remove_thumbs_up": "Remove thumbs-up",
     "publication_engagement_telegram_forward": "Forward again to this chat",
     "publication_engagement_telegram_delete_forward": "Delete the forwarded copy",
-    "publication_engagement_discord_publish": "Publish to following servers"
+    "publication_engagement_discord_publish": "Publish to following servers",
+    "channel_platform_by_hand": "{platform}, published by hand",
+    "channel_publishing": "Publishing",
+    "channel_publishing_automatic": "Automatically",
+    "channel_publishing_by_hand": "By hand",
+    "channel_by_hand_platform_help": "Posts follow the {platform} limits, threads and preview. When it’s time, you post them yourself and mark them published.",
+    "channel_choose_platform": "Choose a platform",
+    "channel_choose_platform_title": "Choose a platform for {channel}",
+    "channel_choose_platform_description": "Posts follow the platform’s limits, threads and preview. You keep publishing by hand, and drafts and scheduled posts keep their text as the first message.",
+    "channel_choose_platform_confirm": "Use {platform}",
+    "channel_choose_platform_done": "{channel} now follows {platform}.",
+    "channel_choose_platform_review": "Some posts need a look: they no longer fit the new limits.",
+    "channel_choose_platform_failed": "The platform could not be applied. Reload the channels and try again."
 }

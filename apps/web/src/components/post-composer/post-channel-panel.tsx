@@ -349,6 +349,8 @@ export function PostChannelPanel({
             />
             {publication.state === 'published' &&
             publication.externalId &&
+            // A channel published by hand has no account to read comments with (GH #146).
+            editor.channel.executionMode !== 'manual' &&
             editor.profile.profile.execution.kind === 'built_in' &&
             provider?.comments?.inspectable(publication.externalId, publication.externalUrl) ? (
                 <PublicationCommentsPanel

@@ -3878,5 +3878,17 @@
     "publication_engagement_remove_thumbs_up": "Retirer le pouce levé",
     "publication_engagement_telegram_forward": "Transférer à nouveau dans ce chat",
     "publication_engagement_telegram_delete_forward": "Supprimer la copie transférée",
-    "publication_engagement_discord_publish": "Publier sur les serveurs abonnés"
+    "publication_engagement_discord_publish": "Publier sur les serveurs abonnés",
+    "channel_platform_by_hand": "{platform}, publié à la main",
+    "channel_publishing": "Publication",
+    "channel_publishing_automatic": "Automatiquement",
+    "channel_publishing_by_hand": "À la main",
+    "channel_by_hand_platform_help": "Les posts suivent les limites, les fils et l’aperçu de {platform}. Le moment venu, vous les publiez vous-même puis les marquez comme publiés.",
+    "channel_choose_platform": "Choisir une plateforme",
+    "channel_choose_platform_title": "Choisir une plateforme pour {channel}",
+    "channel_choose_platform_description": "Les posts suivent les limites, les fils et l’aperçu de la plateforme. Vous publiez toujours à la main, et les brouillons et posts programmés gardent leur texte comme premier message.",
+    "channel_choose_platform_confirm": "Utiliser {platform}",
+    "channel_choose_platform_done": "{channel} suit maintenant {platform}.",
+    "channel_choose_platform_review": "Certains posts sont à revoir : ils ne respectent plus les nouvelles limites.",
+    "channel_choose_platform_failed": "Impossible d’appliquer la plateforme. Rechargez les canaux et réessayez."
 }

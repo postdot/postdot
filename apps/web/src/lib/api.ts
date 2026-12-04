@@ -27,6 +27,7 @@ import {
     type PublicationComposerDraftResponse,
     type MediaListOptions,
     type ChannelCreationProfile,
+    type ChannelPlatformProfile,
     type DraftProfileAdoptionInput,
 } from '@postdot/client'
 
@@ -1332,9 +1333,28 @@ export const api = {
     async createChannel(
         projectId: string,
         name: string,
-        profile: ChannelCreationProfile = 'manual-message'
+        profile: ChannelCreationProfile = 'manual-message',
+        executionMode?: 'automatic' | 'manual'
     ) {
-        return unwrap(await client.api.projects({ projectId }).channels.post({ name, profile }))
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels.post({ name, profile, ...(executionMode ? { executionMode } : {}) })
+        )
+    },
+
+    /** Gives a channel published by hand with generic rules a platform's rules (GH #146). */
+    async convertChannelProfile(
+        projectId: string,
+        channelId: string,
+        profile: ChannelPlatformProfile
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                .profile.upgrade.post({ profile })
+        )
     },
 
     async renameChannel(
@@ -2106,6 +2126,7 @@ export type {
     RuntimeChannelProfile,
     CustomChannelProfileInput,
     ChannelCreationProfile,
+    ChannelPlatformProfile,
     CustomHttpAuthentication,
     RecoveryState,
     DraftProfileAdoptionInput,

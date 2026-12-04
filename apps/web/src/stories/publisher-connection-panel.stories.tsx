@@ -103,6 +103,7 @@ function createChannel(id: string, name: string, profileId: string): ChannelList
         projectId: STORY_PROJECT_ID,
         profileId,
         shared: false,
+        executionMode: profileId === 'manual-message' ? 'manual' : 'automatic',
         execution:
             profileId === 'manual-message'
                 ? { kind: 'manual' }

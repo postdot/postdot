@@ -237,6 +237,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'e2e/channel-profile-presets.spec.ts',
             'e2e/profile-definition-validation.spec.ts',
             'e2e/channel-x-connection.spec.ts',
+            'e2e/manual-platform-channels.spec.ts',
             'e2e/design-121-instance-scope.spec.ts',
             'e2e/provider-application-settings.spec.ts',
             'e2e/publisher-connection-recovery.spec.ts',

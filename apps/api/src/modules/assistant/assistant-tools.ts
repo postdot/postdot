@@ -154,7 +154,9 @@ async function listChannels(api: AssistantApi, project: Project): Promise<readon
         name: String(channel.name),
         platform: String(channel.profileId ?? 'custom'),
         imageUrl: typeof channel.imageUrl === 'string' ? channel.imageUrl : null,
-        manual: isRecord(channel.execution) && channel.execution.kind === 'manual',
+        manual:
+            channel.executionMode === 'manual' ||
+            (isRecord(channel.execution) && channel.execution.kind === 'manual'),
         active: channel.state === 'active',
     }))
 }

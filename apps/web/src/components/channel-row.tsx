@@ -12,6 +12,7 @@ import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { Pen2Icon } from '@solar-icons/react/linear/pen-2'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
+import { RoutingIcon } from '@solar-icons/react/linear/routing'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UnlinkIcon } from '@solar-icons/react/linear/unlink'
@@ -120,6 +121,7 @@ export function ChannelActionsMenu({
     onDisconnect,
     onCadence,
     onShare,
+    onChoosePlatform,
     sharingLabel,
 }: {
     readonly canManage?: boolean
@@ -130,6 +132,8 @@ export function ChannelActionsMenu({
     readonly onCadence?: () => void
     readonly sharingLabel?: string
     readonly onShare?: () => void
+    /** A channel published by hand with generic rules can follow a platform (GH #146). */
+    readonly onChoosePlatform?: () => void
     readonly onLifecycleAction?: (action: ChannelLifecycleAction) => void
 }) {
     useLanguage()
@@ -157,6 +161,12 @@ export function ChannelActionsMenu({
                             <ChecklistMinimalisticIcon aria-hidden="true" />
                             {m.channel_edit_profile()}
                         </DropdownMenuItem>
+                        {onChoosePlatform && !archived ? (
+                            <DropdownMenuItem onClick={onChoosePlatform}>
+                                <RoutingIcon aria-hidden="true" />
+                                {m.channel_choose_platform()}
+                            </DropdownMenuItem>
+                        ) : null}
                         <DropdownMenuItem onClick={() => onLifecycleAction('rename')}>
                             <Pen2Icon aria-hidden="true" />
                             {m.channel_rename()}

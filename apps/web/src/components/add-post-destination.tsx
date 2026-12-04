@@ -96,7 +96,7 @@ function DestinationForm({
         staleTime: 0,
     })
     const automaticAllowed =
-        channels.find(channel => channel.id === channelId)?.execution.kind !== 'manual' &&
+        channels.find(channel => channel.id === channelId)?.executionMode !== 'manual' &&
         channelId !== null
     const repeat = destinationQuery.data?.some(item => item.channelId === channelId) ?? false
     const ready = query.isSuccess && destinationQuery.isSuccess
@@ -149,7 +149,7 @@ function DestinationForm({
                     onValueChange={value => {
                         setChannelId(value)
                         if (
-                            channels.find(channel => channel.id === value)?.execution.kind ===
+                            channels.find(channel => channel.id === value)?.executionMode ===
                             'manual'
                         )
                             setDeliveryMode('manual')

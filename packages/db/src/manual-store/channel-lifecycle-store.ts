@@ -101,6 +101,7 @@ export function createChannelLifecycleStore(
                channels.website_url as websiteUrl,
                channels.image_url as imageUrl,
                channels.image_source as imageSource,
+               channels.execution_mode as executionMode,
                channels.created_at as createdAt,
                channels.updated_at as updatedAt
         from project_channel_contexts as channels

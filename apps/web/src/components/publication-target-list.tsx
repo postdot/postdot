@@ -615,7 +615,7 @@ function resolveConnectionStatus(
     deliveryMode: DeliveryMode
 ) {
     if (channel === undefined) return null
-    if (channel.execution.kind === 'manual') {
+    if (channel.executionMode === 'manual') {
         return {
             className: 'text-state-queued',
             dotClassName: 'bg-state-queued',
@@ -656,7 +656,7 @@ function resolveConnectionStatus(
 }
 
 function supportsAutomaticDelivery(channel: ChannelListItem | undefined) {
-    return channel !== undefined && channel.execution.kind !== 'manual'
+    return channel !== undefined && channel.executionMode !== 'manual'
 }
 
 function TargetField({

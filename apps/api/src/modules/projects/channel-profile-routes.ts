@@ -5,6 +5,7 @@ import { Type } from 'typebox'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import {
     describeChannelProfileUpgrade,
+    resolveBuiltInChannelProfile,
     resolveBuiltInChannelProfilePreset,
 } from './channel-profile-presets'
 import {
@@ -19,6 +20,7 @@ import {
     errorResponse,
     resolveChannelProfile,
     saveChannelProfileDraftBody,
+    upgradeChannelProfileBody,
 } from './models'
 import { profileDraftErrorResponse, profileValidationFeedback } from './profile-validation-feedback'
 import type { AuthenticatedElysia, ManualStore } from './types'
@@ -67,6 +69,7 @@ export function registerChannelProfileRoutes<const Routes extends Record<string,
             '/api/projects/:projectId/channels/:channelId/profile/upgrade',
             {
                 auth: true,
+                body: upgradeChannelProfileBody,
                 params: channelParams,
                 response: {
                     200: channelProfileUpgradeSchema,
@@ -79,10 +82,12 @@ export function registerChannelProfileRoutes<const Routes extends Record<string,
                 detail: {
                     operationId: 'upgradeChannelProfile',
                     summary: 'Upgrade a channel to the current shipped profile preset',
+                    description:
+                        'Without a body, upgrades a built-in channel to its current shipped preset. With `profile`, gives a channel published by hand with generic content rules the built-in profile of that platform: it keeps being published by hand, and its drafts and scheduled publications keep their text as the first message.',
                     tags: ['Channels'],
                 },
             },
-            async ({ authMethod, params, status, user }) => {
+            async ({ authMethod, body, params, status, user }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -111,6 +116,53 @@ export function registerChannelProfileRoutes<const Routes extends Record<string,
                             message: `Cannot upgrade the profile of an ${current.channel.state} channel`,
                         },
                     })
+                }
+                if (body?.profile !== undefined) {
+                    const target = resolveBuiltInChannelProfile(body.profile)
+                    if (target === undefined || target.execution.kind === 'manual') {
+                        return status(400, {
+                            error: {
+                                code: 'no_shipped_preset',
+                                message: `No built-in platform profile is named ${body.profile}`,
+                            },
+                        })
+                    }
+                    if (current.active.profile.execution.kind !== 'manual') {
+                        return status(409, {
+                            error: {
+                                code: 'invalid_transition',
+                                message:
+                                    'Only a channel published by hand with generic content rules can take a platform profile',
+                            },
+                        })
+                    }
+                    if (current.draft !== null) {
+                        return status(409, {
+                            error: {
+                                code: 'profile_draft_exists',
+                                message:
+                                    'This channel has an uncommitted profile draft; activate it before changing its platform',
+                            },
+                        })
+                    }
+                    const converted = await manualStore.convertChannelProfile({
+                        projectId: params.projectId,
+                        channelId: params.channelId,
+                        subjectId: user.id,
+                        profile: target,
+                    })
+                    if (converted === null) {
+                        return status(404, {
+                            error: { code: 'not_found', message: 'Channel not found' },
+                        })
+                    }
+                    return {
+                        upgraded: true,
+                        channel: converted.channel,
+                        profile: converted.profile,
+                        assessment: converted.assessment,
+                        shippedPreset: { id: target.id, version: target.version },
+                    }
                 }
                 const preset = resolveBuiltInChannelProfilePreset(current.active)
                 if (preset === null) {

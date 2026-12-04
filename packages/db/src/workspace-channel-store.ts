@@ -5,6 +5,7 @@ import {
     DomainInvariantError,
     requireNonBlank,
     requireTimestamp,
+    type ChannelExecutionMode,
     type ChannelProfileDefinition,
     type IdentityImageSource,
 } from '@postdot/core'
@@ -60,6 +61,7 @@ export interface ChannelRecord {
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
+    readonly executionMode?: ChannelExecutionMode
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -111,6 +113,27 @@ export type MutationResult =
     | { readonly kind: 'changed'; readonly revision: number }
     | { readonly kind: 'retirement_required'; readonly revision: number }
 
+/**
+ * A manual profile can only be published by hand; any other profile follows the requested mode
+ * and is published automatically by default (GH #146).
+ */
+export function channelExecutionModeFor(
+    profile: Pick<ChannelProfileDefinition, 'execution'>,
+    requested: ChannelExecutionMode | undefined
+): ChannelExecutionMode {
+    if (profile.execution.kind === 'manual') {
+        if (requested === 'automatic')
+            throw new DomainInvariantError(
+                'invalid_input',
+                'A channel with manual content rules can only be published by hand'
+            )
+        return 'manual'
+    }
+    if (requested !== undefined && requested !== 'automatic' && requested !== 'manual')
+        throw new DomainInvariantError('invalid_input', `Unknown execution mode: ${requested}`)
+    return requested ?? 'automatic'
+}
+
 /** Canonical workspace schema only. Wired into the runtime when its ownership migration is activated. */
 export function createWorkspaceChannelStore(
     database: DatabaseHandle,
@@ -125,7 +148,7 @@ export function createWorkspaceChannelStore(
         `select id,name,time_zone as timeZone,workspace_id as workspaceId,primary_category_id as primaryCategoryId,website_url as websiteUrl,image_url as imageUrl,image_source as imageSource,created_at as createdAt,updated_at as updatedAt from projects where id=?`
     )
     const channel = sql.statement<ChannelRecord, [string]>(
-        `select c.id,c.workspace_id as workspaceId,c.name,c.profile_version_id as profileVersionId,p.profile_id as profileId,coalesce(cred.state,'none') as connectionState,c.state,c.archived_at as archivedAt,c.revision,c.website_url as websiteUrl,c.image_url as imageUrl,c.image_source as imageSource,c.created_at as createdAt,c.updated_at as updatedAt from channels c join channel_profile_versions p on p.workspace_id=c.workspace_id and p.channel_id=c.id and p.id=c.profile_version_id left join publishers pub on pub.workspace_id=c.workspace_id and pub.channel_id=c.id left join publisher_connections conn on conn.workspace_id=pub.workspace_id and conn.publisher_id=pub.id left join publisher_credentials cred on cred.workspace_id=conn.workspace_id and cred.id=conn.credential_id where c.id=?`
+        `select c.id,c.workspace_id as workspaceId,c.name,c.profile_version_id as profileVersionId,p.profile_id as profileId,coalesce(cred.state,'none') as connectionState,c.state,c.archived_at as archivedAt,c.revision,c.website_url as websiteUrl,c.image_url as imageUrl,c.image_source as imageSource,c.execution_mode as executionMode,c.created_at as createdAt,c.updated_at as updatedAt from channels c join channel_profile_versions p on p.workspace_id=c.workspace_id and p.channel_id=c.id and p.id=c.profile_version_id left join publishers pub on pub.workspace_id=c.workspace_id and pub.channel_id=c.id left join publisher_connections conn on conn.workspace_id=pub.workspace_id and conn.publisher_id=pub.id left join publisher_credentials cred on cred.workspace_id=conn.workspace_id and cred.id=conn.credential_id where c.id=?`
     )
     const manager = sql.statement<{ projectId: string; name: string }, [string]>(
         `select m.project_id as projectId,p.name from channel_managers m join projects p on p.id=m.project_id where m.channel_id=?`
@@ -212,7 +235,12 @@ export function createWorkspaceChannelStore(
         database,
         async (
             ctx: WorkspaceChannelContext,
-            input: { projectId: string; name: string; profile?: ChannelProfileDefinition }
+            input: {
+                projectId: string
+                name: string
+                profile?: ChannelProfileDefinition
+                executionMode?: ChannelExecutionMode
+            }
         ) => {
             const target = await project.get(input.projectId)
             if (
@@ -235,17 +263,19 @@ export function createWorkspaceChannelStore(
                 name: input.name,
                 profileId: profile.id,
                 profileVersionId: createId(),
+                executionMode: channelExecutionModeFor(profile, input.executionMode),
                 now: timestamp,
             })
             await sql
                 .statement(
-                    `insert into channels (id,workspace_id,name,profile_version_id,created_at,updated_at) values (?,?,?,?,?,?)`
+                    `insert into channels (id,workspace_id,name,profile_version_id,execution_mode,created_at,updated_at) values (?,?,?,?,?,?,?)`
                 )
                 .run(
                     value.id,
                     target.workspaceId,
                     value.name,
                     value.profileVersionId,
+                    value.executionMode ?? 'automatic',
                     timestamp,
                     timestamp
                 )
@@ -701,7 +731,12 @@ export function createWorkspaceChannelStore(
         },
         create(
             ctx: WorkspaceChannelContext,
-            input: { projectId: string; name: string; profile?: ChannelProfileDefinition }
+            input: {
+                projectId: string
+                name: string
+                profile?: ChannelProfileDefinition
+                executionMode?: ChannelExecutionMode
+            }
         ) {
             return create.immediate(ctx, {
                 ...input,

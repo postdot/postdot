@@ -400,13 +400,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'upgradeChannelProfile',
         confirm: true,
         guidance:
-            'Upgrades a built-in channel to the current shipped profile preset, replacing its active rules and reassessing drafts and pending publications.',
+            'Upgrades a built-in channel to the current shipped profile preset, replacing its active rules and reassessing drafts and pending publications. With profile, gives a channel published by hand with generic rules the rules, preview and thread messages of that platform; it stays published by hand.',
     },
     { operationId: 'listProjectPublishers' },
     {
         operationId: 'createProjectChannel',
         guidance:
-            'Creates an unconnected destination; it cannot publish until a provider connection is attached.',
+            'Creates an unconnected destination. With executionMode automatic (the default for platform profiles), it cannot publish until a provider connection is attached. With executionMode manual, it keeps the platform profile (limits, thread messages, preview) and is published by hand: Postdot reminds you when it is due and you mark it published with its URL.',
     },
     { operationId: 'renameProjectChannel' },
     { operationId: 'setProjectChannelWebsite', openWorld: true },

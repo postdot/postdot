@@ -3878,5 +3878,17 @@
     "publication_engagement_remove_thumbs_up": "Daumen-hoch-Reaktion entfernen",
     "publication_engagement_telegram_forward": "Erneut in diesen Chat weiterleiten",
     "publication_engagement_telegram_delete_forward": "Weitergeleitete Kopie löschen",
-    "publication_engagement_discord_publish": "Auf folgenden Servern veröffentlichen"
+    "publication_engagement_discord_publish": "Auf folgenden Servern veröffentlichen",
+    "channel_platform_by_hand": "{platform}, von Hand veröffentlicht",
+    "channel_publishing": "Veröffentlichung",
+    "channel_publishing_automatic": "Automatisch",
+    "channel_publishing_by_hand": "Von Hand",
+    "channel_by_hand_platform_help": "Posts folgen den Grenzen, Threads und der Vorschau von {platform}. Wenn es so weit ist, veröffentlichen Sie sie selbst und markieren sie als veröffentlicht.",
+    "channel_choose_platform": "Plattform wählen",
+    "channel_choose_platform_title": "Plattform für {channel} wählen",
+    "channel_choose_platform_description": "Posts folgen den Grenzen, Threads und der Vorschau der Plattform. Sie veröffentlichen weiterhin von Hand, und Entwürfe und geplante Posts behalten ihren Text als erste Nachricht.",
+    "channel_choose_platform_confirm": "{platform} verwenden",
+    "channel_choose_platform_done": "{channel} folgt jetzt {platform}.",
+    "channel_choose_platform_review": "Einige Posts müssen geprüft werden: sie passen nicht mehr zu den neuen Grenzen.",
+    "channel_choose_platform_failed": "Die Plattform konnte nicht übernommen werden. Laden Sie die Kanäle neu und versuchen Sie es erneut."
 }

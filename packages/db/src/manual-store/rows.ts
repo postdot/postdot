@@ -1,5 +1,6 @@
 import type {
     Actor,
+    ChannelExecutionMode,
     ChannelProfileDefinition,
     ChannelProfileVersionState,
     DeliveryMode,
@@ -46,6 +47,7 @@ export interface ChannelRow {
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
+    readonly executionMode?: ChannelExecutionMode
     readonly createdAt: number
     readonly updatedAt: number
 }

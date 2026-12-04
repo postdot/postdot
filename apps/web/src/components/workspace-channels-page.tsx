@@ -21,6 +21,7 @@ import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { channelProfileLabel } from '@/components/dashboard-publication-parts'
 import { EmptyState } from '@/components/empty-state'
+import { channelHasBrandIcon } from '@/components/identity-visuals'
 import { ProjectPage } from '@/components/project-page'
 import {
     api,
@@ -98,13 +99,14 @@ function WorkspaceChannelContent({
     }
     async function create(
         name: string,
-        profile: ChannelCreationProfile
+        profile: ChannelCreationProfile,
+        executionMode?: 'automatic' | 'manual'
     ): Promise<ChannelCreationOutcome> {
         if (!initialProjectId) return { created: false, profileIssues: [], profileIssueCount: 0 }
         setPending(true)
         setError(null)
         try {
-            await api.createChannel(initialProjectId, name, profile)
+            await api.createChannel(initialProjectId, name, profile, executionMode)
             await refresh()
             return { created: true, profileIssues: [], profileIssueCount: 0 }
         } catch (caught) {
@@ -224,6 +226,12 @@ function WorkspaceChannelContent({
                             const usedBy = channel.usages
                                 .filter(usage => usage.state === 'active')
                                 .map(usage => usage.name)
+                            const manual =
+                                channel.executionMode === 'manual' ||
+                                channel.profileId === 'manual-message'
+                            const platformName = channelHasBrandIcon(channel.profileId)
+                                ? channelProfileLabel(channel.profileId)
+                                : undefined
                             return (
                                 <ChannelRow
                                     key={channel.id}
@@ -231,12 +239,16 @@ function WorkspaceChannelContent({
                                     status={channelStatus({
                                         archived: channel.state === 'archived',
                                         connectionState: channel.connectionState,
-                                        manual: channel.profileId === 'manual-message',
+                                        manual,
                                     })}
                                     secondary={[
-                                        channel.profileId === 'manual-message'
-                                            ? m.channel_platform_manual()
-                                            : channelProfileLabel(channel.profileId),
+                                        !manual
+                                            ? channelProfileLabel(channel.profileId)
+                                            : platformName === undefined
+                                              ? m.channel_platform_manual()
+                                              : m.channel_platform_by_hand({
+                                                    platform: platformName,
+                                                }),
                                         managerLabel,
                                         ...(usedBy.length === 1
                                             ? [m.channels_used_by({ projects: usedBy[0]! })]
