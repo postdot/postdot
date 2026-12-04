@@ -45,7 +45,8 @@
         "postdot": "bun run scripts/postdot.ts",
         "release:preflight": "bun run scripts/release-preflight.ts",
         "release:version": "cd integrations && npm ci --ignore-scripts --no-audit --no-fund && npm run version-packages",
-        "release:pins": "bun run scripts/release-pins.ts"
+        "release:pins": "bun run scripts/release-pins.ts",
+        "notices": "bun run scripts/dependency-notices.ts"
     },
     "dependencies": {
         "@postdot/client": "workspace:*"
