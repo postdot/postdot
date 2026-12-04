@@ -505,7 +505,22 @@ postdot channels upgrade-profile --project "$PROJECT_ID" --channel "$CHANNEL_ID"
 ```
 
 Upgrading replaces the active built-in rules and reassesses drafts and pending
-publications. For custom rules, use `channels save-profile-draft --profile-file PATH`,
+publications.
+
+A channel you publish by hand can still follow a platform's rules. Create it with
+`--execution-mode manual` to keep the platform's limits, thread messages and preview
+while Postdot never connects an account. Give an existing generic channel published by
+hand the rules of a platform with `--profile`; its drafts and scheduled posts keep their
+text as the first message.
+
+```sh
+postdot channels create --project "$PROJECT_ID" --name "X (by hand)" \
+  --profile x --execution-mode manual
+postdot channels upgrade-profile --project "$PROJECT_ID" --channel "$CHANNEL_ID" \
+  --profile x --confirm
+```
+
+For custom rules, use `channels save-profile-draft --profile-file PATH`,
 `channels preview-profile --profile-version ID`, and
 `channels activate-profile --profile-version ID --confirm`.
 

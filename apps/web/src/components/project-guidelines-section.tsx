@@ -8,7 +8,9 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
+import { ChannelAvatar } from '@/components/identity-visuals'
 import { SettingsCard, SettingsErrorState, SettingsSection } from '@/components/settings-layout'
+import type { Channel } from '@/lib/api'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
 import { guidelineTopicLabel } from '@/lib/assistant-memory'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -42,7 +44,7 @@ function GuidelineForm({
     pending,
 }: {
     entry?: Entry
-    channels: readonly { id: string; name: string }[]
+    channels: readonly Pick<Channel, 'id' | 'name' | 'profileId' | 'imageUrl'>[]
     onSave: (value: GuidelineInput) => void
     onCancel: () => void
     pending: boolean
@@ -55,7 +57,12 @@ function GuidelineForm({
         ...channels,
         ...(entry?.channelIds ?? [])
             .filter(id => !channels.some(channel => channel.id === id))
-            .map(id => ({ id, name: m.guideline_unavailable_channel() })),
+            .map(id => ({
+                id,
+                name: m.guideline_unavailable_channel(),
+                profileId: '',
+                imageUrl: null,
+            })),
     ]
     return (
         <form
@@ -122,6 +129,7 @@ function GuidelineForm({
                                             )
                                         }
                                     />
+                                    <ChannelAvatar channel={channel} size="xs" />
                                     <bdi>{channel.name}</bdi>
                                 </label>
                             </li>

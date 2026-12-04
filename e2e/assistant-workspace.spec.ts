@@ -1080,8 +1080,9 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     expect(
         await projectAvatar.evaluate(element => getComputedStyle(element, '::before').content)
     ).toBe('"FN"')
-    expect(await column.locator('[data-initials="DP"]').count()).toBeGreaterThan(0)
-    await expect(column.locator('[data-initials="DP"]').first()).toHaveText('')
+    // GH #146: a channel without a platform or image shows a neutral mark, never initials.
+    expect(await column.locator('[data-channel-fallback="neutral"]').count()).toBeGreaterThan(0)
+    await expect(column.locator('[data-channel-fallback="neutral"]').first()).toHaveText('')
     expect(await page.locator('[data-dashboard-panes]').ariaSnapshot()).not.toMatch(
         /^\s*- text:.*\bDP\b/m
     )

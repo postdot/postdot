@@ -17,13 +17,13 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { AddIcon } from '@solar-icons/react/linear/add'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CodeFileIcon } from '@solar-icons/react/linear/code-file'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
 import { ChannelContentBuilder } from '@/components/channel-content-builder'
+import { ChoiceButton } from '@/components/choice-button'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import {
     api,
@@ -52,6 +52,7 @@ import * as m from '@/paraglide/messages.js'
 import { installedProviders, providerRegistry, type BuiltInProviderId } from '@/providers/registry'
 
 type ProfileChoice = 'manual-message' | BuiltInProviderId | 'custom'
+type ExecutionMode = 'automatic' | 'manual'
 
 export function ChannelCreationDialog({
     onCreate,
@@ -64,7 +65,8 @@ export function ChannelCreationDialog({
     readonly projectId: string
     readonly onCreate: (
         name: string,
-        profile: ChannelCreationProfile
+        profile: ChannelCreationProfile,
+        executionMode?: ExecutionMode
     ) => Promise<ChannelCreationOutcome>
     readonly pending: boolean
     readonly channels?: readonly ChannelIdentityPeer[]
@@ -97,6 +99,7 @@ export function ChannelCreationDialog({
     const [name, setName] = useState('')
     const [nameEdited, setNameEdited] = useState(false)
     const [choice, setChoice] = useState<ProfileChoice | null>(null)
+    const [executionMode, setExecutionMode] = useState<ExecutionMode>('automatic')
     const [templateId, setTemplateId] = useState(channelProfileTemplates[0]?.id ?? '')
     const [profileText, setProfileText] = useState('')
     const [builderValid, setBuilderValid] = useState(true)
@@ -109,6 +112,7 @@ export function ChannelCreationDialog({
         setName('')
         setNameEdited(false)
         setChoice(null)
+        setExecutionMode('automatic')
         setTemplateId(channelProfileTemplates[0]?.id ?? '')
         setProfileText('')
         setBuilderValid(true)
@@ -193,7 +197,12 @@ export function ChannelCreationDialog({
         setValidationError(null)
         setDefinitionIssues([])
         setDefinitionIssueCount(0)
-        const outcome = await onCreate(trimmedName, profile)
+        // GH #146: a platform keeps its rules whether Postdot posts or the person does.
+        const outcome = await onCreate(
+            trimmedName,
+            profile,
+            platformChoice(choice) ? executionMode : undefined
+        )
         if (outcome.created) {
             reset()
             setOpen(false)
@@ -307,8 +316,40 @@ export function ChannelCreationDialog({
                                     <p className="text-sm text-muted-foreground">
                                         {m.channel_manual_creation_help()}
                                     </p>
-                                ) : choice !== null && choice !== 'custom' ? (
-                                    <PlatformReadiness profile={choice} />
+                                ) : platformChoice(choice) ? (
+                                    <Field className="gap-1.5">
+                                        <FieldLabel id="new-channel-publishing">
+                                            {m.channel_publishing()}
+                                        </FieldLabel>
+                                        <div
+                                            className="grid grid-cols-2 gap-2 sm:max-w-sm"
+                                            role="radiogroup"
+                                            aria-labelledby="new-channel-publishing">
+                                            {(['automatic', 'manual'] as const).map(mode => (
+                                                <ChoiceButton
+                                                    key={mode}
+                                                    label={
+                                                        mode === 'automatic'
+                                                            ? m.channel_publishing_automatic()
+                                                            : m.channel_publishing_by_hand()
+                                                    }
+                                                    selected={executionMode === mode}
+                                                    onSelect={() => setExecutionMode(mode)}
+                                                />
+                                            ))}
+                                        </div>
+                                        {executionMode === 'automatic' ? (
+                                            <PlatformReadiness profile={choice} />
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground">
+                                                {m.channel_by_hand_platform_help({
+                                                    platform:
+                                                        providerRegistry.get(choice)?.name ??
+                                                        choice,
+                                                })}
+                                            </p>
+                                        )}
+                                    </Field>
                                 ) : null}
                                 <Field className="gap-1.5">
                                     <FieldLabel htmlFor="new-channel-name">
@@ -486,27 +527,22 @@ function ProfileChoiceButton({
     readonly onSelect: () => void
 }) {
     return (
-        <Button
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            variant="ghost"
-            className={`h-auto min-h-10 min-w-0 justify-start overflow-hidden px-3 py-2 text-left ${
-                selected
-                    ? 'bg-surface-inset text-foreground shadow-field hover:bg-surface-inset'
-                    : 'bg-surface-control/70 hover:bg-surface-control'
-            }`}
-            onClick={onSelect}>
-            <ChannelAvatar
-                channel={{ id: `profile:${value}`, name: label, profileId: value }}
-                size="sm"
-            />
-            <span className="min-w-0 truncate">{label}</span>
-            {selected ? (
-                <CheckIcon aria-hidden="true" className="ml-auto shrink-0 text-primary" />
-            ) : null}
-        </Button>
+        <ChoiceButton
+            label={label}
+            selected={selected}
+            onSelect={onSelect}
+            mark={
+                <ChannelAvatar
+                    channel={{ id: `profile:${value}`, name: label, profileId: value }}
+                    size="sm"
+                />
+            }
+        />
     )
+}
+
+function platformChoice(choice: ProfileChoice | null): choice is BuiltInProviderId {
+    return choice !== null && choice !== 'manual-message' && choice !== 'custom'
 }
 
 /**

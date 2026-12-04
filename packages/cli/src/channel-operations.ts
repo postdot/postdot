@@ -97,8 +97,15 @@ export function registerChannelOperations(program: Command) {
                 'youtube',
             ])
         )
+        command.addOption(
+            new Option(
+                '--execution-mode <value>',
+                'automatic, or manual to publish by hand with the platform profile'
+            ).choices(['automatic', 'manual'])
+        )
         runOperation<{
             name: string
+            executionMode?: 'automatic' | 'manual'
             profile?:
                 | 'manual-message'
                 | 'linkedin'
@@ -112,9 +119,11 @@ export function registerChannelOperations(program: Command) {
                 | 'x'
                 | 'youtube'
         }>(command, 'project', ({ client, projectId, options }) =>
-            client.api
-                .projects({ projectId })
-                .channels.post({ name: options.name, profile: options.profile })
+            client.api.projects({ projectId }).channels.post({
+                name: options.name,
+                profile: options.profile,
+                executionMode: options.executionMode,
+            })
         )
     }
     {
@@ -323,16 +332,48 @@ export function registerChannelOperations(program: Command) {
             commandAt(
                 program,
                 'channels upgrade-profile',
-                'Upgrade a channel to the current shipped profile preset.'
+                'Upgrade a channel to the current shipped profile preset, or give a channel published by hand a platform profile.'
             )
         )
         requireConfirmation(command)
         command.requiredOption('--channel <value>', 'Channel id')
-        runOperation<{ channel: string }>(command, 'project', ({ client, projectId, options }) =>
+        command.addOption(
+            new Option(
+                '--profile <value>',
+                'Platform profile for a channel published by hand with generic rules'
+            ).choices([
+                'linkedin',
+                'bluesky',
+                'mastodon',
+                'discord',
+                'telegram',
+                'facebook',
+                'instagram',
+                'devto',
+                'x',
+                'youtube',
+            ])
+        )
+        runOperation<{
+            channel: string
+            profile?:
+                | 'linkedin'
+                | 'bluesky'
+                | 'mastodon'
+                | 'discord'
+                | 'telegram'
+                | 'facebook'
+                | 'instagram'
+                | 'devto'
+                | 'x'
+                | 'youtube'
+        }>(command, 'project', ({ client, projectId, options }) =>
             client.api
                 .projects({ projectId })
                 .channels({ channelId: options.channel })
-                .profile.upgrade.post(undefined)
+                .profile.upgrade.post(
+                    options.profile === undefined ? undefined : { profile: options.profile }
+                )
         )
     }
     {

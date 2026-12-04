@@ -309,6 +309,7 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                         subjectId: user.id,
                         name: body.name,
                         profile: resolveChannelProfile(body.profile),
+                        executionMode: body.executionMode,
                     })
                 } catch (error) {
                     if (error instanceof ChannelProfileValidationError) {

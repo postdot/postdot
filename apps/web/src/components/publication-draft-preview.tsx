@@ -220,6 +220,10 @@ export function PublicationDraftPreview({
         renderDefaultMedia()
     )
 
+    // X, Bluesky and Mastodon draw a self-thread as one conversation: the first post with its
+    // actions, then each reply under it, avatars joined by the thread line.
+    const threadLayout = social && !professional && thread.length > 0
+
     const postBody = (
         <>
             {BeforeTitle ? <BeforeTitle target={target} /> : null}
@@ -237,8 +241,13 @@ export function PublicationDraftPreview({
 
             {preview.hasText ? (
                 <CopyableText
-                    action="copy-text"
-                    label={m.manual_kit_copy_text()}
+                    // In a thread, each message is copied on its own and in order (GH #146).
+                    action={threadLayout ? 'copy-message-1' : 'copy-text'}
+                    label={
+                        threadLayout
+                            ? m.preview_copy_message({ number: 1 })
+                            : m.manual_kit_copy_text()
+                    }
                     text={copyable ? preview.body : undefined}>
                     {article ? (
                         <PublicationArticleBody body={preview.body} />
@@ -326,10 +335,6 @@ export function PublicationDraftPreview({
             <FeedPreviewGlyph profile={platform} action="share" />
         </>
     )
-    // X, Bluesky and Mastodon draw a self-thread as one conversation: the first post with its
-    // actions, then each reply under it, avatars joined by the thread line.
-    const threadLayout = social && !professional && thread.length > 0
-
     return (
         <section
             data-publication-draft-preview="true"
@@ -339,7 +344,11 @@ export function PublicationDraftPreview({
                 data-preview-platform={platform}
                 className={cn(
                     'min-w-0 overflow-hidden bg-surface-raised shadow-surface',
-                    definition ? 'font-[Arial,sans-serif]' : undefined,
+                    // The platform's own fonts are never loaded: the system stack reads close
+                    // enough to every platform without weight or licenses (GH #146).
+                    definition
+                        ? "font-[system-ui,-apple-system,'Segoe_UI',Roboto,'Helvetica_Neue',Arial,sans-serif]"
+                        : undefined,
                     professional
                         ? 'rounded-lg border border-[#e8e8e8] bg-white text-[#1f2328] dark:border-[#38434f] dark:bg-[#1b1f23] dark:text-[#e9e9e9] [&_.text-muted-foreground]:text-[#60666f] dark:[&_.text-muted-foreground]:text-[#b0b7bf]'
                         : message

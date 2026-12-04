@@ -96,7 +96,7 @@ export function ExistingPostChannels({
                         session.applying ||
                         session.applyResults[target.id]?.state === 'unconfirmed'
                     const automaticAvailable =
-                        editor.profile.profile.execution.kind !== 'manual' &&
+                        editor.channel.executionMode === 'automatic' &&
                         connections.some(
                             connection =>
                                 connection.channelId === target.channelId &&

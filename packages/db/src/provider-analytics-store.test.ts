@@ -276,6 +276,10 @@ describe('provider analytics store', () => {
             const publicationId = created.publications[0]?.id
             if (publicationId === undefined) throw new Error('The publication ID is missing')
 
+            // A channel published by hand refuses publishers (GH #146).
+            await database.sql
+                .statement("update channels set execution_mode = 'automatic' where id = ?1")
+                .run(channel.id)
             await database.sql
                 .statement(
                     'insert into publishers (id, workspace_id, channel_id, kind, created_at, updated_at) ' +

@@ -3,6 +3,7 @@ import lorelei from '@dicebear/styles/lorelei.json' with { type: 'json' }
 import { Icon } from '@iconify/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@postdot/ui/components/avatar'
 import { cn } from '@postdot/ui/lib/utils'
+import { PenNewSquareIcon } from '@solar-icons/react/linear/pen-new-square'
 import { useMemo, type HTMLAttributes } from 'react'
 
 import type { Channel } from '@/lib/api'
@@ -82,14 +83,17 @@ export function MonogramAvatar({
     )
 }
 
-/** "Spring launch" → "SL", "Newsroom" → "N". */
+/**
+ * "Spring launch" → "SL", "Newsroom" → "N", "X.com (@postdot)" → "XP". Only letters and digits
+ * count, so punctuation never becomes an initial (GH #146).
+ */
 export function identityInitials(name: string): string {
-    const words = name.trim().split(/\s+/).filter(Boolean)
-    const letters =
-        words.length > 1
-            ? [words[0], words[1]].map(word => Array.from(word!)[0] ?? '')
-            : [Array.from(words[0] ?? '')[0] ?? '']
-    return letters.join('').toLocaleUpperCase() || '·'
+    const words = name
+        .trim()
+        .split(/\s+/)
+        .map(word => Array.from(word).find(character => /[\p{L}\p{N}]/u.test(character)))
+        .filter((initial): initial is string => initial !== undefined)
+    return words.slice(0, 2).join('').toLocaleUpperCase() || '·'
 }
 
 function identityHue(seed: string): number {
@@ -139,28 +143,39 @@ export function ChannelAvatar({
     const icon = getChannelIcon(channel.profileId)
     const variant = useChannelVariant(channel.id)
     const storedImage = useChannelImage(channel.id)
+    const imageUrl = channel.imageUrl === undefined ? storedImage : channel.imageUrl
 
+    // GH #146: the platform's mark when the channel follows a platform, its own image when it
+    // has one, otherwise a neutral mark. A channel name is never cut into initials: names such
+    // as "X.com (@postdot)" are made of punctuation.
     return (
         <span
             aria-hidden="true"
             data-channel-avatar="true"
             data-channel-profile={channel.profileId}
+            data-channel-fallback={icon === undefined && !imageUrl ? 'neutral' : undefined}
             className={cn(
                 'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md',
                 channelAvatarSizeClass[size],
-                icon === undefined ? undefined : 'bg-white',
+                icon !== undefined
+                    ? 'bg-white'
+                    : imageUrl
+                      ? undefined
+                      : 'bg-surface-inset text-muted-foreground',
                 className
             )}
             {...props}>
             {icon !== undefined ? (
                 <Icon icon={icon} className={channelLogoSizeClass[size]} />
-            ) : (
+            ) : imageUrl ? (
                 <MonogramAvatar
-                    className={cn('size-full', channelInitialsSizeClass[size])}
+                    className="size-full"
                     name={channel.name}
-                    imageUrl={channel.imageUrl === undefined ? storedImage : channel.imageUrl}
+                    imageUrl={imageUrl}
                     seed={`channel:${channel.id}`}
                 />
+            ) : (
+                <PenNewSquareIcon aria-hidden="true" className={channelLogoSizeClass[size]} />
             )}
             {icon !== undefined && variant !== undefined && size !== 'xs' ? (
                 <span
@@ -197,13 +212,6 @@ const channelAvatarSizeClass: Record<ChannelAvatarSize, string> = {
     sm: 'size-6',
     md: 'size-8',
     lg: 'size-10',
-}
-
-const channelInitialsSizeClass: Record<ChannelAvatarSize, string> = {
-    xs: 'text-[7px]',
-    sm: 'text-[10px]',
-    md: 'text-xs',
-    lg: 'text-sm',
 }
 
 const channelLogoSizeClass: Record<ChannelAvatarSize, string> = {

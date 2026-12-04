@@ -222,6 +222,10 @@ export type FacebookPageChoices = NonNullable<
 export type ChannelCreationProfile = NonNullable<
     NonNullable<Parameters<ProjectRoute['channels']['post']>[0]>['profile']
 >
+/** A built-in platform a channel published by hand can take (GH #146). */
+export type ChannelPlatformProfile = NonNullable<
+    NonNullable<Parameters<ChannelRoute['profile']['upgrade']['post']>[0]>['profile']
+>
 export type CustomChannelProfileInput = Readonly<
     Extract<ChannelCreationProfile, { origin: 'custom' }>
 >

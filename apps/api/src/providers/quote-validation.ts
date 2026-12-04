@@ -27,6 +27,8 @@ export function createQuoteValidation(
         if (content?.quoteUrl === undefined) return
         const profile = await manual.getChannelProfileState(projectId, channelId, subjectId)
         if (profile?.active.profile.execution.kind !== 'built_in') return
+        // A channel published by hand quotes on the platform itself: nothing to check here.
+        if (profile.channel.executionMode === 'manual') return
         try {
             const connection = await publisher?.publisherStore.getPublisherConnection(
                 projectId,

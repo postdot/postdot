@@ -20,7 +20,7 @@ import {
     IdentityImageSection,
     type IdentityImageEditorHandle,
 } from '@/components/identity-image-section'
-import { channelHasBrandIcon } from '@/components/identity-visuals'
+import { ChannelAvatar, channelHasBrandIcon } from '@/components/identity-visuals'
 import type { Channel } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -104,8 +104,9 @@ export function ChannelLifecycleDialog({
                             />
                         </Field>
                     ) : (
-                        <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
-                            {channel.name}
+                        <p className="flex min-w-0 items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+                            <ChannelAvatar channel={channel} size="xs" />
+                            <span className="min-w-0 break-words">{channel.name}</span>
                         </p>
                     )}
 

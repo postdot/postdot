@@ -51,6 +51,7 @@ export function createChannelProfileImpactAssessor(
         select drafts.id,
                drafts.publication_id as publicationId,
                drafts.content_json as contentJson,
+               drafts.profile_version_id as profileVersionId,
                publications.delivery_mode as deliveryMode,
                drafts.revision
         from publication_working_drafts as drafts
@@ -59,7 +60,7 @@ export function createChannelProfileImpactAssessor(
            and publications.id = drafts.publication_id
         where drafts.project_id = ?1
           and publications.channel_id = ?2
-          and publications.state in ('draft', 'scheduled', 'failed')
+          and publications.state in ('draft', 'scheduled', 'ready', 'failed')
         order by drafts.id
     `)
     const listProfileImpactTargetsStatement = sql.statement<
@@ -70,6 +71,7 @@ export function createChannelProfileImpactAssessor(
                publications.id as publicationId,
                publications.target_revision_id as targetRevisionId,
                target_revisions.content_json as contentJson,
+               target_revisions.profile_version_id as profileVersionId,
                publications.delivery_mode as deliveryMode,
                publications.scheduled_at as scheduledAt,
                publications.state

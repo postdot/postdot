@@ -92,11 +92,13 @@ function validation(
     application: { state: string; quotePostsEnabled: boolean } | null = {
         state: 'active',
         quotePostsEnabled: true,
-    }
+    },
+    executionMode: 'automatic' | 'manual' = 'automatic'
 ) {
     const requests: string[] = []
     const manual = {
         getChannelProfileState: async () => ({
+            channel: { executionMode },
             active: { profile: { execution: { kind: 'built_in' } } },
         }),
     }
@@ -141,6 +143,14 @@ describe('quote checks before scheduling', () => {
     it('ignores content without a quote', async () => {
         const { quotes } = validation(null)
         await quotes.checkContent('project', 'channel', 'user', { text: 'Plain' })
+    })
+
+    it('leaves a quote alone on a channel published by hand (GH #146)', async () => {
+        const { quotes, requests } = validation(null, {}, null, 'manual')
+        await quotes.checkContent('project', 'channel', 'user', {
+            quoteUrl: 'https://x.com/a/status/1',
+        })
+        expect(requests).toEqual([])
     })
 
     it('requires a connected account on a provider that quotes', async () => {

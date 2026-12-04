@@ -64,6 +64,14 @@ def comparable(editor, shared=False):
     for owner, key in added:
         if key in owner and owner[key] in (None, "", [], {}):
             owner.pop(key)
+    # Releases after alpha.15 report how a channel is published (GH #146); it must match its
+    # profile execution.
+    channel = editor_copy.get("channel")
+    profile = editor_copy.get("profile", {}).get("profile", {})
+    if isinstance(channel, dict) and "executionMode" in channel:
+        manual = profile.get("execution", {}).get("kind") == "manual"
+        if channel["executionMode"] == ("manual" if manual else "automatic"):
+            channel.pop("executionMode")
     for name in ("profile", "selectedTargetProfile"):
         profile = copy.get("editor", {}).get(name)
         if isinstance(profile, dict):

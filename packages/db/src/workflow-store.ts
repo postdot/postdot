@@ -306,7 +306,7 @@ export function createWorkflowStore(
               and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = jobs.project_id and state <> 'active')
               and publications.delivery_mode = 'automatic'
               and publications.review_state = 'compatible'
-              and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id)
+              and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id and channels.execution_mode = 'automatic')
               and publications.target_revision_id is not null
 
             union all
@@ -445,7 +445,7 @@ export function createWorkflowStore(
               and publications.state in ('scheduled', 'ready')
               and publications.delivery_mode = 'automatic'
               and publications.review_state = 'compatible'
-              and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id)
+              and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id and channels.execution_mode = 'automatic')
               and publications.target_revision_id is not null
             order by ${cadenceEligibleAtSql(sql.dialect)}, jobs.id
             limit 1
@@ -604,6 +604,10 @@ export function createWorkflowStore(
           and publications.state in ('scheduled', 'ready')
           and publications.delivery_mode = 'automatic'
           and publications.review_state = 'compatible'
+          and exists (
+              select 1 from channels
+              where channels.id = publications.channel_id and channels.execution_mode = 'automatic'
+          )
           and revisions.delivery_mode = 'automatic'
         on conflict(project_id, job_id) do nothing
     `)
