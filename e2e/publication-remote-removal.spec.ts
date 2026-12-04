@@ -50,17 +50,22 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     await page.route(
         url => url.pathname === `${publicationPath}/editor`,
         async route => {
-            const actual = await route.fetch()
-            const body = await actual.json()
-            body.editor.publication = {
-                ...body.editor.publication,
-                state: 'published',
-                externalId: '100',
-                externalUrl: 'https://social.example/@community/100',
-                publishedAt,
-                remoteRemoval,
+            try {
+                const actual = await route.fetch()
+                const body = await actual.json()
+                body.editor.publication = {
+                    ...body.editor.publication,
+                    state: 'published',
+                    externalId: '100',
+                    externalUrl: 'https://social.example/@community/100',
+                    publishedAt,
+                    remoteRemoval,
+                }
+                await route.fulfill({ response: actual, json: body })
+            } catch (error) {
+                // A refetch or the end of the test can dispose the response mid-request.
+                if (!/disposed|closed|ended/i.test(String(error))) throw error
             }
-            await route.fulfill({ response: actual, json: body })
         }
     )
     const requests: unknown[] = []
@@ -320,15 +325,20 @@ for (const provider of ['devto', 'instagram'] as const) {
         await page.route(
             url => url.pathname === `${path}/editor`,
             async route => {
-                const response = await route.fetch()
-                const body = await response.json()
-                body.editor.publication = {
-                    ...body.editor.publication,
-                    state: 'published',
-                    externalId: '123',
-                    publishedAt: Date.now(),
+                try {
+                    const response = await route.fetch()
+                    const body = await response.json()
+                    body.editor.publication = {
+                        ...body.editor.publication,
+                        state: 'published',
+                        externalId: '123',
+                        publishedAt: Date.now(),
+                    }
+                    await route.fulfill({ response, json: body })
+                } catch (error) {
+                    // A refetch or the end of the test can dispose the response mid-request.
+                    if (!/disposed|closed|ended/i.test(String(error))) throw error
                 }
-                await route.fulfill({ response, json: body })
             }
         )
         await page.route(`**/api/projects/${project.id}/publishers`, async route => {
