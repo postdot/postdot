@@ -164,8 +164,10 @@ async function listChannels(api: AssistantApi, project: Project): Promise<readon
 }
 
 /**
- * Thread messages and the first comment go in their own fields, per channel: a channel without
- * threads or first comments keeps the first message only, and the result says so.
+ * Thread messages and the first comment go in their own fields, per channel. Without a first
+ * comment, a channel with threads ends the thread with the reply, as Studio's split does; other
+ * channels keep the first message only, and the result says so. The post already exists, so a
+ * failed write becomes a note instead of an error that would invite a duplicate retry.
  */
 async function addStructuredParts(
     api: AssistantApi,
@@ -186,38 +188,57 @@ async function addStructuredParts(
     for (const publication of publications) {
         const path = `/api/projects/${encode(project.id)}/publications/${encode(String(publication.id))}`
         const name = channels.find(item => item.id === publication.channelId)?.name ?? ''
-        if (thread.length > 0) {
-            const body = await ok(api, 'GET', `${path}/editor`)
-            const editor = isRecord(body.editor) ? body.editor : {}
-            const profile = isRecord(editor.profile) ? editor.profile.profile : null
-            const draft = isRecord(editor.draft) ? editor.draft : null
-            if (
-                isRecord(profile) &&
-                draft &&
-                profileSupportsThread(profile as { contentSchema: unknown })
-            ) {
-                await ok(api, 'PATCH', `${path}/draft`, {
-                    expectedRevision: draft.revision,
-                    targetContent: {
-                        ...(isRecord(draft.content) ? draft.content : {}),
-                        thread: thread.map(text => ({ text })),
-                    },
-                })
-            } else notes.push(`${name} has no thread messages: only the first message is there.`)
-        }
-        if (firstComment !== null) {
-            const response = await api.call('GET', `${path}/first-comment`)
-            const state = isRecord(response.body) ? response.body : null
-            if (response.status === 200 && state?.canConfigure === true) {
-                await ok(api, 'PUT', `${path}/first-comment`, {
-                    text: firstComment,
-                    delaySeconds: 0,
-                    expectedRevision: 0,
-                })
-            } else
+        try {
+            let commentTaken = false
+            if (firstComment !== null) {
+                const response = await api.call('GET', `${path}/first-comment`)
+                const state = isRecord(response.body) ? response.body : null
+                if (response.status === 200 && state?.canConfigure === true) {
+                    await ok(api, 'PUT', `${path}/first-comment`, {
+                        text: firstComment,
+                        delaySeconds: 0,
+                        expectedRevision: 0,
+                    })
+                    commentTaken = true
+                }
+            }
+            const messages =
+                firstComment !== null && !commentTaken ? [...thread, firstComment] : thread
+            let threadTaken = false
+            if (messages.length > 0) {
+                const body = await ok(api, 'GET', `${path}/editor`)
+                const editor = isRecord(body.editor) ? body.editor : {}
+                const profile = isRecord(editor.profile) ? editor.profile.profile : null
+                const draft = isRecord(editor.draft) ? editor.draft : null
+                if (
+                    isRecord(profile) &&
+                    draft &&
+                    profileSupportsThread(profile as { contentSchema: unknown })
+                ) {
+                    await ok(api, 'PATCH', `${path}/draft`, {
+                        expectedRevision: draft.revision,
+                        targetContent: {
+                            ...(isRecord(draft.content) ? draft.content : {}),
+                            thread: messages
+                                .slice(0, MAX_THREAD_MESSAGES - 1)
+                                .map(text => ({ text })),
+                        },
+                    })
+                    threadTaken = true
+                } else if (thread.length > 0)
+                    notes.push(`${name} has no thread messages: only the first message is there.`)
+            }
+            if (firstComment !== null && !commentTaken)
                 notes.push(
-                    `${name} takes no first comment here: post the reply by hand after publishing.`
+                    threadTaken
+                        ? `${name} takes no first comment here: the reply is the last thread message.`
+                        : `${name} takes no first comment here: post the reply by hand after publishing.`
                 )
+        } catch (error) {
+            if (!(error instanceof AssistantToolError)) throw error
+            notes.push(
+                `${name}: the draft exists, but its thread or first comment was not saved (${error.message}). Fix that draft; do not create the post again.`
+            )
         }
     }
     return notes
@@ -1251,7 +1272,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     minLength: 1,
                     maxLength: 8_000,
                     description:
-                        'A reply Postdot posts under the publication after it goes out, on channels published automatically that take one.',
+                        'A reply Postdot posts under the publication after it goes out, on channels published automatically that take one. Elsewhere it ends the thread.',
                 },
                 title: { type: 'string', maxLength: 200, description: 'A short internal title.' },
                 channels: {

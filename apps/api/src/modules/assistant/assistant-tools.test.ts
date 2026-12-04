@@ -886,6 +886,10 @@ describe('create_draft structure (GH #147)', () => {
         )
         expect(writes).toEqual([
             {
+                path: 'px/first-comment',
+                body: { text: 'Links: https://postdot.app', delaySeconds: 0, expectedRevision: 0 },
+            },
+            {
                 path: 'px/draft',
                 body: {
                     expectedRevision: 2,
@@ -895,12 +899,87 @@ describe('create_draft structure (GH #147)', () => {
                     },
                 },
             },
-            {
-                path: 'px/first-comment',
-                body: { text: 'Links: https://postdot.app', delaySeconds: 0, expectedRevision: 0 },
-            },
         ])
         expect(result).toContain('Blog has no thread messages')
         expect(result).toContain('Blog takes no first comment here')
+    })
+
+    test('ends the thread with the reply without a first comment, and never fails late', async () => {
+        const writes: unknown[] = []
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/channels': () => ({
+                status: 200,
+                body: {
+                    channels: [
+                        { id: 'x', name: 'X', state: 'active', execution: { kind: 'manual' } },
+                        { id: 'y', name: 'Y', state: 'active', execution: { kind: 'manual' } },
+                    ],
+                },
+            }),
+            'POST /api/projects/p1/posts': () => ({
+                status: 201,
+                body: {
+                    publications: [
+                        { id: 'px', channelId: 'x' },
+                        { id: 'py', channelId: 'y' },
+                    ],
+                },
+            }),
+            'GET /api/projects/p1/publications/px/first-comment': () => ({
+                status: 200,
+                body: { canConfigure: false, firstComment: null },
+            }),
+            'GET /api/projects/p1/publications/py/first-comment': () => ({
+                status: 200,
+                body: { canConfigure: false, firstComment: null },
+            }),
+            'GET /api/projects/p1/publications/px/editor': () => ({
+                status: 200,
+                body: {
+                    editor: {
+                        profile: { profile: { contentSchema: { properties: { thread: {} } } } },
+                        draft: { revision: 1, content: { text: 'First' } },
+                    },
+                },
+            }),
+            'GET /api/projects/p1/publications/py/editor': () => ({
+                status: 200,
+                body: {
+                    editor: {
+                        profile: { profile: { contentSchema: { properties: { thread: {} } } } },
+                        draft: { revision: 1, content: { text: 'First' } },
+                    },
+                },
+            }),
+            'PATCH /api/projects/p1/publications/px/draft': body => {
+                writes.push(body)
+                return { status: 200, body: {} }
+            },
+            'PATCH /api/projects/p1/publications/py/draft': () => ({
+                status: 409,
+                body: { error: { code: 'conflict', message: 'The draft changed.' } },
+            }),
+        })
+        const result = await tool('create_draft').run(
+            {
+                project: 'p1',
+                text: 'First',
+                thread: ['Second'],
+                firstComment: 'Links',
+                channels: ['X', 'Y'],
+            },
+            api
+        )
+        expect(writes).toEqual([
+            {
+                expectedRevision: 1,
+                targetContent: { text: 'First', thread: [{ text: 'Second' }, { text: 'Links' }] },
+            },
+        ])
+        expect(result).toContain('Draft created.')
+        expect(result).toContain('X takes no first comment here: the reply is the last thread')
+        expect(result).toContain('Y: the draft exists')
+        expect(result).toContain('do not create the post again')
     })
 })
