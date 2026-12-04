@@ -124,3 +124,85 @@ test('splits a marked thread into messages after a preview, and undoes it', asyn
     await expect(page.locator('[data-thread-split-suggestion]')).toBeVisible()
     await expect(editor.locator('[data-thread-message]')).toHaveCount(0)
 })
+
+// GH #158: "Remove the markers" saves the quote first, then rewrites the post text as it is by then.
+// Text typed while the quote saves stays, and another open tab sees the quote without a reload.
+test('keeps text typed while the quote saves before the markers are removed', async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(90_000)
+    expect(
+        (
+            await page.request.post('/api/auth/sign-up/email', {
+                data: {
+                    name: 'Marker cleaner',
+                    email: `thread-clean-${randomUUID()}@example.test`,
+                    password: 'marker-cleaner-password',
+                },
+            })
+        ).status()
+    ).toBe(200)
+    const project = await page.request.post('/api/projects', { data: { name: 'Markers' } })
+    const projectId = ((await project.json()) as { project: { id: string } }).project.id
+    // LinkedIn takes no thread, so "All channels" offers to remove the markers.
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'LinkedIn', profile: 'linkedin', executionMode: 'manual' },
+    })
+    const channelId = ((await channel.json()) as { channel: { id: string } }).channel.id
+    const post = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: markedText }, media: [] },
+            publications: [{ channelId, deliveryMode: 'manual' }],
+        },
+    })
+    expect(post.status()).toBe(201)
+    const postId = ((await post.json()) as { post: { id: string } }).post.id
+    const postUrl = `/dashboard/projects/${projectId}/posts/${postId}`
+
+    const other = await context.newPage()
+    await other.goto(postUrl)
+    await expect(other.locator('[data-shared-thread-hint]')).toBeVisible()
+    await expect(other.locator('[data-post-pending-quotes]')).toHaveCount(0)
+
+    await page.goto(postUrl)
+    const editor = page.getByRole('textbox', {
+        name: en.publication_new_source_content,
+        exact: true,
+    })
+    await expect(editor).toHaveAttribute('contenteditable', 'true')
+    // The quote is held on its way to the server until the typing below is done.
+    let release!: () => void
+    const held = new Promise<void>(resolve => {
+        release = resolve
+    })
+    let quoteRequested!: () => void
+    const requested = new Promise<void>(resolve => {
+        quoteRequested = resolve
+    })
+    await page.route(`**/api/projects/${projectId}/posts/${postId}/pending-quotes`, async route => {
+        if (route.request().method() !== 'POST') return route.continue()
+        quoteRequested()
+        await held
+        await route.continue()
+    })
+    await page.locator('[data-shared-thread-clean]').click()
+    await requested
+    await editor.getByText('onto a text box.', { exact: false }).click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' Typed while saving.')
+    release()
+
+    await expect(editor).not.toContainText('[Post 1/3')
+    await expect(editor).toContainText('onto a text box. Typed while saving.')
+    await expect(editor).toContainText('Links in reply.')
+    await expect(editor).not.toContainText('Big milestone on Postdot')
+    await expect(page.locator('[data-post-pending-quotes]')).toContainText(
+        'Big milestone on Postdot'
+    )
+    // The other tab is told through the post's live updates.
+    await expect(other.locator('[data-post-pending-quotes]')).toContainText(
+        'Big milestone on Postdot'
+    )
+    await other.close()
+})

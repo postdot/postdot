@@ -50,3 +50,40 @@ export async function keepQuotes(
     }
     return added
 }
+
+type Quote = { readonly label: string; readonly text: string }
+
+/**
+ * Keeps the quotes of a text that is about to be rewritten, then rewrites the text as it is once
+ * they are saved, never as it was read before the request, so nothing typed meanwhile is lost
+ * (GH #158). `quotes` and `rewrite` must read the latest state. Quotes typed while the first ones
+ * were saved are kept in another round. When the text has nothing left to rewrite, the quotes kept
+ * for it are removed again and the result is null. A failed save removes them too, then throws.
+ */
+export async function keepQuotesThenRewrite<Undo>(steps: {
+    /** The quotes the text has now, or null when it has nothing to rewrite any more. */
+    readonly quotes: () => readonly Quote[] | null
+    readonly keep: (quotes: readonly Quote[]) => Promise<string[]>
+    readonly forget: (ids: readonly string[]) => void
+    readonly rewrite: () => Undo
+}): Promise<{ readonly kept: readonly string[]; readonly undo: Undo } | null> {
+    const kept: string[] = []
+    const saved = new Set<string>()
+    for (;;) {
+        const current = steps.quotes()
+        if (current === null) {
+            if (kept.length > 0) steps.forget(kept)
+            return null
+        }
+        const missing = current.filter(quote => !saved.has(quote.text))
+        // Read and rewrite in the same turn: nothing can be typed in between.
+        if (missing.length === 0) return { kept, undo: steps.rewrite() }
+        try {
+            kept.push(...(await steps.keep(missing)))
+        } catch (error) {
+            if (kept.length > 0) steps.forget(kept)
+            throw error
+        }
+        for (const quote of missing) saved.add(quote.text)
+    }
+}
