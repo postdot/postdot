@@ -547,6 +547,19 @@ test('X account collection is manual and gated by the application that issued th
             })
         )
         expect(requests).toBe(1)
+
+        // A channel published by hand has no account to read with (ADR-109).
+        const byHand = (await f.manual.createChannel({
+            projectId: f.projectId,
+            subjectId: f.ownerId,
+            name: 'X by hand',
+            profile: xChannelProfile,
+            executionMode: 'manual',
+        }))!
+        expect(
+            (await f.request(`${route}/collect`, f.cookie, 'POST', { channelId: byHand.id })).status
+        ).toBe(404)
+        expect(requests).toBe(1)
     } finally {
         globalThis.fetch = originalFetch
         await closeTestDatabase(f.database)

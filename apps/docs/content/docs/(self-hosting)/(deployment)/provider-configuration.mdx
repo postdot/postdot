@@ -224,7 +224,9 @@ Provider setup remains provider-specific:
   API approval. Turn on **Community Management API** for the approved stored
   application, then reconnect its channels. `LINKEDIN_COMMUNITY_MANAGEMENT=true`
   only seeds that setting when you add the application whose client ID matches
-  `LINKEDIN_CLIENT_ID`.
+  `LINKEDIN_CLIENT_ID`. A stored application added before this setting existed
+  starts with it off, even when its client ID matches: turn it on once after
+  upgrading.
 - DEV.to uses an API key entered when connecting its project channel and does
   not use the Bluesky metadata or callback model.
 - Providers with per-instance or token-based flows may need only the instance

@@ -295,7 +295,8 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
             const changed = await sql
                 .statement(`
                 update ${comments[action]}
-                set state = ?1, external_id = ?2, last_error = ?3, updated_at = ?4
+                set state = ?1, external_id = ?2, last_error = ?3,
+                    updated_at = case when created_at > ?4 then created_at else ?4 end
                     ${action === 'comment' ? ', revision = revision + 1' : ''}
                 where project_id = ?5 and publication_id = ?6 and ${action === 'comment' ? "id || ':' || cast(revision as text)" : 'id'} = ?7 and state = 'ambiguous'
             `)

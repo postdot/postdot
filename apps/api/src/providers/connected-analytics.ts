@@ -50,9 +50,19 @@ export function createConnectedAnalytics<const Id extends string>(
             const channel = channels?.find(item => item.id === channelId)
             if (
                 channel?.execution.kind !== 'built_in' ||
-                channel.execution.contractId !== policy.id
+                channel.execution.contractId !== policy.id ||
+                // A channel published by hand has no account to read with (ADR-109).
+                channel.executionMode === 'manual'
             )
                 return null
+            const editor =
+                publicationId === undefined
+                    ? undefined
+                    : await options.manualStore.getPublicationEditorState(
+                          projectId,
+                          publicationId,
+                          subjectId
+                      )
             const connection = await options.publisher.publisherStore.getPublisherConnection(
                 projectId,
                 channelId,
@@ -95,15 +105,7 @@ export function createConnectedAnalytics<const Id extends string>(
                             projectId,
                             postId: content?.providerSubjectId,
                             at,
-                            publishedAt: publicationId
-                                ? ((
-                                      await options.manualStore.getPublicationEditorState(
-                                          projectId,
-                                          publicationId,
-                                          subjectId
-                                      )
-                                  )?.publication.publishedAt ?? null)
-                                : null,
+                            publishedAt: editor?.publication.publishedAt ?? null,
                         })
                     } catch {
                         metrics = 'temporarily_unavailable'

@@ -29,6 +29,8 @@ test('sends the LinkedIn nested parent and keeps a lost acknowledgement ambiguou
             signal: AbortSignal.timeout(1_000),
         },
         async (input, init) => {
+            // Rest.li 2.0 path keys escape the comment URN's parentheses as well.
+            expect(new URL(String(input)).pathname).not.toMatch(/[(),:]/)
             expect(decodeURIComponent(new URL(String(input)).pathname)).toBe(
                 `/rest/socialActions/${parent}/comments`
             )

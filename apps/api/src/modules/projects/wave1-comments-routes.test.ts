@@ -741,6 +741,63 @@ test('LinkedIn organization replies use the pinned page and a lost acknowledgeme
             'GET /rest/socialActions/urn:li:share:123/comments',
             `POST /rest/socialActions/${parent}/comments`,
         ])
+
+        // The owner checks LinkedIn and records the reply; nothing is sent again (#148).
+        const review = `/api/projects/${fixture.projectId}/publications/${publicationId}/platform-review`
+        const listed = (await (await fixture.request(review, fixture.cookie)).json()) as {
+            actions: { action: string; id: string; text: string | null }[]
+        }
+        expect(listed.actions).toEqual([
+            expect.objectContaining({ action: 'reply', text: 'Thanks' }),
+        ])
+        const resolved = await fixture.request(review, fixture.cookie, 'POST', {
+            action: 'reply',
+            attemptId: listed.actions[0]!.id,
+            observed: 'done',
+            externalId: 'urn:li:comment:(urn:li:activity:123,789)',
+        })
+        expect(resolved.status).toBe(200)
+        await fixture.publicationReplies.processDueEvents()
+        expect(
+            await (await fixture.request(`${path}/replies`, fixture.cookie)).json()
+        ).toMatchObject({ replies: [{ state: 'sent' }] })
+        expect(requests).toHaveLength(2)
+
+        // A channel published by hand has no account to read or reply with (ADR-109).
+        const byHand = (await fixture.manual.createChannel({
+            projectId: fixture.projectId,
+            subjectId: fixture.userId,
+            name: 'LinkedIn by hand',
+            profile: linkedinChannelProfile,
+            executionMode: 'manual',
+        }))!
+        const manualPost = (await fixture.manual.createPost({
+            projectId: fixture.projectId,
+            subjectId: fixture.userId,
+            sourceContent: { body: { format: 'plain_text', text: 'By hand' }, media: [] },
+            publications: [{ channelId: byHand.id, deliveryMode: 'manual' }],
+        }))!
+        const manualId = manualPost.publications[0]!.id
+        await markPublished({
+            fixture,
+            channelId: byHand.id,
+            publicationId: manualId,
+            externalId: 'urn:li:share:124',
+        })
+        const manualPath = `/api/projects/${fixture.projectId}/publications/${manualId}/comments`
+        expect(
+            (await fixture.request(`${manualPath}/refresh`, fixture.cookie, 'POST', {})).status
+        ).toBe(404)
+        expect(
+            (
+                await fixture.request(`${manualPath}/replies`, fixture.cookie, 'POST', {
+                    requestId: crypto.randomUUID(),
+                    parentUri: parent,
+                    text: 'Not sent',
+                })
+            ).status
+        ).toBe(409)
+        expect(requests).toHaveLength(2)
     } finally {
         globalThis.fetch = originalFetch
         await closeTestDatabase(fixture.database)

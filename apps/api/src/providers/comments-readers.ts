@@ -21,6 +21,8 @@ export interface CommentReadContext {
     readonly subjectId: string
     readonly externalId: string
     readonly externalUrl: string | null
+    /** A channel published by hand has no account to read with (ADR-109). */
+    readonly executionMode?: 'automatic' | 'manual'
     readonly publisher?: PublisherRuntime
     readonly database?: DatabaseHandle
 }

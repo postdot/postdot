@@ -47,6 +47,7 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
             subjectId,
             externalId: rootUri,
             externalUrl: editor.publication.externalUrl,
+            executionMode: editor.channel.executionMode ?? 'automatic',
             publisher: options.publisher,
             database: options.database,
         })

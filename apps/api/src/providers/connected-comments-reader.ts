@@ -19,6 +19,8 @@ export function connectedCommentsReader<const Id extends string>(policy: {
         id: policy.id,
         resolve(rootUri: string, _externalUrl: string | null, context?: CommentReadContext) {
             if (!policy.validRoot(rootUri)) return null
+            // A channel published by hand has no account to read with (ADR-109).
+            if (context?.executionMode === 'manual') return null
             async function connection() {
                 if (!context?.publisher || !context.database)
                     return { status: 'reconnect_required' as const }

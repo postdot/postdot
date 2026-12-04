@@ -21,8 +21,16 @@ export function linkedInRestHeaders(token: string) {
     }
 }
 
+/** Rest.li 2.0 path keys escape every reserved character, parentheses of comment URNs included. */
+export function encodeLinkedInUrn(urn: string) {
+    return encodeURIComponent(urn).replace(
+        /[!'()*]/g,
+        character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+    )
+}
+
 function commentsUrl(parent: string) {
-    return `${LINKEDIN_API_BASE_URL}/rest/socialActions/${encodeURIComponent(parent)}/comments`
+    return `${LINKEDIN_API_BASE_URL}/rest/socialActions/${encodeLinkedInUrn(parent)}/comments`
 }
 
 export type LinkedInRestFetcher = (
