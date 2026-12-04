@@ -12,6 +12,53 @@ See [separate Studio hosting](/docs/studio-hosting/#use-a-release-archive) for
 verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
 through `0.1.0-alpha.7` were published before that addition and do not include it.
 
+## 0.1.0-alpha.16
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.16)
+
+- Image: `ghcr.io/postdot/postdot:0.1.0-alpha.16`
+- Manifest digest: `pending`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.1.0-alpha.16.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+
+### Changes
+
+- A channel you publish by hand can follow a platform profile. A manual X channel gets the X
+  preview, limits, thread messages and a copy button for each message, and a generic manual
+  channel can take a platform profile later without losing its text.
+- Threads, replies and quotes go in their own fields instead of `[Post 1/3]`, `[Reply]` or
+  `[Quote ...]` markers in the text. Studio offers to split marked text into a thread, can
+  clean the post text in the same step, and keeps a quote meant for another account on the
+  post as a pending quote until you post it. API writes with markers still succeed and return
+  the proposed split in `structureWarnings`.
+- Collect X and LinkedIn analytics by hand, and read and reply to X and LinkedIn comments.
+  Provider applications declare metered X reads, LinkedIn Community Management and restricted
+  member-feed access.
+- When Postdot cannot tell whether a platform action (edit, pin, quote, comment, reply, like,
+  repost or removal) went through, a reviewer records what they saw on the platform and the
+  action is settled once. Studio, the API, MCP and the CLI offer the review.
+- This release ships with `@postdot/cli` `0.1.0-alpha.12` and
+  `@postdot/n8n-nodes-postdot` `0.1.0-alpha.6`.
+
+### Upgrade from 0.1.0-alpha.15
+
+Back up the database and media and preserve deployment secrets before updating. This release
+applies migrations 0032 through 0035. Native checks on Linux AMD64 and ARM64 upgraded an
+alpha.15 data set and restored its pre-upgrade backup with the alpha.15 executable. To roll
+back after the upgrade, restore that backup with the alpha.15 image.
+
+Existing channels keep how they are published: channels on a manual profile become manual
+channels. LinkedIn comments, replies, analytics and reactions now need Community Management on
+the stored LinkedIn application. On the first start, stored applications whose client ID
+matches `LINKEDIN_CLIENT_ID` turn it on when `LINKEDIN_COMMUNITY_MANAGEMENT` was set; turn it
+on in Settings > Platforms otherwise. Later changes in Studio, the API or the CLI win. The MCP
+`refresh_publication_comments` tool now needs `confirm: true`, because X bills each read. Clients that send
+`postdot-structured-text: require` receive `422 structured_text_required` for text with
+markers, and can keep the text as written by resending the same request with the returned
+`structureAcknowledgement` in `postdot-structured-text-acknowledgement`.
+
 ## 0.1.0-alpha.15
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.15)
