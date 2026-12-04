@@ -37,7 +37,11 @@ function context(overrides: Partial<ReleaseContext> = {}): ReleaseContext {
         packages: [{ name: '@postdot/cli', previous: '0.1.0-alpha.11', current: '0.1.0-alpha.12' }],
         pendingChangesets: [],
         metadata: {
-            repository: { description: 'Social publishing.', homepage: 'https://postdot.app', topics: ['a', 'b'] },
+            repository: {
+                description: 'Social publishing.',
+                homepage: 'https://postdot.app',
+                topics: ['a', 'b'],
+            },
             organization: { description: 'Social publishing.', blog: 'https://postdot.app' },
             brand: { assets: [], confirmedHash: 'brand' },
         },
@@ -60,16 +64,18 @@ describe('git and tags', () => {
         const squashed = checkPreviousTag(context({ previousTag: { exists: true, onMain: false } }))
         expect(squashed.status).toBe('fail')
         expect(squashed.detail).toContain('merge commit')
-        expect(checkPreviousTag(context({ previousTag: { exists: false, onMain: false } })).status).toBe(
-            'fail'
-        )
+        expect(
+            checkPreviousTag(context({ previousTag: { exists: false, onMain: false } })).status
+        ).toBe('fail')
     })
 })
 
 describe('release notes', () => {
     it('accepts a section with its upgrade path, migration range and package versions', () => {
         const results = checkTarget(
-            context({ added: ['packages/db/migrations/0036_a.sql', 'packages/db/migrations/0037_b.sql'] })
+            context({
+                added: ['packages/db/migrations/0036_a.sql', 'packages/db/migrations/0037_b.sql'],
+            })
         )
         expect(statuses(results)).toEqual([
             'release.notes:pass',
@@ -83,7 +89,11 @@ describe('release notes', () => {
             context({
                 added: ['packages/db/migrations/0038_c.sql'],
                 packages: [
-                    { name: '@postdot/n8n-nodes-postdot', previous: '0.1.0-alpha.6', current: '0.1.0-alpha.7' },
+                    {
+                        name: '@postdot/n8n-nodes-postdot',
+                        previous: '0.1.0-alpha.6',
+                        current: '0.1.0-alpha.7',
+                    },
                 ],
             })
         )
@@ -96,7 +106,9 @@ describe('release notes', () => {
 
     it('fails without a section, with a used tag, and skips without a version', () => {
         expect(checkTarget(context({ target: '0.1.0-alpha.17' }))[0]?.status).toBe('fail')
-        expect(checkTarget(context({ targetTagExists: true }))[0]?.detail).toContain('already exists')
+        expect(checkTarget(context({ targetTagExists: true }))[0]?.detail).toContain(
+            'already exists'
+        )
         expect(checkTarget(context({ target: undefined }))[0]?.status).toBe('skip')
     })
 })
@@ -109,15 +121,21 @@ describe('migrations', () => {
         expect(checkMigrationSequence(named('0000_a.sql', '0002_b.sql')).detail).toContain(
             '0001 is missing'
         )
-        expect(checkMigrationSequence(named('0000_a.sql', '0001_b.sql', '0001_c.sql')).detail).toContain(
-            'duplicate number 0001'
-        )
+        expect(
+            checkMigrationSequence(named('0000_a.sql', '0001_b.sql', '0001_c.sql')).detail
+        ).toContain('duplicate number 0001')
         expect(checkMigrationSequence(named('0000_a.sql', '1_b.sql')).detail).toContain('malformed')
     })
 
     it('requires SQLite and PostgreSQL sections to come in pairs', () => {
-        const common = { name: '0001_a.sql', content: '-- postdot:common\nCREATE TABLE a (id text);' }
-        const both = { name: '0002_b.sql', content: '-- postdot:sqlite\nX;\n-- postdot:postgres\nY;' }
+        const common = {
+            name: '0001_a.sql',
+            content: '-- postdot:common\nCREATE TABLE a (id text);',
+        }
+        const both = {
+            name: '0002_b.sql',
+            content: '-- postdot:sqlite\nX;\n-- postdot:postgres\nY;',
+        }
         const sqliteOnly = { name: '0003_c.sql', content: '-- postdot:sqlite\nX;' }
         const unmarked = { name: '0004_d.sql', content: 'CREATE TABLE d (id text);' }
         expect(checkMigrationEngines([common, both]).status).toBe('pass')
@@ -189,7 +207,9 @@ describe('changesets and surfaces', () => {
 
 describe('pins and brand', () => {
     it('reports pins that name another release', () => {
-        const files: Record<string, string> = { 'compose.env.example': 'POSTDOT_IMAGE=ghcr.io/postdot/postdot:0.1.0-alpha.14\n' }
+        const files: Record<string, string> = {
+            'compose.env.example': 'POSTDOT_IMAGE=ghcr.io/postdot/postdot:0.1.0-alpha.14\n',
+        }
         const result = checkPins(
             context({
                 readFile: file => files[file],
@@ -211,7 +231,11 @@ describe('pins and brand', () => {
 
 describe('remote state', () => {
     const remote = {
-        repository: { description: 'Social publishing.', homepage: 'https://postdot.app', topics: ['b', 'a'] },
+        repository: {
+            description: 'Social publishing.',
+            homepage: 'https://postdot.app',
+            topics: ['b', 'a'],
+        },
         organization: { description: 'Social publishing.', blog: 'https://postdot.app' },
         distTags: { '@postdot/cli': { latest: '0.1.0-alpha.11' } },
         publishedVersions: { '@postdot/cli': ['0.1.0-alpha.11'] },

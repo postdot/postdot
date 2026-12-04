@@ -73,7 +73,9 @@ test('completing the pending section publishes it as the latest release', () => 
         source: 'b'.repeat(40),
     })
     expect(completed).toContain('`@postdot/cli` `0.1.0-alpha.12`')
-    expect(completed).toContain('[Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/1)')
+    expect(completed).toContain(
+        '[Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/1)'
+    )
     expect(() =>
         completeReleaseSection(completed, {
             version: '0.1.0-alpha.16',

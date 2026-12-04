@@ -55,7 +55,14 @@ const packageVersion = (file: string) =>
 const cli = packageVersion('integrations/cli/package.json')
 const n8n = packageVersion('integrations/n8n/package.json')
 
-const releases = completeReleaseSection(read(RELEASES_FILE) ?? '', { version, digest, source, run, cli, n8n })
+const releases = completeReleaseSection(read(RELEASES_FILE) ?? '', {
+    version,
+    digest,
+    source,
+    run,
+    cli,
+    n8n,
+})
 writeFileSync(resolve(ROOT, RELEASES_FILE), releases)
 const latest = latestPublishedRelease(releases)
 if (latest.version !== version) {

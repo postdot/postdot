@@ -111,10 +111,16 @@ function remoteState(): RemoteState | undefined {
     const distTags: Record<string, Record<string, string>> = {}
     const publishedVersions: Record<string, string[]> = {}
     for (const entry of PACKAGES) {
-        const tags = json<Record<string, string>>('npm', ['view', entry.name, 'dist-tags', '--json'])
+        const tags = json<Record<string, string>>('npm', [
+            'view',
+            entry.name,
+            'dist-tags',
+            '--json',
+        ])
         if (tags) distTags[entry.name] = tags
         const versions = json<string[] | string>('npm', ['view', entry.name, 'versions', '--json'])
-        if (versions) publishedVersions[entry.name] = Array.isArray(versions) ? versions : [versions]
+        if (versions)
+            publishedVersions[entry.name] = Array.isArray(versions) ? versions : [versions]
     }
     const head = git('rev-parse', 'HEAD').stdout
     const runs = json<{ databaseId: number; status: string }[]>('gh', [
@@ -152,7 +158,8 @@ function remoteState(): RemoteState | undefined {
             blog: organization.blog ?? '',
         },
         distTags: Object.keys(distTags).length > 0 ? distTags : undefined,
-        publishedVersions: Object.keys(publishedVersions).length > 0 ? publishedVersions : undefined,
+        publishedVersions:
+            Object.keys(publishedVersions).length > 0 ? publishedVersions : undefined,
         ciJobs: jobs && Object.fromEntries(jobs.jobs.map(job => [job.name, job.conclusion])),
     }
 }
@@ -190,8 +197,7 @@ const context: ReleaseContext = {
     remote: remoteState(),
 }
 
-const contents = (files: string[]) =>
-    files.map(name => ({ name, content: readFile(name) ?? '' }))
+const contents = (files: string[]) => files.map(name => ({ name, content: readFile(name) ?? '' }))
 const results = runChecks(context, {
     all: migrationFiles,
     contents: contents(migrationFiles),

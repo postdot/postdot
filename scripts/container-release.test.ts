@@ -72,8 +72,8 @@ async function evaluate(
                           ? [pull]
                           : []
                       : options.existing
-                      ? [{ metadata: { container: { tags: [options.tag ?? '0.1.0-alpha.2'] } } }]
-                      : [],
+                        ? [{ metadata: { container: { tags: [options.tag ?? '0.1.0-alpha.2'] } } }]
+                        : [],
         },
         {
             env: {

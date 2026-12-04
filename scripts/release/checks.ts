@@ -4,7 +4,12 @@
  * The checklist in `.agents/skills/postdot-release/SKILL.md` names each check by its id.
  */
 
-import { findPinMismatches, PACKAGE_PINS, parseReleaseSections, type PublishedRelease } from './pins'
+import {
+    findPinMismatches,
+    PACKAGE_PINS,
+    parseReleaseSections,
+    type PublishedRelease,
+} from './pins'
 
 export type CheckStatus = 'pass' | 'fail' | 'warn' | 'skip'
 
@@ -90,7 +95,10 @@ function listSome(files: string[], limit = 3): string {
 export function checkBase(context: ReleaseContext): CheckResult {
     return context.containsMain
         ? pass('git.base', 'contains origin/main')
-        : fail('git.base', 'merge or rebase origin/main first; the release must include all of main')
+        : fail(
+              'git.base',
+              'merge or rebase origin/main first; the release must include all of main'
+          )
 }
 
 export function checkPreviousTag(context: ReleaseContext): CheckResult {
@@ -130,7 +138,10 @@ export function checkTarget(context: ReleaseContext): CheckResult[] {
         results.push(
             named
                 ? pass('release.notes-migrations', `names migrations ${first} to ${last}`)
-                : fail('release.notes-migrations', `upgrade notes must name migrations ${first} to ${last}`)
+                : fail(
+                      'release.notes-migrations',
+                      `upgrade notes must name migrations ${first} to ${last}`
+                  )
         )
     }
     for (const entry of context.packages) {
@@ -170,7 +181,10 @@ export function checkMigrationSequence(migrations: string[]): CheckResult {
                 : fail(id, `gap: ${expected} is missing before ${names[index]}`)
         }
     }
-    return pass(id, `${names.length} migrations, 0000 to ${String(names.length - 1).padStart(4, '0')}`)
+    return pass(
+        id,
+        `${names.length} migrations, 0000 to ${String(names.length - 1).padStart(4, '0')}`
+    )
 }
 
 /** Each migration declares its engine sections; SQLite and PostgreSQL go in pairs. */
@@ -178,14 +192,18 @@ export function checkMigrationEngines(files: { name: string; content: string }[]
     const id = 'migrations.engines'
     const problems: string[] = []
     for (const { name, content } of files) {
-        const sections = new Set([...content.matchAll(/^-- postdot:(\w+)\s*$/gm)].map(match => match[1]))
+        const sections = new Set(
+            [...content.matchAll(/^-- postdot:(\w+)\s*$/gm)].map(match => match[1])
+        )
         if (sections.size === 0) problems.push(`${name} has no "-- postdot:" section`)
         for (const unknown of [...sections].filter(
             section => !['common', 'sqlite', 'postgres'].includes(section ?? '')
         ))
             problems.push(`${name} has unknown section "${unknown}"`)
         if (sections.has('sqlite') !== sections.has('postgres'))
-            problems.push(`${name} has ${sections.has('sqlite') ? 'SQLite' : 'PostgreSQL'} SQL only`)
+            problems.push(
+                `${name} has ${sections.has('sqlite') ? 'SQLite' : 'PostgreSQL'} SQL only`
+            )
     }
     return problems.length > 0
         ? fail(id, listSome(problems))
@@ -220,7 +238,9 @@ function isSource(file: string): boolean {
 function addedChangesets(context: ReleaseContext): string[] {
     return context.added.filter(
         file =>
-            file.startsWith(CHANGESET_DIRECTORY) && file.endsWith('.md') && !file.endsWith('README.md')
+            file.startsWith(CHANGESET_DIRECTORY) &&
+            file.endsWith('.md') &&
+            !file.endsWith('README.md')
     )
 }
 
@@ -241,7 +261,9 @@ export function checkChangesets(context: ReleaseContext): CheckResult[] {
             )
         )
     } else {
-        results.push(pass('changesets.coverage', `${changesets.length} changesets since the previous tag`))
+        results.push(
+            pass('changesets.coverage', `${changesets.length} changesets since the previous tag`)
+        )
     }
     results.push(
         context.pendingChangesets.length === 0
@@ -279,7 +301,10 @@ export function checkSurfaces(context: ReleaseContext): CheckResult[] {
     results.push(
         migrations.length === 0 || selfHosting.length > 0
             ? pass('docs.self-hosting', 'self-hosting docs follow the migrations')
-            : warn('docs.self-hosting', 'migrations added; check backup, transfer and upgrade pages')
+            : warn(
+                  'docs.self-hosting',
+                  'migrations added; check backup, transfer and upgrade pages'
+              )
     )
     return results
 }
@@ -294,7 +319,8 @@ export function checkPins(context: ReleaseContext): CheckResult {
 export function checkBrand(context: ReleaseContext): CheckResult {
     const id = 'github.brand'
     const confirmed = context.metadata.brand.confirmedHash
-    if (confirmed === context.brandHash) return pass(id, 'avatar and social preview match the brand')
+    if (confirmed === context.brandHash)
+        return pass(id, 'avatar and social preview match the brand')
     return fail(
         id,
         confirmed === null
@@ -351,7 +377,12 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
         const latest = Object.fromEntries(
             Object.entries(remote.distTags).map(([name, tags]) => [name, tags.latest ?? ''])
         )
-        const mismatches = findPinMismatches(latest, context.readFile, context.listFiles, PACKAGE_PINS)
+        const mismatches = findPinMismatches(
+            latest,
+            context.readFile,
+            context.listFiles,
+            PACKAGE_PINS
+        )
         results.push(
             mismatches.length === 0
                 ? pass('npm.pins', 'CLI reference and qualification name npm latest')
@@ -382,7 +413,10 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
         const upgrade = remote.ciJobs['Upgrade from the previous release']
         if (failed.length > 0) {
             results.push(
-                fail('ci.head', failed.map(([name, conclusion]) => `${name}: ${conclusion}`).join('; '))
+                fail(
+                    'ci.head',
+                    failed.map(([name, conclusion]) => `${name}: ${conclusion}`).join('; ')
+                )
             )
         } else if (upgrade !== 'success') {
             results.push(fail('ci.head', 'CI passed but upgrade acceptance did not run'))
@@ -393,7 +427,11 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
 
 export function runChecks(
     context: ReleaseContext,
-    migrations: { all: string[]; added: { name: string; content: string }[]; contents: { name: string; content: string }[] }
+    migrations: {
+        all: string[]
+        added: { name: string; content: string }[]
+        contents: { name: string; content: string }[]
+    }
 ): CheckResult[] {
     return [
         checkBase(context),
@@ -412,7 +450,12 @@ export function runChecks(
 
 export function formatTable(results: CheckResult[]): string {
     const width = Math.max(...results.map(result => result.id.length), 5)
-    const label: Record<CheckStatus, string> = { pass: 'PASS', fail: 'FAIL', warn: 'WARN', skip: 'SKIP' }
+    const label: Record<CheckStatus, string> = {
+        pass: 'PASS',
+        fail: 'FAIL',
+        warn: 'WARN',
+        skip: 'SKIP',
+    }
     const rows = results.map(
         result => `${label[result.status].padEnd(5)}  ${result.id.padEnd(width)}  ${result.detail}`
     )

@@ -73,7 +73,11 @@ export const PIN_RULES: readonly PinRule[] = [
     { file: SELF_HOST_INSTALL, kind: 'tag', pattern: /^# Install Postdot ([^\s]+)$/gm },
     { file: SELF_HOST_INSTALL, kind: 'tag', pattern: IMAGE_TAG },
     { file: SELF_HOST_INSTALL, kind: 'digest', pattern: IMAGE_DIGEST },
-    { file: SELF_HOST_INSTALL, kind: 'source', pattern: /^`([0-9a-f]{40})` in `postdot\/postdot`/gm },
+    {
+        file: SELF_HOST_INSTALL,
+        kind: 'source',
+        pattern: /^`([0-9a-f]{40})` in `postdot\/postdot`/gm,
+    },
     { file: SELF_HOST_INSTALL, kind: 'source', pattern: SOURCE_TREE },
     {
         file: SKILL_FILES,
@@ -119,8 +123,16 @@ export const PIN_RULES: readonly PinRule[] = [
         kind: 'tag',
         pattern: /released with\s+Postdot server `([^`]+)`/g,
     },
-    { file: '.github/workflows/container-release.yml', kind: 'digest', pattern: WORKFLOW_PREVIOUS_IMAGE },
-    { file: '.github/workflows/container-candidate.yml', kind: 'digest', pattern: WORKFLOW_PREVIOUS_IMAGE },
+    {
+        file: '.github/workflows/container-release.yml',
+        kind: 'digest',
+        pattern: WORKFLOW_PREVIOUS_IMAGE,
+    },
+    {
+        file: '.github/workflows/container-candidate.yml',
+        kind: 'digest',
+        pattern: WORKFLOW_PREVIOUS_IMAGE,
+    },
     {
         file: '.github/workflows/n8n.yml',
         kind: 'digest',
@@ -218,7 +230,9 @@ export function findPinMismatches(
                 mismatches.push(`${file}: missing (expected ${key} "${want}")`)
                 continue
             }
-            const matches = [...content.matchAll(new RegExp(rule.pattern.source, rule.pattern.flags))]
+            const matches = [
+                ...content.matchAll(new RegExp(rule.pattern.source, rule.pattern.flags)),
+            ]
             if (matches.length === 0) {
                 mismatches.push(`${file}: no ${key} pin matched ${rule.pattern}`)
                 continue
@@ -252,7 +266,14 @@ export function replacePin(content: string, pattern: RegExp, value: string): str
  */
 export function completeReleaseSection(
     content: string,
-    release: { version: string; digest: string; source: string; run: string; cli: string; n8n: string }
+    release: {
+        version: string
+        digest: string
+        source: string
+        run: string
+        cli: string
+        n8n: string
+    }
 ): string {
     const section = parseReleaseSections(content).find(entry => entry.version === release.version)
     if (!section) throw new Error(`${RELEASES_FILE}: no "## ${release.version}" section`)
@@ -270,7 +291,10 @@ export function completeReleaseSection(
             `[Publication and native acceptance](${release.run})`
         )
         .replace(/`@postdot\/cli`\s+`[^`]+`/, `\`@postdot/cli\` \`${release.cli}\``)
-        .replace(/`@postdot\/n8n-nodes-postdot`\s+`[^`]+`/, `\`@postdot/n8n-nodes-postdot\` \`${release.n8n}\``)
+        .replace(
+            /`@postdot\/n8n-nodes-postdot`\s+`[^`]+`/,
+            `\`@postdot/n8n-nodes-postdot\` \`${release.n8n}\``
+        )
     if (!filled.includes(release.digest)) {
         throw new Error(
             `${RELEASES_FILE}: ${release.version} needs a "Manifest digest: \`pending\`" line`
