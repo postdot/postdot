@@ -39,6 +39,10 @@ function publicationsOf(input: Arguments): readonly Record<string, unknown>[] {
 }
 
 /** Creation can schedule real delivery: automatic mode or a requested time. */
+/** One rule for every tool that writes post text. */
+const structuredText =
+    'Never write a thread as one text with [Post 1/3], [Reply] or [Quote ...] markers: the first message is the text, the next ones go in targetContent.thread, a reply in the first comment, and a quote from another account is a separate post on that account’s channel. structureWarnings in the result proposes the split.'
+
 const schedulesDelivery = (input: Arguments) =>
     publicationsOf(input).some(
         publication =>
@@ -451,18 +455,16 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'createPost',
         confirm: schedulesDelivery,
-        guidance:
-            'Without automatic delivery or a time it only creates drafts. Pass confirm:true to schedule.',
+        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true to schedule. ${structuredText}`,
     },
-    { operationId: 'savePostSource' },
+    { operationId: 'savePostSource', guidance: structuredText },
     {
         operationId: 'savePostComposition',
         confirm: input =>
             publicationsOf(input).some(publication => publication.scheduledAt != null),
-        guidance:
-            'Saves drafts without promotion. Pass confirm:true when rescheduling existing work.',
+        guidance: `Saves drafts without promotion. Pass confirm:true when rescheduling existing work. ${structuredText}`,
     },
-    { operationId: 'addPostDestinationDrafts' },
+    { operationId: 'addPostDestinationDrafts', guidance: structuredText },
     {
         operationId: 'cancelPost',
         destructive: true,
@@ -564,8 +566,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'listPublicationDraftAdoptions' },
     {
         operationId: 'savePublicationDraft',
-        guidance:
-            'To quote a post, set targetContent.quoteUrl to its HTTPS link when the channel profile declares quoteUrl, and quoteApprovalPolicy where declared. Promotion checks with the platform that the post can be quoted.',
+        guidance: `To quote a post, set targetContent.quoteUrl to its HTTPS link when the channel profile declares quoteUrl, and quoteApprovalPolicy where declared. Promotion checks with the platform that the post can be quoted. ${structuredText}`,
     },
     { operationId: 'duplicateDraftPublication' },
     { operationId: 'deleteDraftPublication', destructive: true },
@@ -592,7 +593,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: 'Accepts one planning exception; provider limits still apply.',
     },
     { operationId: 'confirmPublicationDestination' },
-    { operationId: 'savePublicationFirstComment' },
+    {
+        operationId: 'savePublicationFirstComment',
+        guidance:
+            'The reply Postdot posts under the publication once it is out. Use it for links or a follow-up instead of a [Reply] section in the text.',
+    },
     { operationId: 'cancelPublicationFirstComment', destructive: true },
     {
         operationId: 'publishManualPublication',

@@ -56,6 +56,12 @@ when it matches the request; do not create duplicates after an unknown response.
   schedule particular content/targets/time can authorize that action; do not
   ask repeatedly for permission already given. Missing substantive choices still
   need clarification. Do not expand a single post into a campaign.
+- Never encode structure in the text when Postdot has a field for it. A thread is
+  the first message in the text and the next ones in `targetContent.thread` on
+  channels whose profile declares `thread`; a reply under the post is its first
+  comment; a quote from another account is a separate post on that account's
+  channel. No `[Post 1/3]`, `[Reply]` or `[Quote ...]` markers. Read
+  [threads, replies and quotes](references/publications.md#threads-replies-and-quotes).
 - Check media readiness and channel bindings. A file path or arbitrary URL is
   not an uploaded asset ID. Read [media](references/media.md) when attaching media.
 - Preserve optimistic revision checks. A stale revision requires rereading and

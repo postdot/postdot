@@ -12,6 +12,16 @@ import { commaSeparatedIds, nonnegativeInteger, readJsonObject } from './input'
 
 type PublicationOptions = Options & { publication: string }
 
+const structuredTextHelp =
+    "Write a thread as its first message plus targetContent.thread, a reply as the first comment\n(publications first-comment set) and a quote from another account as a separate post on\nthat account's channel. Never use [Post 1/3], [Reply] or [Quote ...] markers in the text."
+
+/** Human output names the channels whose text still holds thread markers. */
+function structureNotice(warnings: readonly { channelId: string }[] | undefined): string {
+    if (!warnings?.length) return ''
+    const channels = [...new Set(warnings.map(warning => warning.channelId))].join(', ')
+    return `\nThe text holds thread markers for channel ${channels}. Run with --json to read the proposed split in structureWarnings.`
+}
+
 export function registerPublicationCommands(program: Command) {
     const posts = program
         .command('posts')
@@ -23,7 +33,7 @@ export function registerPublicationCommands(program: Command) {
         .requiredOption('--input <file|->', 'JSON object from a file or stdin, at most 1 MiB')
         .addHelpText(
             'after',
-            '\nExample:\n  postdot posts create --input post.json --json\nInspect channels profile before preparing destination content.'
+            `\nExample:\n  postdot posts create --input post.json --json\nInspect channels profile before preparing destination content.\n${structuredTextHelp}`
         )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { input: string }>()
@@ -33,7 +43,7 @@ export function registerPublicationCommands(program: Command) {
             const body = await result(route.post(input))
             output(
                 body,
-                `Post ${body.post.id} created with ${body.publications.length} publications.`,
+                `Post ${body.post.id} created with ${body.publications.length} publications.${structureNotice(body.structureWarnings)}`,
                 options
             )
         })
@@ -47,6 +57,7 @@ export function registerPublicationCommands(program: Command) {
             '--input <file|->',
             'JSON composition with expected source and draft revisions'
         )
+        .addHelpText('after', `\n${structuredTextHelp}`)
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { post: string; input: string }>()
             const { client, projectId } = projectConnection(options)
@@ -57,7 +68,7 @@ export function registerPublicationCommands(program: Command) {
             const body = await result(route.put(input))
             output(
                 body,
-                `Post ${body.post.id} saved at source revision ${body.post.sourceRevision}.`,
+                `Post ${body.post.id} saved at source revision ${body.post.sourceRevision}.${structureNotice(body.structureWarnings)}`,
                 options
             )
         })

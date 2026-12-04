@@ -19,6 +19,8 @@ import * as m from '@/paraglide/messages.js'
 import type { ProviderFieldContext } from '@/providers/contract'
 import { providerField } from '@/providers/registry'
 
+import { ThreadSplitSuggestion } from './thread-split'
+
 const SUMMARY_LENGTH = 28
 
 /** Fields a person sets while writing: shown as chips under the text, never folded away. */
@@ -193,6 +195,7 @@ export function ChannelContinuation({
     const thread = fields.find(
         field => field.kind.startsWith('provider:') && field.kind.endsWith(':thread')
     )
+    const primaryText = fields.find(field => field.semantic === 'primary_text')
     const options = fields.filter(isChannelOption)
     if (!thread && options.length === 0) return null
     const threadError = thread
@@ -200,6 +203,17 @@ export function ChannelContinuation({
         : false
     return (
         <div className="space-y-2 px-4 pb-3 pt-1" data-channel-continuation>
+            {thread && primaryText && context ? (
+                <ThreadSplitSuggestion
+                    projectId={context.projectId}
+                    publicationId={publicationId}
+                    target={target}
+                    textPath={primaryText.path}
+                    threadPath={thread.path}
+                    disabled={disabled}
+                    onTargetChange={onTargetChange}
+                />
+            ) : null}
             {thread ? (
                 <TargetFieldControl
                     field={thread}

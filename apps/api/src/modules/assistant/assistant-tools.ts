@@ -1,4 +1,6 @@
 import {
+    MAX_THREAD_MESSAGES,
+    profileSupportsThread,
     formatAssistantLocalTime,
     parseAssistantLocalTime,
     parseAssistantPublishedUrl,
@@ -27,7 +29,7 @@ import {
 export interface AssistantApi {
     /** Calls the API as the person; resolves with the status and the parsed JSON body. */
     call(
-        method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+        method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
         path: string,
         body?: unknown
     ): Promise<{ readonly status: number; readonly body: unknown }>
@@ -81,7 +83,7 @@ function errorMessage(body: unknown, status: number): string {
 
 async function ok(
     api: AssistantApi,
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     path: string,
     body?: unknown
 ): Promise<Json> {
@@ -159,6 +161,66 @@ async function listChannels(api: AssistantApi, project: Project): Promise<readon
             (isRecord(channel.execution) && channel.execution.kind === 'manual'),
         active: channel.state === 'active',
     }))
+}
+
+/**
+ * Thread messages and the first comment go in their own fields, per channel: a channel without
+ * threads or first comments keeps the first message only, and the result says so.
+ */
+async function addStructuredParts(
+    api: AssistantApi,
+    project: Project,
+    publications: readonly Json[],
+    channels: readonly Channel[],
+    input: Record<string, unknown>
+): Promise<string[]> {
+    const thread = Array.isArray(input.thread)
+        ? input.thread.filter((item): item is string => typeof item === 'string' && !!item.trim())
+        : []
+    const firstComment =
+        typeof input.firstComment === 'string' && input.firstComment.trim()
+            ? input.firstComment
+            : null
+    if (thread.length === 0 && firstComment === null) return []
+    const notes: string[] = []
+    for (const publication of publications) {
+        const path = `/api/projects/${encode(project.id)}/publications/${encode(String(publication.id))}`
+        const name = channels.find(item => item.id === publication.channelId)?.name ?? ''
+        if (thread.length > 0) {
+            const body = await ok(api, 'GET', `${path}/editor`)
+            const editor = isRecord(body.editor) ? body.editor : {}
+            const profile = isRecord(editor.profile) ? editor.profile.profile : null
+            const draft = isRecord(editor.draft) ? editor.draft : null
+            if (
+                isRecord(profile) &&
+                draft &&
+                profileSupportsThread(profile as { contentSchema: unknown })
+            ) {
+                await ok(api, 'PATCH', `${path}/draft`, {
+                    expectedRevision: draft.revision,
+                    targetContent: {
+                        ...(isRecord(draft.content) ? draft.content : {}),
+                        thread: thread.map(text => ({ text })),
+                    },
+                })
+            } else notes.push(`${name} has no thread messages: only the first message is there.`)
+        }
+        if (firstComment !== null) {
+            const response = await api.call('GET', `${path}/first-comment`)
+            const state = isRecord(response.body) ? response.body : null
+            if (response.status === 200 && state?.canConfigure === true) {
+                await ok(api, 'PUT', `${path}/first-comment`, {
+                    text: firstComment,
+                    delaySeconds: 0,
+                    expectedRevision: 0,
+                })
+            } else
+                notes.push(
+                    `${name} takes no first comment here: post the reply by hand after publishing.`
+                )
+        }
+    }
+    return notes
 }
 
 function stringList(value: unknown, field: string): string[] {
@@ -1166,12 +1228,31 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_draft',
         description:
-            'Create a post as unscheduled drafts on some channels. Nothing is published or scheduled.',
+            'Create a post as unscheduled drafts on some channels. Nothing is published or scheduled. Write a thread as text plus thread, a reply under it as firstComment, never as [Post 1/3] or [Reply] markers in the text. A quote from another account is a separate create_draft on that account’s channel.',
         parameters: {
             type: 'object',
             properties: {
                 project: projectParameter,
-                text: { type: 'string', minLength: 1, maxLength: 20_000 },
+                text: {
+                    type: 'string',
+                    minLength: 1,
+                    maxLength: 20_000,
+                    description: 'The first message only.',
+                },
+                thread: {
+                    type: 'array',
+                    items: { type: 'string', minLength: 1, maxLength: 20_000 },
+                    maxItems: MAX_THREAD_MESSAGES - 1,
+                    description:
+                        'The messages that follow the first one, in order, on channels with threads.',
+                },
+                firstComment: {
+                    type: 'string',
+                    minLength: 1,
+                    maxLength: 8_000,
+                    description:
+                        'A reply Postdot posts under the publication after it goes out, on channels published automatically that take one.',
+                },
                 title: { type: 'string', maxLength: 200, description: 'A short internal title.' },
                 channels: {
                     type: 'array',
@@ -1233,17 +1314,19 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     deliveryMode: channel.manual ? 'manual' : 'automatic',
                 })),
             })
-            const publications = (Array.isArray(body.publications) ? body.publications : [])
-                .filter(isRecord)
-                .map(publication => {
-                    const channel = chosen.find(item => item.id === publication.channelId)
-                    return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
-                })
+            const created = (Array.isArray(body.publications) ? body.publications : []).filter(
+                isRecord
+            )
+            const notes = await addStructuredParts(api, project, created, chosen, input)
+            const publications = created.map(publication => {
+                const channel = chosen.find(item => item.id === publication.channelId)
+                return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
+            })
             const attached =
                 media.length === 0
                     ? ''
                     : `\nMedia attached: ${media.map(item => item.name).join(', ')}.`
-            return `Draft created. Publications:\n${publications.join('\n')}${attached}`
+            return `Draft created. Publications:\n${publications.join('\n')}${attached}${notes.length ? `\n${notes.join('\n')}` : ''}`
         },
     },
     {

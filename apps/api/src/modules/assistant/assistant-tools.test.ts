@@ -815,3 +815,92 @@ describe('post-level action tools', () => {
         expect(result).toContain('/dashboard/projects/p1/posts/post-trash')
     })
 })
+
+describe('create_draft structure (GH #147)', () => {
+    test('writes the thread and the first comment in their fields, per channel', async () => {
+        const writes: { path: string; body: unknown }[] = []
+        const editor = (thread: boolean) => ({
+            status: 200,
+            body: {
+                editor: {
+                    profile: {
+                        profile: {
+                            contentSchema: {
+                                properties: thread ? { text: {}, thread: {} } : { body: {} },
+                            },
+                        },
+                    },
+                    draft: { revision: 2, content: thread ? { text: 'First' } : { body: 'First' } },
+                },
+            },
+        })
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/channels': () => ({
+                status: 200,
+                body: {
+                    channels: [
+                        { id: 'x', name: 'X', state: 'active', profileId: 'x' },
+                        {
+                            id: 'blog',
+                            name: 'Blog',
+                            state: 'active',
+                            execution: { kind: 'manual' },
+                        },
+                    ],
+                },
+            }),
+            'POST /api/projects/p1/posts': () => ({
+                status: 201,
+                body: {
+                    publications: [
+                        { id: 'px', channelId: 'x' },
+                        { id: 'pb', channelId: 'blog' },
+                    ],
+                },
+            }),
+            'GET /api/projects/p1/publications/px/editor': () => editor(true),
+            'GET /api/projects/p1/publications/pb/editor': () => editor(false),
+            'PATCH /api/projects/p1/publications/px/draft': body => {
+                writes.push({ path: 'px/draft', body })
+                return { status: 200, body: {} }
+            },
+            'GET /api/projects/p1/publications/px/first-comment': () => ({
+                status: 200,
+                body: { canConfigure: true, firstComment: null },
+            }),
+            'PUT /api/projects/p1/publications/px/first-comment': body => {
+                writes.push({ path: 'px/first-comment', body })
+                return { status: 200, body: {} }
+            },
+        })
+        const result = await tool('create_draft').run(
+            {
+                project: 'p1',
+                text: 'First',
+                thread: ['Second', 'Third'],
+                firstComment: 'Links: https://postdot.app',
+                channels: ['X', 'Blog'],
+            },
+            api
+        )
+        expect(writes).toEqual([
+            {
+                path: 'px/draft',
+                body: {
+                    expectedRevision: 2,
+                    targetContent: {
+                        text: 'First',
+                        thread: [{ text: 'Second' }, { text: 'Third' }],
+                    },
+                },
+            },
+            {
+                path: 'px/first-comment',
+                body: { text: 'Links: https://postdot.app', delaySeconds: 0, expectedRevision: 0 },
+            },
+        ])
+        expect(result).toContain('Blog has no thread messages')
+        expect(result).toContain('Blog takes no first comment here')
+    })
+})

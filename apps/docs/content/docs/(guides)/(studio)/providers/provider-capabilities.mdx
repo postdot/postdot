@@ -94,6 +94,14 @@ choose public, unlisted or followers-only visibility rather than direct messages
 Existing channels need the shipped thread-capable template and an explicitly
 adapted draft before these controls appear.
 
+When a channel's text is written as a thread in one block, with markers such as
+`[Post 1/3]`, `[Reply]` or `[Quote ...]`, Studio offers **Split into thread** under
+the text. It shows the resulting messages before anything changes. The reply goes
+to the first comment when the channel publishes automatically and takes one;
+otherwise it becomes the last message. A quote meant for another account stays out:
+create it as a separate post on that account's channel. **Undo** in the confirmation
+restores the text.
+
 Automatic delivery sends each reply after its predecessor. A confirmed message
 is retained if a later message fails. Studio shows the confirmed message count;
 the started thread keeps its original version. **Retry** continues from the saved
