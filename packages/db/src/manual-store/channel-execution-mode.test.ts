@@ -245,7 +245,11 @@ test('a platform conversion leaves automatic channels and shared work untouched'
             profile: platformProfile,
         }))!
         await expect(
-            store.convertChannelProfile({ ...input, channelId: automatic.id, profile: platformProfile })
+            store.convertChannelProfile({
+                ...input,
+                channelId: automatic.id,
+                profile: platformProfile,
+            })
         ).rejects.toMatchObject({ code: 'invalid_transition' })
 
         // A channel shared with another project keeps that project's unfinished posts readable
@@ -285,7 +289,11 @@ test('a platform conversion leaves automatic channels and shared work untouched'
             ],
         })
         await expect(
-            store.convertChannelProfile({ ...input, channelId: shared.id, profile: platformProfile })
+            store.convertChannelProfile({
+                ...input,
+                channelId: shared.id,
+                profile: platformProfile,
+            })
         ).rejects.toMatchObject({ code: 'write_conflict' })
         const state = (await store.getChannelProfileState(project.id, shared.id, 'operator'))!
         expect(state.active.profile.execution.kind).toBe('manual')
