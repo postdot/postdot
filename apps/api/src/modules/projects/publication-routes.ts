@@ -43,7 +43,7 @@ import {
     findStructureWarnings,
     structureRefusal,
     structureWarningsSchema,
-    wantsStructuredText,
+    structuredTextHeaders,
 } from './structure-warnings'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
@@ -1040,6 +1040,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 auth: true,
                 body: savePublicationDraftBody,
                 params: publicationParams,
+                headers: structuredTextHeaders,
                 response: {
                     200: Type.Object({
                         editor: publicationEditorStateSchema,
@@ -1085,8 +1086,8 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         { publicationId: params.publicationId, targetContent: body.targetContent },
                     ],
                 })
-                if (structureWarnings.length > 0 && wantsStructuredText(request))
-                    return status(422, structureRefusal(structureWarnings))
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 const previous = await manualStore.getPublicationEditorState(
                     params.projectId,
                     params.publicationId,

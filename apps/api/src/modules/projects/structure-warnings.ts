@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import {
     detectStructuredText,
     profileSupportsThread,
@@ -17,6 +19,27 @@ import type { ManualStore } from './types'
  * instead (the Studio assistant does).
  */
 export const structuredTextHeader = 'postdot-structured-text'
+export const structureAcknowledgementHeader = 'postdot-structured-text-acknowledgement'
+
+/** Documents both headers on every write that checks structure. Other headers pass through. */
+export const structuredTextHeaders = Type.Object(
+    {
+        [structuredTextHeader]: Type.Optional(
+            Type.String({
+                examples: ['require'],
+                description:
+                    'Send require to refuse a write with structure warnings with 422 structured_text_required, before anything is saved.',
+            })
+        ),
+        [structureAcknowledgementHeader]: Type.Optional(
+            Type.String({
+                description:
+                    'Keeps text the person wants as one post. Retry the refused request unchanged with both headers and error.structureAcknowledgement from the 422 response. A different body, path, caller or warning set is refused again.',
+            })
+        ),
+    },
+    { additionalProperties: true }
+)
 
 const nullableText = Type.Union([Type.String(), Type.Null()])
 
@@ -42,7 +65,7 @@ export const structureWarningSchema = Type.Object(
     },
     {
         description:
-            'The text encodes a thread, a reply or a quote with markers on a channel that takes thread messages. Rewrite it with the structured fields. A request with the header postdot-structured-text: require is refused with 422 structured_text_required instead, and nothing is written.',
+            'The text may contain thread, reply or quote markers. Use the proposed fields if the parts are separate messages. Keep intentional single-post formatting as written.',
     }
 )
 
@@ -60,7 +83,7 @@ export interface StructureCandidate {
 }
 
 const warningMessage =
-    'This text writes a thread with markers. Put the first message in the text, the following ones in thread, the reply in the first comment, and each quote from another account in a separate post on that account’s channel.'
+    'This text may contain thread, reply or quote markers. Put the first message in the text, the following ones in thread, the reply in the first comment, and each quote from another account in a separate post on that account’s channel.'
 
 export async function findStructureWarnings(
     manual: ManualStore,
@@ -158,20 +181,37 @@ function takesFirstComment(
     )
 }
 
-export function wantsStructuredText(request: Request): boolean {
-    return request.headers.get(structuredTextHeader) === 'require'
-}
-
 const excerpt = (text: string) => {
     const line = text.replace(/\s+/g, ' ').trim()
     return line.length > 60 ? `${line.slice(0, 59)}…` : line
 }
 
-/** The refusal for strict callers: what to send instead, in words a model can act on. */
-export function structureRefusal(warnings: readonly StructureWarning[]) {
+/** Bind acknowledgement to the operation, actor, submitted content and current proposal. */
+export function structureRefusal(
+    request: Request,
+    subjectId: string,
+    body: unknown,
+    warnings: readonly StructureWarning[]
+) {
+    if (warnings.length === 0 || request.headers.get(structuredTextHeader) !== 'require')
+        return null
+
+    const structureAcknowledgement = createHash('sha256')
+        .update(
+            JSON.stringify([
+                request.method,
+                new URL(request.url).pathname,
+                subjectId,
+                body,
+                warnings,
+            ])
+        )
+        .digest('hex')
+    if (request.headers.get(structureAcknowledgementHeader) === structureAcknowledgement)
+        return null
     const proposal = warnings[0]!.proposal
     const parts = [
-        `Do not write thread markers in the text. Send ${proposal.messages.length} message(s): the first as the text, the rest as thread messages (${proposal.messages
+        `If these markers indicate separate messages, send ${proposal.messages.length} message(s): the first as the text, the rest as thread messages (${proposal.messages
             .map((message, index) => `${index + 1}: "${excerpt(message.text)}"`)
             .join('; ')}).`,
     ]
@@ -184,7 +224,8 @@ export function structureRefusal(warnings: readonly StructureWarning[]) {
     return {
         error: {
             code: 'structured_text_required',
-            message: parts.join(' '),
+            message: `The text may contain structure markers. If the person wants one post, acknowledge the warnings and retry unchanged. ${parts.join(' ')}`,
+            structureAcknowledgement,
             structureWarnings: [...warnings],
         },
     }

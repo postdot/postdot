@@ -182,4 +182,56 @@ describe('structure warnings (GH #147)', () => {
             await closeTestDatabase(fixture.database)
         }
     })
+
+    it.each([
+        ['slash-numbered list', '1/ Five apples\n\n2/ Four pears\n\n3/ Three peaches'],
+        ['scores separated by a blank line', 'The scores\n\n1/2 at home\n\n2/2 away'],
+        ['part labels', '(Part 1) Preparation\n(Part 2) Cleanup'],
+        ['quote label', 'A line from the book\n[Quote] An early start.'],
+        ['short quote label', 'A note on the result\n[QT] An early start.'],
+    ])(
+        'keeps intentional single-post text after acknowledging the warning for %s',
+        async (_label, text) => {
+            const fixture = await createFixture()
+            try {
+                const channel = await fixture.channel({
+                    name: 'X by hand',
+                    profile: 'x',
+                    executionMode: 'manual',
+                })
+                const path = `/api/projects/${fixture.projectId}/posts`
+                const headers = { 'postdot-structured-text': 'require' }
+                const create = (copy: string, acknowledgement?: string) =>
+                    fixture.call(path, {
+                        method: 'POST',
+                        headers: {
+                            ...headers,
+                            ...(acknowledgement === undefined
+                                ? {}
+                                : { 'postdot-structured-text-acknowledgement': acknowledgement }),
+                        },
+                        body: postBody(copy, [channel]),
+                    })
+                const refusal = await create(text)
+                expect(refusal.status).toBe(422)
+                const { structureAcknowledgement, structureWarnings } = refusal.body.error
+                expect(structureAcknowledgement).toMatch(/^[a-f0-9]{64}$/)
+                const modified = await create(text + '\n', structureAcknowledgement)
+                expect(modified.status).toBe(422)
+                expect(modified.body.error.structureWarnings).toEqual(structureWarnings)
+                expect(modified.body.error.structureAcknowledgement).not.toBe(
+                    structureAcknowledgement
+                )
+                expect((await create(text, '0'.repeat(64))).status).toBe(422)
+                const created = await create(text, structureAcknowledgement)
+                expect(created.status).toBe(201)
+                expect(created.body.structureWarnings).toEqual(structureWarnings)
+                expect(created.body.post.sourceContent.body.text).toBe(text)
+                const listed = await fixture.call(`/api/projects/${fixture.projectId}/publications`)
+                expect(listed.body.publications).toHaveLength(1)
+            } finally {
+                await closeTestDatabase(fixture.database)
+            }
+        }
+    )
 })

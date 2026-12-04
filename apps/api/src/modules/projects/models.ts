@@ -1180,5 +1180,11 @@ export const contentErrorResponse = Type.Object({
     error: Type.Object({
         ...errorResponse.properties.error.properties,
         structureWarnings: structureWarningsSchema,
+        structureAcknowledgement: Type.Optional(
+            Type.String({
+                description:
+                    'Copy into postdot-structured-text-acknowledgement when retrying the same strict request to keep the text as written.',
+            })
+        ),
     }),
 })
