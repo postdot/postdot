@@ -10,6 +10,25 @@ readiness or delivery success. Manual channels need no publisher.
 To reuse a destination across projects, follow [Share a channel](/docs/shared-channels/).
 That guide also covers cadence, management transfer and moving pending work.
 
+## Publish a platform by hand
+
+How a channel is published and which platform it follows are two separate choices.
+When you add a channel, pick its platform, then choose **Publishing**:
+**Automatically** connects your account so Postdot posts for you, **By hand** keeps
+the platform's limits, thread messages and preview while you post yourself. Postdot
+reminds you when a post is due; you copy each message from the preview, in order,
+publish it on the platform and mark it published with its link.
+
+**Other (publish by hand)** stays available for places no built-in platform covers.
+To give such a channel a platform later, open its menu in **Channels** and choose
+**Choose a platform**. The channel stays published by hand. Drafts and scheduled
+posts keep their text as the first message; a post that no longer fits the
+platform's limits is marked for review rather than shortened.
+
+API keys, MCP clients and the CLI use the same two choices: `executionMode: "manual"`
+when creating a channel (`postdot channels create --execution-mode manual`), and
+`profile` on `POST …/profile/upgrade` (`postdot channels upgrade-profile --profile x`).
+
 ## Edit represented requirements
 
 Use Channels to create or edit a destination. Built-in providers own their native
