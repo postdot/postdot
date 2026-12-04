@@ -63,6 +63,7 @@ describe('database migrations', () => {
                     'youtube_upload_checkpoints',
                     'temporary_video_retention',
                     'installation_media_settings',
+                    'installation_upgrade_steps',
                 ])
             )
             expect(

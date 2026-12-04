@@ -57,7 +57,7 @@ describe('provider application read access migration (PROV-790)', () => {
                 expect(
                     await database.sql
                         .statement<{ id: number; name: string }, []>(
-                            'select id, name from postdot_migrations where id >= 32 order by id'
+                            'select id, name from postdot_migrations where id between 32 and 33 order by id'
                         )
                         .all()
                 ).toEqual([

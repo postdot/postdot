@@ -151,6 +151,10 @@ export {
 } from './provider-application-store'
 export { createTaxonomyStore } from './taxonomy-store'
 export {
+    runInstallationUpgradeStep,
+    type InstallationUpgradeStepResult,
+} from './installation-upgrade-steps'
+export {
     accessInstanceId,
     createAccessStore,
     defaultInvitationTtlMs,

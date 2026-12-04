@@ -333,6 +333,16 @@ export function createProviderApplicationStore<const Id extends string>(
         set is_default = 0
         where provider_id = ?1
     `)
+    const enableCommunityManagementStatement = sql.statement<
+        { readonly changes: number },
+        [providerId: string, clientId: string, timestamp: number]
+    >(`
+        update provider_application_configurations
+        set community_management_enabled = 1, updated_at = ?3
+        where provider_id = ?1
+          and client_id = ?2
+          and community_management_enabled = 0
+    `)
     const promoteFallbackStatement = sql.statement<
         { readonly changes: number },
         [providerId: string, timestamp: number]
@@ -451,6 +461,24 @@ export function createProviderApplicationStore<const Id extends string>(
                     projectNames: projectRows.slice(0, 20).map(row => row.projectName),
                 }
             }, 'deferred')
+        },
+
+        /**
+         * Turns Community Management on for the stored applications of a provider
+         * that use this client ID. Returns how many applications changed.
+         */
+        async enableCommunityManagementForClient(providerId: Id, clientId: string) {
+            if (!policy(providerId).communityManagementEnabledSetting)
+                throw new Error(
+                    `${providerId} application configuration does not accept communityManagementEnabled`
+                )
+            const timestamp = requireTimestamp(now(), 'now')
+            const result = await enableCommunityManagementStatement.run(
+                providerId,
+                clientId,
+                timestamp
+            )
+            return result.changes
         },
 
         async hasProviderApplication(providerId: Id): Promise<boolean> {

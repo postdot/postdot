@@ -1,3 +1,4 @@
+import { runInstallationUpgradeStep } from '@postdot/db'
 import {
     LINKEDIN_OAUTH_AUTHORIZATION_ENDPOINT,
     LINKEDIN_OAUTH_ISSUER,
@@ -29,9 +30,14 @@ const defaultLinkedInAuthorizationServer: OAuthAuthorizationServer = {
     // requirements; state validation remains enabled for this server flow.
     pkce: 'disabled',
 }
+/** Recorded as pending by migration 0034_installation_upgrade_steps. */
+export const linkedInCommunityManagementUpgradeStep =
+    'linkedin_community_management_from_environment'
 export function createLinkedInRuntime({
+    database,
     options,
     providerApplicationStore,
+    now,
 }: ProviderRuntimeContext) {
     const callbackUri = new URL('/api/oauth/linkedin/callback', options.apiOrigin).toString()
     const linkedin =
@@ -96,6 +102,27 @@ export function createLinkedInRuntime({
         linkedin,
         callbackUri,
         resolveLinkedInApplication,
+        /**
+         * Carries LINKEDIN_COMMUNITY_MANAGEMENT over to the stored applications
+         * that existed before the runtime setting, once per installation. Later
+         * starts leave the setting to Studio, the API and the CLI. Returns how
+         * many applications were turned on, or undefined when the step already ran.
+         */
+        async carryOverLinkedInCommunityManagement(): Promise<number | undefined> {
+            const result = await runInstallationUpgradeStep(
+                database,
+                linkedInCommunityManagementUpgradeStep,
+                async () =>
+                    linkedin?.communityManagement === true
+                        ? providerApplicationStore.enableCommunityManagementForClient(
+                              'linkedin',
+                              linkedin.clientId
+                          )
+                        : 0,
+                now
+            )
+            return result.kind === 'completed' ? result.value : undefined
+        },
         seedProviderApplicationSettings(providerId: string, clientId: string | null | undefined) {
             return providerId === 'linkedin' &&
                 clientId === linkedin?.clientId &&
