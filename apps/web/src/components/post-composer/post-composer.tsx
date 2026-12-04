@@ -79,6 +79,10 @@ export interface PostComposerProps {
     readonly channelPanel?: (target: PostCompositionTarget) => ReactNode
     /** What continues the active channel's first message inside the writing card. */
     readonly channelContinuation?: (target: PostCompositionTarget) => ReactNode
+    /** What continues the post text inside the writing card on "All channels". */
+    readonly sharedContinuation?: ReactNode
+    /** Post-level notes shown on every tab, right under the writing card (pending quotes). */
+    readonly postPanel?: ReactNode
     /** The active channel's state strip, above the title and editor it acts on. */
     readonly channelStatus?: (target: PostCompositionTarget) => ReactNode
     /**
@@ -119,6 +123,8 @@ export function PostComposer({
     createChannel,
     footer,
     channelPanel,
+    sharedContinuation,
+    postPanel,
     channelContinuation,
     channelStatus,
     channelTitle,
@@ -551,9 +557,11 @@ export function PostComposer({
                                 {activeContentTarget && channelContinuation
                                     ? channelContinuation(activeContentTarget)
                                     : null}
+                                {!activeContentTarget ? sharedContinuation : null}
                             </div>
                         </div>
 
+                        {postPanel}
                         {activeContentTarget && channelPanel
                             ? channelPanel(activeContentTarget)
                             : null}

@@ -1536,6 +1536,32 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).posts({ postId }).get())
     },
 
+    async listPostPendingQuotes(projectId: string, postId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts({ postId })['pending-quotes'].get()
+        )
+    },
+
+    async addPostPendingQuote(
+        projectId: string,
+        postId: string,
+        input: WebApiRequests['addPostPendingQuote']
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts({ postId })['pending-quotes'].post(input)
+        )
+    },
+
+    async removePostPendingQuote(projectId: string, postId: string, quoteId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                ['pending-quotes']({ quoteId })
+                .delete()
+        )
+    },
+
     async savePostComposition(
         projectId: string,
         postId: string,

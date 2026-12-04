@@ -1605,6 +1605,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/posts/{postId}/duplicate',
                 '/api/projects/{projectId}/posts/{postId}/destinations',
                 '/api/projects/{projectId}/posts',
+                '/api/projects/{projectId}/posts/{postId}/pending-quotes',
+                '/api/projects/{projectId}/posts/{postId}/pending-quotes/{quoteId}',
                 '/api/projects/{projectId}/posts/{postId}/restore',
                 '/api/projects/{projectId}/posts/{postId}/purge',
                 '/api/projects/{projectId}/trash/posts',

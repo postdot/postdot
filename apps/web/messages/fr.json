@@ -2589,9 +2589,35 @@
     "thread_split_reply_comment": "Va dans le premier commentaire, publié sous le premier message.",
     "thread_split_reply_last": "Devient le dernier message : ce canal n’a pas de premier commentaire ici.",
     "thread_split_quote": "Hors de ce fil",
-    "thread_split_quote_help": "« {label} » est destiné à un autre compte. Créez-le comme une publication distincte sur le canal de ce compte.",
+    "thread_split_quote_help": "« {label} » est destiné à un autre compte. Il reste sur ce post comme citation en attente, à publier depuis ce compte une fois celui-ci publié.",
     "thread_split_done": "Découpé en {count} messages",
     "thread_split_comment_failed": "Le fil est découpé, mais le premier commentaire n’a pas été enregistré.",
+    "thread_split_quote_kept": "La citation attend sur le post jusqu’à ce que vous la publiiez.",
+    "thread_split_quote_failed": "Rien n’a changé : la citation n’a pas pu être gardée sur le post.",
+    "thread_split_post_text": "Retirer aussi les repères du texte du post",
+    "thread_split_post_text_help": "Les canaux ajoutés plus tard partent du texte du post.",
+    "thread_split_post_text_others": "Les autres canaux écrits comme un fil gardent leur texte.",
+    "thread_split_channels_hint": "Certaines versions de canal sont encore écrites comme un fil.",
+    "thread_split_post_text_cleaned": "Repères retirés du texte du post",
+    "thread_split_on_channel": "Découper sur {channel}",
+    "thread_split_clean_post_text": "Retirer les repères",
+    "pending_quote_title": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Citation en attente",
+                "countPlural=other": "Citations en attente"
+            }
+        }
+    ],
+    "pending_quote_waiting": "Publiez-la depuis l’autre compte une fois ce post publié, puis retirez-la ici.",
+    "pending_quote_ready": "Ce post est publié : citez son lien depuis l’autre compte, puis retirez la citation ici.",
+    "pending_quote_copy": "Copier le texte de la citation",
+    "pending_quote_copy_link": "Copier le lien de {channel}",
+    "pending_quote_remove": "Retirer la citation en attente",
+    "pending_quote_removed": "Citation en attente retirée",
+    "pending_quote_remove_failed": "La citation en attente n’a pas pu être retirée.",
     "delivery_title": "Publication",
     "delivery_period": "Période de diffusion",
     "delivery_period_days": "{days} derniers jours",

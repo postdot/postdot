@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import {
     detectStructuredText,
+    plainStructuredText,
     profileSupportsThread,
     proposeStructuredSplit,
 } from './structured-text'
@@ -123,6 +124,16 @@ describe('proposeStructuredSplit', () => {
     test('proposes nothing for a channel without threads', () => {
         expect(proposeStructuredSplit(detection, { thread: false, firstComment: true })).toBeNull()
     })
+})
+
+test('plainStructuredText keeps the parts and the reply, without markers or quotes', () => {
+    const plain = plainStructuredText(detectStructuredText(ownerPost)!)
+    expect(plain).toStartWith('Most social schedulers glue')
+    expect(plain).toContain('Still alpha. Links in reply.\n\nDocs & install:')
+    expect(plain).not.toContain('[Post')
+    expect(plain).not.toContain('[Reply]')
+    expect(plain).not.toContain('Big milestone')
+    expect(detectStructuredText(plain)).toBeNull()
 })
 
 test('profileSupportsThread reads the content schema', () => {

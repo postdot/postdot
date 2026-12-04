@@ -276,6 +276,7 @@ export type WebApiRequests = {
     >
     savePostSource: RequestBody<ReturnType<ProjectRoute['posts']>['patch']>
     savePostComposition: RequestBody<ReturnType<ProjectRoute['posts']>['composition']['put']>
+    addPostPendingQuote: RequestBody<ReturnType<ProjectRoute['posts']>['pending-quotes']['post']>
     addPostDestinations: RequestBody<ReturnType<ProjectRoute['posts']>['destinations']['post']>
     createPost: Omit<RequestBody<ProjectRoute['posts']['post']>, 'title'> & {
         title?: NonNullable<RequestBody<ProjectRoute['posts']['post']>['title']>

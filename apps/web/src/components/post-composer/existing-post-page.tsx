@@ -1,3 +1,4 @@
+import { detectStructuredText, plainStructuredText, profileSupportsThread } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@postdot/ui/components/dialog'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
@@ -8,9 +9,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
+import { toast } from '@postdot/ui/components/toast'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useBlocker } from '@tanstack/react-router'
-import { lazy, Suspense, useState, useEffect, useRef, type SetStateAction } from 'react'
+import { lazy, Suspense, useMemo, useState, useEffect, useRef, type SetStateAction } from 'react'
 
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
@@ -51,6 +54,8 @@ import { compositionChannelContent, compositionSource } from './existing-post-co
 import { ExistingPostTags } from './existing-post-tags'
 import { PostChannelPreview } from './post-channel-preview'
 import { PostComposer } from './post-composer'
+import { forgetPendingQuotes, keepPendingQuotes, PostPendingQuotes } from './post-pending-quotes'
+import { SharedThreadHint } from './thread-split-overview'
 import { useExistingPostComposition, type ExistingPostData } from './use-existing-post-composition'
 import { usePostEditorAccess } from './use-post-editor-access'
 
@@ -213,6 +218,115 @@ function ExistingPostEditor({
             return next
         })
     }
+    const queryClient = useQueryClient()
+    // GH #155: a split of one channel can also remove the markers from the post text, and
+    // "All channels" points to the channels written as a thread.
+    const [splitRequest, setSplitRequest] = useState<string | null>(null)
+    const postTextDetection = useMemo(
+        () => detectStructuredText(composition.postContent),
+        [composition.postContent]
+    )
+    // Read only on "All channels", where the hint names them.
+    const markedChannels = activeEditor
+        ? []
+        : data.editors.flatMap(editor => {
+              const target = composition.publicationTargets.find(
+                  item => item.id === editor.publication.id
+              )
+              if (!target || target.locked || !profileSupportsThread(editor.profile.profile))
+                  return []
+              const text = getTargetPreviewBody(
+                  editor.profile.profile,
+                  compositionChannelContent(composition, editor)
+              )
+              return detectStructuredText(text)
+                  ? [{ id: editor.publication.id, name: editor.channel.name }]
+                  : []
+          })
+    /** Channels that follow the post text and take threads: cleaning gives them their own text. */
+    function threadFollowers(splitId?: string) {
+        return data.editors.flatMap(editor => {
+            if (editor.publication.id === splitId || !profileSupportsThread(editor.profile.profile))
+                return []
+            const target = composition.publicationTargets.find(
+                item => item.id === editor.publication.id
+            )
+            if (!target || target.locked || target.customized) return []
+            return [{ target, document: compositionChannelContent(composition, editor), editor }]
+        })
+    }
+    /**
+     * Removes the markers from the post text. Channels that follow it and take threads keep their
+     * text, markers included, so each can still be split; the others follow the clean text.
+     * Returns the undo.
+     */
+    function cleanPostText(splitId?: string): () => void {
+        if (!postTextDetection) return () => {}
+        const previousText = composition.postContent
+        const kept = threadFollowers(splitId)
+        for (const { target, document, editor } of kept)
+            composition.setTargetDocument(
+                target.id,
+                document,
+                getTargetPreviewBody(editor.profile.profile, document),
+                true
+            )
+        composition.onPostContentChange(plainStructuredText(postTextDetection))
+        return () => {
+            composition.onPostContentChange(previousText)
+            for (const { target, document } of kept)
+                composition.setTargetDocument(
+                    target.id,
+                    target.contentDocument ?? document,
+                    target.content,
+                    false
+                )
+        }
+    }
+    async function cleanPostTextFromShared() {
+        if (!postTextDetection) return
+        let keptQuotes: string[] = []
+        if (postTextDetection.quotes.length > 0) {
+            try {
+                keptQuotes = await keepPendingQuotes(
+                    queryClient,
+                    project.id,
+                    data.post.id,
+                    postTextDetection.quotes
+                )
+            } catch {
+                toast.add({ title: m.thread_split_quote_failed(), type: 'error' })
+                return
+            }
+        }
+        const undo = cleanPostText()
+        toast.add({
+            title: m.thread_split_post_text_cleaned(),
+            description: keptQuotes.length > 0 ? m.thread_split_quote_kept() : undefined,
+            type: 'success',
+            timeout: 10_000,
+            actionProps: {
+                children: m.common_undo(),
+                onClick: () => {
+                    undo()
+                    if (keptQuotes.length > 0)
+                        forgetPendingQuotes(queryClient, project.id, data.post.id, keptQuotes)
+                },
+            },
+        })
+    }
+    function requestSplit(publicationId: string) {
+        setEditingIds(current => new Set(current).add(publicationId))
+        setSplitRequest(publicationId)
+        select(publicationId)
+    }
+    const publishedLinks = data.editors.flatMap(editor =>
+        editor.publication.state === 'published' &&
+        editor.publication.externalUrl &&
+        /^https?:\/\//i.test(editor.publication.externalUrl)
+            ? [{ channel: editor.channel.name, url: editor.publication.externalUrl }]
+            : []
+    )
     const staleCount = countStaleChannelVersions(
         data.publications,
         channels,
@@ -573,8 +687,41 @@ function ExistingPostEditor({
                                 }
                                 disabled={blocked || target.locked === true}
                                 onTargetChange={changeTarget}
+                                threadSplit={{
+                                    postId: data.post.id,
+                                    postText: postTextDetection
+                                        ? {
+                                              quotes: postTextDetection.quotes,
+                                              keepsOthers: threadFollowers(target.id).length > 0,
+                                              clean: () => cleanPostText(target.id),
+                                          }
+                                        : undefined,
+                                    openRequested: splitRequest === target.id,
+                                    onOpenRequestHandled: () => setSplitRequest(null),
+                                }}
                             />
                         ) : null
+                    }
+                    sharedContinuation={
+                        (postTextDetection || markedChannels.length > 0) &&
+                        !blocked &&
+                        !everyChannelLocked ? (
+                            <SharedThreadHint
+                                postTextMarked={postTextDetection !== null}
+                                channels={markedChannels}
+                                disabled={session.applying}
+                                onSplit={requestSplit}
+                                onCleanPostText={() => void cleanPostTextFromShared()}
+                            />
+                        ) : null
+                    }
+                    postPanel={
+                        <PostPendingQuotes
+                            projectId={project.id}
+                            postId={data.post.id}
+                            links={publishedLinks}
+                            readOnly={blocked}
+                        />
                     }
                     channelTextMode={false}
                     channelReadView={target =>

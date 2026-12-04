@@ -7,6 +7,7 @@
 
 - [/] **[UX-787]** Let manual channels take a built-in platform profile (GH #146) `Priority: 🟠` `Complexity: L`
 - [/] **[AI-788]** Write threads, replies and quotes in structured fields, not text markers (GH #147) `Priority: 🟠` `Complexity: L`
+- [/] **[UX-955]** Clean up after splitting a post into a thread (GH #155) `Priority: 🔵` `Complexity: L`
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 - [/] **[AI-791]** Preserve intentional single-post text after a structure warning (GH #154) `Priority: 🟠` `Complexity: S`

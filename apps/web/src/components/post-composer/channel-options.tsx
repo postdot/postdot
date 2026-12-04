@@ -19,7 +19,7 @@ import * as m from '@/paraglide/messages.js'
 import type { ProviderFieldContext } from '@/providers/contract'
 import { providerField } from '@/providers/registry'
 
-import { ThreadSplitSuggestion } from './thread-split'
+import { ThreadSplitSuggestion, type ThreadSplitPost } from './thread-split'
 
 const SUMMARY_LENGTH = 28
 
@@ -180,8 +180,14 @@ export function ChannelContinuation({
     onTargetChange,
     context,
     quoteUnavailable,
+    threadSplit,
 }: {
     readonly context?: ProviderFieldContext
+    /** The post a split belongs to; without it no split is offered. */
+    readonly threadSplit?: ThreadSplitPost & {
+        readonly openRequested?: boolean
+        readonly onOpenRequestHandled?: () => void
+    }
     readonly profile: unknown
     readonly target: Readonly<Record<string, unknown>>
     readonly validationIssues: readonly Record<string, unknown>[]
@@ -203,10 +209,13 @@ export function ChannelContinuation({
         : false
     return (
         <div className="space-y-2 px-4 pb-3 pt-1" data-channel-continuation>
-            {thread && primaryText && context ? (
+            {thread && primaryText && context && threadSplit ? (
                 <ThreadSplitSuggestion
                     projectId={context.projectId}
                     publicationId={publicationId}
+                    post={threadSplit}
+                    openRequested={threadSplit.openRequested}
+                    onOpenRequestHandled={threadSplit.onOpenRequestHandled}
                     target={target}
                     textPath={primaryText.path}
                     threadPath={thread.path}

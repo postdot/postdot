@@ -55,6 +55,10 @@ it when the intent is unclear.
 - **Quote from another account:** create a separate post on that account's channel.
   Set its `targetContent.quoteUrl` to the published post's link when the profile
   declares `quoteUrl`, which means it can only be completed after the first post is out.
+  Until then, keep its text on the post: POST
+  `/api/projects/{projectId}/posts/{postId}/pending-quotes` with `label` (who posts
+  it) and `text`. Studio shows it under the post. DELETE
+  `.../pending-quotes/{quoteId}` once the person says it is posted.
 
 When a text with such markers reaches a channel with threads, the write still
 succeeds and the response carries `structureWarnings` with the proposed split.
