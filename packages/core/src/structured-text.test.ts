@@ -86,11 +86,22 @@ describe('detectStructuredText', () => {
         mixedTotals: '1/2 Today\n\n2/5 Tomorrow',
         scores: 'Final score\n\n1/2 at half time\n\n3/4 at the end',
         ratio: '9/10 people agree.\n\n10/10 would recommend.',
+        markdownLinks:
+            'Read the series:\n\n[Part 1](https://example.com/1)\n\n[Part 2](https://example.com/2)',
+        markdownQuoteLink: 'New today.\n\n[Quote of the day](https://example.com) is up.',
+        codeFence: 'Avoid this:\n\n```\n[Post 1/2] One\n\n[Post 2/2] Two\n[Reply] Three\n```',
     }
     for (const [name, text] of Object.entries(ordinary))
         test(`leaves ordinary text alone: ${name}`, () => {
             expect(detectStructuredText(text)).toBeNull()
         })
+})
+
+test('stays linear on a long unclosed marker', () => {
+    const started = performance.now()
+    detectStructuredText(`[Post 1/2 - ${' '.repeat(100_000)}`)
+    detectStructuredText(`[Post 1/2${' '.repeat(100_000)}`)
+    expect(performance.now() - started).toBeLessThan(1000)
 })
 
 describe('proposeStructuredSplit', () => {

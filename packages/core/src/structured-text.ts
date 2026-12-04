@@ -55,9 +55,11 @@ type Line =
       }
 
 const keyword = '(?:post|tweet|toot|skeet|message|msg|part|thread)'
-// `[Post 1/3]`, `[Tweet 2]`, `(1/3)`, `[Post 1/3 - attach cover.png] text`
+// `[Post 1/3]`, `[Tweet 2]`, `(1/3)`, `[Post 1/3 - attach cover.png] text`. No two adjacent
+// quantifiers may match the same characters: the detector runs on every write, and overlapping
+// ones backtrack in cubic time on a long unclosed marker. `](` is a Markdown link, never a marker.
 const bracketedNumber = new RegExp(
-    `^\\s*[\\[(]\\s*(${keyword}\\s*)?(\\d{1,2})\\s*(?:\\/\\s*(\\d{1,2}))?\\s*(?:[-:,.]\\s*([^\\])]*?))?\\s*[\\])]\\s*(.*)$`,
+    `^\\s*[\\[(]\\s*(${keyword}\\s*)?(\\d{1,2})\\s*(?:\\/\\s*(\\d{1,2})\\s*)?(?:[-:,.]([^\\])]*))?[\\])](?!\\()\\s*(.*)$`,
     'i'
 )
 // `1/3 text`, `1/ text`, `Post 2/3: text`; dates such as 1/3/2026 never match.
@@ -65,8 +67,9 @@ const plainNumber = new RegExp(
     `^\\s*(?:${keyword}\\s+)?(\\d{1,2})\\s*\\/\\s*(\\d{1,2})?[:.)]?(?=\\s|$)\\s*(.*)$`,
     'i'
 )
-const replyMarker = /^\s*\[\s*(?:self[- ]?)?(?:reply|first[- ]comment)\b[^\]]*\]\s*(.*)$/i
-const quoteMarker = /^\s*\[\s*((?:quote|qt)\b[^\]]*)\]\s*(.*)$/i
+const replyMarker = /^\s*\[\s*(?:self[- ]?)?(?:reply|first[- ]comment)\b[^\]]*\](?!\()\s*(.*)$/i
+const quoteMarker = /^\s*\[\s*((?:quote|qt)\b[^\]]*)\](?!\()\s*(.*)$/i
+const fence = /^\s{0,3}(`{3,}|~{3,})/
 const separator = /^\s*(?:-{3,}|\*{3,}|_{3,}|={3,})\s*$/
 
 function classify(text: string): Line {
@@ -127,7 +130,20 @@ function tidy(lines: readonly string[]): string {
 /** Finds structure written as text markers. Returns null for ordinary text. */
 export function detectStructuredText(text: string): StructuredTextDetection | null {
     const raw = text.replace(/\r\n?/g, '\n').split('\n')
-    let lines = raw.map(classify)
+    // Markers inside a fenced code block are an example, not structure.
+    let open: string | null = null
+    let lines = raw.map((line): Line => {
+        const marker = fence.exec(line)?.[1]
+        if (open !== null) {
+            if (marker && marker[0] === open[0] && marker.length >= open.length) open = null
+            return { kind: 'text', text: line }
+        }
+        if (marker) {
+            open = marker
+            return { kind: 'text', text: line }
+        }
+        return classify(line)
+    })
     // An unbracketed `1/2` starts a part only after a blank line or a separator.
     lines = lines.map((line, position) => {
         if (line.kind !== 'numbered' || line.bracketed || position === 0) return line
