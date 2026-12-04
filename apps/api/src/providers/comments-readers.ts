@@ -10,7 +10,9 @@ import { createBlueskyCommentsReader } from './bluesky/comments-reader'
 import { createDevtoCommentsReader } from './devto/comments-reader'
 import { createFacebookCommentsReader } from './facebook/comments-reader'
 import { createInstagramCommentsReader } from './instagram/comments-reader'
+import { linkedInCommentsReader } from './linkedin/comments-reader'
 import { createMastodonCommentsReader } from './mastodon/comments-reader'
+import { xCommentsReader } from './x/comments-reader'
 
 export interface CommentReadContext {
     readonly projectId: string
@@ -19,6 +21,8 @@ export interface CommentReadContext {
     readonly subjectId: string
     readonly externalId: string
     readonly externalUrl: string | null
+    /** A channel published by hand has no account to read with (ADR-109). */
+    readonly executionMode?: 'automatic' | 'manual'
     readonly publisher?: PublisherRuntime
     readonly database?: DatabaseHandle
 }
@@ -29,6 +33,8 @@ export const providerCommentReaderIds = [
     'facebook',
     'instagram',
     'devto',
+    'x',
+    'linkedin',
 ] as const
 
 export function createProviderCommentsReaders(options: {
@@ -44,5 +50,7 @@ export function createProviderCommentsReaders(options: {
         createFacebookCommentsReader(options.facebookReader),
         createInstagramCommentsReader(options.instagramReader),
         createDevtoCommentsReader(options.devtoReader),
+        xCommentsReader,
+        linkedInCommentsReader,
     ] as const
 }

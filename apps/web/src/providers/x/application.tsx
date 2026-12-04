@@ -19,6 +19,7 @@ export const application: ProviderApplicationDefinition = {
     label: m.provider_apps_provider_x,
     input: form => ({
         ...oauthApplicationRules.input(form),
+        meteredReadsEnabled: form.meteredReadsEnabled,
         quotePostsEnabled: form.quotePostsEnabled,
     }),
     Fields: props => (
@@ -44,6 +45,26 @@ export const application: ProviderApplicationDefinition = {
                         <FieldTitle>{m.provider_apps_x_quote_posts()}</FieldTitle>
                     </FieldLabel>
                     <FieldDescription>{m.provider_apps_x_quote_posts_help()}</FieldDescription>
+                </FieldContent>
+            </Field>
+            <Field orientation="horizontal" className="items-start">
+                <Switch
+                    id="provider-application-x-metered-reads-enabled"
+                    checked={props.form.meteredReadsEnabled}
+                    onCheckedChange={checked =>
+                        props.onFormChange(current => ({
+                            ...current,
+                            meteredReadsEnabled: checked,
+                        }))
+                    }
+                />
+                <FieldContent>
+                    <FieldLabel htmlFor="provider-application-x-metered-reads-enabled">
+                        <FieldTitle>{m.provider_apps_x_metered_reads_enabled()}</FieldTitle>
+                    </FieldLabel>
+                    <FieldDescription>
+                        {m.provider_apps_x_metered_reads_enabled_help()}
+                    </FieldDescription>
                 </FieldContent>
             </Field>
         </>

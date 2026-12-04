@@ -1831,12 +1831,47 @@ export function registerAdminCommands(program: Command) {
                 'Native quote posts (X only; X grants them on some API plans only)'
             ).choices(['on', 'off'])
         )
+        .addOption(
+            new Option(
+                '--metered-reads <state>',
+                'Manual metered reads for an X application'
+            ).choices(['on', 'off'])
+        )
+        .addOption(
+            new Option(
+                '--member-feed-read <state>',
+                'Restricted member feed read grant for a LinkedIn application'
+            ).choices(['on', 'off'])
+        )
+        .addOption(
+            new Option(
+                '--community-management <state>',
+                'Community Management approval for a LinkedIn application'
+            ).choices(['on', 'off'])
+        )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
-                Options & { application: string; input?: string; quotePosts?: 'on' | 'off' }
+                Options & {
+                    application: string
+                    input?: string
+                    quotePosts?: 'on' | 'off'
+                    meteredReads?: 'on' | 'off'
+                    communityManagement?: 'on' | 'off'
+                    memberFeedRead?: 'on' | 'off'
+                }
             >()
-            if (options.input === undefined && options.quotePosts === undefined) {
-                throw new CliError('Pass --input or --quote-posts.', 'invalid_input', 2)
+            if (
+                options.input === undefined &&
+                options.quotePosts === undefined &&
+                options.meteredReads === undefined &&
+                options.communityManagement === undefined &&
+                options.memberFeedRead === undefined
+            ) {
+                throw new CliError(
+                    'Pass --input or an application setting flag.',
+                    'invalid_input',
+                    2
+                )
             }
             const route = connection(options).api.settings['provider-applications']({
                 applicationId: options.application,
@@ -1851,6 +1886,15 @@ export function registerAdminCommands(program: Command) {
                     ...(options.quotePosts === undefined
                         ? {}
                         : { quotePostsEnabled: options.quotePosts === 'on' }),
+                    ...(options.meteredReads === undefined
+                        ? {}
+                        : { meteredReadsEnabled: options.meteredReads === 'on' }),
+                    ...(options.memberFeedRead === undefined
+                        ? {}
+                        : { memberFeedReadEnabled: options.memberFeedRead === 'on' }),
+                    ...(options.communityManagement === undefined
+                        ? {}
+                        : { communityManagementEnabled: options.communityManagement === 'on' }),
                 })
             )
             output(body, `Updated provider application ${body.application.id}.`, options)

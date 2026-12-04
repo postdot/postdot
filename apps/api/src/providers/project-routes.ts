@@ -18,6 +18,7 @@ import type { AuthenticatedElysia } from '../modules/projects/types'
 import { createBlueskyAnalyticsService, type BlueskyAnalyticsService } from './bluesky/analytics'
 import { registerBlueskyAnalyticsRoutes } from './bluesky/analytics-routes'
 import { createProviderCommentsReaders } from './comments-readers'
+import { registerConnectedAnalyticsRoutes } from './connected-analytics-routes'
 import { createDevtoAnalyticsService, type DevtoAnalyticsService } from './devto/analytics'
 import { registerDevtoAnalyticsRoutes } from './devto/analytics-routes'
 import { createFacebookAnalyticsService, type FacebookAnalyticsService } from './facebook/analytics'
@@ -27,9 +28,11 @@ import {
     type InstagramAnalyticsService,
 } from './instagram/analytics'
 import { registerInstagramAnalyticsRoutes } from './instagram/analytics-routes'
+import { createLinkedInAnalytics } from './linkedin/analytics'
 import { createMastodonAnalyticsService } from './mastodon/analytics'
 import { registerMastodonAnalyticsRoutes } from './mastodon/analytics-routes'
 import type { ProviderConnectionFetchers } from './routes'
+import { createXAnalytics } from './x/analytics'
 
 function registerProviderAnalyticsRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
@@ -114,7 +117,7 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
         }),
         options.access
     )
-    return registerMastodonAnalyticsRoutes(
+    const mastodon = registerMastodonAnalyticsRoutes(
         providerAnalyticsRoutes,
         options.providerAnalytics,
         createMastodonAnalyticsService({
@@ -126,6 +129,23 @@ export function registerProjectProviderAnalytics<const Routes extends Record<str
             now: options.now,
         }),
         options.access
+    )
+    return registerConnectedAnalyticsRoutes(
+        registerConnectedAnalyticsRoutes(
+            mastodon,
+            options.providerAnalytics,
+            options.access,
+            'x',
+            'X',
+            'X',
+            createXAnalytics(options).collect
+        ),
+        options.providerAnalytics,
+        options.access,
+        'linkedin',
+        'LinkedIn',
+        'LinkedIn',
+        createLinkedInAnalytics(options).collect
     )
 }
 

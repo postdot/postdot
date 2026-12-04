@@ -47,6 +47,7 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
             subjectId,
             externalId: rootUri,
             externalUrl: editor.publication.externalUrl,
+            executionMode: editor.channel.executionMode ?? 'automatic',
             publisher: options.publisher,
             database: options.database,
         })
@@ -85,6 +86,7 @@ export function registerPublicationCommentsRoutes<const Routes extends Record<st
                 Value.Check(commentFailureSchema, row.lastError)
                     ? row.lastError
                     : null,
+            ...(accessStatus === 'application_disabled' ? { applicationDisabled: true } : {}),
             ...(accessStatus === 'reconnect_required' ? { reconnectRequired: true } : {}),
             ...(accessStatus === 'destination_changed' ? { destinationChanged: true } : {}),
         }

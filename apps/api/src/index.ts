@@ -638,6 +638,12 @@ async function startServerWithRuntimeLock(
         instagram: { ...config.publishers.instagram, fetcher: mastodonFetcher },
         x: config.publishers.x,
     })
+    const carriedOver = await publisher.carryOverLinkedInCommunityManagement()
+    if (carriedOver !== undefined && carriedOver > 0) {
+        console.info(
+            `[postdot-upgrade] LINKEDIN_COMMUNITY_MANAGEMENT turned Community Management on for ${carriedOver} stored LinkedIn application(s)`
+        )
+    }
     const customHttpTransport = createCustomHttpTransport({
         privateDestinations: config.network.privateDestinations,
     })

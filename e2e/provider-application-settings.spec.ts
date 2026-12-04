@@ -111,7 +111,11 @@ test('turns X quote posts on for an X application and keeps them off by default'
     await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill('x-client')
     await dialog.getByLabel(en.provider_apps_client_secret, { exact: true }).fill('x-secret')
     const quotes = dialog.getByRole('switch', { name: en.provider_apps_x_quote_posts })
+    const meteredReads = dialog.getByRole('switch', {
+        name: en.provider_apps_x_metered_reads_enabled,
+    })
     await expect(quotes).not.toBeChecked()
+    await expect(meteredReads).not.toBeChecked()
     await expect(dialog).toContainText(en.provider_apps_x_quote_posts_help)
     const created = page.waitForResponse(
         response =>
@@ -120,7 +124,11 @@ test('turns X quote posts on for an X application and keeps them off by default'
     )
     await dialog.getByRole('button', { name: en.provider_apps_create, exact: true }).click()
     const { application } = await (await created).json()
-    expect(application).toMatchObject({ providerId: 'x', quotePostsEnabled: false })
+    expect(application).toMatchObject({
+        providerId: 'x',
+        quotePostsEnabled: false,
+        meteredReadsEnabled: false,
+    })
     await expect(dialog).toHaveCount(0)
 
     const row = page
@@ -128,6 +136,7 @@ test('turns X quote posts on for an X application and keeps them off by default'
         .filter({ has: page.getByRole('heading', { name, exact: true }) })
     await row.getByRole('button', { name: en.common_edit, exact: true }).click()
     await quotes.click()
+    await meteredReads.click()
     await expect(quotes).toBeChecked()
     await page.screenshot({ path: info.outputPath('x-quote-posts.png') })
     await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
@@ -140,6 +149,7 @@ test('turns X quote posts on for an X application and keeps them off by default'
     expect(await stored()).toBe(true)
     await row.getByRole('button', { name: en.common_edit, exact: true }).click()
     await expect(quotes).toBeChecked()
+    await expect(meteredReads).toBeChecked()
     await quotes.click()
     await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
     await expect(dialog).toHaveCount(0)
@@ -181,6 +191,16 @@ test('keeps publisher application configuration in a focused and recoverable for
     await page
         .getByRole('option', { name: en.provider_apps_provider_linkedin, exact: true })
         .click()
+    const community = dialog.getByRole('switch', {
+        name: en.provider_apps_linkedin_community_management_enabled,
+    })
+    const memberFeed = dialog.getByRole('switch', {
+        name: en.provider_apps_linkedin_member_feed_read_enabled,
+    })
+    await expect(community).not.toBeChecked()
+    await expect(memberFeed).toBeDisabled()
+    await community.click()
+    await memberFeed.click()
     await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(applicationName)
     await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill('synthetic-client')
     await dialog
@@ -221,7 +241,12 @@ test('keeps publisher application configuration in a focused and recoverable for
     const body = await response.json()
     expect(body.applications).toEqual(
         expect.arrayContaining([
-            expect.objectContaining({ name: renamedApplication, hasClientSecret: true }),
+            expect.objectContaining({
+                name: renamedApplication,
+                hasClientSecret: true,
+                communityManagementEnabled: true,
+                memberFeedReadEnabled: true,
+            }),
         ])
     )
     expect(JSON.stringify(body)).not.toContain('synthetic-secret')

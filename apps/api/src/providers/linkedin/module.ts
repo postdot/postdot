@@ -1,10 +1,12 @@
 import type { ProviderWorkerContext } from '../worker-context'
 import { linkedinApplicationPolicy } from './application-policy'
+import { linkedInCommentPolicy } from './comment-policy'
 import { linkedInPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { createLinkedInProviderAdapter } from './worker'
 export const linkedinModule = {
     id: 'linkedin',
+    replies: linkedInCommentPolicy,
     connection: linkedInPublisherConnectionPolicy,
     profile: quoteProfile,
     quote: quotePolicy,

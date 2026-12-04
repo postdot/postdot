@@ -169,7 +169,12 @@ export function registerLinkedInPublisherRoutes<const Routes extends Record<stri
                                       linkedinReactionScope(destination.type),
                                       ...(destination.type === 'organization'
                                           ? ['r_organization_social_feed']
-                                          : []),
+                                          : [
+                                                'r_member_postAnalytics',
+                                                ...(linkedin.memberFeedRead
+                                                    ? ['r_member_social_feed']
+                                                    : []),
+                                            ]),
                                   ]
                                 : []),
                         ],

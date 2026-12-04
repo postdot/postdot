@@ -141,6 +141,7 @@ export interface ProviderDefinition {
         }>
     }
     readonly analytics?: {
+        readonly disabledHelp?: () => string
         readonly assistantHistory?: boolean
         readonly listHistory: (
             reader: Partial<typeof api>,
@@ -183,8 +184,12 @@ export interface ProviderDefinition {
     }
     readonly comments?: {
         readonly readOnly?: boolean
+        readonly firstComment?: false
         readonly textLimit: number
-        readonly countUnit: 'graphemes' | 'utf16'
+        readonly countUnit: 'graphemes' | 'utf16' | 'weighted'
+        readonly disabledHelp?: () => string
+        /** Replaces the generic limited-view note when the platform bounds what it returns. */
+        readonly viewHelp?: () => string
         readonly inspectable: (externalId: string, externalUrl: string | null) => boolean
         readonly maxLength: number
         readonly count: (text: string) => number

@@ -74,13 +74,28 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
     expect(
         completionCandidates(program, ['postdot', 'settings', 'provider-applications', ''], 3)
     ).toEqual(['create', 'help', 'list', 'update', 'usage'])
-    expect(
-        completionCandidates(
-            program,
-            ['postdot', 'settings', 'provider-applications', 'update', '--quote-posts', ''],
-            5
-        )
-    ).toEqual(['on', 'off'])
+    for (const flag of [
+        '--quote-posts',
+        '--metered-reads',
+        '--community-management',
+        '--member-feed-read',
+    ]) {
+        expect(
+            completionCandidates(
+                program,
+                ['postdot', 'settings', 'provider-applications', 'update', flag, ''],
+                5
+            )
+        ).toEqual(['on', 'off'])
+    }
+    for (const provider of ['x', 'linkedin']) {
+        expect(completionCandidates(program, ['postdot', 'analytics', provider, ''], 3)).toEqual([
+            'collect',
+            'help',
+            'history',
+            'latest',
+        ])
+    }
     expect(
         completionCandidates(program, ['postdot', 'settings', 'assistant', 'connections', ''], 4)
     ).toEqual(['add', 'delete', 'help', 'list', 'remove', 'test', 'update'])

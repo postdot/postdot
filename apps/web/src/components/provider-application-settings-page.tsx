@@ -157,6 +157,9 @@ export function ProviderApplicationSettingsPage() {
             clientSecret: '',
             isDefault: application.isDefault,
             quotePostsEnabled: application.quotePostsEnabled,
+            meteredReadsEnabled: application.meteredReadsEnabled,
+            communityManagementEnabled: application.communityManagementEnabled,
+            memberFeedReadEnabled: application.memberFeedReadEnabled,
         })
         setError(null)
         setNotice(null)

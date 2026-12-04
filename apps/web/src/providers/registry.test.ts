@@ -101,3 +101,16 @@ test('four installed modules author native quotes and name the quoted author', (
         field.supports({ execution: { kind: 'built_in', contractId: 'x', revision: 'post-v2' } })
     ).toBe(false)
 })
+
+test('registers analytics and comment capabilities for the supported destinations', () => {
+    expect(installedProviders.filter(provider => provider.analytics)).toHaveLength(7)
+    expect(installedProviders.filter(provider => provider.comments)).toHaveLength(7)
+    expect(
+        installedProviders.filter(
+            provider =>
+                provider.comments &&
+                !provider.comments.readOnly &&
+                provider.comments.firstComment !== false
+        )
+    ).toHaveLength(5)
+})

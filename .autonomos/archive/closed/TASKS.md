@@ -802,3 +802,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## Closed 2026-12-04
 
 - [x] **[REC-936]** Resolve uncertain platform actions after review `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04` [#136](https://github.com/postdot/postdot/issues/136)
+- [x] **[PROV-790]** Add X and LinkedIn analytics, comments and replies (#113, #114 wave 2) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04` [Worklog](../../worklogs/2026-12-04-PROV-790.md)

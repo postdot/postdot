@@ -4,11 +4,13 @@ import { withThreadExecution } from '../../modules/workflow/providers/thread'
 import { applicationQuotePostsEnabled } from '../quote-contract'
 import type { ProviderWorkerContext } from '../worker-context'
 import { xApplicationPolicy } from './application-policy'
+import { xCommentPolicy } from './comment-policy'
 import { xPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { createXProviderAdapter } from './worker'
 export const xModule = {
     id: 'x',
+    comments: xCommentPolicy,
     thread: {
         validateReceipt: (receipt: { externalId: string }) => /^\d+$/.test(receipt.externalId),
     },

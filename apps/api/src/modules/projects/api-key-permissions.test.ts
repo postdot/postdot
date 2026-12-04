@@ -9,6 +9,16 @@ import {
 
 describe('user API-key capability policy', () => {
     it.each([
+        ['GET', '/api/projects/project-1/analytics/provider/x', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/x/latest', 'project:read'],
+        ['POST', '/api/projects/project-1/analytics/provider/x/collect', 'analytics:refresh'],
+        ['GET', '/api/projects/project-1/analytics/provider/linkedin', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/linkedin/latest', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/analytics/provider/linkedin/collect',
+            'analytics:refresh',
+        ],
         ['GET', '/api/workspaces', 'project:read'],
         ['GET', '/api/projects', 'project:read'],
         ['POST', '/api/projects', 'project:manage'],

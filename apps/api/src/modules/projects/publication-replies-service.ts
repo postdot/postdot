@@ -11,8 +11,8 @@ import { Value } from 'typebox/value'
 
 import type { EngagementContext } from '../../providers/engagement-contract'
 import { providerEngagement } from '../../providers/engagement-registry'
-import { providerCommentPolicies } from '../../providers/registry'
-import { commentPolicy } from '../../providers/registry'
+import { providerReplyPolicies } from '../../providers/registry'
+import { replyPolicy } from '../../providers/registry'
 import type { PublisherRuntime } from '../publishers/runtime'
 import { publicationCommentSnapshotSchema } from './publication-comments-models'
 
@@ -28,7 +28,7 @@ export function createPublicationRepliesService(options: {
     ) => Promise<ExternalEffectOutcome>
 }) {
     const store = createPublicationReplyStore(options.database, {
-        policies: providerCommentPolicies,
+        policies: providerReplyPolicies,
     })
     const access = createAccessStore(options.database)
     const manual = createManualStore(options.database)
@@ -39,7 +39,7 @@ export function createPublicationRepliesService(options: {
             return null
         const execution = editor.profile.profile.execution
         if (execution.kind !== 'built_in') return null
-        const policy = commentPolicy(execution.contractId)
+        const policy = replyPolicy(execution.contractId)
         const source = providerEngagement(execution.contractId)?.resolveReply(
             editor.publication.externalId,
             editor.publication.externalUrl
@@ -76,11 +76,12 @@ export function createPublicationRepliesService(options: {
             connected.state !== 'active' ||
             connected.kind !== source.providerId ||
             connected.providerId !== source.providerId ||
-            (connected.destination?.id ?? connected.externalAccountId) !==
-                connected.externalAccountId
+            (!providerEngagement(source.providerId)?.allowsDelegatedDestination &&
+                (connected.destination?.id ?? connected.externalAccountId) !==
+                    connected.externalAccountId)
         )
             return { kind: 'unavailable' as const }
-        const identityFailure = commentPolicy(source.providerId)?.identityFailure(
+        const identityFailure = replyPolicy(source.providerId)?.identityFailure(
             {
                 rootUri: source.rootUri,
                 accountId: source.did ?? '',
@@ -94,6 +95,9 @@ export function createPublicationRepliesService(options: {
         )
         if (identityFailure === 'account') return { kind: 'destination_changed' as const }
         if (identityFailure) return { kind: 'unavailable' as const }
+        const canReply = providerEngagement(source.providerId)?.canReply
+        if (canReply && !(await canReply(options.publisher, connected)))
+            return { kind: 'unavailable' as const }
         return { kind: 'ready' as const, source, connected }
     }
     async function perform(
@@ -132,6 +136,7 @@ export function createPublicationRepliesService(options: {
             if (!provider) return failed('The reply provider is unavailable')
             const outcome = await provider.reply(work, {
                 publisher: options.publisher,
+                connection: pinned.connected,
                 restoreSession: options.restoreSession,
                 contextFetcher: options.contextFetcher,
                 signal,
@@ -179,7 +184,7 @@ export function createPublicationRepliesService(options: {
             return {
                 ...page,
                 provider: source.providerId,
-                textLimit: commentPolicy(source.providerId)!.textLimit,
+                textLimit: replyPolicy(source.providerId)!.textLimit,
                 instanceOrigin: source.origin,
                 canReply:
                     ready.kind === 'ready' &&
