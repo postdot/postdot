@@ -1,200 +1,94 @@
 import { expect, test } from 'bun:test'
-import { readFile } from 'node:fs/promises'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import {
+    completeReleaseSection,
+    findPinMismatches,
+    latestPublishedRelease,
+    parseReleaseSections,
+    RELEASES_FILE,
+    replacePin,
+    resolveRuleFiles,
+} from './release/pins'
+
 const ROOT = resolve(import.meta.dir, '..')
-const RELEASES_FILE = 'apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx'
 
-type PinKind = 'tag' | 'digest'
-
-interface PinRule {
-    file: string
-    kind: PinKind
-    pattern: RegExp
+function read(file: string): string | undefined {
+    const path = resolve(ROOT, file)
+    return existsSync(path) ? readFileSync(path, 'utf8') : undefined
 }
 
-const IMAGE_TAG = /ghcr\.io\/postdot\/postdot:([^\s`"'\\]+)/g
-const IMAGE_DIGEST = /ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})/g
-const WORKFLOW_PREVIOUS_IMAGE =
-    /^\s*previous_image:\n(?:\s+(?:description|required|type):.*\n)*\s+default:\s*ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})\s*$/gm
+test('every current release pin matches the latest release in releases.mdx', () => {
+    const latest = latestPublishedRelease(read(RELEASES_FILE) ?? '')
+    expect(findPinMismatches(latest, read, file => resolveRuleFiles(file, ROOT))).toEqual([])
+})
 
-const RULES: readonly PinRule[] = [
-    {
-        file: 'compose.env.example',
-        kind: 'tag',
-        pattern: /^#?\s*POSTDOT_IMAGE=ghcr\.io\/postdot\/postdot:([^\s]+)$/gm,
-    },
-    {
-        file: 'skills/postdot-self-host/assets/compose.env.example',
-        kind: 'tag',
-        pattern: /^#?\s*POSTDOT_IMAGE=ghcr\.io\/postdot\/postdot:([^\s]+)$/gm,
-    },
-    {
-        file: 'skills/postdot-self-host/scripts/prepare.py',
-        kind: 'digest',
-        pattern: /^IMAGE = "ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})"$/gm,
-    },
-    {
-        file: 'scripts/agent-skills-smoke.py',
-        kind: 'digest',
-        pattern: /^IMAGE = "ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})"$/gm,
-    },
-    {
-        file: 'scripts/agent-skills.test.ts',
-        kind: 'digest',
-        pattern: /'POSTDOT_IMAGE=ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})'/g,
-    },
-    {
-        file: 'skills/postdot-self-host/references/installation.md',
-        kind: 'tag',
-        pattern: /^# Install Postdot ([^\s]+)$/gm,
-    },
-    {
-        file: 'skills/postdot-self-host/references/installation.md',
-        kind: 'tag',
-        pattern: IMAGE_TAG,
-    },
-    {
-        file: 'skills/postdot-self-host/references/installation.md',
-        kind: 'digest',
-        pattern: IMAGE_DIGEST,
-    },
-    {
-        file: 'skills/*/SKILL.md',
-        kind: 'tag',
-        pattern: /^\s*application-version:\s*["']?([^"'\s]+)["']?\s*$/gm,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/installation.mdx',
-        kind: 'tag',
-        pattern: /The current release is\s+`([^`]+)`/g,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/installation.mdx',
-        kind: 'tag',
-        pattern: IMAGE_TAG,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/installation.mdx',
-        kind: 'digest',
-        pattern: IMAGE_DIGEST,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/docker-swarm.mdx',
-        kind: 'tag',
-        pattern: IMAGE_TAG,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/docker-swarm.mdx',
-        kind: 'digest',
-        pattern: IMAGE_DIGEST,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/kubernetes.mdx',
-        kind: 'tag',
-        pattern: IMAGE_TAG,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/kubernetes.mdx',
-        kind: 'digest',
-        pattern: IMAGE_DIGEST,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/reverse-proxy.mdx',
-        kind: 'tag',
-        pattern: IMAGE_TAG,
-    },
-    {
-        file: 'apps/docs/content/docs/(self-hosting)/(deployment)/reverse-proxy.mdx',
-        kind: 'digest',
-        pattern: IMAGE_DIGEST,
-    },
-    {
-        file: '.github/workflows/container-release.yml',
-        kind: 'digest',
-        pattern: WORKFLOW_PREVIOUS_IMAGE,
-    },
-    {
-        file: '.github/workflows/container-candidate.yml',
-        kind: 'digest',
-        pattern: WORKFLOW_PREVIOUS_IMAGE,
-    },
-    {
-        file: 'scripts/production-container-upgrade.py',
-        kind: 'digest',
-        pattern: /^PREVIOUS = "ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})"$/gm,
-    },
-]
+const RELEASES = `## Separate Studio assets
 
-function parseLatestRelease(content: string): { tag: string; digest: string } {
-    const heading = /^## (\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\s*$/m.exec(content)
-    if (!heading?.[1]) {
-        throw new Error(`${RELEASES_FILE}: could not find the latest release heading`)
-    }
-    const sectionStart = heading.index + heading[0].length
-    const nextHeading = /\n## /.exec(content.slice(sectionStart))
-    const section =
-        nextHeading === null
-            ? content.slice(sectionStart)
-            : content.slice(sectionStart, sectionStart + nextHeading.index)
-    const digest = /Manifest digest:\s*`(sha256:[0-9a-f]{64})`/.exec(section)
-    if (!digest?.[1]) {
-        throw new Error(
-            `${RELEASES_FILE}: could not find Manifest digest in release section "${heading[1]}"`
-        )
-    }
-    return { tag: heading[1], digest: digest[1] }
-}
+Text.
 
-function resolveRuleFiles(file: string): string[] {
-    if (!file.includes('*')) return [file]
-    return [...new Bun.Glob(file).scanSync({ cwd: ROOT })].sort()
-}
+## 0.1.0-alpha.16
 
-function lineNumberAt(content: string, index: number): number {
-    return content.slice(0, index).split('\n').length
-}
+- Image: \`ghcr.io/postdot/postdot:0.1.0-alpha.16\`
+- Manifest digest: \`pending\`
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+- This release ships with \`@postdot/cli\` \`0.1.0-alpha.12\` and
+  \`@postdot/n8n-nodes-postdot\` \`0.1.0-alpha.7\`.
 
-test('every current release pin matches the latest release in releases.mdx', async () => {
-    const latest = parseLatestRelease(await readFile(resolve(ROOT, RELEASES_FILE), 'utf8'))
-    const cache = new Map<string, string>()
-    const mismatches: string[] = []
+## 0.1.0-alpha.15
 
-    for (const rule of RULES) {
-        const expected = latest[rule.kind]
-        const files = resolveRuleFiles(rule.file)
-        if (files.length === 0) {
-            mismatches.push(`${rule.file}: matched no files (expected ${rule.kind} "${expected}")`)
-            continue
-        }
+- Manifest digest: \`sha256:${'1'.repeat(64)}\`
+- [Matching source](https://github.com/postdot/postdot/tree/${'a'.repeat(40)}).
+- This release ships with \`@postdot/cli\` \`0.1.0-alpha.11\`.
+`
 
-        for (const file of files) {
-            let content = cache.get(file)
-            if (content === undefined) {
-                content = await readFile(resolve(ROOT, file), 'utf8')
-                cache.set(file, content)
-            }
+test('a pending section is ignored until its digest is filled in', () => {
+    expect(parseReleaseSections(RELEASES).map(section => section.version)).toEqual([
+        '0.1.0-alpha.16',
+        '0.1.0-alpha.15',
+    ])
+    expect(latestPublishedRelease(RELEASES)).toEqual({
+        version: '0.1.0-alpha.15',
+        tag: '0.1.0-alpha.15',
+        digest: `sha256:${'1'.repeat(64)}`,
+        source: 'a'.repeat(40),
+    })
+})
 
-            const matcher = new RegExp(rule.pattern.source, rule.pattern.flags)
-            const matches = [...content.matchAll(matcher)]
-            if (matches.length === 0) {
-                mismatches.push(
-                    `${file}: no ${rule.kind} pin matched ${rule.pattern} (expected "${expected}")`
-                )
-                continue
-            }
+test('completing the pending section publishes it as the latest release', () => {
+    const completed = completeReleaseSection(RELEASES, {
+        version: '0.1.0-alpha.16',
+        digest: `sha256:${'2'.repeat(64)}`,
+        source: 'b'.repeat(40),
+        run: 'https://github.com/postdot/postdot/actions/runs/1',
+        cli: '0.1.0-alpha.12',
+        n8n: '0.1.0-alpha.7',
+    })
+    expect(latestPublishedRelease(completed)).toEqual({
+        version: '0.1.0-alpha.16',
+        tag: '0.1.0-alpha.16',
+        digest: `sha256:${'2'.repeat(64)}`,
+        source: 'b'.repeat(40),
+    })
+    expect(completed).toContain('`@postdot/cli` `0.1.0-alpha.12`')
+    expect(completed).toContain('[Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/1)')
+    expect(() =>
+        completeReleaseSection(completed, {
+            version: '0.1.0-alpha.16',
+            digest: `sha256:${'3'.repeat(64)}`,
+            source: 'c'.repeat(40),
+            run: 'x',
+            cli: 'x',
+            n8n: 'x',
+        })
+    ).toThrow('already has a digest')
+})
 
-            for (const match of matches) {
-                const found = match[1]
-                if (found !== expected) {
-                    const line = lineNumberAt(content, match.index ?? 0)
-                    mismatches.push(
-                        `${file}:${line}: found ${rule.kind} "${found ?? ''}", expected "${expected}"`
-                    )
-                }
-            }
-        }
-    }
-
-    expect(mismatches).toEqual([])
+test('replacing a pin rewrites only the captured value', () => {
+    const pattern = /^POSTDOT_SOURCE=([0-9a-f]{40})$/gm
+    expect(replacePin(`x\nPOSTDOT_SOURCE=${'a'.repeat(40)}\ny`, pattern, 'b'.repeat(40))).toBe(
+        `x\nPOSTDOT_SOURCE=${'b'.repeat(40)}\ny`
+    )
 })

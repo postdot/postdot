@@ -1,0 +1,280 @@
+/**
+ * Every place that names the current release, and how to read and rewrite it.
+ *
+ * `releases.mdx` is the source of truth: its newest section with a manifest digest is the
+ * latest published release. A section whose digest is `pending` is being prepared and is
+ * ignored until `bun run release:pins` fills it in after publication.
+ */
+
+export const RELEASES_FILE = 'apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx'
+
+export type PinKind = 'tag' | 'digest' | 'source'
+
+export interface PinRule {
+    file: string
+    kind: PinKind
+    /** The first capture group holds the pinned value. */
+    pattern: RegExp
+}
+
+export interface ReleaseSection {
+    version: string
+    /** `null` while the release is being prepared (`Manifest digest: pending`). */
+    digest: string | null
+    source: string | null
+    cli: string | null
+    body: string
+}
+
+export type PublishedRelease = Record<PinKind, string> & { version: string }
+
+/** Pins that name a package published to npm; they follow npm `latest`, not the image. */
+export interface PackagePin {
+    file: string
+    name: string
+    pattern: RegExp
+}
+
+const IMAGE_TAG = /ghcr\.io\/postdot\/postdot:([^\s`"'\\]+)/g
+const IMAGE_DIGEST = /ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})/g
+const SOURCE_TREE = /github\.com\/postdot\/postdot\/(?:tree|blob)\/([0-9a-f]{40})/g
+const WORKFLOW_PREVIOUS_IMAGE =
+    /^\s*previous_image:\n(?:\s+(?:description|required|type):.*\n)*\s+default:\s*ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})\s*$/gm
+const SKILL_FILES = 'skills/*/SKILL.md'
+const DEPLOYMENT = 'apps/docs/content/docs/(self-hosting)/(deployment)'
+const SELF_HOST_INSTALL = 'skills/postdot-self-host/references/installation.md'
+
+export const PIN_RULES: readonly PinRule[] = [
+    {
+        file: 'compose.env.example',
+        kind: 'tag',
+        pattern: /^#?\s*POSTDOT_IMAGE=ghcr\.io\/postdot\/postdot:([^\s]+)$/gm,
+    },
+    {
+        file: 'skills/postdot-self-host/assets/compose.env.example',
+        kind: 'tag',
+        pattern: /^#?\s*POSTDOT_IMAGE=ghcr\.io\/postdot\/postdot:([^\s]+)$/gm,
+    },
+    {
+        file: 'skills/postdot-self-host/scripts/prepare.py',
+        kind: 'digest',
+        pattern: /^IMAGE = "ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})"$/gm,
+    },
+    {
+        file: 'scripts/agent-skills-smoke.py',
+        kind: 'digest',
+        pattern: /^IMAGE = "ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})"$/gm,
+    },
+    {
+        file: 'scripts/agent-skills.test.ts',
+        kind: 'digest',
+        pattern: /'POSTDOT_IMAGE=ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})'/g,
+    },
+    { file: SELF_HOST_INSTALL, kind: 'tag', pattern: /^# Install Postdot ([^\s]+)$/gm },
+    { file: SELF_HOST_INSTALL, kind: 'tag', pattern: IMAGE_TAG },
+    { file: SELF_HOST_INSTALL, kind: 'digest', pattern: IMAGE_DIGEST },
+    { file: SELF_HOST_INSTALL, kind: 'source', pattern: /^`([0-9a-f]{40})` in `postdot\/postdot`/gm },
+    { file: SELF_HOST_INSTALL, kind: 'source', pattern: SOURCE_TREE },
+    {
+        file: SKILL_FILES,
+        kind: 'tag',
+        pattern: /^\s*application-version:\s*["']?([^"'\s]+)["']?\s*$/gm,
+    },
+    {
+        file: SKILL_FILES,
+        kind: 'tag',
+        pattern: /^\s*source-compatibility:\s*["']?([^"'\s]+)["']?\s*$/gm,
+    },
+    {
+        file: 'skills/postdot/references/api.md',
+        kind: 'tag',
+        pattern: /^# API access for Postdot ([^\s]+)$/gm,
+    },
+    {
+        file: `${DEPLOYMENT}/installation.mdx`,
+        kind: 'tag',
+        pattern: /The current release is\s+`([^`]+)`/g,
+    },
+    { file: `${DEPLOYMENT}/installation.mdx`, kind: 'tag', pattern: IMAGE_TAG },
+    { file: `${DEPLOYMENT}/installation.mdx`, kind: 'digest', pattern: IMAGE_DIGEST },
+    { file: `${DEPLOYMENT}/installation.mdx`, kind: 'source', pattern: SOURCE_TREE },
+    {
+        file: `${DEPLOYMENT}/installation.mdx`,
+        kind: 'source',
+        pattern: /^POSTDOT_SOURCE=([0-9a-f]{40})$/gm,
+    },
+    {
+        file: `${DEPLOYMENT}/installation.mdx`,
+        kind: 'source',
+        pattern: /^git checkout ([0-9a-f]{40})$/gm,
+    },
+    { file: `${DEPLOYMENT}/docker-swarm.mdx`, kind: 'tag', pattern: IMAGE_TAG },
+    { file: `${DEPLOYMENT}/docker-swarm.mdx`, kind: 'digest', pattern: IMAGE_DIGEST },
+    { file: `${DEPLOYMENT}/kubernetes.mdx`, kind: 'tag', pattern: IMAGE_TAG },
+    { file: `${DEPLOYMENT}/kubernetes.mdx`, kind: 'digest', pattern: IMAGE_DIGEST },
+    { file: `${DEPLOYMENT}/reverse-proxy.mdx`, kind: 'tag', pattern: IMAGE_TAG },
+    { file: `${DEPLOYMENT}/reverse-proxy.mdx`, kind: 'digest', pattern: IMAGE_DIGEST },
+    {
+        file: 'apps/docs/content/docs/(developers)/(clients)/cli-reference.mdx',
+        kind: 'tag',
+        pattern: /released with\s+Postdot server `([^`]+)`/g,
+    },
+    { file: '.github/workflows/container-release.yml', kind: 'digest', pattern: WORKFLOW_PREVIOUS_IMAGE },
+    { file: '.github/workflows/container-candidate.yml', kind: 'digest', pattern: WORKFLOW_PREVIOUS_IMAGE },
+    {
+        file: '.github/workflows/n8n.yml',
+        kind: 'digest',
+        pattern: /--released --image ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})$/gm,
+    },
+    {
+        file: 'scripts/production-container-upgrade.py',
+        kind: 'digest',
+        pattern: /^PREVIOUS = "ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})"$/gm,
+    },
+    {
+        file: 'scripts/qualify-public-cli.ts',
+        kind: 'digest',
+        pattern: /image: \{[^}]*?default:\s*'ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})'/g,
+    },
+]
+
+/**
+ * The CLI is published when the release pull request merges, after the image. These pins
+ * are checked against npm `latest` by the preflight and updated in the next release.
+ */
+export const PACKAGE_PINS: readonly PackagePin[] = [
+    {
+        file: 'apps/docs/content/docs/(developers)/(clients)/cli-reference.mdx',
+        name: '@postdot/cli',
+        pattern: /latest published package is `@postdot\/cli@([^`]+)`/g,
+    },
+    {
+        file: 'scripts/qualify-public-cli.ts',
+        name: '@postdot/cli',
+        pattern: /package: \{ type: 'string', default: '@postdot\/cli@([^']+)' \}/g,
+    },
+]
+
+const VERSION_HEADING = /^## (\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\s*$/gm
+
+export function parseReleaseSections(content: string): ReleaseSection[] {
+    const headings = [...content.matchAll(VERSION_HEADING)]
+    return headings.map(heading => {
+        const start = (heading.index ?? 0) + heading[0].length
+        const next = content.slice(start).search(/\n## /)
+        const body = next === -1 ? content.slice(start) : content.slice(start, start + next)
+        return {
+            version: heading[1] ?? '',
+            digest: /Manifest digest:\s*`(sha256:[0-9a-f]{64})`/.exec(body)?.[1] ?? null,
+            source: /\[Matching source\]\([^)]*\/tree\/([0-9a-f]{40})\)/.exec(body)?.[1] ?? null,
+            cli: /`@postdot\/cli`\s+`([^`]+)`/.exec(body)?.[1] ?? null,
+            body,
+        }
+    })
+}
+
+export function latestPublishedRelease(content: string): PublishedRelease {
+    const section = parseReleaseSections(content).find(candidate => candidate.digest !== null)
+    if (!section?.digest) throw new Error(`${RELEASES_FILE}: no published release section`)
+    if (!section.source) {
+        throw new Error(`${RELEASES_FILE}: ${section.version} has no "Matching source" link`)
+    }
+    return {
+        version: section.version,
+        tag: section.version,
+        digest: section.digest,
+        source: section.source,
+    }
+}
+
+export function resolveRuleFiles(file: string, root: string): string[] {
+    if (!file.includes('*')) return [file]
+    return [...new Bun.Glob(file).scanSync({ cwd: root })].sort()
+}
+
+function lineNumberAt(content: string, index: number): number {
+    return content.slice(0, index).split('\n').length
+}
+
+/** Lists every pin that does not name the expected release, as `file:line: message`. */
+export function findPinMismatches(
+    expected: Record<string, string>,
+    readFile: (file: string) => string | undefined,
+    listFiles: (pattern: string) => string[],
+    rules: readonly { file: string; pattern: RegExp; kind?: string; name?: string }[] = PIN_RULES
+): string[] {
+    const mismatches: string[] = []
+    for (const rule of rules) {
+        const key = rule.kind ?? rule.name ?? ''
+        const want = expected[key] ?? ''
+        const files = listFiles(rule.file)
+        if (files.length === 0) {
+            mismatches.push(`${rule.file}: matched no files (expected ${key} "${want}")`)
+            continue
+        }
+        for (const file of files) {
+            const content = readFile(file)
+            if (content === undefined) {
+                mismatches.push(`${file}: missing (expected ${key} "${want}")`)
+                continue
+            }
+            const matches = [...content.matchAll(new RegExp(rule.pattern.source, rule.pattern.flags))]
+            if (matches.length === 0) {
+                mismatches.push(`${file}: no ${key} pin matched ${rule.pattern}`)
+                continue
+            }
+            for (const match of matches) {
+                if (match[1] !== want) {
+                    const line = lineNumberAt(content, match.index ?? 0)
+                    mismatches.push(
+                        `${file}:${line}: found ${key} "${match[1] ?? ''}", expected "${want}"`
+                    )
+                }
+            }
+        }
+    }
+    return mismatches
+}
+
+/** Rewrites the first capture group of every match of `pattern` to `value`. */
+export function replacePin(content: string, pattern: RegExp, value: string): string {
+    return content.replace(new RegExp(pattern.source, pattern.flags), (match, ...rest) => {
+        const captured = rest[0] as string | undefined
+        if (captured === undefined) return match
+        const offset = match.indexOf(captured)
+        return `${match.slice(0, offset)}${value}${match.slice(offset + captured.length)}`
+    })
+}
+
+/**
+ * Fills the pending section of `version` in `releases.mdx` with the published digest,
+ * source, publication run and package versions.
+ */
+export function completeReleaseSection(
+    content: string,
+    release: { version: string; digest: string; source: string; run: string; cli: string; n8n: string }
+): string {
+    const section = parseReleaseSections(content).find(entry => entry.version === release.version)
+    if (!section) throw new Error(`${RELEASES_FILE}: no "## ${release.version}" section`)
+    if (section.digest !== null) {
+        throw new Error(`${RELEASES_FILE}: ${release.version} already has a digest`)
+    }
+    const filled = section.body
+        .replace(/Manifest digest:\s*`?pending`?/, `Manifest digest: \`${release.digest}\``)
+        .replace(
+            /\[Matching source\]\(([^)]*\/tree\/)(?:pending|[0-9a-f]{40})\)/,
+            `[Matching source]($1${release.source})`
+        )
+        .replace(
+            /\[Publication and native acceptance\]\((?:pending|[^)]*)\)/,
+            `[Publication and native acceptance](${release.run})`
+        )
+        .replace(/`@postdot\/cli`\s+`[^`]+`/, `\`@postdot/cli\` \`${release.cli}\``)
+        .replace(/`@postdot\/n8n-nodes-postdot`\s+`[^`]+`/, `\`@postdot/n8n-nodes-postdot\` \`${release.n8n}\``)
+    if (!filled.includes(release.digest)) {
+        throw new Error(
+            `${RELEASES_FILE}: ${release.version} needs a "Manifest digest: \`pending\`" line`
+        )
+    }
+    return content.replace(section.body, filled)
+}
