@@ -39,8 +39,11 @@ re-read and compare; do not substitute a newer revision to overwrite user edits.
 
 ## Threads, replies and quotes
 
-Each part goes in its own field. Never write `[Post 1/3]`, `1/3`, `[Reply]` or
-`[Quote ...]` markers into one text.
+Use the structured fields for actual threads, replies and separate quotes. The
+check cannot tell some ordinary text from thread numbering: `1/ 2/ 3/` lists,
+`1/2 ... 2/2` scores, `(Part 1)` labels or `[Quote]` after lead text. Keep such
+text as written when the person wrote it as one post, and ask before splitting
+it when the intent is unclear.
 
 - **Thread:** when the active profile declares `thread`, put the first message in
   the text and the following ones in order, for example
@@ -55,8 +58,16 @@ Each part goes in its own field. Never write `[Post 1/3]`, `1/3`, `[Reply]` or
 
 When a text with such markers reaches a channel with threads, the write still
 succeeds and the response carries `structureWarnings` with the proposed split.
-Rewrite the drafts from it. Send the header `postdot-structured-text: require`
-to be refused instead.
+MCP and CLI writes use these advisory warnings. Use the proposal when the
+parts are separate messages.
+
+For an API check before saving, send `postdot-structured-text: require`. If
+markers are flagged, the API returns 422 `structured_text_required` without
+writing. To keep confirmed single-post text, retry the same request with
+both the strict header and `postdot-structured-text-acknowledgement` set to
+`error.structureAcknowledgement` from that response. The value is tied to the
+path, the caller, the body and the warnings: a changed request is refused again.
+The accepted write still returns the warnings.
 
 ## Request review without dispatch
 

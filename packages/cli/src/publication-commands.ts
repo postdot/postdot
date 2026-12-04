@@ -13,13 +13,13 @@ import { commaSeparatedIds, nonnegativeInteger, readJsonObject } from './input'
 type PublicationOptions = Options & { publication: string }
 
 const structuredTextHelp =
-    "Write a thread as its first message plus targetContent.thread, a reply as the first comment\n(publications first-comment set) and a quote from another account as a separate post on\nthat account's channel. Never use [Post 1/3], [Reply] or [Quote ...] markers in the text."
+    "Write a thread as its first message plus targetContent.thread, a reply as the first comment\n(publications first-comment set) and a quote from another account as a separate post on\nthat account's channel. Keep intentional lists and labels in single-post text."
 
 /** Human output names the channels whose text still holds thread markers. */
 function structureNotice(warnings: readonly { channelId: string }[] | undefined): string {
     if (!warnings?.length) return ''
     const channels = [...new Set(warnings.map(warning => warning.channelId))].join(', ')
-    return `\nThe text holds thread markers for channel ${channels}. Run with --json to read the proposed split in structureWarnings.`
+    return `\nThe text may contain structure markers for channel ${channels}. Run with --json to read the proposed split in structureWarnings.`
 }
 
 export function registerPublicationCommands(program: Command) {

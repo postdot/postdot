@@ -60,7 +60,8 @@ when it matches the request; do not create duplicates after an unknown response.
   the first message in the text and the next ones in `targetContent.thread` on
   channels whose profile declares `thread`; a reply under the post is its first
   comment; a quote from another account is a separate post on that account's
-  channel. No `[Post 1/3]`, `[Reply]` or `[Quote ...]` markers. Read
+  channel. Text the person wrote as one post, such as a `1/ 2/ 3/` list, stays
+  as written; ask before splitting it when the intent is unclear. Read
   [threads, replies and quotes](references/publications.md#threads-replies-and-quotes).
 - Check media readiness and channel bindings. A file path or arbitrary URL is
   not an uploaded asset ID. Read [media](references/media.md) when attaching media.
