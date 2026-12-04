@@ -42,7 +42,7 @@ export const structureWarningSchema = Type.Object(
     },
     {
         description:
-            'The text encodes a thread, a reply or a quote with markers on a channel that takes thread messages. Rewrite it with the structured fields.',
+            'The text encodes a thread, a reply or a quote with markers on a channel that takes thread messages. Rewrite it with the structured fields. A request with the header postdot-structured-text: require is refused with 422 structured_text_required instead, and nothing is written.',
     }
 )
 
