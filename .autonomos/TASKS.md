@@ -9,6 +9,8 @@
 - [/] **[AI-788]** Write threads, replies and quotes in structured fields, not text markers (GH #147) `Priority: 🟠` `Complexity: L`
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [/] **[AI-791]** Preserve intentional single-post text after a structure warning (GH #154) `Priority: 🟠` `Complexity: S`
+
 ## Current direction
 
 The current published image is `0.1.0-alpha.15` (`08c5f960`, `RELEASE-748`), with native

@@ -14,19 +14,22 @@ import {
 const now = Date.UTC(2026, 10, 20, 12, 0)
 const project = { id: 'p1', name: 'Launch', timeZone: 'Europe/Paris' }
 
-type Handler = (body: unknown) => { status: number; body: unknown }
+type Handler = (
+    body: unknown,
+    structureAcknowledgement?: string
+) => { status: number; body: unknown }
 
 function fakeApi(routes: Record<string, Handler>) {
     const calls: { method: string; path: string; body: unknown }[] = []
     const api: AssistantApi = {
         now: () => now,
-        async call(method, path, body) {
+        async call(method, path, body, structureAcknowledgement) {
             calls.push({ method, path, body })
             const key = `${method} ${path.split('?')[0]}`
             const handler = routes[key]
             if (handler === undefined)
                 return { status: 404, body: { error: { message: `no ${key}` } } }
-            return handler(body)
+            return handler(body, structureAcknowledgement)
         },
     }
     return { api, calls }
@@ -313,6 +316,90 @@ describe('assistant tools', () => {
         expect(text).toBe(
             'Draft created. Publications:\n- n1 on Mastodon | /dashboard/projects/p1/publications/n1'
         )
+    })
+
+    test('surfaces the acknowledgement and forwards it only on an explicit unchanged retry', async () => {
+        const token = 'a'.repeat(64)
+        const input = { project: 'p1', text: '1/ First\n2/ Second', channels: ['c1'] }
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/channels': () => ({
+                status: 200,
+                body: { channels: [{ id: 'c1', name: 'Channel', state: 'active' }] },
+            }),
+            'POST /api/projects/p1/posts': (_body, acknowledgement) =>
+                acknowledgement === token
+                    ? {
+                          status: 201,
+                          body: {
+                              publications: [{ id: 'n1', channelId: 'c1' }],
+                              structureWarnings: [{ channelId: 'c1' }],
+                          },
+                      }
+                    : {
+                          status: 422,
+                          body: {
+                              error: {
+                                  code: 'structured_text_required',
+                                  message: 'The text may contain structure markers.',
+                                  structureAcknowledgement: token,
+                              },
+                          },
+                      },
+        })
+        await expect(tool('create_draft').run(input, api)).rejects.toThrow(token)
+        expect(calls.filter(call => call.method === 'POST')).toHaveLength(1)
+        const firstBody = calls.at(-1)?.body
+        const result = await tool('create_draft').run(
+            { ...input, structureAcknowledgement: token },
+            api
+        )
+        expect(calls.at(-1)?.body).toEqual(firstBody)
+        expect(result).toContain('The flagged text was kept as written.')
+    })
+
+    test('attaching media keeps text already saved as one post', async () => {
+        const token = 'b'.repeat(64)
+        const acknowledgements: (string | undefined)[] = []
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/media/m1': () => ({
+                status: 200,
+                body: {
+                    asset: { id: 'm1', originalFilename: 'm1.jpg', state: 'ready' },
+                    representations: [],
+                },
+            }),
+            'GET /api/projects/p1/posts/post1': () => ({
+                status: 200,
+                body: {
+                    post: {
+                        id: 'post1',
+                        sourceRevision: 2,
+                        sourceContent: { body: { text: '1/ Apples\n2/ Pears' }, media: [] },
+                    },
+                },
+            }),
+            'PATCH /api/projects/p1/posts/post1': (_body, acknowledgement) => {
+                acknowledgements.push(acknowledgement)
+                return acknowledgement === token
+                    ? { status: 200, body: {} }
+                    : {
+                          status: 422,
+                          body: {
+                              error: {
+                                  code: 'structured_text_required',
+                                  message: 'The text may contain structure markers.',
+                                  structureAcknowledgement: token,
+                              },
+                          },
+                      }
+            },
+        })
+        expect(
+            await tool('attach_media').run({ project: 'p1', post: 'post1', media: ['m1'] }, api)
+        ).toContain('Attached m1.jpg')
+        expect(acknowledgements).toEqual([undefined, token])
     })
 })
 

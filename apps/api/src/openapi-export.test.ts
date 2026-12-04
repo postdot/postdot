@@ -38,6 +38,28 @@ describe('isolated OpenAPI export', () => {
                 },
             })
             expect(first.paths['/api/projects/{projectId}/media/uploads']?.post).toBeDefined()
+            type Operation = {
+                operationId?: string
+                parameters?: { in?: string; name?: string }[]
+            }
+            const structuredTextWrites = Object.values(first.paths)
+                .flatMap(item => Object.values((item ?? {}) as Record<string, Operation>))
+                .filter(operation =>
+                    operation.parameters?.some(
+                        parameter =>
+                            parameter.in === 'header' &&
+                            parameter.name === 'postdot-structured-text-acknowledgement'
+                    )
+                )
+                .map(operation => operation.operationId)
+                .toSorted()
+            expect(structuredTextWrites).toEqual([
+                'addPostDestinationDrafts',
+                'createPost',
+                'savePostComposition',
+                'savePostSource',
+                'savePublicationDraft',
+            ])
             expect(
                 first.paths[
                     '/api/projects/{projectId}/channels/{channelId}/publisher/discord/connect'

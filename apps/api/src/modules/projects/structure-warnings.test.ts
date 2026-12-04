@@ -6,6 +6,12 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
+import {
+    structureAcknowledgementHeader,
+    structureRefusal,
+    structuredTextHeader,
+    type StructureWarning,
+} from './structure-warnings'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -181,5 +187,120 @@ describe('structure warnings (GH #147)', () => {
         } finally {
             await closeTestDatabase(fixture.database)
         }
+    })
+
+    it.each([
+        ['slash-numbered list', '1/ Five apples\n\n2/ Four pears\n\n3/ Three peaches'],
+        ['scores separated by a blank line', 'The scores\n\n1/2 at home\n\n2/2 away'],
+        ['part labels', '(Part 1) Preparation\n(Part 2) Cleanup'],
+        ['quote label', 'A line from the book\n[Quote] An early start.'],
+        ['short quote label', 'A note on the result\n[QT] An early start.'],
+    ])(
+        'keeps intentional single-post text after acknowledging the warning for %s',
+        async (_label, text) => {
+            const fixture = await createFixture()
+            try {
+                const channel = await fixture.channel({
+                    name: 'X by hand',
+                    profile: 'x',
+                    executionMode: 'manual',
+                })
+                const path = `/api/projects/${fixture.projectId}/posts`
+                const headers = { 'postdot-structured-text': 'require' }
+                const create = (copy: string, acknowledgement?: string) =>
+                    fixture.call(path, {
+                        method: 'POST',
+                        headers: {
+                            ...headers,
+                            ...(acknowledgement === undefined
+                                ? {}
+                                : { 'postdot-structured-text-acknowledgement': acknowledgement }),
+                        },
+                        body: postBody(copy, [channel]),
+                    })
+                const refusal = await create(text)
+                expect(refusal.status).toBe(422)
+                const { structureAcknowledgement, structureWarnings } = refusal.body.error
+                expect(structureAcknowledgement).toMatch(/^[a-f0-9]{64}$/)
+                const modified = await create(text + '\n', structureAcknowledgement)
+                expect(modified.status).toBe(422)
+                expect(modified.body.error.structureWarnings).toEqual(structureWarnings)
+                expect(modified.body.error.structureAcknowledgement).not.toBe(
+                    structureAcknowledgement
+                )
+                expect((await create(text, '0'.repeat(64))).status).toBe(422)
+                const created = await create(text, structureAcknowledgement)
+                expect(created.status).toBe(201)
+                expect(created.body.structureWarnings).toEqual(structureWarnings)
+                expect(created.body.post.sourceContent.body.text).toBe(text)
+                const listed = await fixture.call(`/api/projects/${fixture.projectId}/publications`)
+                expect(listed.body.publications).toHaveLength(1)
+            } finally {
+                await closeTestDatabase(fixture.database)
+            }
+        }
+    )
+})
+
+describe('structure acknowledgement binding (GH #154)', () => {
+    const warning = (channelId: string): StructureWarning => ({
+        code: 'structure_in_text',
+        message: 'This text may contain thread, reply or quote markers.',
+        channelId,
+        field: 'source',
+        proposal: {
+            messages: [
+                { text: '1/ First', note: null },
+                { text: '2/ Second', note: null },
+            ],
+            firstComment: null,
+            separatePosts: [],
+        },
+    })
+    const body = { sourceContent: { body: { text: '1/ First\n2/ Second' } } }
+    const request = (path: string, acknowledgement?: string, method = 'POST') =>
+        new Request(`${baseURL}${path}`, {
+            method,
+            headers: {
+                [structuredTextHeader]: 'require',
+                ...(acknowledgement === undefined
+                    ? {}
+                    : { [structureAcknowledgementHeader]: acknowledgement }),
+            },
+        })
+    const path = '/api/projects/p1/posts'
+    const acknowledgement = structureRefusal(request(path), 'u1', body, [warning('c1')])!.error
+        .structureAcknowledgement
+
+    it('accepts only the same method, path, caller, body and warnings', () => {
+        expect(
+            structureRefusal(request(path, acknowledgement), 'u1', body, [warning('c1')])
+        ).toBeNull()
+        expect(
+            structureRefusal(request('/api/projects/p2/posts', acknowledgement), 'u1', body, [
+                warning('c1'),
+            ])
+        ).not.toBeNull()
+        expect(
+            structureRefusal(request(path, acknowledgement, 'PUT'), 'u1', body, [warning('c1')])
+        ).not.toBeNull()
+        expect(
+            structureRefusal(request(path, acknowledgement), 'u2', body, [warning('c1')])
+        ).not.toBeNull()
+        expect(
+            structureRefusal(request(path, acknowledgement), 'u1', body, [warning('c2')])
+        ).not.toBeNull()
+        expect(
+            structureRefusal(request(path, acknowledgement), 'u1', body, [
+                warning('c1'),
+                warning('c2'),
+            ])
+        ).not.toBeNull()
+    })
+
+    it('never refuses a caller that is not strict or text without warnings', () => {
+        const relaxed = new Request(`${baseURL}${path}`, { method: 'POST' })
+        expect(structureRefusal(relaxed, 'u1', body, [warning('c1')])).toBeNull()
+        expect(structureRefusal(request(path), 'u1', body, [])).toBeNull()
     })
 })

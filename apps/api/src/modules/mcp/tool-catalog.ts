@@ -41,7 +41,7 @@ function publicationsOf(input: Arguments): readonly Record<string, unknown>[] {
 /** Creation can schedule real delivery: automatic mode or a requested time. */
 /** One rule for every tool that writes post text. */
 const structuredText =
-    'Never write a thread as one text with [Post 1/3], [Reply] or [Quote ...] markers: the first message is the text, the next ones go in targetContent.thread, a reply in the first comment, and a quote from another account is a separate post on that account’s channel. structureWarnings in the result proposes the split.'
+    'For separate messages, use the structured fields: the first message is the text, the next ones go in targetContent.thread, a reply in the first comment, and a quote from another account is a separate post on that account’s channel. structureWarnings in the result proposes a split. Keep intentional single-post text as written and ask before splitting when intent is unclear.'
 
 const schedulesDelivery = (input: Arguments) =>
     publicationsOf(input).some(

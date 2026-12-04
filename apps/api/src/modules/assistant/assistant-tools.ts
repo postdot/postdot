@@ -31,7 +31,8 @@ export interface AssistantApi {
     call(
         method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
         path: string,
-        body?: unknown
+        body?: unknown,
+        structureAcknowledgement?: string
     ): Promise<{ readonly status: number; readonly body: unknown }>
     readonly now: () => number
 }
@@ -81,16 +82,56 @@ function errorMessage(body: unknown, status: number): string {
     return `Postdot answered ${status}`
 }
 
+/** A strict write was refused for structure markers; the value acknowledges that exact body. */
+class StructureRefusalError extends AssistantToolError {
+    constructor(
+        readonly acknowledgement: string,
+        message: string
+    ) {
+        super(message)
+    }
+}
+
 async function ok(
     api: AssistantApi,
     method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     path: string,
-    body?: unknown
+    body?: unknown,
+    structureAcknowledgement?: string
 ): Promise<Json> {
-    const response = await api.call(method, path, body)
+    const response = await api.call(method, path, body, structureAcknowledgement)
+    const error = isRecord(response.body) ? response.body.error : null
+    if (
+        response.status === 422 &&
+        isRecord(error) &&
+        error.code === 'structured_text_required' &&
+        typeof error.structureAcknowledgement === 'string'
+    )
+        throw new StructureRefusalError(
+            error.structureAcknowledgement,
+            `structureAcknowledgement: ${error.structureAcknowledgement}. ${errorMessage(response.body, response.status)}`
+        )
     if (response.status >= 400)
         throw new AssistantToolError(errorMessage(response.body, response.status))
     return isRecord(response.body) ? response.body : {}
+}
+
+/**
+ * For writes that resend text already saved, such as media or thread messages added to a post
+ * kept as one: a warning about that text is not new, so the write acknowledges it.
+ */
+async function okKeepingSavedText(
+    api: AssistantApi,
+    method: 'PATCH' | 'PUT',
+    path: string,
+    body: unknown
+): Promise<Json> {
+    try {
+        return await ok(api, method, path, body)
+    } catch (error) {
+        if (!(error instanceof StructureRefusalError)) throw error
+        return ok(api, method, path, body, error.acknowledgement)
+    }
 }
 
 export interface AssistantProject {
@@ -215,7 +256,7 @@ async function addStructuredParts(
                     draft &&
                     profileSupportsThread(profile as { contentSchema: unknown })
                 ) {
-                    await ok(api, 'PATCH', `${path}/draft`, {
+                    await okKeepingSavedText(api, 'PATCH', `${path}/draft`, {
                         expectedRevision: draft.revision,
                         targetContent: {
                             ...(isRecord(draft.content) ? draft.content : {}),
@@ -1249,7 +1290,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_draft',
         description:
-            'Create a post as unscheduled drafts on some channels. Nothing is published or scheduled. Write a thread as text plus thread, a reply under it as firstComment, never as [Post 1/3] or [Reply] markers in the text. A quote from another account is a separate create_draft on that account’s channel.',
+            'Create a post as unscheduled drafts on some channels. Nothing is published or scheduled. Use thread and firstComment for separate messages. Preserve intentional markers in single-post text. A quote from another account is a separate create_draft on that account’s channel.',
         parameters: {
             type: 'object',
             properties: {
@@ -1258,7 +1299,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     type: 'string',
                     minLength: 1,
                     maxLength: 20_000,
-                    description: 'The first message only.',
+                    description: 'The complete single post or the first message of a thread.',
                 },
                 thread: {
                     type: 'array',
@@ -1273,6 +1314,12 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     maxLength: 8_000,
                     description:
                         'A reply Postdot posts under the publication after it goes out, on channels published automatically that take one. Elsewhere it ends the thread.',
+                },
+                structureAcknowledgement: {
+                    type: 'string',
+                    pattern: '^[a-f0-9]{64}$',
+                    description:
+                        'Copy from a rejected create_draft call to retry with the same inputs once the person has made clear that the text should stay as one post. Otherwise omit.',
                 },
                 title: { type: 'string', maxLength: 200, description: 'A short internal title.' },
                 channels: {
@@ -1324,7 +1371,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 mediaIds === undefined || (Array.isArray(mediaIds) && mediaIds.length === 0)
                     ? []
                     : await resolveMedia(api, project, mediaIds)
-            const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/posts`, {
+            const draft = {
                 title: typeof input.title === 'string' && input.title.trim() ? input.title : null,
                 sourceContent: {
                     body: { text: String(input.text), format: 'plain_text' },
@@ -1334,7 +1381,19 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     channelId: channel.id,
                     deliveryMode: channel.manual ? 'manual' : 'automatic',
                 })),
-            })
+            }
+            const acknowledgement =
+                typeof input.structureAcknowledgement === 'string' &&
+                /^[a-f0-9]{64}$/.test(input.structureAcknowledgement)
+                    ? input.structureAcknowledgement
+                    : undefined
+            const body = await ok(
+                api,
+                'POST',
+                `/api/projects/${encode(project.id)}/posts`,
+                draft,
+                acknowledgement
+            )
             const created = (Array.isArray(body.publications) ? body.publications : []).filter(
                 isRecord
             )
@@ -1347,7 +1406,13 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 media.length === 0
                     ? ''
                     : `\nMedia attached: ${media.map(item => item.name).join(', ')}.`
-            return `Draft created. Publications:\n${publications.join('\n')}${attached}${notes.length ? `\n${notes.join('\n')}` : ''}`
+            const keptText =
+                acknowledgement &&
+                Array.isArray(body.structureWarnings) &&
+                body.structureWarnings.length > 0
+                    ? '\nThe flagged text was kept as written.'
+                    : ''
+            return `Draft created. Publications:\n${publications.join('\n')}${attached}${keptText}${notes.length ? `\n${notes.join('\n')}` : ''}`
         },
     },
     {
@@ -1397,7 +1462,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 item => !known.has(item.id)
             )
             if (added.length === 0) return 'These media are already attached to the post.'
-            await ok(api, 'PATCH', path, {
+            await okKeepingSavedText(api, 'PATCH', path, {
                 expectedSourceRevision: pinnedRevision,
                 sourceContent: { ...source, media: [...existing, ...added.map(mediaSelection)] },
             })

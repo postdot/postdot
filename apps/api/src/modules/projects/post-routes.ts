@@ -22,7 +22,7 @@ import {
     findStructureWarnings,
     structureRefusal,
     structureWarningsSchema,
-    wantsStructuredText,
+    structuredTextHeaders,
 } from './structure-warnings'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
@@ -90,6 +90,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
             '/api/projects/:projectId/posts/:postId',
             {
                 auth: true,
+                headers: structuredTextHeaders,
                 detail: {
                     operationId: 'savePostSource',
                     summary: 'Save the shared source without modifying destinations',
@@ -144,8 +145,8 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                             deliveryMode: item.deliveryMode,
                         })),
                 })
-                if (structureWarnings.length > 0 && wantsStructuredText(request))
-                    return status(422, structureRefusal(structureWarnings))
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 const post = await manualStore.savePostSource({
                     ...params,
                     ...body,
@@ -160,6 +161,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
             '/api/projects/:projectId/posts/:postId/composition',
             {
                 auth: true,
+                headers: structuredTextHeaders,
                 detail: {
                     operationId: 'savePostComposition',
                     summary: 'Save post text and channel drafts in one transaction',
@@ -251,8 +253,8 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         targetContent: item.targetContent,
                     })),
                 })
-                if (structureWarnings.length > 0 && wantsStructuredText(request))
-                    return status(422, structureRefusal(structureWarnings))
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 try {
                     const result = await manualStore.savePostComposition({
                         ...params,
@@ -410,6 +412,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
             '/api/projects/:projectId/posts/:postId/destinations',
             {
                 auth: true,
+                headers: structuredTextHeaders,
                 detail: {
                     operationId: 'addPostDestinationDrafts',
                     summary: 'Add unscheduled destination drafts to an existing source post',
@@ -466,8 +469,8 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     sourceText: source?.sourceContent.body?.text,
                     candidates: body.publications,
                 })
-                if (structureWarnings.length > 0 && wantsStructuredText(request))
-                    return status(422, structureRefusal(structureWarnings))
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 const result = await manualStore.addPostDestinations({
                     ...params,
                     ...body,
@@ -488,6 +491,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 auth: true,
                 body: createPostBody,
                 params: projectParams,
+                headers: structuredTextHeaders,
                 response: {
                     201: Type.Object({
                         post: postSchema,
@@ -506,7 +510,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     summary: 'Create a source post and its publications',
                     tags: ['Posts'],
                     description:
-                        'Omitting scheduledAt creates unscheduled destination drafts. API keys need publication:manage; supplying scheduledAt also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced. Never write a thread as one text with markers such as [Post 1/3], [Reply] or [Quote ...]: put the first message in the text, the next ones in targetContent.thread, a reply in the first comment, and a quote from another account in a separate post on that account’s channel. When the text has such markers on a channel with threads, the response carries structureWarnings with the proposed split; send the header postdot-structured-text: require to be refused instead.',
+                        'Omitting scheduledAt creates unscheduled destination drafts. API keys need publication:manage; supplying scheduledAt also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced. Never write a thread as one text with markers such as [Post 1/3], [Reply] or [Quote ...]: put the first message in the text, the next ones in targetContent.thread, a reply in the first comment, and a quote from another account in a separate post on that account’s channel. When the text has such markers on a channel with threads, the response carries structureWarnings with the proposed split; strict callers receive a 422 before the write and can acknowledge the warnings to keep intentional single-post text.',
                 },
             },
             async ({ apiKeyPermissions, authMethod, body, params, request, status, user }) => {
@@ -555,8 +559,8 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     sourceText: body.sourceContent.body?.text,
                     candidates: body.publications,
                 })
-                if (structureWarnings.length > 0 && wantsStructuredText(request))
-                    return status(422, structureRefusal(structureWarnings))
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 const created = await manualStore.createPost({
                     projectId: params.projectId,
                     subjectId: user.id,
