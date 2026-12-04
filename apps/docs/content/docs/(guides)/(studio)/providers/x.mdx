@@ -65,6 +65,22 @@ publication with that reason. When X refuses the target post
 If it applies to your account, choose a post that mentions the account or that
 the account wrote.
 
+## Collect metrics and read replies
+
+In **Settings > Installation > Platforms**, edit the X application that issued
+the channel's connection and turn on **Metered reads**. X charges for API reads.
+In **Performance**, refresh a post or account to collect metrics. On a
+published channel version, open **Comments** and refresh to load replies from
+the last seven days. Opening either view reads saved data.
+
+Use `postdot settings provider-applications update --application <id> --metered-reads on`
+to change the setting from the CLI. Use `postdot analytics x collect` for a
+manual collection.
+
+X limits self-serve replies to posts that mention the connected account or
+that the account wrote. You can prepare a first comment for a post the account
+publishes. X checks each reply when Postdot sends it.
+
 ## If the connection fails
 
 Check that the callback is an exact match, the credentials belong to the OAuth 2.0

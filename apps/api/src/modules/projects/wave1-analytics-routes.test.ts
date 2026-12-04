@@ -21,6 +21,7 @@ import {
     instagramFacebookGraphOrigin,
 } from '@postdot/instagram'
 import { createMastodonAnalyticsReader, mastodonChannelProfile } from '@postdot/mastodon'
+import { xChannelProfile } from '@postdot/x'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
@@ -463,6 +464,91 @@ test('collects Instagram media and account insights across Direct and Unified Lo
         )
         expect(f.instagramRequests.at(-1)).toStartWith(instagramFacebookGraphOrigin)
     } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+test('X account collection is manual and gated by the application that issued the credential', async () => {
+    const f = await createAnalyticsFixture()
+    const originalFetch = globalThis.fetch
+    let requests = 0
+    globalThis.fetch = Object.assign(
+        async (input: string | URL | Request) => {
+            expect(String(input)).toBe('https://api.x.com/2/users/42?user.fields=public_metrics')
+            requests++
+            return Response.json({ data: { id: '42', public_metrics: { followers_count: 17 } } })
+        },
+        { preconnect: originalFetch.preconnect }
+    )
+    try {
+        const application = await f.publisher.providerApplicationStore.createProviderApplication({
+            providerId: 'x',
+            name: 'X test app',
+            clientId: 'test-client',
+            clientSecret: 'fixture',
+            createdByUserId: f.ownerId,
+        })
+        if (application.kind !== 'created') throw new Error('Expected application')
+        const channel = (await f.manual.createChannel({
+            projectId: f.projectId,
+            subjectId: f.ownerId,
+            name: 'X',
+            profile: xChannelProfile,
+        }))!
+        const credential = await f.publisher.credentialStore.createPublisherCredential({
+            projectId: f.projectId,
+            connectedByActorId: f.actorId,
+            providerId: 'x',
+            providerApplicationId: application.configuration.id,
+            externalAccountId: '42',
+            externalAccountName: 'Test account',
+            scopes: ['users.read', 'tweet.read', 'tweet.write'],
+            accessToken: 'fixture',
+            expiresAt: null,
+        })
+        if (credential.kind !== 'created') throw new Error('Expected credential')
+        expect(
+            (
+                await f.publisher.publisherStore.createPublisherConnection({
+                    projectId: f.projectId,
+                    channelId: channel.id,
+                    subjectId: f.ownerId,
+                    kind: 'x',
+                    credentialId: credential.credential.id,
+                })
+            ).kind
+        ).toBe('created')
+        const route = `/api/projects/${f.projectId}/analytics/provider/x`
+        const collect = () =>
+            f.request(`${route}/collect`, f.cookie, 'POST', { channelId: channel.id })
+        const off = await collect()
+        expect(off.status).toBe(200)
+        expect(((await off.json()) as { observations: unknown[] }).observations).toContainEqual(
+            expect.objectContaining({
+                metricName: 'followers_count',
+                availability: 'disabled',
+                value: null,
+            })
+        )
+        expect(requests).toBe(0)
+        await f.publisher.providerApplicationStore.updateProviderApplication({
+            id: application.configuration.id,
+            meteredReadsEnabled: true,
+        })
+        expect((await f.request(route, f.cookie)).status).toBe(200)
+        expect(requests).toBe(0)
+        const on = await collect()
+        expect(on.status).toBe(200)
+        expect(((await on.json()) as { observations: unknown[] }).observations).toContainEqual(
+            expect.objectContaining({
+                metricName: 'followers_count',
+                availability: 'measured',
+                value: 17,
+            })
+        )
+        expect(requests).toBe(1)
+    } finally {
+        globalThis.fetch = originalFetch
         await closeTestDatabase(f.database)
     }
 })

@@ -7,3 +7,5 @@ export * from './text'
 
 export * from './engagement'
 export * from './quote'
+export * from './comments'
+export * from './analytics'

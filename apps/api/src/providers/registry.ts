@@ -50,6 +50,15 @@ export function commentPolicy(id: string | undefined) {
     return providerCommentPolicies.find(policy => policy.id === id)
 }
 
+export const providerReplyPolicies = [
+    ...providerCommentPolicies,
+    ...serverProviders.flatMap(provider => ('replies' in provider ? [provider.replies] : [])),
+]
+export const providerReplyIds = providerReplyPolicies.map(policy => policy.id)
+export function replyPolicy(id: string) {
+    return providerReplyPolicies.find(policy => policy.id === id)
+}
+
 export const publisherConnectionPolicies = Object.fromEntries(
     serverProviders.map(provider => [provider.id, provider.connection])
 )

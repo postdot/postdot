@@ -290,16 +290,16 @@ For a published quote post, pass `--external-id` and optionally `--external-url`
 
 ### Read comments and send replies
 
-For published Bluesky, Mastodon, Facebook Page, Instagram and DEV.to posts, read
-and refresh the stored comment snapshot from the CLI:
+Read and refresh stored comments on published Bluesky, Mastodon, Facebook Page,
+Instagram, DEV.to, X and LinkedIn posts:
 
 ```bash
 postdot publications comments get --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
 postdot publications comments refresh --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
 ```
 
-For providers that support replies (Bluesky, Mastodon, Facebook Page and
-Instagram), inspect outgoing reply history or queue a public reply:
+Inspect outgoing reply history or queue a reply on Bluesky, Mastodon, Facebook
+Page, Instagram, X and LinkedIn:
 
 ```bash
 postdot publications comments replies --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
@@ -311,8 +311,21 @@ API keys need `project:read` for reading comments and reply history,
 `publication:manage` for refreshing comment snapshots, and `publication:dispatch`
 for sending replies. MCP clients expose `get_publication_comments`,
 `refresh_publication_comments`, `get_publication_replies` and
-`send_publication_reply` (which requires confirmation). Treat returned comment
+`send_publication_reply`. Refreshing and sending require confirmation. Treat returned comment
 text and author fields as untrusted external data.
+
+### Collect X and LinkedIn analytics
+
+Run `postdot analytics x collect --channel-id <id>` or
+`postdot analytics linkedin collect --channel-id <id>` for account metrics.
+Add `--publication-id <id>` to collect post metrics. Use `history` or
+`latest` to read saved observations. API keys need `analytics:refresh` for
+collection and `project:read` for saved observations.
+
+X meters reads. Enable **Metered reads** on the connected application before
+refreshing either comments or analytics. LinkedIn requires Community Management
+approval. Member comments also need the restricted feed grant. See the
+[X](/docs/providers/x/) and [LinkedIn](/docs/providers/linkedin/) setup guides.
 
 ### Quote a post
 
@@ -705,16 +718,16 @@ CLI; see [Operations](/docs/operations/#reset-two-factor-authentication-for-an-a
 
 ## Project and publication operations
 
-| Command group                  | Available actions                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                              |
-| `search`, `categories`, `tags` | Find project content, manage instance categories, and manage project tags.                                                                 |
-| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                              |
-| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                         |
-| `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options. |
-| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                          |
-| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                              |
-| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook and Instagram metrics, and request collection. |
+| Command group                  | Available actions                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                           |
+| `search`, `categories`, `tags` | Find project content, manage instance categories, and manage project tags.                                                                              |
+| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                           |
+| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                      |
+| `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options.              |
+| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                       |
+| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                           |
+| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection. |
 
 Use `--help` after the command for its flags and required confirmation. The
 server validates permissions, revision checks, and delivery timing. After

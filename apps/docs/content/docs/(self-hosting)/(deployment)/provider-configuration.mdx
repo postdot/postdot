@@ -218,6 +218,13 @@ Provider setup remains provider-specific:
   checked against the provider's current application policy. X quote posts
   stay off until **Quote posts** is turned on for a stored X application, since X
   grants quotes only on some API plans. See [X quotes](/docs/providers/x/#quote-a-post).
+- X bills API reads. Analytics collection and comment refreshes stay off until
+  **Metered reads** is turned on for a stored X application.
+- LinkedIn comments, replies, reactions and analytics need Community Management
+  API approval. Turn on **Community Management API** for the approved stored
+  application, then reconnect its channels. `LINKEDIN_COMMUNITY_MANAGEMENT=true`
+  only seeds that setting when you add the application whose client ID matches
+  `LINKEDIN_CLIENT_ID`.
 - DEV.to uses an API key entered when connecting its project channel and does
   not use the Bluesky metadata or callback model.
 - Providers with per-instance or token-based flows may need only the instance

@@ -419,6 +419,17 @@ export function createXPublisher(options: XPublisherOptions = {}): XPublisher {
             )
             if ('failure' in result) {
                 if (
+                    input.replyToId &&
+                    result.failure.type === 'permanent_failure' &&
+                    result.failure.code === 'forbidden' &&
+                    result.problemType ===
+                        'https://api.x.com/2/problems/not-authorized-for-resource'
+                )
+                    return permanentFailure(
+                        'forbidden',
+                        'X only allows this application to reply to posts that mention the connected account or that the account wrote.'
+                    )
+                if (
                     input.quoteId !== undefined &&
                     result.failure.type === 'permanent_failure' &&
                     result.failure.code === 'forbidden'

@@ -2,6 +2,7 @@ import { pinFailure } from '@postdot/core'
 import { linkedinReaction, linkedinReactionScope } from '@postdot/linkedin'
 
 import { invalidPinTarget, reconnectToPin, type ProviderPostEngagement } from '../pin-contract'
+import { linkedInCommunityManagementEnabled } from './community-management'
 import { prepareLinkedInAccessToken } from './credentials'
 
 export const linkedinPlatformReaction: ProviderPostEngagement = {
@@ -18,10 +19,21 @@ export const linkedinPlatformReaction: ProviderPostEngagement = {
             !/^urn:li:(ugcPost|share):\d+$/.test(target.externalId)
         )
             return invalidPinTarget()
+        if (
+            !(await linkedInCommunityManagementEnabled(
+                context.publisher,
+                target.projectId,
+                target.credentialId
+            ))
+        )
+            return pinFailure(
+                'community_management_required',
+                'Enable the approved Community Management application to use reactions.'
+            )
         if (!target.scopes.includes(linkedinReactionScope(type)))
             return pinFailure(
                 'community_management_required',
-                'This action requires an approved Community Management app'
+                'Reconnect the LinkedIn channel with permission to manage reactions.'
             )
         const id = type === 'organization' ? target.destinationId : target.externalAccountId
         if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return invalidPinTarget()

@@ -113,7 +113,7 @@ export function createPublicationFirstCommentService(options: {
                 return await options.performComment(work, signal)
             }
             const provider = providerEngagement(work.providerId)
-            if (!provider) return failed('The comment provider is unavailable')
+            if (!provider?.firstComment) return failed('The comment provider is unavailable')
             const outcome = await provider.firstComment(
                 {
                     ...work,

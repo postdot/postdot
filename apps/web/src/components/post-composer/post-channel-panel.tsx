@@ -384,6 +384,7 @@ export function PostChannelPanel({
             {editor.profile.profile.execution.kind === 'built_in' &&
             provider?.comments !== undefined &&
             provider.comments.readOnly !== true &&
+            provider.comments.firstComment !== false &&
             publication.deliveryMode === 'automatic' ? (
                 <PublicationFirstCommentPanel
                     projectId={publication.projectId}

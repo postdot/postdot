@@ -25,6 +25,16 @@ const applicationSchema = Type.Object({
     clientId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     clientMetadataUrl: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     handleResolver: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    meteredReadsEnabled: Type.Boolean({
+        description: 'Allow manual analytics and comment refreshes. X charges for API reads.',
+    }),
+    communityManagementEnabled: Type.Boolean({
+        description:
+            'Enable after the provider approves this application, then reconnect the channel.',
+    }),
+    memberFeedReadEnabled: Type.Boolean({
+        description: 'Request the restricted member-feed read scope after the provider grants it.',
+    }),
     quotePostsEnabled: Type.Boolean({
         description:
             'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
@@ -49,6 +59,23 @@ const applicationBody = Type.Object({
     clientMetadataUrl: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
     handleResolver: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
     clientSecret: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
+    meteredReadsEnabled: Type.Optional(
+        Type.Boolean({
+            description: 'Allow manual analytics and comment refreshes. X charges for API reads.',
+        })
+    ),
+    communityManagementEnabled: Type.Optional(
+        Type.Boolean({
+            description:
+                'Enable after the provider approves this application, then reconnect the channel.',
+        })
+    ),
+    memberFeedReadEnabled: Type.Optional(
+        Type.Boolean({
+            description:
+                'Request the restricted member-feed read scope after the provider grants it.',
+        })
+    ),
     quotePostsEnabled: Type.Optional(
         Type.Boolean({
             description:
@@ -66,6 +93,17 @@ const updateBody = Type.Partial(
         clientMetadataUrl: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
         handleResolver: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
         clientSecret: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+        meteredReadsEnabled: Type.Boolean({
+            description: 'Allow manual analytics and comment refreshes. X charges for API reads.',
+        }),
+        communityManagementEnabled: Type.Boolean({
+            description:
+                'Enable after the provider approves this application, then reconnect the channel.',
+        }),
+        memberFeedReadEnabled: Type.Boolean({
+            description:
+                'Request the restricted member-feed read scope after the provider grants it.',
+        }),
         quotePostsEnabled: Type.Boolean({
             description:
                 'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
@@ -169,6 +207,10 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                 try {
                     const result =
                         await publisher.providerApplicationStore.createProviderApplication({
+                            ...publisher.seedProviderApplicationSettings(
+                                body.providerId,
+                                body.clientId
+                            ),
                             ...body,
                             createdByUserId: user.id,
                         })

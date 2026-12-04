@@ -75,8 +75,12 @@ view. The tools `attach_workspace_channel`, `withdraw_workspace_channel`,
 use the current revision and require `confirm: true`.
 
 Use `get_bluesky_provider_analytics`, `get_devto_provider_analytics`,
-`get_mastodon_provider_analytics`, `get_facebook_provider_analytics` or
-`get_instagram_provider_analytics` to page through already collected metrics.
+`get_mastodon_provider_analytics`, `get_facebook_provider_analytics`,
+`get_instagram_provider_analytics`, `get_x_provider_analytics` or
+`get_linked_in_provider_analytics` to page through already collected metrics.
+`collect_x_provider_analytics` and `collect_linked_in_provider_analytics` require
+`confirm: true`. X bills each read, so collection works only when the X application
+allows metered reads.
 `permanently_delete_project_media` requires `media:permanently_delete` and
 `confirm: true`. Transfer local media files through the CLI.
 
@@ -91,7 +95,8 @@ replaces a previous pin. Use `set_publication_platform_pin` with
 version.
 
 Use `get_publication_comments` and `refresh_publication_comments` to read
-public comments on Bluesky, Mastodon, Facebook Page, Instagram and DEV posts.
+comments on Bluesky, Mastodon, Facebook Page, Instagram, DEV, X and LinkedIn posts.
+`refresh_publication_comments` requires `confirm: true` because X bills the read.
 Use `get_publication_replies` for your team's reply history, and
 `send_publication_reply` with `publication:dispatch` and `confirm: true` to reply
 on every one of them except DEV. Comment text and author names come from other

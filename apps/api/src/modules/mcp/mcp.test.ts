@@ -212,6 +212,30 @@ describe('MCP endpoint', () => {
                     '/api/projects/{projectId}/analytics/provider/mastodon',
                     false,
                 ],
+                [
+                    'get_x_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/x',
+                    false,
+                ],
+                [
+                    'collect_x_provider_analytics',
+                    'POST',
+                    '/api/projects/{projectId}/analytics/provider/x/collect',
+                    true,
+                ],
+                [
+                    'get_linked_in_provider_analytics',
+                    'GET',
+                    '/api/projects/{projectId}/analytics/provider/linkedin',
+                    false,
+                ],
+                [
+                    'collect_linked_in_provider_analytics',
+                    'POST',
+                    '/api/projects/{projectId}/analytics/provider/linkedin/collect',
+                    true,
+                ],
                 ['get_webhook', 'GET', '/api/projects/{projectId}/webhooks/{webhookId}', false],
                 ['update_webhook', 'PATCH', '/api/projects/{projectId}/webhooks/{webhookId}', true],
                 [

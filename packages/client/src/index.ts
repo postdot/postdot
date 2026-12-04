@@ -319,6 +319,12 @@ export type WebApiRequests = {
     listInstagramProviderAnalytics: Readonly<
         RequestQuery<ProjectRoute['analytics']['provider']['instagram']['get']>
     >
+    listXProviderAnalytics: Readonly<
+        RequestQuery<ProjectRoute['analytics']['provider']['x']['get']>
+    >
+    listLinkedInProviderAnalytics: Readonly<
+        RequestQuery<ProjectRoute['analytics']['provider']['linkedin']['get']>
+    >
     listNotifications: Pick<
         RequestQuery<ProjectRoute['notifications']['get']>,
         'before' | 'limit' | 'view'

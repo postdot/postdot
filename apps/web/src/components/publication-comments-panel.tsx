@@ -28,7 +28,8 @@ export function PublicationCommentsPanel({
     readonly onAccessRefused?: () => void
 }) {
     const { locale } = useLanguage()
-    const readOnly = providerRegistry.get(provider)?.comments?.readOnly === true
+    const capability = providerRegistry.get(provider)?.comments
+    const readOnly = capability?.readOnly === true
     const [open, setOpen] = useState(false)
     const [replyTo, setReplyTo] = useState<{ uri: string; handle: string | null } | null>(null)
     const replies = usePublicationReplies(projectId, publicationId, open && !readOnly)
@@ -54,7 +55,9 @@ export function PublicationCommentsPanel({
     const snapshot = query.data?.snapshot
     const reconnectRequired = query.data?.reconnectRequired === true
     const destinationChanged = query.data?.destinationChanged === true
-    const canRefreshNow = canRefresh && !reconnectRequired && !destinationChanged
+    const applicationDisabled = query.data?.applicationDisabled === true
+    const canRefreshNow =
+        canRefresh && !reconnectRequired && !destinationChanged && !applicationDisabled
     const date = (timestamp: number) => formatDateTime(timestamp, timeZone, locale)
     return (
         <details
@@ -99,6 +102,11 @@ export function PublicationCommentsPanel({
                         </div>
                     ) : (
                         <>
+                            {applicationDisabled ? (
+                                <p role="status" className="text-sm text-muted-foreground">
+                                    {capability?.disabledHelp?.()}
+                                </p>
+                            ) : null}
                             {reconnectRequired ? (
                                 <p className="text-sm text-muted-foreground">
                                     {m.comments_reconnect_required(platform)}
@@ -136,7 +144,8 @@ export function PublicationCommentsPanel({
                                     <p className="text-xs text-muted-foreground">
                                         {snapshot.truncated
                                             ? m.comments_truncated()
-                                            : m.comments_limited_view(platform)}
+                                            : (capability?.viewHelp?.() ??
+                                              m.comments_limited_view(platform))}
                                     </p>
                                     {snapshot.comments.length === 0 ? (
                                         <p className="text-sm text-muted-foreground">

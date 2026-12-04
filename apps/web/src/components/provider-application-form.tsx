@@ -30,6 +30,9 @@ export interface ProviderApplicationFormState {
     readonly isDefault: boolean
     /** Native quote posts, for applications whose platform grants quotes by API plan. */
     readonly quotePostsEnabled: boolean
+    readonly meteredReadsEnabled: boolean
+    readonly communityManagementEnabled: boolean
+    readonly memberFeedReadEnabled: boolean
 }
 
 export function newProviderApplicationForm(): ProviderApplicationFormState {
@@ -43,6 +46,9 @@ export function newProviderApplicationForm(): ProviderApplicationFormState {
         clientSecret: '',
         isDefault: false,
         quotePostsEnabled: false,
+        meteredReadsEnabled: false,
+        communityManagementEnabled: false,
+        memberFeedReadEnabled: false,
     }
 }
 

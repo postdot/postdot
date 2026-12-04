@@ -49,7 +49,14 @@ export function createLinkedInRuntime({
               }
     async function resolveLinkedInApplication(applicationId?: string | null) {
         if (applicationId === null) {
-            return linkedin === undefined ? undefined : { applicationId: null, ...linkedin }
+            return linkedin === undefined
+                ? undefined
+                : {
+                      applicationId: null,
+                      ...linkedin,
+                      communityManagement: linkedin.communityManagement === true,
+                      memberFeedRead: false,
+                  }
         }
         const configured = await providerApplicationStore.resolveProviderApplication(
             'linkedin',
@@ -59,9 +66,8 @@ export function createLinkedInRuntime({
             if (configured.clientId === null || configured.clientSecret === null) return undefined
             return {
                 applicationId: configured.id,
-                communityManagement:
-                    options.linkedin?.clientId === configured.clientId &&
-                    options.linkedin.communityManagement === true,
+                communityManagement: configured.communityManagementEnabled,
+                memberFeedRead: configured.memberFeedReadEnabled,
                 clientId: configured.clientId,
                 clientSecret: configured.clientSecret,
                 authorizationServer:
@@ -78,13 +84,25 @@ export function createLinkedInRuntime({
         }
         if (await providerApplicationStore.hasProviderApplication('linkedin')) return undefined
         if (linkedin === undefined) return undefined
-        return { applicationId: null, ...linkedin }
+        return {
+            applicationId: null,
+            ...linkedin,
+            communityManagement: linkedin.communityManagement === true,
+            memberFeedRead: false,
+        }
     }
 
     return {
         linkedin,
         callbackUri,
         resolveLinkedInApplication,
+        seedProviderApplicationSettings(providerId: string, clientId: string | null | undefined) {
+            return providerId === 'linkedin' &&
+                clientId === linkedin?.clientId &&
+                linkedin?.communityManagement
+                ? { communityManagementEnabled: true }
+                : {}
+        },
         resolveLinkedInOAuth: async (applicationId?: string | null) => {
             const resolved = await resolveLinkedInApplication(applicationId)
             if (resolved === undefined) return undefined

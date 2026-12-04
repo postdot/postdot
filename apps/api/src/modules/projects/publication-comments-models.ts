@@ -46,6 +46,7 @@ export const publicationCommentsResponseSchema = Type.Object({
     snapshot: Type.Union([publicationCommentSnapshotSchema, Type.Null()]),
     lastAttemptAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     lastError: Type.Union([commentFailureSchema, Type.Null()]),
+    applicationDisabled: Type.Optional(Type.Boolean()),
     reconnectRequired: Type.Optional(Type.Boolean()),
     destinationChanged: Type.Optional(Type.Boolean()),
 })

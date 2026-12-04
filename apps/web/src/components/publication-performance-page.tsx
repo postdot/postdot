@@ -48,7 +48,10 @@ const PublicationEngagementHistory = lazy(() =>
 type AnalyticsProvider = string
 type MetricKey = string
 
-function availabilityMessage(availability: ProviderAnalyticsItem['availability']): string {
+function availabilityMessage(
+    availability: ProviderAnalyticsItem['availability'],
+    disabledHelp?: () => string
+): string {
     switch (availability) {
         case 'not_configured':
             return m.performance_status_not_configured()
@@ -59,8 +62,9 @@ function availabilityMessage(availability: ProviderAnalyticsItem['availability']
             return m.performance_status_rate_limited()
         case 'not_found':
             return m.performance_status_not_found()
-        case 'temporarily_unavailable':
         case 'disabled':
+            return disabledHelp?.() ?? m.performance_status_temporarily_unavailable()
+        case 'temporarily_unavailable':
             return m.performance_status_temporarily_unavailable()
         case 'invalid_response':
         case 'partial_response':
@@ -514,7 +518,7 @@ export function PublicationPerformancePage({
                                 })
                             )
                         ) : (
-                            availabilityMessage(unavailable.availability)
+                            availabilityMessage(unavailable.availability, capability?.disabledHelp)
                         )}
                     </p>
                     {provider !== null && !needsReconnect ? (
@@ -744,7 +748,8 @@ export function PublicationPerformancePage({
                                                         )
                                                     ) : (
                                                         availabilityMessage(
-                                                            unavailable.availability
+                                                            unavailable.availability,
+                                                            entry.capability.disabledHelp
                                                         )
                                                     )}
                                                 </p>

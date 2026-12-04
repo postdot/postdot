@@ -34,6 +34,75 @@ export const linkedinProvider = {
             : m.publisher_member({
                   account: connection.externalAccountName ?? connection.externalAccountId,
               }),
+    analytics: {
+        disabledHelp: () => m.performance_linkedin_approval_required(),
+        listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
+            const read = reader.listLinkedInProviderAnalytics
+            if (!read) throw new Error('Provider analytics history reader is unavailable')
+            return read(projectId, {
+                subjectType: 'content',
+                postdotEntityType: 'publication',
+                postdotEntityId: publicationId,
+                metricName,
+                cursor,
+                ...range,
+                limit: 100,
+            })
+        },
+        legacyProfileIdentity: false,
+        metrics: [
+            { key: 'impressionCount', label: () => m.performance_views() },
+            { key: 'uniqueImpressionsCount', label: () => m.performance_reach() },
+            { key: 'likeCount', label: () => m.performance_likes() },
+            { key: 'shareCount', label: () => m.performance_shares() },
+            { key: 'commentCount', label: () => m.performance_comments() },
+            { key: 'clickCount', label: () => m.performance_clicks() },
+        ],
+        accountMetrics: [
+            { key: 'followersCount', label: () => m.performance_followers() },
+            { key: 'organicFollowerGain', label: () => m.performance_organic_follower_gain() },
+            { key: 'paidFollowerGain', label: () => m.performance_paid_follower_gain() },
+            { key: 'impressionCount', label: () => m.performance_views() },
+            { key: 'likeCount', label: () => m.performance_likes() },
+            { key: 'commentCount', label: () => m.performance_comments() },
+            { key: 'shareCount', label: () => m.performance_shares() },
+        ],
+        listLatest: async (reader, projectId, ids) => {
+            const read = reader.listLatestLinkedInProviderAnalytics
+            if (!read) throw new Error('Provider analytics reader is unavailable')
+            return read(projectId, ids)
+        },
+        collect: async (reader, projectId, channelId, publicationId) => {
+            const collect = reader.collectLinkedInProviderAnalytics
+            if (!collect) throw new Error('Provider analytics collector is unavailable')
+            return collect(projectId, channelId, publicationId)
+        },
+        listAccountLatest: async (reader, projectId, channelId) => {
+            const read = reader.listLinkedInProviderAnalytics
+            if (!read) throw new Error('Provider analytics reader is unavailable')
+            return read(projectId, {
+                subjectType: 'account',
+                postdotEntityType: 'channel',
+                postdotEntityId: channelId,
+                limit: 30,
+            })
+        },
+        collectAccount: async (reader, projectId, channelId) => {
+            const collect = reader.collectLinkedInProviderAnalytics
+            if (!collect) throw new Error('Provider analytics collector is unavailable')
+            return collect(projectId, channelId)
+        },
+    },
+    comments: {
+        firstComment: false,
+        textLimit: 1250,
+        maxLength: 1250,
+        countUnit: 'utf16',
+        count: text => text.length,
+        inspectable: externalId => /^urn:li:(share|ugcPost):\d+$/.test(externalId),
+        linkAllowed: () => false,
+        disabledHelp: () => m.comments_linkedin_approval_required(),
+    },
     preview: {
         layout: 'professional',
         accountDriven: true,

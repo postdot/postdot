@@ -62,6 +62,79 @@ export const xProvider = {
             : m.publisher_member({
                   account: connection.externalAccountName ?? connection.externalAccountId,
               }),
+    analytics: {
+        disabledHelp: () => m.performance_x_metered_reads_required(),
+        listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
+            const read = reader.listXProviderAnalytics
+            if (!read) throw new Error('Provider analytics history reader is unavailable')
+            return read(projectId, {
+                subjectType: 'content',
+                postdotEntityType: 'publication',
+                postdotEntityId: publicationId,
+                metricName,
+                cursor,
+                ...range,
+                limit: 100,
+            })
+        },
+        legacyProfileIdentity: false,
+        metrics: [
+            { key: 'impression_count', label: () => m.performance_views() },
+            { key: 'like_count', label: () => m.performance_likes() },
+            { key: 'reply_count', label: () => m.performance_comments() },
+            { key: 'retweet_count', label: () => m.performance_shares() },
+            { key: 'quote_count', label: () => m.performance_quotes() },
+            { key: 'bookmark_count', label: () => m.performance_saved() },
+            { key: 'url_link_clicks', label: () => m.performance_clicks() },
+        ],
+        accountMetrics: [
+            { key: 'followers_count', label: () => m.performance_followers() },
+            { key: 'following_count', label: () => m.performance_following() },
+            { key: 'tweet_count', label: () => m.performance_posts() },
+        ],
+        listLatest: async (reader, projectId, ids) => {
+            const read = reader.listLatestXProviderAnalytics
+            if (!read) throw new Error('Provider analytics reader is unavailable')
+            return read(projectId, ids)
+        },
+        collect: async (reader, projectId, channelId, publicationId) => {
+            const collect = reader.collectXProviderAnalytics
+            if (!collect) throw new Error('Provider analytics collector is unavailable')
+            return collect(projectId, channelId, publicationId)
+        },
+        listAccountLatest: async (reader, projectId, channelId) => {
+            const read = reader.listXProviderAnalytics
+            if (!read) throw new Error('Provider analytics reader is unavailable')
+            return read(projectId, {
+                subjectType: 'account',
+                postdotEntityType: 'channel',
+                postdotEntityId: channelId,
+                limit: 30,
+            })
+        },
+        collectAccount: async (reader, projectId, channelId) => {
+            const collect = reader.collectXProviderAnalytics
+            if (!collect) throw new Error('Provider analytics collector is unavailable')
+            return collect(projectId, channelId)
+        },
+    },
+    comments: {
+        textLimit: X_MAX_WEIGHTED_POST_LENGTH,
+        maxLength: 10_000,
+        countUnit: 'weighted',
+        count: text => parseXPostText(text).weightedLength ?? text.length,
+        inspectable: externalId => /^\d{1,19}$/.test(externalId),
+        linkAllowed: url => {
+            try {
+                const parsed = new URL(url)
+                return parsed.protocol === 'https:' && parsed.hostname === 'x.com'
+            } catch {
+                return false
+            }
+        },
+        disabledHelp: () => m.comments_x_metered_reads_required(),
+        viewHelp: () => m.comments_x_recent_window(),
+    },
     preview: {
         layout: 'social',
         accountDriven: true,

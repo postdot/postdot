@@ -12,6 +12,8 @@ export const providerAnalyticsIds = new Set([
     'facebook',
     'instagram',
     'mastodon',
+    'x',
+    'linkedin',
 ])
 
 export const assistantAnalyticsProviders = ['bluesky', 'mastodon', 'devto'] as const
@@ -49,6 +51,8 @@ export const providerAnalyticsReadTools: readonly McpToolEntry[] = [
     { operationId: 'getFacebookProviderAnalytics' },
     { operationId: 'getInstagramProviderAnalytics' },
     { operationId: 'getMastodonProviderAnalytics' },
+    { operationId: 'getXProviderAnalytics' },
+    { operationId: 'getLinkedInProviderAnalytics' },
 ]
 
 export const providerAnalyticsDetailTools: readonly McpToolEntry[] = [
@@ -56,6 +60,16 @@ export const providerAnalyticsDetailTools: readonly McpToolEntry[] = [
     { operationId: 'getLatestFacebookProviderAnalytics' },
     { operationId: 'getLatestInstagramProviderAnalytics' },
     { operationId: 'getLatestMastodonProviderAnalytics' },
+    { operationId: 'getLatestXProviderAnalytics' },
+    { operationId: 'getLatestLinkedInProviderAnalytics' },
+    {
+        operationId: 'collectXProviderAnalytics',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Manually collects metered X metrics. The connected application must allow metered reads.',
+    },
+    { operationId: 'collectLinkedInProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'getLatestDevtoProviderAnalytics' },
     { operationId: 'collectBlueskyProviderAnalytics', openWorld: true, confirm: true },
     { operationId: 'collectFacebookProviderAnalytics', openWorld: true, confirm: true },
