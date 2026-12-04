@@ -31,15 +31,29 @@ async function evaluate(
         acknowledged?: string
         ci?: boolean
         existing?: boolean
+        event?: 'push' | 'pull_request'
+        pull?: { state?: string; head?: string; base?: string; repo?: string }
     } = {}
 ) {
     const failures: string[] = []
     const notices: string[] = []
+    const outputs: Record<string, string> = {}
     const sha = 'a'.repeat(40)
+    const tag = options.tag ?? '0.1.0-alpha.2'
+    const pull = options.pull && {
+        state: options.pull.state ?? 'open',
+        base: { ref: options.pull.base ?? 'main' },
+        head: {
+            ref: options.pull.head ?? `release/${tag}`,
+            sha,
+            repo: { full_name: options.pull.repo ?? 'postdot/postdot' },
+        },
+    }
     await preflight(
         {
             setFailed: (value: string) => failures.push(value),
             notice: (value: string) => notices.push(value),
+            setOutput: (name: string, value: string) => (outputs[name] = value),
         },
         { ref: 'refs/heads/main', repo: { owner: 'postdot', repo: 'postdot' } },
         {
@@ -48,11 +62,16 @@ async function evaluate(
                     ? [
                           {
                               head_sha: sha,
+                              event: options.event ?? 'push',
                               status: 'completed',
                               conclusion: options.ci === false ? 'failure' : 'success',
                           },
                       ]
-                    : options.existing
+                    : route.includes('/pulls')
+                      ? pull
+                          ? [pull]
+                          : []
+                      : options.existing
                       ? [{ metadata: { container: { tags: [options.tag ?? '0.1.0-alpha.2'] } } }]
                       : [],
         },
@@ -66,7 +85,7 @@ async function evaluate(
             },
         }
     )
-    return { failures, notices }
+    return { failures, notices, outputs }
 }
 
 it('accepts explicitly authorized version tags with successful source CI and an unused tag', async () => {
@@ -90,6 +109,28 @@ it('refuses aliases, mutable previous-image tags, missing acknowledgement, faile
         const result = await evaluate(options)
         expect(result.failures).toHaveLength(1)
         expect(result.notices).toEqual([])
+    }
+})
+
+it('accepts the CI-tested head of the open release pull request for that version', async () => {
+    const result = await evaluate({ event: 'pull_request', pull: {} })
+    expect(result.failures).toEqual([])
+    expect(result.outputs.origin).toBe('release')
+    expect((await evaluate()).outputs.origin).toBe('main')
+})
+
+it('refuses pull request heads that are not the open release pull request of that version', async () => {
+    for (const pull of [
+        undefined,
+        { state: 'closed' },
+        { head: 'feature/x' },
+        { head: 'release/0.1.0-alpha.3' },
+        { base: 'develop' },
+        { repo: 'someone/postdot' },
+    ]) {
+        const result = await evaluate({ event: 'pull_request', pull })
+        expect(result.failures).toHaveLength(1)
+        expect(result.outputs.origin).toBeUndefined()
     }
 })
 
@@ -194,7 +235,7 @@ it('marks stable image releases as latest', async () => {
 it('prepares Studio before release creation and attaches files with usable checksums', async () => {
     expect(
         workflow.jobs.preflight.steps.find(
-            step => step.name === 'Require the tested commit to belong to main'
+            step => step.name === 'Require the tested commit to be on main or to contain it'
         )?.run
     ).toContain('git cat-file -e "${SOURCE_SHA}:scripts/studio-archive.ts"')
     const steps = workflow.jobs.publish.steps

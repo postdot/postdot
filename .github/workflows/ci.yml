@@ -20,6 +20,7 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             product: ${{ steps.scope.outputs.product }}
+            upgrade: ${{ steps.scope.outputs.upgrade }}
         steps:
             - name: Check out repository
               uses: actions/checkout@v6.0.2
@@ -29,24 +30,38 @@ jobs:
             # Documentation, agent guidance and the docs site cannot change the
             # product runtime, so browser and container tests are skipped for them.
             # Anything unknown, or a diff that cannot be computed, runs everything.
+            # Migrations and the server's responses decide whether an installation of the
+            # previous release still upgrades, so those changes run upgrade acceptance here
+            # instead of first failing in "Publish container release". Release branches
+            # always run it.
             - name: Detect product changes
               id: scope
               env:
                   EVENT: ${{ github.event_name }}
                   BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
                   HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+                  HEAD_REF: ${{ github.head_ref }}
               run: |
                   product=true
+                  upgrade=true
                   if files=$(git diff --name-only "$BASE" "$HEAD" 2>/dev/null) && [ -n "$files" ]; then
                       product=false
+                      upgrade=false
                       while IFS= read -r file; do
                           case "$file" in
                               apps/docs/*|docs/*|.agents/*|.claude/*|.autonomos/*|*.md|skills-lock.json|cspell*|.github/workflows/docs-deploy.yml) ;;
                               *) product=true; echo "Product change: $file" ;;
                           esac
+                          case "$file" in
+                              *.md|*.test.ts|*.test.tsx) ;;
+                              packages/db/*|apps/api/src/*|packages/core/src/*|packages/auth/src/*|Dockerfile|bun.lock|scripts/production-container-*|.github/workflows/ci.yml)
+                                  upgrade=true; echo "Upgrade-relevant change: $file" ;;
+                          esac
                       done <<< "$files"
                   fi
+                  case "$HEAD_REF" in release/*) upgrade=true ;; esac
                   echo "product=$product" >> "$GITHUB_OUTPUT"
+                  echo "upgrade=$upgrade" >> "$GITHUB_OUTPUT"
 
     static:
         name: Static checks and build
@@ -246,9 +261,28 @@ jobs:
             - name: Verify production image backup and restore
               run: bun run test:container:recovery
 
+    upgrade:
+        name: Upgrade from the previous release
+        needs: scope
+        if: needs.scope.outputs.upgrade == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v6.0.2
+
+            - name: Build the candidate image
+              run: docker build --tag postdot:upgrade-candidate .
+
+            # The previous release is the digest pinned in the script, the same one
+            # "Publish container release" upgrades from. A new response field must be
+            # asserted explicitly in the script's comparison, not ignored.
+            - name: Upgrade a previous-release data set and restore its backup
+              run: python3 scripts/production-container-upgrade.py --image postdot:upgrade-candidate
+
     verify:
         name: Verify
-        needs: [scope, static, postgres, e2e, e2e-dev, recovery]
+        needs: [scope, static, postgres, e2e, e2e-dev, recovery, upgrade]
         if: always()
         runs-on: ubuntu-latest
         steps:

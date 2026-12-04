@@ -26,10 +26,12 @@ on:
                 options: [release, bootstrap-cli]
                 default: release
 
+# Versioning happens in the release pull request (`bun run release:version`), so this
+# workflow never opens a pull request of its own. A pull request pushed with GITHUB_TOKEN
+# is authored by github-actions[bot], and GitHub holds its workflow runs for approval.
 permissions:
     contents: write
     id-token: write
-    pull-requests: write
 
 concurrency:
     group: n8n-npm-publication
@@ -84,20 +86,27 @@ jobs:
                   path: integrations/.artifacts/npm
                   if-no-files-found: error
                   retention-days: 7
-            - name: Create one version PR or publish prepared archives with OIDC
+            - name: Hold publication while changesets wait for the release pull request
+              id: pending
               if: inputs.mode != 'bootstrap-cli'
-              uses: changesets/action@v2
+              run: |
+                  pending=$(find .changeset -maxdepth 1 -name '*.md' ! -name README.md | sort)
+                  if [ -n "$pending" ]; then
+                      echo "::notice::Changesets wait for the next release pull request: $(echo $pending)"
+                      echo "publish=false" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "publish=true" >> "$GITHUB_OUTPUT"
+                  fi
+            - name: Publish versioned packages missing from npm with OIDC
+              if: inputs.mode != 'bootstrap-cli' && steps.pending.outputs.publish == 'true'
               env:
                   NODE_AUTH_TOKEN: ''
                   NPM_TOKEN: ''
                   POSTDOT_NPM_RELEASE_MODE: release
-              with:
-                  cwd: integrations
-                  version-script: npm run version-packages
-                  publish-script: npm run release
-                  pr-title: 'chore(npm): version packages'
-                  commit-message: 'chore(npm): version packages'
-                  create-github-releases: false
+              run: |
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  npm run release
             - name: Stage the first CLI version only
               if: inputs.mode == 'bootstrap-cli'
               run: npm run bootstrap:cli
