@@ -1,0 +1,185 @@
+import { describe, expect, it } from 'bun:test'
+
+import { createAuth } from '@postdot/auth'
+import { createAccessStore } from '@postdot/db'
+import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+
+import { createApp } from '../../app'
+import { createPublisherRuntime } from '../publishers/runtime'
+
+const baseURL = 'http://localhost:3000'
+const secret = 'postdot-test-secret-with-at-least-32-characters'
+const now = 1_800_000_000_000
+
+const markedText = `[Post 1/3 - attach cover.png]
+Most schedulers glue a rewrite button onto a text box.
+
+[Post 2/3]
+The hard part is keeping a live queue safe.
+
+[Post 3/3]
+Still alpha. Links in reply.
+
+[Reply]
+Docs: https://postdot.app/docs/
+
+---
+
+[Quote-tweet from the founder's account]
+Big milestone on Postdot.`
+
+async function createFixture() {
+    const database = (await openTestDatabase()).database
+    const access = createAccessStore(database, { now: () => now })
+    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const publisher = createPublisherRuntime(database, {
+        apiOrigin: baseURL,
+        webOrigin: 'http://localhost:5173',
+        publisherEncryptionKey: new Uint8Array(32).fill(5),
+        publisherEncryptionKeyId: 'test-v1',
+    })
+    const app = createApp({ auth, access, database, publisher, manualStore: { now: () => now } })
+    const signUp = await app.handle(
+        new Request(`${baseURL}/api/auth/sign-up/email`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: baseURL },
+            body: JSON.stringify({
+                email: 'threads@postdot.local',
+                name: 'Thread Writer',
+                password: 'correct-horse-battery-staple',
+            }),
+        })
+    )
+    expect(signUp.status).toBe(200)
+    const cookie = signUp.headers.get('set-cookie')?.split(';', 1)[0] ?? ''
+    async function call(path: string, init: RequestInit = {}) {
+        const headers = new Headers(init.headers)
+        headers.set('cookie', cookie)
+        if (init.body !== undefined) headers.set('content-type', 'application/json')
+        const response = await app.handle(new Request(`${baseURL}${path}`, { ...init, headers }))
+        return { status: response.status, body: (await response.json()) as any }
+    }
+    const project = await call('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'Threads' }),
+    })
+    const projectId = project.body.project.id as string
+    const channel = async (body: Record<string, unknown>) =>
+        (
+            await call(`/api/projects/${projectId}/channels`, {
+                method: 'POST',
+                body: JSON.stringify(body),
+            })
+        ).body.channel.id as string
+    return { database, call, projectId, channel }
+}
+
+const postBody = (text: string, channelIds: readonly string[]) =>
+    JSON.stringify({
+        sourceContent: { body: { text, format: 'plain_text' }, media: [] },
+        publications: channelIds.map(channelId => ({ channelId, deliveryMode: 'manual' })),
+    })
+
+describe('structure warnings (GH #147)', () => {
+    it('warns with a proposed split on a channel with threads, and only there', async () => {
+        const fixture = await createFixture()
+        try {
+            const x = await fixture.channel({
+                name: 'X by hand',
+                profile: 'x',
+                executionMode: 'manual',
+            })
+            const generic = await fixture.channel({ name: 'Newsletter' })
+            const created = await fixture.call(`/api/projects/${fixture.projectId}/posts`, {
+                method: 'POST',
+                body: postBody(markedText, [x, generic]),
+            })
+            expect(created.status).toBe(201)
+            expect(created.body.structureWarnings).toHaveLength(1)
+            const [warning] = created.body.structureWarnings
+            expect(warning).toMatchObject({
+                code: 'structure_in_text',
+                channelId: x,
+                field: 'source',
+            })
+            // Published by hand: no first comment, so the reply closes the thread.
+            expect(warning.proposal.messages.map((item: { text: string }) => item.text)).toEqual([
+                'Most schedulers glue a rewrite button onto a text box.',
+                'The hard part is keeping a live queue safe.',
+                'Still alpha. Links in reply.',
+                'Docs: https://postdot.app/docs/',
+            ])
+            expect(warning.proposal.messages[0].note).toBe('attach cover.png')
+            expect(warning.proposal.firstComment).toBeNull()
+            expect(warning.proposal.separatePosts).toEqual([
+                {
+                    label: "Quote-tweet from the founder's account",
+                    text: 'Big milestone on Postdot.',
+                },
+            ])
+
+            const ordinary = await fixture.call(`/api/projects/${fixture.projectId}/posts`, {
+                method: 'POST',
+                body: postBody('Mix 1/2 cup flour.\n\n---\n\nThen 2/3 cup sugar.', [x]),
+            })
+            expect(ordinary.status).toBe(201)
+            expect(ordinary.body.structureWarnings).toBeUndefined()
+
+            const publicationId = created.body.publications.find(
+                (item: { channelId: string }) => item.channelId === x
+            ).id
+            const editor = await fixture.call(
+                `/api/projects/${fixture.projectId}/publications/${publicationId}/editor`
+            )
+            const saved = await fixture.call(
+                `/api/projects/${fixture.projectId}/publications/${publicationId}/draft`,
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        expectedRevision: editor.body.editor.draft.revision,
+                        targetContent: {
+                            ...editor.body.editor.draft.content,
+                            text: 'Most schedulers glue a rewrite button onto a text box.',
+                            thread: [{ text: 'The hard part is keeping a live queue safe.' }],
+                        },
+                    }),
+                }
+            )
+            expect(saved.status).toBe(200)
+            expect(saved.body.structureWarnings).toBeUndefined()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('refuses a strict caller and writes nothing', async () => {
+        const fixture = await createFixture()
+        try {
+            const x = await fixture.channel({
+                name: 'X by hand',
+                profile: 'x',
+                executionMode: 'manual',
+            })
+            const refused = await fixture.call(`/api/projects/${fixture.projectId}/posts`, {
+                method: 'POST',
+                headers: { 'postdot-structured-text': 'require' },
+                body: postBody(markedText, [x]),
+            })
+            expect(refused.status).toBe(422)
+            expect(refused.body.error.code).toBe('structured_text_required')
+            expect(refused.body.error.message).toContain('separate post')
+            expect(refused.body.error.structureWarnings).toHaveLength(1)
+            const listed = await fixture.call(`/api/projects/${fixture.projectId}/publications`)
+            expect(listed.body.publications).toHaveLength(0)
+
+            const structured = await fixture.call(`/api/projects/${fixture.projectId}/posts`, {
+                method: 'POST',
+                headers: { 'postdot-structured-text': 'require' },
+                body: postBody('Most schedulers glue a rewrite button onto a text box.', [x]),
+            })
+            expect(structured.status).toBe(201)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+})

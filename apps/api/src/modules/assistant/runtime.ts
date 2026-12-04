@@ -25,6 +25,7 @@ import {
 import type { AssistantConversationRow, AssistantConversationStore } from '@postdot/db'
 
 import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
+import { structuredTextHeader } from '../projects/structure-warnings'
 import { trustedWriteProjects } from './approval-scope'
 import {
     AssistantToolError,
@@ -380,6 +381,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     headers: {
                         authorization: `Bearer ${token}`,
                         accept: 'application/json',
+                        // The assistant must write threads, replies and quotes in their fields.
+                        [structuredTextHeader]: 'require',
                         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
                     },
                     ...(body === undefined ? {} : { body: JSON.stringify(body) }),

@@ -8,6 +8,7 @@ import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from '
 import { copyFirstComments } from './duplicate-first-comments'
 import {
     createPostBody,
+    contentErrorResponse,
     errorResponse,
     postSchema,
     projectParams,
@@ -17,6 +18,12 @@ import {
 } from './models'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
 import type { ProjectRealtimeHub } from './realtime-runtime'
+import {
+    findStructureWarnings,
+    structureRefusal,
+    structureWarningsSchema,
+    wantsStructuredText,
+} from './structure-warnings'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
 export interface PostRouteOptions {
@@ -97,16 +104,19 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     sourceContent: sourceContentSchema,
                 }),
                 response: {
-                    200: Type.Object({ post: postSchema }),
+                    200: Type.Object({
+                        post: postSchema,
+                        structureWarnings: structureWarningsSchema,
+                    }),
                     400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
             },
-            async ({ params, body, authMethod, user, status }) => {
+            async ({ params, body, authMethod, request, user, status }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -117,6 +127,25 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     }))
                 )
                     return status(403, forbiddenProjectMutation())
+                const publications =
+                    (await manualStore.listPostPublicationSummaries(
+                        params.projectId,
+                        params.postId,
+                        user.id
+                    )) ?? []
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: body.sourceContent.body?.text,
+                    candidates: publications
+                        .filter(item => item.state === 'draft' || item.state === 'scheduled')
+                        .map(item => ({
+                            channelId: item.channelId,
+                            deliveryMode: item.deliveryMode,
+                        })),
+                })
+                if (structureWarnings.length > 0 && wantsStructuredText(request))
+                    return status(422, structureRefusal(structureWarnings))
                 const post = await manualStore.savePostSource({
                     ...params,
                     ...body,
@@ -124,7 +153,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 })
                 return post === null
                     ? status(404, { error: { code: 'not_found', message: 'Post not found' } })
-                    : { post }
+                    : { post, ...(structureWarnings.length > 0 ? { structureWarnings } : {}) }
             }
         )
         .put(
@@ -168,6 +197,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     200: Type.Object({
                         post: postSchema,
                         publications: Type.Array(publicationEditorStateSchema),
+                        structureWarnings: structureWarningsSchema,
                     }),
                     400: errorResponse,
                     401: errorResponse,
@@ -180,10 +210,10 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                             conflictingPublicationIds: Type.Optional(Type.Array(Type.String())),
                         }),
                     }),
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
             },
-            async ({ params, body, authMethod, apiKeyPermissions, user, status }) => {
+            async ({ params, body, authMethod, apiKeyPermissions, request, user, status }) => {
                 if (body.expectedUserId !== undefined && body.expectedUserId !== user.id)
                     return status(409, accountChanged())
                 if (
@@ -212,6 +242,17 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         },
                     })
                 }
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: body.sourceContent?.body?.text,
+                    candidates: body.publications.map(item => ({
+                        publicationId: item.publicationId,
+                        targetContent: item.targetContent,
+                    })),
+                })
+                if (structureWarnings.length > 0 && wantsStructuredText(request))
+                    return status(422, structureRefusal(structureWarnings))
                 try {
                     const result = await manualStore.savePostComposition({
                         ...params,
@@ -232,7 +273,11 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     }
                     if (body.publications.some(item => item.scheduledAt != null))
                         options.onWorkScheduled?.()
-                    return { post: result.post, publications: result.publications }
+                    return {
+                        post: result.post,
+                        publications: result.publications,
+                        ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
+                    }
                 } catch (error) {
                     if (error instanceof PostCompositionConflictError) {
                         return status(409, {
@@ -392,16 +437,17 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     201: Type.Object({
                         post: postSchema,
                         publications: Type.Array(publicationSchema),
+                        structureWarnings: structureWarningsSchema,
                     }),
                     400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
             },
-            async ({ params, body, authMethod, user, status }) => {
+            async ({ params, body, authMethod, request, user, status }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -413,6 +459,15 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
+                const source = await manualStore.getPost(params.projectId, params.postId, user.id)
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: source?.sourceContent.body?.text,
+                    candidates: body.publications,
+                })
+                if (structureWarnings.length > 0 && wantsStructuredText(request))
+                    return status(422, structureRefusal(structureWarnings))
                 const result = await manualStore.addPostDestinations({
                     ...params,
                     ...body,
@@ -420,7 +475,11 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 })
                 return result === null
                     ? status(404, { error: { code: 'not_found', message: 'Post not found' } })
-                    : status(201, { post: result.post, publications: [...result.publications] })
+                    : status(201, {
+                          post: result.post,
+                          publications: [...result.publications],
+                          ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
+                      })
             }
         )
         .post(
@@ -433,23 +492,24 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     201: Type.Object({
                         post: postSchema,
                         publications: Type.Array(publicationSchema),
+                        structureWarnings: structureWarningsSchema,
                     }),
                     400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
                 detail: {
                     operationId: 'createPost',
                     summary: 'Create a source post and its publications',
                     tags: ['Posts'],
                     description:
-                        'Omitting scheduledAt creates unscheduled destination drafts. API keys need publication:manage; supplying scheduledAt also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced.',
+                        'Omitting scheduledAt creates unscheduled destination drafts. API keys need publication:manage; supplying scheduledAt also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced. Never write a thread as one text with markers such as [Post 1/3], [Reply] or [Quote ...]: put the first message in the text, the next ones in targetContent.thread, a reply in the first comment, and a quote from another account in a separate post on that account’s channel. When the text has such markers on a channel with threads, the response carries structureWarnings with the proposed split; send the header postdot-structured-text: require to be refused instead.',
                 },
             },
-            async ({ apiKeyPermissions, authMethod, body, params, status, user }) => {
+            async ({ apiKeyPermissions, authMethod, body, params, request, status, user }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -489,6 +549,14 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                             publication.targetContent
                         )
                 }
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: body.sourceContent.body?.text,
+                    candidates: body.publications,
+                })
+                if (structureWarnings.length > 0 && wantsStructuredText(request))
+                    return status(422, structureRefusal(structureWarnings))
                 const created = await manualStore.createPost({
                     projectId: params.projectId,
                     subjectId: user.id,
@@ -506,6 +574,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 return status(201, {
                     post: created.post,
                     publications: [...created.publications],
+                    ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
                 })
             }
         )

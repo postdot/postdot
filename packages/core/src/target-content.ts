@@ -346,3 +346,13 @@ function appendJsonPointer(pointer: string, ...segments: (number | string)[]): s
 function isRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
+
+/** The channel's main text, read through the profile's primary text binding. */
+export function readPrimaryTargetText(
+    profile: Pick<ChannelProfileDefinition, 'fieldBindings'>,
+    content: TargetContent
+): string | null {
+    const binding = profile.fieldBindings.find(item => item.semantic === 'primary_text')
+    const value = binding ? readJsonPointer(content, binding.path) : undefined
+    return typeof value === 'string' ? value : null
+}

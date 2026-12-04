@@ -37,6 +37,27 @@ with its inspected `expectedRevision` and intended `sourceContent`/`targetConten
 Read the live schema before constructing less common fields. If a conflict occurs,
 re-read and compare; do not substitute a newer revision to overwrite user edits.
 
+## Threads, replies and quotes
+
+Each part goes in its own field. Never write `[Post 1/3]`, `1/3`, `[Reply]` or
+`[Quote ...]` markers into one text.
+
+- **Thread:** when the active profile declares `thread`, put the first message in
+  the text and the following ones in order, for example
+  `"targetContent": { "text": "First", "thread": [{ "text": "Second" }, { "text": "Third" }] }`.
+- **Reply under the post:** PUT
+  `/api/projects/{projectId}/publications/{publicationId}/first-comment` with
+  `text`, `delaySeconds` and `expectedRevision`. It exists for automatic delivery
+  on platforms with comments; elsewhere, make the reply the last thread message.
+- **Quote from another account:** create a separate post on that account's channel.
+  Set its `targetContent.quoteUrl` to the published post's link when the profile
+  declares `quoteUrl`, which means it can only be completed after the first post is out.
+
+When a text with such markers reaches a channel with threads, the write still
+succeeds and the response carries `structureWarnings` with the proposed split.
+Rewrite the drafts from it. Send the header `postdot-structured-text: require`
+to be refused instead.
+
 ## Request review without dispatch
 
 POST `/api/projects/{projectId}/publications/{publicationId}/approval-request`

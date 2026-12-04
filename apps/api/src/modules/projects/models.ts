@@ -40,6 +40,7 @@ import {
     publicationApprovalRequestRowSchema,
     publicationRowSchema,
 } from './persistence-schemas'
+import { structureWarningsSchema } from './structure-warnings'
 
 export const projectSchema = projectRowSchema
 export const projectListItemSchema = Type.Intersect([
@@ -1171,5 +1172,13 @@ export const errorResponse = Type.Object({
         message: Type.String(),
         /** The channels that blocked the request, when it names some. */
         publicationIds: Type.Optional(Type.Array(Type.String())),
+    }),
+})
+
+/** A content write's 422: with code structured_text_required, the structured form to send. */
+export const contentErrorResponse = Type.Object({
+    error: Type.Object({
+        ...errorResponse.properties.error.properties,
+        structureWarnings: structureWarningsSchema,
     }),
 })

@@ -8,6 +8,7 @@ import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from '
 import { copyFirstComments } from './duplicate-first-comments'
 import {
     duePublicationSchema,
+    contentErrorResponse,
     errorResponse,
     projectParams,
     publicationParams,
@@ -38,6 +39,12 @@ import {
 } from './models'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
 import type { ProjectRealtimeHub } from './realtime-runtime'
+import {
+    findStructureWarnings,
+    structureRefusal,
+    structureWarningsSchema,
+    wantsStructuredText,
+} from './structure-warnings'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
 const destinationStateSchema = Type.Unsafe<PublicationDestinationState>(
@@ -1034,13 +1041,16 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 body: savePublicationDraftBody,
                 params: publicationParams,
                 response: {
-                    200: Type.Object({ editor: publicationEditorStateSchema }),
+                    200: Type.Object({
+                        editor: publicationEditorStateSchema,
+                        structureWarnings: structureWarningsSchema,
+                    }),
                     400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
                 detail: {
                     operationId: 'savePublicationDraft',
@@ -1048,7 +1058,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     tags: ['Publications'],
                 },
             },
-            async ({ authMethod, body, params, status, user }) => {
+            async ({ authMethod, body, params, request, status, user }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -1067,6 +1077,16 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     )
                 }
 
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: body.sourceContent?.body?.text,
+                    candidates: [
+                        { publicationId: params.publicationId, targetContent: body.targetContent },
+                    ],
+                })
+                if (structureWarnings.length > 0 && wantsStructuredText(request))
+                    return status(422, structureRefusal(structureWarnings))
                 const previous = await manualStore.getPublicationEditorState(
                     params.projectId,
                     params.publicationId,
@@ -1102,7 +1122,10 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     publicationId: params.publicationId,
                     sourceChanged: previous?.post.sourceRevision !== editor.post.sourceRevision,
                 })
-                return { editor }
+                return {
+                    editor,
+                    ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
+                }
             }
         )
         .get(

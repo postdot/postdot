@@ -48,6 +48,7 @@ test('assembles a short Postdot prompt with the scope and trust boundary', () =>
     )
     expect(assistantSystemPrompt).toContain('cancel_post')
     expect(assistantSystemPrompt).toContain('Never cancel or delete without the person asking.')
+    expect(assistantSystemPrompt).toContain('use create_draft thread and firstComment')
     expect(assistantSystemPrompt.split(' ').length).toBeLessThan(350)
 })
 
