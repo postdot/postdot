@@ -26,10 +26,12 @@ on:
                 options: [release, bootstrap-cli]
                 default: release
 
+# Versioning happens in the release pull request (`bun run release:version`), so this
+# workflow never opens a pull request of its own. A pull request pushed with GITHUB_TOKEN
+# is authored by github-actions[bot], and GitHub holds its workflow runs for approval.
 permissions:
     contents: write
     id-token: write
-    pull-requests: write
 
 concurrency:
     group: n8n-npm-publication
@@ -37,7 +39,9 @@ concurrency:
 
 jobs:
     publish:
+        if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
+        timeout-minutes: 45
         defaults:
             run:
                 working-directory: integrations
@@ -45,59 +49,78 @@ jobs:
             - uses: actions/checkout@v6.0.2
               with:
                   fetch-depth: 0
+            - name: Hold publication while changesets wait for the release pull request
+              id: pending
+              if: inputs.mode != 'bootstrap-cli'
+              run: |
+                  pending=$(find .changeset -maxdepth 1 -name '*.md' ! -name README.md | sort)
+                  if [ -n "$pending" ]; then
+                      echo "::notice::Changesets wait for the next release pull request: $(echo $pending)"
+                      echo "publish=false" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "publish=true" >> "$GITHUB_OUTPUT"
+                  fi
             - uses: actions/setup-node@v7
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
               with:
                   node-version: '24'
                   registry-url: https://registry.npmjs.org
             - uses: oven-sh/setup-bun@v2.2.0
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
               with:
                   bun-version-file: package.json
             - name: Use the pinned npm CLI with staged publishing support
               if: inputs.mode == 'bootstrap-cli'
               run: npm install --global npm@12.2.1
-            - run: npm ci --ignore-scripts
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm ci --ignore-scripts
             - name: Install CLI source dependencies
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
               working-directory: .
               run: bun install --frozen-lockfile
             - name: Check and build CLI
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
               working-directory: .
               run: |
                   bun run --cwd packages/cli typecheck
                   bun run --cwd packages/cli lint
                   bun run --cwd packages/cli test
                   bun run --cwd packages/cli build
-            - run: npm run typecheck
-            - run: npm run lint
-            - run: npm run build
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run typecheck
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run lint
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run build
             - name: Verify release boundaries and the installed CLI
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
               working-directory: .
               run: |
                   bunx oxlint --deny-warnings integrations/scripts integrations/cli/scripts integrations/n8n/scripts integrations/tests
                   bun test integrations/tests/release.test.ts
                   bun run scripts/qualify-public-cli.ts
-            - run: npm run prepare:cli
-            - run: npm run pack:release
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run prepare:cli
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run pack:release
             - name: Retain the reviewed release archives and integrity plan
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
               uses: actions/upload-artifact@v6
               with:
                   name: npm-release-${{ github.sha }}-${{ inputs.mode || 'release' }}
                   path: integrations/.artifacts/npm
                   if-no-files-found: error
                   retention-days: 7
-            - name: Create one version PR or publish prepared archives with OIDC
-              if: inputs.mode != 'bootstrap-cli'
-              uses: changesets/action@v2
+            - name: Publish versioned packages missing from npm with OIDC
+              if: inputs.mode != 'bootstrap-cli' && steps.pending.outputs.publish == 'true'
               env:
                   NODE_AUTH_TOKEN: ''
                   NPM_TOKEN: ''
                   POSTDOT_NPM_RELEASE_MODE: release
-              with:
-                  cwd: integrations
-                  version-script: npm run version-packages
-                  publish-script: npm run release
-                  pr-title: 'chore(npm): version packages'
-                  commit-message: 'chore(npm): version packages'
-                  create-github-releases: false
+              run: |
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  npm run release
             - name: Stage the first CLI version only
               if: inputs.mode == 'bootstrap-cli'
               run: npm run bootstrap:cli

@@ -3,7 +3,7 @@
 Requires Docker Engine/Compose v2.20+, Python 3 for the optional preparer, and an
 operator-controlled host. Supported image platforms: Linux AMD64 and ARM64.
 The matching application source is commit
-`ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9` in `postdot/postdot`.
+`08c5f96038806c1cdad77f34df4d01ed9d6c6402` in `postdot/postdot`.
 
 Image:
 `ghcr.io/postdot/postdot:0.1.0-alpha.15`
@@ -67,7 +67,7 @@ cannot complete built-in publisher OAuth. The exact OAuth requirements vary:
 public Bluesky metadata/callbacks must be reachable at their configured HTTPS
 URLs; loopback development uses a distinct profile. Do not invent a universal
 callback URL. Inspect the provider's configuration UI and the matching version's
-[provider requirements](https://github.com/postdot/postdot/blob/ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9/apps/docs/content/docs/%28self-hosting%29/%28deployment%29/provider-configuration.mdx).
+[provider requirements](https://github.com/postdot/postdot/blob/08c5f96038806c1cdad77f34df4d01ed9d6c6402/apps/docs/content/docs/%28self-hosting%29/%28deployment%29/provider-configuration.mdx).
 
 SMTP is optional. Without it, automatic verification/password-reset emails and
 email alerts are unavailable. Copyable invitation links remain available. Do not

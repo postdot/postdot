@@ -1,0 +1,29 @@
+{
+    "repository": {
+        "description": "Self-hosted social publishing for you and your agents.",
+        "homepage": "https://postdot.app",
+        "topics": [
+            "automation",
+            "mcp",
+            "n8n",
+            "publishing",
+            "scheduling",
+            "self-hosted",
+            "social-media"
+        ]
+    },
+    "organization": {
+        "description": "Self-hosted social publishing for you and your agents.",
+        "blog": "https://postdot.app"
+    },
+    "brand": {
+        "assets": [
+            "packages/ui/src/assets/brand/postdot-logo.svg",
+            "apps/web/public/favicon.svg",
+            "apps/docs/public/icon.svg",
+            "integrations/n8n/nodes/Postdot/postdot.svg",
+            "integrations/n8n/nodes/Postdot/postdot.dark.svg"
+        ],
+        "confirmedHash": null
+    }
+}

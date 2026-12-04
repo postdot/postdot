@@ -31,30 +31,112 @@ async function evaluate(
         acknowledged?: string
         ci?: boolean
         existing?: boolean
+        event?: 'push' | 'pull_request'
+        branch?: string
+        admin?: boolean
+        upgrade?: string
+        ciPull?: number
+        reviewSha?: string
+        gitTagExists?: boolean
+        pull?: { state?: string; head?: string; base?: string; repo?: string }
     } = {}
 ) {
     const failures: string[] = []
     const notices: string[] = []
+    const outputs: Record<string, string> = {}
     const sha = 'a'.repeat(40)
+    const tag = options.tag ?? '0.1.0-alpha.2'
+    const pull = options.pull && {
+        number: 42,
+        state: options.pull.state ?? 'open',
+        base: { ref: options.pull.base ?? 'main' },
+        head: {
+            ref: options.pull.head ?? `release/${tag}`,
+            sha,
+            repo: { full_name: options.pull.repo ?? 'postdot/postdot' },
+        },
+    }
     await preflight(
         {
             setFailed: (value: string) => failures.push(value),
             notice: (value: string) => notices.push(value),
+            setOutput: (name: string, value: string) => (outputs[name] = value),
         },
-        { ref: 'refs/heads/main', repo: { owner: 'postdot', repo: 'postdot' } },
         {
+            ref: 'refs/heads/main',
+            actor: 'dispatcher',
+            repo: { owner: 'postdot', repo: 'postdot' },
+        },
+        {
+            rest: {
+                actions: { listJobsForWorkflowRun: 'jobs' },
+                pulls: { listReviews: 'reviews' },
+                repos: {
+                    getCollaboratorPermissionLevel: async ({ username }: { username: string }) => ({
+                        data: {
+                            permission:
+                                username === 'reviewer' || options.admin !== false
+                                    ? 'admin'
+                                    : 'write',
+                        },
+                    }),
+                },
+                git: {
+                    getRef: async () => {
+                        if (!options.gitTagExists) throw Object.assign(new Error(), { status: 404 })
+                        return {}
+                    },
+                },
+            },
             paginate: async (route: string) =>
-                route.includes('/actions/')
+                route === 'jobs'
                     ? [
+                          { name: 'Verify', conclusion: 'success' },
                           {
-                              head_sha: sha,
-                              status: 'completed',
-                              conclusion: options.ci === false ? 'failure' : 'success',
+                              name: 'Upgrade from the previous release',
+                              conclusion: options.upgrade ?? 'success',
                           },
                       ]
-                    : options.existing
-                      ? [{ metadata: { container: { tags: [options.tag ?? '0.1.0-alpha.2'] } } }]
-                      : [],
+                    : route === 'reviews'
+                      ? options.reviewSha
+                          ? [
+                                {
+                                    user: { type: 'User', login: 'reviewer' },
+                                    state: 'APPROVED',
+                                    commit_id: options.reviewSha,
+                                },
+                            ]
+                          : []
+                      : route.includes('/actions/')
+                        ? [
+                              {
+                                  id: 1,
+                                  head_sha: sha,
+                                  head_branch:
+                                      options.branch ??
+                                      (options.event === 'pull_request'
+                                          ? `release/${tag}`
+                                          : 'main'),
+                                  head_repository: { full_name: 'postdot/postdot' },
+                                  pull_requests: [{ number: options.ciPull ?? 42 }],
+                                  event: options.event ?? 'push',
+                                  status: 'completed',
+                                  conclusion: options.ci === false ? 'failure' : 'success',
+                              },
+                          ]
+                        : route.includes('/pulls')
+                          ? pull
+                              ? [pull]
+                              : []
+                          : options.existing
+                            ? [
+                                  {
+                                      metadata: {
+                                          container: { tags: [options.tag ?? '0.1.0-alpha.2'] },
+                                      },
+                                  },
+                              ]
+                            : [],
         },
         {
             env: {
@@ -66,7 +148,7 @@ async function evaluate(
             },
         }
     )
-    return { failures, notices }
+    return { failures, notices, outputs }
 }
 
 it('accepts explicitly authorized version tags with successful source CI and an unused tag', async () => {
@@ -91,6 +173,46 @@ it('refuses aliases, mutable previous-image tags, missing acknowledgement, faile
         expect(result.failures).toHaveLength(1)
         expect(result.notices).toEqual([])
     }
+})
+
+it('accepts the CI-tested head of the open release pull request for that version', async () => {
+    const result = await evaluate({ event: 'pull_request', pull: {} })
+    expect(result.failures).toEqual([])
+    expect(result.outputs.origin).toBe('release')
+    expect((await evaluate()).outputs.origin).toBe('main')
+})
+
+it('refuses pull request heads that are not the open release pull request of that version', async () => {
+    for (const pull of [
+        undefined,
+        { state: 'closed' },
+        { head: 'feature/x' },
+        { head: 'release/0.1.0-alpha.3' },
+        { base: 'develop' },
+        { repo: 'someone/postdot' },
+    ]) {
+        const result = await evaluate({ event: 'pull_request', pull })
+        expect(result.failures).toHaveLength(1)
+        expect(result.outputs.origin).toBeUndefined()
+    }
+})
+
+it('rejects a release with approval or CI from a different head or PR', async () => {
+    const release = { event: 'pull_request', pull: {} } as const
+    for (const options of [
+        { admin: false },
+        { admin: false, reviewSha: 'b'.repeat(40) },
+        { branch: 'another-branch' },
+        { ciPull: 43 },
+        { upgrade: 'skipped' },
+    ]) {
+        expect((await evaluate({ ...release, ...options })).failures).toHaveLength(1)
+    }
+    expect(
+        (await evaluate({ ...release, admin: false, reviewSha: 'a'.repeat(40) })).failures
+    ).toEqual([])
+    expect((await evaluate({ branch: 'validation/main' })).failures).toHaveLength(1)
+    await expect(evaluate({ gitTagExists: true })).rejects.toThrow('already exists')
 })
 
 const releaseStep = workflow.jobs.publish.steps.find(
@@ -194,7 +316,7 @@ it('marks stable image releases as latest', async () => {
 it('prepares Studio before release creation and attaches files with usable checksums', async () => {
     expect(
         workflow.jobs.preflight.steps.find(
-            step => step.name === 'Require the tested commit to belong to main'
+            step => step.name === 'Require the tested commit to be on main or to contain it'
         )?.run
     ).toContain('git cat-file -e "${SOURCE_SHA}:scripts/studio-archive.ts"')
     const steps = workflow.jobs.publish.steps
