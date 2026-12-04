@@ -69,8 +69,8 @@ mutation that showed nothing fails without it.
 - Find concurrent work by what it carries (a tool call id, a Studio message), never by
   arrival order.
 - Every bun suite that touches persistence must pass on both engines. Run PostgreSQL with
-  `POSTDOT_TEST_ENGINE=postgres POSTDOT_TEST_POSTGRES_URL=...` against a disposable
-  `postgres:18` container.
+  `POSTDOT_TEST_ENGINE=postgres POSTDOT_TEST_POSTGRES_URL=...`; `verify:changed` starts a
+  disposable server when none is set.
 
 ## Browser tests
 
@@ -91,10 +91,13 @@ focus, live updates, several tabs or people, real browser APIs.
 
 ## Proof policy
 
-- Before pushing, run the narrow proof for what you touched: format, lint and types of the
-  touched workspaces, the unit tests of those workspaces and their dependents, the
-  PostgreSQL suites for persistence or SQL changes, and the browser scenarios reported by
-  `bun run test:e2e:affected`. Documentation-only changes need spelling only.
+- Before pushing, run `bun run verify:changed`. It reads the diff against `origin/main`
+  (with uncommitted and untracked files), prints what it chose and why, and runs only that:
+  format, lint and types of the touched workspaces, unit tests of those workspaces and
+  their dependents, the PostgreSQL suites for persistence or SQL changes, the affected or
+  edited browser scenarios, and spelling. Documentation-only changes get spelling and
+  whitespace only. Use `--plan` to preview, `--no-e2e` to skip browsers, `--e2e-full` for
+  the whole matrix.
 - PR CI is the broad proof: build, footprint budget, every unit test on both engines, the
   browser matrix and container recovery. Do not run them locally to "be safe".
 - Never rerun CI or push again only to get green. Read the failed log

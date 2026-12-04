@@ -184,3 +184,6 @@ Typefully
 appview
 postgate
 resharing
+clinerules
+opencode
+pycache

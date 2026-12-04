@@ -11,6 +11,5 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 
 # Postdot agent guidance
 
-Read [AGENT.md](AGENT.md) for project context. Follow
-[postdot-testing](.agents/skills/postdot-testing/SKILL.md) for every test change and for the
-proof to run before pushing.
+Read [AGENT.md](AGENT.md) for project context. Before pushing, run `bun run verify:changed`
+and follow [postdot-testing](.agents/skills/postdot-testing/SKILL.md) for every test change.
