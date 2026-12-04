@@ -22,6 +22,7 @@ import { defineTransaction, type DatabaseHandle } from '../client'
 import type {
     ActivateChannelProfileInput,
     ChannelProfileActivationResult,
+    ChannelProfileConversionResult,
     ChannelProfileVersion,
     ConvertChannelProfileInput,
     CreateChannelProfileDraftInput,
@@ -684,11 +685,18 @@ export function createChannelProfileStore(
         }
     )
 
+    const hasOtherProjectWork = sql.statement<{ found: number }, [string, string]>(`
+        select 1 as found from publications
+        where channel_id = ?1 and project_id <> ?2
+          and state in ('draft', 'scheduled', 'ready', 'publishing', 'failed', 'ambiguous')
+        limit 1
+    `)
+
     const convertChannelProfileTransaction = defineTransaction(
         database,
         async (
             input: ConvertChannelProfileInput
-        ): Promise<ChannelProfileActivationResult | null> => {
+        ): Promise<ChannelProfileConversionResult | null> => {
             const actor = await options.loadActor(input.projectId, input.subjectId)
             const channelRow = await options.loadChannel(input.projectId, input.channelId)
             if (actor === null || channelRow === null) return null
@@ -711,6 +719,18 @@ export function createChannelProfileStore(
                 )
             }
             const currentProfile = options.parseProfile(activeRow.profileJson)
+            if (
+                channelRow.executionMode === 'manual' &&
+                currentProfile.id === input.profile.id &&
+                currentProfile.execution.kind !== 'manual'
+            ) {
+                return {
+                    upgraded: false,
+                    channel: toChannel(channelRow),
+                    profile: options.toProfileVersion(activeRow),
+                    assessment: null,
+                }
+            }
             if (currentProfile.execution.kind !== 'manual') {
                 throw new DomainInvariantError(
                     'invalid_transition',
@@ -727,6 +747,14 @@ export function createChannelProfileStore(
                 throw new DomainInvariantError(
                     'write_conflict',
                     'This channel has an unsaved profile draft; activate or discard it first'
+                )
+            }
+
+            // Channel management does not grant permission to rewrite another project's content.
+            if (await hasOtherProjectWork.get(input.channelId, input.projectId)) {
+                throw new DomainInvariantError(
+                    'write_conflict',
+                    'This channel has unfinished posts in another project'
                 )
             }
 
@@ -771,11 +799,23 @@ export function createChannelProfileStore(
                 input.subjectId
             )
 
+            const sourceProfiles = new Map([[activeRow.id, currentProfile]])
+            async function sourceProfile(versionId: string): Promise<ChannelProfileDefinition> {
+                const previous = sourceProfiles.get(versionId)
+                if (previous !== undefined) return previous
+                const row = await options.loadProfile(input.projectId, versionId)
+                if (row === null)
+                    throw new DomainInvariantError('invalid_input', 'Content rules disappeared')
+                const definition = options.parseProfile(row.profileJson)
+                sourceProfiles.set(versionId, definition)
+                return definition
+            }
+
             const workingDrafts: ChannelProfileImpact[] = []
             for (const row of impact.workingDraftRows) {
                 const content = convertTargetContentToProfile(
                     parseJsonObject(row.contentJson, 'publication working draft content'),
-                    currentProfile,
+                    await sourceProfile(row.profileVersionId),
                     profile
                 )
                 const validation = compiled.value.validate(content)
@@ -828,7 +868,7 @@ export function createChannelProfileStore(
             for (const row of impact.targetRows) {
                 const content = convertTargetContentToProfile(
                     parseJsonObject(row.contentJson, 'publication target content'),
-                    currentProfile,
+                    await sourceProfile(row.profileVersionId),
                     profile
                 )
                 const validation = compiled.value.validate(content)
@@ -1012,6 +1052,7 @@ export function createChannelProfileStore(
                 throw new DomainInvariantError('invalid_input', 'Converted profile disappeared')
             }
             return {
+                upgraded: true,
                 channel: toChannel(updatedChannel),
                 profile: options.toProfileVersion(updatedProfile),
                 assessment,
@@ -1035,7 +1076,7 @@ export function createChannelProfileStore(
 
         async convertChannelProfile(
             input: ConvertChannelProfileInput
-        ): Promise<ChannelProfileActivationResult | null> {
+        ): Promise<ChannelProfileConversionResult | null> {
             return convertChannelProfileTransaction.immediate({
                 ...input,
                 projectId: requireNonBlank(input.projectId, 'projectId'),

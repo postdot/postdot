@@ -176,6 +176,15 @@ export interface ChannelProfileActivationResult {
     readonly assessment: ChannelProfileImpactAssessment
 }
 
+export type ChannelProfileConversionResult =
+    | (ChannelProfileActivationResult & { readonly upgraded: true })
+    | {
+          readonly upgraded: false
+          readonly channel: Channel
+          readonly profile: ChannelProfileVersion
+          readonly assessment: null
+      }
+
 export interface CreatePostPublicationInput {
     readonly channelId: string
     readonly targetContent?: TargetContent

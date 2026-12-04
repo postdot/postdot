@@ -642,6 +642,18 @@ describe('channel profile preset catalog and upgrade routes', () => {
                 channel: { profileId: 'x', executionMode: 'manual' },
                 assessment: { hasReviewRequired: false },
             })
+            // A retried request answers with the channel as converted instead of failing.
+            const retried = await fixture.request(
+                `/api/projects/${projectId}/channels/${generic.id}/profile/upgrade`,
+                { cookie },
+                { method: 'POST', body: JSON.stringify({ profile: 'x' }) }
+            )
+            expect(retried.status).toBe(200)
+            expect(await retried.json()).toMatchObject({
+                upgraded: false,
+                channel: { profileId: 'x', executionMode: 'manual' },
+                assessment: null,
+            })
             const listed = (await (
                 await fixture.request(`/api/projects/${projectId}/channels`, { cookie })
             ).json()) as {

@@ -143,6 +143,7 @@ export interface WorkingDraftRow {
 export interface ProfileImpactWorkingDraftRow {
     readonly id: string
     readonly publicationId: string
+    readonly profileVersionId: string
     readonly contentJson: string
     readonly deliveryMode: DeliveryMode
     readonly revision: number
@@ -152,6 +153,7 @@ export interface ProfileImpactTargetRow {
     readonly id: string
     readonly publicationId: string
     readonly targetRevisionId: string
+    readonly profileVersionId: string
     readonly contentJson: string
     readonly deliveryMode: DeliveryMode
     readonly scheduledAt: number | null

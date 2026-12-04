@@ -182,6 +182,7 @@ test('a generic manual channel takes a platform profile without losing its text'
             channelId: channel.id,
             profile: platformProfile,
         }))!
+        if (!converted.upgraded) throw new Error('Expected a platform conversion')
         expect(converted.channel.profileId).toBe('example-platform')
         expect(converted.channel.executionMode).toBe('manual')
         expect(converted.profile.version).toBe(2)
@@ -218,14 +219,76 @@ test('a generic manual channel takes a platform profile without losing its text'
             execution: { kind: 'built_in', contractId: 'example-platform' },
         })
 
-        // Only a channel published by hand with generic rules can take a platform profile.
+        // Retrying the same conversion keeps the existing profile and target revisions.
         await expect(
             store.convertChannelProfile({
                 ...input,
                 channelId: channel.id,
                 profile: platformProfile,
             })
-        ).rejects.toBeInstanceOf(DomainInvariantError)
+        ).resolves.toMatchObject({
+            upgraded: false,
+            profile: { id: converted.profile.id, version: 2 },
+            assessment: null,
+        })
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+test('a platform conversion leaves automatic channels and shared work untouched', async () => {
+    const { database, store, project, input } = await setup()
+    try {
+        const automatic = (await store.createChannel({
+            ...input,
+            name: 'Automatic',
+            profile: platformProfile,
+        }))!
+        await expect(
+            store.convertChannelProfile({ ...input, channelId: automatic.id, profile: platformProfile })
+        ).rejects.toMatchObject({ code: 'invalid_transition' })
+
+        // A channel shared with another project keeps that project's unfinished posts readable
+        // under the rules they were written for.
+        const shared = (await store.createChannel({ ...input, name: 'Shared by hand' }))!
+        const workspaceId = (await database.sql
+            .statement<{ workspaceId: string }, [string]>(
+                'select workspace_id as workspaceId from projects where id = ?1'
+            )
+            .get(project.id))!.workspaceId
+        const other = await store.createProject({
+            workspaceId,
+            name: 'Other project',
+            subjectId: 'operator',
+            displayName: 'Operator',
+        })
+        const actor = (await database.sql
+            .statement<{ id: string }, [string]>(
+                'select id from actors where workspace_id = ?1 order by id limit 1'
+            )
+            .get(workspaceId))!
+        await database.sql
+            .statement(
+                "insert into project_channel_attachments(project_id,channel_id,workspace_id,origin,attached_by_actor_id,attached_at) values (?1,?2,?3,'explicit',?4,200)"
+            )
+            .run(other.project.id, shared.id, workspaceId, actor.id)
+        await store.createPost({
+            projectId: other.project.id,
+            subjectId: 'operator',
+            sourceContent: { body: { text: 'Elsewhere', format: 'plain_text' }, media: [] },
+            publications: [
+                {
+                    channelId: shared.id,
+                    deliveryMode: 'manual',
+                    targetContent: { body: 'Written for the generic rules', media: [] },
+                },
+            ],
+        })
+        await expect(
+            store.convertChannelProfile({ ...input, channelId: shared.id, profile: platformProfile })
+        ).rejects.toMatchObject({ code: 'write_conflict' })
+        const state = (await store.getChannelProfileState(project.id, shared.id, 'operator'))!
+        expect(state.active.profile.execution.kind).toBe('manual')
     } finally {
         await closeTestDatabase(database)
     }

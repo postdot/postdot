@@ -127,16 +127,8 @@ export function registerChannelProfileRoutes<const Routes extends Record<string,
                             },
                         })
                     }
-                    if (current.active.profile.execution.kind !== 'manual') {
-                        return status(409, {
-                            error: {
-                                code: 'invalid_transition',
-                                message:
-                                    'Only a channel published by hand with generic content rules can take a platform profile',
-                            },
-                        })
-                    }
-                    if (current.draft !== null) {
+                    // A retry of a finished conversion is answered by the store without a change.
+                    if (current.draft !== null && current.active.profile.id !== target.id) {
                         return status(409, {
                             error: {
                                 code: 'profile_draft_exists',
@@ -157,10 +149,7 @@ export function registerChannelProfileRoutes<const Routes extends Record<string,
                         })
                     }
                     return {
-                        upgraded: true,
-                        channel: converted.channel,
-                        profile: converted.profile,
-                        assessment: converted.assessment,
+                        ...converted,
                         shippedPreset: { id: target.id, version: target.version },
                     }
                 }
