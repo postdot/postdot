@@ -21,12 +21,12 @@ Before starting, have these available:
 - OpenSSL to generate the deployment secrets.
 
 Create a new installation directory and download both files from the image's
-[source revision](https://github.com/postdot/postdot/tree/ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9):
+[source revision](https://github.com/postdot/postdot/tree/08c5f96038806c1cdad77f34df4d01ed9d6c6402):
 
 ```sh
 mkdir postdot
 cd postdot
-POSTDOT_SOURCE=ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9
+POSTDOT_SOURCE=08c5f96038806c1cdad77f34df4d01ed9d6c6402
 curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
 curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
 ```
@@ -76,7 +76,7 @@ To build from source instead, obtain the full repository in a separate directory
 ```sh
 git clone https://github.com/postdot/postdot.git postdot-source
 cd postdot-source
-git checkout ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9
+git checkout 08c5f96038806c1cdad77f34df4d01ed9d6c6402
 ```
 
 Repeat the configuration step there, leave `POSTDOT_IMAGE` unset, run
