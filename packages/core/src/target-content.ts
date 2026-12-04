@@ -166,7 +166,8 @@ export function omitTargetMediaAssets(
  * Carries channel content from one profile to another by field meaning, for a channel that
  * changes platform (GH #146). The text stays the first message; a headline the new profile cannot
  * hold opens that text, so nothing written is lost. Media keep their order and descriptions, and
- * the new profile's media lists start empty when there was none. Fields with no meaning in the new
+ * the new profile's media lists start empty when there was none. Tags carry across when both
+ * profiles have them. Fields with no meaning in the new
  * profile, such as a language hint, are left behind with the previous version.
  */
 export function convertTargetContentToProfile(
@@ -184,6 +185,11 @@ export function convertTargetContentToProfile(
     const headline = textOf('headline')
     const text = textOf('primary_text')
     const language = textOf('language')
+    const tagsBinding = first('tags')
+    const tagValues =
+        tagsBinding === undefined ? undefined : readJsonPointer(content, tagsBinding.path)
+    const tags =
+        Array.isArray(tagValues) && tagValues.length > 0 ? structuredClone(tagValues) : undefined
     const hasHeadline = to.fieldBindings.some(binding => binding.semantic === 'headline')
     const media: { assetId: string; accessibilityText?: string }[] = []
     for (const binding of from.fieldBindings) {
@@ -246,6 +252,7 @@ export function convertTargetContentToProfile(
                 break
             }
             case 'tags':
+                if (tags !== undefined) setJsonPointer(target, binding.path, tags)
                 break
         }
     }

@@ -164,4 +164,21 @@ describe('target content', () => {
             )
         ).toEqual({ body: 'Back', media: [{ assetId: 'a1' }] })
     })
+
+    it('carries tags across when both profiles have them', () => {
+        const tagged = (path: string): ChannelProfileDefinition => ({
+            ...createManualChannelProfile(),
+            fieldBindings: [
+                { id: 'body', semantic: 'primary_text', path: '/body' },
+                { id: 'tags', semantic: 'tags', path },
+            ],
+        })
+        expect(
+            convertTargetContentToProfile(
+                { body: 'Text', tags: ['launch', 'news'] },
+                tagged('/tags'),
+                tagged('/labels')
+            )
+        ).toEqual({ body: 'Text', labels: ['launch', 'news'] })
+    })
 })
