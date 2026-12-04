@@ -67,7 +67,7 @@ export interface ReleaseContext {
     readFile: (file: string) => string | undefined
     listFiles: (pattern: string) => string[]
     /** Package versions at the previous tag and at the checked commit. */
-    packages: { name: string; previous: string | null; current: string }[]
+    packages: { name: string; previous: string | null; onMain: string | null; current: string }[]
     pendingChangesets: string[]
     metadata: ExpectedMetadata
     brandHash: string
@@ -336,9 +336,14 @@ function sameTopics(left: string[], right: string[]): boolean {
 export function checkRemote(context: ReleaseContext): CheckResult[] {
     const remote = context.remote
     if (!remote) {
-        return ['github.repository', 'github.organization', 'npm.dist-tags', 'ci.head'].map(id =>
-            skip(id, 'offline')
-        )
+        return [
+            'github.repository',
+            'github.organization',
+            'npm.dist-tags',
+            'npm.pins',
+            'npm.versions',
+            'ci.head',
+        ].map(id => skip(id, 'offline'))
     }
     const results: CheckResult[] = []
     const expected = context.metadata
@@ -353,7 +358,7 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
                 ? pass('github.repository', 'description, homepage and topics match')
                 : fail('github.repository', `differs: ${differences.join(', ')}`)
         )
-    } else results.push(skip('github.repository', 'not readable'))
+    } else results.push(fail('github.repository', 'not readable; check gh access or use --offline'))
     if (remote.organization) {
         const differences = [
             remote.organization.description !== expected.organization.description && 'description',
@@ -364,8 +369,9 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
                 ? pass('github.organization', 'description and website match')
                 : fail('github.organization', `differs: ${differences.join(', ')}`)
         )
-    } else results.push(skip('github.organization', 'not readable'))
-    if (remote.distTags) {
+    } else
+        results.push(fail('github.organization', 'not readable; check gh access or use --offline'))
+    if (context.packages.every(entry => remote.distTags?.[entry.name]?.latest) && remote.distTags) {
         const stale = Object.entries(remote.distTags)
             .filter(([, tags]) => tags.alpha !== undefined && tags.alpha !== tags.latest)
             .map(([name, tags]) => `${name} alpha ${tags.alpha} != latest ${tags.latest}`)
@@ -388,13 +394,14 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
                 ? pass('npm.pins', 'CLI reference and qualification name npm latest')
                 : fail('npm.pins', listSome(mismatches))
         )
-    } else results.push(skip('npm.dist-tags', 'not readable'))
+    } else results.push(fail('npm.dist-tags', 'cannot read latest from npm for every package'))
+    const versioned = context.packages.filter(entry => entry.onMain !== entry.current)
     if (context.pendingChangesets.length > 0) {
         results.push(skip('npm.versions', 'version the packages first'))
-    } else if (addedChangesets(context).length === 0) {
+    } else if (versioned.length === 0) {
         results.push(pass('npm.versions', 'no package release in this window'))
-    } else if (remote.publishedVersions) {
-        const published = context.packages.filter(entry =>
+    } else if (versioned.every(entry => remote.publishedVersions?.[entry.name])) {
+        const published = versioned.filter(entry =>
             remote.publishedVersions?.[entry.name]?.includes(entry.current)
         )
         results.push(
@@ -402,10 +409,13 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
                 ? pass('npm.versions', 'the versioned packages are not on npm yet')
                 : fail(
                       'npm.versions',
-                      `${published.map(entry => `${entry.name}@${entry.current}`).join(', ')} already published; changesets were not versioned`
+                      `${published.map(entry => `${entry.name}@${entry.current}`).join(', ')} already published; choose an unused version`
                   )
         )
-    } else results.push(skip('npm.versions', 'not readable'))
+    } else
+        results.push(
+            fail('npm.versions', 'cannot read published versions for every changed package')
+        )
     if (remote.ciJobs) {
         const failed = Object.entries(remote.ciJobs).filter(
             ([, conclusion]) => !['success', 'skipped'].includes(conclusion)
@@ -418,6 +428,8 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
                     failed.map(([name, conclusion]) => `${name}: ${conclusion}`).join('; ')
                 )
             )
+        } else if (remote.ciJobs.Verify !== 'success') {
+            results.push(fail('ci.head', 'the Verify job did not pass'))
         } else if (upgrade !== 'success') {
             results.push(fail('ci.head', 'CI passed but upgrade acceptance did not run'))
         } else results.push(pass('ci.head', 'CI and upgrade acceptance passed on this commit'))

@@ -11,7 +11,7 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -42,8 +42,18 @@ const { values: options } = parseArgs({
     },
 })
 
+if (
+    options.version !== undefined &&
+    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:alpha|beta|rc)\.(0|[1-9]\d*))?$/.test(
+        options.version
+    )
+) {
+    console.error('Use a release version such as 0.1.0-alpha.16 or 0.1.0.')
+    process.exit(2)
+}
+
 function run(command: string, args: string[]): { ok: boolean; stdout: string } {
-    const result = spawnSync(command, args, { cwd: ROOT, encoding: 'utf8' })
+    const result = spawnSync(command, args, { cwd: ROOT, encoding: 'utf8', timeout: 30_000 })
     return { ok: result.status === 0, stdout: result.stdout?.trim() ?? '' }
 }
 
@@ -82,13 +92,22 @@ if (options['confirm-brand']) {
 }
 
 if (!options['no-fetch'] && !options.offline) {
-    if (!git('fetch', '--quiet', '--tags', 'origin', 'main').ok) {
+    if (
+        !git('fetch', '--quiet', '--tags', 'origin', '+refs/heads/main:refs/remotes/origin/main').ok
+    ) {
         console.error('Could not fetch origin; rerun with --no-fetch to use local refs.')
         process.exit(2)
     }
 }
 
-const previous = latestPublishedRelease(readFile(RELEASES_FILE) ?? '')
+const baseline = git('show', `origin/main:${RELEASES_FILE}`)
+if (!baseline.ok) {
+    console.error(
+        'Cannot read the previous release from origin/main. Fetch main before running preflight.'
+    )
+    process.exit(2)
+}
+const previous = latestPublishedRelease(baseline.stdout)
 const previousTag = `v${previous.version}`
 const tagExists = git('rev-parse', '--quiet', '--verify', `refs/tags/${previousTag}`).ok
 const diffBase = tagExists ? previousTag : 'origin/main'
@@ -97,9 +116,18 @@ const lines = (output: string) => output.split('\n').filter(Boolean)
 const migrationFiles = readdirSync(resolve(ROOT, MIGRATIONS_DIRECTORY))
     .filter(name => name.endsWith('.sql'))
     .map(name => `${MIGRATIONS_DIRECTORY}${name}`)
-const added = lines(git('diff', '--name-only', '--diff-filter=A', diffBase).stdout)
+const added = lines(git('diff', '--no-renames', '--name-only', '--diff-filter=A', diffBase).stdout)
 const untracked = lines(git('ls-files', '--others', '--exclude-standard').stdout)
-const allAdded = [...new Set([...added, ...untracked])]
+// Changesets archives consumed alpha entries under pre/. Count only entries
+// introduced since the previous release, even when versioning moves their files.
+const previousChangesets = new Set(
+    lines(git('ls-tree', '-r', '--name-only', diffBase, '--', CHANGESET_DIRECTORY).stdout).map(
+        file => basename(file)
+    )
+)
+const allAdded = [...new Set([...added, ...untracked])].filter(
+    file => !file.startsWith(CHANGESET_DIRECTORY) || !previousChangesets.has(basename(file))
+)
 
 function remoteState(): RemoteState | undefined {
     if (options.offline) return undefined
@@ -123,7 +151,16 @@ function remoteState(): RemoteState | undefined {
             publishedVersions[entry.name] = Array.isArray(versions) ? versions : [versions]
     }
     const head = git('rev-parse', 'HEAD').stdout
-    const runs = json<{ databaseId: number; status: string }[]>('gh', [
+    const branch = git('branch', '--show-current').stdout
+    const runs = json<
+        {
+            databaseId: number
+            status: string
+            headBranch: string
+            event: string
+            conclusion: string
+        }[]
+    >('gh', [
         'run',
         'list',
         '--repo',
@@ -133,9 +170,17 @@ function remoteState(): RemoteState | undefined {
         '--commit',
         head,
         '--json',
-        'databaseId,status',
+        'databaseId,status,headBranch,event,conclusion',
     ])
-    const completed = runs?.find(entry => entry.status === 'completed')
+    const completed = runs?.find(
+        entry =>
+            entry.status === 'completed' &&
+            entry.conclusion === 'success' &&
+            (options.version
+                ? entry.headBranch === `release/${options.version}` &&
+                  entry.event === 'pull_request'
+                : entry.headBranch === branch)
+    )
     const jobs = completed
         ? json<{ jobs: { name: string; conclusion: string }[] }>('gh', [
               'run',
@@ -181,11 +226,13 @@ const context: ReleaseContext = {
     listFiles: pattern => resolveRuleFiles(pattern, ROOT),
     packages: PACKAGES.map(entry => {
         const atTag = tagExists ? git('show', `${previousTag}:${entry.manifest}`) : undefined
+        const onMain = git('show', `origin/main:${entry.manifest}`)
         const parse = (text: string | undefined) =>
             text ? ((JSON.parse(text) as { version?: string }).version ?? null) : null
         return {
             name: entry.name,
             previous: atTag?.ok ? parse(atTag.stdout) : null,
+            onMain: onMain.ok ? parse(onMain.stdout) : null,
             current: parse(readFile(entry.manifest)) ?? '',
         }
     }),
@@ -205,9 +252,19 @@ const results = runChecks(context, {
 })
 
 console.log(`Release preflight: ${options.version ?? 'next release'} after ${previous.version}\n`)
+if (!options.offline && git('status', '--porcelain').stdout) {
+    results.push({
+        id: 'git.worktree',
+        status: 'fail',
+        detail: 'commit local changes so preflight and CI check the same source',
+    })
+}
 console.log(formatTable(results))
 const failed = results.filter(result => result.status === 'fail').length
-console.log(
-    `\n${failed === 0 ? 'Ready' : `${failed} failing`}; manual items: .agents/skills/postdot-release/SKILL.md`
-)
+const summary = failed
+    ? `${failed} failing`
+    : options.offline
+      ? 'Local checks passed'
+      : 'Checks passed'
+console.log(`\n${summary}; manual items: .agents/skills/postdot-release/SKILL.md`)
 process.exit(failed === 0 ? 0 : 1)

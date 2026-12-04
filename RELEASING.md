@@ -20,7 +20,7 @@ Everything for a release lands in one pull request from `release/<version>`:
    package versions (`bun run release:version` consumes the changesets).
 2. CI runs the full suites and upgrade acceptance against the previous release.
    `bun run release:preflight --version <version>` checks the rest mechanically.
-3. The owner approves the head SHA. "Publish container release" publishes that head.
+3. A repository admin authorizes the head SHA. "Publish container release" publishes that head.
 4. `bun run release:pins` fills in the digest and points every pin at the new release,
    in the same pull request.
 5. Merge with a merge commit (never squash, the tag must stay on `main`). The push to

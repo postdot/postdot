@@ -74,18 +74,27 @@ async function reportOidcExchangeDiagnostics(manifests) {
 const manifests = [...packageDirectories.values()].map(directory => verifyPackage(directory))
 const planFile = resolve(artifactDirectory, 'publish-plan.json')
 const document = checkedPlan(planFile, { packed: true })
-const registeredCli = await registryPackage('@postdot/cli')
+const registered = new Map(
+    await Promise.all(
+        manifests.map(async manifest => [manifest.name, await registryPackage(manifest.name)])
+    )
+)
+const registeredCli = registered.get('@postdot/cli')
 const cliReady =
     registeredCli &&
     Object.keys(registeredCli.versions ?? {}).some(version => version !== '0.0.0-stage')
-const ready = cliReady
-    ? document
-    : {
-          ...document,
-          plan: document.plan
-              .map(group => group.filter(release => release.name !== '@postdot/cli'))
-              .filter(group => group.length),
-      }
+const ready = {
+    ...document,
+    plan: document.plan
+        .map(group =>
+            group.filter(
+                release =>
+                    (release.name !== '@postdot/cli' || cliReady) &&
+                    !registered.get(release.name)?.versions?.[release.version]
+            )
+        )
+        .filter(group => group.length),
+}
 if (!cliReady)
     console.log(
         'CLI awaits initial staging, approval and npm trust setup; n8n releases remain independent'

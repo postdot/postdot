@@ -34,7 +34,14 @@ function context(overrides: Partial<ReleaseContext> = {}): ReleaseContext {
         added: [],
         readFile: file => files[file],
         listFiles: () => [],
-        packages: [{ name: '@postdot/cli', previous: '0.1.0-alpha.11', current: '0.1.0-alpha.12' }],
+        packages: [
+            {
+                name: '@postdot/cli',
+                previous: '0.1.0-alpha.11',
+                onMain: '0.1.0-alpha.11',
+                current: '0.1.0-alpha.12',
+            },
+        ],
         pendingChangesets: [],
         metadata: {
             repository: {
@@ -92,6 +99,7 @@ describe('release notes', () => {
                     {
                         name: '@postdot/n8n-nodes-postdot',
                         previous: '0.1.0-alpha.6',
+                        onMain: '0.1.0-alpha.6',
                         current: '0.1.0-alpha.7',
                     },
                 ],
@@ -285,6 +293,23 @@ describe('remote state', () => {
         expect(results[0]?.detail).toBe('differs: homepage')
         expect(results[3]?.detail).toContain('expected "0.1.0-alpha.12"')
         expect(results[5]?.detail).toContain('upgrade acceptance did not run')
+    })
+
+    it('fails closed on missing registry data and accepts an unchanged published package', () => {
+        const version = context().packages[0]!
+        const unchanged = { ...version, onMain: version.current }
+        expect(
+            checkRemote(context({ remote: { ...remote, publishedVersions: {} } }))
+        ).toContainEqual({
+            id: 'npm.versions',
+            status: 'fail',
+            detail: 'cannot read published versions for every changed package',
+        })
+        expect(checkRemote(context({ remote, packages: [unchanged] }))).toContainEqual({
+            id: 'npm.versions',
+            status: 'pass',
+            detail: 'no package release in this window',
+        })
     })
 
     it('skips every remote check offline', () => {

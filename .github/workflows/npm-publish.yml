@@ -39,7 +39,9 @@ concurrency:
 
 jobs:
     publish:
+        if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
+        timeout-minutes: 45
         defaults:
             run:
                 working-directory: integrations
@@ -47,45 +49,6 @@ jobs:
             - uses: actions/checkout@v6.0.2
               with:
                   fetch-depth: 0
-            - uses: actions/setup-node@v7
-              with:
-                  node-version: '24'
-                  registry-url: https://registry.npmjs.org
-            - uses: oven-sh/setup-bun@v2.2.0
-              with:
-                  bun-version-file: package.json
-            - name: Use the pinned npm CLI with staged publishing support
-              if: inputs.mode == 'bootstrap-cli'
-              run: npm install --global npm@12.2.1
-            - run: npm ci --ignore-scripts
-            - name: Install CLI source dependencies
-              working-directory: .
-              run: bun install --frozen-lockfile
-            - name: Check and build CLI
-              working-directory: .
-              run: |
-                  bun run --cwd packages/cli typecheck
-                  bun run --cwd packages/cli lint
-                  bun run --cwd packages/cli test
-                  bun run --cwd packages/cli build
-            - run: npm run typecheck
-            - run: npm run lint
-            - run: npm run build
-            - name: Verify release boundaries and the installed CLI
-              working-directory: .
-              run: |
-                  bunx oxlint --deny-warnings integrations/scripts integrations/cli/scripts integrations/n8n/scripts integrations/tests
-                  bun test integrations/tests/release.test.ts
-                  bun run scripts/qualify-public-cli.ts
-            - run: npm run prepare:cli
-            - run: npm run pack:release
-            - name: Retain the reviewed release archives and integrity plan
-              uses: actions/upload-artifact@v6
-              with:
-                  name: npm-release-${{ github.sha }}-${{ inputs.mode || 'release' }}
-                  path: integrations/.artifacts/npm
-                  if-no-files-found: error
-                  retention-days: 7
             - name: Hold publication while changesets wait for the release pull request
               id: pending
               if: inputs.mode != 'bootstrap-cli'
@@ -97,6 +60,57 @@ jobs:
                   else
                       echo "publish=true" >> "$GITHUB_OUTPUT"
                   fi
+            - uses: actions/setup-node@v7
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              with:
+                  node-version: '24'
+                  registry-url: https://registry.npmjs.org
+            - uses: oven-sh/setup-bun@v2.2.0
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              with:
+                  bun-version-file: package.json
+            - name: Use the pinned npm CLI with staged publishing support
+              if: inputs.mode == 'bootstrap-cli'
+              run: npm install --global npm@12.2.1
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm ci --ignore-scripts
+            - name: Install CLI source dependencies
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              working-directory: .
+              run: bun install --frozen-lockfile
+            - name: Check and build CLI
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              working-directory: .
+              run: |
+                  bun run --cwd packages/cli typecheck
+                  bun run --cwd packages/cli lint
+                  bun run --cwd packages/cli test
+                  bun run --cwd packages/cli build
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run typecheck
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run lint
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run build
+            - name: Verify release boundaries and the installed CLI
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              working-directory: .
+              run: |
+                  bunx oxlint --deny-warnings integrations/scripts integrations/cli/scripts integrations/n8n/scripts integrations/tests
+                  bun test integrations/tests/release.test.ts
+                  bun run scripts/qualify-public-cli.ts
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run prepare:cli
+            - if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              run: npm run pack:release
+            - name: Retain the reviewed release archives and integrity plan
+              if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
+              uses: actions/upload-artifact@v6
+              with:
+                  name: npm-release-${{ github.sha }}-${{ inputs.mode || 'release' }}
+                  path: integrations/.artifacts/npm
+                  if-no-files-found: error
+                  retention-days: 7
             - name: Publish versioned packages missing from npm with OIDC
               if: inputs.mode != 'bootstrap-cli' && steps.pending.outputs.publish == 'true'
               env:
