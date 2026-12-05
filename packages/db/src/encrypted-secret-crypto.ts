@@ -37,10 +37,14 @@ export interface SecretCipher {
     decrypt(context: SecretCipherContext, envelope: EncryptedSecretEnvelope): Promise<string>
 }
 
-export interface CreateSecretCipherOptions {
-    readonly domain: string
+export interface SecretKeyOptions {
     readonly keyId: string
     readonly key: Uint8Array
+    readonly readKeys?: ReadonlyMap<string, Uint8Array>
+}
+
+export interface CreateSecretCipherOptions extends SecretKeyOptions {
+    readonly domain: string
 }
 
 // Authenticated-data bytes are a storage protocol, independent of the product name.
@@ -78,12 +82,9 @@ function authenticatedData(domain: string, context: SecretCipherContext): Uint8A
     )
 }
 
-function validateEnvelope(envelope: EncryptedSecretEnvelope, keyId: string): void {
+function validateEnvelope(envelope: EncryptedSecretEnvelope): void {
     if (envelope.version !== encryptedSecretEnvelopeVersion) {
         throw new SecretCipherError('unsupported_version', 'Unsupported secret envelope version')
-    }
-    if (envelope.keyId !== keyId) {
-        throw new SecretCipherError('unknown_key', 'Secret envelope uses an unavailable key')
     }
     if (envelope.nonce.byteLength !== 12 || envelope.ciphertext.byteLength <= 16) {
         throw new SecretCipherError('decryption_failed', 'Secret decryption failed')
@@ -93,19 +94,24 @@ function validateEnvelope(envelope: EncryptedSecretEnvelope, keyId: string): voi
 export function createSecretCipher(options: CreateSecretCipherOptions): SecretCipher {
     const domain = requireNonBlank(options.domain, 'domain')
     const keyId = requireNonBlank(options.keyId, 'keyId')
-    const keyBytes = Uint8Array.from(options.key)
-
-    if (keyBytes.byteLength !== 32) {
-        throw new SecretCipherError(
-            'invalid_key',
-            'Secret encryption key must contain exactly 32 bytes'
-        )
+    const importKey = (key: Uint8Array) => {
+        if (key.byteLength !== 32) {
+            throw new SecretCipherError(
+                'invalid_key',
+                'Secret encryption key must contain exactly 32 bytes'
+            )
+        }
+        return crypto.subtle.importKey('raw', Uint8Array.from(key), 'AES-GCM', false, [
+            'encrypt',
+            'decrypt',
+        ])
     }
-
-    const cryptoKey = crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, [
-        'encrypt',
-        'decrypt',
-    ])
+    const cryptoKey = importKey(options.key)
+    const keys = new Map<string, Promise<CryptoKey>>()
+    for (const [id, key] of options.readKeys ?? []) {
+        if (id !== keyId) keys.set(id, importKey(key))
+    }
+    keys.set(keyId, cryptoKey)
 
     return {
         keyId,
@@ -134,7 +140,14 @@ export function createSecretCipher(options: CreateSecretCipherOptions): SecretCi
             }
         },
         async decrypt(context, envelope) {
-            validateEnvelope(envelope, keyId)
+            validateEnvelope(envelope)
+            const readKey = keys.get(envelope.keyId)
+            if (readKey === undefined) {
+                throw new SecretCipherError(
+                    'unknown_key',
+                    'Secret envelope uses an unavailable key'
+                )
+            }
 
             try {
                 const plaintext = await crypto.subtle.decrypt(
@@ -144,7 +157,7 @@ export function createSecretCipher(options: CreateSecretCipherOptions): SecretCi
                         additionalData: authenticatedData(domain, context),
                         tagLength: 128,
                     },
-                    await cryptoKey,
+                    await readKey,
                     webCryptoBytes(envelope.ciphertext)
                 )
 

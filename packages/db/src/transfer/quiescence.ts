@@ -32,7 +32,7 @@ export interface QuiescedDatabase {
  */
 export async function openQuiescedDatabase(
     profile: TransferDatabaseProfile,
-    options: { readonly mustExist: boolean }
+    options: { readonly mustExist: boolean; readonly allowRecoveryHold?: boolean }
 ): Promise<QuiescedDatabase> {
     if (profile.engine === 'sqlite') {
         if (options.mustExist && !existsSync(profile.fileName)) {
@@ -40,7 +40,7 @@ export async function openQuiescedDatabase(
         }
         const lock = acquireRuntimeQuiescenceLock(profile.fileName, 'recovery')
         try {
-            if (readRecoveryHold(profile.fileName) !== null) {
+            if (!options.allowRecoveryHold && readRecoveryHold(profile.fileName) !== null) {
                 throw new Error('This database is in recovery hold; resume it before a transfer')
             }
             const database = createDatabase(profile.fileName)

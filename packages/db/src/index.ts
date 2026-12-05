@@ -132,7 +132,15 @@ export type {
     SecretCipher,
     SecretCipherContext,
     SecretCipherErrorCode,
+    SecretKeyOptions,
 } from './encrypted-secret-crypto'
+export {
+    initializeStoredSecretKey,
+    resolveStoredSecretKey,
+    rotateStoredSecrets,
+    verifyStoredSecrets,
+    type StoredSecretGroup,
+} from './stored-secret-rotation'
 export {
     createProviderMediaDeliveryStore,
     createProviderMediaGroupDeliveryStore,

@@ -181,15 +181,17 @@ export interface PostgresInstanceLock {
 }
 
 export interface PostgresInstanceLockOptions {
+    /** Several servers with shared media may hold this lock together. */
+    readonly shared?: boolean
     /** Called once if the lock disappears without being released (lost connection). */
     readonly onLost?: () => void
     readonly heartbeatMs?: number
 }
 
 /**
- * Holds the single-server guarantee on PostgreSQL, as the runtime lock file
- * does for SQLite (ADR-097 §7): profiles that keep local state (media files)
- * allow one server per database. The lock lives on a reserved session and
+ * Excludes offline maintenance while any server is running (ADR-097 §7).
+ * Local media takes the lock exclusively. Shared media lets servers hold it
+ * together. The lock lives on a reserved session and
  * disappears with it, including when the process dies; a heartbeat reports a
  * lock lost with its connection so the server stops instead of running beside
  * a newcomer.
@@ -202,13 +204,16 @@ export async function acquirePostgresInstanceLock(
     let session: Awaited<ReturnType<SQL['reserve']>> | undefined
     try {
         session = await client.reserve()
-        const [row] = (await session.unsafe('select pg_try_advisory_lock($1) as acquired', [
+        const acquire = options.shared ? 'pg_try_advisory_lock_shared' : 'pg_try_advisory_lock'
+        const [row] = (await session.unsafe(`select ${acquire}($1) as acquired`, [
             postgresInstanceLockKey,
         ])) as { acquired: boolean }[]
         if (row?.acquired !== true) {
             throw new Error(
-                'Another Postdot server is already using this PostgreSQL database. ' +
-                    'This profile allows one server (local media); stop the other server first.'
+                options.shared
+                    ? 'A single-server installation or offline maintenance owns this database'
+                    : 'Another Postdot server is already using this PostgreSQL database. ' +
+                          'Stop the other server or offline maintenance first.'
             )
         }
     } catch (error) {
