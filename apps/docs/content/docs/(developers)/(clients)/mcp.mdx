@@ -39,7 +39,7 @@ Assistants configured with a JSON file use the same two values:
 ```
 
 Keep the key out of shared configuration files. Revoke it in Studio when the agent
-no longer needs it. Postdot rejects the next call with that key.
+no longer needs it. Postdot rejects the next call made with it.
 
 ## What the agent can do
 
@@ -174,8 +174,8 @@ responses beyond 100,000 characters, are bounded.
 
 ## Configure Studio's assistant models
 
-Use a key with the administrator's `instance:admin` permission. Postdot keeps
-conversations in Studio. See [Assistant setup](/docs/assistant#set-it-up).
+Use a key with the administrator's `instance:admin` permission. These tools manage
+setup only: you read conversations in Studio. See [Assistant setup](/docs/assistant#set-it-up).
 
 ### Provider connections and models
 
@@ -206,7 +206,7 @@ general preferences first, then the project's. Use them for style and content.
 Follow the user's current request if it differs. Preferences grant no authority
 to act.
 
-With the user's agreement, use these tools for the job at hand.
+With the user's agreement, you can change preferences and the memory switch:
 
 - Change saved preferences with `save_assistant_memory`, `update_assistant_memory`,
   `delete_assistant_memory` or `clear_assistant_memories`. Pass `confirm: true`.

@@ -19,11 +19,11 @@
 Write, adapt and schedule publications across your channels. Use Studio in your
 browser, connect your agent, or build publishing into your own workflows.
 
-- **Publishing.** Adapt the text, media and schedule for each channel. Preview each
+- **Publishing:** adapt the text, media and schedule for each channel. Preview each
   version, plan automated and manual posts in one calendar and manage published posts on
   [supported platforms](https://postdot.app/docs/providers/provider-capabilities).
-- **Organization.** Organize work in projects and share channels across them. Use
-  the media library and publication queue to prepare and review posts.
+- **Organization:** keep each campaign in its own project and share channels across
+  projects. Prepare and review posts with the media library and publication queue.
 - **Integrations:** [CLI](integrations/cli/), [API](https://postdot.app/docs/reference),
   [MCP](https://postdot.app/docs/mcp), [webhooks](https://postdot.app/docs/webhooks),
   [agent skills](skills/) and [n8n](integrations/n8n/).
@@ -58,10 +58,10 @@ and the [release notes](https://postdot.app/docs/releases) cover changes and upg
 
 ## Help, feedback and contributing
 
-If something breaks or you need a feature,
-[open an issue](https://github.com/postdot/postdot/issues/new/choose).
-We read every issue and do our best to respond and fix things fast. Your feedback shapes
-what comes next. [Get help](https://postdot.app/docs/help) lists what to include.
+Postdot grows with the people who use it. If something breaks or you need a feature,
+[open an issue](https://github.com/postdot/postdot/issues/new/choose). We read every one and
+do our best to respond and fix things fast. Your feedback, suggestions and reports shape what
+comes next. [Get help](https://postdot.app/docs/help) lists what to include.
 
 [Contributing](CONTRIBUTING.md) ·
 [Development setup](https://postdot.app/docs/contributing) ·

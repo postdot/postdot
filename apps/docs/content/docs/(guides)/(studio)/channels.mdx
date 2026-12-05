@@ -3,9 +3,10 @@ title: Channel profiles
 description: Set a channel’s content rules and review how changes affect pending publications.
 ---
 
-Use a channel's content rules to decide what you can send to a destination. For
-automatic publishing, check the account connection and the delivery result
-separately. You can publish by hand without a publisher.
+A channel's content rules describe what a destination accepts. Valid rules don't
+connect an account or prove a delivery: for automatic publishing, check the account
+connection and each delivery result on their own. Channels you publish by hand need no
+publisher.
 
 To reuse a destination across projects, follow [Share a channel](/docs/shared-channels).
 That guide also covers cadence, management transfer and moving pending work.
@@ -50,8 +51,8 @@ unrepresented rules. Server validation remains authoritative.
 For an existing channel, save a draft of the rules and compare it with the active
 rules. Check which publications the change affects before you activate it. If you
 edit the draft rules, check the affected publications and validation results again.
-Postdot keeps the versions already selected for delivery. Choose explicitly where
-you want a publication to adopt the changed rules.
+Activation keeps the channel versions already selected for delivery. A publication
+adopts the changed rules only when you choose it.
 
 If the page fails to refresh after you activate the rules, check which rules
 are active before you submit the change again.
@@ -78,9 +79,9 @@ keeps the full text of both.
 
 Postdot checks pending work against the active rules before it starts a new
 external operation, including work it picked up just before the rules changed.
-Automatic and manual retries also have to meet those rules. Compatible retained
-targets can continue when their
-execution contract is unchanged and supported. Incompatible work needs review;
+Automatic and manual retries also have to meet those rules. A retained channel
+version that still fits can continue when the way Postdot delivers it is unchanged
+and still supported. Incompatible work needs review;
 use **Adapt to current rules**, preserve or edit the content, then schedule or
 approve it explicitly. Retrying alone does not override a failed assessment.
 

@@ -4,12 +4,11 @@ description: Deploy Postdot as a Docker Swarm stack with single-replica SQLite p
 ---
 
 Run Postdot as a single-replica SQLite stack on Docker Swarm. The API, Studio,
-scheduler and background worker share one container. By default, Postdot stores
-application state in `/data/postdot.sqlite`, guards it with an exclusive runtime lock
-(`.runtime.lock`) and stores media under `/data/media`.
+scheduler and background worker share one container. By default, Postdot keeps
+application state in an embedded SQLite database (`/data/postdot.sqlite`), guards it
+with an exclusive runtime lock (`.runtime.lock`) and stores media under `/data/media`.
 
-If you
-want multiple Swarm replicas and rolling updates, run Postdot with PostgreSQL
+If you want multiple Swarm replicas and rolling updates, run Postdot with PostgreSQL
 (`POSTDOT_DATABASE_URL`) and S3-compatible media storage (`POSTDOT_MEDIA_STORE=s3`);
 see [PostgreSQL operations](/docs/postgresql). For standalone single-node
 deployment, see the [Docker Compose installation guide](/docs/installation).
