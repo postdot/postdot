@@ -1,0 +1,107 @@
+import { randomUUID } from 'node:crypto'
+
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+import en from '../apps/web/messages/en.json' with { type: 'json' }
+
+// GH #195: selecting a tab or a segment never moves, resizes or hides another one.
+test('keeps tab rows and segmented controls in place across selection', async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const projectId = await seedQueueNeedingAttention(page)
+
+    await page.goto(`/dashboard/projects/${projectId}/queue`)
+    const filters = page.getByRole('tablist').first()
+    const tabs = filters.getByRole('tab')
+    await expect(tabs.first()).toBeVisible()
+    // The baseline shows the Needs attention counter, which used to vanish on other tabs.
+    await expect(filters.getByRole('tab', { name: `${en.queue_attention} 1` })).toBeVisible()
+    await expectStableAcrossSelection(tabs, async item => {
+        await item.click()
+        await expect(item).toHaveAttribute('aria-selected', 'true')
+    })
+
+    await page.getByRole('tab', { name: new RegExp(`^${en.queue_all} `) }).click()
+    const views = page.getByRole('group', { name: en.queue_view_label, exact: true })
+    await expectStableAcrossSelection(views.getByRole('button'), async item => {
+        await item.click()
+        await expect(item).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    const calendarViews = page.getByRole('group', { name: en.calendar_select_view, exact: true })
+    await expect(calendarViews.getByRole('button').first()).toBeVisible()
+    await expectStableAcrossSelection(calendarViews.getByRole('button'), async item => {
+        await item.click()
+        await expect(item).toHaveAttribute('aria-pressed', 'true')
+    })
+})
+
+type Box = { readonly x: number; readonly y: number; readonly width: number }
+
+async function boxes(items: Locator): Promise<readonly Box[]> {
+    return items.evaluateAll(elements =>
+        elements.map(element => {
+            const rect = element.getBoundingClientRect()
+            return {
+                x: Math.round(rect.x * 10) / 10,
+                y: Math.round(rect.y * 10) / 10,
+                width: Math.round(rect.width * 10) / 10,
+            }
+        })
+    )
+}
+
+async function expectStableAcrossSelection(
+    items: Locator,
+    select: (item: Locator) => Promise<void>
+): Promise<void> {
+    const count = await items.count()
+    expect(count).toBeGreaterThan(1)
+    // Settle on the last item first, so the baseline is not taken mid-transition.
+    await select(items.last())
+    const baseline = await boxes(items)
+    for (let index = 0; index < count; index += 1) {
+        await select(items.nth(index))
+        await expect.poll(() => boxes(items)).toEqual(baseline)
+    }
+}
+
+async function seedQueueNeedingAttention(page: Page): Promise<string> {
+    const signUp = await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'Selection reviewer',
+            email: `selection-${randomUUID()}@example.test`,
+            password: 'selection-reviewer-password',
+        },
+    })
+    expect(signUp.status()).toBe(200)
+    const created = await page.request.post('/api/projects', { data: { name: 'Steady tabs' } })
+    expect(created.status()).toBe(201)
+    const { project } = (await created.json()) as { project: { id: string } }
+    const channelResponse = await page.request.post(`/api/projects/${project.id}/channels`, {
+        data: { name: 'Hand channel' },
+    })
+    expect(channelResponse.status()).toBe(201)
+    const { channel } = (await channelResponse.json()) as { channel: { id: string } }
+    // One manual publication falls due (Needs attention), one stays scheduled.
+    for (const [text, scheduledAt] of [
+        ['Due now', Date.now() + 1_500],
+        ['Later this week', Date.now() + 3 * 24 * 60 * 60 * 1_000],
+    ] as const) {
+        const post = await page.request.post(`/api/projects/${project.id}/posts`, {
+            data: {
+                sourceContent: { body: { format: 'plain_text', text }, media: [] },
+                publications: [{ channelId: channel.id, deliveryMode: 'manual', scheduledAt }],
+            },
+        })
+        expect(post.ok()).toBe(true)
+    }
+    await expect
+        .poll(async () => {
+            const due = await page.request.get(`/api/projects/${project.id}/publications/due`)
+            return ((await due.json()) as { publications: unknown[] }).publications.length
+        })
+        .toBe(1)
+    return project.id
+}
