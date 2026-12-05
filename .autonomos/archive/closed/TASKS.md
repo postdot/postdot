@@ -812,6 +812,10 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## Closed 2026-12-05
 
 - [x] **[SEC-985]** Audit post-quantum exposure `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05`
-- [x] **[CI-165]** Scope pull request checks and harden npm release tagging `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../../worklogs/2026-12-05-CI-165.md)
-- [x] **[SITE-961]** Review the docs first visit; add star button and social links `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../../worklogs/2026-12-05-SITE-961.md)
-- [x] **[META-952]** Upgrade Autonomos to 0.9.0 and migrate project voice into `PERSONA.md` `Priority: 🔵` `Complexity: M` `Completed: 2026-12-05` [Worklog](../../worklogs/2026-12-05-META-952.md)
+- [x] **[CI-165]** Scope pull request checks and harden npm release tagging `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-CI-165.md)
+- [x] **[SITE-961]** Review the docs first visit; add star button and social links `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-SITE-961.md)
+- [x] **[META-952]** Upgrade Autonomos to 0.9.0 and migrate project voice into `PERSONA.md` `Priority: 🔵` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-META-952.md)
+- [x] **[DEPS-990]** Refresh every dependency and make the baseline a release step `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-DEPS-990.md)
+- [x] **[SITE-962]** Ship docs first-visit batch 1 `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-SITE-962.md)
+- [x] **[SITE-963]** Ship docs trust batch: dates, stability, help, footer, issue forms `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-SITE-963.md)
+- [x] **[RELEASE-957]** Publish Postdot 0.1.0-alpha.16 (PR #163) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../alpha-16/worklogs/2026-12-04-RELEASE-957.md)

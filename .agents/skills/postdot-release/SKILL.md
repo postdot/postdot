@@ -93,8 +93,8 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
   in both themes. It rewrites every picture, so compare them with the committed ones
   (`magick compare -metric AE -fuzz 2%`) and keep only the views that really changed.
 - Reconcile Autonomos: `autonomos close` the tasks the release finished, move their
-  worklogs and assets to `.autonomos/archive/alpha-<n>/` with a README and fix relative
-  links, open a `RELEASE-<n>` task with its worklog, and check `autonomos status` budgets.
+  worklogs and assets to `.autonomos/archive/<version>/` (`alpha-<n>` for the alphas) with
+  a README and fix relative links, open a `RELEASE-<n>` task with its worklog, and check `autonomos status` budgets.
 - Open a draft PR early. Release branches always run upgrade acceptance. When adding
   a response field, assert its expected value for migrated data in
   `production-container-upgrade.py` and preserve strict comparison of existing fields.

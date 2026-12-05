@@ -46,7 +46,7 @@ describe('installed self-host skill', () => {
         expect((await stat(join(target, '.env'))).mode & 0o777).toBe(0o600)
         const image = config.split('\n').find(line => line.startsWith('POSTDOT_IMAGE='))
         expect(image).toBe(
-            'POSTDOT_IMAGE=ghcr.io/postdot/postdot@sha256:fc7dc7fad87a00357debc79ea4a71ee5bb2d1dca25e62b7ea76d4aac34185432'
+            'POSTDOT_IMAGE=ghcr.io/postdot/postdot@sha256:dc5baf19458e1184674aabed074bb81b8f7ba68d12c7a3913eef0e3b1945fb86'
         )
         expect(
             (await run(prepare, [target, '--origin', 'https://other.example.com'])).code

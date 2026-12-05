@@ -20,11 +20,11 @@ const { values: options } = parseArgs({
         standalone: { type: 'boolean', default: false },
         'node24-container': { type: 'boolean', default: false },
         'shell-completion': { type: 'boolean', default: false },
-        package: { type: 'string', default: '@postdot/cli@0.1.0-alpha.11' },
+        package: { type: 'string', default: '@postdot/cli@0.1.0-alpha.12' },
         image: {
             type: 'string',
             default:
-                'ghcr.io/postdot/postdot@sha256:fc7dc7fad87a00357debc79ea4a71ee5bb2d1dca25e62b7ea76d4aac34185432',
+                'ghcr.io/postdot/postdot@sha256:dc5baf19458e1184674aabed074bb81b8f7ba68d12c7a3913eef0e3b1945fb86',
         },
     },
 })
