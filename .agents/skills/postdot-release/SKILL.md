@@ -66,9 +66,10 @@ Track the release in Autonomos.
   local checks with cached Git refs. Use the online result for publication.
 - If `github.brand` fails, the owner updates the organization avatar and repository
   social preview. After confirmation run `bun run release:preflight --confirm-brand`,
-  commit, then check CI and rerun preflight on that head.
-- Mark the PR ready and give the owner the version, exact SHA, preflight results and known
-  risks. A repository admin can authorize the SHA by dispatching the workflow. For a
+  commit, then check CI and rerun preflight on that head. The owner may instead accept
+  it as a known failure for this release; record that in the release worklog.
+- Mark the PR ready (the publish workflow refuses a draft) and give the owner the
+  version, exact SHA, preflight results and known risks. A repository admin can authorize the SHA by dispatching the workflow. For a
   delegated dispatch, the admin must submit an approving GitHub review on that SHA.
 
 ## 3. Publish and merge
@@ -81,7 +82,10 @@ Track the release in Autonomos.
   the GitHub Release before retrying. The workflow rejects an existing version tag.
 - Take the digest and run URL from the successful workflow. Run
   `bun run release:pins --version <version> --digest <sha256:digest> --source <sha> --run <url>`.
-  Add the source CI link, commit the pins in the same PR and wait for CI. CLI pins
+  Add `- [Source integration CI](<run URL>).` after the publication link, using the
+  successful `pull_request` CI run on the approved SHA. The npm publication run only
+  exists after the merge, so it goes in the worklog, not in the release section.
+  Commit the pins in the same PR and wait for CI. CLI pins
   that refer to npm `latest` still track the currently published package.
 - Merge with a **merge commit** so the published image tag's SHA stays on main.
   Monitor **Publish npm packages**. If the run failed or was superseded, use its

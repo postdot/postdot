@@ -10,11 +10,11 @@
 
 ## Current direction
 
-The current published image is `0.1.0-alpha.15` (`08c5f960`, `RELEASE-748`), with native
-AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.14`. It ships with
-`@postdot/cli` `0.1.0-alpha.11` and `@postdot/n8n-nodes-postdot` `0.1.0-alpha.6`.
-Published post actions, provider analytics and redesigned Studio post views are covered in the
-[release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
+The current published image is `0.1.0-alpha.16` (`1b0a84b9`, `RELEASE-957`), with native
+AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.15`. It ships with
+`@postdot/cli` `0.1.0-alpha.12` and `@postdot/n8n-nodes-postdot` `0.1.0-alpha.6`.
+Manual platform channels, structured threads, X and LinkedIn analytics and platform review
+are covered in the [release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
 Release policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
