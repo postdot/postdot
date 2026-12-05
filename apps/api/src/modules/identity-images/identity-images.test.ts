@@ -189,6 +189,7 @@ describe('website favicon resolution', () => {
 
     it.each(['</HeAd>', '<BoDy'])('cancels the page stream at %s across chunks', async marker => {
         let cancelled = false
+        const cancellation = Promise.withResolvers<void>()
         const server = Bun.serve({
             port: 0,
             fetch(request) {
@@ -217,6 +218,7 @@ describe('website favicon resolution', () => {
                         },
                         cancel() {
                             cancelled = true
+                            cancellation.resolve()
                         },
                     }),
                     { headers: { 'content-type': 'text/html' } }
@@ -234,8 +236,7 @@ describe('website favicon resolution', () => {
                 }),
             })
             await resolver.resolveWebsiteFavicon(`http://127.0.0.1:${port}`)
-            for (let attempt = 0; attempt < 20 && !cancelled; attempt += 1)
-                await new Promise(resolve => setTimeout(resolve, 10))
+            await cancellation.promise
             expect(cancelled).toBe(true)
         } finally {
             await server.stop(true)

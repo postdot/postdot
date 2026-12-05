@@ -45,8 +45,12 @@ describe('safe problem recorder', () => {
     })
 
     it('never throws or breaks the caller when recording fails', async () => {
+        const attempts = Promise.withResolvers<void>()
+        let recorded = 0
         const failingStore: InstallationProblemsStore = {
             record: async () => {
+                recorded += 1
+                if (recorded === 3) attempts.resolve()
                 throw new Error('database is locked')
             },
             list: async () => ({ items: [], nextCursor: null }),
@@ -64,7 +68,7 @@ describe('safe problem recorder', () => {
             })
             recorder.recordOidcDiscoveryFailure(new Error('network error'))
         }).not.toThrow()
-        await new Promise(resolve => setTimeout(resolve, 10))
+        await attempts.promise
     })
 
     it('records single sign-on discovery failures when verifying the active provider', async () => {
@@ -72,7 +76,18 @@ describe('safe problem recorder', () => {
         try {
             await runMigrations(database)
             const problems = createInstallationProblemsStore(database)
-            const recorder = createSafeProblemRecorder(problems)
+            const recorded = Promise.withResolvers<void>()
+            const recorder = createSafeProblemRecorder({
+                ...problems,
+                record: input => {
+                    const write = problems.record(input)
+                    void write.then(
+                        () => recorded.resolve(),
+                        error => recorded.reject(error)
+                    )
+                    return write
+                },
+            })
             const cipher = createSecretCipher({
                 domain: 'postdot.installation-oidc',
                 keyId: 'test',
@@ -94,8 +109,7 @@ describe('safe problem recorder', () => {
 
             const ok = await oidc.verifyCurrent()
             expect(ok).toBe(false)
-            // Let fire-and-forget write settle
-            await new Promise(resolve => setTimeout(resolve, 20))
+            await recorded.promise
 
             const listed = await problems.list()
             expect(listed.items).toHaveLength(1)

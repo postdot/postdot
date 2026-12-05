@@ -262,6 +262,7 @@ describe('project event stream', () => {
     it('stops waiting after the request is aborted', async () => {
         const controller = new AbortController()
         let calls = 0
+        const readStarted = Promise.withResolvers<void>()
         const stream = createProjectEventStream({
             request: new Request('http://localhost/api/projects/project-1/events', {
                 signal: controller.signal,
@@ -270,6 +271,7 @@ describe('project event stream', () => {
             journal: {
                 readAfter: async () => {
                     calls += 1
+                    readStarted.resolve()
                     return []
                 },
             },
@@ -279,11 +281,11 @@ describe('project event stream', () => {
 
         const reader = stream.getReader()
         const pending = readText(reader)
-        await new Promise(resolve => setTimeout(resolve, 1))
+        await readStarted.promise
         controller.abort()
         const result = await pending
         const callsAtClose = calls
-        await new Promise(resolve => setTimeout(resolve, 20))
+        await wait(20)
 
         expect(result.done).toBe(true)
         expect(calls).toBe(callsAtClose)
@@ -321,6 +323,7 @@ describe('project event stream', () => {
         const wakeup = new Promise<void>(resolve => {
             releaseWakeup = resolve
         })
+        const waitingForChange = Promise.withResolvers<void>()
         let entries: readonly EventJournalEntry[] = []
         const stream = createProjectEventStream({
             request: new Request('http://localhost/api/projects/project-1/events'),
@@ -334,7 +337,10 @@ describe('project event stream', () => {
                 },
             },
             projectChanges: {
-                waitForChange: () => wakeup,
+                waitForChange: () => {
+                    waitingForChange.resolve()
+                    return wakeup
+                },
             },
             after: null,
             options: { heartbeatIntervalMs: 1_000, batchSize: 10 },
@@ -342,7 +348,7 @@ describe('project event stream', () => {
 
         const reader = stream.getReader()
         const pending = readText(reader)
-        await new Promise(resolve => setTimeout(resolve, 10))
+        await waitingForChange.promise
 
         expect(calls).toBe(1)
         entries = [entry]

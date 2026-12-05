@@ -294,8 +294,10 @@ describe('transcription route', () => {
 
     test('cancels the upstream transcription request when the client disconnects', async () => {
         let aborted = false
+        const upstreamRequested = Promise.withResolvers<void>()
         const fetcher = (async (_input: string | URL | Request, init?: RequestInit) =>
             new Promise<Response>((_resolve, reject) => {
+                upstreamRequested.resolve()
                 init?.signal?.addEventListener('abort', () => {
                     aborted = true
                     reject(new Error('Aborted'))
@@ -315,7 +317,7 @@ describe('transcription route', () => {
                 signal: controller.signal,
             })
         )
-        await Bun.sleep(10)
+        await upstreamRequested.promise
         controller.abort()
         const response = await pending
         expect(aborted).toBe(true)
@@ -324,10 +326,14 @@ describe('transcription route', () => {
 
     test('transcribes a bounded recording and refuses the rest in plain words', async () => {
         const release = Promise.withResolvers<void>()
+        const firstCall = Promise.withResolvers<void>()
         let calls = 0
         const { fetcher } = fakeProvider(async () => {
             calls++
-            if (calls === 1) await release.promise
+            if (calls === 1) {
+                firstCall.resolve()
+                await release.promise
+            }
             return Response.json({ text: 'Bonjour' })
         })
         const routes = app(config, fetcher)
@@ -355,7 +361,7 @@ describe('transcription route', () => {
         expect(calls).toBe(0)
 
         const first = send(routes, new Uint8Array(2048))
-        while (calls === 0) await Bun.sleep(1)
+        await firstCall.promise
         const busy = await send(routes, new Uint8Array(2048))
         expect(busy.status).toBe(429)
         expect((await send(routes, new Uint8Array(2048), 'audio/webm', 'bo')).status).toBe(200)
