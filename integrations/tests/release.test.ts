@@ -6,7 +6,11 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
-import { checkedPlan, packageDirectories } from '../scripts/release-files.mjs'
+import {
+    checkedPlan,
+    packageDirectories,
+    waitForPublishedReleases,
+} from '../scripts/release-files.mjs'
 
 const require = createRequire(import.meta.url)
 const { verifyIdentity, verifyPackage } = require('../scripts/verify-release.cjs')
@@ -191,3 +195,28 @@ for (const packageName of ['@postdot/cli', '@postdot/n8n-nodes-postdot']) {
         }
     })
 }
+
+test('release visibility tolerates registry errors and versions that appear late', async () => {
+    const release = { name: '@postdot/cli', version: '0.1.0-alpha.12' }
+    const responses = [
+        new Error('npm unavailable'),
+        { versions: {} },
+        { versions: { [release.version]: {} } },
+    ]
+    await waitForPublishedReleases(
+        [release],
+        async () => {
+            const response = responses.shift()
+            if (response instanceof Error) throw response
+            return response
+        },
+        [0, 0]
+    )
+})
+
+test('release visibility fails with the package and version when the registry never confirms it', async () => {
+    const release = { name: '@postdot/cli', version: '0.1.0-alpha.12' }
+    await expect(waitForPublishedReleases([release], async () => null, [0])).rejects.toThrow(
+        '@postdot/cli@0.1.0-alpha.12'
+    )
+})

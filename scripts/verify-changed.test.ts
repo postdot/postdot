@@ -201,7 +201,7 @@ describe('verify:changed path classification', () => {
         const result = plan(['packages/core/src/index.ts'])
         expect(result.deferred).toEqual(
             expect.arrayContaining([
-                'production build and anonymous JavaScript budget (static job)',
+                'production build and anonymous JavaScript budget (build job)',
                 'production image backup and restore (recovery job)',
             ])
         )
