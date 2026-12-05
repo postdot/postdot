@@ -6,6 +6,7 @@ import { Analytics } from '@/components/analytics'
 import { CookieConsent } from '@/components/cookie-consent'
 import { Providers, PublicThemeScript } from '@/components/providers'
 import { PublicError } from '@/components/public-error'
+import { officialProfiles, projectLinks } from '@/lib/project-links'
 import { siteDescription, siteName, siteUrl } from '@/lib/social-metadata'
 
 import appCss from '@/styles/globals.css?url'
@@ -56,7 +57,8 @@ function RootDocument({ children }: { children: ReactNode }) {
                 applicationCategory: 'BusinessApplication',
                 operatingSystem: 'All',
                 url: siteUrl,
-                license: 'https://github.com/postdot/postdot/blob/main/LICENSE',
+                license: `${projectLinks.github}/blob/main/LICENSE`,
+                sameAs: officialProfiles,
                 offers: {
                     '@type': 'Offer',
                     price: '0',

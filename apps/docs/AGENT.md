@@ -51,3 +51,5 @@ manage zone settings with the `cf` CLI (`cf cli search "<task>"`). Do not deploy
 stale checkout.
 
 Read [PUBLIC-STYLE.md](PUBLIC-STYLE.md) for landing-page, section-heading, and capability-illustration rules, and [DOCUMENTATION.md](DOCUMENTATION.md) for Fumadocs folder structure, URL groups, and generated OpenAPI reference boundaries.
+Profile URLs live once in `src/lib/project-links.ts` (empty hides the link). The GitHub star
+count is read at build time only (`scripts/github-stars.ts`), never by readers' browsers.

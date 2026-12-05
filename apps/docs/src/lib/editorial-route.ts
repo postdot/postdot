@@ -6,6 +6,7 @@ import {
     getEditorialSection,
     type EditorialSection,
 } from './editorial'
+import { officialProfiles } from './project-links'
 import { seo, siteUrl } from './social-metadata'
 
 export async function loadEditorialPage(section: EditorialSection, slug: string) {
@@ -41,7 +42,12 @@ export async function loadEditorialPage(section: EditorialSection, slug: string)
                 image: `${siteUrl}${editorialImage(page.url)}`,
                 isPartOf: { '@id': `${siteUrl}/#website` },
                 ...(section === 'blog' ? { mainEntityOfPage: `${siteUrl}${page.url}` } : {}),
-                publisher: { '@type': 'Organization', name: 'Postdot', url: siteUrl },
+                publisher: {
+                    '@type': 'Organization',
+                    name: 'Postdot',
+                    url: siteUrl,
+                    sameAs: officialProfiles,
+                },
             },
             {
                 '@type': 'BreadcrumbList',

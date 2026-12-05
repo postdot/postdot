@@ -251,6 +251,14 @@
 .home-navigation-popup .home-navigation-install:hover {
     opacity: 0.85;
 }
+.home-navigation-popup .home-navigation-star {
+    height: 44px;
+    font-size: 15px;
+}
+.home-navigation-popup .home-navigation-star .github-star-action {
+    flex: 1;
+    justify-content: center;
+}
 .home-hero {
     overflow: hidden;
 }
@@ -762,6 +770,9 @@
     }
     .home-mobile-menu {
         display: block;
+    }
+    .home-header-star {
+        display: none;
     }
     .home-intro {
         padding-top: 56px;
@@ -1444,8 +1455,7 @@
 .home-error-main {
     padding-block: 96px 120px;
 }
-.home-footer-social-link,
-.home-footer-social-unavailable {
+.home-footer-social-link {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -1455,10 +1465,6 @@
 .home-footer-social svg {
     flex-shrink: 0;
     filter: brightness(0) invert(1);
-}
-.home-footer-social-unavailable {
-    opacity: 0.55;
-    cursor: default;
 }
 @media (max-width: 800px) {
     .home-error-main {
@@ -1885,8 +1891,7 @@
     font-size: 12px;
     margin-bottom: 7px;
 }
-.home-footer-nav a,
-.home-footer-social-unavailable {
+.home-footer-nav a {
     line-height: 1.5;
 }
 .home-footer-nav a {

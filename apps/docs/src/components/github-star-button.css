@@ -1,0 +1,55 @@
+/* One quiet control: the action on a soft field, the count recessed beside it. */
+.github-star {
+    display: inline-flex;
+    align-items: stretch;
+    height: 32px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--color-fd-secondary);
+    color: var(--color-fd-foreground);
+    font:
+        500 13px/1 'Host Grotesk',
+        sans-serif;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s;
+}
+.github-star:hover {
+    background: var(--color-fd-accent);
+}
+.github-star:focus-visible {
+    outline: 2px solid var(--color-fd-ring, #2457d6);
+    outline-offset: 2px;
+}
+.github-star-action,
+.github-star-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 10px;
+}
+.github-star-action svg {
+    width: 16px;
+    height: 16px;
+}
+.github-star-count {
+    gap: 4px;
+    padding-inline: 8px 10px;
+    color: var(--color-fd-muted-foreground);
+    background: color-mix(in srgb, var(--color-fd-foreground) 5%, transparent);
+    font-variant-numeric: tabular-nums;
+}
+.github-star:hover .github-star-count {
+    color: var(--color-fd-foreground);
+}
+
+/* Full-width row at the top of the documentation drawer on small screens. */
+.github-star-menu {
+    display: flex;
+    width: 100%;
+    height: 36px;
+    margin-bottom: 12px;
+}
+.github-star-menu .github-star-action {
+    flex: 1;
+}
