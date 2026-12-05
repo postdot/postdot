@@ -8,6 +8,7 @@ import {
     PostdotTrigger,
     verifyPostdotWebhookSignature,
 } from '../n8n/nodes/PostdotTrigger/PostdotTrigger.node'
+import { webhookEventTypes } from '../../packages/core/src/webhook-events'
 
 interface RecordedHttpCall {
     credentialType: string
@@ -157,18 +158,9 @@ test('PostdotTrigger exposes project selector and all non-test webhook events wi
     const values = (eventsProp?.options ?? []).map(option =>
         'value' in option ? option.value : ''
     )
-    expect(values).toContain('post.created')
-    expect(values).toContain('post.updated')
-    expect(values).toContain('publication.scheduled')
-    expect(values).toContain('publication.cancelled')
-    expect(values).toContain('publication.review_requested')
-    expect(values).toContain('publication.review_decided')
-    expect(values).toContain('publication.due')
-    expect(values).toContain('publication.published')
-    expect(values).toContain('publication.failed')
-    expect(values).toContain('publication.needs_review')
+    // The trigger offers exactly the server's subscribable events, so a new event cannot drift.
+    expect([...values].sort()).toEqual([...webhookEventTypes].sort())
     expect(values).not.toContain('webhook.test')
-    expect(values).toHaveLength(10)
 
     const n8nDir = resolve(import.meta.dir, '../n8n')
     const pkg = JSON.parse(readFileSync(resolve(n8nDir, 'package.json'), 'utf8'))

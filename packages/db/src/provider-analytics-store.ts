@@ -289,6 +289,19 @@ export function createProviderAnalyticsStore(
           and (cast(?9 as bigint) is null or fetched_at < ?9 or (fetched_at = ?9 and id < ?10))
           and (cast(?11 as bigint) is null or fetched_at >= ?11)
           and (cast(?12 as bigint) is null or fetched_at < ?12)
+          and not (
+              postdot_entity_type = 'publication'
+              and exists (
+                  select 1
+                  from publications
+                  inner join posts
+                      on posts.project_id = publications.project_id
+                     and posts.id = publications.post_id
+                  where publications.project_id = provider_analytics_observations.project_id
+                    and publications.id = provider_analytics_observations.postdot_entity_id
+                    and posts.deleted_at is not null
+              )
+          )
         order by fetched_at desc, id desc
         limit ?6
     `
@@ -370,6 +383,12 @@ export function createProviderAnalyticsStore(
         where publications.project_id = ?1
           and publications.channel_id = ?2
           and publications.external_id is not null
+          and not exists (
+              select 1 from posts
+              where posts.project_id = publications.project_id
+                and posts.id = publications.post_id
+                and posts.deleted_at is not null
+          )
         order by publications.published_at desc,
                  publications.created_at desc,
                  publications.id desc
@@ -390,6 +409,12 @@ export function createProviderAnalyticsStore(
             where publications.project_id = ?1
               and publications.channel_id = ?2
               and publications.external_id is not null
+              and not exists (
+                  select 1 from posts
+                  where posts.project_id = publications.project_id
+                    and posts.id = publications.post_id
+                    and posts.deleted_at is not null
+              )
               and publications.id in (${publicationIds.map((_, index) => `?${index + 4}`).join(', ')})
             order by publications.published_at desc,
                      publications.created_at desc,

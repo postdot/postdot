@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import de from '../apps/web/messages/de.json' with { type: 'json' }
@@ -9,6 +8,7 @@ import es from '../apps/web/messages/es.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { calendarLocales } from '../packages/ui/src/components/calendar'
 import { openLanguageMenu, switchTheme } from './locale'
+import AxeBuilder from './support/accessibility'
 
 type TestEventSourceController = {
     readonly url: string
@@ -202,9 +202,9 @@ test('refreshes an open publication editor after a worker state change', async (
     )
 
     await publicationLink.click()
-    await expect(page.locator('[data-publication-lifecycle="true"]')).toBeVisible()
+    // UX-774: the channel chip carries the state; the action line appears only with an action.
     await expect(
-        page.locator('[data-publication-lifecycle="true"]').getByText('Scheduled', { exact: true })
+        page.locator('[data-channel-active]').getByText('Scheduled', { exact: true })
     ).toBeVisible()
     await expect
         .poll(() => readEventSource(page))
@@ -230,7 +230,7 @@ test('refreshes an open publication editor after a worker state change', async (
 
     await expect.poll(() => editorRequestCount, { timeout: 10_000 }).toBeGreaterThan(1)
     await expect(
-        page.locator('[data-publication-lifecycle="true"]').getByText('Failed', { exact: true })
+        page.locator('[data-channel-active]').getByText('Failed', { exact: true })
     ).toBeVisible()
     await expect(page.locator('[data-publication-error="true"]')).toContainText(
         'The worker could not deliver this publication'

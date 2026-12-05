@@ -5,11 +5,30 @@ import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 
 import type { JsonValue } from '@earendil-works/chord/json'
-import type { Harness, ToolExecutionResult } from '@earendil-works/pi-durable'
-import { type AssistantApprovalSnapshot, type AssistantBlock } from '@postdot/core'
+import type {
+    Harness,
+    HookApi,
+    ToolExecutionResult,
+    ToolHookCall,
+} from '@earendil-works/pi-durable'
+import {
+    isAssistantMemorySnapshot,
+    isProjectGuidelineSnapshot,
+    type ProjectGuidelineSnapshot,
+    readAssistantBlock,
+    type AssistantApprovalSnapshot,
+    type AssistantBlock,
+    type AssistantMemoryDecision,
+    type AssistantMemorySnapshot,
+} from '@postdot/core'
 // Type-only: erased at build time, so pi is not loaded until first use.
 import type { AssistantConversationRow, AssistantConversationStore } from '@postdot/db'
 
+import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
+import {
+    structureAcknowledgementHeader,
+    structuredTextHeader,
+} from '../projects/structure-warnings'
 import { trustedWriteProjects } from './approval-scope'
 import {
     AssistantToolError,
@@ -22,12 +41,42 @@ import {
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
 import {
+    guidelineAuthority,
+    guidelineProposalRules,
+    projectGuidelineSection,
+} from './guideline-prompt'
+import {
+    captureGuidelineSnapshot,
+    guidelineToolDeclaration,
+    guidelineToolName,
+    runGuidelineTool,
+    type GuidelineUndo,
+} from './guideline-tools'
+import { AssistantMemoryError, type AssistantMemoryService } from './memory'
+import {
+    assistantMemorySection,
+    assistantProjectMemorySection,
+    type AssistantMemoryPromptState,
+} from './memory-prompt'
+import {
+    AssistantMemoryGroundingError,
+    assistantMemoryGroundingRefusal,
+    assistantMemoryToolDeclarations,
+    assistantMemoryWriteToolNames,
+    captureAssistantMemorySnapshot,
+    readAssistantMemoryDecision,
+    readAssistantMemoryUndo,
+    runAssistantMemoryTool,
+} from './memory-tools'
+import type { PostActionTransaction } from './post-action-transaction'
+import {
     assistantSystemPrompt,
     compactionSystemPrompt,
     compactionUserPrompt,
     sanitizeCompactionSummary,
     sanitizeModelMessages,
     studioContextLine,
+    studioContextMessageId,
     untrustedData,
 } from './prompt'
 import {
@@ -78,10 +127,17 @@ export interface AssistantRuntimeOptions {
     /** The API's own origin, for in-process requests. */
     readonly origin: string
     readonly dispatch: (request: Request) => Promise<Response>
+    /** Shares one database transaction across the pinned read and its in-process mutation. */
+    readonly postActionTransaction?: PostActionTransaction
     readonly idleCloseMs?: number
     readonly now?: () => number
     readonly onError?: (error: unknown) => void
+    /** Assistant memory (ADR-106): injected into the prompt and written through cards. */
+    readonly memory?: AssistantMemoryService
+    readonly guidelines?: ProjectGuidelineService
 }
+
+const postActionTools = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
 
 export class AssistantBusyError extends Error {}
 export class AssistantNotFoundError extends Error {}
@@ -90,6 +146,7 @@ export class AssistantChoiceError extends Error {}
 export class AssistantOffError extends Error {}
 export class AssistantStoppingError extends Error {}
 export class AssistantRuntimeUnavailableError extends Error {}
+export class AssistantUndoError extends Error {}
 
 const dayMs = 24 * 60 * 60 * 1000
 
@@ -105,7 +162,13 @@ async function loadPi() {
     const Approval = durable.defineSignal({
         name: 'postdot.approval',
         version: 1,
-        schema: schema.obj({ allow: schema.bool() }),
+        // Memory cards also carry the person's edits (ADR-106 §7); other cards send `allow` only.
+        schema: schema.obj({
+            allow: schema.bool(),
+            statement: schema.opt(schema.str({ maxLength: 1_000 })),
+            scope: schema.opt(schema.oneOf(['all_projects', 'project'])),
+            remove: schema.opt(schema.arr(schema.str({ maxLength: 100 }), { maxItems: 50 })),
+        }),
     })
     return { durable, sqlite, chord, Approval }
 }
@@ -119,6 +182,24 @@ interface OpenConversation {
     watchers: number
     readonly disconnect: Set<() => Promise<void>>
     stopIndexing?: () => Promise<unknown>
+    /** The project whose preferences the prompt carries (ADR-106 §6). */
+    readonly memoryContext: { projectId: string | null }
+    readonly refreshMemoryTools: () => Promise<void>
+}
+
+/** Reads stored transcript entries, as a harness hook or a conversation can. */
+interface StoredEntryReader {
+    entries(
+        query: { readonly order: 'descending' },
+        limit: number,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- opaque pi cursor
+        cursor: any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- chord context
+        context: any
+    ): Promise<{
+        readonly items: readonly { readonly kind: string; readonly model?: readonly unknown[] }[]
+        readonly next?: unknown
+    }>
 }
 
 const toolText = (text: string) => ({
@@ -127,6 +208,14 @@ const toolText = (text: string) => ({
 })
 
 const APPROVAL_SNAPSHOT_MEMO = 'postdot.approvalSnapshot'
+const MEMORY_DECISION_MEMO = 'postdot.memoryDecision'
+/** Every tool that can wait for a card, memory included. */
+const preferenceWriteTools = new Set([...assistantMemoryWriteToolNames, guidelineToolName])
+const approvalToolNames: ReadonlySet<string> = new Set([
+    ...assistantApprovalToolNames,
+    ...preferenceWriteTools,
+])
+const projectContextId = /^\[Studio context: [^\]]*\(id ([A-Za-z0-9_-]{1,100})\),/
 const blockedEnvelopeRe =
     /^Tool call blocked: Not done: <untrusted_data source="[^"]+">([\s\S]*)<\/untrusted_data>$/
 
@@ -289,18 +378,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         let revoked = false
         const api: AssistantApi = {
             now,
-            async call(method, path, body) {
-                const response = await options.dispatch(
-                    new Request(`${options.origin}${path}`, {
-                        method,
-                        headers: {
-                            authorization: `Bearer ${token}`,
-                            accept: 'application/json',
-                            ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-                        },
-                        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-                    })
-                )
+            async call(method, path, body, structureAcknowledgement) {
+                const request = new Request(`${options.origin}${path}`, {
+                    method,
+                    headers: {
+                        authorization: `Bearer ${token}`,
+                        accept: 'application/json',
+                        // The assistant must write threads, replies and quotes in their fields.
+                        [structuredTextHeader]: 'require',
+                        ...(structureAcknowledgement === undefined
+                            ? {}
+                            : { [structureAcknowledgementHeader]: structureAcknowledgement }),
+                        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+                    },
+                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                })
+                const response = await options.dispatch(request)
                 if (response.status === 401) revoked = true
                 const text = await response.text()
                 let parsed: unknown = null
@@ -318,16 +411,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     async function loadApprovalSnapshots(
         harness: Harness,
         view: Parameters<AssistantFrameTracker['next']>[0],
-        context: Pi['chord']['BACKGROUND_CONTEXT']
-    ): Promise<Map<string, AssistantApprovalSnapshot>> {
-        const snapshots = new Map<string, AssistantApprovalSnapshot>()
+        context: Pi['chord']['BACKGROUND_CONTEXT'],
+        userId: string
+    ): Promise<
+        Map<string, AssistantApprovalSnapshot | AssistantMemorySnapshot | ProjectGuidelineSnapshot>
+    > {
+        const snapshots = new Map<
+            string,
+            AssistantApprovalSnapshot | AssistantMemorySnapshot | ProjectGuidelineSnapshot
+        >()
         const live = isRecord(view.docs['pi.live']) ? view.docs['pi.live'] : {}
         const tools = Array.isArray(live.tools) ? live.tools : []
         for (const slot of tools) {
             if (
                 !isRecord(slot) ||
                 slot.status !== 'sleeping' ||
-                !assistantApprovalToolNames.has(String(slot.name)) ||
+                !approvalToolNames.has(String(slot.name)) ||
                 typeof slot.taskId !== 'number'
             )
                 continue
@@ -339,7 +438,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 task && 'memos' in task && isRecord(task.memos)
                     ? task.memos[APPROVAL_SNAPSHOT_MEMO]
                     : undefined
-            if (isApprovalSnapshot(memo)) snapshots.set(String(slot.callId), memo)
+            if (
+                isApprovalSnapshot(memo) ||
+                isAssistantMemorySnapshot(memo) ||
+                (isProjectGuidelineSnapshot(memo) &&
+                    (await options.guidelines?.canManage(userId, memo.project.id)))
+            )
+                snapshots.set(String(slot.callId), memo)
         }
         return snapshots
     }
@@ -378,17 +483,25 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     execApi,
                     context
                 ): Promise<ToolExecutionResult> {
+                    const rawSnapshot = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                    const snapshot = isApprovalSnapshot(rawSnapshot) ? rawSnapshot : undefined
+                    if (tool.approval && snapshot === undefined)
+                        return toolText('Not done: approval details are missing. Ask again.')
                     const client = await createAssistantApi(userId)
                     if (client === null)
                         return toolText(
                             'Not done: the assistant has no access for this person. They can send a new message to restore it.'
                         )
-                    const rawSnapshot = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
-                    const snapshot = isApprovalSnapshot(rawSnapshot) ? rawSnapshot : undefined
-                    if (tool.approval && snapshot === undefined)
-                        return toolText('Not done: approval details are missing. Ask again.')
                     try {
-                        const result = await tool.run(args, client.api, snapshot)
+                        const run = () => tool.run(args, client.api, snapshot)
+                        const lockTarget =
+                            snapshot?.post !== undefined
+                                ? { projectId: snapshot.project.id, postId: snapshot.post.id }
+                                : undefined
+                        const result =
+                            postActionTools.has(tool.name) && options.postActionTransaction
+                                ? await options.postActionTransaction(run, lockTarget)
+                                : await run()
                         const text =
                             typeof result === 'string'
                                 ? result
@@ -425,11 +538,237 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 },
             })
         )
+        // Assistant memory (ADR-106): the tools exist while the installation allows memory, and
+        // for installation administrators, whose first card can turn it on.
+        const memory = options.memory
+        const guidelines = options.guidelines
+        let lastProposal: { messageId: string; callId: string } | undefined
+        async function canOfferMemoryTools() {
+            return (
+                memory !== undefined &&
+                ((await memory.installation()).enabled || (await memory.isAdministrator(userId)))
+            )
+        }
+        let memoryTools = await canOfferMemoryTools()
+        const memoryContext: { projectId: string | null } = { projectId: null }
+        const memoryToolDefinitions = [
+            ...(memory === undefined ? [] : assistantMemoryToolDeclarations),
+            ...(guidelines === undefined ? [] : [guidelineToolDeclaration]),
+        ].map(tool =>
+            lib.durable.defineTool({
+                name: tool.name,
+                description: tool.description,
+                parameters: tool.parameters as unknown as Record<string, unknown>,
+                async execute(
+                    args: Record<string, unknown>,
+                    execApi,
+                    context
+                ): Promise<ToolExecutionResult> {
+                    const client = await createAssistantApi(userId)
+                    if (client === null)
+                        return toolText(
+                            'Not done: the assistant has no access for this person. They can send a new message to restore it.'
+                        )
+                    const pinned = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                    const snapshot = isAssistantMemorySnapshot(pinned) ? pinned : undefined
+                    const decisionMemo = await execApi.memo(MEMORY_DECISION_MEMO, context)
+                    if (
+                        tool.approval &&
+                        (decisionMemo == null ||
+                            (snapshot === undefined && !isProjectGuidelineSnapshot(pinned)))
+                    )
+                        return toolText('Not done: approval details are missing. Ask again.')
+                    const decision = readAssistantMemoryDecision(decisionMemo)
+                    try {
+                        const guideline = tool.name === guidelineToolName
+                        const result = guideline
+                            ? await runGuidelineTool(pinned, decision, userId, id, guidelines!)
+                            : await runAssistantMemoryTool(
+                                  tool.name,
+                                  args,
+                                  { memory: memory!, userId, conversationId: id, api: client.api },
+                                  snapshot,
+                                  decision
+                              )
+                        const output = [
+                            {
+                                type: 'text' as const,
+                                text: untrustedData(tool.name, result.text),
+                            },
+                        ]
+                        const block =
+                            result.block === undefined ? null : readAssistantBlock(result.block)
+                        if (block === null && result.undo === undefined) return { output }
+                        return {
+                            output,
+                            details: {
+                                ...(block === null ? {} : { block }),
+                                ...(result.undo === undefined
+                                    ? {}
+                                    : {
+                                          [guideline ? 'guidelineUndo' : 'memoryUndo']:
+                                              result.undo as unknown as JsonValue,
+                                      }),
+                            } as JsonValue,
+                        }
+                    } catch (error) {
+                        if (error instanceof AssistantToolError) {
+                            return {
+                                ...toolText(`Not done: ${untrustedData(tool.name, error.message)}`),
+                                details: {
+                                    displayError: `Not done: ${error.message.slice(0, 400)}`,
+                                },
+                            }
+                        }
+                        report(error)
+                        return toolText('Not done: Postdot could not complete this action.')
+                    }
+                },
+            })
+        )
+
+        /** The person's stored messages, newest first, with their Studio context lines. */
+        async function storedUserTexts(
+            api: StoredEntryReader,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ): Promise<string[]> {
+            const userTexts: string[] = []
+            let cursor: unknown
+            for (;;) {
+                const page = await api.entries({ order: 'descending' }, 200, cursor, context)
+                for (const entry of page.items) {
+                    const text = entryUserText(entry)
+                    if (text !== null) userTexts.push(text)
+                }
+                if (page.next === undefined) break
+                cursor = page.next
+            }
+            return userTexts
+        }
+
+        /** Parks `remember` and `forget` for a card, always; grounding is checked first. */
+        const memoryBeforeTool = async (
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) => {
+            const guideline = call.name === guidelineToolName
+            if (guideline ? guidelines === undefined : memory === undefined)
+                return { block: 'Not done: this feature is unavailable.' }
+            const state = await api.readSignal(lib.Approval, call.id, context)
+            if (state?.kind === 'expired') return { block: 'Not done: nobody approved it.' }
+            const pinned = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
+            if (state?.kind === 'value') {
+                if (
+                    guideline
+                        ? !isProjectGuidelineSnapshot(pinned)
+                        : !isAssistantMemorySnapshot(pinned)
+                )
+                    return { block: 'Not done: approval details were lost. Ask again.' }
+                if (!state.value.allow)
+                    return {
+                        block:
+                            isAssistantMemorySnapshot(pinned) && pinned.optIn !== undefined
+                                ? 'Not done: the person kept memory off. Do not propose memory again in this conversation.'
+                                : guideline ||
+                                    (isAssistantMemorySnapshot(pinned) &&
+                                        pinned.action === 'remember')
+                                  ? 'Not done: the person chose Not now. Do not propose this again in this conversation.'
+                                  : 'Not done: the person declined this action.',
+                    }
+                const decision: AssistantMemoryDecision = readAssistantMemoryDecision(state.value)
+                await api.memo(MEMORY_DECISION_MEMO, decision as unknown as JsonValue, context)
+                return undefined
+            }
+            if (isAssistantMemorySnapshot(pinned) || isProjectGuidelineSnapshot(pinned))
+                return { sleep: { signals: [lib.Approval.key(call.id)] } }
+            const client = await createAssistantApi(userId)
+            if (client === null)
+                return {
+                    block: 'Not done: the assistant has no access for this person. They can send a new message to restore it.',
+                }
+            try {
+                const userTexts = await storedUserTexts(api, context)
+                const snapshot = guideline
+                    ? await captureGuidelineSnapshot(
+                          call.arguments,
+                          userTexts,
+                          memoryContext.projectId,
+                          userId,
+                          client.api,
+                          guidelines!
+                      )
+                    : await captureAssistantMemorySnapshot(
+                          call.name,
+                          call.arguments,
+                          { memory: memory!, userId, conversationId: id, api: client.api },
+                          userTexts
+                      )
+                // A failed grounding or permission check leaves room for a valid proposal.
+                if (guideline || call.name === 'remember') {
+                    const messageId = studioContextMessageId(userTexts[0] ?? '')
+                    if (messageId !== undefined) {
+                        if (
+                            lastProposal?.messageId === messageId &&
+                            lastProposal.callId !== call.id
+                        )
+                            return {
+                                block: 'Not done: there is already a preference or guideline proposal for this answer.',
+                            }
+                        lastProposal = { messageId, callId: call.id }
+                    }
+                }
+                await api.memo(APPROVAL_SNAPSHOT_MEMO, snapshot as unknown as JsonValue, context)
+                return { sleep: { signals: [lib.Approval.key(call.id)] } }
+            } catch (error) {
+                if (error instanceof AssistantMemoryGroundingError)
+                    return {
+                        block: guideline
+                            ? 'Not done: a project guideline needs something the person said.'
+                            : assistantMemoryGroundingRefusal,
+                    }
+                if (client.isRevoked()) {
+                    await options.credentials.invalidate(userId)
+                    return {
+                        block: 'Not done: the assistant’s access key was revoked. The person can send a new message to restore it.',
+                    }
+                }
+                if (error instanceof AssistantToolError || error instanceof GuidelineError)
+                    return { block: `Not done: ${untrustedData(call.name, error.message)}` }
+                report(error)
+                return { block: 'Not done: Postdot could not complete this action.' }
+            }
+        }
+
+        // One read serves both memory sections of a request: they render in order.
+        let memoryRender: Promise<AssistantMemoryPromptState | undefined> | undefined
+        const loadMemoryState = async (): Promise<AssistantMemoryPromptState | undefined> => {
+            try {
+                const status = await memory!.status(userId)
+                return {
+                    active: status.active,
+                    tools:
+                        memoryTools &&
+                        (status.installation.enabled || (await memory!.isAdministrator(userId))),
+                    limits: status.installation,
+                    entries: status.active
+                        ? await memory!.effective(userId, memoryContext.projectId)
+                        : [],
+                }
+            } catch (error) {
+                // pi-durable keeps the previous text when rendering throws. Omit memory instead.
+                report(error)
+                return undefined
+            }
+        }
+
         const approvals = lib.durable.defineExtension({
             name: 'postdot-approvals',
             hooks: [
                 lib.durable.hook(lib.durable.ToolTask, {
                     beforeTool: async (call, api, context) => {
+                        if (preferenceWriteTools.has(call.name))
+                            return memoryBeforeTool(call, api, context)
                         const spec = byName.get(call.name)
                         if (spec?.write !== true) return undefined
                         const state = await api.readSignal(lib.Approval, call.id, context)
@@ -458,22 +797,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 client.api,
                                 call.arguments.project
                             )
-                            const userTexts: string[] = []
-                            let cursor: Parameters<typeof api.entries>[2]
-                            for (;;) {
-                                const page = await api.entries(
-                                    { order: 'descending' },
-                                    200,
-                                    cursor,
-                                    context
-                                )
-                                for (const entry of page.items) {
-                                    const text = entryUserText(entry)
-                                    if (text !== null) userTexts.push(text)
-                                }
-                                if (page.next === undefined) break
-                                cursor = page.next
-                            }
+                            const userTexts = await storedUserTexts(api, context)
                             const trusted = trustedWriteProjects(userTexts)
                             const crossProject = !trusted.has(project.id)
                             if (!spec.approval && !crossProject) {
@@ -484,12 +808,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                     },
                                 }
                             }
-                            const snapshot = await captureApprovalSnapshot(
-                                spec.name,
-                                call.arguments,
-                                client.api,
-                                { crossProject, project }
-                            )
+                            const capture = () =>
+                                captureApprovalSnapshot(spec.name, call.arguments, client.api, {
+                                    crossProject,
+                                    project,
+                                })
+                            const snapshot =
+                                postActionTools.has(spec.name) && options.postActionTransaction
+                                    ? await options.postActionTransaction(capture)
+                                    : await capture()
                             await api.memo(
                                 APPROVAL_SNAPSHOT_MEMO,
                                 snapshot as unknown as JsonValue,
@@ -602,15 +929,97 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             ],
         })
         const registry = lib.durable.createRegistry()
-        registry.install(
-            lib.durable.defineExtension({
-                name: 'postdot',
-                tools: postdotTools,
-                sections: [
-                    lib.durable.section('postdot', () => assistantSystemPrompt, { tag: false }),
+        const postdotExtension = lib.durable.defineExtension({
+            name: 'postdot',
+            tools: postdotTools,
+            // Order (ADR-106 §6): core rules, then administrator instructions (ADR-105 phase
+            // 2), then memory with the all-projects preferences, then the project's
+            // preferences, then project guidelines (AI-763) last.
+            sections: [
+                lib.durable.section(
+                    'postdot',
+                    () =>
+                        guidelines
+                            ? [
+                                  assistantSystemPrompt,
+                                  guidelineAuthority,
+                                  guidelineProposalRules,
+                              ].join('\n\n')
+                            : assistantSystemPrompt,
+                    { tag: false }
+                ),
+                ...(memory === undefined
+                    ? []
+                    : [
+                          lib.durable.section(
+                              'postdot-memory',
+                              async () => {
+                                  memoryRender = loadMemoryState()
+                                  const state = await memoryRender
+                                  return state === undefined
+                                      ? undefined
+                                      : assistantMemorySection(state)
+                              },
+                              { tag: false }
+                          ),
+                          lib.durable.section(
+                              'postdot-memory-project',
+                              async () => {
+                                  const pending = memoryRender ?? loadMemoryState()
+                                  memoryRender = undefined
+                                  const state = await pending
+                                  return state === undefined
+                                      ? undefined
+                                      : assistantProjectMemorySection(state)
+                              },
+                              { tag: false }
+                          ),
+                      ]),
+                ...(guidelines === undefined
+                    ? []
+                    : [
+                          lib.durable.section(
+                              'postdot-project-guidelines',
+                              async () => {
+                                  const projectId = memoryContext.projectId
+                                  if (projectId === null) return undefined
+                                  try {
+                                      const entries = await guidelines.effective(userId, projectId)
+                                      return entries.length === 0
+                                          ? undefined
+                                          : projectGuidelineSection(
+                                                projectId,
+                                                entries,
+                                                await guidelines.channels(projectId)
+                                            )
+                                  } catch (error) {
+                                      report(error)
+                                      return undefined
+                                  }
+                              },
+                              { tag: false }
+                          ),
+                      ]),
+            ],
+        })
+        function installPostdot() {
+            registry.install({
+                ...postdotExtension,
+                tools: [
+                    ...postdotTools,
+                    ...memoryToolDefinitions.filter(
+                        tool => memoryTools || tool.name === guidelineToolName
+                    ),
                 ],
             })
-        )
+        }
+        async function refreshMemoryTools() {
+            const enabled = await canOfferMemoryTools()
+            if (enabled === memoryTools) return
+            memoryTools = enabled
+            installPostdot()
+        }
+        installPostdot()
         registry.install(approvals)
 
         await mkdir(join(options.directory, userId), { recursive: true })
@@ -651,6 +1060,21 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 thinkingLevel,
             }
             const conversation = await harness.root(lib.chord.BACKGROUND_CONTEXT, { agent })
+            // The project in use is the one on the newest message, until the next message.
+            if (memory !== undefined || guidelines !== undefined) {
+                const newest = await conversation.entries(
+                    { order: 'descending' },
+                    50,
+                    undefined,
+                    lib.chord.BACKGROUND_CONTEXT
+                )
+                for (const entry of newest.items) {
+                    const text = entryUserText(entry)
+                    if (text === null) continue
+                    memoryContext.projectId = projectContextId.exec(text)?.[1] ?? null
+                    break
+                }
+            }
             // An existing conversation follows the current model and limits.
             if (enabled) {
                 await conversation.configure(agent, lib.chord.BACKGROUND_CONTEXT)
@@ -664,8 +1088,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 lastUsed: now(),
                 watchers: 0,
                 disconnect: new Set(),
+                memoryContext,
+                refreshMemoryTools,
             }
-            const tracker = new AssistantFrameTracker(assistantApprovalToolNames)
+            const tracker = new AssistantFrameTracker(approvalToolNames)
             const watch = await conversation.watch(lib.chord.BACKGROUND_CONTEXT, {
                 min: 40,
                 max: 80,
@@ -677,7 +1103,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 const snapshots = await loadApprovalSnapshots(
                     harness,
                     value,
-                    lib.chord.BACKGROUND_CONTEXT
+                    lib.chord.BACKGROUND_CONTEXT,
+                    userId
                 )
                 const frame = tracker.next(value, snapshots)
                 if (frame === null) return
@@ -733,10 +1160,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     }
 
     /** What the model needs to read "tomorrow at 10": the project, its zone and the local time. */
-    async function contextLine(userId: string, projectId: string | undefined): Promise<string> {
-        if (projectId === undefined) return studioContextLine(now())
+    async function contextLine(
+        userId: string,
+        projectId: string | undefined,
+        messageId: string
+    ): Promise<string> {
+        if (projectId === undefined) return studioContextLine(now(), undefined, messageId)
         const token = await options.credentials.stored(userId)
-        if (token === null) return studioContextLine(now())
+        if (token === null) return studioContextLine(now(), undefined, messageId)
         const response = await options.dispatch(
             new Request(`${options.origin}/api/projects`, {
                 headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
@@ -746,7 +1177,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             projects?: { id: string; name: string; timeZone: string }[]
         } | null
         const project = body?.projects?.find(candidate => candidate.id === projectId)
-        return studioContextLine(now(), project)
+        return studioContextLine(now(), project, messageId)
     }
 
     async function open(userId: string, id: string): Promise<OpenConversation> {
@@ -780,7 +1211,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         }
     }
 
-    async function isRunning(assistant: OpenConversation): Promise<boolean> {
+    async function isRunning(
+        assistant: OpenConversation,
+        includeWaiting = false
+    ): Promise<boolean> {
         const lib = await loadedPi()
         const live = await assistant.harness.snapshot(
             lib.durable.LiveDoc,
@@ -788,6 +1222,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             lib.chord.BACKGROUND_CONTEXT
         )
         if (live?.run === undefined) return false
+        if (includeWaiting) return true
         // A run that only waits for a person holds no model request.
         const tools = live.tools ?? []
         return !(tools.length > 0 && tools.every(slot => slot.status === 'sleeping'))
@@ -850,6 +1285,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }).catch(report)
         }
         if (minutes++ % 60 !== 0) return
+        // Daily: expired memory entries and entries for projects people left (ADR-106 §4).
+        if ((minutes - 1) % (24 * 60) === 0) options.memory?.sweep().catch(report)
         const retentionDays = options.settings.current()?.limits.retentionDays
         if (retentionDays === undefined) return
         const cutoff = now() - retentionDays * dayMs
@@ -1164,8 +1601,17 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     // Only Postdot writes choice and note markers.
                     reply = `\n${text}`
                 }
+                // Names this message, so a memory proposal can cite it (ADR-106 §7).
+                const messageId = randomUUID().replaceAll('-', '').slice(0, 10)
+                const line = await contextLine(userId, projectId, messageId)
+                if (await isRunning(assistant, true))
+                    throw new AssistantBusyError(
+                        'This conversation is already answering. Wait for it to finish.'
+                    )
+                await assistant.refreshMemoryTools()
+                assistant.memoryContext.projectId = projectContextId.exec(line)?.[1] ?? null
                 const content = buildAssistantUserContent({
-                    context: `${await contextLine(userId, projectId)}\n`,
+                    context: `${line}\n`,
                     choicePrefix,
                     reply,
                     images,
@@ -1191,7 +1637,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             })
         },
 
-        async decide(userId: string, id: string, callId: string, allow: boolean): Promise<boolean> {
+        async decide(
+            userId: string,
+            id: string,
+            callId: string,
+            allow: boolean,
+            edits: AssistantMemoryDecision = {}
+        ): Promise<boolean> {
             return serialize(async () => {
                 const settings = config()
                 const record = await row(userId, id)
@@ -1215,14 +1667,91 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     candidate => candidate.callId === callId && candidate.status === 'sleeping'
                 )
                 if (slot?.taskId === undefined) return false
+                // Only memory cards take edits; other cards answer yes or no.
+                const value =
+                    allow && preferenceWriteTools.has(String(slot.name))
+                        ? {
+                              allow,
+                              ...(edits.statement === undefined
+                                  ? {}
+                                  : { statement: edits.statement }),
+                              ...(edits.scope === undefined ? {} : { scope: edits.scope }),
+                              ...(edits.remove === undefined ? {} : { remove: [...edits.remove] }),
+                          }
+                        : { allow }
                 const result = await assistant.harness.signal(
                     slot.taskId,
                     lib.Approval,
                     callId,
-                    { allow },
+                    value,
                     context
                 )
                 return result === 'delivered'
+            })
+        },
+
+        /**
+         * Undoes a save from a memory card: deletes the entry and restores the entries it
+         * replaced, from the copy the server kept with the tool result.
+         */
+        async undoMemory(userId: string, id: string, callId: string): Promise<void> {
+            await serialize(async () => {
+                const memory = options.memory
+                if (memory === undefined && options.guidelines === undefined)
+                    throw new AssistantUndoError('Undo is unavailable.')
+                config()
+                const assistant = await open(userId, id)
+                const lib = await loadedPi()
+                const context = lib.chord.BACKGROUND_CONTEXT
+                let cursor: Parameters<typeof assistant.conversation.entries>[2]
+                for (;;) {
+                    const page = await assistant.conversation.entries(
+                        { order: 'descending' },
+                        200,
+                        cursor,
+                        context
+                    )
+                    for (const entry of page.items) {
+                        const message = entry.model?.[0]
+                        if (
+                            !isRecord(message) ||
+                            message.role !== 'toolResult' ||
+                            message.toolCallId !== callId
+                        )
+                            continue
+                        const details = isRecord(message.details) ? message.details : {}
+                        if (isRecord(details.guidelineUndo) && options.guidelines !== undefined) {
+                            const undo = details.guidelineUndo as unknown as GuidelineUndo
+                            try {
+                                await options.guidelines.undo(
+                                    userId,
+                                    undo.projectId,
+                                    undo.entry,
+                                    undo.previous
+                                )
+                            } catch (error) {
+                                if (error instanceof GuidelineError)
+                                    throw new AssistantUndoError(error.message)
+                                throw error
+                            }
+                            return
+                        }
+                        const undo = readAssistantMemoryUndo(details.memoryUndo)
+                        if (undo === null || memory === undefined)
+                            throw new AssistantUndoError('This save can no longer be undone.')
+                        try {
+                            await memory.undo(userId, undo.entryId, undo.restore)
+                        } catch (error) {
+                            if (error instanceof AssistantMemoryError)
+                                throw new AssistantUndoError(error.message)
+                            throw error
+                        }
+                        return
+                    }
+                    if (page.next === undefined) break
+                    cursor = page.next
+                }
+                throw new AssistantUndoError('This save can no longer be undone.')
             })
         },
 
@@ -1301,16 +1830,18 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
                 async function replayFrames() {
                     const tracker = new AssistantFrameTracker(
-                        assistantApprovalToolNames,
+                        approvalToolNames,
                         assistant.contextWindow,
-                        assistant.contextModel
+                        assistant.contextModel,
+                        now
                     )
                     const send = async (value: Parameters<AssistantFrameTracker['next']>[0]) => {
                         try {
                             const snapshots = await loadApprovalSnapshots(
                                 assistant.harness,
                                 value,
-                                lib.chord.BACKGROUND_CONTEXT
+                                lib.chord.BACKGROUND_CONTEXT,
+                                userId
                             )
                             if (stopped()) return
                             const frame = tracker.next(value, snapshots)

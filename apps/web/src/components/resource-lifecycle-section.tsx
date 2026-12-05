@@ -194,7 +194,7 @@ export function ResourceLifecycleSection({
                     }
                     control={
                         !busy && !removed ? (
-                            <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
+                            <div className="flex flex-col items-end gap-2 page-sm:flex-row page-sm:items-center">
                                 <Button variant="outline" onClick={() => open('restore')}>
                                     {m.lifecycle_restore()}
                                 </Button>

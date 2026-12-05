@@ -136,7 +136,7 @@ export function MediaAssetCard({
             }`}>
             {actionSelectionEnabled ? (
                 <label
-                    className={`absolute top-3 left-3 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100'}`}>
+                    className={`absolute top-3 left-3 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}>
                     <input
                         type="checkbox"
                         className="peer absolute inset-0 z-10 cursor-pointer opacity-0 disabled:cursor-not-allowed"
@@ -631,12 +631,22 @@ export function MediaPreview({
                 asset.asset.id,
                 variant === 'original' ? undefined : variant
             )
+        // "sizes=auto" makes the browser contain the image's size and draw it 300 by 150 until
+        // it knows the shape: the original's dimensions give it back its own.
+        const original = asset.representations.find(
+            item => item.kind === 'original' && item.state === 'ready'
+        )
+        const dimensions =
+            responsive?.srcSet && original?.width && original.height
+                ? { width: original.width, height: original.height }
+                : undefined
         return (
             <MediaPreviewImage
                 key={url}
                 src={url}
                 srcSet={responsive?.srcSet}
                 sizes={responsive?.srcSet ? sizes : undefined}
+                dimensions={dimensions}
                 placeholder={placeholder}
                 alt={alt}
                 draggable={draggable}
@@ -680,6 +690,7 @@ function MediaPreviewImage({
     src,
     srcSet,
     sizes,
+    dimensions,
     placeholder,
     alt,
     draggable,
@@ -688,6 +699,7 @@ function MediaPreviewImage({
     readonly src: string
     readonly srcSet?: string
     readonly sizes?: string
+    readonly dimensions?: { readonly width: number; readonly height: number }
     readonly placeholder?: string
     readonly alt: string
     readonly draggable?: boolean
@@ -698,6 +710,8 @@ function MediaPreviewImage({
         <img
             srcSet={srcSet}
             sizes={sizes}
+            width={dimensions?.width}
+            height={dimensions?.height}
             src={src}
             alt={alt}
             loading="lazy"

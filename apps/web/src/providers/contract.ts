@@ -1,9 +1,11 @@
+import type { RemoteEditContent } from '@postdot/core'
 import type { ComponentType, ReactNode } from 'react'
 
 import type { api } from '@/lib/api'
 import type {
     ChannelListItem,
     MediaReference,
+    ProviderAnalyticsPage,
     ProviderApplication,
     ProviderApplicationProvider,
     PublisherConnection,
@@ -12,6 +14,7 @@ import type { MediaSelection } from '@/lib/target-media'
 import type { Locale } from '@/paraglide/runtime.js'
 
 import type { ProviderApplicationDefinition } from './application-contract'
+import type { ProviderEditorProfile } from './editor-dialects'
 
 export interface ProviderConnectionProps {
     readonly channel: ChannelListItem
@@ -28,7 +31,29 @@ export interface ProviderDefinition {
     readonly name: string
     readonly suggestedName?: string
     readonly profileLabel: () => string
-    readonly editor: 'plain' | 'article' | 'discord'
+    readonly editor: 'plain' | 'article' | ProviderEditorProfile
+    readonly supportsRemoteRemoval?: boolean
+    readonly supportsRemoteEdit?: boolean
+    readonly supportsRemotePin?: boolean
+    readonly threadReceiptNeedsCid?: boolean
+    /** Platform vocabulary for engagement actions; the shared wording applies otherwise. */
+    readonly engagementLabel?: (action: 'like' | 'repost', active: boolean) => string
+    readonly projectRemoteEdit?: (
+        content: Record<string, unknown>,
+        edit: RemoteEditContent
+    ) => Record<string, unknown>
+    readonly remoteEditUnavailable?: (
+        content: Readonly<Record<string, unknown>>
+    ) => string | undefined
+    readonly unpublishesOnRemoteRemoval?: boolean
+    readonly remoteRemovalUnsupported?: (
+        connection: PublisherConnection | null
+    ) => string | undefined
+    readonly remoteRemovalWindow?: {
+        readonly durationMs: number
+        readonly unavailable: () => string
+    }
+    readonly remoteRemovalNote?: () => string
     readonly application?: ProviderApplicationDefinition
     readonly applicationProvider?: ProviderApplicationProvider
     readonly loadConnection: () => Promise<{ default: ComponentType<ProviderConnectionProps> }>
@@ -53,10 +78,46 @@ export interface ProviderDefinition {
         }>
         readonly mosaic?: 'tight' | 'spaced'
         readonly Footer?: ComponentType
+        readonly Body?: ComponentType<{ readonly body: string }>
+        readonly BeforeTitle?: ComponentType<{
+            readonly target?: Readonly<Record<string, unknown>>
+        }>
+        readonly AfterTitle?: ComponentType<{ readonly target?: Readonly<Record<string, unknown>> }>
         readonly Poll?: ComponentType<{ readonly poll: unknown }>
         readonly footerClassName?: string
+        /**
+         * How the platform draws its post menu: a horizontal "…" (the default), a vertical ⋮,
+         * or none in the header (Mastodon keeps it in the action row, Telegram has none).
+         */
+        readonly menu?: 'horizontal' | 'vertical' | 'none'
+        /**
+         * The platform draws the post as a card: text across the full width under the header
+         * and media edge to edge (Facebook, Instagram, Telegram), not in an avatar column.
+         */
+        readonly card?: boolean
+        /** The media comes before the text, which reads as its caption (Instagram, Telegram). */
+        readonly mediaFirst?: boolean
+        /** The caption starts with the account name in bold (Instagram). */
+        readonly captionAuthor?: boolean
+        /** false: the platform shows no reply, repost or like row under the post (Telegram). */
+        readonly actions?: boolean
+        /** The frame of one image under the text, such as X's rounded border. */
+        readonly mediaClassName?: string
+    }
+    /** Native quotes: how the quoted card names its author, and why quotes may be off. */
+    readonly quote?: {
+        readonly author: (url: URL) => string | null
+        /**
+         * Why quotes are off: the connected server does not accept them, or the provider
+         * application has them off because the platform grants them only on some API plans.
+         */
+        readonly unavailable?: (
+            reason: 'server_unsupported' | 'plan_unavailable',
+            locale?: Locale
+        ) => string
     }
     readonly fields?: readonly ProviderFieldDefinition[]
+    readonly validationMessages?: Readonly<Record<string, () => string>>
     /** Localized names for content fields whose schema has no title, by JSON pointer. */
     readonly fieldLabels?: Readonly<Record<string, (locale?: Locale) => string>>
     /** Localized names for enum values, by field JSON pointer then value. */
@@ -64,8 +125,11 @@ export interface ProviderDefinition {
         Record<string, Readonly<Record<string, (locale?: Locale) => string>>>
     >
     readonly textLimit?: (profile: unknown, target?: unknown) => number | null
-    readonly templateUpgrade?: { readonly revision: string; readonly presetId: string }
-    readonly markerClassName?: string
+    readonly templateUpgrade?: {
+        readonly revision: string
+        readonly presetId: string
+        readonly loadLabel?: () => string
+    }
     readonly authoring?: { readonly preserveEmptyHeadline: boolean }
     readonly text?: {
         readonly algorithm: string
@@ -77,6 +141,8 @@ export interface ProviderDefinition {
         }>
     }
     readonly analytics?: {
+        readonly disabledHelp?: () => string
+        readonly assistantHistory?: boolean
         readonly listHistory: (
             reader: Partial<typeof api>,
             projectId: string,
@@ -86,6 +152,7 @@ export interface ProviderDefinition {
             range?: { readonly from?: number; readonly to?: number }
         ) => Promise<ProviderAnalyticsPage>
         readonly metrics: readonly { readonly key: string; readonly label: () => string }[]
+        readonly accountMetrics?: readonly { readonly key: string; readonly label: () => string }[]
         readonly legacyProfileIdentity?: boolean
         readonly listLatest: (
             reader: Partial<typeof api>,
@@ -98,6 +165,17 @@ export interface ProviderDefinition {
             channelId: string,
             publicationId: string
         ) => Promise<unknown>
+        readonly listAccountLatest?: (
+            reader: Partial<typeof api>,
+            projectId: string,
+            channelId: string
+        ) => Promise<ProviderAnalyticsPage>
+        readonly collectAccount?: (
+            reader: Partial<typeof api>,
+            projectId: string,
+            channelId: string
+        ) => Promise<unknown>
+        readonly requiresReconnectForInsights?: (connection: PublisherConnection | null) => boolean
     }
     readonly legacyText?: {
         readonly bindingId: string
@@ -105,8 +183,13 @@ export interface ProviderDefinition {
         readonly weightedLengthAlgorithm: string
     }
     readonly comments?: {
+        readonly readOnly?: boolean
+        readonly firstComment?: false
         readonly textLimit: number
-        readonly countUnit: 'graphemes' | 'utf16'
+        readonly countUnit: 'graphemes' | 'utf16' | 'weighted'
+        readonly disabledHelp?: () => string
+        /** Replaces the generic limited-view note when the platform bounds what it returns. */
+        readonly viewHelp?: () => string
         readonly inspectable: (externalId: string, externalUrl: string | null) => boolean
         readonly maxLength: number
         readonly count: (text: string) => number
@@ -114,7 +197,15 @@ export interface ProviderDefinition {
     }
 }
 
+/** Where a field is being edited, for controls that read the channel's own posts. */
+export interface ProviderFieldContext {
+    readonly projectId: string
+    readonly channelId: string
+}
+
 export interface ProviderFieldProps {
+    readonly context?: ProviderFieldContext
+    readonly target?: Readonly<Record<string, unknown>>
     readonly value: unknown
     readonly disabled: boolean
     readonly fieldId: string
@@ -129,7 +220,7 @@ export interface ProviderFieldDefinition {
     readonly label: (locale?: Locale) => string
     readonly supports: (profile: unknown) => boolean
     readonly loadControl: () => Promise<{ default: ComponentType<ProviderFieldProps> }>
-    readonly summarize: (value: unknown) => string
+    readonly summarize: (value: unknown, target?: Readonly<Record<string, unknown>>) => string
 }
 
 export interface ProviderTextValidation {
@@ -137,6 +228,4 @@ export interface ProviderTextValidation {
     readonly weightedLength: number | null
     readonly hasInvalidCharacters: boolean
 }
-export type ProviderAnalyticsPage = Awaited<
-    ReturnType<typeof api.listLatestBlueskyProviderAnalytics>
->
+export type { ProviderAnalyticsPage }

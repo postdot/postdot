@@ -91,9 +91,12 @@ export function PublicationRepliesPanel({
                     {send.isError ? (
                         <div role="alert" className="space-y-2 text-sm text-state-failed">
                             <p>
-                                {request
-                                    ? m.replies_request_failed()
-                                    : m.replies_request_rejected()}
+                                {send.error instanceof ApiError &&
+                                send.error.code === 'destination_changed'
+                                    ? m.replies_destination_changed()
+                                    : request
+                                      ? m.replies_request_failed()
+                                      : m.replies_request_rejected()}
                             </p>
                             {request ? (
                                 <Button

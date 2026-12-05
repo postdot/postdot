@@ -1,5 +1,4 @@
 import type { PostdotAuth } from '@postdot/auth'
-import type { BlueskyFetcher, BlueskyThreadReader } from '@postdot/bluesky'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import type { ResourceLifecycleStore } from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
@@ -7,9 +6,11 @@ import type {
     AnalyticsStore,
     AccessStore,
     EventJournalStore,
+    DatabaseHandle,
     IdentityImageStore,
     InstallationProblemsStore,
     InstallationSecuritySettingsStore,
+    InstallationTrashSettingsStore,
     MediaAssetStore,
     NotificationStore,
     ProviderAnalyticsStore,
@@ -17,22 +18,23 @@ import type {
     TaxonomyStore,
     WebhookStore,
 } from '@postdot/db'
-import type { DevtoFetcher } from '@postdot/devto'
-import type { DiscordFetcher } from '@postdot/discord'
-import type { MastodonThreadReader, MastodonAnalyticsReader } from '@postdot/mastodon'
-import type { TelegramFetcher } from '@postdot/telegram'
 import type { Logger } from 'pino'
 
 import { createAuthenticatedElysia } from '../../plugins/auth'
-import { createBlueskyAnalyticsService } from '../../providers/bluesky/analytics'
-import { createDevtoAnalyticsService } from '../../providers/devto/analytics'
-import { createMastodonAnalyticsService } from '../../providers/mastodon/analytics'
+import {
+    createProjectCommentsReaders,
+    registerProjectProviderAnalytics,
+    type ProjectProviderOptions,
+} from '../../providers/project-routes'
+import { createQuoteValidation } from '../../providers/quote-validation'
 import type { RecoveryService } from '../../recovery'
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
 import { registerAccessRoutes } from '../access/routes'
 import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
+import type { AssistantMemoryService } from '../assistant/memory'
+import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
@@ -58,14 +60,24 @@ import { createChannelAccessPolicy } from './channel-access-policy'
 import { registerChannelProfilePresetRoutes } from './channel-profile-preset-routes'
 import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
-import { registerMastodonAnalyticsRoutes } from './mastodon-analytics-routes'
+import { registerProjectGuidelineRoutes } from './guideline-routes'
+import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectMemberRoutes } from './member-routes'
 import { registerNotificationRoutes } from './notification-routes'
+import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
 import { registerPostRoutes } from './post-routes'
-import { registerProviderAnalyticsRoutes } from './provider-analytics-routes'
+import { registerPostTrashRoutes } from './post-trash-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
 import { registerPublicationFirstCommentRoutes } from './publication-first-comment-routes'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
+import { registerPublicationPlatformReviewRoutes } from './publication-platform-review-routes'
+import { registerPublicationRemoteEditRoutes } from './publication-remote-edit-routes'
+import type { PublicationRemoteEditService } from './publication-remote-edit-service'
+import { registerPublicationRemoteEngagementRoutes } from './publication-remote-engagement-routes'
+import { registerPublicationRemotePinRoutes } from './publication-remote-pin-routes'
+import type { PublicationRemotePinService } from './publication-remote-pin-service'
+import { registerPublicationRemoteRemovalRoutes } from './publication-remote-removal-routes'
+import type { PublicationRemoteRemovalService } from './publication-remote-removal-service'
 import { registerPublicationRepliesRoutes } from './publication-replies-routes'
 import type { PublicationRepliesService } from './publication-replies-service'
 import { registerPublicationRoutes } from './publication-routes'
@@ -80,15 +92,50 @@ import type { ManualStore, PublisherRuntime } from './types'
 import { registerWebhookRoutes } from './webhook-routes'
 import { registerWorkspaceChannelRoutes } from './workspace-channel-routes'
 
-function isProjectAccessPath(projectId: string, requestPath: string): boolean {
-    const basePath = `/api/projects/${projectId}/`
-    return ['members', 'user-grants', 'team-grants', 'invitations', 'lifecycle'].some(segment => {
-        const path = `${basePath}${segment}`
-        return requestPath === path || requestPath.startsWith(`${path}/`)
-    })
+/**
+ * A post in the trash, and its channels, answer only to the trash routes (ADR-107): reading or
+ * changing them otherwise says the post is in the trash, which Studio shows with Restore.
+ */
+function decodePathSegment(segment: string): string | null {
+    try {
+        return decodeURIComponent(segment)
+    } catch {
+        return null
+    }
 }
 
-export interface ProjectModuleOptions {
+async function isTrashedPostRequest(
+    manualStore: ManualStore,
+    projectId: string,
+    requestPath: string,
+    method: string
+): Promise<boolean> {
+    const match = /^\/api\/projects\/[^/]+\/(posts|publications)\/([^/]+)(?:\/([^/]+))?/.exec(
+        requestPath
+    )
+    if (!match) return false
+    const [, resource, rawId, action] = match
+    const id = decodePathSegment(rawId!)
+    if (id === null) return false
+    if (resource === 'posts') {
+        if (action === 'restore' || action === 'purge') return false
+        if (action === undefined && method.toUpperCase() === 'DELETE') return false
+        return manualStore.isPostInTrash(projectId, id)
+    }
+    return manualStore.isPublicationInTrash(projectId, id)
+}
+
+function isProjectAccessPath(projectId: string, requestPath: string): boolean {
+    const basePath = `/api/projects/${projectId}/`
+    return ['members', 'user-grants', 'team-grants', 'invitations', 'lifecycle', 'policy'].some(
+        segment => {
+            const path = `${basePath}${segment}`
+            return requestPath === path || requestPath.startsWith(`${path}/`)
+        }
+    )
+}
+
+export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly resourceLifecycle: ResourceLifecycleStore
     readonly auth: PostdotAuth
     readonly manualStore: ManualStore
@@ -100,11 +147,9 @@ export interface ProjectModuleOptions {
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
     readonly now?: () => number
-    readonly discordFetcher?: DiscordFetcher
-    readonly telegramFetcher?: TelegramFetcher
-    readonly devtoFetcher?: DevtoFetcher
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
+    readonly trashSettings: InstallationTrashSettingsStore
     readonly installationProblems: InstallationProblemsStore
     readonly diagnosticsChecks: DiagnosticsChecksService
     readonly diagnosticsReport: DiagnosticsReportService
@@ -113,6 +158,8 @@ export interface ProjectModuleOptions {
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
     readonly transcriptionSettings?: TranscriptionSettingsService
+    readonly guidelines: ProjectGuidelineService
+    readonly assistantMemory?: AssistantMemoryService
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -121,10 +168,12 @@ export interface ProjectModuleOptions {
     readonly analytics: AnalyticsStore
     readonly publicationFirstComments: PublicationFirstCommentService
     readonly publicationReplies: PublicationRepliesService
+    readonly publicationRemoteEdit: PublicationRemoteEditService
+    readonly publicationRemoteEngagement: Record<'like' | 'repost', PublicationRemotePinService>
+    readonly publicationRemotePin: PublicationRemotePinService
+    readonly publicationRemoteRemoval: PublicationRemoteRemovalService
     readonly publicationComments: PublicationCommentStore
-    readonly blueskyCommentsReader?: BlueskyThreadReader
-    readonly mastodonCommentsReader?: MastodonThreadReader
-    readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
+    readonly database: DatabaseHandle
     readonly providerAnalytics: ProviderAnalyticsStore
     readonly taxonomy: TaxonomyStore
     readonly webhooks: WebhookStore
@@ -132,15 +181,36 @@ export interface ProjectModuleOptions {
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
     readonly webhookSender?: WebhookEventSender
     readonly webhookStudioOrigin?: string | null
-    readonly blueskyAnalyticsFetcher?: BlueskyFetcher
-    readonly blueskyAnalyticsTimeoutMs?: number
-    readonly blueskyAnalyticsNow?: () => number
     readonly eventJournal: EventJournalStore
     readonly projectChanges?: ProjectRealtimeHub
     readonly userChanges?: UserRealtimeHub
 }
 
-export function createProjectModule(options: ProjectModuleOptions) {
+/**
+ * A person who leaves a project loses their Assistant memory for it (ADR-106 §4). Grant removals
+ * erase at once; other ways of losing access are caught when memory is next read and by the
+ * daily sweep. The prototype keeps the store's own `this` bindings.
+ */
+function withMemoryErasure(access: AccessStore, memory: AssistantMemoryService): AccessStore {
+    const wrapped: AccessStore = Object.create(access)
+    wrapped.removeProjectUserAccess = async (projectId, userId) => {
+        const removed = await access.removeProjectUserAccess(projectId, userId)
+        if (removed) await memory.prune(userId, projectId)
+        return removed
+    }
+    wrapped.removeProjectTeamAccess = async (projectId, teamId) => {
+        const removed = await access.removeProjectTeamAccess(projectId, teamId)
+        if (removed) await memory.prune(undefined, projectId)
+        return removed
+    }
+    return wrapped
+}
+
+export function createProjectModule(input: ProjectModuleOptions) {
+    const options =
+        input.assistantMemory === undefined
+            ? input
+            : { ...input, access: withMemoryErasure(input.access, input.assistantMemory) }
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
         isTwoFactorRequired: userId => options.securitySettings.requiresTwoFactorSetup(userId),
@@ -149,6 +219,8 @@ export function createProjectModule(options: ProjectModuleOptions) {
             (await options.resourceLifecycle.canReadReceipt('project', projectId, userId)),
         authenticateBetterAuthProjectApiKey: createUserApiKeyAuthenticator(options.auth),
         authorizeUserApiKeyRequest: canApiKeyAccessRequest,
+        isInTrash: (projectId, requestPath, method) =>
+            isTrashedPostRequest(options.manualStore, projectId, requestPath, method),
         // One shared decision for sessions and API keys: live project access
         // first, then the documented workspace-manager reach limited to the
         // project access surface.
@@ -187,6 +259,12 @@ export function createProjectModule(options: ProjectModuleOptions) {
                 }
                 return true
             }
+            const guidelinePath = `/api/projects/${encodeURIComponent(projectId)}/guidelines`
+            if (requestPath === guidelinePath || requestPath.startsWith(`${guidelinePath}/`)) {
+                return requestContext?.method === 'GET'
+                    ? options.guidelines.canRead(userId, projectId)
+                    : options.guidelines.canManage(userId, projectId)
+            }
             if (!isProjectAccessPath(projectId, requestPath)) return false
             const workspaceId = await options.access.getProjectWorkspaceId(projectId)
             return (
@@ -195,31 +273,36 @@ export function createProjectModule(options: ProjectModuleOptions) {
             )
         },
     })
-    const securitySettingsRoutes = registerAssistantSettingsRoutes(
-        registerDiagnosticsRoutes(
-            registerOidcSettingsRoutes(
-                registerSecuritySettingsRoutes(
-                    registerEmailSettingsRoutes(
-                        registerRecoveryRoutes(authenticated, options.access, options.recovery),
+    const securitySettingsRoutes = registerAssistantMemoryRoutes(
+        registerAssistantSettingsRoutes(
+            registerDiagnosticsRoutes(
+                registerOidcSettingsRoutes(
+                    registerSecuritySettingsRoutes(
+                        registerEmailSettingsRoutes(
+                            registerRecoveryRoutes(authenticated, options.access, options.recovery),
+                            options.access,
+                            options.emailSettings
+                        ),
                         options.access,
-                        options.emailSettings
+                        options.securitySettings
                     ),
                     options.access,
-                    options.securitySettings
+                    options.oidcSettings
                 ),
                 options.access,
-                options.oidcSettings
+                {
+                    checks: options.diagnosticsChecks,
+                    installationProblems: options.installationProblems,
+                    report: options.diagnosticsReport,
+                }
             ),
             options.access,
-            {
-                checks: options.diagnosticsChecks,
-                installationProblems: options.installationProblems,
-                report: options.diagnosticsReport,
-            }
+            options.assistantSettings,
+            options.transcriptionSettings
         ),
         options.access,
-        options.assistantSettings,
-        options.transcriptionSettings
+        options.assistantMemory,
+        options.guidelines
     )
     const accessRoutes = registerAccessRoutes(
         securitySettingsRoutes,
@@ -238,7 +321,8 @@ export function createProjectModule(options: ProjectModuleOptions) {
         userApiKeyRoutes,
         options.auth,
         options.access,
-        options.resourceLifecycle
+        options.resourceLifecycle,
+        options.assistantMemory?.prune
     )
     const providerApplicationRoutes = registerProviderApplicationRoutes(
         registerWorkspaceChannelRoutes(
@@ -261,7 +345,11 @@ export function createProjectModule(options: ProjectModuleOptions) {
         options.access,
         options.resourceLifecycle
     )
-    const searchRoutes = registerSearchRoutes(projectRoutes, options.manualStore, options.access)
+    const searchRoutes = registerSearchRoutes(
+        registerProjectGuidelineRoutes(projectRoutes, options.guidelines, options.access),
+        options.manualStore,
+        options.access
+    )
     const projectMemberRoutes = registerProjectMemberRoutes(
         searchRoutes,
         options.auth,
@@ -288,28 +376,64 @@ export function createProjectModule(options: ProjectModuleOptions) {
         options.access
     )
     const publisherRoutes = registerPublisherRoutes(channelProfileRoutes, options.publisher, {
+        ...options,
         channels: options.manualStore,
-        access: options.access,
-        logger: options.logger,
-        onWorkScheduled: options.onWorkScheduled,
-        discordFetcher: options.discordFetcher,
-        telegramFetcher: options.telegramFetcher,
-        devtoFetcher: options.devtoFetcher,
     })
-    const postRoutes = registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
-        onWorkScheduled: options.onWorkScheduled,
-        projectChanges: options.projectChanges,
-    })
-    const publicationRoutes = registerPublicationRoutes(
-        postRoutes,
+    const postRoutes = registerPostTrashRoutes(
+        registerPostPendingQuoteRoutes(
+            registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+                quotes: createQuoteValidation(options.manualStore, options.publisher),
+                onWorkScheduled: options.onWorkScheduled,
+                projectChanges: options.projectChanges,
+                firstComments: options.publicationFirstComments,
+            }),
+            {
+                database: options.database,
+                manualStore: options.manualStore,
+                access: options.access,
+                now: options.now,
+            }
+        ),
         options.manualStore,
         options.access,
-        {
+        options.trashSettings,
+        { onWorkScheduled: options.onWorkScheduled }
+    )
+    const publicationRoutes = registerPublicationRemoteRemovalRoutes(
+        registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
+            quotes: createQuoteValidation(options.manualStore, options.publisher),
             onWorkScheduled: options.onWorkScheduled,
             projectChanges: options.projectChanges,
+            firstComments: options.publicationFirstComments,
+        }),
+        {
+            remoteRemoval: options.publicationRemoteRemoval,
+            access: options.access,
         }
     )
-    const mediaRoutes = registerMediaRoutes(publicationRoutes, options.media, options.access, {
+    const editRoutes = registerPublicationRemoteEditRoutes(
+        publicationRoutes,
+        options.publicationRemoteEdit,
+        options.access
+    )
+    const pinRoutes = registerPublicationRemotePinRoutes(
+        editRoutes,
+        options.publicationRemotePin,
+        options.access
+    )
+    const engagementRoutes = registerPublicationRemoteEngagementRoutes(
+        pinRoutes,
+        options.publicationRemoteEngagement,
+        options.access
+    )
+    const platformReviewRoutes = registerPublicationPlatformReviewRoutes(
+        engagementRoutes,
+        options.database,
+        options.access,
+        options.manualStore,
+        options.publicationRemotePin
+    )
+    const mediaRoutes = registerMediaRoutes(platformReviewRoutes, options.media, options.access, {
         urlImporter: options.mediaUrlImporter,
     })
     const identityImageRoutes = registerIdentityImageRoutes(mediaRoutes, {
@@ -324,42 +448,14 @@ export function createProjectModule(options: ProjectModuleOptions) {
         options.emailAlerts
     )
     const analyticsRoutes = registerAnalyticsRoutes(notificationRoutes, options.analytics)
-    const providerAnalyticsRoutes = registerProviderAnalyticsRoutes(
-        analyticsRoutes,
-        options.providerAnalytics,
-        createBlueskyAnalyticsService({
-            providerAnalytics: options.providerAnalytics,
-            publisher: options.publisher,
-            fetcher: options.blueskyAnalyticsFetcher,
-            timeoutMs: options.blueskyAnalyticsTimeoutMs,
-            now: options.blueskyAnalyticsNow,
-        }),
-        createDevtoAnalyticsService({
-            providerAnalytics: options.providerAnalytics,
-            publisher: options.publisher,
-            fetcher: options.devtoFetcher,
-            now: options.now,
-        }),
-        options.access
-    )
-    const mastodonAnalyticsRoutes = registerMastodonAnalyticsRoutes(
-        providerAnalyticsRoutes,
-        options.providerAnalytics,
-        createMastodonAnalyticsService({
-            providerAnalytics: options.providerAnalytics,
-            manual: options.manualStore,
-            access: options.access,
-            reader: options.mastodonAnalyticsReader,
-            now: options.now,
-        }),
-        options.access
-    )
-    const commentRoutes = registerPublicationCommentsRoutes(mastodonAnalyticsRoutes, {
+    const providerAnalyticsRoutes = registerProjectProviderAnalytics(analyticsRoutes, options)
+    const commentRoutes = registerPublicationCommentsRoutes(providerAnalyticsRoutes, {
         store: options.publicationComments,
         manual: options.manualStore,
         access: options.access,
-        reader: options.blueskyCommentsReader,
-        mastodonReader: options.mastodonCommentsReader,
+        publisher: options.publisher,
+        database: options.database,
+        readers: createProjectCommentsReaders(options),
         now: options.now,
     })
     const replyRoutes = registerPublicationRepliesRoutes(commentRoutes, {

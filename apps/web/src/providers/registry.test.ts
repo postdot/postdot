@@ -46,14 +46,14 @@ test('registration rejects duplicate or blank identities before rendering', () =
     expect(() => createProviderRegistry([{ ...synthetic, id: ' ' }])).toThrow('nonblank')
 })
 
-test('all nine installed modules retain their native presentation and configuration', () => {
-    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(9)
+test('all ten installed modules retain their native presentation and configuration', () => {
+    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(10)
     expect(
         installedProviders
             .filter(provider => 'application' in provider)
             .map(provider => provider.id)
             .sort()
-    ).toEqual(['bluesky', 'facebook', 'instagram', 'linkedin', 'x'])
+    ).toEqual(['bluesky', 'facebook', 'instagram', 'linkedin', 'x', 'youtube'])
     expect(
         providerRegistry.get('bluesky')!.comments!.linkAllowed('https://user@bsky.app/post', null)
     ).toBe(false)
@@ -63,4 +63,54 @@ test('all nine installed modules retain their native presentation and configurat
             .comments!.linkAllowed('https://elsewhere.test/post', 'https://social.test')
     ).toBe(false)
     expect(providerRegistry.get('bluesky')!.comments!.count('👨‍👩‍👧‍👦')).toBe(1)
+})
+
+test('four installed modules author native quotes and name the quoted author', () => {
+    const quoting = installedProviders.filter(provider =>
+        provider.fields?.some(field => field.path === '/quoteUrl')
+    )
+    expect(quoting.map(provider => provider.id).sort()).toEqual([
+        'bluesky',
+        'linkedin',
+        'mastodon',
+        'x',
+    ])
+    expect(quoting.every(provider => provider.quote !== undefined)).toBe(true)
+    const author = (id: string, url: string) =>
+        providerRegistry.get(id)!.quote!.author(new URL(url))
+    expect(author('bluesky', 'https://bsky.app/profile/alice.bsky.social/post/3kq')).toBe(
+        '@alice.bsky.social'
+    )
+    expect(author('x', 'https://x.com/postdot/status/1')).toBe('@postdot')
+    expect(author('x', 'https://x.com/i/web/status/1')).toBeNull()
+    expect(author('mastodon', 'https://social.example/@alice/1')).toBe('@alice@social.example')
+    expect(author('mastodon', 'https://social.example/@bob@other.example/1')).toBe(
+        '@bob@other.example'
+    )
+    expect(author('linkedin', 'https://www.linkedin.com/feed/update/urn:li:share:1')).toBeNull()
+    // Mastodon explains a server without quotes, X an application without the quote setting.
+    expect(
+        quoting.filter(provider => provider.quote?.unavailable).map(provider => provider.id)
+    ).toEqual(['mastodon', 'x'])
+    const field = providerRegistry.get('x')!.fields!.find(item => item.path === '/quoteUrl')!
+    expect(field.summarize('https://x.com/postdot/status/1?s=20')).toBe('x.com/postdot/status/1')
+    expect(
+        field.supports({ execution: { kind: 'built_in', contractId: 'x', revision: 'post-v3' } })
+    ).toBe(true)
+    expect(
+        field.supports({ execution: { kind: 'built_in', contractId: 'x', revision: 'post-v2' } })
+    ).toBe(false)
+})
+
+test('registers analytics and comment capabilities for the supported destinations', () => {
+    expect(installedProviders.filter(provider => provider.analytics)).toHaveLength(7)
+    expect(installedProviders.filter(provider => provider.comments)).toHaveLength(7)
+    expect(
+        installedProviders.filter(
+            provider =>
+                provider.comments &&
+                !provider.comments.readOnly &&
+                provider.comments.firstComment !== false
+        )
+    ).toHaveLength(5)
 })

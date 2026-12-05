@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { fulfillEditedJson } from './support/route'
+
 test('loads a shipped template locally and preserves explicit impact and activation', async ({
     page,
 }) => {
@@ -38,13 +40,12 @@ test('loads a shipped template locally and preserves explicit impact and activat
         publicationIds.push((await post.json()).publications[0].id)
     }
     await page.route('**/api/channel-profile-presets', async route => {
-        const actual = await route.fetch()
-        const catalog = await actual.json()
-        const preset = catalog.presets.find((item: { id: string }) => item.id === 'bluesky')
-        preset.profile.contentSchema.properties.text.maxLength = 200
-        preset.profile.capabilities.textFields[0].maxLength = 200
-        preset.profile.capabilities.textFields[0].maxGraphemes = 200
-        await route.fulfill({ response: actual, json: catalog })
+        await fulfillEditedJson(route, catalog => {
+            const preset = catalog.presets.find((item: { id: string }) => item.id === 'bluesky')
+            preset.profile.contentSchema.properties.text.maxLength = 200
+            preset.profile.capabilities.textFields[0].maxLength = 200
+            preset.profile.capabilities.textFields[0].maxGraphemes = 200
+        })
     })
     await page.goto(`/dashboard/projects/${project.id}/channels`)
     await page.getByRole('button', { name: 'Manage Bluesky updates', exact: true }).click()
@@ -109,10 +110,9 @@ test('marks a channel with newer shipped rules and offers the update', async ({ 
     // The server would report this after an upgrade; the fixture says it directly.
     await page.route(`**/api/projects/${project.id}/channels`, async route => {
         if (route.request().method() !== 'GET') return route.continue()
-        const actual = await route.fetch()
-        const body = await actual.json()
-        for (const item of body.channels) item.profileUpgradeAvailable = item.id === channel.id
-        await route.fulfill({ response: actual, json: body })
+        await fulfillEditedJson(route, body => {
+            for (const item of body.channels) item.profileUpgradeAvailable = item.id === channel.id
+        })
     })
     await page.route(
         `**/api/projects/${project.id}/channels/${channel.id}/profile`,

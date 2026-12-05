@@ -1,4 +1,4 @@
-# API access for Postdot 0.1.0-alpha.14
+# API access for Postdot 0.1.0-alpha.16
 
 Set `POSTDOT_URL` to the chosen instance origin and `POSTDOT_API_KEY` through the
 agent's private secret mechanism or operator-controlled environment. Do not ask
@@ -25,7 +25,7 @@ A transport failure has unknown write outcome. stdout can contain private projec
 content on successful reads; inspect it privately and summarize only needed facts.
 
 `/openapi/json` on the running instance supplies the full contract. Postdot
-`0.1.0-alpha.14` serves MCP at `/mcp` (when `POSTDOT_MCP_ENABLED` is enabled, the
+`0.1.0-alpha.15` serves MCP at `/mcp` (when `POSTDOT_MCP_ENABLED` is enabled, the
 default) and publishes the standalone `@postdot/cli` npm package (Node.js 24+).
 The published application container contains the server/maintenance executable,
 not the CLI.
@@ -67,15 +67,13 @@ images, dictation audio (up to 12 MiB) and MCP keep their own bounds.
   `DELETE /api/settings/assistant/connections/:id` and
   `POST /api/settings/assistant/connections/test`. From alpha.14, a model on an
   OpenAI-compatible connection may set `"images": true` when it accepts image input
-  (off by default; catalog providers use their catalog capability). The single-provider fields of
-  `PUT /api/settings/assistant` and `POST /api/settings/assistant/test` remain for
-  one release as aliases of the default connection.
+  (off by default; catalog providers use their catalog capability).
 - MCP offers `get_assistant_settings`, `save_assistant_settings`,
-  `test_assistant_settings`, `list_assistant_models` and, from alpha.12,
+  `list_assistant_models` and, from alpha.12,
   `list_assistant_connections`, `create_assistant_connection`,
   `update_assistant_connection`, `delete_assistant_connection` and
   `test_assistant_connection`. The CLI uses `postdot settings assistant
-  get|set|test|models` and `postdot settings assistant connections
+  get|set|models` and `postdot settings assistant connections
   list|add|update|test|remove`; choose the installation default with
   `--default-connection` and `--default-model`, and an OpenAI-compatible model
   server address with `--server-url` (`--base-url` selects the Postdot server).
@@ -104,3 +102,14 @@ are under `workspaces channels` in the CLI and use workspace-specific MCP tools.
 Use `media download` to stream verified bytes to a new local file. Both clients
 can inspect media usage and manage deletion or restoration. Use `analytics` in
 the CLI or the provider analytics tools in MCP to read metric history.
+
+## Publishing and engagement in alpha.15
+
+Use `postdot posts trash` or MCP `list_trashed_posts` to find recoverable posts.
+For platform edit, pin, removal, comments, repost or like operations, read the
+[CLI reference](https://postdot.app/docs/cli-reference/) or
+[MCP reference](https://postdot.app/docs/mcp/) and check the publication's current
+capabilities. Confirm the exact target and content before dispatch. Reuse an
+action's request ID after an uncertain result when its contract supports that.
+The legacy single-provider Assistant fields and test alias were removed in alpha.15.
+Use the connection APIs above.

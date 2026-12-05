@@ -20,6 +20,44 @@ async function portableSchema(
 }
 
 describe('portable schema parity (ADR-097 §6)', () => {
+    for (const engine of testEngines) {
+        test(`applies the migrations after Assistant memory on ${engine.name}`, async () => {
+            const migrations = loadPortableMigrations()
+            const opened = await engine.open()
+            try {
+                const applied = await runPortableMigrations(
+                    opened.database,
+                    migrations.slice(0, 19)
+                )
+                expect(applied.applied.at(-1)).toBe('0018_assistant_memory')
+
+                const upgraded = await runPortableMigrations(opened.database, migrations)
+                expect(upgraded.applied).toEqual([
+                    '0019_project_guidelines',
+                    '0020_youtube_provider_application',
+                    '0021_youtube_upload_checkpoints',
+                    '0022_temporary_video_retention',
+                    '0023_publication_remote_removal',
+                    '0024_publication_remote_removal_error_code',
+                    '0025_youtube_video_processing',
+                    '0026_project_video_retention',
+                    '0027_resumable_upload_checkpoints_view',
+                    '0028_publication_remote_edits',
+                    '0029_publication_remote_pins',
+                    '0030_publication_remote_engagement',
+                    '0031_provider_application_quote_posts',
+                    '0032_channel_execution_mode',
+                    '0033_provider_application_read_access',
+                    '0034_installation_upgrade_steps',
+                    '0035_post_pending_quotes',
+                ])
+                expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
+            } finally {
+                await opened.close()
+            }
+        })
+    }
+
     test('the portable baseline reproduces the frozen legacy chain exactly', async () => {
         const legacy = createDatabase(':memory:')
         try {

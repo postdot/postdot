@@ -1,19 +1,44 @@
 import {
     assistantDisplayToolNames,
     type AssistantApprovalSnapshot,
+    type AssistantMemorySnapshot,
+    type ProjectGuidelineSnapshot,
     type AssistantBlock,
 } from '@postdot/core'
 
-interface ToolCallView {
+export interface ToolCallView {
     readonly id: string
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
+}
+
+export type AssistantLivePhase = 'thinking' | 'reasoning' | 'tools' | 'answering' | 'approval'
+
+export interface LiveToolView {
+    readonly id: string
+    readonly name: string
+    readonly status: 'pending' | 'running' | 'sleeping' | 'waiting' | 'done'
+    readonly isError?: boolean
+}
+
+export interface ActivityView {
+    readonly phase: AssistantLivePhase
+    /** Server clock; compare with `PanelState.clockOffsetMs` applied. */
+    readonly startedAt: number
+    readonly hasReasoning?: boolean
+    /** Measured on the server from thinking start to thinking end, as on the committed entry. */
+    readonly reasoningDurationMs?: number
+    readonly tools?: readonly LiveToolView[]
 }
 
 export interface EntryView {
     readonly id: string
     readonly role: 'user' | 'assistant' | 'tool'
     readonly text: string
+    readonly reasoning?: string
+    readonly reasoningRedacted?: boolean
+    readonly reasoningTruncated?: boolean
+    readonly reasoningDurationMs?: number
     readonly toolCalls?: readonly ToolCallView[]
     readonly toolCallId?: string
     readonly isError?: boolean
@@ -21,23 +46,124 @@ export interface EntryView {
     readonly choiceEntryId?: string
 }
 
-type TranscriptRow = { readonly entry: EntryView } | { readonly call: ToolCallView; count: number }
+export type ToolRowStatus = 'running' | 'done' | 'failed' | 'waiting'
 
-export function assistantTranscriptRows(entries: readonly EntryView[]): TranscriptRow[] {
+export type TranscriptRow =
+    | { readonly entry: EntryView }
+    | {
+          readonly kind: 'reasoning'
+          readonly id: string
+          readonly reasoning?: string
+          readonly reasoningRedacted?: boolean
+          readonly reasoningTruncated?: boolean
+          readonly reasoningDurationMs?: number
+      }
+    | { readonly call: ToolCallView; count: number; status: ToolRowStatus }
+
+function mergeToolStatus(current: ToolRowStatus, next: ToolRowStatus): ToolRowStatus {
+    if (current === 'running' || next === 'running') return 'running'
+    if (current === 'waiting' || next === 'waiting') return 'waiting'
+    if (current === 'failed' || next === 'failed') return 'failed'
+    return 'done'
+}
+
+function statusOfLiveTool(slot: LiveToolView, resultIsError?: boolean): ToolRowStatus {
+    if (slot.status === 'pending' || slot.status === 'running' || slot.status === 'waiting')
+        return 'running'
+    if (slot.status === 'sleeping') return 'waiting'
+    return slot.isError === true || resultIsError === true ? 'failed' : 'done'
+}
+
+export function isDisplayToolName(name: string): boolean {
+    return assistantDisplayToolNames.some(candidate => candidate === name)
+}
+
+export interface LiveReasoningRow {
+    readonly text: string
+    readonly hasReasoning: boolean
+    readonly reasoningDurationMs?: number
+}
+
+export function assistantTranscriptRows(
+    entries: readonly EntryView[],
+    liveTools: readonly LiveToolView[] = [],
+    liveReasoning?: LiveReasoningRow
+): TranscriptRow[] {
     const rows: TranscriptRow[] = []
+    const liveById = new Map(liveTools.map(tool => [tool.id, tool]))
+    const resultByCallId = new Map<string, EntryView>()
+    for (const entry of entries) {
+        if (entry.role === 'tool' && entry.toolCallId) resultByCallId.set(entry.toolCallId, entry)
+    }
+    const seenCallIds = new Set<string>()
+    const pushTool = (call: ToolCallView, status: ToolRowStatus) => {
+        if (isDisplayToolName(call.name)) return
+        const last = rows.at(-1)
+        if (last && 'call' in last && last.call.name === call.name) {
+            last.count++
+            last.status = mergeToolStatus(last.status, status)
+        } else {
+            rows.push({ call, count: 1, status })
+        }
+    }
+
     for (const entry of entries) {
         if (entry.role === 'assistant' && !entry.block) {
+            if (entry.reasoning || entry.reasoningRedacted) {
+                rows.push({
+                    kind: 'reasoning',
+                    id: `${entry.id}:reasoning`,
+                    ...(entry.reasoning ? { reasoning: entry.reasoning } : {}),
+                    ...(entry.reasoningRedacted ? { reasoningRedacted: true } : {}),
+                    ...(entry.reasoningTruncated ? { reasoningTruncated: true } : {}),
+                    ...(entry.reasoningDurationMs !== undefined
+                        ? { reasoningDurationMs: entry.reasoningDurationMs }
+                        : {}),
+                })
+            }
             for (const call of entry.toolCalls ?? []) {
-                if (assistantDisplayToolNames.some(name => name === call.name)) continue
-                const last = rows.at(-1)
-                if (last && 'call' in last && last.call.name === call.name) last.count++
-                else rows.push({ call, count: 1 })
+                seenCallIds.add(call.id)
+                const liveSlot = liveById.get(call.id)
+                const result = resultByCallId.get(call.id)
+                const status: ToolRowStatus = liveSlot
+                    ? statusOfLiveTool(liveSlot, result?.isError)
+                    : result?.isError === true
+                      ? 'failed'
+                      : 'done'
+                pushTool(call, status)
             }
             if (entry.text === '') continue
         }
         if (entry.role === 'tool' && !entry.block && !entry.isError) continue
         rows.push({ entry })
     }
+
+    const uncommittedTools = liveTools.filter(
+        tool => !seenCallIds.has(tool.id) && !isDisplayToolName(tool.name)
+    )
+    if (
+        uncommittedTools.length > 0 &&
+        liveReasoning &&
+        (liveReasoning.hasReasoning || liveReasoning.text.trim().length > 0)
+    ) {
+        const trimmed = liveReasoning.text.trim()
+        rows.push({
+            kind: 'reasoning',
+            id: 'live:reasoning',
+            ...(trimmed.length > 0 ? { reasoning: trimmed } : { reasoningRedacted: true }),
+            ...(liveReasoning.reasoningDurationMs !== undefined
+                ? { reasoningDurationMs: liveReasoning.reasoningDurationMs }
+                : {}),
+        })
+    }
+
+    for (const tool of uncommittedTools) {
+        pushTool(
+            { id: tool.id, name: tool.name, arguments: {} },
+            statusOfLiveTool(tool, resultByCallId.get(tool.id)?.isError)
+        )
+    }
+
     return rows
 }
 
@@ -45,8 +171,11 @@ interface ApprovalView {
     readonly callId: string
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
-    /** Server-captured details the card renders and execution re-verifies (ADR-105). */
-    readonly snapshot?: AssistantApprovalSnapshot
+    /** Server-captured details the card renders and execution re-verifies (ADR-105, ADR-106). */
+    readonly snapshot?:
+        | AssistantApprovalSnapshot
+        | AssistantMemorySnapshot
+        | ProjectGuidelineSnapshot
 }
 
 export interface AssistantUsage {
@@ -62,7 +191,10 @@ export interface Frame {
     readonly usage?: AssistantUsage
     readonly entries?: readonly EntryView[]
     readonly partial?: { readonly reset: boolean; readonly append: string }
+    readonly reasoningPartial?: { readonly reset: boolean; readonly append: string }
     readonly running?: boolean
+    readonly activity?: ActivityView | null
+    readonly serverNow?: number
     readonly approvals?: readonly ApprovalView[]
     readonly failure?: string | null
 }
@@ -71,7 +203,11 @@ export interface PanelState {
     readonly usage?: AssistantUsage
     readonly entries: readonly EntryView[]
     readonly partial: string
+    readonly reasoningPartial: string
     readonly running: boolean
+    readonly activity: ActivityView | null
+    /** Server clock minus this browser's clock, from the latest activity frame. */
+    readonly clockOffsetMs: number
     readonly approvals: readonly ApprovalView[]
     readonly failure: string | null
 }
@@ -79,13 +215,30 @@ export interface PanelState {
 export const emptyState: PanelState = {
     entries: [],
     partial: '',
+    reasoningPartial: '',
     running: false,
+    activity: null,
+    clockOffsetMs: 0,
     approvals: [],
     failure: null,
 }
 
-export function applyFrame(state: PanelState, frame: Frame): PanelState {
+/** Shared working status so the floating launcher and conversation transcript stay in sync. */
+export function isAssistantWorking(state: PanelState, pendingSend = false): boolean {
+    if (pendingSend) return true
+    if (!state.running) return false
+    if (state.activity?.phase === 'approval') return false
+    if (state.activity === null && state.approvals.length > 0 && state.partial === '') return false
+    return true
+}
+
+export function applyFrame(
+    state: PanelState,
+    frame: Frame,
+    receivedAt: number = Date.now()
+): PanelState {
     const usage = frame.usage ?? state.usage
+    const running = frame.running ?? state.running
     return {
         ...(usage ? { usage } : {}),
         entries:
@@ -102,8 +255,45 @@ export function applyFrame(state: PanelState, frame: Frame): PanelState {
                 : frame.partial.reset
                   ? frame.partial.append
                   : state.partial + frame.partial.append,
-        running: frame.running ?? state.running,
+        reasoningPartial:
+            frame.reasoningPartial === undefined
+                ? state.reasoningPartial
+                : frame.reasoningPartial.reset
+                  ? frame.reasoningPartial.append
+                  : state.reasoningPartial + frame.reasoningPartial.append,
+        running,
+        activity:
+            frame.activity === undefined
+                ? frame.running === false
+                    ? null
+                    : state.activity
+                : frame.activity,
+        clockOffsetMs:
+            frame.serverNow === undefined ? state.clockOffsetMs : frame.serverNow - receivedAt,
         approvals: frame.approvals ?? state.approvals,
         failure: frame.failure === undefined ? state.failure : frame.failure,
     }
+}
+
+/**
+ * One stream frame applied to the kept state. The first frame after a (re)connect replays the
+ * conversation from its start, so it replaces the kept entries; when it carries only history,
+ * the live fields stay until the live frame that follows, so the transcript does not blink.
+ */
+export function applyStreamFrame(
+    current: { readonly id: string | undefined; readonly state: PanelState },
+    conversationId: string | undefined,
+    frame: Frame,
+    replacing: boolean,
+    receivedAt: number = Date.now()
+): { readonly id: string | undefined; readonly state: PanelState } {
+    const same = current.id === conversationId
+    const base = replacing
+        ? same && frame.running === undefined
+            ? { ...current.state, entries: [] }
+            : emptyState
+        : same
+          ? current.state
+          : emptyState
+    return { id: conversationId, state: applyFrame(base, frame, receivedAt) }
 }

@@ -1,6 +1,10 @@
 import {
+    isAssistantMemorySnapshot,
+    isProjectGuidelineSnapshot,
+    type ProjectGuidelineSnapshot,
     parseAssistantPublishedUrl,
     type AssistantApprovalSnapshot,
+    type AssistantMemorySnapshot,
     type AssistantApprovalTarget,
 } from '@postdot/core'
 
@@ -9,7 +13,10 @@ export const approvalPreviewLimit = 3
 export interface ApprovalRequest {
     readonly name: string
     readonly arguments: Readonly<Record<string, unknown>>
-    readonly snapshot?: AssistantApprovalSnapshot
+    readonly snapshot?:
+        | AssistantApprovalSnapshot
+        | AssistantMemorySnapshot
+        | ProjectGuidelineSnapshot
 }
 
 export interface ApprovalDetails {
@@ -34,7 +41,14 @@ const recordId = /^[A-Za-z0-9_-]{1,100}$/
  */
 export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails | null {
     const snapshot = approval.snapshot
-    if (snapshot === undefined || !recordId.test(snapshot.project.id)) return null
+    // Memory cards render from their own snapshot (ADR-106).
+    if (
+        snapshot === undefined ||
+        isAssistantMemorySnapshot(snapshot) ||
+        isProjectGuidelineSnapshot(snapshot)
+    )
+        return null
+    if (!recordId.test(snapshot.project.id)) return null
     const targets = snapshot.targets.filter(target => recordId.test(target.id))
     if (targets.length !== snapshot.targets.length) return null
     let canApprove = true
@@ -50,6 +64,25 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
                 snapshot.post !== undefined &&
                 recordId.test(snapshot.post.id) &&
                 (snapshot.media?.length ?? 0) > 0
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
+        case 'cancel_post':
+            canApprove =
+                snapshot.post !== undefined &&
+                recordId.test(snapshot.post.id) &&
+                targets.some(target => target.state === 'scheduled')
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
+        case 'duplicate_post':
+            canApprove =
+                snapshot.post !== undefined &&
+                recordId.test(snapshot.post.id) &&
+                (snapshot.channels?.length ?? 0) > 0
+            path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
+            break
+        case 'delete_post':
+        case 'restore_post':
+            canApprove = snapshot.post !== undefined && recordId.test(snapshot.post.id)
             path = snapshot.post === undefined ? 'posts' : `posts/${snapshot.post.id}`
             break
         case 'schedule_publications':

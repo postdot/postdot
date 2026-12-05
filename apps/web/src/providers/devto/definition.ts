@@ -1,10 +1,29 @@
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
+import { ArticleStatus, ArticleTags } from './preview-metadata'
 
 export const devtoProvider = {
     id: 'devto',
+    supportsRemoteRemoval: true,
+    supportsRemoteEdit: true,
+    projectRemoteEdit: (content, edit) => ({
+        ...content,
+        ...(edit.title === undefined ? {} : { title: edit.title }),
+        ...(edit.tags === undefined ? {} : { tags: edit.tags }),
+        ...(edit.canonicalUrl === undefined
+            ? {}
+            : { canonical_url: edit.canonicalUrl ?? undefined }),
+        ...(edit.series === undefined ? {} : { series: edit.series ?? undefined }),
+    }),
+    unpublishesOnRemoteRemoval: true,
     templateUpgrade: { revision: 'article-v1', presetId: 'devto' },
+    validationMessages: {
+        'devto.canonical_url_invalid': () => m.editor_field_devto_canonical_url(),
+        'devto.tag_invalid': () => m.editor_field_devto_tag(),
+        'devto.tags_duplicate': () => m.editor_field_devto_tags_duplicate(),
+        'devto.text_blank': () => m.editor_field_devto_text_blank(),
+    },
     fieldLabels: {
         '/tags': locale => m.devto_field_tags({}, { locale }),
         '/description': locale => m.devto_field_description({}, { locale }),
@@ -28,6 +47,7 @@ export const devtoProvider = {
     authoring: { preserveEmptyHeadline: true },
     editor: 'article',
     analytics: {
+        assistantHistory: true,
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listDevtoProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')
@@ -67,5 +87,27 @@ export const devtoProvider = {
                 connection.externalAccountName ??
                 connection.externalAccountId,
         }),
-    preview: { layout: 'article', accountDriven: true },
+    preview: {
+        layout: 'article',
+        accountDriven: true,
+        mediaFirst: true,
+        BeforeTitle: ArticleStatus,
+        AfterTitle: ArticleTags,
+    },
+    comments: {
+        readOnly: true,
+        textLimit: 0,
+        maxLength: 0,
+        countUnit: 'utf16',
+        count: text => text.length,
+        inspectable: externalId => /^[1-9]\d*$/.test(externalId),
+        linkAllowed: url => {
+            try {
+                const parsed = new URL(url)
+                return parsed.protocol === 'https:' && parsed.hostname === 'dev.to'
+            } catch {
+                return false
+            }
+        },
+    },
 } as const satisfies ProviderDefinition

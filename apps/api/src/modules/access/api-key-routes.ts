@@ -37,6 +37,9 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('project:permanently_delete'),
     Type.Literal('publication:manage'),
     Type.Literal('publication:dispatch'),
+    Type.Literal('publication:delete'),
+    Type.Literal('publication:permanently_delete'),
+    Type.Literal('publication:remove_remote'),
     Type.Literal('channel:manage'),
     Type.Literal('channel:share'),
     Type.Literal('media:manage'),
@@ -48,6 +51,10 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('workspace:manage'),
     Type.Literal('api_key:manage'),
     Type.Literal('instance:admin'),
+    Type.Literal('memory:read'),
+    Type.Literal('memory:write'),
+    Type.Literal('guidelines:read'),
+    Type.Literal('guidelines:write'),
 ])
 const userApiKeyActionAccessSchema = Type.Union([
     Type.Literal('all'),

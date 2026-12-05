@@ -46,6 +46,20 @@ timing remains owned by Postdot scheduling rather than a separate remote `publis
 field. Channels created with the earlier v1 rules show **Review new rules** in **Channels**;
 see [update built-in requirements](/docs/channels/#update-built-in-requirements).
 
+## Unpublish a published article
+
+Open the published DEV channel version and choose **Unpublish on DEV**. The
+article returns to drafts on DEV and the publication history stays in Postdot.
+In the API, a successful unpublish uses the shared `remoteRemoval.state: removed`
+and emits `publication.removed`.
+
+## Read comments
+
+Open the published DEV channel version and expand **Comments** to load the
+public comment thread, including nested replies. DEV comments are read-only in
+Postdot. Reply on DEV directly. Comment text comes from other people, so Postdot
+shows it as plain text.
+
 ## If the connection fails
 
 An invalid-connection error can mean the key was rejected or no longer works.

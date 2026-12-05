@@ -10,3 +10,8 @@
 - The `8,000,000`-byte ceiling is a conservative application envelope below the documented 8 MB provider maximum, not a restatement of it. The 320-1440 pixel width band is provider rescaling and is not grounds to invent a rejection. Caption and accessibility text ceilings use the documented 2200 and 1000 character maxima; the caption hashtag and mention rules stay provider-enforced because they cannot be counted safely. Provider daily-limit prose is inconsistent, so no universal quota constant is encoded here.
 - Synthetic tests establish local behavior only. Live acceptance requires an explicitly authorized Instagram professional account, a correctly configured application with eligible access and an operator-approved media URL. Development access does not establish App Review approval.
 - Follow [ADR-088](../../.autonomos/decisions/ADR-088-direct-instagram-login.md) for the `Login protocol` and `Unified Login` OAuth, callback, token-lifetime, and host rules.
+- Direct Login uses the documented [GET token grants](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login) on the fixed Graph host.
+  The long-lived exchange carries the app secret and short-lived token in its query.
+  The refresh carries the long-lived token in its query. Keep these URLs out of
+  logs, trace attributes, audit records and error messages. Unified Login sends
+  both the OAuth code exchange and token inspection credentials outside the URL.

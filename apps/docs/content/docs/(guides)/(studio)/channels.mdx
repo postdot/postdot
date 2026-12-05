@@ -10,6 +10,25 @@ readiness or delivery success. Manual channels need no publisher.
 To reuse a destination across projects, follow [Share a channel](/docs/shared-channels/).
 That guide also covers cadence, management transfer and moving pending work.
 
+## Publish a platform by hand
+
+How a channel is published and which platform it follows are two separate choices.
+When you add a channel, pick its platform, then choose **Publishing**:
+**Automatically** connects your account so Postdot posts for you, **By hand** keeps
+the platform's limits, thread messages and preview while you post yourself. Postdot
+reminds you when a post is due; you copy each message from the preview, in order,
+publish it on the platform and mark it published with its link.
+
+**Other (publish by hand)** stays available for places no built-in platform covers.
+To give such a channel a platform later, open its menu in **Channels** and choose
+**Choose a platform**. The channel stays published by hand. Drafts and scheduled
+posts keep their text as the first message; a post that no longer fits the
+platform's limits is marked for review rather than shortened.
+
+API keys, MCP clients and the CLI use the same two choices: `executionMode: "manual"`
+when creating a channel (`postdot channels create --execution-mode manual`), and
+`profile` on `POST …/profile/upgrade` (`postdot channels upgrade-profile --profile x`).
+
 ## Edit represented requirements
 
 Use Channels to create or edit a destination. Built-in providers own their native
@@ -123,6 +142,37 @@ through the connection UI and keep them out of logs/examples. A local preview or
 schema validation makes no test request and does not prove that an external
 endpoint accepts the mapping. An actual delivery has external effects and needs
 the same intentional scheduling and outcome review as another automatic channel.
+
+### Retract a published version
+
+Retraction is opt-in. Save and activate a custom profile with an
+`execution.retraction` value using the [profile commands](/docs/cli-reference/).
+The published channel version uses its recorded profile. To retract a version
+sent before you enabled this option, use your receiver's own controls.
+
+- In `postdot_webhook` mode, set `retraction` to `true`. Postdot sends a signed
+  `publication.retraction` POST to the connected endpoint. The envelope contains
+  `publication.id`, `publication.projectId`, nullable `publication.externalId`
+  and `channel.id`. Keep the original publication ID when handling delivery so
+  your receiver can find the post even when it returned no platform ID.
+- In `mapped_http` mode, set `retraction` to a request mapping. Use the existing
+  request fields and connection authentication. Retraction also supports
+  `DELETE`. Map `/externalId` from content to address the recorded platform post,
+  and use the standard context for the publication and channel IDs. The mapping
+  receives no post content or media.
+
+Both modes send `x-postdot-event: publication.retraction` and a stable
+`x-postdot-delivery-id` of `{publicationId}:retraction`. Deduplicate retries by that
+ID. In mapped mode, a configured `idempotencyHeader` carries the same value.
+Confirm success with a 2xx response after the retraction completes. Mapped mode
+requires the status to be in its success list. Return 404 or 410 only when the
+target is already gone. Postdot records timeouts, redirects and 5xx responses as
+uncertain. The usual outbound network policy applies, including private
+destination rules, address pinning and no redirects.
+
+In Studio, open the published channel version and choose **Retract from Custom
+HTTP**. Postdot refuses the request if the channel points to a different
+destination than the one that published the post.
 
 ## Channel image and website
 

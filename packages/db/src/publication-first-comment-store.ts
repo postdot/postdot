@@ -8,8 +8,10 @@ import {
 } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
+import { verifyPublishedDestination } from './channel-destination'
 import { defineTransaction, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
+import { commentNotSentAfterReview } from './publication-platform-review-store'
 import { jsonExtractTextSql } from './sql/dialect'
 import type { SqlDialect } from './sql/port'
 
@@ -243,6 +245,13 @@ function buildNativeReceiptProof(dialect: SqlDialect): string {
               and proof_publications.state = 'published'
               and proof_publications.delivery_mode = 'automatic'
               and proof_publications.published_at is not null
+              and not exists (
+                  select 1
+                  from posts
+                  where posts.project_id = proof_publications.project_id
+                    and posts.id = proof_publications.post_id
+                    and posts.deleted_at is not null
+              )
               and proof_profiles.state <> 'disabled'
               and proof_profiles.origin = 'built_in'
               and ${jsonExtractTextSql(dialect, 'proof_profiles.profile_json', ['execution', 'kind'])} = 'built_in'
@@ -273,6 +282,14 @@ export function createPublicationFirstCommentStore(
         from publications
         where project_id = ?1
           and id = ?2
+          and (remote_removal_state is null or remote_removal_state = 'failed')
+          and not exists (
+              select 1
+              from posts
+              where posts.project_id = publications.project_id
+                and posts.id = publications.post_id
+                and posts.deleted_at is not null
+          )
     `)
     const loadNativeReceiptStatement = db.statement<NativeReceiptRow, [string, string, string]>(`
         select proof_executions.id as "executionRevisionId",
@@ -357,6 +374,13 @@ export function createPublicationFirstCommentStore(
           and proof_executions.id = ?2
           and proof_executions.publication_id = ?3
           and proof_executions.delivery_mode = 'automatic'
+          and not exists (
+              select 1
+              from posts
+              where posts.project_id = proof_publications.project_id
+                and posts.id = proof_publications.post_id
+                and posts.deleted_at is not null
+          )
     `)
     const loadCredentialStatement = db.statement<CredentialRow, [string, string]>(`
         select id,
@@ -400,6 +424,18 @@ export function createPublicationFirstCommentStore(
           and channel_profile_versions.origin = 'built_in'
           and ${jsonExtractTextSql(dialect, 'channel_profile_versions.profile_json', ['execution', 'kind'])} = 'built_in'
     `)
+    const commentPostNotInTrash = `
+        not exists (
+            select 1
+            from publications
+            inner join posts
+                on posts.project_id = publications.project_id
+               and posts.id = publications.post_id
+            where publications.project_id = publication_first_comments.project_id
+              and publications.id = publication_first_comments.publication_id
+              and posts.deleted_at is not null
+        )
+    `
     const nextEventStatement = db.statement<{ readonly eventAt: number | null }, [number]>(`
         select min(event_at) as "eventAt"
         from (
@@ -407,6 +443,7 @@ export function createPublicationFirstCommentStore(
             from publication_first_comments
             where state = 'pending'
               and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = publication_first_comments.project_id and state <> 'active')
+              and ${commentPostNotInTrash}
               and due_at is not null
             union all
             select lease_expires_at as event_at
@@ -520,6 +557,7 @@ export function createPublicationFirstCommentStore(
                 and resource_id = publication_first_comments.project_id
                 and state <> 'active'
           )
+          and ${commentPostNotInTrash}
           and due_at <= ?1
           and (cast(?2 as text) is null or project_id = ?2)
         order by due_at asc, id asc
@@ -646,7 +684,8 @@ export function createPublicationFirstCommentStore(
             last_error = null
         where id = ?8
           and revision = ?9
-          and state in ('waiting', 'pending', 'suspended')
+          and (state in ('waiting', 'pending', 'suspended')
+            or (state = 'failed' and last_error = '${commentNotSentAfterReview}'))
         returning ${firstCommentColumns}
     `)
     const cancelFirstCommentStatement = db.statement<
@@ -812,6 +851,15 @@ export function createPublicationFirstCommentStore(
             publisher.channelId !== publication.channelId
         ) {
             return 'The original connection is no longer available'
+        }
+        const verified = await verifyPublishedDestination(
+            database,
+            rowValue.projectId,
+            rowValue.publicationId,
+            publication.channelId
+        )
+        if (!verified.ok) {
+            return 'The confirmed publication does not belong to the connected account'
         }
         const failure = policy.identityFailure(currentParent, {
             accountId: rowValue.accountId,
@@ -1097,7 +1145,7 @@ export function createPublicationFirstCommentStore(
                 const publication = await loadPublicationStatement.get(projectId, publicationId)
                 if (publication === null) return false
                 const existing = await row(projectId, publicationId)
-                if (existing !== null) return isEditableState(existing.state)
+                if (existing !== null) return canSaveComment(existing)
                 if (publication.deliveryMode !== 'automatic') return false
                 if (publication.state !== 'draft' && publication.state !== 'scheduled') return false
                 return (await nativeProviderForChannel(projectId, publication.channelId)) !== null
@@ -1246,7 +1294,7 @@ export function createPublicationFirstCommentStore(
                         ) {
                             return { kind: 'saved', firstComment: existing }
                         }
-                        if (!isEditableState(existing.state)) return { kind: 'conflict' }
+                        if (!canSaveComment(existing)) return { kind: 'conflict' }
                         // Re-enabling requires the current configuration revision: a delayed
                         // duplicate of an earlier request must not silently lift suspension.
                         if (existing.revision !== expectedRevision) return { kind: 'conflict' }
@@ -1432,6 +1480,18 @@ export function createPublicationFirstCommentStore(
                             await failWaiting('The original account is no longer available')
                             continue
                         }
+                        const verified = await verifyPublishedDestination(
+                            database,
+                            current.projectId,
+                            current.publicationId,
+                            publication.channelId
+                        )
+                        if (!verified.ok) {
+                            await failWaiting(
+                                'The confirmed publication does not belong to the connected account'
+                            )
+                            continue
+                        }
                         const identityFailure = policy.identityFailure(parent, identity)
                         if (identityFailure) {
                             await failWaiting(
@@ -1512,6 +1572,13 @@ export function createPublicationFirstCommentStore(
 }
 
 export type PublicationFirstCommentStore = ReturnType<typeof createPublicationFirstCommentStore>
+
+function canSaveComment(comment: PublicationFirstComment): boolean {
+    return (
+        isEditableState(comment.state) ||
+        (comment.state === 'failed' && comment.lastError === commentNotSentAfterReview)
+    )
+}
 
 function isEditableState(state: PublicationFirstCommentState): boolean {
     return (editableStates as readonly string[]).includes(state)

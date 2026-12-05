@@ -1,3 +1,4 @@
+import { TELEGRAM_REMOVAL_WINDOW_MS } from '@postdot/telegram'
 import { readTelegramPoll } from '@postdot/telegram/poll'
 
 import * as m from '@/paraglide/messages.js'
@@ -12,6 +13,24 @@ export const telegramProvider = {
     id: 'telegram',
     name: 'Telegram',
     suggestedName: 'Telegram',
+    supportsRemoteRemoval: true,
+    supportsRemotePin: true,
+    engagementLabel: (action, active) =>
+        action === 'like'
+            ? active
+                ? m.publication_engagement_remove_thumbs_up()
+                : m.publication_engagement_react_thumbs_up()
+            : active
+              ? m.publication_engagement_telegram_delete_forward()
+              : m.publication_engagement_telegram_forward(),
+    supportsRemoteEdit: true,
+    remoteEditUnavailable: content =>
+        content.poll != null ? m.publication_edit_poll_unavailable() : undefined,
+    remoteRemovalWindow: {
+        durationMs: TELEGRAM_REMOVAL_WINDOW_MS,
+        unavailable: () => m.publication_telegram_removal_unavailable(),
+    },
+    remoteRemovalNote: () => m.publication_telegram_removal_note(),
     profileLabel: () => m.channel_telegram_profile(),
     editor: 'plain',
     textLimit: telegramTextLimit,
@@ -53,5 +72,9 @@ export const telegramProvider = {
         layout: 'social',
         accountDriven: false,
         Poll: TelegramPollPreview,
+        menu: 'none',
+        card: true,
+        mediaFirst: true,
+        actions: false,
     },
 } as const satisfies ProviderDefinition

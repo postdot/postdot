@@ -3,12 +3,15 @@ import { Type, type Static } from 'typebox'
 export const webhookEventTypeSchema = Type.Union([
     Type.Literal('post.created'),
     Type.Literal('post.updated'),
+    Type.Literal('post.deleted'),
+    Type.Literal('post.restored'),
     Type.Literal('publication.scheduled'),
     Type.Literal('publication.cancelled'),
     Type.Literal('publication.review_requested'),
     Type.Literal('publication.review_decided'),
     Type.Literal('publication.due'),
     Type.Literal('publication.published'),
+    Type.Literal('publication.removed'),
     Type.Literal('publication.failed'),
     Type.Literal('publication.needs_review'),
 ])

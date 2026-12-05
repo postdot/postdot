@@ -1,4 +1,12 @@
-import { DomainInvariantError, requireNonBlank, type Publication } from '@postdot/core'
+import {
+    DomainInvariantError,
+    omitTargetMediaAssets,
+    requireNonBlank,
+    type ChannelProfileDefinition,
+    type Post,
+    type Publication,
+    type TargetContent,
+} from '@postdot/core'
 
 import { defineTransaction, type DatabaseHandle } from '../client'
 import type { CreatePostInput, CreatedPost, PublicationEditorState } from '../manual-store'
@@ -31,6 +39,10 @@ export interface PublicationDraftLifecycleStoreOptions {
     ) => Promise<PublicationEditorState | null>
     readonly createPost: (input: CreatePostInput) => Promise<CreatedPost | null>
     readonly insertAuditEvent: (input: AuditEventInsert) => Promise<unknown>
+    readonly prepareDuplicateContent?: (
+        profile: ChannelProfileDefinition,
+        content: TargetContent
+    ) => TargetContent
 }
 
 export interface DeleteDraftPublicationInput {
@@ -44,6 +56,26 @@ export interface DuplicateDraftPublicationInput {
     readonly publicationId: string
     readonly subjectId: string
 }
+
+export interface DuplicatePostInput {
+    readonly projectId: string
+    readonly postId: string
+    readonly subjectId: string
+}
+
+export type DuplicatePostResult =
+    | {
+          readonly kind: 'duplicated'
+          readonly post: CreatedPost['post']
+          readonly publications: readonly Publication[]
+          /** Which original each new publication copies, for data kept outside the post. */
+          readonly copiedFrom: readonly {
+              readonly sourcePublicationId: string
+              readonly publicationId: string
+          }[]
+      }
+    | { readonly kind: 'not_found' }
+    | { readonly kind: 'no_channels' }
 
 export type DeleteDraftPublicationResult =
     | {
@@ -67,6 +99,54 @@ export function createPublicationDraftLifecycleStore(
     options: PublicationDraftLifecycleStoreOptions
 ) {
     const sql = database.sql
+    const listExpiredPostVideos = sql.statement<{ assetId: string }, [string, string]>(`
+        select distinct m.asset_id as assetId
+        from publications p
+        join jobs j on j.project_id = p.project_id and j.publication_id = p.id
+        join publication_execution_revisions r
+          on r.project_id = j.project_id and r.job_id = j.id
+        join publication_execution_revision_media m
+          on m.project_id = r.project_id and m.execution_revision_id = r.id
+        join temporary_video_retention t on t.project_id = m.project_id and t.asset_id = m.asset_id
+        where p.project_id = ?1 and p.post_id = ?2 and t.trashed_at is not null
+    `)
+
+    function copyTarget(
+        editor: PublicationEditorState,
+        expired: ReadonlySet<string> = new Set()
+    ): TargetContent {
+        const selected = editor.publication.state === 'draft' ? null : editor.selectedTarget
+        const profile = (
+            selected && editor.selectedTargetProfile ? editor.selectedTargetProfile : editor.profile
+        ).profile
+        const content = omitTargetMediaAssets(
+            profile,
+            selected?.content ?? editor.draft.content,
+            expired
+        )
+        return options.prepareDuplicateContent
+            ? options.prepareDuplicateContent(profile, content)
+            : content
+    }
+
+    function copySource(
+        post: Post,
+        expired: ReadonlySet<string>,
+        targets: readonly TargetContent[]
+    ) {
+        const source = post.sourceContent
+        const media = source.media.filter(item => !expired.has(item.assetId))
+        if (media.length === source.media.length) return source
+        if (source.body || media.length > 0) return { ...source, media }
+        // The source requires text once its only attachment has expired. Use existing copy.
+        const title =
+            source.headline ??
+            post.title ??
+            targets.find(target => typeof target.title === 'string' && target.title.trim())?.title
+        return typeof title === 'string' && title.trim()
+            ? { ...source, media, body: { format: 'plain_text' as const, text: title } }
+            : source
+    }
     const deletePublicationStatement = sql.statement<
         { changes: number },
         [projectId: string, publicationId: string]
@@ -84,6 +164,16 @@ export function createPublicationDraftLifecycleStore(
         from publications
         where project_id = ?1
           and post_id = ?2
+    `)
+    const listPostPublicationIdsStatement = sql.statement<
+        { readonly id: string },
+        [projectId: string, postId: string]
+    >(`
+        select id
+        from publications
+        where project_id = ?1
+          and post_id = ?2
+        order by created_at, id
     `)
     const deletePostStatement = sql.statement<
         { changes: number },
@@ -174,6 +264,85 @@ export function createPublicationDraftLifecycleStore(
     )
 
     return {
+        /**
+         * Starts a new post from an existing one: the same text and, for every channel still
+         * active, an unscheduled draft with the content that channel had. The original post and
+         * its history are untouched, so a cancelled or published post can be reused safely.
+         */
+        async duplicatePost(input: DuplicatePostInput): Promise<DuplicatePostResult> {
+            return database.sql.transaction(async () => {
+                const projectId = requireNonBlank(input.projectId, 'projectId')
+                const postId = requireNonBlank(input.postId, 'postId')
+                const subjectId = requireNonBlank(input.subjectId, 'subjectId')
+                if ((await options.loadActor(projectId, subjectId)) === null)
+                    return { kind: 'not_found' }
+                const ids = (await listPostPublicationIdsStatement.all(projectId, postId)).map(
+                    row => row.id
+                )
+                if (ids.length === 0) return { kind: 'not_found' }
+                const editors: PublicationEditorState[] = []
+                for (const id of ids) {
+                    const editor = await options.getPublicationEditorState(projectId, id, subjectId)
+                    if (editor === null) return { kind: 'not_found' }
+                    editors.push(editor)
+                }
+                const expired = new Set(
+                    (await listExpiredPostVideos.all(projectId, postId)).map(row => row.assetId)
+                )
+                const copies = []
+                const sources: { readonly id: string; readonly channelId: string }[] = []
+                for (const editor of editors) {
+                    // A moved original lives on as its replacement; copy the destination once.
+                    if (editor.movement?.toPublicationId) continue
+                    if (editor.channel.state !== 'active') continue
+                    sources.push({
+                        id: editor.publication.id,
+                        channelId: editor.publication.channelId,
+                    })
+                    copies.push({
+                        channelId: editor.publication.channelId,
+                        // A draft's latest words, otherwise what the channel had (or published).
+                        targetContent: copyTarget(editor, expired),
+                        deliveryMode: editor.publication.deliveryMode,
+                        scheduledAt: null,
+                        tagIds: (
+                            await listActivePublicationTagIdsStatement.all(
+                                projectId,
+                                editor.publication.id
+                            )
+                        ).map(tag => tag.tagId),
+                    })
+                }
+                if (copies.length === 0) return { kind: 'no_channels' }
+                const source = editors[0]!.post
+                const created = await options.createPost({
+                    projectId,
+                    subjectId,
+                    title: source.title,
+                    sourceContent: copySource(
+                        source,
+                        expired,
+                        copies.map(copy => copy.targetContent)
+                    ),
+                    publications: copies,
+                })
+                if (created === null) return { kind: 'not_found' }
+                // Each copy has its own channel, so the channel pairs a copy with its original.
+                const copiedFrom = created.publications.flatMap(publication => {
+                    const source = sources.find(item => item.channelId === publication.channelId)
+                    return source === undefined
+                        ? []
+                        : [{ sourcePublicationId: source.id, publicationId: publication.id }]
+                })
+                return {
+                    kind: 'duplicated',
+                    post: created.post,
+                    publications: created.publications,
+                    copiedFrom,
+                }
+            }, 'immediate')
+        },
+
         async deleteDraftPublication(
             input: DeleteDraftPublicationInput
         ): Promise<DeleteDraftPublicationResult> {
@@ -211,7 +380,7 @@ export function createPublicationDraftLifecycleStore(
                     publications: [
                         {
                             channelId: editor.publication.channelId,
-                            targetContent: editor.draft.content,
+                            targetContent: copyTarget(editor),
                             deliveryMode: editor.publication.deliveryMode,
                             scheduledAt: null,
                             tagIds,

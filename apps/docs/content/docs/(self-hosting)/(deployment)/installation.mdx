@@ -5,9 +5,9 @@ description: Install Postdot with Docker Compose and configure persistent storag
 
 Postdot runs its API, dashboard, publication worker and scheduler in one Bun
 container. SQLite and local media share one persistent volume. The current release is
-`0.1.0-alpha.14`. This guide uses release-matched Compose/configuration files and the public
-`ghcr.io/postdot/postdot:0.1.0-alpha.14` image, accepted on Linux AMD64 and ARM64.
-Upgrade from `0.1.0-alpha.12` and restoration of its pre-update backup have been
+`0.1.0-alpha.16`. This guide uses release-matched Compose/configuration files and the public
+`ghcr.io/postdot/postdot:0.1.0-alpha.16` image, accepted on Linux AMD64 and ARM64.
+Upgrade from `0.1.0-alpha.14` and restoration of its pre-update backup have been
 validated on both platforms; see the [release record](/docs/releases/). For cluster
 orchestration environments, see the [Kubernetes guide](/docs/kubernetes/) or the
 [Docker Swarm guide](/docs/docker-swarm/).
@@ -21,12 +21,12 @@ Before starting, have these available:
 - OpenSSL to generate the deployment secrets.
 
 Create a new installation directory and download both files from the image's
-[source revision](https://github.com/postdot/postdot/tree/ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9):
+[source revision](https://github.com/postdot/postdot/tree/1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93):
 
 ```sh
 mkdir postdot
 cd postdot
-POSTDOT_SOURCE=ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9
+POSTDOT_SOURCE=1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93
 curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
 curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
 ```
@@ -57,7 +57,7 @@ Git and never publish the output of `docker compose config`, which includes secr
 ### 2. Pull, start and check readiness
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.1.0-alpha.14\n' >> .env
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.1.0-alpha.16\n' >> .env
 docker compose config --quiet
 docker compose pull
 docker compose up -d --no-build --wait
@@ -68,7 +68,7 @@ The readiness request must succeed before you continue. If startup fails, inspec
 `docker compose logs --tail 100 postdot` before changing the configuration.
 
 For reproducible content, replace the tag in `POSTDOT_IMAGE` with
-`ghcr.io/postdot/postdot@sha256:86d51d051b83c2887e021d46fe9d6c52ca21e3431acc9d981e47d69a73af1a0e`.
+`ghcr.io/postdot/postdot@sha256:fc7dc7fad87a00357debc79ea4a71ee5bb2d1dca25e62b7ea76d4aac34185432`.
 See the [release record](/docs/releases/) for its matching source and limits.
 
 To build from source instead, obtain the full repository in a separate directory:
@@ -76,7 +76,7 @@ To build from source instead, obtain the full repository in a separate directory
 ```sh
 git clone https://github.com/postdot/postdot.git postdot-source
 cd postdot-source
-git checkout ef5c4274309c3fe6eb2fc9ad79764f3b94b251b9
+git checkout 1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93
 ```
 
 Repeat the configuration step there, leave `POSTDOT_IMAGE` unset, run
@@ -160,7 +160,8 @@ in its `.env`, along with its own HTTP port and matching origins. Changing the
 Compose project name alone does not change this explicitly named volume.
 
 The image applies database migrations automatically at startup. Upgrading from
-alpha.13 to alpha.14 adds no migration. From alpha.12, expand-only migration 0016 adds
+alpha.14 to alpha.15 applies migrations 0017 through 0031. Alpha.14 added no
+migration. From alpha.12, expand-only migration 0016 adds
 the Assistant leader address record. From alpha.11, expand-only migration 0015 adds multi-provider assistant
 connections and migrates any saved single-provider configuration into the `default`
 connection. From alpha.10, migration 0014 adds encrypted dictation settings; from
@@ -296,6 +297,21 @@ Compose passes `.env` to both the server and maintenance commands. SQLite still
 uses the persistent `/data` volume when media uses S3. After configuration, upload
 an image through Media, reopen it, restart the container and verify that it remains
 available. Configuration validation alone does not prove storage compatibility.
+
+### Set a budget for media uploads
+
+An administrator can limit the space allocated to original media across all
+projects in Studio (**Settings > General > Media storage**), with
+`postdot settings media set --max-source-bytes <bytes>`, the API or MCP. The budget
+applies to the active local or S3-compatible store and takes effect at once. A lower
+budget refuses new uploads and never removes files. `POSTDOT_MEDIA_MAX_SOURCE_BYTES`
+only sets the initial value, for example `10000000000` for 10 GB.
+
+The budget includes completed files, files in the trash and space reserved for
+unfinished imports. Permanently delete eligible files to free space when an
+import is refused. Allow additional storage for previews, temporary local files,
+backups and objects outside Postdot. Use `POSTDOT_MEDIA_MAX_OBJECT_BYTES` to set the
+limit for a single upload.
 
 ### PostgreSQL database
 

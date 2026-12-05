@@ -8,23 +8,25 @@ the selected channel's active profile and connection in Studio before preparing
 a publication. The table describes implemented support; it is not proof of live
 acceptance for every format, account entitlement or permission grant.
 
-| Destination | Publishing                                                | Saved performance / conversations                             |
-| ----------- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| Bluesky     | Text, images, MP4, link card or thread                    | Post observations and public conversation snapshots/replies   |
-| Mastodon    | Text, images, MP4, poll or thread                         | Status observations and public conversation snapshots/replies |
-| DEV.to      | Markdown article with optional cover                      | Article observations; no conversation workflow                |
-| Discord     | Message with images or MP4                                | No native performance/conversation surface                    |
-| X           | Weighted text, images or thread                           | No native performance/conversation surface                    |
-| LinkedIn    | Member/organization text, images or MP4                   | No native performance/conversation surface                    |
-| Telegram    | Message, photo/video, album or anonymous text-answer poll | No native performance/conversation surface                    |
-| Facebook    | Page text, link or up to ten photos                       | No native performance/conversation surface                    |
-| Instagram   | One JPEG or 2–10 JPEGs in a carousel                      | No native performance/conversation surface                    |
-| Manual      | Record your own delivery result                           | No native provider collector                                  |
-| Custom HTTP | Profile-defined request and response interpretation       | No native provider collector                                  |
+| Destination | Publishing                                                | Saved performance / conversations                                                                                    |
+| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Bluesky     | Text, images, MP4, link card, thread or quote             | Post and account observations, public conversation snapshots/replies                                                 |
+| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)  | Status and account observations, public conversation snapshots/replies                                               |
+| DEV.to      | Markdown article with optional cover                      | Article observations and read-only comment snapshots                                                                 |
+| Discord     | Message with images or MP4                                | No native performance/conversation surface                                                                           |
+| X           | Weighted text, images, thread or quote                    | Opt-in metered post and account metrics and recent comment reads. Replies and first comments follow X’s reply rules. |
+| LinkedIn    | Member/organization text, images, MP4 or repost           | Approved Community Management applications can collect post and account metrics, read comments and send replies.     |
+| Telegram    | Message, photo/video, album or anonymous text-answer poll | No native performance/conversation surface                                                                           |
+| Facebook    | Page text, link or up to ten photos                       | Post and Page insights (`read_insights`), comment snapshots, replies, first comments                                 |
+| Instagram   | One JPEG or 2–10 JPEGs in a carousel                      | Media and account insights, comment snapshots, replies and first comments                                            |
+| YouTube     | One MP4, including files eligible for Shorts              | No native performance/conversation surface                                                                           |
+| Manual      | Record your own delivery result                           | No native provider collector                                                                                         |
+| Custom HTTP | Profile-defined request and response interpretation       | No native provider collector                                                                                         |
 
 [First comments](/docs/first-comments/) are a separate automatic-delivery feature
-for native Bluesky and Mastodon publications. They do not add comment support to
-every destination or turn the stored conversation view into an account-wide inbox.
+for native Bluesky, Mastodon, Facebook Page, Instagram and X publications. They do
+not add comment support to every destination or turn the stored conversation view
+into an account-wide inbox.
 
 Existing channels keep their rules until you update them (see
 [update built-in requirements](/docs/channels/#update-built-in-requirements)). Selected publication versions
@@ -35,6 +37,46 @@ Facebook's ten-photo limit is Postdot's application envelope, not a universal
 provider maximum. A link and photo attachments remain separate Facebook formats.
 See [Instagram](/docs/providers/instagram/#publishing-and-media-requirements) and
 [Bluesky link cards](/docs/providers/bluesky/#add-a-link-card) for format details.
+
+## Pin a published post
+
+Mastodon, Bluesky, Discord and Telegram support pinning posts sent by Postdot.
+For threads and albums, the action applies to the first message.
+
+| Destination | Pinning requirements                                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Mastodon    | Reconnect older channels for `write:accounts` and `read:statuses`. Unpin a post if the profile reaches its limit.    |
+| Bluesky     | Reconnect older channels for `repo:app.bsky.actor.profile?action=update`. Pinning replaces the previous profile pin. |
+| Discord     | Give the bot permission to pin messages in the destination channel.                                                  |
+| Telegram    | Give the bot `can_pin_messages` in a group or `can_edit_messages` in a broadcast channel.                            |
+
+X, LinkedIn, Facebook Page, Instagram and DEV Community do not expose pinning
+through their publishing APIs. Manual channels have no platform connection.
+
+## React to or repost a published post
+
+Open the published channel's action menu, choose the action and confirm the
+account shown. Postdot acts on the first message of a thread or album. The menu
+shows the confirmed state and offers undo where the platform supports it.
+
+| Destination | Available actions and requirements                                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon    | Boost and favourite. Reconnect for `write:favourites`. Boost uses `write:statuses`.                                                                                    |
+| Bluesky     | Repost and like. Reconnect for create and delete access to `app.bsky.feed.repost` and `app.bsky.feed.like` and read access to `app.bsky.feed.getPosts`.                |
+| X           | Repost, which uses `tweet.write`. X removed likes from self-serve API plans in April 2026. Confirming a repost may incur an X API charge.                              |
+| Discord     | Add or remove a thumbs-up with Read Message History and Add Reactions. Crossposting requires an announcement channel and has no API undo.                              |
+| Telegram    | Add or remove a thumbs-up in chats that allow it. Reposting forwards the message to the same chat. Undo deletes the forwarded copy if Telegram still permits deletion. |
+| LinkedIn    | Add or remove a reaction with an approved Community Management app and a matching `w_member_social_feed` or `w_organization_social_feed` grant.                        |
+
+For LinkedIn reactions, turn on **Community Management API** in the approved
+application's settings and reconnect the channel. The channel requests the
+additional grant when you reconnect.
+
+When Postdot cannot confirm a platform action, open the channel version and
+select **Check on platform**. Check what happened, then record what you saw.
+If you find a repost, enter its identifier when you have it so Postdot can
+identify the copy if you undo it later. If you confirm that the action did
+not happen, you can retry it from the channel's action menu.
 
 ## Write a thread
 
@@ -50,6 +92,25 @@ text. Mastodon keeps the thread’s visibility, language and content warning;
 choose public, unlisted or followers-only visibility rather than direct messages.
 Existing channels need the shipped thread-capable template and an explicitly
 adapted draft before these controls appear.
+
+When a channel's text is written as a thread in one block, with markers such as
+`[Post 1/3]`, `[Reply]` or `[Quote ...]`, Studio offers **Split into thread** under
+the text. On **All channels**, the same line names each channel that can take the
+thread and opens the split there. The split shows the resulting messages before
+anything changes. The reply goes to the first comment when the channel publishes
+automatically and takes one; otherwise it becomes the last message.
+
+When the post text has the same markers, the split also removes them from it, unless
+you clear that option. Channels added later then start from clean text. Channels
+without threads that use the post text follow it. Other channels that take threads
+keep their marked text, so you can split each of them.
+
+A quote meant for another account cannot go in the thread: it needs the link of the
+published post. The post keeps it as a **pending quote**, shown under the text on
+every tab with a copy button. Once a channel of the post is published, its link
+appears beside the quote. Post the quote from the other account, then remove it
+from the post. **Undo** in the confirmation restores the text and removes the
+pending quote it added.
 
 Automatic delivery sends each reply after its predecessor. A confirmed message
 is retained if a later message fails. Studio shows the confirmed message count;
@@ -71,6 +132,42 @@ For API authoring, add continuations to the destination’s `targetContent`:
     "text": "The first message",
     "media": [],
     "thread": [{ "text": "The second message" }, { "text": "The third message" }]
+}
+```
+
+## Quote a post
+
+Bluesky, X, Mastodon 4.5 and later, and LinkedIn can publish a new post that
+quotes another one. On a channel's tab, choose **Post to quote** under the post
+text, then paste the post's link or pick one of the channel's own published posts.
+The preview shows the quoted post as a card under your text. Other destinations
+do not offer the option.
+
+Postdot checks the link with the platform before it schedules the post, and again
+when it publishes. A link that names no post, a post that was deleted, or a post
+whose author does not allow quotes stops scheduling with the reason.
+
+| Destination | Quote rules                                                                                                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky     | Paste a `bsky.app` post link. Images or a video can accompany the quote. A link card cannot. Postdot reads the post from the public Bluesky AppView and refuses posts whose author disabled quotes.                                                  |
+| X           | Quotes are off until an administrator turns on **Quote posts** for the X application, because X removed quotes from its self-serve API plans. Paste an `x.com` or `twitter.com` post link. Images can accompany the quote. X decides at publication. |
+| Mastodon    | Paste the post link. A link from another server is looked up through your server. The server must run Mastodon 4.5 or later. A quote carries text only. **Who can quote this post** sets the new post's own quote policy.                            |
+| LinkedIn    | Paste the post link. The repost carries your commentary only. When the LinkedIn app cannot read posts, use the link from **Embed this post**, which names the post exactly.                                                                          |
+
+Existing channels need the shipped quote-capable template and an explicitly
+adapted draft before the option appears. In a thread, the quote belongs to the
+first message.
+
+For API, MCP and CLI authoring, set `quoteUrl` in the destination's
+`targetContent`. On Mastodon, `quoteApprovalPolicy` accepts `public`, `followers`
+or `nobody`. The CLI accepts `--quote-url` and `--quote-approval` on
+`postdot publications save`.
+
+```json
+{
+    "text": "Worth reading",
+    "media": [],
+    "quoteUrl": "https://bsky.app/profile/postdot.bsky.social/post/3kq"
 }
 ```
 

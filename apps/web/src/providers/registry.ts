@@ -10,8 +10,23 @@ import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
 import { telegramProvider } from './telegram/definition'
 import { xProvider } from './x/definition'
+import { youtubeProvider } from './youtube/definition'
 
-export const installedProviders = [
+export type BuiltInProviderId =
+    | typeof linkedinProvider.id
+    | typeof blueskyProvider.id
+    | typeof mastodonProvider.id
+    | typeof xProvider.id
+    | typeof discordProvider.id
+    | typeof telegramProvider.id
+    | typeof facebookProvider.id
+    | typeof instagramProvider.id
+    | typeof devtoProvider.id
+    | typeof youtubeProvider.id
+
+export const installedProviders: readonly (ProviderDefinition & {
+    readonly id: BuiltInProviderId
+})[] = [
     linkedinProvider,
     blueskyProvider,
     mastodonProvider,
@@ -21,8 +36,8 @@ export const installedProviders = [
     facebookProvider,
     instagramProvider,
     devtoProvider,
-] as const
-export type BuiltInProviderId = (typeof installedProviders)[number]['id']
+    youtubeProvider,
+]
 
 export function createProviderRegistry(definitions: readonly ProviderDefinition[]) {
     const byId = new Map<string, ProviderDefinition>()
@@ -63,3 +78,5 @@ export function providerTextRule(algorithm: string | null | undefined) {
         .map(provider => providerRegistry.get(provider.id)?.text)
         .find(text => text?.algorithm === algorithm)
 }
+
+export const defaultFirstCommentProvider = blueskyProvider.id

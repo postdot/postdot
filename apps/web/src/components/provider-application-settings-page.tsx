@@ -33,6 +33,7 @@ import {
 } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
+import { defaultHandleResolver, readApplicationCallbacks } from '@/providers/application-settings'
 
 const MAX_PROJECT_LIST_LENGTH = 60
 
@@ -77,9 +78,7 @@ export function ProviderApplicationSettingsPage() {
     const { locale } = useLanguage()
     const queryClient = useQueryClient()
     const [applications, setApplications] = useState<ProviderApplication[] | null>(null)
-    const [facebookCallbackUri, setFacebookCallbackUri] = useState('')
-    const [instagramCallbackUri, setInstagramCallbackUri] = useState('')
-    const [xCallbackUri, setXCallbackUri] = useState<string | null>(null)
+    const [callbacks, setCallbacks] = useState<Readonly<Record<string, string>>>({})
     const [editingId, setEditingId] = useState<string | null>(null)
     const [form, setForm] = useState<ProviderApplicationFormState>(newProviderApplicationForm)
     const [formOpen, setFormOpen] = useState(false)
@@ -103,9 +102,7 @@ export function ProviderApplicationSettingsPage() {
             .then(response => {
                 if (!cancelled) {
                     setApplications(response.applications)
-                    setXCallbackUri(response.xCallbackUri)
-                    setFacebookCallbackUri(response.facebookCallbackUri)
-                    setInstagramCallbackUri(response.instagramCallbackUri)
+                    setCallbacks(readApplicationCallbacks(response))
                     setFormOpen(false)
                 }
             })
@@ -152,13 +149,17 @@ export function ProviderApplicationSettingsPage() {
             name: application.name,
             clientId: application.clientId ?? '',
             clientMetadataUrl: application.clientMetadataUrl ?? '',
-            handleResolver: application.handleResolver ?? 'https://bsky.social',
-            blueskyOAuthMode:
+            handleResolver: application.handleResolver ?? defaultHandleResolver,
+            oauthMode:
                 application.oauthMode === 'web' || application.clientMetadataUrl !== null
                     ? 'web'
                     : 'loopback',
             clientSecret: '',
             isDefault: application.isDefault,
+            quotePostsEnabled: application.quotePostsEnabled,
+            meteredReadsEnabled: application.meteredReadsEnabled,
+            communityManagementEnabled: application.communityManagementEnabled,
+            memberFeedReadEnabled: application.memberFeedReadEnabled,
         })
         setError(null)
         setNotice(null)
@@ -259,9 +260,7 @@ export function ProviderApplicationSettingsPage() {
         void queryClient.invalidateQueries({ queryKey: ['provider-applications'], exact: true })
         const response = await api.listProviderApplications()
         setApplications(response.applications)
-        setXCallbackUri(response.xCallbackUri)
-        setFacebookCallbackUri(response.facebookCallbackUri)
-        setInstagramCallbackUri(response.instagramCallbackUri)
+        setCallbacks(readApplicationCallbacks(response))
     }
 
     async function runAction(action: () => Promise<void>) {
@@ -360,9 +359,7 @@ export function ProviderApplicationSettingsPage() {
                     editingApplication={editingApplication}
                     editingId={editingId}
                     form={form}
-                    xCallbackUri={xCallbackUri ?? ''}
-                    facebookCallbackUri={facebookCallbackUri}
-                    instagramCallbackUri={instagramCallbackUri}
+                    callbacks={callbacks}
                     onCancel={cancelEdit}
                     onFormChange={setForm}
                     onSubmit={event => void handleSubmit(event)}

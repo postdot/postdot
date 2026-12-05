@@ -1,26 +1,36 @@
 import { isXPostTextValid } from '@postdot/x'
-import { xThreadChannelProfile } from '@postdot/x'
 
 import { withThreadExecution } from '../../modules/workflow/providers/thread'
+import { applicationQuotePostsEnabled } from '../quote-contract'
 import type { ProviderWorkerContext } from '../worker-context'
 import { xApplicationPolicy } from './application-policy'
+import { xCommentPolicy } from './comment-policy'
 import { xPublisherConnectionPolicy } from './connection-policy'
+import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { createXProviderAdapter } from './worker'
 export const xModule = {
     id: 'x',
+    comments: xCommentPolicy,
     thread: {
         validateReceipt: (receipt: { externalId: string }) => /^\d+$/.test(receipt.externalId),
     },
     connection: xPublisherConnectionPolicy,
-    profile: xThreadChannelProfile,
+    profile: quoteProfile,
+    quote: quotePolicy,
     application: xApplicationPolicy,
 } as const
 export const createXAdapters = ({ publisher }: ProviderWorkerContext) => {
+    const quotePostsEnabled = (providerApplicationId: string | null) =>
+        applicationQuotePostsEnabled(publisher.providerApplicationStore, providerApplicationId)
     const adapter = createXProviderAdapter({
         oauth: publisher.x,
         resolveOAuth: publisher.resolveXOAuth,
+        quotePostsEnabled,
     })
     return [
+        withThreadExecution(adapter, quoteRevision, isXPostTextValid, {
+            validateReceipt: xModule.thread.validateReceipt,
+        }),
         withThreadExecution(adapter, 'post-v2', isXPostTextValid, {
             validateReceipt: xModule.thread.validateReceipt,
         }),

@@ -1,4 +1,6 @@
 import {
+    MAX_THREAD_MESSAGES,
+    profileSupportsThread,
     formatAssistantLocalTime,
     parseAssistantLocalTime,
     parseAssistantPublishedUrl,
@@ -11,6 +13,12 @@ import {
     type AssistantBlock,
 } from '@postdot/core'
 
+import {
+    assistantAnalyticsProviders,
+    assistantAnalyticsMetricDescription,
+    assistantAnalyticsUnavailable,
+} from '../../providers/operation-registry'
+
 /**
  * The assistant's own tools (SPEC-018 step 2, AI-710). Each one is a short, plain operation
  * built on the public API, so it goes through the same checks as MCP and the CLI, but with
@@ -21,9 +29,10 @@ import {
 export interface AssistantApi {
     /** Calls the API as the person; resolves with the status and the parsed JSON body. */
     call(
-        method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+        method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
         path: string,
-        body?: unknown
+        body?: unknown,
+        structureAcknowledgement?: string
     ): Promise<{ readonly status: number; readonly body: unknown }>
     readonly now: () => number
 }
@@ -73,16 +82,56 @@ function errorMessage(body: unknown, status: number): string {
     return `Postdot answered ${status}`
 }
 
+/** A strict write was refused for structure markers; the value acknowledges that exact body. */
+class StructureRefusalError extends AssistantToolError {
+    constructor(
+        readonly acknowledgement: string,
+        message: string
+    ) {
+        super(message)
+    }
+}
+
 async function ok(
     api: AssistantApi,
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     path: string,
-    body?: unknown
+    body?: unknown,
+    structureAcknowledgement?: string
 ): Promise<Json> {
-    const response = await api.call(method, path, body)
+    const response = await api.call(method, path, body, structureAcknowledgement)
+    const error = isRecord(response.body) ? response.body.error : null
+    if (
+        response.status === 422 &&
+        isRecord(error) &&
+        error.code === 'structured_text_required' &&
+        typeof error.structureAcknowledgement === 'string'
+    )
+        throw new StructureRefusalError(
+            error.structureAcknowledgement,
+            `structureAcknowledgement: ${error.structureAcknowledgement}. ${errorMessage(response.body, response.status)}`
+        )
     if (response.status >= 400)
         throw new AssistantToolError(errorMessage(response.body, response.status))
     return isRecord(response.body) ? response.body : {}
+}
+
+/**
+ * For writes that resend text already saved, such as media or thread messages added to a post
+ * kept as one: a warning about that text is not new, so the write acknowledges it.
+ */
+async function okKeepingSavedText(
+    api: AssistantApi,
+    method: 'PATCH' | 'PUT',
+    path: string,
+    body: unknown
+): Promise<Json> {
+    try {
+        return await ok(api, method, path, body)
+    } catch (error) {
+        if (!(error instanceof StructureRefusalError)) throw error
+        return ok(api, method, path, body, error.acknowledgement)
+    }
 }
 
 export interface AssistantProject {
@@ -148,9 +197,92 @@ async function listChannels(api: AssistantApi, project: Project): Promise<readon
         name: String(channel.name),
         platform: String(channel.profileId ?? 'custom'),
         imageUrl: typeof channel.imageUrl === 'string' ? channel.imageUrl : null,
-        manual: isRecord(channel.execution) && channel.execution.kind === 'manual',
+        manual:
+            channel.executionMode === 'manual' ||
+            (isRecord(channel.execution) && channel.execution.kind === 'manual'),
         active: channel.state === 'active',
     }))
+}
+
+/**
+ * Thread messages and the first comment go in their own fields, per channel. Without a first
+ * comment, a channel with threads ends the thread with the reply, as Studio's split does; other
+ * channels keep the first message only, and the result says so. The post already exists, so a
+ * failed write becomes a note instead of an error that would invite a duplicate retry.
+ */
+async function addStructuredParts(
+    api: AssistantApi,
+    project: Project,
+    publications: readonly Json[],
+    channels: readonly Channel[],
+    input: Record<string, unknown>
+): Promise<string[]> {
+    const thread = Array.isArray(input.thread)
+        ? input.thread.filter((item): item is string => typeof item === 'string' && !!item.trim())
+        : []
+    const firstComment =
+        typeof input.firstComment === 'string' && input.firstComment.trim()
+            ? input.firstComment
+            : null
+    if (thread.length === 0 && firstComment === null) return []
+    const notes: string[] = []
+    for (const publication of publications) {
+        const path = `/api/projects/${encode(project.id)}/publications/${encode(String(publication.id))}`
+        const name = channels.find(item => item.id === publication.channelId)?.name ?? ''
+        try {
+            let commentTaken = false
+            if (firstComment !== null) {
+                const response = await api.call('GET', `${path}/first-comment`)
+                const state = isRecord(response.body) ? response.body : null
+                if (response.status === 200 && state?.canConfigure === true) {
+                    await ok(api, 'PUT', `${path}/first-comment`, {
+                        text: firstComment,
+                        delaySeconds: 0,
+                        expectedRevision: 0,
+                    })
+                    commentTaken = true
+                }
+            }
+            const messages =
+                firstComment !== null && !commentTaken ? [...thread, firstComment] : thread
+            let threadTaken = false
+            if (messages.length > 0) {
+                const body = await ok(api, 'GET', `${path}/editor`)
+                const editor = isRecord(body.editor) ? body.editor : {}
+                const profile = isRecord(editor.profile) ? editor.profile.profile : null
+                const draft = isRecord(editor.draft) ? editor.draft : null
+                if (
+                    isRecord(profile) &&
+                    draft &&
+                    profileSupportsThread(profile as { contentSchema: unknown })
+                ) {
+                    await okKeepingSavedText(api, 'PATCH', `${path}/draft`, {
+                        expectedRevision: draft.revision,
+                        targetContent: {
+                            ...(isRecord(draft.content) ? draft.content : {}),
+                            thread: messages
+                                .slice(0, MAX_THREAD_MESSAGES - 1)
+                                .map(text => ({ text })),
+                        },
+                    })
+                    threadTaken = true
+                } else if (thread.length > 0)
+                    notes.push(`${name} has no thread messages: only the first message is there.`)
+            }
+            if (firstComment !== null && !commentTaken)
+                notes.push(
+                    threadTaken
+                        ? `${name} takes no first comment here: the reply is the last thread message.`
+                        : `${name} takes no first comment here: post the reply by hand after publishing.`
+                )
+        } catch (error) {
+            if (!(error instanceof AssistantToolError)) throw error
+            notes.push(
+                `${name}: the draft exists, but its thread or first comment was not saved (${error.message}). Fix that draft; do not create the post again.`
+            )
+        }
+    }
+    return notes
 }
 
 function stringList(value: unknown, field: string): string[] {
@@ -377,6 +509,30 @@ async function readPublicationTarget(
     }
 }
 
+function toApprovalPostTarget(
+    item: Readonly<Record<string, unknown>>,
+    postId: string,
+    channelById: ReadonlyMap<string, Channel>
+): AssistantApprovalTarget {
+    const channelId = typeof item.channelId === 'string' ? item.channelId : undefined
+    const channel = channelId ? channelById.get(channelId) : undefined
+    return {
+        id: String(item.id),
+        postId,
+        title: typeof item.postTitle === 'string' ? item.postTitle : null,
+        ...(channelId ? { channelId } : {}),
+        channelName: String(item.channelName ?? channel?.name ?? ''),
+        ...(channel ? { channelProfileId: channel.platform } : {}),
+        channelImageUrl: channel?.imageUrl ?? null,
+        state: String(item.state ?? ''),
+        scheduledAt: typeof item.scheduledAt === 'number' ? item.scheduledAt : null,
+        publishedAt: typeof item.publishedAt === 'number' ? item.publishedAt : null,
+        externalUrl: typeof item.externalUrl === 'string' ? item.externalUrl : null,
+        draftRevision: typeof item.draftRevision === 'number' ? item.draftRevision : null,
+        updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : null,
+    }
+}
+
 async function listPostPublicationsBounded(
     api: AssistantApi,
     project: Project,
@@ -398,21 +554,7 @@ async function listPostPublicationsBounded(
         )
         for (const item of Array.isArray(body.publications) ? body.publications : []) {
             if (!isRecord(item) || String(item.postId ?? '') !== postId) continue
-            const channelId = typeof item.channelId === 'string' ? item.channelId : undefined
-            const channel = channelId ? channelById.get(channelId) : undefined
-            targets.push({
-                id: String(item.id),
-                postId,
-                title: typeof item.postTitle === 'string' ? item.postTitle : null,
-                ...(channelId ? { channelId } : {}),
-                channelName: String(item.channelName ?? channel?.name ?? ''),
-                ...(channel ? { channelProfileId: channel.platform } : {}),
-                channelImageUrl: channel?.imageUrl ?? null,
-                state: String(item.state ?? ''),
-                scheduledAt: typeof item.scheduledAt === 'number' ? item.scheduledAt : null,
-                draftRevision: null,
-                updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : null,
-            })
+            targets.push(toApprovalPostTarget(item, postId, channelById))
         }
         const next = typeof body.nextCursor === 'string' && body.nextCursor ? body.nextCursor : null
         if (next === null) break
@@ -424,6 +566,231 @@ async function listPostPublicationsBounded(
 
 const APPROVAL_CONFLICT_MESSAGE =
     'One or more publications changed after approval. Review them and ask again.'
+const POST_APPROVAL_CONFLICT_MESSAGE = 'This post changed after approval. Review it and ask again.'
+const postParameter = {
+    type: 'string',
+    description: 'The post id from read_reference, read_publication or create_draft.',
+}
+
+interface PostPolicyPermissions {
+    readonly canDeletePosts: boolean
+    readonly canRemovePublishedPosts: boolean
+}
+
+async function readProjectPostPermissions(
+    api: AssistantApi,
+    project: Project
+): Promise<PostPolicyPermissions> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/policy`)
+    const permissions = isRecord(body.permissions) ? body.permissions : {}
+    return {
+        canDeletePosts: permissions.canDeletePosts === true,
+        canRemovePublishedPosts: permissions.canRemovePublishedPosts === true,
+    }
+}
+
+interface PostSnapshotRecord {
+    readonly id: string
+    readonly title: string | null
+    readonly sourceRevision: number
+    readonly targets: readonly AssistantApprovalTarget[]
+    readonly activeChannels: readonly AssistantApprovalChannel[]
+}
+
+async function readPostSnapshotRecord(
+    api: AssistantApi,
+    project: Project,
+    postId: string
+): Promise<PostSnapshotRecord> {
+    const current = await ok(
+        api,
+        'GET',
+        `/api/projects/${encode(project.id)}/posts/${encode(postId)}?includePublications=true`
+    )
+    const post = isRecord(current.post) ? current.post : null
+    if (post === null || typeof post.sourceRevision !== 'number')
+        throw new AssistantToolError(`No post ${postId} in ${project.name}.`)
+    if (!Array.isArray(current.publications) || !current.publications.every(isRecord))
+        throw new AssistantToolError('Could not review every channel of this post.')
+    const channels = await listChannels(api, project)
+    const channelById = new Map(channels.map(channel => [channel.id, channel]))
+    const targets = current.publications.map(item =>
+        toApprovalPostTarget(item, postId, channelById)
+    )
+    const seen = new Set<string>()
+    const activeChannels: AssistantApprovalChannel[] = []
+    for (const item of current.publications) {
+        if (
+            item.replaced === true ||
+            typeof item.channelId !== 'string' ||
+            seen.has(item.channelId)
+        )
+            continue
+        const active = channelById.get(item.channelId)
+        if (!active?.active) continue
+        seen.add(item.channelId)
+        activeChannels.push({
+            id: active.id,
+            name: active.name,
+            profileId: active.platform,
+            imageUrl: active.imageUrl,
+        })
+    }
+    return {
+        id: postId,
+        title: typeof post.title === 'string' ? post.title : null,
+        sourceRevision: post.sourceRevision,
+        targets,
+        activeChannels,
+    }
+}
+
+interface TrashedPostSnapshotRecord {
+    readonly id: string
+    readonly title: string | null
+    readonly deletedAt: number
+    readonly targets: readonly AssistantApprovalTarget[]
+}
+
+async function readTrashedPostRecord(
+    api: AssistantApi,
+    project: Project,
+    postId: string
+): Promise<TrashedPostSnapshotRecord> {
+    const body = await ok(api, 'GET', `/api/projects/${encode(project.id)}/trash/posts`)
+    const trashed = (Array.isArray(body.posts) ? body.posts : [])
+        .filter(isRecord)
+        .find(item => String(item.id) === postId)
+    if (trashed === undefined || typeof trashed.deletedAt !== 'number')
+        throw new AssistantToolError(`No trashed post ${postId} in ${project.name}.`)
+    const channels = await listChannels(api, project)
+    const channelById = new Map(channels.map(channel => [channel.id, channel]))
+    const title = typeof trashed.title === 'string' ? trashed.title : null
+    const targets: AssistantApprovalTarget[] = (
+        Array.isArray(trashed.publications) ? trashed.publications : []
+    )
+        .filter(isRecord)
+        .map(item => {
+            const channelId = typeof item.channelId === 'string' ? item.channelId : undefined
+            const channel = channelId ? channelById.get(channelId) : undefined
+            return {
+                id: String(item.id),
+                postId,
+                title,
+                ...(channelId ? { channelId } : {}),
+                channelName: String(item.channelName ?? channel?.name ?? ''),
+                ...(channel ? { channelProfileId: channel.platform } : {}),
+                channelImageUrl: channel?.imageUrl ?? null,
+                state: String(item.state ?? ''),
+                scheduledAt: typeof item.scheduledAt === 'number' ? item.scheduledAt : null,
+                publishedAt: typeof item.publishedAt === 'number' ? item.publishedAt : null,
+                externalUrl: typeof item.externalUrl === 'string' ? item.externalUrl : null,
+                draftRevision: null,
+                updatedAt: null,
+            }
+        })
+    return { id: postId, title, deletedAt: trashed.deletedAt, targets }
+}
+
+function sameApprovalTarget(
+    pinned: AssistantApprovalTarget,
+    current: AssistantApprovalTarget
+): boolean {
+    return (
+        current.channelId === pinned.channelId &&
+        current.channelName === pinned.channelName &&
+        current.channelProfileId === pinned.channelProfileId &&
+        current.channelImageUrl === pinned.channelImageUrl &&
+        current.state === pinned.state &&
+        current.scheduledAt === pinned.scheduledAt &&
+        (current.publishedAt ?? null) === (pinned.publishedAt ?? null) &&
+        (current.externalUrl ?? null) === (pinned.externalUrl ?? null) &&
+        (current.draftRevision ?? null) === (pinned.draftRevision ?? null) &&
+        (current.updatedAt ?? null) === (pinned.updatedAt ?? null)
+    )
+}
+
+function assertSameTargetSet(
+    pinned: readonly AssistantApprovalTarget[],
+    current: readonly AssistantApprovalTarget[]
+): void {
+    if (current.length !== pinned.length)
+        throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+    const byId = new Map(current.map(target => [target.id, target]))
+    for (const target of pinned) {
+        const live = byId.get(target.id)
+        if (live === undefined || !sameApprovalTarget(target, live))
+            throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+    }
+}
+
+async function verifyPinnedPost(
+    api: AssistantApi,
+    project: Project,
+    postId: string,
+    snapshot: AssistantApprovalSnapshot,
+    options?: { readonly verifyActiveChannels?: boolean }
+): Promise<PostSnapshotRecord> {
+    if (!snapshot.post || snapshot.post.id !== postId)
+        throw new AssistantToolError('Approval details do not match this post. Ask again.')
+    let current: PostSnapshotRecord
+    try {
+        current = await readPostSnapshotRecord(api, project, postId)
+    } catch (error) {
+        if (error instanceof AssistantToolError)
+            throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+        throw error
+    }
+    if (
+        snapshot.targetsTruncated ||
+        current.title !== snapshot.post.title ||
+        current.sourceRevision !== snapshot.post.sourceRevision
+    ) {
+        throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+    }
+    assertSameTargetSet(snapshot.targets, current.targets)
+    if (options?.verifyActiveChannels === true) {
+        const pinnedIds = new Set((snapshot.channels ?? []).map(channel => channel.id))
+        if (
+            pinnedIds.size !== current.activeChannels.length ||
+            current.activeChannels.some(channel => !pinnedIds.has(channel.id))
+        ) {
+            throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+        }
+    }
+    return current
+}
+
+async function verifyPinnedTrashedPost(
+    api: AssistantApi,
+    project: Project,
+    postId: string,
+    snapshot: AssistantApprovalSnapshot
+): Promise<TrashedPostSnapshotRecord> {
+    if (!snapshot.post || snapshot.post.id !== postId)
+        throw new AssistantToolError('Approval details do not match this post. Ask again.')
+    let current: TrashedPostSnapshotRecord
+    try {
+        current = await readTrashedPostRecord(api, project, postId)
+    } catch (error) {
+        if (error instanceof AssistantToolError)
+            throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+        throw error
+    }
+    if (current.title !== snapshot.post.title || current.deletedAt !== snapshot.post.deletedAt)
+        throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+    assertSameTargetSet(snapshot.targets, current.targets)
+    return current
+}
+
+function isWriteConflict(response: { readonly status: number; readonly body: unknown }): boolean {
+    return (
+        response.status === 409 &&
+        isRecord(response.body) &&
+        isRecord(response.body.error) &&
+        response.body.error.code === 'write_conflict'
+    )
+}
 
 async function verifyPinnedTargets(
     api: AssistantApi,
@@ -575,6 +942,97 @@ export async function captureApprovalSnapshot(
                 ...cross,
                 targets: [target],
                 ...(parsedUrl === undefined ? {} : { url: parsedUrl }),
+            }
+        }
+        case 'cancel_post': {
+            const postId = recordId(input.post, 'post')
+            const record = await readPostSnapshotRecord(api, project, postId)
+            if (record.targets.some(target => target.state === 'publishing'))
+                throw new AssistantToolError('A channel is being sent; try again in a moment.')
+            if (!record.targets.some(target => target.state === 'scheduled'))
+                throw new AssistantToolError('This post has no scheduled channels to cancel.')
+            return {
+                project,
+                ...cross,
+                post: {
+                    id: record.id,
+                    title: record.title,
+                    sourceRevision: record.sourceRevision,
+                },
+                targets: record.targets,
+            }
+        }
+        case 'duplicate_post': {
+            const postId = recordId(input.post, 'post')
+            const record = await readPostSnapshotRecord(api, project, postId)
+            if (record.activeChannels.length === 0)
+                throw new AssistantToolError('None of this post’s channels is active any more.')
+            return {
+                project,
+                ...cross,
+                post: {
+                    id: record.id,
+                    title: record.title,
+                    sourceRevision: record.sourceRevision,
+                },
+                targets: record.targets,
+                channels: record.activeChannels,
+            }
+        }
+        case 'delete_post': {
+            const postId = recordId(input.post, 'post')
+            const record = await readPostSnapshotRecord(api, project, postId)
+            const permissions = await readProjectPostPermissions(api, project)
+            if (!permissions.canDeletePosts)
+                throw new AssistantToolError('An editor project role is required to delete posts.')
+            if (record.targets.some(target => target.state === 'publishing'))
+                throw new AssistantToolError('A channel is being sent; try again in a moment.')
+            if (record.targets.some(target => target.state === 'ambiguous'))
+                throw new AssistantToolError(
+                    'A channel is waiting for someone to record what happened; settle it before deleting the post.'
+                )
+            if (
+                record.targets.some(target => target.state === 'published') &&
+                !permissions.canRemovePublishedPosts
+            ) {
+                throw new AssistantToolError(
+                    'Only project owners can remove a post with a published channel, unless the project lets editors do it.'
+                )
+            }
+            return {
+                project,
+                ...cross,
+                post: {
+                    id: record.id,
+                    title: record.title,
+                    sourceRevision: record.sourceRevision,
+                },
+                targets: record.targets,
+            }
+        }
+        case 'restore_post': {
+            const postId = recordId(input.post, 'post')
+            const record = await readTrashedPostRecord(api, project, postId)
+            const permissions = await readProjectPostPermissions(api, project)
+            if (!permissions.canDeletePosts)
+                throw new AssistantToolError('An editor project role is required to restore posts.')
+            if (
+                record.targets.some(target => target.state === 'published') &&
+                !permissions.canRemovePublishedPosts
+            ) {
+                throw new AssistantToolError(
+                    'Only project owners can remove a post with a published channel, unless the project lets editors do it.'
+                )
+            }
+            return {
+                project,
+                ...cross,
+                post: {
+                    id: record.id,
+                    title: record.title,
+                    deletedAt: record.deletedAt,
+                },
+                targets: record.targets,
             }
         }
         case 'retry_failed':
@@ -832,12 +1290,37 @@ export const assistantTools: readonly AssistantToolSpec[] = [
     {
         name: 'create_draft',
         description:
-            'Create a post as unscheduled drafts on some channels. Nothing is published or scheduled.',
+            'Create a post as unscheduled drafts on some channels. Nothing is published or scheduled. Use thread and firstComment for separate messages. Preserve intentional markers in single-post text. A quote from another account is a separate create_draft on that account’s channel.',
         parameters: {
             type: 'object',
             properties: {
                 project: projectParameter,
-                text: { type: 'string', minLength: 1, maxLength: 20_000 },
+                text: {
+                    type: 'string',
+                    minLength: 1,
+                    maxLength: 20_000,
+                    description: 'The complete single post or the first message of a thread.',
+                },
+                thread: {
+                    type: 'array',
+                    items: { type: 'string', minLength: 1, maxLength: 20_000 },
+                    maxItems: MAX_THREAD_MESSAGES - 1,
+                    description:
+                        'The messages that follow the first one, in order, on channels with threads.',
+                },
+                firstComment: {
+                    type: 'string',
+                    minLength: 1,
+                    maxLength: 8_000,
+                    description:
+                        'A reply Postdot posts under the publication after it goes out, on channels published automatically that take one. Elsewhere it ends the thread.',
+                },
+                structureAcknowledgement: {
+                    type: 'string',
+                    pattern: '^[a-f0-9]{64}$',
+                    description:
+                        'Copy from a rejected create_draft call to retry with the same inputs once the person has made clear that the text should stay as one post. Otherwise omit.',
+                },
                 title: { type: 'string', maxLength: 200, description: 'A short internal title.' },
                 channels: {
                     type: 'array',
@@ -888,7 +1371,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 mediaIds === undefined || (Array.isArray(mediaIds) && mediaIds.length === 0)
                     ? []
                     : await resolveMedia(api, project, mediaIds)
-            const body = await ok(api, 'POST', `/api/projects/${encode(project.id)}/posts`, {
+            const draft = {
                 title: typeof input.title === 'string' && input.title.trim() ? input.title : null,
                 sourceContent: {
                     body: { text: String(input.text), format: 'plain_text' },
@@ -898,18 +1381,38 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     channelId: channel.id,
                     deliveryMode: channel.manual ? 'manual' : 'automatic',
                 })),
+            }
+            const acknowledgement =
+                typeof input.structureAcknowledgement === 'string' &&
+                /^[a-f0-9]{64}$/.test(input.structureAcknowledgement)
+                    ? input.structureAcknowledgement
+                    : undefined
+            const body = await ok(
+                api,
+                'POST',
+                `/api/projects/${encode(project.id)}/posts`,
+                draft,
+                acknowledgement
+            )
+            const created = (Array.isArray(body.publications) ? body.publications : []).filter(
+                isRecord
+            )
+            const notes = await addStructuredParts(api, project, created, chosen, input)
+            const publications = created.map(publication => {
+                const channel = chosen.find(item => item.id === publication.channelId)
+                return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
             })
-            const publications = (Array.isArray(body.publications) ? body.publications : [])
-                .filter(isRecord)
-                .map(publication => {
-                    const channel = chosen.find(item => item.id === publication.channelId)
-                    return `- ${String(publication.id)} on ${channel?.name ?? ''} | ${studioProjectPath(project.id)}/publications/${encode(String(publication.id))}`
-                })
             const attached =
                 media.length === 0
                     ? ''
                     : `\nMedia attached: ${media.map(item => item.name).join(', ')}.`
-            return `Draft created. Publications:\n${publications.join('\n')}${attached}`
+            const keptText =
+                acknowledgement &&
+                Array.isArray(body.structureWarnings) &&
+                body.structureWarnings.length > 0
+                    ? '\nThe flagged text was kept as written.'
+                    : ''
+            return `Draft created. Publications:\n${publications.join('\n')}${attached}${keptText}${notes.length ? `\n${notes.join('\n')}` : ''}`
         },
     },
     {
@@ -959,7 +1462,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                 item => !known.has(item.id)
             )
             if (added.length === 0) return 'These media are already attached to the post.'
-            await ok(api, 'PATCH', path, {
+            await okKeepingSavedText(api, 'PATCH', path, {
                 expectedSourceRevision: pinnedRevision,
                 sourceContent: { ...source, media: [...existing, ...added.map(mediaSelection)] },
             })
@@ -1126,6 +1629,184 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         },
     },
     {
+        name: 'cancel_post',
+        description:
+            'Cancel every scheduled channel of a post so none of them are delivered. Drafts, published and failed channels stay as they are, and nothing is deleted. Never call unless the person asked to cancel this post. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: postParameter,
+            },
+            required: ['project', 'post'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const postId = snapshot?.post ? snapshot.post.id : recordId(input.post, 'post')
+            const expectedPublicationIds = snapshot
+                ? (await verifyPinnedPost(api, project, postId, snapshot)).targets
+                      .filter(target => target.state === 'scheduled')
+                      .map(target => target.id)
+                : undefined
+            const response = await api.call(
+                'POST',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/cancel`,
+                expectedPublicationIds === undefined || expectedPublicationIds.length > 100
+                    ? {}
+                    : { expectedPublicationIds }
+            )
+            if (isWriteConflict(response))
+                throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+            if (response.status >= 400)
+                throw new AssistantToolError(errorMessage(response.body, response.status))
+            const body = isRecord(response.body) ? response.body : {}
+            const cancelled = Array.isArray(body.publications) ? body.publications.length : 0
+            return `Cancelled ${cancelled} scheduled channel${cancelled === 1 ? '' : 's'} of the post. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
+        },
+    },
+    {
+        name: 'duplicate_post',
+        description:
+            'Duplicate a post as a new unscheduled draft on its active channels, keeping the original post and its history unchanged. Use it to reuse a cancelled or published post. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: postParameter,
+            },
+            required: ['project', 'post'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const postId = snapshot?.post ? snapshot.post.id : recordId(input.post, 'post')
+            if (snapshot) {
+                await verifyPinnedPost(api, project, postId, snapshot, {
+                    verifyActiveChannels: true,
+                })
+            }
+            const body = await ok(
+                api,
+                'POST',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/duplicate`,
+                {}
+            )
+            const createdPost = isRecord(body.post) ? body.post : {}
+            const newPostId = typeof createdPost.id === 'string' ? createdPost.id : ''
+            const channels = await listChannels(api, project)
+            const channelNames = new Map(channels.map(channel => [channel.id, channel.name]))
+            const publications = (Array.isArray(body.publications) ? body.publications : [])
+                .filter(isRecord)
+                .map(publication => {
+                    const pubId = String(publication.id)
+                    const channelName = channelNames.get(String(publication.channelId ?? '')) ?? ''
+                    return `- ${pubId}${channelName ? ` on ${channelName}` : ''} | ${studioProjectPath(project.id)}/publications/${encode(pubId)}`
+                })
+            const postPath = newPostId
+                ? ` | ${studioProjectPath(project.id)}/posts/${encode(newPostId)}`
+                : ''
+            return [
+                `Duplicated as a new draft${newPostId ? ` (post ${newPostId})` : ''}.${postPath}`,
+                ...(publications.length > 0 ? ['Publications:', ...publications] : []),
+            ].join('\n')
+        },
+    },
+    {
+        name: 'delete_post',
+        description:
+            'Move a post to the trash, where it stays for the retention period before it is deleted forever. Scheduled channels are cancelled. Published copies stay on their platforms and are only removed from Postdot. Never call unless the person asked to delete this post. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: postParameter,
+            },
+            required: ['project', 'post'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const postId = snapshot?.post ? snapshot.post.id : recordId(input.post, 'post')
+            const pinned = snapshot
+                ? await verifyPinnedPost(api, project, postId, snapshot)
+                : undefined
+            const expectedPublishedPublicationIds = pinned
+                ? pinned.targets
+                      .filter(target => target.state === 'published')
+                      .map(target => target.id)
+                : undefined
+            const response = await api.call(
+                'DELETE',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}`,
+                expectedPublishedPublicationIds === undefined ||
+                    expectedPublishedPublicationIds.length > 100
+                    ? {}
+                    : { expectedPublishedPublicationIds }
+            )
+            if (isWriteConflict(response))
+                throw new AssistantToolError(POST_APPROVAL_CONFLICT_MESSAGE)
+            if (response.status >= 400)
+                throw new AssistantToolError(errorMessage(response.body, response.status))
+            const body = isRecord(response.body) ? response.body : {}
+            const deleted = isRecord(body.post) ? body.post : {}
+            const publications = (
+                Array.isArray(deleted.publications) ? deleted.publications : []
+            ).filter(isRecord)
+            const publishedChannels = publications
+                .filter(item => item.state === 'published')
+                .map(item => String(item.channelName ?? ''))
+                .filter(Boolean)
+            const platformNote =
+                publishedChannels.length > 0
+                    ? ` Published copies on ${publishedChannels.join(', ')} stay on their platforms; Postdot only moved its own copy to the trash.`
+                    : ''
+            return `Moved post to the trash.${platformNote} | ${studioProjectPath(project.id)}/queue`
+        },
+    },
+    {
+        name: 'restore_post',
+        description:
+            'Restore a post from the trash exactly as it was. Cancelled channels stay cancelled and nothing is rescheduled. The person approves it first.',
+        parameters: {
+            type: 'object',
+            properties: {
+                project: projectParameter,
+                post: postParameter,
+            },
+            required: ['project', 'post'],
+            additionalProperties: false,
+        },
+        approval: true,
+        write: true,
+        async run(input, api, snapshot) {
+            const project = snapshot
+                ? await resolveProject(api, snapshot.project.id, true)
+                : await resolveProject(api, input.project)
+            const postId = snapshot?.post ? snapshot.post.id : recordId(input.post, 'post')
+            if (snapshot) await verifyPinnedTrashedPost(api, project, postId, snapshot)
+            await ok(
+                api,
+                'POST',
+                `/api/projects/${encode(project.id)}/posts/${encode(postId)}/restore`,
+                {}
+            )
+            return `Restored post from the trash. Cancelled channels stay cancelled and nothing was rescheduled. | ${studioProjectPath(project.id)}/posts/${encode(postId)}`
+        },
+    },
+    {
         name: 'mark_published',
         description:
             'Record that the person published a by-hand publication themselves, with its address if known. The person approves it first.',
@@ -1224,6 +1905,9 @@ export const assistantKeyCapabilities = [
     'project:read',
     'publication:manage',
     'publication:dispatch',
+    'publication:delete',
+    'memory:read',
+    'memory:write',
 ] as const
 
 interface DisplayResult {
@@ -1458,11 +2142,10 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
             properties: {
                 project: projectParameter,
                 publication: publicationParameter,
-                provider: { type: 'string', enum: ['bluesky', 'mastodon', 'devto'] },
+                provider: { type: 'string', enum: [...assistantAnalyticsProviders] },
                 metric: {
                     type: 'string',
-                    description:
-                        'Exact provider metric key, such as Bluesky likeCount, Mastodon favourites_count or DEV page_views.',
+                    description: assistantAnalyticsMetricDescription,
                 },
                 from: dateParameter,
                 until: {
@@ -1476,11 +2159,8 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
         async run(input, api) {
             const project = await resolveProject(api, input.project)
             const id = publicationId(input)
-            const provider = input.provider
-            if (provider !== 'bluesky' && provider !== 'mastodon' && provider !== 'devto')
-                throw new AssistantToolError(
-                    'Saved engagement is available for Bluesky, Mastodon and DEV.'
-                )
+            const provider = assistantAnalyticsProviders.find(id => id === input.provider)
+            if (!provider) throw new AssistantToolError(assistantAnalyticsUnavailable)
             const metric = requiredText(input.metric, 'an engagement metric')
             if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(metric))
                 throw new AssistantToolError('Use an exact provider metric key.')

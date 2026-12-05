@@ -27,6 +27,7 @@ import {
     type PublicationComposerDraftResponse,
     type MediaListOptions,
     type ChannelCreationProfile,
+    type ChannelPlatformProfile,
     type DraftProfileAdoptionInput,
 } from '@postdot/client'
 
@@ -42,7 +43,7 @@ export {
     type WebhookDeliveryEventType,
     type WebhookEventType,
 } from '@postdot/core'
-import type { WebhookEventType } from '@postdot/core'
+import type { RemoteEditContent, WebhookEventType } from '@postdot/core'
 export type PublicationSummary = PublicationSummaryPage['publications'][number]
 export type ProviderAnalyticsItem = ProviderAnalyticsItemContract
 
@@ -151,6 +152,12 @@ function parsePublicationComposerDraft(
 }
 
 export type ProjectAnalytics = Awaited<ReturnType<typeof api.getProjectAnalytics>>
+export type TrashedPost = Awaited<ReturnType<typeof api.listTrashedPosts>>['posts'][number]
+export type ProjectPolicy = Awaited<ReturnType<typeof api.getProjectPolicy>>
+export type AssistantMemory = Awaited<
+    ReturnType<typeof api.listAssistantMemories>
+>['memories'][number]
+export type AssistantMemoryTopic = AssistantMemory['topic']
 
 export const api = {
     async getProjectAnalytics(
@@ -353,12 +360,6 @@ export const api = {
         return unwrap(await client.api.settings.assistant.put(input))
     },
 
-    async testAssistantSettings(
-        input: Parameters<(typeof client.api.settings)['assistant']['test']['post']>[0]
-    ) {
-        return unwrap(await client.api.settings.assistant.test.post(input))
-    },
-
     async listAssistantConnections() {
         return unwrap(await client.api.settings.assistant.connections.get())
     },
@@ -412,6 +413,58 @@ export const api = {
         >[0]
     ) {
         return unwrap(await client.api.settings.assistant.transcription.test.post(input))
+    },
+
+    // Assistant memory (ADR-106): the person's own preferences.
+    async listAssistantMemories(project?: string) {
+        return unwrap(
+            await client.api.assistant.memories.get({
+                query: project === undefined ? {} : { project },
+            })
+        )
+    },
+
+    async saveAssistantMemory(
+        input: Parameters<(typeof client.api.assistant)['memories']['post']>[0]
+    ) {
+        return unwrap(await client.api.assistant.memories.post(input))
+    },
+
+    async updateAssistantMemory(
+        memoryId: string,
+        input: Parameters<ReturnType<(typeof client.api.assistant)['memories']>['patch']>[0]
+    ) {
+        return unwrap(await client.api.assistant.memories({ memoryId }).patch(input))
+    },
+
+    async deleteAssistantMemory(memoryId: string) {
+        return unwrap(await client.api.assistant.memories({ memoryId }).delete())
+    },
+
+    async clearAssistantMemories() {
+        return unwrap(
+            await client.api.assistant.memories.delete(undefined, { query: { confirm: 'true' } })
+        )
+    },
+
+    async getAssistantMemorySettings() {
+        return unwrap(await client.api.assistant['memory-settings'].get())
+    },
+
+    async saveAssistantMemorySettings(enabled: boolean) {
+        return unwrap(await client.api.assistant['memory-settings'].put({ enabled }))
+    },
+
+    async listAssistantMemoryCounts() {
+        return unwrap(await client.api.settings.assistant.memories.get())
+    },
+
+    async eraseAssistantMemories(userId?: string) {
+        return unwrap(
+            await client.api.settings.assistant.memories.delete(undefined, {
+                query: { confirm: 'true', ...(userId === undefined ? {} : { userId }) },
+            })
+        )
     },
 
     async getSingleSignOnSettings() {
@@ -991,6 +1044,26 @@ export const api = {
         )
     },
 
+    async getProjectMediaRetention(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).media.retention.get())
+    },
+
+    async setProjectMediaRetention(projectId: string, videoRetentionDays: number | null) {
+        return unwrap(
+            await client.api.projects({ projectId }).media.retention.put({ videoRetentionDays })
+        )
+    },
+
+    async getVideoRetention(projectId: string, assetId: string) {
+        return unwrap(await client.api.projects({ projectId }).media({ assetId }).retention.get())
+    },
+
+    async setVideoRetention(projectId: string, assetId: string, temporary: boolean) {
+        return unwrap(
+            await client.api.projects({ projectId }).media({ assetId }).retention.put({ temporary })
+        )
+    },
+
     async getMediaUsage(projectId: string, assetId: string) {
         return unwrap(await client.api.projects({ projectId }).media({ assetId }).usage.get())
     },
@@ -1260,9 +1333,28 @@ export const api = {
     async createChannel(
         projectId: string,
         name: string,
-        profile: ChannelCreationProfile = 'manual-message'
+        profile: ChannelCreationProfile = 'manual-message',
+        executionMode?: 'automatic' | 'manual'
     ) {
-        return unwrap(await client.api.projects({ projectId }).channels.post({ name, profile }))
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels.post({ name, profile, ...(executionMode ? { executionMode } : {}) })
+        )
+    },
+
+    /** Gives a channel published by hand with generic rules a platform's rules (GH #146). */
+    async convertChannelProfile(
+        projectId: string,
+        channelId: string,
+        profile: ChannelPlatformProfile
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                .profile.upgrade.post({ profile })
+        )
     },
 
     async renameChannel(
@@ -1444,6 +1536,32 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).posts({ postId }).get())
     },
 
+    async listPostPendingQuotes(projectId: string, postId: string) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts({ postId })['pending-quotes'].get()
+        )
+    },
+
+    async addPostPendingQuote(
+        projectId: string,
+        postId: string,
+        input: WebApiRequests['addPostPendingQuote']
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts({ postId })['pending-quotes'].post(input)
+        )
+    },
+
+    async removePostPendingQuote(projectId: string, postId: string, quoteId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                ['pending-quotes']({ quoteId })
+                .delete()
+        )
+    },
+
     async savePostComposition(
         projectId: string,
         postId: string,
@@ -1537,6 +1655,7 @@ export const api = {
             ...(options.limit === undefined ? {} : { limit: options.limit }),
             ...(options.sort === undefined ? {} : { sort: options.sort }),
             ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+            ...(options.postId === undefined ? {} : { postId: options.postId }),
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),
@@ -1764,6 +1883,210 @@ export const api = {
         )
     },
 
+    /** Cancels every scheduled channel of a post; the confirmed set guards against changes. */
+    async cancelPost(projectId: string, postId: string, expectedPublicationIds: readonly string[]) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .cancel.post({
+                    expectedPublicationIds: [...expectedPublicationIds],
+                })
+        )
+    },
+
+    async duplicatePost(projectId: string, postId: string) {
+        return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
+    },
+
+    async getPublicationPlatformEdit(projectId: string, publicationId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['edit-remote'].get()
+        )
+    },
+
+    async editPublicationOnPlatform(
+        projectId: string,
+        publicationId: string,
+        input: {
+            requestId: string
+            expectedExternalId: string
+            expectedRevision: string | null
+            content: RemoteEditContent
+        }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['edit-remote'].post({
+                    ...input,
+                    content: {
+                        ...input.content,
+                        tags: input.content.tags ? [...input.content.tags] : undefined,
+                    },
+                })
+        )
+    },
+
+    async listPlatformActions(projectId: string, publicationId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['platform-review'].get()
+        )
+    },
+
+    async resolvePlatformAction(
+        projectId: string,
+        publicationId: string,
+        input: WebApiRequests['resolvePlatformAction']
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['platform-review'].post(input)
+        )
+    },
+
+    async getPublicationPlatformEngagement(
+        projectId: string,
+        publicationId: string,
+        action: 'like' | 'repost',
+        refresh = false
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['engagement-remote'].get({
+                    query: { action, refresh: refresh ? 'true' : undefined },
+                })
+        )
+    },
+
+    async setPublicationPlatformEngagement(
+        projectId: string,
+        publicationId: string,
+        input: {
+            action: 'like' | 'repost'
+            active: boolean
+            requestId: string
+            expectedExternalId: string
+            expectedRevision: string | null
+        }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['engagement-remote'].post(input)
+        )
+    },
+
+    async getPublicationPlatformPin(projectId: string, publicationId: string, refresh = false) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['pin-remote'].get({ query: refresh ? { refresh: 'true' } : {} })
+        )
+    },
+
+    async setPublicationPlatformPin(
+        projectId: string,
+        publicationId: string,
+        input: {
+            requestId: string
+            expectedExternalId: string
+            expectedRevision: string | null
+            pinned: boolean
+        }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['pin-remote'].post(input)
+        )
+    },
+
+    async removePublicationFromPlatform(
+        projectId: string,
+        publicationId: string,
+        input?: { readonly expectedExternalId?: string }
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['remove-remote'].post(input ?? {})
+        )
+    },
+
+    /**
+     * Moves a post to the trash (ADR-107). The published channels the person confirmed guard
+     * against one being published meanwhile.
+     */
+    async deletePost(
+        projectId: string,
+        postId: string,
+        expectedPublishedPublicationIds: readonly string[]
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .delete({ expectedPublishedPublicationIds: [...expectedPublishedPublicationIds] })
+        )
+    },
+
+    async restorePost(projectId: string, postId: string) {
+        return unwrap(await client.api.projects({ projectId }).posts({ postId }).restore.post())
+    },
+
+    async purgePost(projectId: string, postId: string) {
+        return unwrap(await client.api.projects({ projectId }).posts({ postId }).purge.post())
+    },
+
+    async listTrashedPosts(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).trash.posts.get())
+    },
+
+    async getProjectPolicy(projectId: string) {
+        return unwrap(await client.api.projects({ projectId }).policy.get())
+    },
+
+    async updateProjectPolicy(projectId: string, editorsCanRemovePublishedPosts: boolean) {
+        return unwrap(
+            await client.api.projects({ projectId }).policy.put({ editorsCanRemovePublishedPosts })
+        )
+    },
+
+    async getTrashSettings() {
+        return unwrap(await client.api.settings.trash.get())
+    },
+
+    async saveTrashSettings(postRetentionDays: number) {
+        return unwrap(await client.api.settings.trash.put({ postRetentionDays }))
+    },
+
+    async getMediaSettings() {
+        return unwrap(await client.api.settings.media.get())
+    },
+
+    async saveMediaSettings(input: {
+        maxSourceBytes: number | null
+        temporaryVideoRetentionDays: number
+    }) {
+        return unwrap(await client.api.settings.media.put(input))
+    },
+
     async deleteDraftPublication(projectId: string, publicationId: string) {
         return unwrap(
             await client.api.projects({ projectId }).publications({ publicationId }).delete()
@@ -1848,12 +2171,11 @@ export type {
     MediaListDateFilter,
     MediaListPage,
     PublicationListSort,
-    LinkedInConnectionDestination,
     RuntimeChannelProfile,
     CustomChannelProfileInput,
     ChannelCreationProfile,
+    ChannelPlatformProfile,
     CustomHttpAuthentication,
-    FacebookPageChoices,
     RecoveryState,
     DraftProfileAdoptionInput,
     ProviderApplication,
@@ -1878,7 +2200,6 @@ export type {
     AccessInvitationState,
     AccessInvitationPreview,
     AuditEvent,
-    BlueskyAnalyticsCollection,
     Channel,
     ChannelListItem,
     ChannelProfileActivation,
@@ -1886,8 +2207,6 @@ export type {
     ChannelProfileState,
     ChannelProfileVersion,
     DuePublication,
-    DevtoAnalyticsCollection,
-    MastodonAnalyticsCollection,
     MediaDeletion,
     MediaAssetUsage,
     MediaFinalize,
@@ -1955,6 +2274,8 @@ function channelLifecycleBlockerLabel(blocker: string): string {
 
 function apiErrorMessage(code: string): string | null {
     switch (code) {
+        case 'destination_changed':
+            return m.publication_remote_removal_destination_changed()
         case 'stale_impact':
             return m.lifecycle_error_stale()
         case 'cancellation_required':
@@ -1994,10 +2315,20 @@ function apiErrorMessage(code: string): string | null {
             return m.api_invalid_transition()
         case 'write_conflict':
             return m.api_write_conflict()
+        case 'post_in_trash':
+            return m.post_trash_notice_title()
+        case 'post_sending':
+            return m.post_delete_refused_sending()
+        case 'post_needs_answer':
+            return m.post_delete_refused_needs_answer()
+        case 'published_post_removal_forbidden':
+            return m.post_delete_refused_published()
         case 'account_changed':
             return m.api_account_changed()
         case 'provider_unavailable':
             return m.api_provider_unavailable()
+        case 'media_capacity_exhausted':
+            return m.media_capacity_exhausted()
         case 'publisher_exists':
             return m.api_publisher_exists()
         case 'credential_exists':

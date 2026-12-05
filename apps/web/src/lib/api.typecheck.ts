@@ -1,3 +1,4 @@
+import type { FacebookPageChoices } from '@postdot/client'
 import type {
     WebApiRequests,
     MediaListPage,
@@ -9,7 +10,6 @@ import type {
     PublicationListSort,
     RecoveryState,
     ChannelProfilePresets,
-    FacebookPageChoices,
     ProviderApplication,
     ProviderApplicationProvider,
     ProviderApplicationState,
@@ -269,6 +269,9 @@ export type InferredUserApiKeyContracts = [
             | 'project:read'
             | 'publication:manage'
             | 'publication:dispatch'
+            | 'publication:delete'
+            | 'publication:permanently_delete'
+            | 'publication:remove_remote'
             | 'channel:manage'
             | 'channel:share'
             | 'media:manage'
@@ -282,6 +285,10 @@ export type InferredUserApiKeyContracts = [
             | 'workspace:manage'
             | 'api_key:manage'
             | 'instance:admin'
+            | 'memory:read'
+            | 'memory:write'
+            | 'guidelines:read'
+            | 'guidelines:write'
         >
     >,
     Assert<
@@ -318,6 +325,7 @@ export type InferredProviderApplicationContracts = [
                 xCallbackUri: string
                 facebookCallbackUri: string
                 instagramCallbackUri: string
+                youtubeCallbackUri: string
             }
         >
     >,
@@ -334,12 +342,19 @@ export type InferredProviderApplicationContracts = [
         >
     >,
     Assert<
-        Equal<ProviderApplicationProvider, 'linkedin' | 'bluesky' | 'x' | 'facebook' | 'instagram'>
+        Equal<
+            ProviderApplicationProvider,
+            'linkedin' | 'bluesky' | 'x' | 'facebook' | 'instagram' | 'youtube'
+        >
     >,
     Assert<Equal<ProviderApplicationState, 'active' | 'disabled'>>,
     Assert<Equal<ProviderApplicationOAuthMode, 'loopback' | 'web'>>,
     Assert<Equal<Extract<keyof ProviderApplication, 'clientSecret'>, never>>,
     Assert<Equal<ProviderApplication['hasClientSecret'], boolean>>,
+    Assert<Equal<ProviderApplication['quotePostsEnabled'], boolean>>,
+    Assert<Equal<ProviderApplication['meteredReadsEnabled'], boolean>>,
+    Assert<Equal<ProviderApplication['communityManagementEnabled'], boolean>>,
+    Assert<Equal<ProviderApplication['memberFeedReadEnabled'], boolean>>,
     Assert<Equal<ProviderApplication['oauthMode'], ProviderApplicationOAuthMode | null>>,
     Assert<
         Equal<
@@ -351,6 +366,10 @@ export type InferredProviderApplicationContracts = [
                 readonly clientMetadataUrl?: string | null
                 readonly handleResolver?: string | null
                 readonly clientSecret?: string | null
+                readonly meteredReadsEnabled?: boolean
+                readonly communityManagementEnabled?: boolean
+                readonly memberFeedReadEnabled?: boolean
+                readonly quotePostsEnabled?: boolean
                 readonly state?: ProviderApplicationState
                 readonly isDefault?: boolean
             }
@@ -379,16 +398,41 @@ type BoundaryMethod =
     | 'signOut'
     | 'acceptOrganizationInvitation'
     | 'acceptProjectInvitation'
-type UntypedApplicationMethods = {
-    [Key in Exclude<keyof typeof api, BoundaryMethod>]: unknown extends Awaited<
-        ReturnType<(typeof api)[Key]>
-    >
+type ApplicationMethod = Exclude<keyof typeof api, BoundaryMethod>
+
+type MethodsStartingWith<Initial extends string> = Extract<ApplicationMethod, `${Initial}${string}`>
+
+type UntypedApplicationMethod<Key extends ApplicationMethod> = Key extends ApplicationMethod
+    ? unknown extends Awaited<ReturnType<(typeof api)[Key]>>
         ? Key
         : never
-}[Exclude<keyof typeof api, BoundaryMethod>]
+    : never
+
+type MethodsAThroughF = MethodsStartingWith<'a' | 'b' | 'c' | 'd' | 'e' | 'f'>
+type MethodsStartingWithG = MethodsStartingWith<'g'>
+type MethodsHThroughK = MethodsStartingWith<'h' | 'i' | 'j' | 'k'>
+type MethodsStartingWithL = MethodsStartingWith<'l'>
+type MethodsMThroughR = MethodsStartingWith<'m' | 'n' | 'o' | 'p' | 'q' | 'r'>
+type MethodsStartingWithSOrT = MethodsStartingWith<'s' | 't'>
+type OtherMethods = Exclude<
+    ApplicationMethod,
+    | MethodsAThroughF
+    | MethodsStartingWithG
+    | MethodsHThroughK
+    | MethodsStartingWithL
+    | MethodsMThroughR
+    | MethodsStartingWithSOrT
+>
 
 export type InferredApplicationJsonContracts = [
-    Assert<Equal<UntypedApplicationMethods, never>>,
+    // Evaluate groups independently to stay within TypeScript's instantiation limit.
+    Assert<Equal<UntypedApplicationMethod<MethodsAThroughF>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsStartingWithG>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsHThroughK>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsStartingWithL>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsMThroughR>, never>>,
+    Assert<Equal<UntypedApplicationMethod<MethodsStartingWithSOrT>, never>>,
+    Assert<Equal<UntypedApplicationMethod<OtherMethods>, never>>,
     Assert<Equal<Awaited<ReturnType<typeof api.listMedia>>, MediaListPage>>,
     Assert<Equal<Awaited<ReturnType<typeof api.getMediaUsage>>, MediaAssetUsage>>,
     Assert<Equal<Awaited<ReturnType<typeof api.deleteMedia>>, MediaDeletion>>,

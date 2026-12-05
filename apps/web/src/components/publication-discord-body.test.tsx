@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { PublicationDiscordBody } from './publication-discord-body'
+import { PublicationDiscordBody } from '@/providers/discord/publication-body'
 
 test('distinguishes Discord underline from bold and preserves nested emphasis', () => {
     const html = renderToStaticMarkup(

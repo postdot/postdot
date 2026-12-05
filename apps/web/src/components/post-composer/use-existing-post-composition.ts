@@ -21,6 +21,10 @@ import {
     compositionSource,
     channelHasPendingChanges,
     isCompositionChannelLocked,
+    pendingChannelIds,
+    revisionMoved,
+    sourceHasContent,
+    stableJson,
 } from './existing-post-composition'
 import { loadExistingPost, type ExistingPostData } from './load-existing-post'
 import {
@@ -33,22 +37,6 @@ import {
 import { usePostComposition, type PostCompositionState } from './use-post-composition'
 
 export { loadExistingPost, type ExistingPostData }
-
-/** JSON with sorted keys: the server stores channel content canonically, so key order differs. */
-function stableJson(value: unknown): string {
-    if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
-    if (value !== null && typeof value === 'object') {
-        return `{${Object.keys(value)
-            .filter(key => (value as Record<string, unknown>)[key] !== undefined)
-            .sort()
-            .map(
-                key =>
-                    `${JSON.stringify(key)}:${stableJson((value as Record<string, unknown>)[key])}`
-            )
-            .join(',')}}`
-    }
-    return JSON.stringify(value) ?? 'null'
-}
 
 export function compositionFingerprint(state: PostCompositionState, data: ExistingPostData) {
     return stableJson({
@@ -117,6 +105,7 @@ export function useExistingPostComposition({
     }, [activePublicationId, routeTargetLoaded])
     const [saveState, setSaveState] = useState<PublicationEditorSaveState>('saved')
     const [message, setMessage] = useState<string | null>(null)
+    const [sourceRequired, setSourceRequired] = useState(false)
     const [passive, setPassive] = useState(false)
     const [saving, setSaving] = useState(false)
     // A write that failed for a passing reason (network, server unavailable) is tried again;
@@ -244,6 +233,15 @@ export function useExistingPostComposition({
         restoredRecovery.current = true
         const epoch = accessEpoch
         const before = current.current.composition
+        // A post whose every channel is locked (cancelled, published) takes no writes: an old
+        // local draft would only re-save text nobody can deliver, so it is dropped instead.
+        if (
+            before.publicationTargets.length > 0 &&
+            before.publicationTargets.every(target => target.locked)
+        ) {
+            localStorage.removeItem(recoveryKey)
+            return
+        }
         const restored = restorePostRecovery(before, recovery)
         persistRecovery(restored)
         composition.restoreComposition(restored)
@@ -279,7 +277,11 @@ export function useExistingPostComposition({
     }, [recovery, accessStatus, readOnly, accessEpoch])
 
     const flush = useCallback(
-        async (includePending = false, replacement?: PostCompositionState): Promise<boolean> => {
+        async (
+            includePending = false,
+            replacement?: PostCompositionState,
+            background = false
+        ): Promise<boolean> => {
             if (request.current) {
                 if (!(await request.current)) return false
                 if (!includePending && !dirtyRef.current) return true
@@ -318,6 +320,13 @@ export function useExistingPostComposition({
             const sourceChanged =
                 saveSource &&
                 stableJson(sourceContent) !== stableJson(before.data.post.sourceContent)
+            if (sourceChanged && !sourceHasContent(sourceContent)) {
+                // An empty post is a normal state while writing. It is kept here, unsaved, and only
+                // refused inline when the person asks to save or schedule, never while typing.
+                if (!background) setSourceRequired(true)
+                return false
+            }
+            setSourceRequired(false)
             if (sourceChanged) {
                 // Keep unaffected channel drafts aligned with an intentionally saved shared source.
                 for (const target of before.composition.publicationTargets)
@@ -424,7 +433,10 @@ export function useExistingPostComposition({
             applying
         )
             return
-        const timer = window.setTimeout(() => void flush(), saveState === 'error' ? 5000 : 650)
+        const timer = window.setTimeout(
+            () => void flush(false, undefined, true),
+            saveState === 'error' ? 5000 : 650
+        )
         return () => window.clearTimeout(timer)
     }, [
         retryTick,
@@ -542,6 +554,16 @@ export function useExistingPostComposition({
         lastIncoming.current = incomingStamp
         if (JSON.stringify(base) === incomingStamp) return
         if (paused.current) return
+        // Our own save refreshes the list summaries (excerpt, last edit) after the editors it
+        // acknowledged. That is not someone else's change: take it without a notice.
+        if (
+            JSON.stringify({ post: base.post, editors: base.editors }) ===
+            JSON.stringify({ post: initialData.post, editors: initialData.editors })
+        ) {
+            current.current = { ...current.current, data: initialData }
+            setData(initialData)
+            return
+        }
         if (dirtyRef.current) {
             if (revisionMoved(base, initialData) && !acknowledgeLostSave(base, initialData))
                 showConflict(initialData)
@@ -1063,6 +1085,10 @@ export function useExistingPostComposition({
         checkApplication,
         saveState,
         message,
+        /** The person tried to save an empty post; shown inline until the post has content. */
+        sourceRequired:
+            sourceRequired &&
+            !sourceHasContent(compositionSource(composition, data.post.sourceContent)),
         passive,
         saving,
         flush,
@@ -1077,26 +1103,6 @@ function scheduleTime(value: string, timeZone: string): number | null {
     if (typeof parsed === 'string') throw new Error(dateTimeLocalErrorMessage(parsed))
     if (parsed !== null && parsed < Date.now()) throw new Error(dateTimeLocalErrorMessage('past'))
     return parsed
-}
-
-export function pendingChannelIds(state: PostCompositionState, data: ExistingPostData) {
-    return new Set(
-        data.editors
-            .filter(editor => {
-                const target = state.publicationTargets.find(
-                    item => item.id === editor.publication.id
-                )
-                return (
-                    target &&
-                    !target.locked &&
-                    editor.publication.state !== 'draft' &&
-                    (channelHasPendingChanges(editor) ||
-                        stableJson(compositionChannelContent(state, editor)) !==
-                            stableJson(editor.draft.content))
-                )
-            })
-            .map(editor => editor.publication.id)
-    )
 }
 
 function changedDraftIds(state: PostCompositionState, data: ExistingPostData) {
@@ -1115,20 +1121,6 @@ function changedDraftIds(state: PostCompositionState, data: ExistingPostData) {
                 )
             })
             .map(editor => editor.publication.id)
-    )
-}
-
-export function revisionMoved(base: ExistingPostData, next: ExistingPostData) {
-    return (
-        next.post.sourceRevision > base.post.sourceRevision ||
-        next.editors.some(editor => {
-            const known = base.editors.find(item => item.publication.id === editor.publication.id)
-            return (
-                known !== undefined &&
-                (editor.draft.revision > known.draft.revision ||
-                    (editor.selectedTarget?.sequence ?? 0) > (known.selectedTarget?.sequence ?? 0))
-            )
-        })
     )
 }
 

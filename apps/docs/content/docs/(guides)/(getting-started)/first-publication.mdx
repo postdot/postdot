@@ -73,6 +73,39 @@ outcome is uncertain, check the recorded result before retrying.
 For a manual channel, publish on the destination yourself, then record the result
 in Postdot.
 
+To stop a post on every channel at once, open it and choose **Cancel all**. The
+confirmation names the scheduled channels; drafts and published channels are not
+affected. A cancelled post moves to the **Cancelled** filter of the Queue and can
+no longer be edited. To use it again, choose **Duplicate as draft**.
+
+To remove a post, choose **Delete post**. Its scheduled channels are cancelled
+and the post moves to the **Deleted** filter of the Queue, where you can restore
+it for 30 days by default. A published post stays on the platform: Postdot only
+removes its own copy. Project owners remove published posts, and can let editors
+do it in the project's access settings.
+
+To delete the platform copy, open the post, select the published channel and choose
+**Delete on [platform]**. The post stays in Postdot and the channel shows who deleted
+the platform copy and when. Postdot removes every message it recorded for a thread
+or Telegram album.
+
+You can do this for Discord, Telegram, LinkedIn, Facebook Pages, Bluesky, Mastodon
+and X. Telegram lets bots delete messages only within 48 hours of sending. After
+that, delete the post in Telegram. Facebook restricts Page post deletion to
+eligible apps. If your app lacks access, use Facebook's Page tools.
+Mastodon asks other servers to delete their copies but cannot guarantee it.
+Instagram supports deletion through Facebook Login with content management access.
+Choose **Unpublish on DEV** to return an article to drafts on DEV. Custom HTTP
+channels offer **Retract from Custom HTTP** when [retraction is configured](/docs/channels/#retract-a-published-version).
+
+Bluesky channels connected before this option existed must be reconnected once
+to allow deletion. If Postdot cannot confirm the result, for example after a
+timeout, the channel says so: check the platform, then try again. If the
+channel is now connected to a different account than the one that published the
+post, Postdot refuses: delete that post on the platform itself. The same
+people who can remove published posts from Postdot can delete them on the
+platform.
+
 </Step>
 </Steps>
 

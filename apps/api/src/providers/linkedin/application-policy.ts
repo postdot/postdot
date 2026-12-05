@@ -16,5 +16,7 @@ export const linkedinApplicationPolicy = {
                     : requireNonBlank(input.clientSecret ?? '', 'clientSecret'),
         }
     },
+    memberFeedReadEnabledSetting: true,
+    communityManagementEnabledSetting: true,
     oauthMode: () => null,
 } as const satisfies ProviderApplicationPolicy<'linkedin'>

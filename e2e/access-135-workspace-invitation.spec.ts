@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import { switchTheme } from './locale'
+import AxeBuilder from './support/accessibility'
 
 test('a workspace invitation joins the selected group and unlocks its project access', async ({
     page,

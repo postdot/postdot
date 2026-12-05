@@ -1,4 +1,3 @@
-import type { BlueskyFetcher, restoreBlueskySession } from '@postdot/bluesky'
 import { processNextExternalEffect, type ExternalEffectOutcome } from '@postdot/core'
 import {
     createAccessStore,
@@ -8,6 +7,7 @@ import {
     type PublicationFirstComment,
 } from '@postdot/db'
 
+import type { EngagementContext } from '../../providers/engagement-contract'
 import { providerEngagement } from '../../providers/engagement-registry'
 import { providerCommentPolicies, commentPolicy } from '../../providers/registry'
 import type { PublisherRuntime } from '../publishers/runtime'
@@ -16,9 +16,10 @@ import type {
     PublicationFirstCommentSave,
 } from './publication-first-comment-models'
 
-const editableStates = new Set(['waiting', 'pending', 'suspended'])
+const cancellableStates = new Set(['waiting', 'pending', 'suspended'])
 const failed = (errorMessage: string): ExternalEffectOutcome => ({
     type: 'permanent_failure',
+    beforeDispatch: true,
     effectOccurred: false,
     errorMessage,
 })
@@ -27,8 +28,8 @@ export function createPublicationFirstCommentService(options: {
     readonly database: DatabaseHandle
     readonly publisher: PublisherRuntime
     readonly now?: () => number
-    readonly restoreSession?: typeof restoreBlueskySession
-    readonly contextFetcher?: BlueskyFetcher
+    readonly restoreSession?: EngagementContext['restoreSession']
+    readonly contextFetcher?: EngagementContext['contextFetcher']
     readonly performComment?: (
         work: PublicationFirstComment,
         signal: AbortSignal
@@ -61,11 +62,7 @@ export function createPublicationFirstCommentService(options: {
         if ((!supported && row === null) || !providerId) return null
         const canManage = await access.canAccessProject(projectId, subjectId, 'editor')
         const canConfigure =
-            canManage &&
-            supported &&
-            (row === null
-                ? ['draft', 'scheduled'].includes(editor.publication.state)
-                : editableStates.has(row.state))
+            canManage && supported && (await store.canConfigure(projectId, publicationId))
         const author =
             row === null
                 ? null
@@ -116,8 +113,8 @@ export function createPublicationFirstCommentService(options: {
                 return await options.performComment(work, signal)
             }
             const provider = providerEngagement(work.providerId)
-            if (!provider) return failed('The comment provider is unavailable')
-            return await provider.firstComment(
+            if (!provider?.firstComment) return failed('The comment provider is unavailable')
+            const outcome = await provider.firstComment(
                 {
                     ...work,
                     rootUri: work.rootUri,
@@ -136,6 +133,9 @@ export function createPublicationFirstCommentService(options: {
                     },
                 }
             )
+            return !dispatched && outcome.type === 'permanent_failure'
+                ? { ...outcome, beforeDispatch: true }
+                : outcome
         } catch {
             return dispatched
                 ? {
@@ -195,7 +195,7 @@ export function createPublicationFirstCommentService(options: {
             if (
                 !current.canManage ||
                 !current.firstComment ||
-                !editableStates.has(current.firstComment.state)
+                !cancellableStates.has(current.firstComment.state)
             )
                 return { kind: 'conflict' } as const
             return store.cancel({ ...input, now: now() })

@@ -2,6 +2,8 @@ import type { ExternalEffectOutcome } from '@postdot/core'
 
 export const X_PROVIDER = 'x' as const
 export const X_EXECUTION_CONTRACT_REVISION = 'post-v1'
+/** Threads plus an optional native quote (`quote_tweet_id`). */
+export const X_QUOTE_EXECUTION_CONTRACT_REVISION = 'post-v3'
 export const X_API_BASE_URL = 'https://api.x.com'
 export const X_OAUTH_ISSUER = 'https://twitter.com'
 export const X_OAUTH_AUTHORIZATION_ENDPOINT = 'https://x.com/i/oauth2/authorize'
@@ -113,6 +115,7 @@ export interface XMediaInput {
 }
 
 export interface XTweetInput {
+    readonly quoteId?: string
     readonly replyToId?: string
     readonly accessToken: string
     readonly text: string

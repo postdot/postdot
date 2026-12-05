@@ -5,26 +5,31 @@ import { readAssistantBlock } from '@postdot/core'
 import {
     AssistantToolError,
     assistantDisplayTools,
+    assistantKeyCapabilities,
     assistantTools,
+    captureApprovalSnapshot,
     type AssistantApi,
 } from './assistant-tools'
 
 const now = Date.UTC(2026, 10, 20, 12, 0)
 const project = { id: 'p1', name: 'Launch', timeZone: 'Europe/Paris' }
 
-type Handler = (body: unknown) => { status: number; body: unknown }
+type Handler = (
+    body: unknown,
+    structureAcknowledgement?: string
+) => { status: number; body: unknown }
 
 function fakeApi(routes: Record<string, Handler>) {
     const calls: { method: string; path: string; body: unknown }[] = []
     const api: AssistantApi = {
         now: () => now,
-        async call(method, path, body) {
+        async call(method, path, body, structureAcknowledgement) {
             calls.push({ method, path, body })
             const key = `${method} ${path.split('?')[0]}`
             const handler = routes[key]
             if (handler === undefined)
                 return { status: 404, body: { error: { message: `no ${key}` } } }
-            return handler(body)
+            return handler(body, structureAcknowledgement)
         },
     }
     return { api, calls }
@@ -39,10 +44,16 @@ describe('assistant tools', () => {
             'attach_media',
             'schedule_publications',
             'cancel_publications',
+            'cancel_post',
+            'duplicate_post',
+            'delete_post',
+            'restore_post',
             'mark_published',
             'retry_failed',
             'delete_draft',
         ])
+        expect(assistantKeyCapabilities).toContain('publication:delete')
+        expect(assistantKeyCapabilities).not.toContain('publication:permanently_delete')
     })
 
     test('rejects invalid action ids and unsafe published URLs before mutation', async () => {
@@ -306,6 +317,90 @@ describe('assistant tools', () => {
             'Draft created. Publications:\n- n1 on Mastodon | /dashboard/projects/p1/publications/n1'
         )
     })
+
+    test('surfaces the acknowledgement and forwards it only on an explicit unchanged retry', async () => {
+        const token = 'a'.repeat(64)
+        const input = { project: 'p1', text: '1/ First\n2/ Second', channels: ['c1'] }
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/channels': () => ({
+                status: 200,
+                body: { channels: [{ id: 'c1', name: 'Channel', state: 'active' }] },
+            }),
+            'POST /api/projects/p1/posts': (_body, acknowledgement) =>
+                acknowledgement === token
+                    ? {
+                          status: 201,
+                          body: {
+                              publications: [{ id: 'n1', channelId: 'c1' }],
+                              structureWarnings: [{ channelId: 'c1' }],
+                          },
+                      }
+                    : {
+                          status: 422,
+                          body: {
+                              error: {
+                                  code: 'structured_text_required',
+                                  message: 'The text may contain structure markers.',
+                                  structureAcknowledgement: token,
+                              },
+                          },
+                      },
+        })
+        await expect(tool('create_draft').run(input, api)).rejects.toThrow(token)
+        expect(calls.filter(call => call.method === 'POST')).toHaveLength(1)
+        const firstBody = calls.at(-1)?.body
+        const result = await tool('create_draft').run(
+            { ...input, structureAcknowledgement: token },
+            api
+        )
+        expect(calls.at(-1)?.body).toEqual(firstBody)
+        expect(result).toContain('The flagged text was kept as written.')
+    })
+
+    test('attaching media keeps text already saved as one post', async () => {
+        const token = 'b'.repeat(64)
+        const acknowledgements: (string | undefined)[] = []
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/media/m1': () => ({
+                status: 200,
+                body: {
+                    asset: { id: 'm1', originalFilename: 'm1.jpg', state: 'ready' },
+                    representations: [],
+                },
+            }),
+            'GET /api/projects/p1/posts/post1': () => ({
+                status: 200,
+                body: {
+                    post: {
+                        id: 'post1',
+                        sourceRevision: 2,
+                        sourceContent: { body: { text: '1/ Apples\n2/ Pears' }, media: [] },
+                    },
+                },
+            }),
+            'PATCH /api/projects/p1/posts/post1': (_body, acknowledgement) => {
+                acknowledgements.push(acknowledgement)
+                return acknowledgement === token
+                    ? { status: 200, body: {} }
+                    : {
+                          status: 422,
+                          body: {
+                              error: {
+                                  code: 'structured_text_required',
+                                  message: 'The text may contain structure markers.',
+                                  structureAcknowledgement: token,
+                              },
+                          },
+                      }
+            },
+        })
+        expect(
+            await tool('attach_media').run({ project: 'p1', post: 'post1', media: ['m1'] }, api)
+        ).toContain('Attached m1.jpg')
+        expect(acknowledgements).toEqual([undefined, token])
+    })
 })
 
 describe('approval hardening', () => {
@@ -479,5 +574,499 @@ describe('assistant display tools', () => {
             choices.run({ question: 'Which channel?', options: ['Newsletter'] }, api)
         ).rejects.toThrow()
         expect(calls).toEqual([])
+    })
+})
+
+describe('post-level action tools', () => {
+    const scheduledAt = Date.UTC(2026, 10, 22, 9, 0)
+    const publishedAt = Date.UTC(2026, 10, 19, 14, 0)
+
+    function postRoutes(
+        overrides: Partial<{
+            sourceRevision: number
+            title: string
+            publications: Record<string, unknown>[]
+            channels: Record<string, unknown>[]
+            permissions: { canDeletePosts: boolean; canRemovePublishedPosts: boolean }
+            trashedPosts: Record<string, unknown>[]
+        }> = {}
+    ) {
+        const current = {
+            sourceRevision: overrides.sourceRevision ?? 2,
+            title: overrides.title ?? 'Autumn release',
+            publications: overrides.publications ?? [
+                {
+                    id: 'pub-sched',
+                    postId: 'post1',
+                    postTitle: 'Autumn release',
+                    channelId: 'ch1',
+                    channelName: 'Newsletter',
+                    state: 'scheduled',
+                    scheduledAt,
+                    publishedAt: null,
+                    externalUrl: null,
+                    draftRevision: 3,
+                    updatedAt: 100,
+                },
+                {
+                    id: 'pub-pub',
+                    postId: 'post1',
+                    postTitle: 'Autumn release',
+                    channelId: 'ch2',
+                    channelName: 'Bluesky',
+                    state: 'published',
+                    scheduledAt: null,
+                    publishedAt,
+                    externalUrl: 'https://bsky.app/profile/postdot/post/123',
+                    draftRevision: 2,
+                    updatedAt: 90,
+                },
+            ],
+            channels: overrides.channels ?? [
+                { id: 'ch1', name: 'Newsletter', profileId: 'devto', state: 'active' },
+                { id: 'ch2', name: 'Bluesky', profileId: 'bluesky', state: 'active' },
+            ],
+            permissions: overrides.permissions ?? {
+                canDeletePosts: true,
+                canRemovePublishedPosts: true,
+            },
+            trashedPosts: overrides.trashedPosts ?? [
+                {
+                    id: 'post-trash',
+                    projectId: 'p1',
+                    title: 'Old announcement',
+                    deletedAt: 500,
+                    publications: [
+                        {
+                            id: 'pub-t1',
+                            channelId: 'ch1',
+                            channelName: 'Newsletter',
+                            state: 'cancelled',
+                            deliveryMode: 'automatic',
+                            scheduledAt: null,
+                            publishedAt: null,
+                            externalUrl: null,
+                        },
+                        {
+                            id: 'pub-t2',
+                            channelId: 'ch2',
+                            channelName: 'Bluesky',
+                            state: 'published',
+                            deliveryMode: 'automatic',
+                            scheduledAt: null,
+                            publishedAt,
+                            externalUrl: 'https://bsky.app/profile/postdot/post/123',
+                        },
+                    ],
+                },
+            ],
+        }
+        const routes: Record<string, Handler> = {
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/channels': () => ({
+                status: 200,
+                body: { channels: current.channels },
+            }),
+            'GET /api/projects/p1/posts/post1': () => ({
+                status: 200,
+                body: {
+                    post: {
+                        id: 'post1',
+                        title: current.title,
+                        sourceRevision: current.sourceRevision,
+                        sourceContent: { body: { text: 'Hello', format: 'plain_text' }, media: [] },
+                    },
+                    publications: current.publications,
+                },
+            }),
+            'GET /api/projects/p1/publications': () => ({
+                status: 200,
+                body: { publications: current.publications, nextCursor: null },
+            }),
+            'GET /api/projects/p1/policy': () => ({
+                status: 200,
+                body: {
+                    policy: {
+                        editorsCanRemovePublishedPosts: current.permissions.canRemovePublishedPosts,
+                    },
+                    permissions: current.permissions,
+                },
+            }),
+            'GET /api/projects/p1/trash/posts': () => ({
+                status: 200,
+                body: { posts: current.trashedPosts, retentionDays: 30 },
+            }),
+            'POST /api/projects/p1/posts/post1/cancel': () => ({
+                status: 200,
+                body: { publications: [{ id: 'pub-sched', state: 'cancelled' }] },
+            }),
+            'POST /api/projects/p1/posts/post1/duplicate': () => ({
+                status: 201,
+                body: {
+                    post: { id: 'post2', title: current.title },
+                    publications: [
+                        { id: 'pub-new-1', channelId: 'ch1', state: 'draft' },
+                        { id: 'pub-new-2', channelId: 'ch2', state: 'draft' },
+                    ],
+                },
+            }),
+            'DELETE /api/projects/p1/posts/post1': () => ({
+                status: 200,
+                body: {
+                    post: {
+                        id: 'post1',
+                        publications: current.publications,
+                    },
+                },
+            }),
+            'POST /api/projects/p1/posts/post-trash/restore': () => ({
+                status: 200,
+                body: { restored: true },
+            }),
+        }
+        return { current, routes }
+    }
+
+    test('cancel_post snapshots channels, passes expectedPublicationIds and stops on drift', async () => {
+        const { current, routes } = postRoutes()
+        const { api, calls } = fakeApi(routes)
+        const snapshot = await captureApprovalSnapshot(
+            'cancel_post',
+            { project: 'p1', post: 'post1' },
+            api
+        )
+        expect(snapshot.post).toEqual({ id: 'post1', title: 'Autumn release', sourceRevision: 2 })
+        expect(snapshot.targets).toHaveLength(2)
+        expect(snapshot.targets[0]).toMatchObject({
+            id: 'pub-sched',
+            state: 'scheduled',
+            scheduledAt,
+        })
+        expect(snapshot.targets[1]).toMatchObject({
+            id: 'pub-pub',
+            state: 'published',
+            publishedAt,
+            externalUrl: 'https://bsky.app/profile/postdot/post/123',
+        })
+
+        // Drift in scheduled time stops execution without calling cancel.
+        current.publications[0] = { ...current.publications[0], scheduledAt: scheduledAt + 60_000 }
+        await expect(
+            tool('cancel_post').run({ project: 'p1', post: 'post1' }, api, snapshot)
+        ).rejects.toThrow('changed after approval')
+        expect(calls.some(call => call.method === 'POST')).toBe(false)
+
+        // Matching state succeeds with expectedPublicationIds.
+        current.publications[0] = { ...current.publications[0], scheduledAt }
+        const result = await tool('cancel_post').run(
+            { project: 'p1', post: 'post1' },
+            api,
+            snapshot
+        )
+        expect(result).toContain('Cancelled 1 scheduled channel')
+        expect(calls.find(call => call.method === 'POST')?.body).toEqual({
+            expectedPublicationIds: ['pub-sched'],
+        })
+    })
+
+    test('duplicate_post snapshots active channels, stops on channel drift and creates drafts', async () => {
+        const { current, routes } = postRoutes()
+        const { api, calls } = fakeApi(routes)
+        const snapshot = await captureApprovalSnapshot(
+            'duplicate_post',
+            { project: 'p1', post: 'post1' },
+            api
+        )
+        expect(snapshot.channels?.map(channel => channel.id)).toEqual(['ch1', 'ch2'])
+
+        current.channels = [
+            { id: 'ch1', name: 'Newsletter', profileId: 'devto', state: 'active' },
+            { id: 'ch2', name: 'Bluesky', profileId: 'bluesky', state: 'archived' },
+        ]
+        await expect(
+            tool('duplicate_post').run({ project: 'p1', post: 'post1' }, api, snapshot)
+        ).rejects.toThrow('changed after approval')
+        expect(calls.some(call => call.method === 'POST')).toBe(false)
+
+        current.channels = [
+            { id: 'ch1', name: 'Newsletter', profileId: 'devto', state: 'active' },
+            { id: 'ch2', name: 'Bluesky', profileId: 'bluesky', state: 'active' },
+        ]
+        const result = await tool('duplicate_post').run(
+            { project: 'p1', post: 'post1' },
+            api,
+            snapshot
+        )
+        expect(result).toContain('Duplicated as a new draft')
+        expect(result).toContain('/dashboard/projects/p1/posts/post2')
+        expect(result).toContain('pub-new-1 on Newsletter')
+    })
+
+    test('delete_post respects project policy, warns that published copies stay and stops on drift', async () => {
+        const refused = postRoutes({
+            permissions: { canDeletePosts: true, canRemovePublishedPosts: false },
+        })
+        await expect(
+            captureApprovalSnapshot(
+                'delete_post',
+                { project: 'p1', post: 'post1' },
+                fakeApi(refused.routes).api
+            )
+        ).rejects.toThrow('Only project owners can remove a post with a published channel')
+
+        const viewer = postRoutes({
+            permissions: { canDeletePosts: false, canRemovePublishedPosts: false },
+        })
+        await expect(
+            captureApprovalSnapshot(
+                'delete_post',
+                { project: 'p1', post: 'post1' },
+                fakeApi(viewer.routes).api
+            )
+        ).rejects.toThrow('An editor project role is required')
+
+        const { current, routes } = postRoutes()
+        const { api, calls } = fakeApi(routes)
+        const snapshot = await captureApprovalSnapshot(
+            'delete_post',
+            { project: 'p1', post: 'post1' },
+            api
+        )
+        // Drift in published copy URL stops deletion.
+        current.publications[1] = {
+            ...current.publications[1],
+            externalUrl: 'https://bsky.app/profile/postdot/post/999',
+        }
+        await expect(
+            tool('delete_post').run({ project: 'p1', post: 'post1' }, api, snapshot)
+        ).rejects.toThrow('changed after approval')
+        expect(calls.some(call => call.method === 'DELETE')).toBe(false)
+
+        current.publications[1] = {
+            ...current.publications[1],
+            externalUrl: 'https://bsky.app/profile/postdot/post/123',
+        }
+        const result = await tool('delete_post').run(
+            { project: 'p1', post: 'post1' },
+            api,
+            snapshot
+        )
+        expect(result).toContain('Moved post to the trash.')
+        expect(result).toContain('stay on their platforms')
+        expect(calls.find(call => call.method === 'DELETE')?.body).toEqual({
+            expectedPublishedPublicationIds: ['pub-pub'],
+        })
+    })
+
+    test('restore_post snapshots trashed posts, respects policy and stops on drift', async () => {
+        const refused = postRoutes({
+            permissions: { canDeletePosts: true, canRemovePublishedPosts: false },
+        })
+        await expect(
+            captureApprovalSnapshot(
+                'restore_post',
+                { project: 'p1', post: 'post-trash' },
+                fakeApi(refused.routes).api
+            )
+        ).rejects.toThrow('Only project owners can remove a post with a published channel')
+
+        const { current, routes } = postRoutes()
+        const { api, calls } = fakeApi(routes)
+        const snapshot = await captureApprovalSnapshot(
+            'restore_post',
+            { project: 'p1', post: 'post-trash' },
+            api
+        )
+        expect(snapshot.post).toEqual({
+            id: 'post-trash',
+            title: 'Old announcement',
+            deletedAt: 500,
+        })
+        expect(snapshot.targets).toHaveLength(2)
+
+        // Post disappears from trash after approval.
+        current.trashedPosts = []
+        await expect(
+            tool('restore_post').run({ project: 'p1', post: 'post-trash' }, api, snapshot)
+        ).rejects.toThrow('changed after approval')
+        expect(calls.some(call => call.method === 'POST')).toBe(false)
+
+        // Restores when unchanged.
+        current.trashedPosts = postRoutes().current.trashedPosts
+        const result = await tool('restore_post').run(
+            { project: 'p1', post: 'post-trash' },
+            api,
+            snapshot
+        )
+        expect(result).toContain('Restored post from the trash.')
+        expect(result).toContain('/dashboard/projects/p1/posts/post-trash')
+    })
+})
+
+describe('create_draft structure (GH #147)', () => {
+    test('writes the thread and the first comment in their fields, per channel', async () => {
+        const writes: { path: string; body: unknown }[] = []
+        const editor = (thread: boolean) => ({
+            status: 200,
+            body: {
+                editor: {
+                    profile: {
+                        profile: {
+                            contentSchema: {
+                                properties: thread ? { text: {}, thread: {} } : { body: {} },
+                            },
+                        },
+                    },
+                    draft: { revision: 2, content: thread ? { text: 'First' } : { body: 'First' } },
+                },
+            },
+        })
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/channels': () => ({
+                status: 200,
+                body: {
+                    channels: [
+                        { id: 'x', name: 'X', state: 'active', profileId: 'x' },
+                        {
+                            id: 'blog',
+                            name: 'Blog',
+                            state: 'active',
+                            execution: { kind: 'manual' },
+                        },
+                    ],
+                },
+            }),
+            'POST /api/projects/p1/posts': () => ({
+                status: 201,
+                body: {
+                    publications: [
+                        { id: 'px', channelId: 'x' },
+                        { id: 'pb', channelId: 'blog' },
+                    ],
+                },
+            }),
+            'GET /api/projects/p1/publications/px/editor': () => editor(true),
+            'GET /api/projects/p1/publications/pb/editor': () => editor(false),
+            'PATCH /api/projects/p1/publications/px/draft': body => {
+                writes.push({ path: 'px/draft', body })
+                return { status: 200, body: {} }
+            },
+            'GET /api/projects/p1/publications/px/first-comment': () => ({
+                status: 200,
+                body: { canConfigure: true, firstComment: null },
+            }),
+            'PUT /api/projects/p1/publications/px/first-comment': body => {
+                writes.push({ path: 'px/first-comment', body })
+                return { status: 200, body: {} }
+            },
+        })
+        const result = await tool('create_draft').run(
+            {
+                project: 'p1',
+                text: 'First',
+                thread: ['Second', 'Third'],
+                firstComment: 'Links: https://postdot.app',
+                channels: ['X', 'Blog'],
+            },
+            api
+        )
+        expect(writes).toEqual([
+            {
+                path: 'px/first-comment',
+                body: { text: 'Links: https://postdot.app', delaySeconds: 0, expectedRevision: 0 },
+            },
+            {
+                path: 'px/draft',
+                body: {
+                    expectedRevision: 2,
+                    targetContent: {
+                        text: 'First',
+                        thread: [{ text: 'Second' }, { text: 'Third' }],
+                    },
+                },
+            },
+        ])
+        expect(result).toContain('Blog has no thread messages')
+        expect(result).toContain('Blog takes no first comment here')
+    })
+
+    test('ends the thread with the reply without a first comment, and never fails late', async () => {
+        const writes: unknown[] = []
+        const { api } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/projects/p1/channels': () => ({
+                status: 200,
+                body: {
+                    channels: [
+                        { id: 'x', name: 'X', state: 'active', execution: { kind: 'manual' } },
+                        { id: 'y', name: 'Y', state: 'active', execution: { kind: 'manual' } },
+                    ],
+                },
+            }),
+            'POST /api/projects/p1/posts': () => ({
+                status: 201,
+                body: {
+                    publications: [
+                        { id: 'px', channelId: 'x' },
+                        { id: 'py', channelId: 'y' },
+                    ],
+                },
+            }),
+            'GET /api/projects/p1/publications/px/first-comment': () => ({
+                status: 200,
+                body: { canConfigure: false, firstComment: null },
+            }),
+            'GET /api/projects/p1/publications/py/first-comment': () => ({
+                status: 200,
+                body: { canConfigure: false, firstComment: null },
+            }),
+            'GET /api/projects/p1/publications/px/editor': () => ({
+                status: 200,
+                body: {
+                    editor: {
+                        profile: { profile: { contentSchema: { properties: { thread: {} } } } },
+                        draft: { revision: 1, content: { text: 'First' } },
+                    },
+                },
+            }),
+            'GET /api/projects/p1/publications/py/editor': () => ({
+                status: 200,
+                body: {
+                    editor: {
+                        profile: { profile: { contentSchema: { properties: { thread: {} } } } },
+                        draft: { revision: 1, content: { text: 'First' } },
+                    },
+                },
+            }),
+            'PATCH /api/projects/p1/publications/px/draft': body => {
+                writes.push(body)
+                return { status: 200, body: {} }
+            },
+            'PATCH /api/projects/p1/publications/py/draft': () => ({
+                status: 409,
+                body: { error: { code: 'conflict', message: 'The draft changed.' } },
+            }),
+        })
+        const result = await tool('create_draft').run(
+            {
+                project: 'p1',
+                text: 'First',
+                thread: ['Second'],
+                firstComment: 'Links',
+                channels: ['X', 'Y'],
+            },
+            api
+        )
+        expect(writes).toEqual([
+            {
+                expectedRevision: 1,
+                targetContent: { text: 'First', thread: [{ text: 'Second' }, { text: 'Links' }] },
+            },
+        ])
+        expect(result).toContain('Draft created.')
+        expect(result).toContain('X takes no first comment here: the reply is the last thread')
+        expect(result).toContain('Y: the draft exists')
+        expect(result).toContain('do not create the post again')
     })
 })

@@ -16,5 +16,7 @@ export const xApplicationPolicy = {
                     : requireNonBlank(input.clientSecret ?? '', 'clientSecret'),
         }
     },
+    meteredReadsEnabledSetting: true,
     oauthMode: () => null,
+    quotePostsSetting: true,
 } as const satisfies ProviderApplicationPolicy<'x'>

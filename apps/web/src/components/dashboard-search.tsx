@@ -26,6 +26,7 @@ import { KeyboardIcon } from '@solar-icons/react/linear/keyboard'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { ListIcon } from '@solar-icons/react/linear/list'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
+import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
 import { TagIcon } from '@solar-icons/react/linear/tag'
@@ -188,6 +189,11 @@ export function DashboardSearch({
                   keywords: m.search_aliases_api_keys(),
               },
               {
+                  title: m.nav_preferences_assistant_memory(),
+                  href: `/dashboard/preferences/assistant-memory?${context}`,
+                  keywords: m.search_aliases_assistant_memory(),
+              },
+              {
                   title: m.lifecycle_archives(),
                   href: `/dashboard/settings/archives?${context}`,
                   keywords: m.nav_resources(),
@@ -338,7 +344,7 @@ export function DashboardSearch({
                 </Tooltip>
                 <Kbd
                     aria-hidden="true"
-                    className="col-start-2 row-start-1 ms-8 me-2 hidden sm:inline-flex">
+                    className="col-start-2 row-start-1 ms-8 me-2 hidden page-sm:inline-flex">
                     {isMac() ? '⌘ K' : 'Ctrl K'}
                 </Kbd>
             </div>
@@ -623,7 +629,10 @@ export function DashboardSearch({
                             <CommandEmpty>
                                 <Empty className="py-6">
                                     <EmptyMedia>
-                                        <EmptyIllustration name="result" className="w-36 sm:w-36" />
+                                        <EmptyIllustration
+                                            name="result"
+                                            className="w-36 page-sm:w-36"
+                                        />
                                     </EmptyMedia>
                                     <EmptyHeader>
                                         <EmptyTitle>
@@ -692,6 +701,7 @@ function pageIcon(href: string) {
     if (path.endsWith('/settings/help')) return BookIcon
     if (path.endsWith('/preferences/account')) return UserCircleIcon
     if (path.endsWith('/preferences/api-keys')) return KeyMinimalisticIcon
+    if (path.endsWith('/preferences/assistant-memory')) return NotebookBookmarkIcon
     const installationPage = installationSettings.find(page => page.path === path)
     if (installationPage) return installationPage.icon
     if (path.endsWith('/settings/access')) return UserPlusRoundedIcon

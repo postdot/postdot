@@ -1,9 +1,17 @@
+import {
+    nonInteractiveConnectProviders,
+    providerAnalyticsIds,
+} from '../../providers/operation-registry'
+
 export const postdotApiKeyCapabilities = [
     'project:read',
     'project:manage',
     'project:permanently_delete',
     'publication:manage',
     'publication:dispatch',
+    'publication:delete',
+    'publication:permanently_delete',
+    'publication:remove_remote',
     'channel:manage',
     'channel:share',
     'media:manage',
@@ -15,6 +23,10 @@ export const postdotApiKeyCapabilities = [
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
+    'memory:read',
+    'memory:write',
+    'guidelines:read',
+    'guidelines:write',
 ] as const
 
 export type PostdotApiKeyCapability = (typeof postdotApiKeyCapabilities)[number]
@@ -26,6 +38,7 @@ export function apiKeyHasCapability(
 ): boolean {
     if (permissions === null) return true
 
+    if (capability === 'guidelines:read' && permissions.project?.includes('read')) return true
     const [resource, action] = capabilityStatements[capability]
     return permissions[resource]?.includes(action) ?? false
 }
@@ -36,6 +49,9 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'project:permanently_delete': ['project', 'permanently_delete'],
     'publication:manage': ['publication', 'manage'],
     'publication:dispatch': ['publication', 'dispatch'],
+    'publication:delete': ['publication', 'delete'],
+    'publication:permanently_delete': ['publication', 'permanently_delete'],
+    'publication:remove_remote': ['publication', 'remove_remote'],
     'channel:manage': ['channel', 'manage'],
     'channel:share': ['channel', 'share'],
     'media:manage': ['media', 'manage'],
@@ -47,6 +63,10 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'workspace:manage': ['workspace', 'manage'],
     'api_key:manage': ['api_key', 'manage'],
     'instance:admin': ['instance', 'admin'],
+    'memory:read': ['memory', 'read'],
+    'memory:write': ['memory', 'write'],
+    'guidelines:read': ['guidelines', 'read'],
+    'guidelines:write': ['guidelines', 'write'],
 }
 
 export function permissionsForCapabilities(
@@ -78,8 +98,6 @@ export function capabilitiesForPermissions(
         return permissions[resource]?.includes(action) ?? false
     })
 }
-
-const nonInteractiveConnectProviders = new Set(['custom-http', 'devto', 'discord', 'telegram'])
 
 /**
  * Translate an API request to one explicitly allowed capability. Unknown
@@ -179,6 +197,31 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'assistant') {
+        // Assistant memory (ADR-106): the key owner's own preferences only.
+        if (segments[2] === 'memories') {
+            if (segments.length === 3) {
+                if (normalizedMethod === 'GET') return 'memory:read'
+                if (normalizedMethod === 'POST' || normalizedMethod === 'DELETE')
+                    return 'memory:write'
+                return null
+            }
+            if (segments.length === 4 && segments[3] === 'export')
+                return normalizedMethod === 'GET' ? 'memory:read' : null
+            if (
+                segments.length === 4 &&
+                (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE')
+            )
+                return 'memory:write'
+            return null
+        }
+        if (segments[2] === 'memory-settings' && segments.length === 3) {
+            if (normalizedMethod === 'GET') return 'memory:read'
+            if (normalizedMethod === 'PUT') return 'memory:write'
+        }
+        return null
+    }
+
     if (segments[1] === 'settings') {
         if (segments[2] === 'email') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
@@ -188,6 +231,10 @@ export function requiredApiKeyCapability(
             return null
         }
         if (segments[2] === 'assistant') {
+            if (segments.length === 4 && segments[3] === 'guideline-limits')
+                return normalizedMethod === 'GET' || normalizedMethod === 'PUT'
+                    ? 'instance:admin'
+                    : null
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             if (segments.length === 4 && segments[3] === 'test' && normalizedMethod === 'POST')
@@ -216,6 +263,12 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             if (
                 segments.length === 4 &&
+                segments[3] === 'memories' &&
+                (normalizedMethod === 'GET' || normalizedMethod === 'DELETE')
+            )
+                return 'instance:admin'
+            if (
+                segments.length === 4 &&
                 segments[3] === 'transcription' &&
                 (normalizedMethod === 'GET' || normalizedMethod === 'PUT')
             )
@@ -230,6 +283,16 @@ export function requiredApiKeyCapability(
             return null
         }
         if (segments[2] === 'single-sign-on') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'trash') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'media') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             return null
@@ -365,6 +428,14 @@ export function requiredApiKeyCapability(
 
     if (resource === undefined) {
         return normalizedMethod === 'PATCH' ? 'project:manage' : null
+    }
+
+    if (resource === 'guidelines') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'guidelines:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'guidelines:write'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'guidelines:write'
+        return null
     }
 
     if (resource === 'website') {
@@ -543,16 +614,71 @@ export function requiredApiKeyCapability(
         if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'destinations' && normalizedMethod === 'POST')
             return 'publication:manage'
+        if (detail.length === 2 && detail[1] === 'pending-quotes') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:manage' : null
+        }
+        if (detail.length === 3 && detail[1] === 'pending-quotes' && normalizedMethod === 'DELETE')
+            return 'publication:manage'
+        if (detail.length === 2 && detail[1] === 'duplicate' && normalizedMethod === 'POST')
+            return 'publication:manage'
+        if (detail.length === 2 && detail[1] === 'cancel' && normalizedMethod === 'POST')
+            return 'publication:dispatch'
+        // Moving to the trash and restoring are recoverable; deleting forever has its own capability (ADR-107).
+        if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:delete'
+        if (detail.length === 2 && detail[1] === 'restore' && normalizedMethod === 'POST')
+            return 'publication:delete'
+        if (detail.length === 2 && detail[1] === 'purge' && normalizedMethod === 'POST')
+            return 'publication:permanently_delete'
         return null
     }
 
+    if (resource === 'trash') {
+        return detail.length === 1 && detail[0] === 'posts' && normalizedMethod === 'GET'
+            ? 'project:read'
+            : null
+    }
+
+    if (resource === 'policy') {
+        if (detail.length !== 0) return null
+        if (normalizedMethod === 'GET') return 'project:read'
+        return normalizedMethod === 'PUT' ? 'project:access_manage' : null
+    }
+
     if (resource === 'publications') {
+        if (
+            detail.length === 2 &&
+            (detail[1] === 'edit-remote' ||
+                detail[1] === 'pin-remote' ||
+                detail[1] === 'engagement-remote' ||
+                detail[1] === 'platform-review')
+        ) {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:dispatch' : null
+        }
+        if (detail.length === 2 && detail[1] === 'remove-remote' && normalizedMethod === 'POST')
+            return 'publication:remove_remote'
         if (detail.length === 2 && detail[1] === 'move' && normalizedMethod === 'POST')
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cadence' && normalizedMethod === 'GET')
             return 'project:read'
         if (detail.length === 2 && detail[1] === 'cadence-override' && normalizedMethod === 'POST')
             return 'publication:dispatch'
+        if (detail.length === 2 && detail[1] === 'comments') {
+            return normalizedMethod === 'GET' ? 'project:read' : null
+        }
+        if (
+            detail.length === 3 &&
+            detail[1] === 'comments' &&
+            detail[2] === 'refresh' &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'publication:manage'
+        }
+        if (detail.length === 3 && detail[1] === 'comments' && detail[2] === 'replies') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'POST' ? 'publication:dispatch' : null
+        }
         if (detail.length === 2 && detail[1] === 'first-comment') {
             if (normalizedMethod === 'GET') return 'project:read'
             return normalizedMethod === 'PUT' ? 'publication:dispatch' : null
@@ -652,7 +778,7 @@ export function requiredApiKeyCapability(
         if (
             (detail.length === 2 || (detail.length === 3 && detail[2] === 'latest')) &&
             detail[0] === 'provider' &&
-            ['bluesky', 'devto', 'mastodon'].includes(detail[1] ?? '') &&
+            providerAnalyticsIds.has(detail[1] ?? '') &&
             normalizedMethod === 'GET'
         ) {
             return 'project:read'
@@ -660,7 +786,7 @@ export function requiredApiKeyCapability(
         if (
             detail.length === 3 &&
             detail[0] === 'provider' &&
-            ['bluesky', 'devto', 'mastodon'].includes(detail[1] ?? '') &&
+            providerAnalyticsIds.has(detail[1] ?? '') &&
             detail[2] === 'collect' &&
             normalizedMethod === 'POST'
         ) {
@@ -700,6 +826,10 @@ export function requiredApiKeyCapability(
         if (detail.length === 1 && detail[0] === 'deletion-requests') {
             return normalizedMethod === 'POST' ? 'media:manage' : null
         }
+        if (detail.length === 1 && detail[0] === 'retention') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'PUT' ? 'media:manage' : null
+        }
         if (detail.length === 1) {
             if (normalizedMethod === 'GET') return 'project:read'
             if (normalizedMethod === 'DELETE') return 'media:manage'
@@ -710,6 +840,10 @@ export function requiredApiKeyCapability(
         }
         if (detail.length === 2 && detail[1] === 'restore') {
             return normalizedMethod === 'POST' ? 'media:manage' : null
+        }
+        if (detail.length === 2 && detail[1] === 'retention') {
+            if (normalizedMethod === 'GET') return 'project:read'
+            return normalizedMethod === 'PUT' ? 'media:manage' : null
         }
         return null
     }

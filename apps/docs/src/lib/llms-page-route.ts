@@ -8,6 +8,9 @@ export async function respondWithPageMarkdown(slugs: string[]) {
     const page = source.getPage(slugs)
     if (!page) throw notFound()
     return new Response(await docsLlms.page(page), {
-        headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
+        headers: {
+            'Content-Type': 'text/markdown; charset=utf-8',
+            'X-Robots-Tag': 'noindex',
+        },
     })
 }

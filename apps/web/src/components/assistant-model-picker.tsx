@@ -104,9 +104,13 @@ function ModelMark({
     )
 }
 
-function FreeBadge() {
+function FreeBadge({ className }: { readonly className?: string }) {
     return (
-        <span className="shrink-0 rounded-sm bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+        <span
+            className={cn(
+                'shrink-0 rounded-full bg-surface-inset px-1.5 py-0.5 text-[10px] leading-none font-medium text-muted-foreground',
+                className
+            )}>
             {m.assistant_model_free()}
         </span>
     )
@@ -320,7 +324,10 @@ export function AssistantModelPicker({
         currentModel && currentConnection
             ? modelLabel(currentModel, currentConnection.provider)
             : modelId || m.assistant_pick_model()
-    const activeReasoningSuffix = reasoningLevels.length > 0 ? reasoningLabel(reasoningLevel) : null
+    const activeReasoningSuffix =
+        reasoningLevels.length > 0 && reasoningLevel !== null
+            ? reasoningLabel(reasoningLevel)
+            : null
 
     let flatCursor = 0
     const manageId = `${listboxId}-manage`
@@ -336,32 +343,37 @@ export function AssistantModelPicker({
                 render={
                     <Button
                         type="button"
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
                         disabled={disabled}
-                        className="h-8 max-w-56 gap-1.5 px-2.5 text-xs font-medium"
+                        data-assistant-model-trigger="true"
+                        className="h-8 max-w-[24rem] gap-1.5 rounded-full px-2 text-xs font-medium text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover dark:hover:bg-surface-hover"
                     />
                 }>
                 <span className="sr-only">{m.assistant_pick_model()}: </span>
                 <ModelMark connection={currentConnection} model={modelId} />
-                <span className="min-w-0 truncate">{triggerModelLabel}</span>
-                {showsFreeBadge(modelId, currentConnection?.provider) ? <FreeBadge /> : null}
+                <span className="sr-only @[460px]/composer:not-sr-only @[460px]/composer:min-w-0 @[460px]/composer:truncate">
+                    {triggerModelLabel}
+                </span>
+                {showsFreeBadge(modelId, currentConnection?.provider) ? (
+                    <FreeBadge className="sr-only @[460px]/composer:not-sr-only @[460px]/composer:inline-flex" />
+                ) : null}
                 {activeReasoningSuffix ? (
-                    <span className="shrink-0 text-muted-foreground">
-                        · {activeReasoningSuffix}
+                    <span className="sr-only @[460px]/composer:not-sr-only @[460px]/composer:shrink-0 @[460px]/composer:font-normal @[460px]/composer:text-muted-foreground">
+                        {activeReasoningSuffix}
                     </span>
                 ) : null}
                 <AltArrowDownIcon
                     aria-hidden="true"
-                    className="size-3.5 shrink-0 text-muted-foreground"
+                    className="size-3 shrink-0 text-muted-foreground/75"
                 />
             </PopoverTrigger>
             <PopoverContent
                 side="top"
-                align="start"
+                align="end"
                 padded={false}
                 className={cn(
-                    'flex flex-col overflow-y-auto',
+                    'flex flex-col overflow-y-auto rounded-[12px]',
                     showProviderRail
                         ? 'w-[min(30rem,calc(100vw-1.5rem))]'
                         : 'w-[min(22rem,calc(100vw-1.5rem))]'

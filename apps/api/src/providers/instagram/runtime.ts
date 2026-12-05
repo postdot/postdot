@@ -33,5 +33,9 @@ export function createInstagramRuntime({
             }),
         }
     }
-    return { instagramCallbackUri, resolveInstagramApplication }
+    return {
+        instagramCallbackUri,
+        instagramFetcher: options.instagram?.fetcher,
+        resolveInstagramApplication,
+    }
 }

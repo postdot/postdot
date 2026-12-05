@@ -8,6 +8,7 @@ import { createAuth } from '@postdot/auth'
 import type { ChannelProfileDefinition } from '@postdot/core'
 import {
     createAssistantConnectionsStore,
+    createAssistantMemoryStore,
     createInstallationEmailSettingsStore,
     createSecretCipher,
     createAccessStore,
@@ -140,6 +141,7 @@ async function createFixture(
         readonly emailAlerts?: boolean
         readonly linkedin?: PublisherRuntimeOptions['linkedin']
         readonly x?: PublisherRuntimeOptions['x']
+        readonly youtube?: PublisherRuntimeOptions['youtube']
         readonly apiOrigin?: string
         readonly webOrigin?: string
         readonly runtime?: HealthRuntime
@@ -160,6 +162,7 @@ async function createFixture(
         publisherEncryptionKeyId: 'test-v1',
         linkedin: options.linkedin,
         x: options.x,
+        youtube: options.youtube,
         bluesky: {
             clientMetadataUrl: 'https://postdot.example.test/oauth/bluesky/client-metadata.json',
             handleResolver: 'https://bsky.social',
@@ -202,6 +205,7 @@ async function createFixture(
                                   key: new Uint8Array(32).fill(7),
                               })
                           ),
+                          memoryStore: createAssistantMemoryStore(database),
                       }),
                       transcription: options.transcription,
                       people: {} as AssistantPeopleStore,
@@ -927,7 +931,7 @@ describe('Postdot API', () => {
         }
     })
 
-    for (const providerId of ['linkedin', 'instagram'] as const) {
+    for (const providerId of ['linkedin', 'instagram', 'youtube'] as const) {
         it(`${providerId}: manages runtime provider applications without exposing client secrets`, async () => {
             const { app, database } = await createFixture()
             const clientSecret = `${providerId}-client-secret`
@@ -944,7 +948,9 @@ describe('Postdot API', () => {
                             providerId,
                             name: `Postdot ${providerId}`,
                             clientId:
-                                providerId === 'instagram' ? '123456789' : 'linkedin-client-id',
+                                providerId === 'instagram'
+                                    ? '123456789'
+                                    : `test-${providerId}-client-id`,
                             clientSecret: clientSecret,
                         }),
                     }
@@ -976,6 +982,7 @@ describe('Postdot API', () => {
                     xCallbackUri: `${baseURL}/api/oauth/x/callback`,
                     facebookCallbackUri: `${baseURL}/api/oauth/facebook/callback`,
                     instagramCallbackUri: `${baseURL}/api/oauth/instagram/callback`,
+                    youtubeCallbackUri: `${baseURL}/api/oauth/youtube/callback`,
                 })
 
                 const usageResponse = await jsonRequest(
@@ -1023,6 +1030,144 @@ describe('Postdot API', () => {
         })
     }
 
+    it('connects a YouTube channel through OAuth and protects its identity during reconnection', async () => {
+        const originalChannelId = 'UC1111111111111111111111'
+        let googleChannelId = originalChannelId
+        let tokenRequests = 0
+        const { app, database, publisher } = await createFixture({
+            youtube: {
+                fetcher: async (target, init) => {
+                    const url = new URL(String(target))
+                    if (url.origin === 'https://oauth2.googleapis.com') {
+                        tokenRequests++
+                        expect(
+                            new URLSearchParams(String(init?.body)).get('code_verifier')
+                        ).toBeTruthy()
+                        return Response.json({
+                            access_token: `test-access-${tokenRequests}`,
+                            refresh_token: 'test-refresh',
+                            token_type: 'Bearer',
+                            expires_in: 3600,
+                        })
+                    }
+                    expect(url.pathname).toBe('/youtube/v3/channels')
+                    return Response.json({
+                        items: [{ id: googleChannelId, snippet: { title: 'Release notes' } }],
+                    })
+                },
+            },
+        })
+
+        try {
+            const email = 'youtube-publisher@postdot.local'
+            const cookie = await signUp(app, email)
+            const user = await database.sql
+                .statement<{ id: string }, [string]>('select id from "user" where email = ?1')
+                .get(email)
+            if (!user) throw new Error('Missing fixture user')
+            const configuration = await jsonRequest(
+                app,
+                '/api/settings/provider-applications',
+                cookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        providerId: 'youtube',
+                        name: 'YouTube',
+                        clientId: 'test-client',
+                        clientSecret: 'test-secret',
+                    }),
+                }
+            )
+            expect(configuration.status).toBe(201)
+            const project = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Video releases' }),
+            })
+            expect(project.status).toBe(201)
+            const {
+                project: { id: projectId },
+            } = (await project.json()) as { project: { id: string } }
+            const channel = await jsonRequest(app, `/api/projects/${projectId}/channels`, cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Video channel', profile: 'youtube' }),
+            })
+            expect(channel.status).toBe(201)
+            const {
+                channel: { id: channelId },
+            } = (await channel.json()) as { channel: { id: string } }
+
+            async function start() {
+                const response = await jsonRequest(
+                    app,
+                    `/api/projects/${projectId}/channels/${channelId}/publisher/youtube/connect`,
+                    cookie,
+                    { method: 'POST' }
+                )
+                const payload = await response.json()
+                expect({ status: response.status, payload }).toMatchObject({ status: 200 })
+                const { url } = payload as { url: string }
+                const request = new URL(url)
+                expect(request.origin).toBe('https://accounts.google.com')
+                expect(request.searchParams.get('access_type')).toBe('offline')
+                const state = request.searchParams.get('state')
+                if (!state) throw new Error('Missing OAuth state')
+                const callback = new URL('/api/oauth/youtube/callback', baseURL)
+                callback.search = new URLSearchParams({ state, code: 'test-code' }).toString()
+                return callback
+            }
+
+            async function complete(callback: URL, result: string) {
+                const response = await app.handle(
+                    new Request(callback.toString(), { headers: { cookie } })
+                )
+                expect(response.status).toBe(303)
+                expect(
+                    new URL(response.headers.get('location') ?? '').searchParams.get('publisher')
+                ).toBe(result)
+            }
+
+            const callback = await start()
+            await complete(callback, 'connected')
+            const connection = await publisher.publisherStore.getPublisherConnection(
+                projectId,
+                channelId,
+                user.id
+            )
+            expect(connection).toMatchObject({
+                state: 'active',
+                destination: { type: 'channel', id: originalChannelId },
+            })
+            if (!connection) throw new Error('Missing publisher connection')
+            await complete(callback, 'invalid_callback')
+            expect(tokenRequests).toBe(1)
+
+            await publisher.credentialStore.markPublisherCredentialReconnectRequired(
+                projectId,
+                connection.credentialId
+            )
+            googleChannelId = 'UC2222222222222222222222'
+            await complete(await start(), 'channel_mismatch')
+            expect(
+                await publisher.publisherStore.getPublisherConnection(projectId, channelId, user.id)
+            ).toMatchObject({
+                id: connection.id,
+                state: 'reconnect_required',
+                externalAccountId: originalChannelId,
+            })
+            googleChannelId = originalChannelId
+            await complete(await start(), 'connected')
+            expect(
+                await publisher.publisherStore.getPublisherConnection(projectId, channelId, user.id)
+            ).toMatchObject({
+                state: 'active',
+                externalAccountId: originalChannelId,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('lists provider-owned channel profile presets for authenticated clients', async () => {
         const { app, database } = await createFixture()
 
@@ -1058,6 +1203,7 @@ describe('Postdot API', () => {
                 'instagram',
                 'devto',
                 'x',
+                'youtube',
             ])
             for (const preset of body.presets) {
                 expect(preset.profile).toMatchObject({
@@ -1342,13 +1488,17 @@ describe('Postdot API', () => {
                 '/api/diagnostics/problems',
                 '/api/diagnostics/report',
                 '/api/settings/assistant',
-                '/api/settings/assistant/test',
                 '/api/settings/assistant/connections',
                 '/api/settings/assistant/connections/{id}',
                 '/api/settings/assistant/connections/test',
                 '/api/settings/assistant/models',
                 '/api/settings/assistant/transcription',
                 '/api/settings/assistant/transcription/test',
+                '/api/assistant/memories',
+                '/api/assistant/memories/export',
+                '/api/assistant/memories/{memoryId}',
+                '/api/assistant/memory-settings',
+                '/api/settings/assistant/memories',
                 '/api/access',
                 '/api/access/members',
                 '/api/access/members/{userId}',
@@ -1388,6 +1538,9 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/lifecycle/restore',
                 '/api/projects',
                 '/api/projects/{projectId}',
+                '/api/projects/{projectId}/guidelines',
+                '/api/projects/{projectId}/guidelines/{guidelineId}',
+                '/api/settings/assistant/guideline-limits',
                 '/api/search',
                 '/api/projects/{projectId}/membership',
                 '/api/projects/{projectId}/members',
@@ -1426,6 +1579,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/channels/{channelId}/profile-drafts/{profileVersionId}/activate',
                 '/api/projects/{projectId}/publishers',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/custom-http/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/youtube/connect',
+                '/api/oauth/youtube/callback',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/facebook/connect',
                 '/api/oauth/facebook/callback',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/facebook/pages',
@@ -1446,8 +1601,17 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/channels/{channelId}/publisher',
                 '/api/projects/{projectId}/posts/{postId}',
                 '/api/projects/{projectId}/posts/{postId}/composition',
+                '/api/projects/{projectId}/posts/{postId}/cancel',
+                '/api/projects/{projectId}/posts/{postId}/duplicate',
                 '/api/projects/{projectId}/posts/{postId}/destinations',
                 '/api/projects/{projectId}/posts',
+                '/api/projects/{projectId}/posts/{postId}/pending-quotes',
+                '/api/projects/{projectId}/posts/{postId}/pending-quotes/{quoteId}',
+                '/api/projects/{projectId}/posts/{postId}/restore',
+                '/api/projects/{projectId}/posts/{postId}/purge',
+                '/api/projects/{projectId}/trash/posts',
+                '/api/projects/{projectId}/policy',
+                '/api/settings/trash',
                 '/api/projects/{projectId}/publications/{publicationId}/move',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence-override',
@@ -1475,10 +1639,18 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/publish/undo',
                 '/api/projects/{projectId}/publications/{publicationId}/retry',
                 '/api/projects/{projectId}/publications/{publicationId}/reconcile',
+                '/api/projects/{projectId}/publications/{publicationId}/remove-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/edit-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/pin-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/engagement-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/platform-review',
                 '/api/projects/{projectId}/media/uploads',
                 '/api/projects/{projectId}/media/uploads/{intentId}',
                 '/api/projects/{projectId}/media/uploads/{intentId}/finalize',
                 '/api/projects/{projectId}/media/imports/url',
+                '/api/settings/media',
+                '/api/projects/{projectId}/media/retention',
+                '/api/projects/{projectId}/media/{assetId}/retention',
                 '/api/projects/{projectId}/media/upload-policy',
                 '/api/projects/{projectId}/media/sources',
                 '/api/projects/{projectId}/media',
@@ -1519,9 +1691,21 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/analytics/provider/devto',
                 '/api/projects/{projectId}/analytics/provider/devto/latest',
                 '/api/projects/{projectId}/analytics/provider/devto/collect',
+                '/api/projects/{projectId}/analytics/provider/facebook',
+                '/api/projects/{projectId}/analytics/provider/facebook/latest',
+                '/api/projects/{projectId}/analytics/provider/facebook/collect',
+                '/api/projects/{projectId}/analytics/provider/instagram',
+                '/api/projects/{projectId}/analytics/provider/instagram/latest',
+                '/api/projects/{projectId}/analytics/provider/instagram/collect',
                 '/api/projects/{projectId}/analytics/provider/mastodon',
                 '/api/projects/{projectId}/analytics/provider/mastodon/latest',
                 '/api/projects/{projectId}/analytics/provider/mastodon/collect',
+                '/api/projects/{projectId}/analytics/provider/x',
+                '/api/projects/{projectId}/analytics/provider/x/latest',
+                '/api/projects/{projectId}/analytics/provider/x/collect',
+                '/api/projects/{projectId}/analytics/provider/linkedin',
+                '/api/projects/{projectId}/analytics/provider/linkedin/latest',
+                '/api/projects/{projectId}/analytics/provider/linkedin/collect',
                 '/api/projects/{projectId}/publications/{publicationId}/comments',
                 '/api/projects/{projectId}/publications/{publicationId}/comments/refresh',
                 '/api/projects/{projectId}/publications/{publicationId}/comments/replies',
@@ -1539,6 +1723,19 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/events',
                 '/api/notifications/events',
             ])
+            const commentsPath = '/api/projects/{projectId}/publications/{publicationId}/comments'
+            expect(specification.paths[commentsPath]?.get?.operationId).toBe(
+                'getPublicationComments'
+            )
+            expect(specification.paths[`${commentsPath}/refresh`]?.post?.operationId).toBe(
+                'refreshPublicationComments'
+            )
+            expect(specification.paths[`${commentsPath}/replies`]?.get?.operationId).toBe(
+                'getPublicationReplies'
+            )
+            expect(specification.paths[`${commentsPath}/replies`]?.post?.operationId).toBe(
+                'sendPublicationReply'
+            )
             const firstCommentPath =
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment'
             expect(specification.paths[firstCommentPath]?.get?.operationId).toBe(
@@ -1555,6 +1752,13 @@ describe('Postdot API', () => {
             expect(specification.paths['/api/channel-profile-presets']?.get?.operationId).toBe(
                 'listChannelProfilePresets'
             )
+            const projectRetentionPath = '/api/projects/{projectId}/media/retention'
+            expect(specification.paths[projectRetentionPath]?.get?.operationId).toBe(
+                'getProjectMediaRetention'
+            )
+            expect(specification.paths[projectRetentionPath]?.put?.operationId).toBe(
+                'setProjectMediaRetention'
+            )
             expect(
                 specification.paths['/api/projects/{projectId}/media/{assetId}/restore']?.post
                     ?.operationId
@@ -1567,6 +1771,23 @@ describe('Postdot API', () => {
                 specification.paths['/api/projects/{projectId}/analytics/provider/devto/collect']
                     ?.post?.operationId
             ).toBe('collectDevtoProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/facebook']?.get
+                    ?.operationId
+            ).toBe('getFacebookProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/facebook/collect']
+                    ?.post?.operationId
+            ).toBe('collectFacebookProviderAnalytics')
+            expect(
+                specification.paths['/api/projects/{projectId}/analytics/provider/instagram']?.get
+                    ?.operationId
+            ).toBe('getInstagramProviderAnalytics')
+            expect(
+                specification.paths[
+                    '/api/projects/{projectId}/analytics/provider/instagram/collect'
+                ]?.post?.operationId
+            ).toBe('collectInstagramProviderAnalytics')
             expect(specification.paths['/api/projects/{projectId}/members']?.get?.operationId).toBe(
                 'listProjectMembers'
             )
@@ -1912,6 +2133,7 @@ describe('Postdot API', () => {
                     scheduled: 0,
                     draft: 1,
                     published: 0,
+                    cancelled: 0,
                 },
             })
 
@@ -1972,6 +2194,7 @@ describe('Postdot API', () => {
                     scheduled: 0,
                     draft: 0,
                     published: 0,
+                    cancelled: 0,
                 },
             })
 
@@ -5088,6 +5311,7 @@ describe('Postdot API', () => {
             )
             expect(postResponse.status).toBe(201)
             const postBody = (await postResponse.json()) as {
+                post: { id: string }
                 publications: Array<{ id: string; scheduledAt: number | null; state: string }>
             }
             const publicationIds = postBody.publications.map(publication => publication.id)
@@ -5095,6 +5319,20 @@ describe('Postdot API', () => {
                 { scheduledAt: now + 60_000, state: 'scheduled' },
                 { scheduledAt: now + 60_000, state: 'scheduled' },
             ])
+            // A post-level cancellation refuses when the confirmed channels are not the scheduled set.
+            const staleCancelPost = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/posts/${postBody.post.id}/cancel`,
+                cookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ expectedPublicationIds: [publicationIds[0]] }),
+                }
+            )
+            expect(staleCancelPost.status).toBe(409)
+            expect(await staleCancelPost.json()).toMatchObject({
+                error: { code: 'write_conflict' },
+            })
 
             const rescheduleResponse = await jsonRequest(
                 app,
@@ -5180,6 +5418,86 @@ describe('Postdot API', () => {
                 }
             )
             expect(duplicateCancelResponse.status).toBe(422)
+
+            const nothingLeftToCancel = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/posts/${postBody.post.id}/cancel`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({}) }
+            )
+            expect(nothingLeftToCancel.status).toBe(200)
+            expect(await nothingLeftToCancel.json()).toEqual({ publications: [] })
+            const missingPost = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/posts/missing-post/cancel`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({}) }
+            )
+            expect(missingPost.status).toBe(404)
+
+            const duplicatePostResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/posts/${postBody.post.id}/duplicate`,
+                cookie,
+                { method: 'POST' }
+            )
+            expect(duplicatePostResponse.status).toBe(201)
+            const duplicated = (await duplicatePostResponse.json()) as {
+                post: { id: string }
+                publications: Array<{ state: string; scheduledAt: number | null }>
+            }
+            expect(duplicated.post.id).not.toBe(postBody.post.id)
+            expect(duplicated.publications).toMatchObject([
+                { state: 'draft', scheduledAt: null },
+                { state: 'draft', scheduledAt: null },
+            ])
+
+            // Deleting moves the post to the trash; it answers only to the trash routes there.
+            const trashPath = `/api/projects/${projectId}/posts/${duplicated.post.id}`
+            const deletedResponse = await jsonRequest(app, trashPath, cookie, {
+                method: 'DELETE',
+                body: JSON.stringify({ expectedPublishedPublicationIds: [] }),
+            })
+            expect(deletedResponse.status).toBe(200)
+            const deleted = (await deletedResponse.json()) as {
+                post: { id: string; deletedAt: number; purgeAt: number }
+            }
+            expect(deleted.post.purgeAt - deleted.post.deletedAt).toBe(30 * 24 * 60 * 60 * 1000)
+            const trashedRead = await jsonRequest(app, trashPath, cookie)
+            expect(trashedRead.status).toBe(404)
+            expect(await trashedRead.json()).toMatchObject({ error: { code: 'post_in_trash' } })
+            const settings = await jsonRequest(app, '/api/settings/trash', cookie, {
+                method: 'PUT',
+                body: JSON.stringify({ postRetentionDays: 7 }),
+            })
+            expect(settings.status).toBe(200)
+            const trash = await jsonRequest(app, `/api/projects/${projectId}/trash/posts`, cookie)
+            expect(await trash.json()).toMatchObject({
+                retentionDays: 7,
+                posts: [{ id: duplicated.post.id }],
+            })
+            const policy = await jsonRequest(app, `/api/projects/${projectId}/policy`, cookie)
+            expect(await policy.json()).toEqual({
+                policy: { editorsCanRemovePublishedPosts: false },
+                permissions: {
+                    canDeletePosts: true,
+                    canRemovePublishedPosts: true,
+                    canPurgePosts: true,
+                    canChangePolicy: true,
+                },
+            })
+            const restored = await jsonRequest(app, `${trashPath}/restore`, cookie, {
+                method: 'POST',
+            })
+            expect(restored.status).toBe(200)
+            expect((await jsonRequest(app, trashPath, cookie)).status).toBe(200)
+            expect((await jsonRequest(app, trashPath, cookie, { method: 'DELETE' })).status).toBe(
+                200
+            )
+            const purged = await jsonRequest(app, `${trashPath}/purge`, cookie, { method: 'POST' })
+            expect(purged.status).toBe(200)
+            const gone = await jsonRequest(app, trashPath, cookie)
+            expect(await gone.json()).toMatchObject({ error: { code: 'not_found' } })
         } finally {
             await closeTestDatabase(database)
         }
@@ -5240,11 +5558,11 @@ describe('Postdot API', () => {
                 }
                 draft: unknown
             }
-            expect(stateBody.active.version).toBe(3)
+            expect(stateBody.active.version).toBe(4)
             expect(stateBody.draft).toBeNull()
             expect(stateBody.active.profile).toMatchObject({
                 id: 'x',
-                execution: { contractId: 'x', revision: 'post-v2' },
+                execution: { contractId: 'x', revision: 'post-v3' },
             })
         } finally {
             await closeTestDatabase(database)
@@ -6868,6 +7186,280 @@ it('saves the standalone post source with revision guards and no destination cha
                 })
             ).status
         ).toBe(400)
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('keeps Assistant memory personal and off by default, with key capabilities and counts only for administrators', async () => {
+    const transcription = await createTranscriptionSettingsService({ store: memoryStore() })
+    const { app, access, database } = await createFixture({
+        transcription,
+        allowAdditionalSignups: true,
+    })
+    try {
+        const cookie = await signUp(app, 'memory-admin@postdot.local')
+        const settings = await jsonRequest(app, '/api/assistant/memory-settings', cookie)
+        expect(await settings.json()).toMatchObject({
+            enabled: false,
+            active: false,
+            installation: { enabled: false, maxEntriesAllProjects: 20 },
+        })
+        const refused = await jsonRequest(app, '/api/assistant/memories', cookie, {
+            method: 'POST',
+            body: JSON.stringify({ projectId: null, topic: 'tone', statement: 'Warm.' }),
+        })
+        expect(refused.status).toBe(409)
+        expect(await refused.json()).toMatchObject({ error: { code: 'memory_off' } })
+
+        const current = (await (
+            await jsonRequest(app, '/api/settings/assistant', cookie)
+        ).json()) as { limits: object; memory: object }
+        expect(current.memory).toMatchObject({ enabled: false, entryCount: 0 })
+        const installation = await jsonRequest(app, '/api/settings/assistant', cookie, {
+            method: 'PUT',
+            body: JSON.stringify({
+                enabled: false,
+                limits: current.limits,
+                memory: {
+                    enabled: true,
+                    maxEntriesAllProjects: 20,
+                    maxEntriesPerProject: 20,
+                    maxCharactersAllProjects: 1_600,
+                    maxCharactersPerProject: 1_600,
+                },
+            }),
+        })
+        expect(installation.status).toBe(200)
+        expect(await installation.json()).toMatchObject({
+            memory: { enabled: true, entryCount: 0 },
+        })
+        const personal = await jsonRequest(app, '/api/assistant/memory-settings', cookie, {
+            method: 'PUT',
+            body: JSON.stringify({ enabled: true }),
+        })
+        expect(await personal.json()).toMatchObject({ enabled: true, active: true })
+
+        const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+            method: 'POST',
+            body: JSON.stringify({ name: 'Memory project' }),
+        })
+        const projectId = ((await projectResponse.json()) as { project: { id: string } }).project.id
+        for (const body of [
+            { projectId: null, topic: 'tone', statement: 'Warm, no exclamation marks.' },
+            { projectId, topic: 'length', statement: 'Keep posts short.' },
+        ]) {
+            const created = await jsonRequest(app, '/api/assistant/memories', cookie, {
+                method: 'POST',
+                body: JSON.stringify(body),
+            })
+            expect(created.status).toBe(201)
+            expect(await created.json()).toMatchObject({ memory: { source: 'studio' } })
+        }
+        const effective = await jsonRequest(
+            app,
+            `/api/assistant/memories?project=${projectId}`,
+            cookie
+        )
+        expect(
+            ((await effective.json()) as { memories: { statement: string }[] }).memories.map(
+                entry => entry.statement
+            )
+        ).toEqual(['Warm, no exclamation marks.', 'Keep posts short.'])
+
+        const createKey = async (actionAccess: readonly string[] | null) => {
+            const response = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ actionAccess }),
+            })
+            expect(response.status).toBe(201)
+            return ((await response.json()) as { token: string }).token
+        }
+        const call = (key: string, method: string, path: string, body?: object) =>
+            app.handle(
+                new Request(`${baseURL}${path}`, {
+                    method,
+                    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+                    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                })
+            )
+        // Restricted keys never receive memory unless it is granted.
+        const restricted = await createKey(['project:read'])
+        expect((await call(restricted, 'GET', '/api/assistant/memories')).status).toBe(403)
+        const reader = await createKey(['memory:read'])
+        expect((await call(reader, 'GET', '/api/assistant/memories')).status).toBe(200)
+        expect(
+            (
+                await call(reader, 'POST', '/api/assistant/memories', {
+                    projectId: null,
+                    topic: 'format',
+                    statement: 'Lists.',
+                })
+            ).status
+        ).toBe(403)
+        const everything = await createKey(null)
+        const written = await call(everything, 'POST', '/api/assistant/memories', {
+            projectId: null,
+            topic: 'format',
+            statement: 'Use short lists.',
+        })
+        expect(written.status).toBe(201)
+        expect(await written.json()).toMatchObject({ memory: { source: 'api' } })
+
+        const memberCookie = await signUpFixtureAdditionalUser(app, 'memory-member@postdot.local')
+        const memberId = (await access.listInstanceMemberships()).find(
+            member => member.email === 'memory-member@postdot.local'
+        )!.userId
+        await jsonRequest(app, `/api/access/members/${memberId}`, cookie, {
+            method: 'PATCH',
+            body: JSON.stringify({ role: 'member' }),
+        })
+        // Members see only their own entries; administrators see counts, never text.
+        const memberList = await jsonRequest(app, '/api/assistant/memories', memberCookie)
+        expect(await memberList.json()).toEqual({ memories: [], active: false })
+        expect(
+            (await jsonRequest(app, '/api/settings/assistant/memories', memberCookie)).status
+        ).toBe(403)
+        const counts = await jsonRequest(app, '/api/settings/assistant/memories', cookie)
+        const countsText = await counts.text()
+        expect(countsText).not.toContain('Warm')
+        expect(JSON.parse(countsText)).toMatchObject({ total: 3 })
+        const unconfirmed = await jsonRequest(app, '/api/settings/assistant/memories', cookie, {
+            method: 'DELETE',
+        })
+        expect(unconfirmed.status).toBe(400)
+        const erased = await jsonRequest(
+            app,
+            '/api/settings/assistant/memories?confirm=true',
+            cookie,
+            { method: 'DELETE' }
+        )
+        expect(await erased.json()).toEqual({ deleted: 3 })
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('scopes guideline reads and writes to live roles and API key capabilities', async () => {
+    const { app, access, database } = await createFixture({ allowAdditionalSignups: true })
+    try {
+        const owner = await signUp(app, 'guideline-owner@postdot.local')
+        const project = await jsonRequest(app, '/api/projects', owner, {
+            method: 'POST',
+            body: JSON.stringify({ name: 'Guideline project' }),
+        })
+        const {
+            project: { id },
+        } = (await project.json()) as { project: { id: string } }
+        const path = `/api/projects/${id}/guidelines`
+        const write = (cookie: string, url: string, method: string, body: object) =>
+            jsonRequest(app, url, cookie, { method, body: JSON.stringify(body) })
+        const statement = { topic: 'emoji', statement: '  Avoid emoji\n in announcements. ' }
+        const made = await write(owner, path, 'POST', statement)
+        expect(made.status).toBe(201)
+        const entry = (await made.json()) as { id: string; revision: number }
+        expect(entry).toMatchObject({
+            statement: 'Avoid emoji in announcements.',
+            updatedByName: expect.any(String),
+            source: 'studio',
+        })
+        const entryPath = `${path}/${entry.id}`
+        expect(
+            (
+                await write(owner, entryPath, 'PATCH', {
+                    statement: 'Use emoji sparingly.',
+                    revision: entry.revision,
+                })
+            ).status
+        ).toBe(200)
+        expect(
+            (
+                await write(owner, entryPath, 'PATCH', {
+                    statement: 'Outdated edit.',
+                    revision: entry.revision,
+                })
+            ).status
+        ).toBe(409)
+        expect(
+            (await write(owner, path, 'POST', { topic: 'tone', statement: 'x'.repeat(301) })).status
+        ).toBe(400)
+
+        const member = await signUpFixtureAdditionalUser(app, 'guideline-admin@postdot.local')
+        const memberId = (await access.listInstanceMemberships()).find(
+            person => person.email === 'guideline-admin@postdot.local'
+        )!.userId
+        expect(
+            (await write(owner, `/api/access/members/${memberId}`, 'PATCH', { role: 'member' }))
+                .status
+        ).toBe(200)
+        await database.sql
+            .statement("update member set role = 'member' where user_id = ?1")
+            .run(memberId)
+        expect((await jsonRequest(app, path, member)).status).toBe(404)
+        expect(
+            (await write(owner, `/api/access/members/${memberId}`, 'PATCH', { role: 'admin' }))
+                .status
+        ).toBe(200)
+        expect(await (await jsonRequest(app, path, member)).json()).toMatchObject({
+            canManage: false,
+            guidelines: [{ statement: 'Use emoji sparingly.' }],
+        })
+        expect((await write(member, path, 'POST', statement)).status).toBe(404)
+        expect(
+            await access.grantProjectUserAccess({ projectId: id, userId: memberId, role: 'editor' })
+        ).not.toBeNull()
+        expect(await (await jsonRequest(app, path, member)).json()).toMatchObject({
+            canManage: false,
+        })
+        expect((await write(member, path, 'POST', statement)).status).toBe(403)
+        await database.sql
+            .statement("update member set role = 'admin' where user_id = ?1")
+            .run(memberId)
+        expect(await (await jsonRequest(app, path, member)).json()).toMatchObject({
+            canManage: true,
+        })
+
+        const key = async (actionAccess: string[]) => {
+            const response = await write(owner, '/api/api-keys', 'POST', { actionAccess })
+            expect(response.status).toBe(201)
+            return ((await response.json()) as { token: string }).token
+        }
+        const call = (token: string, method: string, url = path, body?: object) =>
+            app.handle(
+                new Request(`${baseURL}${url}`, {
+                    method,
+                    headers: {
+                        authorization: `Bearer ${token}`,
+                        'content-type': 'application/json',
+                    },
+                    ...(body ? { body: JSON.stringify(body) } : {}),
+                })
+            )
+        const projectRead = await key(['project:read'])
+        expect((await call(projectRead, 'GET')).status).toBe(200)
+        expect((await call(projectRead, 'POST', path, statement)).status).toBe(403)
+        const writer = await key(['guidelines:write'])
+        expect((await call(writer, 'POST', path, statement)).status).toBe(201)
+        expect((await call(writer, 'DELETE', entryPath)).status).toBe(200)
+
+        const limits = '/api/settings/assistant/guideline-limits'
+        expect(
+            (await write(owner, limits, 'PUT', { maxEntries: 5, maxCharacters: 400 })).status
+        ).toBe(200)
+        expect(
+            (await call(writer, 'POST', path, { topic: 'tone', statement: 'a'.repeat(300) })).status
+        ).toBe(201)
+        expect(
+            (await call(writer, 'POST', path, { topic: 'tone', statement: 'b'.repeat(100) })).status
+        ).toBe(409)
+        const memoryReader = await key(['memory:read', 'project:read'])
+        const effective = await call(memoryReader, 'GET', `/api/assistant/memories?project=${id}`)
+        expect(await effective.json()).toMatchObject({
+            active: false,
+            guidelines: expect.arrayContaining([
+                expect.objectContaining({ statement: 'Avoid emoji in announcements.' }),
+            ]),
+        })
     } finally {
         await closeTestDatabase(database)
     }

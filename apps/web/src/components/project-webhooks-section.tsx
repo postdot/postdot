@@ -51,6 +51,10 @@ function eventLabel(type: WebhookEventType): string {
             return m.webhook_event_post_created()
         case 'post.updated':
             return m.webhook_event_post_updated()
+        case 'post.deleted':
+            return m.webhook_event_post_deleted()
+        case 'post.restored':
+            return m.webhook_event_post_restored()
         case 'publication.scheduled':
             return m.webhook_event_scheduled()
         case 'publication.cancelled':
@@ -63,6 +67,8 @@ function eventLabel(type: WebhookEventType): string {
             return m.webhook_event_due()
         case 'publication.published':
             return m.webhook_event_published()
+        case 'publication.removed':
+            return m.webhook_event_removed()
         case 'publication.failed':
             return m.webhook_event_failed()
         case 'publication.needs_review':
@@ -388,7 +394,7 @@ function CreateWebhookDialog({
                     </Field>
                     <fieldset className="grid gap-2">
                         <legend className="mb-1 text-sm font-medium">{m.webhooks_events()}</legend>
-                        <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                        <div className="grid gap-x-4 gap-y-2 page-sm:grid-cols-2">
                             {webhookEventTypes.map(type => (
                                 <label key={type} className="flex items-center gap-2 text-sm">
                                     <Checkbox

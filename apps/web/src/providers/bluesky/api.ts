@@ -22,12 +22,12 @@ export const blueskyApi = {
     async collectBlueskyProviderAnalytics(
         projectId: string,
         channelId: string,
-        publicationId: string
+        publicationId?: string
     ) {
         return unwrap(
             await client.api.projects({ projectId }).analytics.provider.bluesky.collect.post({
                 channelId,
-                publicationIds: [publicationId],
+                ...(publicationId === undefined ? {} : { publicationIds: [publicationId] }),
             })
         )
     },

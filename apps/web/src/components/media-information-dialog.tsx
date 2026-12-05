@@ -1,3 +1,4 @@
+import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
     DialogClose,
@@ -6,10 +7,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Switch } from '@postdot/ui/components/switch'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { LinkIcon } from '@solar-icons/react/linear/link'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState, type ReactNode } from 'react'
 
@@ -23,10 +27,12 @@ import * as m from '@/paraglide/messages.js'
 
 export function MediaInformationDialog({
     asset,
+    canEdit,
     onOpenChange,
     open,
 }: {
     readonly asset: MediaReference | null
+    readonly canEdit: boolean
     readonly onOpenChange: (open: boolean) => void
     readonly open: boolean
 }) {
@@ -177,6 +183,14 @@ export function MediaInformationDialog({
                         </section>
                     </div>
 
+                    {open && representation?.family === 'video' && asset.asset.state === 'ready' ? (
+                        <VideoRetention
+                            projectId={asset.asset.projectId}
+                            assetId={asset.asset.id}
+                            canEdit={canEdit}
+                            timeZone={timeZone}
+                        />
+                    ) : null}
                     <MediaUsageSection
                         asset={asset}
                         usage={usage}
@@ -186,6 +200,78 @@ export function MediaInformationDialog({
                 </div>
             </DialogContent>
         </Dialog>
+    )
+}
+
+function VideoRetention({
+    projectId,
+    assetId,
+    canEdit,
+    timeZone,
+}: {
+    readonly projectId: string
+    readonly assetId: string
+    readonly canEdit: boolean
+    readonly timeZone: string
+}) {
+    const { locale } = useLanguage()
+    const client = useQueryClient()
+    const queryKey = ['video-retention', projectId, assetId] as const
+    const policy = useQuery({ queryKey, queryFn: () => api.getVideoRetention(projectId, assetId) })
+    const update = useMutation({
+        mutationFn: (temporary: boolean) => api.setVideoRetention(projectId, assetId, temporary),
+        onSuccess: data => client.setQueryData(queryKey, data),
+    })
+    if (!policy.data) return null
+    const { temporary, retentionMs, expiresAt } = policy.data
+    const fieldId = `video-retention-${assetId}`
+
+    const days = formatNumber(Math.max(1, Math.round(retentionMs / 86_400_000)), locale)
+
+    return (
+        <section className="mt-7 grid gap-2" aria-labelledby={`${fieldId}-heading`}>
+            <h2 id={`${fieldId}-heading`} className="text-sm font-medium">
+                {m.media_video_retention_title()}
+            </h2>
+            <Field orientation="horizontal">
+                <Switch
+                    id={fieldId}
+                    checked={temporary}
+                    disabled={!canEdit || update.isPending}
+                    onCheckedChange={value => update.mutate(value)}
+                />
+                <FieldLabel htmlFor={fieldId}>{m.media_video_retention_temporary()}</FieldLabel>
+            </Field>
+            {temporary ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <p className="text-foreground" data-video-retention-notice="true">
+                        {expiresAt === null
+                            ? m.media_video_retention_scheduled({ days })
+                            : m.media_video_retention_date({
+                                  date: formatDateTime(expiresAt, timeZone, locale),
+                              })}
+                    </p>
+                    {canEdit ? (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={update.isPending}
+                            onClick={() => update.mutate(false)}>
+                            {m.media_video_retention_cancel()}
+                        </Button>
+                    ) : null}
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground">
+                    {m.media_video_retention_hint({ days })}
+                </p>
+            )}
+            {update.isError ? (
+                <p role="alert" className="text-sm text-destructive">
+                    {m.media_video_retention_error()}
+                </p>
+            ) : null}
+        </section>
     )
 }
 

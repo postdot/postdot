@@ -1,3 +1,4 @@
+import { QUOTE_APPROVAL_POLICY_PATH, QUOTE_URL_PATH } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { cn } from '@postdot/ui/lib/utils'
@@ -15,7 +16,10 @@ import {
 } from '@/lib/target-editor'
 import { validationField } from '@/lib/target-validation'
 import * as m from '@/paraglide/messages.js'
+import type { ProviderFieldContext } from '@/providers/contract'
 import { providerField } from '@/providers/registry'
+
+import { ThreadSplitSuggestion, type ThreadSplitPost } from './thread-split'
 
 const SUMMARY_LENGTH = 28
 
@@ -39,13 +43,17 @@ export function ChannelOptions({
     publicationId,
     disabled,
     onTargetChange,
+    context,
+    quoteUnavailable,
 }: {
+    readonly context?: ProviderFieldContext
     readonly fields: readonly TargetEditorField[]
     readonly allFields: readonly TargetEditorField[]
     readonly target: Readonly<Record<string, unknown>>
     readonly validationIssues: readonly Record<string, unknown>[]
     readonly publicationId: string
     readonly disabled: boolean
+    readonly quoteUnavailable?: string
     readonly onTargetChange: (target: Record<string, unknown>) => void
 }) {
     useLanguage()
@@ -58,6 +66,10 @@ export function ChannelOptions({
             data-channel-options>
             {fields.map(field => {
                 const value = readTargetField(target, field.path)
+                const unavailable =
+                    field.path === QUOTE_URL_PATH || field.path === QUOTE_APPROVAL_POLICY_PATH
+                        ? quoteUnavailable
+                        : undefined
                 const invalid = validationIssues.some(
                     issue => validationField(allFields, issue) === field
                 )
@@ -70,7 +82,12 @@ export function ChannelOptions({
                                     type="button"
                                     variant="outline"
                                     size="xs"
-                                    disabled={disabled}
+                                    // A quote set before quotes went off stays removable.
+                                    disabled={disabled || (Boolean(unavailable) && unset(value))}
+                                    title={unavailable}
+                                    aria-label={
+                                        unavailable ? `${field.label}. ${unavailable}` : undefined
+                                    }
                                     aria-invalid={invalid || undefined}
                                     data-channel-option={field.path}
                                     className={cn(
@@ -89,7 +106,9 @@ export function ChannelOptions({
                             ) : (
                                 <>
                                     <span className="text-muted-foreground">{field.label}</span>
-                                    <span className="truncate">{summarize(field, value)}</span>
+                                    <span className="truncate">
+                                        {summarize(field, value, target)}
+                                    </span>
                                     <AltArrowDownIcon
                                         aria-hidden="true"
                                         className="size-3 shrink-0 text-muted-foreground"
@@ -100,6 +119,8 @@ export function ChannelOptions({
                         <PopoverContent className="w-80 max-w-[calc(100vw-2rem)]">
                             <TargetFieldControl
                                 compact
+                                context={context}
+                                target={target}
                                 field={field}
                                 fieldId={fieldId}
                                 value={value}
@@ -121,7 +142,11 @@ function unset(value: unknown): boolean {
     return value === undefined || value === null || value === ''
 }
 
-function summarize(field: TargetEditorField, value: unknown): string {
+function summarize(
+    field: TargetEditorField,
+    value: unknown,
+    target: Readonly<Record<string, unknown>>
+): string {
     if (unset(value)) {
         // A choice falls back to the account or platform default; an absent text is just absent.
         const choice =
@@ -131,7 +156,7 @@ function summarize(field: TargetEditorField, value: unknown): string {
         return choice ? m.channel_option_default() : m.channel_option_none()
     }
     const extension = providerField(field.kind)
-    if (extension) return shorten(extension.summarize(value).split('\n')[0] ?? '')
+    if (extension) return shorten(extension.summarize(value, target).split('\n')[0] ?? '')
     if (field.kind === 'boolean') return value ? m.editor_target_yes() : m.editor_target_no()
     if (field.kind === 'enum') return optionLabel(field, value as TargetEditorPrimitive)
     if (Array.isArray(value)) return shorten(value.map(String).join(', '))
@@ -153,12 +178,22 @@ export function ChannelContinuation({
     publicationId,
     disabled,
     onTargetChange,
+    context,
+    quoteUnavailable,
+    threadSplit,
 }: {
+    readonly context?: ProviderFieldContext
+    /** The post a split belongs to; without it no split is offered. */
+    readonly threadSplit?: ThreadSplitPost & {
+        readonly openRequested?: boolean
+        readonly onOpenRequestHandled?: () => void
+    }
     readonly profile: unknown
     readonly target: Readonly<Record<string, unknown>>
     readonly validationIssues: readonly Record<string, unknown>[]
     readonly publicationId: string
     readonly disabled: boolean
+    readonly quoteUnavailable?: string
     readonly onTargetChange: (target: Record<string, unknown>) => void
 }) {
     const { locale } = useLanguage()
@@ -166,6 +201,7 @@ export function ChannelContinuation({
     const thread = fields.find(
         field => field.kind.startsWith('provider:') && field.kind.endsWith(':thread')
     )
+    const primaryText = fields.find(field => field.semantic === 'primary_text')
     const options = fields.filter(isChannelOption)
     if (!thread && options.length === 0) return null
     const threadError = thread
@@ -173,6 +209,20 @@ export function ChannelContinuation({
         : false
     return (
         <div className="space-y-2 px-4 pb-3 pt-1" data-channel-continuation>
+            {thread && primaryText && context && threadSplit ? (
+                <ThreadSplitSuggestion
+                    projectId={context.projectId}
+                    publicationId={publicationId}
+                    post={threadSplit}
+                    openRequested={threadSplit.openRequested}
+                    onOpenRequestHandled={threadSplit.onOpenRequestHandled}
+                    target={target}
+                    textPath={primaryText.path}
+                    threadPath={thread.path}
+                    disabled={disabled}
+                    onTargetChange={onTargetChange}
+                />
+            ) : null}
             {thread ? (
                 <TargetFieldControl
                     field={thread}
@@ -192,6 +242,8 @@ export function ChannelContinuation({
                         validationIssues={validationIssues}
                         publicationId={publicationId}
                         disabled={disabled}
+                        context={context}
+                        quoteUnavailable={quoteUnavailable}
                         onTargetChange={onTargetChange}
                     />
                 </div>

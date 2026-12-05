@@ -61,7 +61,7 @@ export function BulkActionBar({
             aria-label={ariaLabel}
             data-bulk-action-bar="true"
             className={cn(
-                'flex flex-wrap items-center justify-between gap-2 max-sm:flex-col max-sm:items-stretch',
+                'flex flex-wrap items-center justify-between gap-2 max-page-sm:flex-col max-page-sm:items-stretch',
                 // The bar floats over the list (DESIGN.md "floating selection").
                 quiet
                     ? 'px-0 py-0'

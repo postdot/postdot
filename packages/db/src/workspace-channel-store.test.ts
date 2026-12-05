@@ -465,6 +465,9 @@ it('filters workspace metadata per channel and keeps administration separate fro
             )
             .run(f.actor.id, new Uint8Array(17), new Uint8Array(12))
         await f.database.sql
+            .statement("update channels set execution_mode='automatic' where id=?")
+            .run(f.channel.id)
+        await f.database.sql
             .statement(
                 `insert into publishers (id,workspace_id,channel_id,kind,created_at,updated_at) values ('pub-1','workspace',?,'custom_http',100,100)`
             )
@@ -929,6 +932,9 @@ it('persists an attributed single-effect spacing override and invalidates it on 
         }))!
         const publication = created.publications[0]!
         // The pacing service also serves automatic work without requiring a live provider in this fixture.
+        await f.database.sql
+            .statement("update channels set execution_mode='automatic' where id=?")
+            .run(f.channel.id)
         await f.database.sql
             .statement("update publications set delivery_mode='automatic' where id=?")
             .run(publication.id)

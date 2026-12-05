@@ -383,6 +383,27 @@ test('cancels before claim and freezes uncertain outcomes without exposing diagn
             expect(f.commentEffects).toHaveLength(cancel ? 0 : 1)
             expect(JSON.stringify(final)).not.toContain('synthetic secret diagnostic')
             expect(final.canConfigure).toBe(false)
+            if (!cancel) {
+                const reviewPath = f.path.replace('first-comment', 'platform-review')
+                const { actions } = (await (
+                    await f.request(reviewPath, f.owner.cookie, 'GET')
+                ).json()) as { actions: { id: string; action: string }[] }
+                expect(actions).toHaveLength(1)
+                expect(actions[0]!.action).toBe('comment')
+                expect(
+                    (
+                        await f.request(reviewPath, f.owner.cookie, 'POST', {
+                            action: 'comment',
+                            attemptId: actions[0]!.id,
+                            observed: 'not_done',
+                        })
+                    ).status
+                ).toBe(200)
+                const reviewed = (await f.service.get(f.project.id, f.publicationId, f.owner.id))!
+                expect(reviewed.firstComment?.state).toBe('failed')
+                expect(reviewed.canConfigure).toBe(true)
+                expect(f.commentEffects).toHaveLength(1)
+            }
         } finally {
             await f.close()
         }

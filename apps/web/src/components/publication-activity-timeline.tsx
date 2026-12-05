@@ -61,7 +61,7 @@ export function PublicationActivityTimeline({
     return (
         <section
             className={cn(
-                'mt-5 rounded-xl bg-surface-inset/45 px-4 py-4 shadow-surface sm:px-5',
+                'mt-5 rounded-xl bg-surface-inset/45 px-4 py-4 shadow-surface page-sm:px-5',
                 className
             )}
             data-publication-activity="true">
@@ -79,7 +79,7 @@ export function PublicationActivityTimeline({
                         <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                                 <p className="text-sm font-medium">
-                                    {publicationActivityTitle(event.action)}
+                                    {publicationActivityTitle(event)}
                                 </p>
                                 <time
                                     className="shrink-0 text-xs text-muted-foreground"
@@ -126,6 +126,10 @@ function PublicationActivityDetails({
             summary.push(m.publication_activity_result({ result: stateLabel }))
         }
     }
+    if (event.action === 'publication.platform_action_reviewed') {
+        if (metadata.observed === 'done') summary.push(m.platform_review_done())
+        if (metadata.observed === 'not_done') summary.push(m.platform_review_not_done())
+    }
     if (retryAt !== null) {
         summary.push(
             m.publication_activity_retry_at({
@@ -157,8 +161,8 @@ function PublicationActivityDetails({
     )
 }
 
-function publicationActivityTitle(action: string) {
-    switch (action) {
+function publicationActivityTitle(event: AuditEvent) {
+    switch (event.action) {
         case 'publication.moved':
             return m.publication_move_event()
         case 'publication.created_by_move':
@@ -173,6 +177,45 @@ function publicationActivityTitle(action: string) {
             return m.publication_activity_ready()
         case 'publication.published':
             return m.publication_activity_published()
+        case 'publication.edit_updated':
+            return m.activity_publication_edit_updated()
+        case 'publication.edit_failed':
+            return m.activity_publication_edit_failed()
+        case 'publication.edit_uncertain':
+            return m.activity_publication_edit_uncertain()
+        case 'publication.like_updated':
+            return parseMetadata(event.metadataJson).active === false
+                ? m.platform_review_like_removed()
+                : m.platform_review_like_added()
+        case 'publication.repost_updated':
+            return parseMetadata(event.metadataJson).active === false
+                ? m.platform_review_repost_removed()
+                : m.platform_review_repost_added()
+        case 'publication.platform_action_reviewed':
+            return m.platform_review_audit()
+        case 'publication.like_failed':
+        case 'publication.repost_failed':
+            return m.publication_engagement_activity_failed()
+        case 'publication.like_uncertain':
+        case 'publication.repost_uncertain':
+            return m.publication_engagement_activity_uncertain()
+        case 'publication.like_reconciled':
+        case 'publication.repost_reconciled':
+            return m.publication_engagement_activity_reconciled()
+        case 'publication.pin_updated':
+            return m.publication_pin_activity_updated()
+        case 'publication.pin_failed':
+            return m.publication_pin_activity_failed()
+        case 'publication.pin_uncertain':
+            return m.publication_pin_activity_uncertain()
+        case 'publication.pin_reconciled':
+            return m.publication_pin_activity_reconciled()
+        case 'publication.removed':
+            return m.activity_publication_removed()
+        case 'publication.removal_failed':
+            return m.activity_publication_removal_failed()
+        case 'publication.removal_ambiguous':
+            return m.activity_publication_removal_ambiguous()
         case 'publication.reconciled':
             return m.publication_activity_reconciled()
         case 'publication.retry_requested':

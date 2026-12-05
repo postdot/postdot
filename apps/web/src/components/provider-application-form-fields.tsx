@@ -17,18 +17,14 @@ export function ProviderApplicationFormFields({
     editingId,
     form,
     onFormChange,
-    xCallbackUri,
-    facebookCallbackUri,
-    instagramCallbackUri,
     preserveSecret,
+    callbacks,
 }: {
     readonly editingId: string | null
     readonly form: ProviderApplicationFormState
     readonly onFormChange: Dispatch<SetStateAction<ProviderApplicationFormState>>
     readonly preserveSecret: boolean
-    readonly instagramCallbackUri?: string
-    readonly facebookCallbackUri?: string
-    readonly xCallbackUri: string
+    readonly callbacks: Readonly<Record<string, string>>
 }) {
     const providers = installedProviders
         .map(provider => providerRegistry.get(provider.id)!)
@@ -43,7 +39,7 @@ export function ProviderApplicationFormFields({
             clientId: '',
             clientMetadataUrl: '',
             handleResolver: '',
-            blueskyOAuthMode: 'web',
+            oauthMode: 'web',
             clientSecret: '',
             ...provider.application?.defaults,
         }))
@@ -96,11 +92,7 @@ export function ProviderApplicationFormFields({
                     onFormChange={onFormChange}
                     editingId={editingId}
                     preserveSecret={preserveSecret}
-                    callbacks={{
-                        x: xCallbackUri,
-                        facebook: facebookCallbackUri,
-                        instagram: instagramCallbackUri,
-                    }}
+                    callbacks={callbacks}
                 />
             ) : null}
         </>

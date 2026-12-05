@@ -18,6 +18,7 @@ import {
     AssistantModeSwitch,
     AssistantPaneControls,
     AssistantLauncher,
+    AssistantPaneSeparator,
     AssistantSeparator,
     AssistantWorkspaceStatus,
     useAssistantFrameWidth,
@@ -26,7 +27,11 @@ import { DashboardHeader } from '@/components/dashboard-header'
 import { DashboardSidebar, workspaceSection } from '@/components/dashboard-sidebar'
 import { RecoveryNotice } from '@/components/recovery-settings'
 import type { Channel, Project, ProjectMemberRole, PublisherConnection, Session } from '@/lib/api'
-import { clampPaneWidth } from '@/lib/assistant-layout'
+import {
+    clampConversationPane,
+    clampPaneWidth,
+    defaultConversationPaneWidth,
+} from '@/lib/assistant-layout'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { isInstallationSettingsSection } from '@/lib/installation-settings'
@@ -80,8 +85,14 @@ export function DashboardShell({
     const launcher = useRef<HTMLButtonElement>(null)
     const conversation = useRef<HTMLDivElement>(null)
     const paneFocus = useRef<'open' | 'collapse' | null>(null)
-    const available = useAssistantFrameWidth(frame, separator, workspace.split)
+    // The conversation beside a Studio page (the launcher's pane), as opposed to the split mode.
+    const paneBeside = workspace.showConversation && !workspace.assistant
+    const available = useAssistantFrameWidth(frame, separator, workspace.split || paneBeside)
     const pageWidth = clampPaneWidth(workspace.preferences.fraction * available, available)
+    const paneWidth = clampConversationPane(
+        workspace.preferences.paneWidth ?? defaultConversationPaneWidth,
+        available
+    )
     const showPage = !workspace.assistant || workspace.split || workspace.phonePage
     useLayoutEffect(() => {
         const position = workspace.restoreScroll.current
@@ -117,7 +128,8 @@ export function DashboardShell({
     const isUserPreferences =
         activeSection === 'preferences' ||
         activeSection === 'preferences-api-keys' ||
-        activeSection === 'preferences-account'
+        activeSection === 'preferences-account' ||
+        activeSection === 'preferences-assistant-memory'
     const isWorkspaceSettings =
         activeSection === 'settings-workspace' || activeSection === 'settings-workspace-settings'
     const isInstanceSettings =
@@ -201,7 +213,7 @@ export function DashboardShell({
                     className={
                         'relative isolate flex md:overflow-clip md:rounded-tl-2xl ' +
                         (workspace.boundedPage && !workspace.assistant
-                            ? 'gap-2 bg-surface-canvas '
+                            ? 'bg-surface-canvas '
                             : 'bg-surface-background ') +
                         (workspace.showConversation
                             ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
@@ -246,9 +258,19 @@ export function DashboardShell({
                             />
                         </div>
                     )}
+                    {paneBeside && (
+                        <div ref={separator} className="flex">
+                            <AssistantPaneSeparator
+                                frame={frame}
+                                available={available}
+                                width={paneWidth}
+                            />
+                        </div>
+                    )}
                     {workspace.visited && workspace.enabled && (
                         <div
                             ref={conversation}
+                            id="assistant-conversation-pane"
                             tabIndex={-1}
                             hidden={!workspace.showConversation}
                             className={
@@ -260,7 +282,8 @@ export function DashboardShell({
                                           ? 'order-2'
                                           : 'order-0')
                                     : 'w-[min(26rem,44%)] shrink-0 bg-surface-raised')
-                            }>
+                            }
+                            style={paneBeside && available > 0 ? { width: paneWidth } : undefined}>
                             <Suspense
                                 fallback={
                                     <p className="p-4 text-sm" role="status">

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { createFacebookOAuth, FacebookOAuthError } from './oauth'
-import { FACEBOOK_PUBLISH_PERMISSIONS } from './publisher'
+import { FACEBOOK_OAUTH_PERMISSIONS } from './publisher'
 
 const clientId = '123456789'
 const clientSecret = 'synthetic-application-secret'
@@ -37,8 +37,10 @@ test('Facebook uses its documented confidential web flow with random state and a
     expect(first.url.pathname).toBe('/v26.0/dialog/oauth')
     expect(first.url.searchParams.get('redirect_uri')).toBe(callbackUri)
     expect(first.url.searchParams.get('response_type')).toBe('code')
+    // cspell:disable-next-line
+    expect(first.url.searchParams.get('auth_type')).toBe('rerequest')
     expect(first.url.searchParams.get('scope')?.split(' ').sort()).toEqual(
-        [...FACEBOOK_PUBLISH_PERMISSIONS].sort()
+        [...FACEBOOK_OAUTH_PERMISSIONS].sort()
     )
     expect(first.state.length).toBeGreaterThanOrEqual(32)
     expect(first.state).not.toBe(second.state)
@@ -67,13 +69,15 @@ test('the standards-validated callback exchanges only through the fixed Meta end
     const request = requests[0]!
     expect(request.url.origin).toBe('https://graph.facebook.com')
     expect(request.url.pathname).toBe('/v26.0/oauth/access_token')
-    expect(Object.fromEntries(request.url.searchParams)).toEqual({
+    expect(request.url.search).toBe('')
+    expect(Object.fromEntries(new URLSearchParams(String(request.init?.body)))).toEqual({
+        grant_type: 'authorization_code',
         client_id: clientId,
         client_secret: clientSecret,
         code: 'synthetic-one-use-code',
         redirect_uri: callbackUri,
     })
-    expect(request.init?.method).toBe('GET')
+    expect(request.init?.method).toBe('POST')
     expect(request.init?.redirect).toBe('error')
     expect(request.init?.cache).toBe('no-store')
     expect(request.init?.signal).toBeInstanceOf(AbortSignal)

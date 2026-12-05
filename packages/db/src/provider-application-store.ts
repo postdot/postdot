@@ -24,6 +24,11 @@ export interface ProviderApplicationConfiguration<Id extends string = string> {
     readonly clientId: string | null
     readonly clientMetadataUrl: string | null
     readonly handleResolver: string | null
+    /** Whether native quote posts are on; only applications whose platform gates quotes by plan. */
+    readonly quotePostsEnabled: boolean
+    readonly meteredReadsEnabled: boolean
+    readonly communityManagementEnabled: boolean
+    readonly memberFeedReadEnabled: boolean
     /** Derived from the provider-specific configuration shape; not persisted separately. */
     readonly oauthMode: ProviderApplicationOAuthMode | null
     readonly state: ProviderApplicationState
@@ -53,6 +58,10 @@ export interface CreateProviderApplicationInput<Id extends string = string> {
     readonly clientMetadataUrl?: string | null
     readonly handleResolver?: string | null
     readonly clientSecret?: string | null
+    readonly quotePostsEnabled?: boolean
+    readonly meteredReadsEnabled?: boolean
+    readonly communityManagementEnabled?: boolean
+    readonly memberFeedReadEnabled?: boolean
     readonly state?: ProviderApplicationState
     readonly isDefault?: boolean
     readonly createdByUserId: string
@@ -66,6 +75,10 @@ export interface UpdateProviderApplicationInput {
     readonly handleResolver?: string | null
     /** Undefined preserves the current secret; null removes it for secretless providers. */
     readonly clientSecret?: string | null
+    readonly quotePostsEnabled?: boolean
+    readonly meteredReadsEnabled?: boolean
+    readonly communityManagementEnabled?: boolean
+    readonly memberFeedReadEnabled?: boolean
     readonly state?: ProviderApplicationState
     readonly isDefault?: boolean
 }
@@ -93,6 +106,10 @@ interface ProviderApplicationRow {
     readonly clientId: string | null
     readonly clientMetadataUrl: string | null
     readonly handleResolver: string | null
+    readonly quotePostsEnabled: number
+    readonly meteredReadsEnabled: number
+    readonly communityManagementEnabled: number
+    readonly memberFeedReadEnabled: number
     readonly state: ProviderApplicationState
     readonly isDefault: number
     readonly createdByUserId: string
@@ -111,6 +128,10 @@ const applicationColumns = `
     client_id as clientId,
     client_metadata_url as clientMetadataUrl,
     handle_resolver as handleResolver,
+    quote_posts_enabled as quotePostsEnabled,
+    metered_reads_enabled as meteredReadsEnabled,
+    community_management_enabled as communityManagementEnabled,
+    member_feed_read_enabled as memberFeedReadEnabled,
     state,
     is_default as isDefault,
     created_by_user_id as createdByUserId,
@@ -177,6 +198,13 @@ export function createProviderApplicationStore<const Id extends string>(
             ...selected.normalize(input, normalizationOptions),
         }
     }
+    function quotePosts(providerId: string, value: boolean | undefined): number {
+        if (value === true && policy(providerId).quotePostsSetting !== true)
+            throw new Error(
+                `${providerId} application configuration does not accept quotePostsEnabled`
+            )
+        return value === true ? 1 : 0
+    }
     function toConfiguration(row: ProviderApplicationRow): ProviderApplicationConfiguration<Id> {
         const clientSecret = envelope(row)
         return {
@@ -186,6 +214,10 @@ export function createProviderApplicationStore<const Id extends string>(
             clientId: row.clientId,
             clientMetadataUrl: row.clientMetadataUrl,
             handleResolver: row.handleResolver,
+            quotePostsEnabled: Number(row.quotePostsEnabled) === 1,
+            meteredReadsEnabled: Number(row.meteredReadsEnabled) === 1,
+            communityManagementEnabled: Number(row.communityManagementEnabled) === 1,
+            memberFeedReadEnabled: Number(row.memberFeedReadEnabled) === 1,
             oauthMode: policy(row.providerId).oauthMode(row),
             state: state(row.state),
             isDefault: row.isDefault === 1,
@@ -241,13 +273,18 @@ export function createProviderApplicationStore<const Id extends string>(
             clientSecretCiphertext: Uint8Array | null,
             clientSecretNonce: Uint8Array | null,
             timestamp: number,
+            quotePostsEnabled: number,
+            meteredReadsEnabled: number,
+            communityManagementEnabled: number,
+            memberFeedReadEnabled: number,
         ]
     >(`
         insert into provider_application_configurations (
             id, provider_id, name, client_id, client_metadata_url, handle_resolver,
             state, is_default, created_by_user_id, encryption_version, encryption_key_id,
-            client_secret_ciphertext, client_secret_nonce, created_at, updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14)
+            client_secret_ciphertext, client_secret_nonce, created_at, updated_at,
+            quote_posts_enabled, metered_reads_enabled, community_management_enabled, member_feed_read_enabled
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14, ?15, ?16, ?17, ?18)
     `)
     const updateStatement = sql.statement<
         { readonly changes: number },
@@ -264,6 +301,10 @@ export function createProviderApplicationStore<const Id extends string>(
             clientSecretNonce: Uint8Array | null,
             timestamp: number,
             id: string,
+            quotePostsEnabled: number,
+            meteredReadsEnabled: number,
+            communityManagementEnabled: number,
+            memberFeedReadEnabled: number,
         ]
     >(`
         update provider_application_configurations
@@ -277,7 +318,11 @@ export function createProviderApplicationStore<const Id extends string>(
             encryption_key_id = ?8,
             client_secret_ciphertext = ?9,
             client_secret_nonce = ?10,
-            updated_at = ?11
+            updated_at = ?11,
+            quote_posts_enabled = ?13,
+            metered_reads_enabled = ?14,
+            community_management_enabled = ?15,
+            member_feed_read_enabled = ?16
         where id = ?12
     `)
     const clearDefaultsStatement = sql.statement<
@@ -287,6 +332,16 @@ export function createProviderApplicationStore<const Id extends string>(
         update provider_application_configurations
         set is_default = 0
         where provider_id = ?1
+    `)
+    const enableCommunityManagementStatement = sql.statement<
+        { readonly changes: number },
+        [providerId: string, clientId: string, timestamp: number]
+    >(`
+        update provider_application_configurations
+        set community_management_enabled = 1, updated_at = ?3
+        where provider_id = ?1
+          and client_id = ?2
+          and community_management_enabled = 0
     `)
     const promoteFallbackStatement = sql.statement<
         { readonly changes: number },
@@ -408,6 +463,24 @@ export function createProviderApplicationStore<const Id extends string>(
             }, 'deferred')
         },
 
+        /**
+         * Turns Community Management on for the stored applications of a provider
+         * that use this client ID. Returns how many applications changed.
+         */
+        async enableCommunityManagementForClient(providerId: Id, clientId: string) {
+            if (!policy(providerId).communityManagementEnabledSetting)
+                throw new Error(
+                    `${providerId} application configuration does not accept communityManagementEnabled`
+                )
+            const timestamp = requireTimestamp(now(), 'now')
+            const result = await enableCommunityManagementStatement.run(
+                providerId,
+                clientId,
+                timestamp
+            )
+            return result.changes
+        },
+
         async hasProviderApplication(providerId: Id): Promise<boolean> {
             return (await listProviderStatement.all(providerId)).length > 0
         },
@@ -447,6 +520,31 @@ export function createProviderApplicationStore<const Id extends string>(
             return database.sql.transaction(async () => {
                 const normalized = normalizeApplication(input)
                 const createdByUserId = requireNonBlank(input.createdByUserId, 'createdByUserId')
+                const quotePostsEnabled = quotePosts(normalized.providerId, input.quotePostsEnabled)
+                const meteredReadsEnabled = input.meteredReadsEnabled ?? false
+                if (
+                    meteredReadsEnabled &&
+                    !policy(normalized.providerId).meteredReadsEnabledSetting
+                )
+                    throw new Error(
+                        `${normalized.providerId} application configuration does not accept meteredReadsEnabled`
+                    )
+                const communityManagementEnabled = input.communityManagementEnabled ?? false
+                if (
+                    communityManagementEnabled &&
+                    !policy(normalized.providerId).communityManagementEnabledSetting
+                )
+                    throw new Error(
+                        `${normalized.providerId} application configuration does not accept communityManagementEnabled`
+                    )
+                const memberFeedReadEnabled = input.memberFeedReadEnabled ?? false
+                if (
+                    memberFeedReadEnabled &&
+                    !policy(normalized.providerId).memberFeedReadEnabledSetting
+                )
+                    throw new Error(
+                        `${normalized.providerId} application configuration does not accept memberFeedReadEnabled`
+                    )
                 const applicationId = createId()
                 const applicationState = input.state ?? 'active'
                 const isDefault = await requireDefaultPolicy(
@@ -476,7 +574,11 @@ export function createProviderApplicationStore<const Id extends string>(
                         secret?.keyId ?? null,
                         secret?.ciphertext ?? null,
                         secret?.nonce ?? null,
-                        timestamp
+                        timestamp,
+                        quotePostsEnabled,
+                        meteredReadsEnabled ? 1 : 0,
+                        communityManagementEnabled ? 1 : 0,
+                        memberFeedReadEnabled ? 1 : 0
                     )
                     if (inserted.changes !== 1)
                         throw new Error('Provider application was not created')
@@ -511,6 +613,35 @@ export function createProviderApplicationStore<const Id extends string>(
                     },
                     { preserveMissingSecret: input.clientSecret === undefined }
                 )
+                const quotePostsEnabled = quotePosts(
+                    existing.providerId,
+                    input.quotePostsEnabled ?? Number(existing.quotePostsEnabled) === 1
+                )
+                const meteredReadsEnabled =
+                    input.meteredReadsEnabled ?? Number(existing.meteredReadsEnabled) === 1
+                if (meteredReadsEnabled && !policy(existing.providerId).meteredReadsEnabledSetting)
+                    throw new Error(
+                        `${existing.providerId} application configuration does not accept meteredReadsEnabled`
+                    )
+                const communityManagementEnabled =
+                    input.communityManagementEnabled ??
+                    Number(existing.communityManagementEnabled) === 1
+                if (
+                    communityManagementEnabled &&
+                    !policy(existing.providerId).communityManagementEnabledSetting
+                )
+                    throw new Error(
+                        `${existing.providerId} application configuration does not accept communityManagementEnabled`
+                    )
+                const memberFeedReadEnabled =
+                    input.memberFeedReadEnabled ?? Number(existing.memberFeedReadEnabled) === 1
+                if (
+                    memberFeedReadEnabled &&
+                    !policy(existing.providerId).memberFeedReadEnabledSetting
+                )
+                    throw new Error(
+                        `${existing.providerId} application configuration does not accept memberFeedReadEnabled`
+                    )
                 const applicationState = input.state ?? existing.state
                 const isDefault = await requireDefaultPolicy(
                     provider(existing.providerId),
@@ -540,7 +671,11 @@ export function createProviderApplicationStore<const Id extends string>(
                         secret?.ciphertext ?? null,
                         secret?.nonce ?? null,
                         timestamp,
-                        existing.id
+                        existing.id,
+                        quotePostsEnabled,
+                        meteredReadsEnabled ? 1 : 0,
+                        communityManagementEnabled ? 1 : 0,
+                        memberFeedReadEnabled ? 1 : 0
                     )
                     if (!isDefault && existing.isDefault === 1 && applicationState !== 'active') {
                         await promoteFallbackStatement.run(existing.providerId, timestamp)

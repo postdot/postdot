@@ -18,7 +18,9 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { ChannelAvatar } from '@/components/identity-visuals'
 import { api, ApiError, type ChannelListItem } from '@/lib/api'
+import { loadPostPublications } from '@/lib/post-publications'
 import * as m from '@/paraglide/messages.js'
 
 export function AddPostDestination({
@@ -91,23 +93,11 @@ function DestinationForm({
     })
     const destinationQuery = useQuery({
         queryKey: ['project', projectId, 'post-destinations', postId],
-        queryFn: async () => {
-            const result = []
-            let cursor: string | undefined
-            do {
-                const page = await api.listPublications(projectId, {
-                    limit: 100,
-                    ...(cursor ? { cursor } : {}),
-                })
-                result.push(...page.publications.filter(item => item.postId === postId))
-                cursor = page.nextCursor ?? undefined
-            } while (cursor)
-            return result
-        },
+        queryFn: () => loadPostPublications(projectId, postId),
         staleTime: 0,
     })
     const automaticAllowed =
-        channels.find(channel => channel.id === channelId)?.execution.kind !== 'manual' &&
+        channels.find(channel => channel.id === channelId)?.executionMode !== 'manual' &&
         channelId !== null
     const repeat = destinationQuery.data?.some(item => item.channelId === channelId) ?? false
     const ready = query.isSuccess && destinationQuery.isSuccess
@@ -160,7 +150,7 @@ function DestinationForm({
                     onValueChange={value => {
                         setChannelId(value)
                         if (
-                            channels.find(channel => channel.id === value)?.execution.kind ===
+                            channels.find(channel => channel.id === value)?.executionMode ===
                             'manual'
                         )
                             setDeliveryMode('manual')
@@ -173,7 +163,8 @@ function DestinationForm({
                     <SelectContent>
                         {channels.map(channel => (
                             <SelectItem key={channel.id} value={channel.id}>
-                                {channel.name}
+                                <ChannelAvatar channel={channel} size="xs" />
+                                <span className="min-w-0">{channel.name}</span>
                             </SelectItem>
                         ))}
                     </SelectContent>

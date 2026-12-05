@@ -1,8 +1,13 @@
 import { createHash } from 'node:crypto'
 
 import {
+    compareChannelProfiles,
+    convertTargetContentToProfile,
     DomainInvariantError,
     fingerprintChannelProfile,
+    hasValidationErrors,
+    type ChannelProfileImpact,
+    type TargetContent,
     requireNonBlank,
     requireTimestamp,
     type ChannelProfileDefinition,
@@ -17,7 +22,9 @@ import { defineTransaction, type DatabaseHandle } from '../client'
 import type {
     ActivateChannelProfileInput,
     ChannelProfileActivationResult,
+    ChannelProfileConversionResult,
     ChannelProfileVersion,
+    ConvertChannelProfileInput,
     CreateChannelProfileDraftInput,
 } from '../manual-store'
 import { createWorkspaceActorStore } from '../workspace-actor-store'
@@ -25,9 +32,16 @@ import {
     assertActiveAndDraftProfiles,
     createChannelProfileReadStore,
 } from './channel-profile-read-store'
-import { invalidProfileError } from './content-codec'
+import { canonicalJson, contentHash, invalidProfileError, parseJsonObject } from './content-codec'
 import { toChannel } from './project-channel-mappers'
-import type { ActorRow, ProfileRow, PublicationChannelRow, TargetRevisionMediaRow } from './rows'
+import type { TargetRevisionInsert, TargetRevisionMediaInsert } from './publication-promotion-store'
+import type {
+    ActorRow,
+    ProfileRow,
+    PublicationChannelRow,
+    ResolvedTargetMedia,
+    TargetRevisionMediaRow,
+} from './rows'
 
 interface ActiveJob {
     readonly id: string
@@ -107,6 +121,14 @@ export interface ChannelProfileStoreOptions {
     ) => Promise<boolean>
     readonly ensureAutomaticJob: (input: AutomaticJobReconciliation) => Promise<unknown>
     readonly insertAuditEvent: (input: AuditEventInput) => Promise<unknown>
+    readonly resolveTargetMedia: (
+        profile: ChannelProfileDefinition,
+        content: TargetContent,
+        projectId: string,
+        subjectId: string
+    ) => Promise<readonly ResolvedTargetMedia[]>
+    readonly insertTargetRevision: (input: TargetRevisionInsert) => Promise<unknown>
+    readonly insertTargetRevisionMedia: (input: TargetRevisionMediaInsert) => Promise<unknown>
 }
 
 export function createChannelProfileStore(
@@ -249,6 +271,90 @@ export function createChannelProfileStore(
               where visible.project_id = ?3
                 and visible.id = channels.id
           )
+    `)
+
+    const convertChannelStatement = sql.statement<
+        { changes: number },
+        [
+            profileVersionId: string,
+            updatedAt: number,
+            projectId: string,
+            channelId: string,
+            expectedProfileVersionId: string,
+        ]
+    >(`
+        update channels
+        set profile_version_id = ?1,
+            execution_mode = 'manual',
+            updated_at = ?2
+        where id = ?4
+          and profile_version_id = ?5
+          and exists (
+              select 1
+              from project_channel_contexts as visible
+              where visible.project_id = ?3
+                and visible.id = channels.id
+          )
+    `)
+    const maxProfileVersionStatement = sql.statement<
+        { version: number | null },
+        [projectId: string, channelId: string]
+    >(`
+        select max(version) as version
+        from project_channel_profile_contexts
+        where project_id = ?1
+          and channel_id = ?2
+    `)
+    const moveWorkingDraftStatement = sql.statement<
+        { changes: number },
+        [
+            profileVersionId: string,
+            contentJson: string,
+            projectId: string,
+            publicationId: string,
+            expectedRevision: number,
+        ]
+    >(`
+        update publication_working_drafts
+        set profile_version_id = ?1,
+            content_json = ?2
+        where project_id = ?3
+          and publication_id = ?4
+          and revision = ?5
+    `)
+    const targetSourceStatement = sql.statement<
+        { sourceRevision: number; sequence: number },
+        [projectId: string, publicationId: string, targetRevisionId: string]
+    >(`
+        select target_revisions.source_revision as sourceRevision,
+               (
+                   select max(previous.sequence)
+                   from publication_target_revisions as previous
+                   where previous.project_id = ?1
+                     and previous.publication_id = ?2
+               ) as sequence
+        from publication_target_revisions as target_revisions
+        where target_revisions.project_id = ?1
+          and target_revisions.publication_id = ?2
+          and target_revisions.id = ?3
+    `)
+    const repinTargetStatement = sql.statement<
+        { changes: number },
+        [
+            targetRevisionId: string,
+            updatedAt: number,
+            projectId: string,
+            publicationId: string,
+            expectedTargetRevisionId: string,
+        ]
+    >(`
+        update publications
+        set target_revision_id = ?1,
+            updated_at = ?2
+        where project_id = ?3
+          and id = ?4
+          and target_revision_id = ?5
+          and state in ('scheduled', 'ready')
     `)
 
     const createChannelProfileDraftTransaction = defineTransaction(
@@ -579,6 +685,381 @@ export function createChannelProfileStore(
         }
     )
 
+    const hasOtherProjectWork = sql.statement<{ found: number }, [string, string]>(`
+        select 1 as found from publications
+        where channel_id = ?1 and project_id <> ?2
+          and state in ('draft', 'scheduled', 'ready', 'publishing', 'failed', 'ambiguous')
+        limit 1
+    `)
+
+    const convertChannelProfileTransaction = defineTransaction(
+        database,
+        async (
+            input: ConvertChannelProfileInput
+        ): Promise<ChannelProfileConversionResult | null> => {
+            const actor = await options.loadActor(input.projectId, input.subjectId)
+            const channelRow = await options.loadChannel(input.projectId, input.channelId)
+            if (actor === null || channelRow === null) return null
+            if ((await activeAttachmentStatement.get(input.projectId, input.channelId)) === null)
+                return null
+            if (channelRow.state !== 'active') {
+                throw new DomainInvariantError(
+                    'invalid_transition',
+                    `Cannot change the profile of an ${channelRow.state} channel`
+                )
+            }
+            const activeRow = await options.loadProfile(
+                input.projectId,
+                channelRow.profileVersionId
+            )
+            if (activeRow === null || activeRow.state !== 'active') {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    `Channel ${input.channelId} has no active profile`
+                )
+            }
+            const currentProfile = options.parseProfile(activeRow.profileJson)
+            if (
+                channelRow.executionMode === 'manual' &&
+                currentProfile.id === input.profile.id &&
+                currentProfile.execution.kind !== 'manual'
+            ) {
+                return {
+                    upgraded: false,
+                    channel: toChannel(channelRow),
+                    profile: options.toProfileVersion(activeRow),
+                    assessment: null,
+                }
+            }
+            if (currentProfile.execution.kind !== 'manual') {
+                throw new DomainInvariantError(
+                    'invalid_transition',
+                    'Only a channel with content rules for publishing by hand can take a platform profile'
+                )
+            }
+            if (input.profile.origin !== 'built_in' || input.profile.execution.kind === 'manual') {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'A channel can only take a built-in platform profile'
+                )
+            }
+            if ((await loadDraftProfile(input.projectId, input.channelId)) !== null) {
+                throw new DomainInvariantError(
+                    'write_conflict',
+                    'This channel has an unsaved profile draft; activate or discard it first'
+                )
+            }
+
+            // Channel management does not grant permission to rewrite another project's content.
+            if (await hasOtherProjectWork.get(input.channelId, input.projectId)) {
+                throw new DomainInvariantError(
+                    'write_conflict',
+                    'This channel has unfinished posts in another project'
+                )
+            }
+
+            const version =
+                ((await maxProfileVersionStatement.get(input.projectId, input.channelId))
+                    ?.version ?? 0) + 1
+            const compiled = options.profileCompiler.compile(
+                fingerprintChannelProfile(
+                    { ...input.profile, version, profileHash: '', schemaHash: '' },
+                    value => `sha256:${createHash('sha256').update(value).digest('hex')}`
+                )
+            )
+            if (!compiled.ok) throw invalidProfileError(compiled.issues)
+            const profile = compiled.value.profile
+            const timestamp = requireTimestamp(options.now(), 'now')
+            const profileVersionId = options.createId()
+            await insertProfileStatement.run(
+                profileVersionId,
+                input.projectId,
+                input.channelId,
+                profile.id,
+                profile.version,
+                profile.origin,
+                'draft',
+                1,
+                JSON.stringify(profile),
+                profile.profileHash,
+                profile.schemaHash,
+                await workspaceActorId(input.projectId, actor.id),
+                timestamp
+            )
+            const draftRow = await options.loadProfile(input.projectId, profileVersionId)
+            if (draftRow === null)
+                throw new DomainInvariantError('invalid_input', 'Profile disappeared')
+            // Only the rows are reused here: every draft and pending version is carried across
+            // by field meaning instead of being judged as it stands.
+            const impact = await assessChannelProfileImpact(
+                input.projectId,
+                input.channelId,
+                activeRow,
+                draftRow,
+                input.subjectId
+            )
+
+            const sourceProfiles = new Map([[activeRow.id, currentProfile]])
+            async function sourceProfile(versionId: string): Promise<ChannelProfileDefinition> {
+                const previous = sourceProfiles.get(versionId)
+                if (previous !== undefined) return previous
+                const row = await options.loadProfile(input.projectId, versionId)
+                if (row === null)
+                    throw new DomainInvariantError('invalid_input', 'Content rules disappeared')
+                const definition = options.parseProfile(row.profileJson)
+                sourceProfiles.set(versionId, definition)
+                return definition
+            }
+
+            const workingDrafts: ChannelProfileImpact[] = []
+            for (const row of impact.workingDraftRows) {
+                const content = convertTargetContentToProfile(
+                    parseJsonObject(row.contentJson, 'publication working draft content'),
+                    await sourceProfile(row.profileVersionId),
+                    profile
+                )
+                const validation = compiled.value.validate(content)
+                const issues = [
+                    ...validation.issues,
+                    ...(validation.ok
+                        ? await options.validateWorkingDraftMedia(
+                              profile,
+                              content,
+                              input.projectId,
+                              input.subjectId
+                          )
+                        : []),
+                ]
+                const state = hasValidationErrors(issues) ? 'review_required' : 'compatible'
+                if (
+                    (
+                        await moveWorkingDraftStatement.run(
+                            profileVersionId,
+                            canonicalJson(content),
+                            input.projectId,
+                            row.publicationId,
+                            row.revision
+                        )
+                    ).changes !== 1 ||
+                    !(await options.updateWorkingDraftAssessment({
+                        reviewState: state,
+                        issuesJson: JSON.stringify(issues),
+                        profileVersionId,
+                        updatedByActorId: actor.id,
+                        updatedAt: timestamp,
+                        projectId: input.projectId,
+                        publicationId: row.publicationId,
+                    }))
+                ) {
+                    throw new DomainInvariantError(
+                        'write_conflict',
+                        `Working draft ${row.publicationId} changed during the profile change`
+                    )
+                }
+                workingDrafts.push({
+                    id: row.publicationId,
+                    kind: 'working_draft',
+                    state,
+                    issues,
+                })
+            }
+
+            const pendingTargets: ChannelProfileImpact[] = []
+            for (const row of impact.targetRows) {
+                const content = convertTargetContentToProfile(
+                    parseJsonObject(row.contentJson, 'publication target content'),
+                    await sourceProfile(row.profileVersionId),
+                    profile
+                )
+                const validation = compiled.value.validate(content)
+                const issues = [...validation.issues]
+                let media: readonly ResolvedTargetMedia[] = []
+                if (validation.ok) {
+                    try {
+                        media = await options.resolveTargetMedia(
+                            profile,
+                            content,
+                            input.projectId,
+                            input.subjectId
+                        )
+                    } catch (error) {
+                        if (!(error instanceof DomainInvariantError)) throw error
+                        issues.push({
+                            path: '/media',
+                            code: 'profile.media_incompatible',
+                            message: error.message,
+                            severity: 'error',
+                            source: 'capability',
+                        })
+                    }
+                }
+                const state = hasValidationErrors(issues) ? 'review_required' : 'compatible'
+                if (state === 'compatible') {
+                    const previous = await targetSourceStatement.get(
+                        input.projectId,
+                        row.publicationId,
+                        row.targetRevisionId
+                    )
+                    if (previous === null)
+                        throw new DomainInvariantError('invalid_input', 'Target disappeared')
+                    const targetRevisionId = options.createId()
+                    await options.insertTargetRevision({
+                        id: targetRevisionId,
+                        projectId: input.projectId,
+                        publicationId: row.publicationId,
+                        sequence: (previous.sequence ?? 0) + 1,
+                        profileVersionId,
+                        sourceRevision: previous.sourceRevision,
+                        deliveryMode: row.deliveryMode,
+                        mediaReferenceCount: media.length,
+                        contentJson: canonicalJson(content),
+                        contentHash: contentHash(content),
+                        profileHash: profile.profileHash,
+                        schemaHash: profile.schemaHash,
+                        validationIssuesJson: '[]',
+                        createdByActorId: actor.id,
+                        createdAt: timestamp,
+                    })
+                    for (const [position, entry] of media.entries())
+                        await options.insertTargetRevisionMedia({
+                            id: options.createId(),
+                            projectId: input.projectId,
+                            targetRevisionId,
+                            assetId: entry.reference.assetId,
+                            representationId: entry.representation.id,
+                            position,
+                            contentPath: entry.reference.contentPath,
+                            role: entry.reference.role,
+                            accessibilityText: entry.accessibilityText,
+                            createdAt: timestamp,
+                        })
+                    if (
+                        (
+                            await repinTargetStatement.run(
+                                targetRevisionId,
+                                timestamp,
+                                input.projectId,
+                                row.publicationId,
+                                row.targetRevisionId
+                            )
+                        ).changes !== 1
+                    ) {
+                        throw new DomainInvariantError(
+                            'write_conflict',
+                            `Publication ${row.publicationId} changed during the profile change`
+                        )
+                    }
+                }
+                if (
+                    !(await options.updatePublicationAssessment({
+                        reviewState: state,
+                        issuesJson: JSON.stringify(issues),
+                        profileVersionId,
+                        updatedAt: timestamp,
+                        actorId: actor.id,
+                        projectId: input.projectId,
+                        publicationId: row.publicationId,
+                    }))
+                ) {
+                    throw new DomainInvariantError(
+                        'claim_mismatch',
+                        `Could not assess publication ${row.publicationId}`
+                    )
+                }
+                pendingTargets.push({
+                    id: row.publicationId,
+                    kind: 'pending_target',
+                    state,
+                    issues,
+                })
+            }
+
+            if (
+                (
+                    await updateProfileStateStatement.run(
+                        'superseded',
+                        timestamp,
+                        input.projectId,
+                        activeRow.id
+                    )
+                ).changes !== 1 ||
+                (
+                    await updateProfileStateStatement.run(
+                        'active',
+                        timestamp,
+                        input.projectId,
+                        profileVersionId
+                    )
+                ).changes !== 1 ||
+                (
+                    await convertChannelStatement.run(
+                        profileVersionId,
+                        timestamp,
+                        input.projectId,
+                        input.channelId,
+                        activeRow.id
+                    )
+                ).changes !== 1
+            ) {
+                throw new DomainInvariantError(
+                    'claim_mismatch',
+                    `Could not change the profile of channel ${input.channelId}`
+                )
+            }
+
+            const assessment = {
+                currentProfileVersion: activeRow.version,
+                proposedProfileVersion: profile.version,
+                changes: compareChannelProfiles(currentProfile, profile),
+                workingDrafts,
+                pendingTargets,
+                hasReviewRequired: [...workingDrafts, ...pendingTargets].some(
+                    impact => impact.state === 'review_required'
+                ),
+            }
+            await options.insertAuditEvent({
+                id: options.createId(),
+                projectId: input.projectId,
+                actorId: actor.id,
+                action: 'channel.profile_activated',
+                entityType: 'channel',
+                entityId: input.channelId,
+                metadataJson: JSON.stringify({
+                    previousProfileVersionId: activeRow.id,
+                    profileVersionId,
+                    previousProfileId: activeRow.profileId,
+                    profileId: profile.id,
+                    executionMode: 'manual',
+                    compatibleWorkingDraftIds: workingDrafts
+                        .filter(candidate => candidate.state === 'compatible')
+                        .map(candidate => candidate.id),
+                    reviewRequiredWorkingDraftIds: workingDrafts
+                        .filter(candidate => candidate.state === 'review_required')
+                        .map(candidate => candidate.id),
+                    compatibleTargetIds: pendingTargets
+                        .filter(candidate => candidate.state === 'compatible')
+                        .map(candidate => candidate.id),
+                    reviewRequiredTargetIds: pendingTargets
+                        .filter(candidate => candidate.state === 'review_required')
+                        .map(candidate => candidate.id),
+                }),
+                createdAt: timestamp,
+            })
+
+            const updatedChannel = await options.loadChannel(input.projectId, input.channelId)
+            const updatedProfile = await options.loadProfile(input.projectId, profileVersionId)
+            if (updatedChannel === null || updatedProfile === null) {
+                throw new DomainInvariantError('invalid_input', 'Converted profile disappeared')
+            }
+            return {
+                upgraded: true,
+                channel: toChannel(updatedChannel),
+                profile: options.toProfileVersion(updatedProfile),
+                assessment,
+            }
+        }
+    )
+
     return {
         ...profileReadStore.api,
 
@@ -586,6 +1067,17 @@ export function createChannelProfileStore(
             input: CreateChannelProfileDraftInput
         ): Promise<ChannelProfileVersion | null> {
             return createChannelProfileDraftTransaction.immediate({
+                ...input,
+                projectId: requireNonBlank(input.projectId, 'projectId'),
+                channelId: requireNonBlank(input.channelId, 'channelId'),
+                subjectId: requireNonBlank(input.subjectId, 'subjectId'),
+            })
+        },
+
+        async convertChannelProfile(
+            input: ConvertChannelProfileInput
+        ): Promise<ChannelProfileConversionResult | null> {
+            return convertChannelProfileTransaction.immediate({
                 ...input,
                 projectId: requireNonBlank(input.projectId, 'projectId'),
                 channelId: requireNonBlank(input.channelId, 'channelId'),

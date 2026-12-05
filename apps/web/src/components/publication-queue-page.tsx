@@ -9,20 +9,28 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
-import { PublicationList } from '@/components/dashboard-publication-parts'
-import type { EmptyStateIllustration } from '@/components/empty-state'
+import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
+import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
+import { PostDeletionDialog } from '@/components/post-deletion-dialog'
+import { PostTrashList } from '@/components/post-trash-list'
 import { ProjectPage } from '@/components/project-page'
 import { PublicationApprovalRequests } from '@/components/publication-approval-requests'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { QueryErrorState } from '@/components/query-error-state'
-import { api } from '@/lib/api'
+import { QueueAgenda } from '@/components/queue-agenda'
+import { api, formatApiError, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { useProjectPublicationActions } from '@/lib/project-publication-actions'
+import { loadPostPublications } from '@/lib/post-publications'
+import {
+    useProjectPostPolicy,
+    useProjectPublicationActions,
+    useTrashedPosts,
+} from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData, useProjectPublicationPagination } from '@/lib/project-resources'
 import { useProjectTagCatalog } from '@/lib/project-tags'
@@ -62,9 +70,15 @@ export function PublicationQueuePage({
     const catalogQuery = useProjectTagCatalog(project.id)
     const projectTags = catalogQuery.data?.tags.filter(tag => tag.state === 'active') ?? []
     const {
+        error: actionError,
+        onCancelPost,
         onCancelPublications,
+        onDeletePost,
         onDeleteDraftPublication,
+        onPurgePost,
+        onRestorePost,
         onDuplicateDraftPublication,
+        onDuplicatePost,
         onPublish,
         onRetryPublication,
         onReschedulePublications,
@@ -72,6 +86,10 @@ export function PublicationQueuePage({
         pending,
     } = useProjectPublicationActions()
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
+    const policyQuery = useProjectPostPolicy(project.id, canEditProject)
+    const permissions = policyQuery.data?.permissions
+    const trashQuery = useTrashedPosts(project.id)
+    const trashedPosts = trashQuery.data?.posts ?? []
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/queue' })
     const [view, setView] = useState(initialView)
     useEffect(() => setView(initialView), [initialView])
@@ -86,6 +104,51 @@ export function PublicationQueuePage({
     const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
     const [draftToDelete, setDraftToDelete] = useState<string | null>(null)
+    const [postToCancel, setPostToCancel] = useState<{
+        readonly postId: string
+        readonly publications: readonly PublicationSummary[]
+        /** False while the post's other channels, hidden by filters or paging, load. */
+        readonly complete: boolean
+        readonly error?: string
+    } | null>(null)
+    const [postToDelete, setPostToDelete] = useState<{
+        readonly postId: string
+        readonly publications: readonly PublicationSummary[]
+        readonly complete: boolean
+        readonly error?: string
+    } | null>(null)
+    // Deleting acts on the whole post, so the confirmation reads every channel, not the group's.
+    async function openPostDeletion(postId: string, visible: readonly PublicationSummary[]) {
+        setPostToDelete({ postId, publications: visible, complete: false })
+        try {
+            const all = await loadPostPublications(project.id, postId)
+            setPostToDelete(current =>
+                current?.postId === postId ? { postId, publications: all, complete: true } : current
+            )
+        } catch (error) {
+            setPostToDelete(current =>
+                current?.postId === postId ? { ...current, error: formatApiError(error) } : current
+            )
+        }
+    }
+    // A group shows only the loaded, filtered channels; "Cancel all" confirms the whole post.
+    async function openPostCancellation(postId: string, visible: readonly PublicationSummary[]) {
+        setPostToCancel({ postId, publications: visible, complete: false })
+        try {
+            const scheduled = (await loadPostPublications(project.id, postId)).filter(
+                publication => publication.state === 'scheduled'
+            )
+            setPostToCancel(current =>
+                current?.postId === postId
+                    ? { postId, publications: scheduled, complete: true }
+                    : current
+            )
+        } catch (error) {
+            setPostToCancel(current =>
+                current?.postId === postId ? { ...current, error: formatApiError(error) } : current
+            )
+        }
+    }
     useEffect(() => {
         setFilter(initialFilter)
         setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
@@ -97,11 +160,24 @@ export function PublicationQueuePage({
         setSelectedPublicationIds(new Set())
     }, [initialTagIdsKey])
     const duePublicationIds = useMemo(() => new Set(due.map(publication => publication.id)), [due])
+    const channelsById = useMemo(
+        () => new Map(channels.map(channel => [channel.id, channel])),
+        [channels]
+    )
     const channel = channels.find(item => item.id === channelId)
     const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual'
-    const queueHasWork = publicationSummary.total > 0 || hasActiveFilters || filter !== 'all'
+    const queueHasWork =
+        publicationSummary.total > 0 ||
+        hasActiveFilters ||
+        filter !== 'all' ||
+        trashedPosts.length > 0
     const serverState =
-        filter === 'draft' || filter === 'scheduled' || filter === 'published' ? filter : undefined
+        filter === 'draft' ||
+        filter === 'scheduled' ||
+        filter === 'published' ||
+        filter === 'cancelled'
+            ? filter
+            : undefined
     const useServerQueue =
         serverState !== undefined ||
         tagIds.length > 0 ||
@@ -141,14 +217,17 @@ export function PublicationQueuePage({
             ? queueSummary.draft
             : queuePublications.filter(publication => publication.state === 'draft').length
     const taggedPublications = filterQueueByTags(queuePublications, tagIds)
+    const cancelledCount = queueSummary.cancelled ?? 0
     const filterCounts: Record<QueueFilter, number> = {
-        all: queueSummary.total,
+        all: Math.max(0, queueSummary.total - cancelledCount),
         attention: filterQueuePublications(taggedPublications, duePublicationIds, 'attention')
             .length,
         draft: draftCount,
         scheduled: queueSummary.scheduled,
         published: queueSummary.published ?? 0,
+        cancelled: cancelledCount,
         manual: queueSummary.manual,
+        deleted: trashedPosts.length,
     }
     const filteredPublications = filterQueuePublications(
         taggedPublications,
@@ -170,11 +249,14 @@ export function PublicationQueuePage({
         selectedPublications.every(publication => publication.state === 'scheduled')
     const canCancelSelection = canRescheduleSelection
 
-    function togglePublicationSelection(publicationId: string) {
+    /** A row is a post (every visible channel of it) or one channel. */
+    function changeRowSelection(rows: readonly PublicationSummary[], selected: boolean) {
         setSelectedPublicationIds(current => {
             const next = new Set(current)
-            if (next.has(publicationId)) next.delete(publicationId)
-            else next.add(publicationId)
+            for (const publication of rows) {
+                if (selected) next.add(publication.id)
+                else next.delete(publication.id)
+            }
             return next
         })
     }
@@ -220,6 +302,16 @@ export function PublicationQueuePage({
             clearPublicationSelection()
         }
         return succeeded
+    }
+
+    function duplicatePost(postId: string) {
+        void onDuplicatePost(postId).then(copy => {
+            if (copy === null) return
+            void navigate({
+                to: '/dashboard/projects/$projectId/posts/$postId',
+                params: { projectId: project.id, postId: copy },
+            })
+        })
     }
 
     function duplicateDraft(publicationId: string) {
@@ -397,11 +489,45 @@ export function PublicationQueuePage({
                                         </span>
                                     ) : null}
                                 </TabsTrigger>
+                                {/* History, not work: offered only once something was cancelled. */}
+                                {filterCounts.cancelled > 0 || filter === 'cancelled' ? (
+                                    <TabsTrigger
+                                        aria-label={m.queue_filter_aria({
+                                            label: m.queue_cancelled(),
+                                            count: formatNumber(filterCounts.cancelled, locale),
+                                        })}
+                                        value="cancelled">
+                                        {m.queue_cancelled()}{' '}
+                                        {filterCounts.cancelled > 0 ? (
+                                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                                {formatNumber(filterCounts.cancelled, locale)}
+                                            </span>
+                                        ) : null}
+                                    </TabsTrigger>
+                                ) : null}
+                                {/* The trash (ADR-107), offered once a post was deleted. */}
+                                {filterCounts.deleted > 0 || filter === 'deleted' ? (
+                                    <TabsTrigger
+                                        aria-label={m.queue_filter_aria({
+                                            label: m.queue_deleted(),
+                                            count: formatNumber(filterCounts.deleted, locale),
+                                        })}
+                                        data-queue-trash-tab="true"
+                                        value="deleted">
+                                        {m.queue_deleted()}{' '}
+                                        {filterCounts.deleted > 0 ? (
+                                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                                {formatNumber(filterCounts.deleted, locale)}
+                                            </span>
+                                        ) : null}
+                                    </TabsTrigger>
+                                ) : null}
                             </TabsList>
                         </Tabs>
                     </div>
 
-                    {visiblePublications.length > 0 || hasActiveFilters ? (
+                    {filter !== 'deleted' &&
+                    (visiblePublications.length > 0 || hasActiveFilters) ? (
                         <div
                             aria-label={m.queue_delivery_filter()}
                             className="mt-4 flex min-w-0 flex-wrap items-center gap-2"
@@ -504,13 +630,15 @@ export function PublicationQueuePage({
                                     },
                                 ]}
                                 ariaLabel={m.queue_bulk_actions()}
+                                allSelected={allVisibleSelected}
                                 clearLabel={m.queue_clear_selection()}
                                 onClear={clearPublicationSelection}
+                                onToggleAll={toggleAllVisiblePublications}
+                                toggleAllLabel={m.queue_select_all_visible()}
                                 selectedCount={selectedCount}
                                 selectionSummary={m.queue_selected_publications({
                                     count: selectedCount,
                                 })}
-                                showClearSelection={!allVisibleSelected}
                             />
                         </div>
                     ) : null}
@@ -518,11 +646,33 @@ export function PublicationQueuePage({
             ) : null}
 
             <section className="min-w-0" data-queue-publication-list="true">
-                {queueQuery.isError && useServerQueue ? (
+                {filter === 'deleted' ? (
+                    trashQuery.isError ? (
+                        <QueryErrorState onRetry={() => void trashQuery.refetch()} />
+                    ) : trashQuery.data ? (
+                        <PostTrashList
+                            canPurge={permissions?.canPurgePosts ?? false}
+                            canRemovePublished={permissions?.canRemovePublishedPosts ?? false}
+                            canRestore={canEditProject}
+                            channels={channels}
+                            error={actionError}
+                            onPurge={onPurgePost}
+                            onRestore={onRestorePost}
+                            pending={pending}
+                            posts={trashQuery.data.posts}
+                            retentionDays={trashQuery.data.retentionDays}
+                            timeZone={project.timeZone}
+                        />
+                    ) : (
+                        <p role="status" className="mt-4 text-sm text-muted-foreground">
+                            {m.common_loading()}
+                        </p>
+                    )
+                ) : queueQuery.isError && useServerQueue ? (
                     <QueryErrorState onRetry={() => void queueQuery.refetch()} />
-                ) : (
-                    <PublicationList
-                        emptyAction={
+                ) : visiblePublications.length === 0 ? (
+                    <EmptyState
+                        action={
                             hasActiveFilters ? (
                                 <Button
                                     onClick={() => {
@@ -562,46 +712,54 @@ export function PublicationQueuePage({
                                 </Button>
                             )
                         }
-                        emptyDescription={
+                        description={
                             needsFirstChannel && filter === 'all'
                                 ? m.channels_empty_description()
                                 : queueEmptyDescription(filter)
                         }
-                        emptyIllustration={queueEmptyIllustration(filter)}
-                        emptyLayout="default"
-                        emptyTitle={
+                        illustration={queueEmptyIllustration(filter)}
+                        layout="default"
+                        title={
                             needsFirstChannel && filter === 'all'
                                 ? m.overview_setup_channels_title()
                                 : queueEmptyTitle(filter)
                         }
-                        onToggleSelection={
-                            canEditProject
-                                ? publication => togglePublicationSelection(publication.id)
-                                : undefined
-                        }
-                        duePublicationIds={duePublicationIds}
-                        onDeleteDraft={
-                            canEditProject
+                        className="mt-4"
+                        data-publication-empty-state="true"
+                    />
+                ) : (
+                    <QueueAgenda
+                        actions={{
+                            onPublish: canEditProject ? onPublish : undefined,
+                            onUndoPublish: canEditProject ? onUndoPublish : undefined,
+                            onRetry: canEditProject ? onRetryPublication : undefined,
+                            onDeleteDraft: canEditProject
                                 ? publication => setDraftToDelete(publication.id)
-                                : undefined
-                        }
-                        onDuplicateDraft={canEditProject ? duplicateDraft : undefined}
-                        onPublish={canEditProject ? onPublish : undefined}
-                        onUndoPublish={canEditProject ? onUndoPublish : undefined}
-                        onRetry={canEditProject ? onRetryPublication : undefined}
+                                : undefined,
+                            onDuplicateDraft: canEditProject ? duplicateDraft : undefined,
+                            onDuplicatePost: canEditProject ? duplicatePost : undefined,
+                            onCancelPost: canEditProject
+                                ? (postId, scheduled) =>
+                                      void openPostCancellation(postId, scheduled)
+                                : undefined,
+                            onDeletePost: canEditProject
+                                ? (postId, visible) => void openPostDeletion(postId, visible)
+                                : undefined,
+                        }}
+                        channelsById={channelsById}
+                        duePublicationIds={duePublicationIds}
+                        onToggleSelection={canEditProject ? changeRowSelection : undefined}
                         pending={pending}
                         publications={visiblePublications}
-                        showPostLink
-                        groupByPost={view === 'posts'}
-                        allSelected={allVisibleSelected}
-                        onToggleAll={canEditProject ? toggleAllVisiblePublications : undefined}
                         readOnly={!canEditProject}
                         selectedPublicationIds={selectedPublicationIds}
-                        showCreationDate={filter === 'draft'}
+                        sort={sort}
                         timeZone={project.timeZone}
+                        view={view}
                     />
                 )}
-                {!queueQuery.isError &&
+                {filter !== 'deleted' &&
+                !queueQuery.isError &&
                 (useServerQueue ? queueQuery.hasNextPage : publicationsNextCursor !== null) ? (
                     <div className="mt-5 flex justify-center">
                         <Button
@@ -642,6 +800,58 @@ export function PublicationQueuePage({
                 pending={pending}
                 selectedCount={selectedCount}
             />
+            <PostCancellationDialog
+                open={postToCancel !== null}
+                onOpenChange={open => {
+                    if (!open) setPostToCancel(null)
+                }}
+                pending={pending || (postToCancel !== null && !postToCancel.complete)}
+                error={postToCancel ? (postToCancel.error ?? actionError) : null}
+                channels={(postToCancel?.publications ?? []).map(publication => ({
+                    publicationId: publication.id,
+                    channel: channels.find(channel => channel.id === publication.channelId) ?? {
+                        id: publication.channelId,
+                        name: publication.channelName,
+                        profileId: '',
+                        imageUrl: null,
+                    },
+                }))}
+                onConfirm={async () => {
+                    if (postToCancel === null || !postToCancel.complete) return false
+                    const succeeded = await onCancelPost(
+                        postToCancel.postId,
+                        postToCancel.publications.map(publication => publication.id)
+                    )
+                    if (succeeded) clearPublicationSelection()
+                    return succeeded
+                }}
+            />
+            <PostDeletionDialog
+                open={postToDelete !== null}
+                onOpenChange={open => {
+                    if (!open) setPostToDelete(null)
+                }}
+                pending={pending}
+                complete={postToDelete?.complete ?? false}
+                error={postToDelete ? (postToDelete.error ?? actionError) : null}
+                canRemovePublished={permissions?.canRemovePublishedPosts ?? false}
+                retentionDays={trashQuery.data?.retentionDays}
+                channels={(postToDelete?.publications ?? []).map(publication => ({
+                    publication,
+                    channel: channels.find(channel => channel.id === publication.channelId) ?? {
+                        id: publication.channelId,
+                        name: publication.channelName,
+                        profileId: '',
+                        imageUrl: null,
+                    },
+                }))}
+                onConfirm={async publishedIds => {
+                    if (postToDelete === null || !postToDelete.complete) return false
+                    const succeeded = await onDeletePost(postToDelete.postId, publishedIds)
+                    if (succeeded) clearPublicationSelection()
+                    return succeeded
+                }}
+            />
             <PublicationDraftDeletionDialog
                 open={draftToDelete !== null}
                 onDelete={deleteDraft}
@@ -659,6 +869,8 @@ function queueEmptyDescription(filter: QueueFilter) {
     if (filter === 'draft') return null
     if (filter === 'scheduled') return m.queue_no_scheduled_description()
     if (filter === 'published') return m.queue_no_published_description()
+    if (filter === 'cancelled') return m.queue_no_cancelled_description()
+    if (filter === 'deleted') return null
     if (filter === 'manual') return m.queue_no_manual_description()
     return m.queue_no_publications_description()
 }
@@ -668,6 +880,8 @@ function queueEmptyTitle(filter: QueueFilter) {
     if (filter === 'draft') return m.queue_no_drafts_title()
     if (filter === 'scheduled') return m.queue_no_scheduled_title()
     if (filter === 'published') return m.queue_no_published_title()
+    if (filter === 'cancelled') return m.queue_no_cancelled_title()
+    if (filter === 'deleted') return m.post_trash_empty_title()
     if (filter === 'manual') return m.queue_no_manual_title()
     return m.queue_no_publications()
 }
@@ -702,6 +916,6 @@ function queueSortOptions(filter: QueueFilter) {
             { value: 'scheduled_asc' as const, label: m.queue_sort_scheduled_asc() },
         ]
     }
-    if (filter === 'draft') return [...updated, ...created]
+    if (filter === 'draft' || filter === 'cancelled') return [...updated, ...created]
     return [{ value: 'queue' as const, label: m.queue_sort_queue() }, ...updated, ...created]
 }

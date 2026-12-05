@@ -173,14 +173,14 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.locator('[data-active-filters="true"]')).toHaveCount(0)
     await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(8)
     await expect(page.locator('[data-queue-publication-list="true"]')).toHaveCount(1)
-    const publicationTable = page.locator('[data-publication-table-header="true"]')
-    // Per post by default (ADR-103 §3): the post heads each group, rows name the channel.
-    await expect(publicationTable).toContainText('Channel')
-    await expect(publicationTable).toContainText('Action')
-    await expect(
-        publicationTable.locator('[data-queue-select-all="true"] input[type="checkbox"]')
-    ).toHaveCount(1)
-    await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toHaveCount(0)
+    // UX-774: an agenda, per post by default (ADR-103 §3): what needs a hand leads, then the
+    // work by when it happens; each channel is a mark linking to its version.
+    const agenda = page.locator('[data-queue-agenda]')
+    await expect(agenda.locator('[data-queue-section]').first()).toHaveAttribute(
+        'data-queue-section',
+        'attention'
+    )
+    await expect(page.getByRole('heading', { name: /^Needs attention \d+$/ })).toHaveCount(1)
 
     await page.getByRole('tab', { name: 'Needs attention 1', exact: true }).click()
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toHaveCount(1)
@@ -240,12 +240,12 @@ test('explains why a draft appears in the attention queue', async ({ page }, inf
     )
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     const review = page
-        .locator('[data-publication-edit-link="true"]')
+        .locator('[data-publication-selection-card="true"]')
         .filter({ hasText: 'Review draft' })
     const compatible = page
-        .locator('[data-publication-edit-link="true"]')
+        .locator('[data-publication-selection-card="true"]')
         .filter({ hasText: 'Compatible draft' })
-    await expect(review).toContainText('Draft')
+    await expect(review.locator('[data-queue-channel-state="draft"]')).toHaveCount(1)
     await expect(review).toContainText('Review required')
     await expect(compatible).not.toContainText('Review required')
     for (const width of [1280, 390]) {
@@ -432,7 +432,8 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     await expect(calendar.locator('[data-slot="kbd"]')).toHaveText(['M', 'W', 'D', 'A'])
     await expect(selectedWeekButton).toHaveClass(/bg-surface-raised/)
     await expect(weekView.locator('[data-slot="event-calendar-time-grid"]')).toBeVisible()
-    await expect(weekView.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
+    await expect(weekView.locator('[data-slot="event-calendar-event"]')).toHaveCount(1)
+    await expect(weekView.locator('[data-slot="event-calendar-more"]')).toContainText('+5')
     await expect(
         weekView
             .locator('[data-slot="event-calendar-time-slot"]')
@@ -501,11 +502,6 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     expect(restoredColumnWidths[0]).toBe(resizedFirstColumnWidth)
     await columnResizeHandle.focus()
     await columnResizeHandle.press('Home')
-    for (const index of Array.from({ length: 6 }, (_, item) => item + 1)) {
-        await expect(
-            weekView.getByText(`E2E-122 ReUI publication ${index} ${suffix}`, { exact: true })
-        ).toBeVisible()
-    }
     const emptyTimeSlot = weekView
         .locator('[data-slot="event-calendar-time-slot"][data-empty]')
         .first()
@@ -519,7 +515,21 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     )
     await expect(denseSlotAdd).toHaveCSS('opacity', '0')
     await expect(denseSlotAdd).toHaveCSS('pointer-events', 'none')
-    await expect(denseTimeSlot.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
+    await expect(denseTimeSlot.locator('[data-slot="event-calendar-event"]')).toHaveCount(1)
+    const denseSlotMore = denseTimeSlot.locator('[data-slot="event-calendar-more"]')
+    await expect(denseSlotMore).toContainText('+5')
+    await denseSlotMore.click()
+    const denseSlotPopover = page.locator('[data-slot="event-calendar-more-popover"]')
+    await expect(denseSlotPopover).toBeVisible()
+    for (const index of Array.from({ length: 6 }, (_, item) => item + 1)) {
+        await expect(
+            denseSlotPopover.getByText(`E2E-122 ReUI publication ${index} ${suffix}`, {
+                exact: true,
+            })
+        ).toBeVisible()
+    }
+    await page.keyboard.press('Escape')
+    await expect(denseSlotPopover).toBeHidden()
     const denseTimeSlotBeforeHoverBox = await denseTimeSlot.boundingBox()
     await denseTimeSlot.hover()
     await expect(denseSlotAdd).toHaveCSS('opacity', '1')
@@ -587,7 +597,8 @@ test('preserves day view and opens dense month days in an anchored popover', asy
     const dayView = calendar.locator('[data-calendar-view="day"]')
     await expect(dayView).toBeVisible()
     await expect(dayView.locator('[data-slot="event-calendar-time-grid"]')).toBeVisible()
-    await expect(dayView.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
+    await expect(dayView.locator('[data-slot="event-calendar-event"]')).toHaveCount(1)
+    await expect(dayView.locator('[data-slot="event-calendar-more"]')).toContainText('+5')
     expect(new URL(page.url()).searchParams.get('view')).toBe('day')
     await page.reload()
     await expect(calendar.locator('[data-calendar-view="day"]')).toBeVisible()
@@ -629,7 +640,8 @@ test('preserves day view and opens dense month days in an anchored popover', asy
     await calendar.getByRole('button', { name: 'Day', exact: true }).click()
     const narrowDay = calendar.locator('[data-calendar-view="day"]')
     await expect(narrowDay).toBeVisible()
-    await expect(narrowDay.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)
+    await expect(narrowDay.locator('[data-slot="event-calendar-event"]')).toHaveCount(1)
+    await expect(narrowDay.locator('[data-slot="event-calendar-more"]')).toContainText('+5')
 
     await page.setViewportSize({ width: 1280, height: 900 })
     await calendar.getByRole('button', { name: 'Month', exact: true }).click()

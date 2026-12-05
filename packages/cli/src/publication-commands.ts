@@ -12,6 +12,16 @@ import { commaSeparatedIds, nonnegativeInteger, readJsonObject } from './input'
 
 type PublicationOptions = Options & { publication: string }
 
+const structuredTextHelp =
+    "Write a thread as its first message plus targetContent.thread, a reply as the first comment\n(publications first-comment set) and a quote from another account as a separate post on\nthat account's channel. Keep intentional lists and labels in single-post text."
+
+/** Human output names the channels whose text still holds thread markers. */
+function structureNotice(warnings: readonly { channelId: string }[] | undefined): string {
+    if (!warnings?.length) return ''
+    const channels = [...new Set(warnings.map(warning => warning.channelId))].join(', ')
+    return `\nThe text may contain structure markers for channel ${channels}. Run with --json to read the proposed split in structureWarnings.`
+}
+
 export function registerPublicationCommands(program: Command) {
     const posts = program
         .command('posts')
@@ -23,7 +33,7 @@ export function registerPublicationCommands(program: Command) {
         .requiredOption('--input <file|->', 'JSON object from a file or stdin, at most 1 MiB')
         .addHelpText(
             'after',
-            '\nExample:\n  postdot posts create --input post.json --json\nInspect channels profile before preparing destination content.'
+            `\nExample:\n  postdot posts create --input post.json --json\nInspect channels profile before preparing destination content.\n${structuredTextHelp}`
         )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { input: string }>()
@@ -33,7 +43,7 @@ export function registerPublicationCommands(program: Command) {
             const body = await result(route.post(input))
             output(
                 body,
-                `Post ${body.post.id} created with ${body.publications.length} publications.`,
+                `Post ${body.post.id} created with ${body.publications.length} publications.${structureNotice(body.structureWarnings)}`,
                 options
             )
         })
@@ -47,6 +57,7 @@ export function registerPublicationCommands(program: Command) {
             '--input <file|->',
             'JSON composition with expected source and draft revisions'
         )
+        .addHelpText('after', `\n${structuredTextHelp}`)
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { post: string; input: string }>()
             const { client, projectId } = projectConnection(options)
@@ -57,7 +68,156 @@ export function registerPublicationCommands(program: Command) {
             const body = await result(route.put(input))
             output(
                 body,
-                `Post ${body.post.id} saved at source revision ${body.post.sourceRevision}.`,
+                `Post ${body.post.id} saved at source revision ${body.post.sourceRevision}.${structureNotice(body.structureWarnings)}`,
+                options
+            )
+        })
+
+    posts
+        .command('cancel')
+        .description(
+            'Cancel every scheduled channel of a post at once; drafts and history are kept.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .option(
+            '--expected-publications <ids>',
+            'Comma-separated scheduled publication identifiers you reviewed; refuses if they changed',
+            commaSeparatedIds
+        )
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot posts cancel --post <id>\nPublished, failed and draft channels are left as they are.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { post: string; expectedPublications?: string[] }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .cancel.post({ expectedPublicationIds: options.expectedPublications })
+            )
+            output(
+                body,
+                body.publications.length === 0
+                    ? 'Nothing to cancel: no channel of this post is scheduled.'
+                    : `${body.publications.length} scheduled ${
+                          body.publications.length === 1 ? 'channel' : 'channels'
+                      } cancelled.`,
+                options
+            )
+        })
+
+    posts
+        .command('duplicate')
+        .description('Start a new post with unscheduled drafts from an existing post.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { post: string }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).posts({ postId: options.post }).duplicate.post()
+            )
+            output(
+                body,
+                `Post ${body.post.id} created with ${body.publications.length} drafts.`,
+                options
+            )
+        })
+
+    posts
+        .command('delete')
+        .description(
+            'Move a post to the trash; scheduled channels are cancelled. Published posts stay on the platform.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .option(
+            '--expected-published <ids>',
+            'Comma-separated published publication identifiers you reviewed; refuses if they changed',
+            commaSeparatedIds
+        )
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot posts delete --post <id>\nThe post stays in the trash for the retention period; restore it with posts restore.\nRemoving a post from Postdot never removes it from the platform it was published on.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { post: string; expectedPublished?: string[] }
+            >()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    .delete(
+                        options.expectedPublished === undefined
+                            ? {}
+                            : { expectedPublishedPublicationIds: options.expectedPublished }
+                    )
+            )
+            output(
+                body,
+                `Post ${body.post.id} moved to the trash until ${new Date(body.post.purgeAt).toISOString()}.`,
+                options
+            )
+        })
+
+    posts
+        .command('restore')
+        .description('Restore a post from the trash; cancelled channels stay cancelled.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { post: string }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).posts({ postId: options.post }).restore.post()
+            )
+            output(body, `Post ${options.post} restored.`, options)
+        })
+
+    posts
+        .command('purge')
+        .description(
+            'Delete a post in the trash forever. Project owners only; it cannot be undone.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--post <id>', 'Post identifier')
+        .addOption(
+            new Option('--confirm', 'Acknowledge that this cannot be undone').makeOptionMandatory()
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { post: string }>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).posts({ postId: options.post }).purge.post()
+            )
+            output(body, `Post ${options.post} deleted forever.`, options)
+        })
+
+    posts
+        .command('trash')
+        .description('List the posts in the trash with when they will be deleted forever.')
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const { client, projectId } = projectConnection(options)
+            const body = await result(client.api.projects({ projectId }).trash.posts.get())
+            output(
+                body,
+                body.posts.length === 0
+                    ? 'The trash is empty.'
+                    : body.posts
+                          .map(
+                              post =>
+                                  `${post.id}  ${post.title ?? post.sourceExcerpt ?? ''}  deleted ${new Date(post.deletedAt).toISOString()}, forever on ${new Date(post.purgeAt).toISOString()}`
+                          )
+                          .join('\n'),
                 options
             )
         })
@@ -77,6 +237,7 @@ export function registerPublicationCommands(program: Command) {
         .option('--cursor <cursor>', 'Next-page cursor')
         .option('--limit <n>', 'Page size', positiveInteger, 100)
         .option('--channel <id>', 'Channel identifier')
+        .option('--post <id>', 'Source post identifier')
         .option('--tags <ids>', 'Comma-separated tag identifiers', commaSeparatedIds)
         .option('--from <epoch-ms>', 'Start of the schedule range', nonnegativeInteger)
         .option('--to <epoch-ms>', 'End of the schedule range', nonnegativeInteger)
@@ -105,6 +266,7 @@ export function registerPublicationCommands(program: Command) {
                     state?: 'draft' | 'scheduled' | 'published'
                     limit: number
                     channel?: string
+                    post?: string
                     tags?: string[]
                     from?: number
                     to?: number
@@ -126,6 +288,7 @@ export function registerPublicationCommands(program: Command) {
                         cursor: options.cursor,
                         state: options.state,
                         channelId: options.channel,
+                        postId: options.post,
                         tagIds: options.tags,
                         from: options.from,
                         to: options.to,
@@ -155,17 +318,47 @@ export function registerPublicationCommands(program: Command) {
             '--input <file|->',
             'JSON object including expectedRevision and targetContent'
         )
+        .option('--quote-url <url>', 'Quote this post (HTTPS link) on channels that support it')
+        .addOption(
+            new Option(
+                '--quote-approval <policy>',
+                'Who may quote the new post (Mastodon)'
+            ).choices(['public', 'followers', 'nobody'])
+        )
         .addHelpText(
             'after',
-            '\nRead publications show first; use its editor.draft.revision as expectedRevision.\nA revision conflict requires inspection rather than automatic retry.'
+            '\nRead publications show first; use its editor.draft.revision as expectedRevision.\nA revision conflict requires inspection rather than automatic retry.\nPromotion checks with the platform that a quoted post can be quoted.'
         )
         .action(async (_options, command: Command) => {
-            const options = command.optsWithGlobals<PublicationOptions & { input: string }>()
+            const options = command.optsWithGlobals<
+                PublicationOptions & { input: string; quoteUrl?: string; quoteApproval?: string }
+            >()
             const { client, projectId } = projectConnection(options)
             const route = client.api
                 .projects({ projectId })
                 .publications({ publicationId: options.publication }).draft
             const input = await readJsonObject<Parameters<typeof route.patch>[0]>(options.input)
+            if (options.quoteUrl !== undefined || options.quoteApproval !== undefined) {
+                // targetContent replaces the whole channel version: start from the saved draft
+                // when the input omits it, so a quote option never drops the existing text.
+                const current =
+                    input.targetContent ??
+                    (
+                        await result(
+                            client.api
+                                .projects({ projectId })
+                                .publications({ publicationId: options.publication })
+                                .editor.get({ query: {} })
+                        )
+                    ).editor.draft.content
+                input.targetContent = {
+                    ...current,
+                    ...(options.quoteUrl === undefined ? {} : { quoteUrl: options.quoteUrl }),
+                    ...(options.quoteApproval === undefined
+                        ? {}
+                        : { quoteApprovalPolicy: options.quoteApproval }),
+                }
+            }
             const body = await result(route.patch(input))
             output(body, `Draft saved at revision ${body.editor.draft.revision}.`, options)
         })

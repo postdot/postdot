@@ -9,7 +9,7 @@ import {
 
 import {
     FACEBOOK_GRAPH_VERSION,
-    FACEBOOK_PUBLISH_PERMISSIONS,
+    FACEBOOK_OAUTH_PERMISSIONS,
     type FacebookFetcher,
 } from './publisher'
 
@@ -84,7 +84,9 @@ export function createFacebookOAuth(options: {
                 authorizationServer: server,
                 clientId: options.clientId,
                 callbackUri: options.callbackUri,
-                scopes: FACEBOOK_PUBLISH_PERMISSIONS,
+                scopes: FACEBOOK_OAUTH_PERMISSIONS,
+                // cspell:disable-next-line
+                additionalParameters: { auth_type: 'rerequest' },
             })
         },
         async complete(input: {
@@ -136,30 +138,17 @@ export function createFacebookOAuth(options: {
                             !(typeof init.body === 'string' || init.body instanceof URLSearchParams)
                         )
                             throw new FacebookOAuthError('exchange_failed')
-                        const body = new URLSearchParams(init.body)
-                        const target = new URL(tokenEndpoint)
-                        for (const field of [
-                            'client_id',
-                            'client_secret',
-                            'code',
-                            'redirect_uri',
-                        ]) {
-                            const value = body.get(field)
-                            if (!value) throw new FacebookOAuthError('exchange_failed')
-                            target.searchParams.set(field, value)
-                        }
-                        // The fixed Meta endpoint requires these query parameters. Never log this URL.
-                        return fetcher(target, {
-                            method: 'GET',
+                        return fetcher(tokenEndpoint, {
+                            ...init,
                             redirect: 'error',
                             cache: 'no-store',
-                            signal: init.signal,
-                            headers: { accept: 'application/json' },
+                            credentials: 'omit',
                         })
                     },
                 })
                 if (tokenSet.tokenType.toLowerCase() !== 'bearer')
                     throw new FacebookOAuthError('exchange_failed')
+                // Meta documents a GET with query credentials for the long-lived grant.
                 const target = new URL(tokenEndpoint)
                 target.search = new URLSearchParams({
                     grant_type: 'fb_exchange_token',
@@ -171,6 +160,7 @@ export function createFacebookOAuth(options: {
                     method: 'GET',
                     redirect: 'error',
                     cache: 'no-store',
+                    credentials: 'omit',
                     signal: AbortSignal.timeout(30_000),
                     headers: { accept: 'application/json' },
                 })

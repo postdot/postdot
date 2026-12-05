@@ -12,6 +12,7 @@ import {
     type Post,
     type Publication,
     type PublicationReviewState,
+    type RemoteEditContent,
     type SourceContent,
     type TargetContent,
     type Timestamp,
@@ -23,6 +24,7 @@ import { createChannelLifecycleStore } from './manual-store/channel-lifecycle-st
 import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
+import { createPostTrashStore } from './manual-store/post-trash-store'
 import { createProjectChannelStore } from './manual-store/project-channel-store'
 import { createPublicationAuthoringStore } from './manual-store/publication-authoring-store'
 import { createPublicationCancellationStore } from './manual-store/publication-cancellation-store'
@@ -87,10 +89,25 @@ export type {
     SavePublicationComposerDraftInput,
 } from './manual-store/publication-composer-draft-store'
 export type {
+    DeletePostInput,
+    DeletePostResult,
+    PostTrashActorRole,
+    ProjectPostPolicy,
+    PurgePostInput,
+    PurgePostResult,
+    RestorePostInput,
+    RestorePostResult,
+    TrashedPost,
+    TrashedPostPublication,
+    UpdateProjectPostPolicyInput,
+} from './manual-store/post-trash-store'
+export type {
     DeleteDraftPublicationInput,
     DeleteDraftPublicationResult,
     DuplicateDraftPublicationInput,
     DuplicateDraftPublicationResult,
+    DuplicatePostInput,
+    DuplicatePostResult,
 } from './manual-store/publication-draft-lifecycle-store'
 
 export interface ManualStoreOptions {
@@ -142,11 +159,31 @@ export interface ActivateChannelProfileInput extends PreviewChannelProfileActiva
     readonly expectedRevision?: number
 }
 
+/**
+ * Gives a channel published by hand a built-in platform profile (GH #146). The channel stays
+ * published by hand; drafts and scheduled versions carry their content across by field meaning.
+ */
+export interface ConvertChannelProfileInput {
+    readonly projectId: string
+    readonly channelId: string
+    readonly subjectId: string
+    readonly profile: ChannelProfileDefinition
+}
+
 export interface ChannelProfileActivationResult {
     readonly channel: Channel
     readonly profile: ChannelProfileVersion
     readonly assessment: ChannelProfileImpactAssessment
 }
+
+export type ChannelProfileConversionResult =
+    | (ChannelProfileActivationResult & { readonly upgraded: true })
+    | {
+          readonly upgraded: false
+          readonly channel: Channel
+          readonly profile: ChannelProfileVersion
+          readonly assessment: null
+      }
 
 export interface CreatePostPublicationInput {
     readonly channelId: string
@@ -261,6 +298,14 @@ export interface CancelPublicationsInput {
     readonly subjectId: string
 }
 
+export interface CancelPostPublicationsInput {
+    readonly projectId: string
+    readonly postId: string
+    readonly subjectId: string
+    /** When given, the scheduled destinations must be exactly these publications. */
+    readonly expectedPublicationIds?: readonly string[]
+}
+
 export interface PublishManualPublicationInput {
     readonly projectId: string
     readonly publicationId: string
@@ -280,6 +325,7 @@ export interface UndoManualPublicationInput {
 }
 
 export interface ReconcileAmbiguousPublicationInput {
+    readonly reviewedQuoteAttemptId?: string
     readonly threadMessagePosition?: number
     readonly externalCid?: string
     readonly projectId: string
@@ -369,7 +415,13 @@ export interface PublicationSummary extends Publication {
 }
 
 export interface PublicationEditorState {
+    /**
+     * Set when native quotes are not offered: the connected server cannot publish them, or the
+     * provider application has quote posts off because the platform's API plan may exclude them.
+     */
+    readonly quoteUnavailable?: 'server_unsupported' | 'plan_unavailable'
     readonly threadMessages?: readonly PublicationThreadMessage[]
+    readonly remoteEditContent?: RemoteEditContent
     readonly movement?: PublicationMovement
     readonly publication: Publication
     readonly post: Post
@@ -433,6 +485,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                channels.website_url as websiteUrl,
                channels.image_url as imageUrl,
                channels.image_source as imageSource,
+               channels.execution_mode as executionMode,
                channels.created_at as createdAt,
                channels.updated_at as updatedAt,
                publishers.id as publisherId,
@@ -833,6 +886,46 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 input.createdAt
             )
         },
+        resolveTargetMedia: async (profile, content, projectId, subjectId) =>
+            await resolveTargetMedia(
+                profile,
+                content,
+                projectId,
+                subjectId,
+                media,
+                publicMediaUrlAvailable
+            ),
+        insertTargetRevision: async input =>
+            await insertTargetRevisionStatement.run(
+                input.id,
+                input.projectId,
+                input.publicationId,
+                input.sequence,
+                input.profileVersionId,
+                input.sourceRevision,
+                input.deliveryMode,
+                input.mediaReferenceCount,
+                input.contentJson,
+                input.contentHash,
+                input.profileHash,
+                input.schemaHash,
+                input.validationIssuesJson,
+                input.createdByActorId,
+                input.createdAt
+            ),
+        insertTargetRevisionMedia: async input =>
+            await insertTargetRevisionMediaStatement.run(
+                input.id,
+                input.projectId,
+                input.targetRevisionId,
+                input.assetId,
+                input.representationId,
+                input.position,
+                input.contentPath,
+                input.role,
+                input.accessibilityText,
+                input.createdAt
+            ),
     })
 
     const publicationAuthoringStore = createPublicationAuthoringStore(database, {
@@ -1112,9 +1205,37 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 subjectId
             ),
         createPost: async input => await publicationCreationStore.createPost(input),
+        prepareDuplicateContent: (profile, content) =>
+            profileCompiler.prepareDuplicateContent(profile, content),
         insertAuditEvent: async input => {
             recordDatabaseCommitProject(database, input.projectId)
             await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
+    const postTrashStore = createPostTrashStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        loadActiveJob: async (projectId, publicationId) =>
+            await loadActiveJobStatement.get(projectId, publicationId),
+        loadProvider: async (projectId, channelId) =>
+            (await loadChannelStatement.get(projectId, channelId))?.publisherKind ?? null,
+        cancelPendingJob: async (projectId, jobId, completedAt) =>
+            (await cancelPendingJobStatement.run(completedAt, projectId, jobId)).changes === 1,
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
                 input.id,
                 input.projectId,
                 input.actorId,
@@ -1170,6 +1291,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         ...publicationRetryStore,
         ...publicationComposerDraftStore,
         ...publicationDraftLifecycleStore,
+        ...postTrashStore,
         ...createPublicationMoveStore(database, {
             now,
             createId,

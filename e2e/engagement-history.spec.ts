@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import AxeBuilder from './support/accessibility'
+import { fulfillEditedJson } from './support/route'
 
 for (const [provider, metrics] of [
     ['bluesky', ['likeCount', 'replyCount', 'repostCount']],
@@ -52,14 +54,13 @@ for (const [provider, metrics] of [
         const publicationId = (await made.json()).publications[0].id
         // Deterministic published read fixture; no external publication or collection is performed.
         await page.route(`**${base}/publications?*`, async route => {
-            const response = await route.fetch()
-            const body = await response.json()
-            body.publications = body.publications.map((item: object) => ({
-                ...item,
-                state: 'published',
-                publishedAt: Date.UTC(2026, 10, 1),
-            }))
-            await route.fulfill({ response, json: body })
+            await fulfillEditedJson(route, body => {
+                body.publications = body.publications.map((item: object) => ({
+                    ...item,
+                    state: 'published',
+                    publishedAt: Date.UTC(2026, 10, 1),
+                }))
+            })
         })
         const at = Date.UTC(2026, 10, 10)
         const snapshot = (

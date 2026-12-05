@@ -6,7 +6,12 @@ import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { useLayoutEffect, useState, type RefObject } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
-import { clampPaneWidth, paneLimits } from '@/lib/assistant-layout'
+import {
+    clampConversationPane,
+    clampPaneWidth,
+    conversationPaneLimits,
+    paneLimits,
+} from '@/lib/assistant-layout'
 import * as m from '@/paraglide/messages.js'
 
 const modeClass =
@@ -80,11 +85,11 @@ export function AssistantLauncher({
     readonly onOpen: () => void
     readonly ref: RefObject<HTMLButtonElement | null>
 }) {
-    const { state } = useAssistantWorkspace()
+    const { state, working } = useAssistantWorkspace()
     const count = state.approvals.length
     const label = [
         m.assistant_open(),
-        state.running ? m.assistant_working() : '',
+        working ? m.assistant_working() : '',
         count ? m.assistant_pending_approvals({ count }) : '',
     ]
         .filter(Boolean)
@@ -98,9 +103,10 @@ export function AssistantLauncher({
             size="icon-lg"
             className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 size-11 rounded-full bg-action text-action-foreground shadow-overlay hover:bg-action/90 hover:text-action-foreground">
             <BotIcon aria-hidden="true" className="size-5" />
-            {state.running ? (
+            {working ? (
                 <span
                     aria-hidden="true"
+                    data-assistant-running-indicator="true"
                     className="pointer-events-none absolute top-0 left-0 size-2.5 rounded-full bg-primary ring-2 ring-surface-background"
                 />
             ) : null}
@@ -116,11 +122,11 @@ export function AssistantLauncher({
 }
 
 export function AssistantWorkspaceStatus() {
-    const { state } = useAssistantWorkspace()
+    const { state, working } = useAssistantWorkspace()
     const count = state.approvals.length
     return (
         <div role="status" className="sr-only">
-            {[state.running ? m.assistant_working() : '', m.assistant_pending_approvals({ count })]
+            {[working ? m.assistant_working() : '', m.assistant_pending_approvals({ count })]
                 .filter(Boolean)
                 .join(' ')}
         </div>
@@ -250,6 +256,65 @@ export function AssistantSeparator({
                 const halfDivider = event.currentTarget.getBoundingClientRect().width / 2
                 const distance = pageOnLeft ? event.clientX - rect.left : rect.right - event.clientX
                 resize(distance - halfDivider)
+            }}>
+            <div className="my-auto h-8 w-0.5 rounded-full bg-muted-foreground/40 group-hover:bg-primary" />
+        </div>
+    )
+}
+
+/** Resizes the conversation beside a Studio page; the page takes the remaining width. */
+export function AssistantPaneSeparator({
+    frame,
+    available,
+    width,
+}: {
+    readonly frame: RefObject<HTMLDivElement | null>
+    readonly available: number
+    readonly width: number
+}) {
+    const workspace = useAssistantWorkspace()
+    const { minimum, maximum } = conversationPaneLimits(available)
+    function resize(value: number) {
+        if (available <= 0) return
+        workspace.updatePreferences({
+            ...workspace.preferences,
+            paneWidth: Math.round(clampConversationPane(value, available)),
+        })
+    }
+    return (
+        <div
+            role="separator"
+            tabIndex={0}
+            aria-label={m.assistant_resize_pane()}
+            aria-controls="assistant-conversation-pane"
+            aria-orientation="vertical"
+            aria-valuemin={minimum}
+            aria-valuemax={maximum}
+            aria-valuenow={Math.round(width)}
+            className="group flex w-2 shrink-0 cursor-col-resize touch-none items-stretch justify-center bg-surface-canvas focus-visible:outline-2 focus-visible:outline-primary"
+            onKeyDown={event => {
+                const sizes: Record<string, number> = {
+                    ArrowLeft: width + 24,
+                    ArrowRight: width - 24,
+                    Home: maximum,
+                    End: minimum,
+                }
+                const next = sizes[event.key]
+                if (next === undefined) return
+                event.preventDefault()
+                resize(next)
+            }}
+            onPointerDown={event => {
+                if (event.button !== 0) return
+                event.currentTarget.setPointerCapture(event.pointerId)
+                event.currentTarget.focus()
+            }}
+            onPointerMove={event => {
+                if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+                const rect = frame.current?.getBoundingClientRect()
+                if (!rect) return
+                const halfDivider = event.currentTarget.getBoundingClientRect().width / 2
+                resize(rect.right - event.clientX - halfDivider)
             }}>
             <div className="my-auto h-8 w-0.5 rounded-full bg-muted-foreground/40 group-hover:bg-primary" />
         </div>

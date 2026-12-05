@@ -15,6 +15,7 @@ import {
 import { getTargetMediaSelections, updateTargetMedia } from '@/lib/target-media'
 import { validationField } from '@/lib/target-validation'
 import * as m from '@/paraglide/messages.js'
+import { providerRegistry } from '@/providers/registry'
 import { providerField } from '@/providers/registry'
 
 interface PublicationTargetEditorProps {
@@ -155,7 +156,7 @@ export function ReadOnlyTargetFields({
             {fields.map(field => (
                 <div
                     key={`${field.bindingId}-${field.path}`}
-                    className="grid min-w-0 gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
+                    className="grid min-w-0 gap-1 page-sm:grid-cols-[8rem_minmax(0,1fr)] page-sm:gap-4">
                     <dt className="text-sm text-muted-foreground">{field.label}</dt>
                     <dd className="min-w-0 whitespace-pre-wrap break-words text-sm leading-6">
                         {formatReadOnlyValue(readTargetField(target, field.path), field)}
@@ -210,10 +211,11 @@ function fieldValidationMessage(
         return m.editor_field_max_items({ count: field.maxItems })
     if (issue.code === 'schema.minimum' && field.minimum !== null)
         return m.editor_field_minimum({ count: field.minimum })
-    if (issue.code === 'devto.canonical_url_invalid') return m.editor_field_devto_canonical_url()
-    if (issue.code === 'devto.tag_invalid') return m.editor_field_devto_tag()
-    if (issue.code === 'devto.tags_duplicate') return m.editor_field_devto_tags_duplicate()
-    if (issue.code === 'devto.text_blank') return m.editor_field_devto_text_blank()
+    if (typeof issue.code === 'string') {
+        const provider = providerRegistry.get(issue.code.split('.')[0])
+        const message = provider?.validationMessages?.[issue.code]
+        if (message) return message()
+    }
     return m.editor_field_invalid()
 }
 

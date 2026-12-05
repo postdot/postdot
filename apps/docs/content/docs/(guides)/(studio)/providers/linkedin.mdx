@@ -47,6 +47,32 @@ For a page, use its numeric organization ID when Studio asks for the identifier,
 not its public URL or an `urn:` value. The authorizing account must have the
 required page access; Postdot verifies the requested destination with LinkedIn.
 
+## Repost with your thoughts
+
+Choose **Post to quote** and paste a LinkedIn post link. Postdot publishes a
+repost with your commentary through the existing posting permission. Reading the
+original post needs read access that many LinkedIn apps lack. Without it,
+Postdot accepts links that name the post exactly, such as the one from **Embed
+this post**, and LinkedIn checks the post at publication. See
+[quoting a post](/docs/providers/provider-capabilities/#quote-a-post).
+
+## Collect metrics and reply to comments
+
+After LinkedIn approves the application, turn on **Community Management API**
+for it in **Settings > Installation > Platforms**. Reconnect each channel
+through that application to grant access. For member comments, turn on **Read
+member comments** only after LinkedIn grants the application the restricted
+`r_member_social_feed` permission. Members can grant post analytics access
+without the restricted feed permission.
+
+Use **Performance** to refresh saved post and account metrics. Open **Comments**
+on a published channel version to refresh its thread and reply. For an
+organization channel, Postdot sends the reply as the organization page.
+
+In the CLI, update the application with `--community-management on` and,
+if granted, `--member-feed-read on`. Use `postdot analytics linkedin collect`
+for a manual collection.
+
 ## If authorization or delivery fails
 
 Check the exact callback, enabled app products, granted scopes and intended

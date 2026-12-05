@@ -76,6 +76,7 @@ describe('Postdot configuration', () => {
                 directory: defaultMediaDirectory,
                 storeId: 'local-default',
                 maxObjectBytes: 100_000_000,
+                temporaryVideoRetentionMs: 604_800_000,
                 uploadIntentTtlMs: 900_000,
                 deletionGracePeriodMs: 86_400_000,
                 publicUrlLifetimeMs: 900_000,
@@ -106,6 +107,7 @@ describe('Postdot configuration', () => {
                 trustedProxies: [],
             },
             mcp: { enabled: true },
+            trash: {},
             // Next to the SQLite database; `:memory:` has no directory of its own.
             assistant: { directory: 'assistant' },
             web: {
@@ -432,6 +434,7 @@ describe('Postdot configuration', () => {
             directory: defaultMediaDirectory,
             storeId: 'r2-primary',
             maxObjectBytes: 100_000_000,
+            temporaryVideoRetentionMs: 604_800_000,
             uploadIntentTtlMs: 900_000,
             deletionGracePeriodMs: 86_400_000,
             publicUrlLifetimeMs: 900_000,
@@ -674,6 +677,7 @@ describe('Postdot maintenance configuration', () => {
                 directory: defaultMediaDirectory,
                 storeId: 'local-default',
                 maxObjectBytes: 100_000_000,
+                temporaryVideoRetentionMs: 604_800_000,
                 uploadIntentTtlMs: 900_000,
                 deletionGracePeriodMs: 86_400_000,
                 publicUrlLifetimeMs: 900_000,

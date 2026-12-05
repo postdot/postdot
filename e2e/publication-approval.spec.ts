@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
+import AxeBuilder from './support/accessibility'
 
 test('shows an API-prepared publication for human approval before it is scheduled', async ({
     page,

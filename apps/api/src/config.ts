@@ -22,6 +22,7 @@ const defaultMigrationsDirectory = fileURLToPath(
 )
 const defaultWebAssetsDirectory = fileURLToPath(new URL('../../../apps/web/dist', import.meta.url))
 export const defaultMediaDirectory = fileURLToPath(new URL('../../../data/media', import.meta.url))
+export const defaultMaxMediaObjectBytes = 100_000_000
 const exampleBetterAuthSecret = 'replace-with-a-random-secret-of-at-least-32-characters'
 const exampleMediaPublicUrlSecret = 'replace-with-a-random-secret-of-at-least-32-characters'
 const examplePublisherEncryptionKey = 'replace-with-64-hex-characters'
@@ -32,8 +33,14 @@ const mediaEnvironmentDefinitions = {
     POSTDOT_MEDIA_DIRECTORY: env.string({ defaultValue: defaultMediaDirectory, minLength: 1 }),
     POSTDOT_MEDIA_STORE_ID: env.string({ defaultValue: 'local-default', minLength: 1 }),
     POSTDOT_MEDIA_MAX_OBJECT_BYTES: env.integer({
-        defaultValue: 100_000_000,
+        defaultValue: defaultMaxMediaObjectBytes,
         minimum: 1,
+    }),
+    POSTDOT_MEDIA_MAX_SOURCE_BYTES: env.optionalInteger({ minimum: 1 }),
+    POSTDOT_TEMPORARY_VIDEO_RETENTION_DAYS: env.integer({
+        defaultValue: 7,
+        minimum: 1,
+        maximum: 3650,
     }),
     POSTDOT_MEDIA_UPLOAD_TTL_MS: env.integer({
         defaultValue: 15 * 60 * 1_000,
@@ -96,6 +103,7 @@ const environmentDefinitions = {
     POSTDOT_MEDIA_PUBLIC_URL_SECRET: env.secret({ example: exampleMediaPublicUrlSecret }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY: env.hexSecret({ example: examplePublisherEncryptionKey }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: env.string({ defaultValue: 'v1', minLength: 1 }),
+    LINKEDIN_COMMUNITY_MANAGEMENT: env.boolean({ defaultValue: false }),
     LINKEDIN_CLIENT_ID: env.optionalString({ minLength: 1 }),
     LINKEDIN_CLIENT_SECRET: env.optionalString({ minLength: 1 }),
     BLUESKY_CLIENT_METADATA_URL: env.optionalString({ minLength: 1 }),
@@ -108,6 +116,8 @@ const environmentDefinitions = {
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
+    // Initial trash retention for deleted posts; Studio, the API, MCP and the CLI replace it once saved.
+    POSTDOT_POST_TRASH_RETENTION_DAYS: env.optionalInteger({ minimum: 1, maximum: 3650 }),
     // Initial assistant provider; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_ASSISTANT_PROVIDER: env.optionalEnum([
         'openai-compatible',
@@ -207,6 +217,8 @@ export interface PostdotConfig {
         readonly directory: string
         readonly storeId: string
         readonly maxObjectBytes: number
+        readonly maxSourceBytes?: number
+        readonly temporaryVideoRetentionMs: number
         readonly uploadIntentTtlMs: number
         readonly deletionGracePeriodMs: number
         readonly publicUrlLifetimeMs: number
@@ -251,6 +263,7 @@ export interface PostdotConfig {
     readonly publishers: {
         readonly instagram?: { readonly configId: string }
         readonly linkedin?: {
+            readonly communityManagement?: boolean
             readonly clientId: string
             readonly clientSecret: string
         }
@@ -272,6 +285,10 @@ export interface PostdotConfig {
     }
     readonly mcp: {
         readonly enabled: boolean
+    }
+    /** Initial values only: administrators change the retention at runtime (ADR-107). */
+    readonly trash: {
+        readonly initialPostRetentionDays?: number
     }
     readonly assistant: {
         /** Each person's conversation file lives here. */
@@ -550,6 +567,9 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
     const linkedin =
         hasLinkedInClientId && hasLinkedInClientSecret
             ? {
+                  ...(environment.LINKEDIN_COMMUNITY_MANAGEMENT
+                      ? { communityManagement: true }
+                      : {}),
                   clientId: environment.LINKEDIN_CLIENT_ID,
                   clientSecret: environment.LINKEDIN_CLIENT_SECRET,
               }
@@ -638,6 +658,10 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             ? { metrics: { bearerToken: environment.POSTDOT_METRICS_TOKEN! } }
             : {}),
         mcp: { enabled: environment.POSTDOT_MCP_ENABLED },
+        trash:
+            environment.POSTDOT_POST_TRASH_RETENTION_DAYS === undefined
+                ? {}
+                : { initialPostRetentionDays: environment.POSTDOT_POST_TRASH_RETENTION_DAYS },
         assistant: createAssistantConfig(environment),
         bootstrap: createBootstrapConfig(environment),
     }
@@ -676,6 +700,8 @@ function createMediaConfig(environment: PostdotMediaEnvironment): PostdotConfig[
         directory: environment.POSTDOT_MEDIA_DIRECTORY,
         storeId: environment.POSTDOT_MEDIA_STORE_ID,
         maxObjectBytes: environment.POSTDOT_MEDIA_MAX_OBJECT_BYTES,
+        maxSourceBytes: environment.POSTDOT_MEDIA_MAX_SOURCE_BYTES,
+        temporaryVideoRetentionMs: environment.POSTDOT_TEMPORARY_VIDEO_RETENTION_DAYS * 86_400_000,
         uploadIntentTtlMs: environment.POSTDOT_MEDIA_UPLOAD_TTL_MS,
         deletionGracePeriodMs: environment.POSTDOT_MEDIA_DELETION_GRACE_MS,
         publicUrlLifetimeMs: environment.POSTDOT_MEDIA_PUBLIC_URL_TTL_MS,

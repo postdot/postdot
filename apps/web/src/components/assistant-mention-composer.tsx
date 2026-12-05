@@ -1,7 +1,14 @@
 import type { AssistantReference } from '@postdot/core'
 import { TooltipProvider } from '@postdot/ui/components/tooltip'
 import { useQuery } from '@tanstack/react-query'
-import { Node, mergeAttributes, type JSONContent } from '@tiptap/core'
+import {
+    Extension,
+    Node,
+    markInputRule,
+    markPasteRule,
+    mergeAttributes,
+    type JSONContent,
+} from '@tiptap/core'
 import { closeHistory } from '@tiptap/pm/history'
 import { NodeSelection } from '@tiptap/pm/state'
 import {
@@ -12,7 +19,16 @@ import {
     type NodeViewProps,
 } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import {
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+    type RefObject,
+} from 'react'
 
 import {
     AssistantMediaChip,
@@ -24,13 +40,21 @@ import { api, formatApiError } from '@/lib/api'
 import {
     ASSISTANT_MEDIA_NODE,
     ASSISTANT_MENTION_NODE,
+    assistantComposerBoldInputRegex,
+    assistantComposerBoldPasteRegex,
+    assistantComposerItalicInputRegex,
+    assistantComposerItalicPasteRegex,
+    assistantComposerStrikeInputRegex,
+    assistantComposerStrikePasteRegex,
     detectMentionTrigger,
     hasUploadingAssistantMedia,
+    isAssistantComposerDocEmpty,
     isAssistantReferenceKind,
     parseAssistantComposerDoc,
     serializeAssistantComposerDoc,
     settlePendingMediaTransaction,
     shouldPasteClipboardFiles,
+    isComposerLinkHref,
     validateComposerMediaFile,
     type AssistantPendingUpload,
 } from '@/lib/assistant-composer-doc'
@@ -47,6 +71,8 @@ import * as m from '@/paraglide/messages.js'
 export interface AssistantComposerHandle {
     readonly insertText: (text: string) => void
     readonly insertMedia: (items: readonly AssistantReference[]) => void
+    readonly uploadFiles: (files: readonly File[]) => void
+    readonly insertMentionTrigger: () => void
     readonly focus: () => void
 }
 
@@ -214,6 +240,44 @@ const AssistantMediaNode = Node.create({
     },
 })
 
+/**
+ * Bold, italic and strike rules that leave ordinary text alone (see the regexes). StarterKit's own
+ * rules for these marks stay off through `enableInputRules` and `enablePasteRules` below.
+ */
+const AssistantComposerEmphasisRules = Extension.create({
+    name: 'assistantComposerEmphasisRules',
+    addInputRules() {
+        const { bold, italic, strike } = this.editor.schema.marks
+        if (!bold || !italic || !strike) return []
+        return [
+            markInputRule({ find: assistantComposerBoldInputRegex, type: bold }),
+            markInputRule({ find: assistantComposerItalicInputRegex, type: italic }),
+            markInputRule({ find: assistantComposerStrikeInputRegex, type: strike }),
+        ]
+    },
+    addPasteRules() {
+        const { bold, italic, strike } = this.editor.schema.marks
+        if (!bold || !italic || !strike) return []
+        return [
+            markPasteRule({ find: assistantComposerBoldPasteRegex, type: bold }),
+            markPasteRule({ find: assistantComposerItalicPasteRegex, type: italic }),
+            markPasteRule({ find: assistantComposerStrikePasteRegex, type: strike }),
+        ]
+    },
+})
+
+/** Extensions whose input rules run; headings need `#` and a space, so `#tag` stays text. */
+const composerInputRules = [
+    'blockquote',
+    'bulletList',
+    'code',
+    'codeBlock',
+    'heading',
+    'orderedList',
+    AssistantComposerEmphasisRules.name,
+]
+const composerPasteRules = ['code', AssistantComposerEmphasisRules.name]
+
 function mediaContentTypeLabel(contentType: string) {
     const subtype = contentType.split('/', 2)[1]
     return subtype === undefined ? contentType : subtype.toUpperCase()
@@ -276,6 +340,7 @@ export function AssistantMentionComposer({
     onMediaError,
     onUploadingChange,
     composerRef,
+    footer,
 }: {
     readonly value: string
     readonly projectId: string | null
@@ -286,6 +351,7 @@ export function AssistantMentionComposer({
     readonly onMediaError?: (message: string | undefined) => void
     readonly onUploadingChange?: (uploading: boolean) => void
     readonly composerRef?: RefObject<AssistantComposerHandle | null>
+    readonly footer?: ReactNode
 }) {
     const { locale } = useLanguage()
     const listId = useId()
@@ -375,31 +441,41 @@ export function AssistantMentionComposer({
     const extensions = useMemo(
         () => [
             StarterKit.configure({
-                blockquote: false,
-                bold: false,
-                bulletList: false,
-                code: false,
-                codeBlock: false,
+                blockquote: {},
+                bold: {},
+                bulletList: {},
+                code: {},
+                codeBlock: {},
                 /* cspell:ignore dropcursor gapcursor */
                 dropcursor: false,
                 gapcursor: false,
-                heading: false,
+                heading: { levels: [1, 2, 3] },
                 horizontalRule: false,
-                italic: false,
-                link: false,
-                listItem: false,
-                listKeymap: false,
-                orderedList: false,
-                strike: false,
+                italic: {},
+                // Pasted links keep their address; they never open while editing.
+                link: {
+                    autolink: false,
+                    linkOnPaste: true,
+                    openOnClick: false,
+                    enableClickSelection: false,
+                    isAllowedUri: url => isComposerLinkHref(url),
+                    HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: null },
+                },
+                listItem: {},
+                listKeymap: {},
+                orderedList: {},
+                strike: {},
                 trailingNode: false,
                 underline: false,
             }),
+            AssistantComposerEmphasisRules,
             AssistantMentionNode,
             AssistantMediaNode,
         ],
         []
     )
 
+    const editorRef = useRef<ReturnType<typeof useEditor>>(null)
     const insertMentionRef = useRef<(reference: AssistantReference) => void>(() => {})
     const uploadFilesRef = useRef<(files: readonly File[], from: number, to: number) => void>(
         () => {}
@@ -407,6 +483,8 @@ export function AssistantMentionComposer({
 
     const editor = useEditor({
         extensions,
+        enableInputRules: composerInputRules,
+        enablePasteRules: composerPasteRules,
         content: parseAssistantComposerDoc(value),
         editorProps: {
             attributes: {
@@ -415,7 +493,17 @@ export function AssistantMentionComposer({
                 'aria-label': m.assistant_placeholder(),
                 'aria-autocomplete': 'list',
                 'data-assistant-rich-input': 'true',
-                class: 'min-h-11 w-full whitespace-pre-wrap break-words outline-none [&_p]:min-h-[1.375rem] [&_p]:leading-relaxed',
+                class:
+                    'min-h-6 w-full whitespace-pre-wrap break-words text-sm leading-6 text-foreground outline-none ' +
+                    '[&_p]:min-h-6 [&_p]:leading-6 ' +
+                    '[&_h1]:text-[1.0625rem] [&_h1]:font-semibold [&_h1]:leading-snug ' +
+                    '[&_h2]:text-[0.96875rem] [&_h2]:font-semibold [&_h2]:leading-snug ' +
+                    '[&_h3]:text-sm [&_h3]:font-semibold [&_h3]:leading-snug ' +
+                    '[&_strong]:font-semibold [&_em]:italic [&_s]:line-through ' +
+                    '[&_code]:rounded-[4px] [&_code]:bg-surface-inset [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] ' +
+                    '[&_pre]:my-1 [&_pre]:overflow-x-auto [&_pre]:rounded-[6px] [&_pre]:bg-surface-inset [&_pre]:p-2 [&_pre]:font-mono [&_pre]:text-xs [&_pre_code]:bg-transparent [&_pre_code]:p-0 ' +
+                    '[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 ' +
+                    '[&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground',
             },
             handleKeyDown(view, event) {
                 if (event.isComposing || view.composing) return false
@@ -456,8 +544,44 @@ export function AssistantMentionComposer({
                 }
                 if (event.key === 'Enter' && event.shiftKey) {
                     event.preventDefault()
-                    const tr = view.state.tr.deleteSelection()
-                    view.dispatch(tr.split(tr.selection.from).scrollIntoView())
+                    const currentEditor = editorRef.current
+                    if (currentEditor?.isActive('codeBlock')) {
+                        const { $from, empty } = view.state.selection
+                        const atEnd = empty && $from.parentOffset === $from.parent.content.size
+                        // Like Enter in Markdown editors: a third line break leaves the code block.
+                        if (atEnd && $from.parent.textContent.endsWith('\n\n')) {
+                            currentEditor
+                                .chain()
+                                .command(({ tr }) => {
+                                    tr.delete($from.pos - 2, $from.pos)
+                                    return true
+                                })
+                                .exitCode()
+                                .scrollIntoView()
+                                .run()
+                            return true
+                        }
+                        view.dispatch(view.state.tr.insertText('\n').scrollIntoView())
+                        return true
+                    }
+                    if (currentEditor?.isActive('listItem')) {
+                        if (view.state.selection.$from.parent.content.size === 0) {
+                            currentEditor.commands.liftListItem('listItem')
+                        } else {
+                            currentEditor.commands.splitListItem('listItem')
+                        }
+                        return true
+                    }
+                    // An empty line in a quote leaves the quote, as Enter does in Markdown editors.
+                    const handled = currentEditor?.commands.first(({ commands }) => [
+                        () => commands.createParagraphNear(),
+                        () => commands.liftEmptyBlock(),
+                        () => commands.splitBlock(),
+                    ])
+                    if (!handled) {
+                        const tr = view.state.tr.deleteSelection()
+                        view.dispatch(tr.split(tr.selection.from).scrollIntoView())
+                    }
                     return true
                 }
                 if (event.key === 'Backspace') {
@@ -540,7 +664,7 @@ export function AssistantMentionComposer({
             const uploading = hasUploadingAssistantMedia(json)
             // Undo or Redo can bring back a placeholder whose upload already ended.
             if (uploading) queueMicrotask(settlePendingMedia)
-            setIsEmpty(serialized.length === 0 && !uploading)
+            setIsEmpty(isAssistantComposerDocEmpty(json) && !uploading)
             stateRef.current.onUploadingChange?.(uploading)
             if (serialized !== lastEmitted.current) {
                 lastEmitted.current = serialized
@@ -554,6 +678,8 @@ export function AssistantMentionComposer({
             setDismissed(true)
         },
     })
+
+    editorRef.current = editor
 
     function syncMentionTrigger(currentEditor: NonNullable<typeof editor>) {
         const sel = currentEditor.state.selection
@@ -583,7 +709,7 @@ export function AssistantMentionComposer({
         lastSelection.current = null
         setTrigger(null)
         setDismissed(false)
-        setIsEmpty(value.length === 0)
+        setIsEmpty(isAssistantComposerDocEmpty(doc))
         stateRef.current.onUploadingChange?.(false)
     }, [editor, value])
 
@@ -735,8 +861,12 @@ export function AssistantMentionComposer({
     })
 
     function uploadInlineFiles(files: readonly File[], from: number, to: number) {
+        if (!editor || files.length === 0) return
         const currentProjectId = stateRef.current.projectId
-        if (!editor || currentProjectId === null || files.length === 0) return
+        if (currentProjectId === null) {
+            stateRef.current.onMediaError?.(m.assistant_image_requires_project())
+            return
+        }
         stateRef.current.onMediaError?.(undefined)
 
         const policy = uploadPolicyRef.current
@@ -853,11 +983,32 @@ export function AssistantMentionComposer({
     }
     uploadFilesRef.current = uploadInlineFiles
 
+    function insertMentionTrigger() {
+        if (!editor) return
+        const range = resolveInsertionRange()
+        const doc = editor.state.doc
+        const beforeText = doc.textBetween(Math.max(0, range.from - 1), range.from, '\0', '\0')
+        const lead = beforeText !== '' && !/[\s\0]$/.test(beforeText) ? ' ' : ''
+        const inserted = `${lead}@`
+        editor.chain().focus().insertContentAt(range, inserted).run()
+        const nextPos = range.from + inserted.length
+        editor.commands.setTextSelection(nextPos)
+        lastSelection.current = { from: nextPos, to: nextPos }
+        setDismissed(false)
+        syncMentionTrigger(editor)
+    }
+
     useLayoutEffect(() => {
         if (!composerRef) return
         composerRef.current = {
             insertText: insertDictatedText,
             insertMedia: insertMediaReferences,
+            uploadFiles: files => {
+                if (files.length === 0) return
+                const range = resolveInsertionRange()
+                uploadInlineFiles(files, range.from, range.to)
+            },
+            insertMentionTrigger,
             focus: () => editor?.commands.focus(),
         }
         return () => {
@@ -872,22 +1023,17 @@ export function AssistantMentionComposer({
                     data-assistant-composer-field="true"
                     data-drop-active={dragActive ? 'true' : undefined}
                     className={
-                        'relative max-h-40 min-h-16 w-full overflow-y-auto rounded-md border bg-surface-field px-3 py-2 text-base shadow-field transition-[background-color,border-color,color,box-shadow] focus-within:border-field-focus focus-within:ring-1 focus-within:ring-inset focus-within:ring-field-focus md:text-sm ' +
+                        '@container/composer relative flex w-full flex-col rounded-[16px] border bg-surface-raised shadow-[0_1px_4px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.03)] transition-[border-color,box-shadow] dark:shadow-[0_2px_12px_rgb(0_0_0/0.24)] ' +
                         (dragActive
                             ? 'border-field-focus ring-1 ring-inset ring-field-focus'
-                            : 'border-input')
+                            : 'border-border/90 focus-within:border-foreground/20 dark:focus-within:border-foreground/25')
                     }
-                    onClick={event => {
-                        if (event.target === event.currentTarget) editor?.commands.focus()
-                    }}
                     onDragEnter={event => {
-                        if (projectId === null) return
                         if (!event.dataTransfer.types.includes('Files')) return
                         dragDepth.current += 1
                         setDragActive(true)
                     }}
                     onDragOver={event => {
-                        if (projectId === null) return
                         if (!event.dataTransfer.types.includes('Files')) return
                         event.preventDefault()
                         setDragActive(true)
@@ -900,11 +1046,7 @@ export function AssistantMentionComposer({
                     onDrop={event => {
                         dragDepth.current = 0
                         setDragActive(false)
-                        if (
-                            projectId === null ||
-                            !editor ||
-                            editor.view.dom.contains(event.target as globalThis.Node)
-                        )
+                        if (!editor || editor.view.dom.contains(event.target as globalThis.Node))
                             return
                         const files = Array.from(event.dataTransfer?.files ?? [])
                         if (files.length === 0) return
@@ -912,17 +1054,24 @@ export function AssistantMentionComposer({
                         const range = resolveInsertionRange()
                         uploadInlineFiles(files, range.from, range.to)
                     }}>
-                    {isEmpty ? (
-                        <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-2 left-3 select-none text-muted-foreground">
-                            {m.assistant_placeholder()}
-                        </span>
-                    ) : null}
-                    <EditorContent editor={editor} />
+                    <div
+                        className="relative max-h-48 min-h-10 w-full overflow-y-auto px-3.5 pt-3 pb-1.5"
+                        onClick={event => {
+                            if (event.target === event.currentTarget) editor?.commands.focus()
+                        }}>
+                        {isEmpty ? (
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-3 left-3.5 select-none text-sm leading-6 text-muted-foreground">
+                                {m.assistant_placeholder()}
+                            </span>
+                        ) : null}
+                        <EditorContent editor={editor} />
+                    </div>
+                    {footer}
                 </div>
                 {opened ? (
-                    <div className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-60 overflow-y-auto overscroll-contain rounded-lg border bg-surface-raised p-1 shadow-surface">
+                    <div className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-60 overflow-y-auto overscroll-contain rounded-[12px] border border-border bg-popover p-1.5 shadow-overlay">
                         <ul id={listId} role="listbox" aria-label={m.assistant_references()}>
                             {results.map((result, index) => (
                                 <li
@@ -930,7 +1079,7 @@ export function AssistantMentionComposer({
                                     key={`${result.kind}:${result.projectId}:${result.id}`}
                                     role="option"
                                     aria-selected={index === selection}
-                                    className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm aria-selected:bg-surface-hover"
+                                    className="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] px-2.5 py-1.5 text-sm aria-selected:bg-surface-hover"
                                     onMouseDown={event => event.preventDefault()}
                                     onClick={() => insertMention(result)}>
                                     <span className="flex min-w-0 items-center gap-2">
@@ -956,7 +1105,9 @@ export function AssistantMentionComposer({
                             ))}
                         </ul>
                         {results.length === 0 ? (
-                            <p role="status" className="px-2 py-1.5 text-sm text-muted-foreground">
+                            <p
+                                role="status"
+                                className="px-2.5 py-1.5 text-sm text-muted-foreground">
                                 {matches.isError
                                     ? m.assistant_history_error()
                                     : matches.isPending

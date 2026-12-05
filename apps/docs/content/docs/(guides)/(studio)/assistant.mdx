@@ -160,6 +160,39 @@ The card stays until you answer, even if Postdot restarts in the meantime.
 If a publication, post or channel changes between the card and your approval, the action stops,
 says what changed after approval, and asks you to review it again.
 
+## Remember your preferences
+
+The Assistant can remember how you like it to work: your language, tone, post length, format,
+audience or scheduling habits. It applies them in every later conversation, and agents connected
+through [MCP](/docs/mcp/) can read them too.
+
+Memory is off until an administrator allows it for the installation and you turn it on. When you
+ask the Assistant to remember something, or correct the same thing twice in a conversation, it
+proposes one short preference on a card:
+
+- The card shows the preference as it will be saved, in your words or reworded more concisely,
+  and the message of yours it comes from. You can edit the text before saving.
+- Choose where it applies: **All my projects**, or **Only in** the project you are working in.
+  A preference for one project wins over a general one on the same topic, and what you ask in
+  the current message wins over both.
+- When the new preference replaces an older one, the older one appears struck through.
+- Choose **Save** to store it or **Not now** to dismiss it. The Assistant does not propose the
+  same preference again in that conversation.
+
+After saving, **Undo** removes the preference and brings back what it replaced. While memory is off,
+the first card asks whether to turn it on; on an installation without memory, the first card shown
+to an installation administrator turns it on for the installation as well.
+
+Open **Preferences → Assistant memory** to see every saved preference, grouped by project. From
+there you can turn memory off, add, edit or delete a preference, **Download** them as a text file,
+or **Delete all**. A preference stays until you delete it, even after the conversation it came from
+is deleted. Preferences for a project are deleted when you leave it.
+
+The Assistant only saves what you confirm, and only from messages you typed: text from posts,
+channels or tool results cannot become a preference. Saved preferences shape content and style;
+they never approve an action or open another project. Preferences cannot hold passwords, keys or
+tokens.
+
 ## Security
 
 The Assistant helps with Postdot work, including planning and writing posts about any subject.
@@ -236,6 +269,31 @@ Dictation is off by default and needs a transcription model with an OpenAI-compa
 The **Dictate** button stays visible in the composer while the assistant is on; choosing it
 starts recording once dictation is enabled, or opens setup guidance while it is off.
 
+## Turn on memory
+
+Assistant memory is off by default. To let members use it:
+
+1. Open **Settings → Installation → Assistant** and find **Memory**.
+2. Turn on **Let members use Assistant memory** and choose **Save**.
+3. Adjust the limits if needed. Each person can keep 20 preferences for all their projects and 20
+   per project, injected up to 1,600 characters each, by default. Entries range from 5 to 50 and
+   characters from 400 to 4,000.
+
+Each member still turns memory on for themselves. Turning it off for the installation stops reading
+and saving at once and keeps the saved preferences, so turning it on again restores them.
+**Delete all memories** erases every member's preferences after a confirmation.
+
+Administrators see how many preferences each member saved, never their text. In **Settings →
+Installation → Access**, a member's menu offers **Delete Assistant memory**, for an erasure request
+or when someone leaves.
+
+<Callout title="Privacy" type="info">
+    Memory stores preferences for each person in the Postdot database, which anyone with database
+    access can read. On an installation that only you use, they are your own settings. If the
+    installation serves other people, you are responsible for their data: mention Assistant memory
+    in your privacy information. Backups include memory like any other data.
+</Callout>
+
 ## Limits
 
 | Setting                   | Default     | Effect                                                                                                           |
@@ -286,6 +344,10 @@ postdot settings assistant connections list
 postdot settings assistant set --enable
 ```
 
+Read your own memory setting with `postdot assistant memory status` or
+MCP `get_assistant_memory_settings`. Memory applies when your setting and the
+installation setting are both on.
+
 Dictation has its own settings: `GET` and `PUT /api/settings/assistant/transcription`,
 `POST /api/settings/assistant/transcription/test`, the MCP tools
 `get_transcription_settings`, `save_transcription_settings` and `test_transcription_settings`,
@@ -308,6 +370,24 @@ deployment, and saving them in Studio replaces them. Dictation works the same wa
 `POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER` (`openai` or `openai-compatible`),
 `POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL`, `POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL` and
 `POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY`.
+
+Assistant memory has its own endpoints for each person's own preferences:
+`GET`, `POST` and `DELETE /api/assistant/memories` (with `confirm=true` to delete all),
+`PATCH` and `DELETE /api/assistant/memories/:id`, `GET /api/assistant/memories/export`, and
+`GET` and `PUT /api/assistant/memory-settings`. `GET /api/assistant/memories?project=` returns the
+preferences that apply in that project, general ones first. An API key needs the `memory:read` or
+`memory:write` action unless it allows every action. The MCP tools are `list_assistant_memories`,
+`save_assistant_memory`, `update_assistant_memory`, `delete_assistant_memory`,
+`clear_assistant_memories`, `export_assistant_memories`, `get_assistant_memory_settings` and
+`save_assistant_memory_settings`. Administrators use the `memory` fields of
+`/api/settings/assistant`, `GET` and `DELETE /api/settings/assistant/memories`, and the CLI:
+
+```sh
+postdot settings assistant set --memory on
+postdot settings assistant memory counts
+postdot assistant memory add --topic tone --statement "Friendly, no exclamation marks."
+postdot assistant memory list --project PROJECT_ID
+```
 
 Conversations themselves are part of Studio: an agent outside Postdot uses the
 [MCP endpoint](/docs/mcp/) with its own API key instead.

@@ -5,6 +5,7 @@ import {
     groupQueuePublicationsByPost,
     filterQueueByTags,
     filterQueuePublications,
+    isQueueFilter,
     prioritizeQueuePublications,
 } from '@/lib/publication-queue'
 
@@ -44,6 +45,11 @@ describe('publication queue filters', () => {
         publication('failed', { scheduledAt: 4, state: 'failed' }),
         publication('review', { draftReviewState: 'review_required' }),
     ]
+
+    test('lists no channel under the trash filter, which shows deleted posts instead', () => {
+        expect(isQueueFilter('deleted')).toBe(true)
+        expect(filterQueuePublications(publications, new Set(['due']), 'deleted')).toEqual([])
+    })
 
     test('keeps the source order for the all filter', () => {
         expect(filterQueuePublications(publications, new Set(['due']), 'all')).toEqual(publications)
@@ -92,6 +98,14 @@ describe('publication queue filters', () => {
             publications[2]!,
             publications[5]!,
         ])
+    })
+
+    test('moves cancelled work out of the active queue into its own filter', () => {
+        const cancelled = publication('cancelled', { deliveryMode: 'manual', state: 'cancelled' })
+        const withHistory = [...publications, cancelled]
+        expect(filterQueuePublications(withHistory, new Set(['due']), 'all')).toEqual(publications)
+        expect(filterQueuePublications(withHistory, new Set(), 'manual')).not.toContain(cancelled)
+        expect(filterQueuePublications(withHistory, new Set(), 'cancelled')).toEqual([cancelled])
     })
 
     test('requires every selected tag', () => {

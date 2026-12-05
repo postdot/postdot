@@ -1,22 +1,41 @@
 import { displayAssistantReferences, type AssistantReference } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
-    Popover,
-    PopoverContent,
-    PopoverTitle,
-    PopoverTrigger,
-} from '@postdot/ui/components/popover'
-import { ChartIcon } from '@solar-icons/react/linear/chart'
-import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
+import { cn } from '@postdot/ui/lib/utils'
+import { AddIcon } from '@solar-icons/react/linear/add'
+import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
+import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
+import { StopIcon } from '@solar-icons/react/linear/stop'
+import { UploadIcon } from '@solar-icons/react/linear/upload'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Markdown, { type AllowElement, type ExtraProps } from 'react-markdown'
 
+import {
+    AssistantLiveActivity,
+    AssistantReasoningBlock,
+    AssistantToolRow,
+} from '@/components/assistant-activity'
 import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
+import { AssistantContextWidget } from '@/components/assistant-context-widget'
 import { AssistantDictation } from '@/components/assistant-dictation'
 import {
     AssistantMarkdownLink,
     assistantMarkdownOptions,
 } from '@/components/assistant-markdown-link'
+import {
+    AssistantMemoryPreferencesButton,
+    AssistantMemorySaved,
+    isMemoryApproval,
+    MemoryApprovalCard,
+} from '@/components/assistant-memory-card'
 import {
     AssistantMentionComposer,
     type AssistantComposerHandle,
@@ -25,11 +44,7 @@ import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
-import {
-    assistantTranscriptRows,
-    type AssistantUsage,
-    type EntryView,
-} from '@/lib/assistant-conversation'
+import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useLanguage } from '@/lib/i18n'
@@ -47,9 +62,17 @@ const actionLabels: Record<string, () => string> = {
     attach_media: m.assistant_action_attach_media,
     schedule_publications: m.assistant_action_schedule_publications,
     cancel_publications: m.assistant_action_cancel_publications,
+    cancel_post: m.assistant_action_cancel_post,
+    duplicate_post: m.assistant_action_duplicate_post,
+    delete_post: m.assistant_action_delete_post,
+    restore_post: m.assistant_action_restore_post,
     mark_published: m.assistant_action_mark_published,
     retry_failed: m.assistant_action_retry_failed,
     delete_draft: m.assistant_action_delete_draft,
+    remember: m.assistant_action_remember,
+    propose_guideline: m.guideline_action,
+    forget: m.assistant_action_forget,
+    list_memories: m.assistant_action_list_memories,
 }
 
 const actionLabel = (name: string) => actionLabels[name]?.() ?? name
@@ -61,6 +84,7 @@ const readTools = new Set([
     'list_manual_due',
     'read_publication',
     'search',
+    'list_memories',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
@@ -73,71 +97,52 @@ async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'P
     })
 }
 
-function ConversationUsage({ usage }: { readonly usage: AssistantUsage }) {
-    const { locale } = useLanguage()
-    const format = new Intl.NumberFormat(locale)
-    const { contextWindow, contextTokens, compactedAt } = usage
-    const fill =
-        contextWindow && contextTokens !== null
-            ? Math.min(100, (100 * contextTokens) / contextWindow)
-            : null
+function AssistantAttachMenu({
+    disabled,
+    onOpenLibrary,
+    onUploadFromDevice,
+    onInsertMention,
+}: {
+    readonly disabled: boolean
+    readonly onOpenLibrary?: () => void
+    readonly onUploadFromDevice?: () => void
+    readonly onInsertMention: () => void
+}) {
     return (
-        <Popover>
-            <PopoverTrigger
+        <DropdownMenu>
+            <DropdownMenuTrigger
                 render={
-                    <Button
+                    <IconButton
                         type="button"
                         variant="ghost"
-                        size="icon-sm"
-                        aria-label={m.assistant_usage_title()}
+                        size="icon"
+                        data-assistant-attach-trigger="true"
+                        label={m.assistant_attach()}
+                        disabled={disabled}
+                        className="rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                     />
                 }>
-                <ChartIcon aria-hidden="true" className="size-4" />
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-64 max-w-[calc(100vw-1.5rem)]">
-                <PopoverTitle className="text-sm">{m.assistant_usage_title()}</PopoverTitle>
-                <dl className="mt-2 grid grid-cols-[1fr_auto] gap-1 text-sm tabular-nums">
-                    <dt className="text-muted-foreground">{m.assistant_usage_input()}</dt>
-                    <dd>{format.format(usage.input)}</dd>
-                    <dt className="text-muted-foreground">{m.assistant_usage_output()}</dt>
-                    <dd>{format.format(usage.output)}</dd>
-                    <dt className="font-medium">{m.assistant_usage_total()}</dt>
-                    <dd className="font-medium">{format.format(usage.total)}</dd>
-                </dl>
-                {fill !== null && contextWindow !== null && contextTokens !== null ? (
-                    <div className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
-                        <p>{m.assistant_usage_context()}</p>
-                        <meter
-                            className="mt-1 block h-2 w-full appearance-none overflow-hidden rounded-full bg-surface-inset [&::-moz-meter-bar]:rounded-full [&::-moz-meter-bar]:bg-primary [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-surface-inset [&::-webkit-meter-optimum-value]:rounded-full [&::-webkit-meter-optimum-value]:bg-primary"
-                            min={0}
-                            max={100}
-                            value={fill}
-                            aria-label={m.assistant_usage_context()}
-                            aria-valuetext={m.assistant_usage_context_fill({
-                                used: format.format(contextTokens),
-                                limit: format.format(contextWindow),
-                            })}
-                        />
-                        <p>
-                            {m.assistant_usage_context_fill({
-                                used: format.format(contextTokens),
-                                limit: format.format(contextWindow),
-                            })}
-                        </p>
-                    </div>
+                <AddIcon aria-hidden="true" className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" className="rounded-[12px] p-1">
+                {onOpenLibrary ? (
+                    <DropdownMenuItem className="rounded-[8px]" onClick={onOpenLibrary}>
+                        <GalleryIcon aria-hidden="true" />
+                        {m.assistant_attach_library()}
+                    </DropdownMenuItem>
                 ) : null}
-                {compactedAt === null ? null : (
-                    <p className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
-                        {m.assistant_usage_compacted({
-                            time: new Intl.DateTimeFormat(locale, {
-                                dateStyle: 'medium',
-                                timeStyle: 'short',
-                            }).format(compactedAt),
-                        })}
-                    </p>
-                )}
-            </PopoverContent>
-        </Popover>
+                {onUploadFromDevice ? (
+                    <DropdownMenuItem className="rounded-[8px]" onClick={onUploadFromDevice}>
+                        <UploadIcon aria-hidden="true" />
+                        {m.assistant_attach_device()}
+                    </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem className="rounded-[8px]" onClick={onInsertMention}>
+                    <MentionCircleIcon aria-hidden="true" />
+                    {m.assistant_attach_mention()}
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     )
 }
 
@@ -167,9 +172,14 @@ export function AssistantConversation({
     const [sendError, setSendError] = useState<string>()
     const [dictationError, setDictationError] = useState<string>()
     const [mediaError, setMediaError] = useState<string>()
+    useEffect(() => {
+        setMediaError(undefined)
+    }, [projectId])
     const [uploadingMedia, setUploadingMedia] = useState(false)
+    const [dictating, setDictating] = useState(false)
     const [mediaToolbar, setMediaToolbar] = useState<HTMLDivElement | null>(null)
     const composerRef = useRef<AssistantComposerHandle | null>(null)
+    const deviceFileInputRef = useRef<HTMLInputElement | null>(null)
     const mediaNames = useRef(new Map<string, string>())
     const [changingModel, setChangingModel] = useState(false)
     const activeConnectionId = active?.connectionId ?? defaultConnectionId
@@ -235,7 +245,7 @@ export function AssistantConversation({
             element.scrollTop = Number.isFinite(readingPosition.current)
                 ? readingPosition.current
                 : element.scrollHeight
-    }, [visible, readingPosition, state])
+    }, [visible, readingPosition, state, workspace.pendingSendStartedAt])
 
     async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
         event?.preventDefault()
@@ -253,8 +263,11 @@ export function AssistantConversation({
         setMediaError(undefined)
         sendingRef.current = true
         setSending(true)
+        readingPosition.current = Infinity
+        workspace.beginPendingSend(conversationId)
         try {
             const id = conversationId ?? (await workspace.createConversation())
+            workspace.attachPendingSend(id)
             const response = await post(scoped('/api/assistant/messages', id), {
                 text,
                 ...(choice ? { choiceEntryId: choice.entryId } : {}),
@@ -266,12 +279,14 @@ export function AssistantConversation({
                 else workspace.clearDraft(id, draft)
                 void workspace.refreshHistory()
             } else {
+                workspace.clearPendingSend()
                 setSendError(
                     response.status === 429 ? m.assistant_busy() : m.assistant_send_failed()
                 )
                 if (response.status === 409) await workspace.refreshStatus()
             }
         } catch {
+            workspace.clearPendingSend()
             setSendError(m.assistant_send_failed())
         } finally {
             sendingRef.current = false
@@ -279,7 +294,35 @@ export function AssistantConversation({
         }
     }
 
-    const transcriptRows = useMemo(() => assistantTranscriptRows(state.entries), [state.entries])
+    const liveTools = state.activity?.tools
+    const activityPhase = state.activity?.phase
+    const activityHasReasoning = state.activity?.hasReasoning === true
+    const activityReasoningDurationMs = state.activity?.reasoningDurationMs
+    const transcriptRows = useMemo(() => {
+        const hasLiveReasoning =
+            activityPhase === 'tools' &&
+            (activityHasReasoning || state.reasoningPartial.trim().length > 0)
+        return assistantTranscriptRows(
+            state.entries,
+            liveTools ?? [],
+            hasLiveReasoning
+                ? {
+                      text: state.reasoningPartial,
+                      hasReasoning: activityHasReasoning,
+                      ...(activityReasoningDurationMs === undefined
+                          ? {}
+                          : { reasoningDurationMs: activityReasoningDurationMs }),
+                  }
+                : undefined
+        )
+    }, [
+        state.entries,
+        liveTools,
+        activityPhase,
+        activityHasReasoning,
+        activityReasoningDurationMs,
+        state.reasoningPartial,
+    ])
     const formatCount = new Intl.NumberFormat(locale)
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
@@ -289,25 +332,103 @@ export function AssistantConversation({
             entry.choiceEntryId ? [[entry.choiceEntryId, entry.text] as const] : []
         )
     )
+    const showUsageWidget =
+        state.usage !== undefined && (state.usage.total > 0 || state.usage.compactedAt !== null)
+    // Separate docked Studio side panel from the Studio page by surface tone, never a structural border.
+    const paneSurfaceClass = workspace.assistant ? 'bg-surface-background' : 'bg-surface-canvas'
+
+    const composerToolbar = (
+        <div
+            data-assistant-toolbar="true"
+            className="flex flex-nowrap items-center justify-between gap-1.5 px-2 pt-0.5 pb-2">
+            <div className={cn('flex shrink-0 items-center gap-1', dictating && 'hidden')}>
+                {projectId === null ? (
+                    <AssistantAttachMenu
+                        disabled={sending || uploadingMedia}
+                        onInsertMention={() => composerRef.current?.insertMentionTrigger()}
+                    />
+                ) : (
+                    <div ref={setMediaToolbar} className="flex items-center" />
+                )}
+            </div>
+            <div
+                className={cn(
+                    'flex min-w-0 items-center justify-end gap-1',
+                    dictating && 'flex-1'
+                )}>
+                {connections.length > 0 ? (
+                    <div className={cn('flex min-w-0 items-center', dictating && 'hidden')}>
+                        <AssistantModelPicker
+                            connections={connections}
+                            connectionId={activeConnectionId}
+                            modelId={activeModelId}
+                            reasoningLevel={activeReasoningLevel}
+                            disabled={state.running || changingModel || sending}
+                            onSelectModel={selection => void pickModel(selection)}
+                            onSelectReasoning={level => void pickReasoning(level)}
+                        />
+                    </div>
+                ) : null}
+                {showUsageWidget && state.usage ? (
+                    <div className={cn('flex shrink-0 items-center', dictating && 'hidden')}>
+                        <AssistantContextWidget usage={state.usage} />
+                    </div>
+                ) : null}
+                <AssistantDictation
+                    transcription={transcription}
+                    projectId={projectId}
+                    disabled={sending || uploadingMedia}
+                    onError={setDictationError}
+                    onText={text => composerRef.current?.insertText(text)}
+                    onActiveChange={setDictating}
+                />
+                <div className={cn('flex shrink-0 items-center', dictating && 'hidden')}>
+                    {state.running ? (
+                        <IconButton
+                            type="button"
+                            size="icon"
+                            label={m.assistant_stop()}
+                            onClick={() => void post(scoped('/api/assistant/stop'))}
+                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground">
+                            <StopIcon aria-hidden="true" className="size-4" />
+                        </IconButton>
+                    ) : (
+                        <IconButton
+                            type="submit"
+                            size="icon"
+                            label={m.assistant_send()}
+                            disabled={
+                                sending ||
+                                uploadingMedia ||
+                                disabledModel ||
+                                changingModel ||
+                                draft.trim().length === 0
+                            }
+                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-35">
+                            <ArrowUpIcon aria-hidden="true" className="size-4" />
+                        </IconButton>
+                    )}
+                </div>
+            </div>
+        </div>
+    )
 
     return (
         <section
             aria-label={m.assistant_title()}
-            className="flex h-full min-h-0 min-w-0 flex-col bg-surface-raised">
-            <header className="flex items-center justify-between gap-2 bg-surface-raised px-4 py-3">
+            data-assistant-docked={workspace.assistant ? undefined : 'true'}
+            className={cn('group/panel flex h-full min-h-0 min-w-0 flex-col', paneSurfaceClass)}>
+            <header className="flex items-center justify-between gap-2 px-4 py-3">
                 <h1 className="min-w-0 truncate text-sm font-semibold">
                     {active?.title || m.assistant_title()}
                 </h1>
-                <div className="flex shrink-0 items-center gap-1">
-                    {state.usage && (state.usage.total > 0 || state.usage.compactedAt !== null) ? (
-                        <ConversationUsage usage={state.usage} />
-                    ) : null}
-                    {controls}
-                </div>
+                {controls ? (
+                    <div className="flex shrink-0 items-center gap-1">{controls}</div>
+                ) : null}
             </header>
             <div
                 ref={transcript}
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface-background"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
                 onScroll={event => {
                     const element = event.currentTarget
                     if (visible)
@@ -317,21 +438,33 @@ export function AssistantConversation({
                                 : element.scrollTop
                 }}>
                 <div className="mx-auto max-w-[46rem] px-4 py-5 sm:px-6" role="log">
-                    {state.entries.length === 0 && state.partial === '' ? (
+                    {state.entries.length === 0 && state.partial === '' && !workspace.working ? (
                         <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
                     ) : null}
                     <ol className="flex flex-col gap-3">
                         {transcriptRows.map(row => {
-                            if ('call' in row) {
-                                const { call, count } = row
-                                const action = actionLabel(call.name)
+                            if ('kind' in row) {
                                 return (
-                                    <li key={call.id} className="text-xs text-muted-foreground">
-                                        {readTools.has(call.name)
-                                            ? m.assistant_used({ action })
-                                            : m.assistant_did({ action })}
-                                        {count > 1 ? ` · ${formatCount.format(count)}×` : null}
+                                    <li key={row.id} className="min-w-0">
+                                        <AssistantReasoningBlock
+                                            reasoning={row.reasoning}
+                                            reasoningTruncated={row.reasoningTruncated}
+                                            reasoningDurationMs={row.reasoningDurationMs}
+                                        />
                                     </li>
+                                )
+                            }
+                            if ('call' in row) {
+                                const { call, count, status } = row
+                                return (
+                                    <AssistantToolRow
+                                        key={call.id}
+                                        label={actionLabel(call.name)}
+                                        isReadTool={readTools.has(call.name)}
+                                        count={count}
+                                        formattedCount={formatCount.format(count)}
+                                        status={status}
+                                    />
                                 )
                             }
                             const { entry } = row
@@ -341,8 +474,9 @@ export function AssistantConversation({
                                     key={entry.id}
                                     choice={
                                         choices.get(entry.id) ??
-                                        (acceptedChoice?.conversationId === conversationId &&
-                                        acceptedChoice?.entryId === entry.id
+                                        (acceptedChoice &&
+                                        acceptedChoice.conversationId === conversationId &&
+                                        acceptedChoice.entryId === entry.id
                                             ? acceptedChoice.option
                                             : undefined)
                                     }
@@ -355,9 +489,24 @@ export function AssistantConversation({
                                     onChoose={option =>
                                         void send(undefined, { entryId: entry.id, option })
                                     }
+                                    onUndoMemory={async callId =>
+                                        (
+                                            await post(scoped('/api/assistant/memory-undo'), {
+                                                callId,
+                                            })
+                                        ).ok
+                                    }
                                 />
                             )
                         })}
+                        <AssistantLiveActivity
+                            running={state.running}
+                            pendingSendStartedAt={workspace.pendingSendStartedAt}
+                            activity={state.activity}
+                            clockOffsetMs={state.clockOffsetMs}
+                            reasoningPartial={state.reasoningPartial}
+                            partial={state.partial}
+                        />
                         {state.partial === '' ? null : (
                             <li>
                                 <AssistantMarkdown text={state.partial} />
@@ -365,20 +514,35 @@ export function AssistantConversation({
                         )}
                     </ol>
 
-                    {state.approvals.map(approval => (
-                        <ApprovalCard
-                            key={approval.callId}
-                            approval={approval}
-                            label={actionLabel(approval.name)}
-                            renderOpen={href => <AssistantOpenButton href={href} />}
-                            onDecide={allow =>
-                                void post(scoped('/api/assistant/approvals'), {
-                                    callId: approval.callId,
-                                    allow,
-                                })
-                            }
-                        />
-                    ))}
+                    {state.approvals.map(approval =>
+                        isMemoryApproval(approval) ? (
+                            <MemoryApprovalCard
+                                key={approval.callId}
+                                approval={approval}
+                                preferences={<AssistantMemoryPreferencesButton />}
+                                onDecide={async (allow, edits) => {
+                                    const response = await post(
+                                        scoped('/api/assistant/approvals'),
+                                        { callId: approval.callId, allow, ...edits }
+                                    )
+                                    if (!response.ok) throw new Error('approval failed')
+                                }}
+                            />
+                        ) : (
+                            <ApprovalCard
+                                key={approval.callId}
+                                approval={approval}
+                                label={actionLabel(approval.name)}
+                                renderOpen={href => <AssistantOpenButton href={href} />}
+                                onDecide={allow =>
+                                    void post(scoped('/api/assistant/approvals'), {
+                                        callId: approval.callId,
+                                        allow,
+                                    })
+                                }
+                            />
+                        )
+                    )}
 
                     {state.failure === null || state.running ? null : (
                         <p className="mt-3 text-sm text-destructive">{m.assistant_failure()}</p>
@@ -386,10 +550,10 @@ export function AssistantConversation({
                 </div>
             </div>
 
-            <div className="bg-surface-raised">
+            <div>
                 <form
                     data-assistant-composer
-                    className="mx-auto max-w-[46rem] p-3 sm:px-6"
+                    className="mx-auto max-w-[46rem] px-3 pt-1 pb-3 sm:px-6 sm:pb-4"
                     onSubmit={event => void send(event)}>
                     {disabledModel ? (
                         <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -415,37 +579,67 @@ export function AssistantConversation({
                         </div>
                     ) : null}
                     {projectId === null ? null : (
-                        <div data-assistant-attachments className="[&_[data-media-picker]]:p-0">
-                            <MediaAttachmentPicker
-                                variant="publication-new-inline"
-                                scopeId={`assistant:${conversationId ?? 'new'}`}
-                                triggerContainer={mediaToolbar}
-                                attachmentShortcut={false}
-                                projectId={projectId}
-                                value={emptyMediaSelections}
-                                onAssetsChange={assets => {
-                                    for (const item of assets)
-                                        mediaNames.current.set(
-                                            item.asset.id,
-                                            item.asset.originalFilename
-                                        )
+                        <>
+                            <input
+                                ref={deviceFileInputRef}
+                                type="file"
+                                multiple
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                className="sr-only"
+                                onChange={event => {
+                                    const files = Array.from(event.currentTarget.files ?? [])
+                                    if (files.length > 0) composerRef.current?.uploadFiles(files)
+                                    event.currentTarget.value = ''
                                 }}
-                                onChange={selections => {
-                                    if (selections.length === 0) return
-                                    composerRef.current?.insertMedia(
-                                        selections.map((selection): AssistantReference => ({
-                                            kind: 'media',
-                                            projectId,
-                                            id: selection.assetId,
-                                            title:
-                                                mediaNames.current.get(selection.assetId) ??
-                                                m.assistant_reference_media(),
-                                        }))
-                                    )
-                                }}
-                                showAccessibilityText={false}
                             />
-                        </div>
+                            <div data-assistant-attachments className="[&_[data-media-picker]]:p-0">
+                                <MediaAttachmentPicker
+                                    variant="publication-new-inline"
+                                    scopeId={`assistant:${conversationId ?? 'new'}`}
+                                    triggerContainer={mediaToolbar}
+                                    renderTrigger={({
+                                        disabled: pickerDisabled,
+                                        onOpenLibrary,
+                                    }) => (
+                                        <AssistantAttachMenu
+                                            disabled={pickerDisabled || sending || uploadingMedia}
+                                            onOpenLibrary={onOpenLibrary}
+                                            onUploadFromDevice={() =>
+                                                deviceFileInputRef.current?.click()
+                                            }
+                                            onInsertMention={() =>
+                                                composerRef.current?.insertMentionTrigger()
+                                            }
+                                        />
+                                    )}
+                                    attachmentShortcut={false}
+                                    projectId={projectId}
+                                    value={emptyMediaSelections}
+                                    onAssetsChange={assets => {
+                                        for (const item of assets)
+                                            mediaNames.current.set(
+                                                item.asset.id,
+                                                item.asset.originalFilename
+                                            )
+                                    }}
+                                    onChange={selections => {
+                                        if (selections.length === 0) return
+                                        composerRef.current?.insertMedia(
+                                            selections.map((selection): AssistantReference => ({
+                                                kind: 'media',
+                                                projectId,
+                                                id: selection.assetId,
+                                                title:
+                                                    mediaNames.current.get(selection.assetId) ??
+                                                    m.assistant_reference_media(),
+                                            }))
+                                        )
+                                    }}
+                                    showAccessibilityText={false}
+                                />
+                            </div>
+                        </>
                     )}
                     <AssistantMentionComposer
                         value={draft}
@@ -460,62 +654,13 @@ export function AssistantConversation({
                         onMediaError={setMediaError}
                         onUploadingChange={setUploadingMedia}
                         composerRef={composerRef}
+                        footer={composerToolbar}
                     />
                     {sendError || dictationError || mediaError ? (
-                        <p role="alert" className="mt-2 text-sm text-destructive">
+                        <p role="alert" className="mt-2 px-1 text-sm text-destructive">
                             {mediaError ?? dictationError ?? sendError}
                         </p>
                     ) : null}
-                    <div className="mt-2 flex items-end justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-1">
-                            <div ref={setMediaToolbar} className="flex items-center" />
-                            <AssistantDictation
-                                transcription={transcription}
-                                projectId={projectId}
-                                disabled={sending || uploadingMedia}
-                                onError={setDictationError}
-                                onText={text => composerRef.current?.insertText(text)}
-                            />
-                            {connections.length > 0 ? (
-                                <AssistantModelPicker
-                                    connections={connections}
-                                    connectionId={activeConnectionId}
-                                    modelId={activeModelId}
-                                    reasoningLevel={activeReasoningLevel}
-                                    disabled={state.running || changingModel || sending}
-                                    onSelectModel={selection => void pickModel(selection)}
-                                    onSelectReasoning={level => void pickReasoning(level)}
-                                />
-                            ) : null}
-                            <span className="text-xs text-muted-foreground">
-                                {state.running ? m.assistant_working() : null}
-                            </span>
-                        </div>
-                        <div className="flex gap-2">
-                            {state.running ? (
-                                <Button
-                                    onClick={() => void post(scoped('/api/assistant/stop'))}
-                                    size="sm"
-                                    type="button"
-                                    variant="outline">
-                                    {m.assistant_stop()}
-                                </Button>
-                            ) : (
-                                <Button
-                                    disabled={
-                                        sending ||
-                                        uploadingMedia ||
-                                        disabledModel ||
-                                        changingModel ||
-                                        draft.trim().length === 0
-                                    }
-                                    size="sm"
-                                    type="submit">
-                                    {m.assistant_send()}
-                                </Button>
-                            )}
-                        </div>
-                    </div>
                 </form>
             </div>
         </section>
@@ -527,12 +672,32 @@ function EntryRow({
     choice,
     choiceDisabled,
     onChoose,
+    onUndoMemory,
 }: {
     readonly entry: EntryView
     readonly choice?: string
     readonly choiceDisabled: boolean
     readonly onChoose: (option: string) => void
+    readonly onUndoMemory: (callId: string) => Promise<boolean>
 }) {
+    if (entry.block?.kind === 'memory-saved' || entry.block?.kind === 'guideline-saved') {
+        const callId = entry.toolCallId
+        return (
+            <li className="min-w-0">
+                <AssistantMemorySaved
+                    block={entry.block}
+                    preferences={
+                        entry.block.kind === 'memory-saved' ? (
+                            <AssistantMemoryPreferencesButton />
+                        ) : undefined
+                    }
+                    onUndo={() =>
+                        callId === undefined ? Promise.resolve(false) : onUndoMemory(callId)
+                    }
+                />
+            </li>
+        )
+    }
     if (entry.block)
         return (
             <li className="min-w-0">

@@ -34,6 +34,7 @@ export function PostSourceReview({
     disabled,
     accessEpoch,
     onApplied,
+    onRefresh,
 }: {
     projectId: string
     postId: string
@@ -41,6 +42,8 @@ export function PostSourceReview({
     disabled: boolean
     accessEpoch?: number
     onApplied: (editor: PublicationEditorState) => void
+    /** Reads the post again after a refused update changed what the page should show. */
+    onRefresh: () => void
 }) {
     const [open, setOpen] = useState(false)
     const [pending, setPending] = useState(false)
@@ -82,6 +85,7 @@ export function PostSourceReview({
                             accessEpoch={accessEpoch}
                             disabled={disabled}
                             onApplied={onApplied}
+                            onRefresh={onRefresh}
                             onPendingChange={setPending}
                             onClose={() => setOpen(false)}
                         />
@@ -106,6 +110,7 @@ function Review({
     disabled,
     accessEpoch,
     onApplied,
+    onRefresh,
     onPendingChange,
     onClose,
 }: {
@@ -114,6 +119,7 @@ function Review({
     disabled: boolean
     accessEpoch?: number
     onApplied: (editor: PublicationEditorState) => void
+    onRefresh: () => void
     onPendingChange: (pending: boolean) => void
     onClose: () => void
 }) {
@@ -246,7 +252,12 @@ function Review({
             }
             if (!stillAllowed()) return
             if (!failed && replaceContent) onClose()
-            if (conflict || failed) await query.refetch()
+            if (conflict || failed) {
+                await query.refetch()
+                // A refresh started by an earlier channel can read the post before the
+                // concurrent change that refused this one, so the page reads it again.
+                if (stillAllowed()) onRefresh()
+            }
         } finally {
             applying.current = false
             onPendingChange(false)

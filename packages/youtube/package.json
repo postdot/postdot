@@ -1,0 +1,35 @@
+{
+    "name": "@postdot/youtube",
+    "version": "0.0.0",
+    "private": true,
+    "description": "YouTube upload protocol for Postdot",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": "./src/index.ts",
+        "./upload-consent": "./src/upload-consent.ts"
+    },
+    "scripts": {
+        "build": "bun build ./src/index.ts --outdir ./dist --target bun",
+        "lint": "oxlint --deny-warnings .",
+        "lint:fix": "oxlint --fix .",
+        "format": "oxfmt --check .",
+        "format:fix": "oxfmt --write .",
+        "typecheck": "tsc --noEmit",
+        "test": "bun test",
+        "clean": "rimraf dist .turbo"
+    },
+    "dependencies": {
+        "@postdot/core": "workspace:*",
+        "@postdot/oauth": "workspace:*"
+    },
+    "devDependencies": {
+        "@tala-tools/tsconfig": "0.1.2",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2"
+    },
+    "engines": {
+        "bun": ">=1.4.4"
+    }
+}

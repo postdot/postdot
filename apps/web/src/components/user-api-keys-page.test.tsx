@@ -8,16 +8,23 @@ import {
     editableCapabilities,
 } from './user-api-keys-actions'
 
-test('exposes all 16 API key capabilities with non-empty labels', () => {
-    expect(editableCapabilities).toHaveLength(16)
+test('exposes all 23 API key capabilities with non-empty labels', () => {
+    expect(editableCapabilities).toHaveLength(23)
     expect(editableCapabilities).toEqual(
         expect.arrayContaining([
             'project:access_manage',
             'publication:approve',
+            'publication:delete',
+            'publication:permanently_delete',
+            'publication:remove_remote',
             'webhook:manage',
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'memory:read',
+            'memory:write',
+            'guidelines:read',
+            'guidelines:write',
         ])
     )
     for (const capability of editableCapabilities) {

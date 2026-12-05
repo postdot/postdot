@@ -6,6 +6,7 @@ type PostdotApiKeyPermissions = PostdotApiKeyRecord['permissions']
 export type PostdotAuthenticatedApiKeyPermissions = PostdotApiKeyPermissions
 
 interface UserApiKeyAuthentication {
+    readonly keyId?: string
     /** null means all projects currently available to the key owner. */
     readonly projectIds: readonly string[] | null
     readonly ownerUserId: string
@@ -56,6 +57,12 @@ export interface AuthenticatedElysiaOptions {
             readonly apiKeyProjectIds?: readonly string[] | null
             readonly apiKeyPermissions?: PostdotApiKeyPermissions
         }
+    ) => Promise<boolean>
+    /** Whether the request targets a post in the trash, or one of its channels (ADR-107). */
+    readonly isInTrash?: (
+        projectId: string,
+        requestPath: string,
+        method: string
     ) => Promise<boolean>
     /** When true, this cookie-authenticated person must set up two-factor first. */
     readonly isTwoFactorRequired?: (userId: string) => Promise<boolean>
@@ -111,6 +118,7 @@ function createAuthenticatedElysiaContract(auth: PostdotAuth) {
                     },
                     session: session.session as PostdotAuthSession['session'] | null,
                     authMethod: 'session' as PostdotAuthenticationMethod,
+                    apiKeyId: undefined as string | undefined,
                     apiKeyProjectIds: undefined as readonly string[] | null | undefined,
                     apiKeyPermissions: undefined as PostdotApiKeyPermissions | undefined,
                 }
@@ -150,6 +158,14 @@ export function createAuthenticatedElysia(
             return true
         if (writing && projectId) releases.set(request, lifecycle.beginRequest(projectId))
         return false
+    }
+    async function guardTrash(request: Request): Promise<boolean> {
+        const projectId = readProjectIdFromRequest(request.url)
+        if (projectId === null || options.isInTrash === undefined) return false
+        return options.isInTrash(projectId, new URL(request.url).pathname, request.method)
+    }
+    const postInTrash = {
+        error: { code: 'post_in_trash', message: 'This post is in the trash' },
     }
     const authenticated = new Elysia()
         .afterResponse(({ request }) => {
@@ -236,6 +252,7 @@ export function createAuthenticatedElysia(
                                     message: 'Resource is archived or retirement is in progress',
                                 },
                             })
+                        if (await guardTrash(request)) return status(404, postInTrash)
                         return {
                             user: {
                                 id: authentication.ownerUserId,
@@ -245,6 +262,7 @@ export function createAuthenticatedElysia(
                             },
                             session: null,
                             authMethod: 'user_api_key' as const,
+                            apiKeyId: authentication.keyId,
                             apiKeyProjectIds: authentication.projectIds,
                             apiKeyPermissions: authentication.permissions,
                         }
@@ -308,6 +326,7 @@ export function createAuthenticatedElysia(
                                 message: 'Resource is archived or retirement is in progress',
                             },
                         })
+                    if (await guardTrash(request)) return status(404, postInTrash)
                     return {
                         user: {
                             id: session.user.id,

@@ -9,6 +9,7 @@ import type {
 export const CUSTOM_HTTP_PUBLISHER_KIND = 'custom_http' as const
 export const POSTDOT_WEBHOOK_VERSION = '1' as const
 export const POSTDOT_WEBHOOK_EVENT = 'publication.delivery' as const
+export const POSTDOT_RETRACTION_EVENT = 'publication.retraction' as const
 
 export const customHttpLimits = {
     minimumSecretBytes: 32,
@@ -83,6 +84,8 @@ export interface CustomHttpRequest {
     readonly method: string
     readonly url: URL
     readonly address: ResolvedNetworkAddress
+    /** Skip HTTP tracing for a request with authentication in its path. */
+    readonly sensitivePath?: true
     readonly headers: Readonly<Record<string, string>>
     readonly body: CustomHttpRequestBody | null
     readonly maxResponseBytes: number
@@ -137,6 +140,18 @@ export interface CustomHttpDeliveryInput {
         media: CustomHttpMediaDescriptor,
         context: CustomHttpDeliveryContext
     ) => string | null | Promise<string | null>
+}
+
+export interface CustomHttpRetractionInput {
+    readonly signal: AbortSignal
+    readonly execution: DeclarativeHttpExecutionContract
+    readonly connection: CustomHttpConnection
+    readonly projectId: string
+    readonly publicationId: string
+    readonly channelId: string
+    readonly externalAccountId: string
+    readonly externalId: string | null
+    readonly onEffectStart: () => Promise<boolean>
 }
 
 export interface PrivateDestinationHostnameRule {

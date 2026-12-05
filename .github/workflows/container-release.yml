@@ -8,7 +8,7 @@ on:
                 required: true
                 type: string
             source_sha:
-                description: Full commit SHA with a successful push CI run on main
+                description: Full commit SHA on main, or the head of the open release/<version> pull request, with successful CI
                 required: true
                 type: string
             release_notes:
@@ -18,7 +18,7 @@ on:
             previous_image:
                 description: Published image digest to upgrade from and restore with
                 required: true
-                default: ghcr.io/postdot/postdot@sha256:86d51d051b83c2887e021d46fe9d6c52ca21e3431acc9d981e47d69a73af1a0e
+                default: ghcr.io/postdot/postdot@sha256:fc7dc7fad87a00357debc79ea4a71ee5bb2d1dca25e62b7ea76d4aac34185432
                 type: string
             public_visibility_acknowledged:
                 description: Confirm public visibility is approved; a public GHCR package cannot be made private again
@@ -39,8 +39,14 @@ jobs:
             actions: read
             contents: read
             packages: read
+            pull-requests: read
+        outputs:
+            origin: ${{ steps.validate.outputs.origin }}
+            base_sha: ${{ steps.history.outputs.base_sha }}
+            pull_number: ${{ steps.validate.outputs.pull_number }}
         steps:
             - name: Validate release input and existing CI
+              id: validate
               uses: actions/github-script@v9.0.0
               env:
                   IMAGE_TAG: ${{ inputs.image_tag }}
@@ -49,8 +55,8 @@ jobs:
                   PUBLIC_VISIBILITY_ACKNOWLEDGED: ${{ inputs.public_visibility_acknowledged }}
               with:
                   script: |
-                      const sourceSha = process.env.SOURCE_SHA?.trim()
-                      const imageTag = process.env.IMAGE_TAG?.trim()
+                      const sourceSha = process.env.SOURCE_SHA
+                      const imageTag = process.env.IMAGE_TAG
 
                       if (context.ref !== 'refs/heads/main') {
                           core.setFailed('Run this workflow from the main branch.')
@@ -80,18 +86,97 @@ jobs:
                               repo: context.repo.repo,
                               workflow_id: 'ci.yml',
                               head_sha: sourceSha,
-                              event: 'push',
                               per_page: 100,
                           }
                       )
-                      const acceptedCi = runs.some(run =>
+                      const passed = (run, event, branch) =>
                           run.head_sha === sourceSha &&
+                          run.event === event &&
+                          run.head_branch === branch &&
+                          run.head_repository?.full_name === `${context.repo.owner}/${context.repo.repo}` &&
                           run.status === 'completed' &&
                           run.conclusion === 'success'
-                      )
-                      if (!acceptedCi) {
-                          core.setFailed(`No successful push CI run exists for ${sourceSha}.`)
+
+                      let origin = runs.some(run => passed(run, 'push', 'main')) ? 'main' : ''
+                      const releaseBranch = `release/${imageTag}`
+                      const releaseRuns = runs.filter(run => passed(run, 'pull_request', releaseBranch))
+                      if (!origin && releaseRuns.length > 0) {
+                          const pulls = await github.paginate(
+                              'GET /repos/{owner}/{repo}/commits/{commit_sha}/pulls',
+                              { ...context.repo, commit_sha: sourceSha, per_page: 100 }
+                          )
+                          const pull = pulls.find(pull =>
+                              pull.state === 'open' &&
+                              !pull.draft &&
+                              pull.base?.ref === 'main' &&
+                              pull.head?.ref === releaseBranch &&
+                              pull.head?.sha === sourceSha &&
+                              pull.head?.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`
+                          )
+                          if (pull) {
+                              const isAdmin = async username => {
+                                  try {
+                                      const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+                                          ...context.repo, username,
+                                      })
+                                      return data.permission === 'admin'
+                                  } catch (error) {
+                                      if (error.status !== 404) throw error
+                                      return false
+                                  }
+                              }
+                              // An admin's dispatch names and authorizes the exact SHA, including
+                              // when the admin authored the PR and cannot approve their own PR.
+                              if (!await isAdmin(context.actor)) {
+                                  const reviews = await github.paginate(github.rest.pulls.listReviews, {
+                                      ...context.repo, pull_number: pull.number,
+                                  })
+                                  const decisions = new Map()
+                                  for (const review of reviews) {
+                                      if (review.user?.type === 'User' &&
+                                          ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)) {
+                                          decisions.set(review.user.login, review)
+                                      }
+                                  }
+                                  let approved = false
+                                  for (const review of decisions.values()) {
+                                      if (review.state === 'APPROVED' && review.commit_id === sourceSha &&
+                                          await isAdmin(review.user.login)) {
+                                          approved = true
+                                          break
+                                      }
+                                  }
+                                  if (!approved) {
+                                      core.setFailed('The exact release head needs an approving review from a repository admin.')
+                                      return
+                                  }
+                              }
+                              for (const run of releaseRuns) {
+                                  if (!run.pull_requests?.some(entry => entry.number === pull.number)) continue
+                                  const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                                      ...context.repo, run_id: run.id,
+                                  })
+                                  if (['Verify', 'Upgrade from the previous release'].every(name =>
+                                      jobs.some(job => job.name === name && job.conclusion === 'success')
+                                  )) {
+                                      origin = 'release'
+                                      core.setOutput('pull_number', pull.number)
+                                      break
+                                  }
+                              }
+                          }
+                      }
+                      if (!origin) {
+                          core.setFailed(`${sourceSha} needs successful main push CI or Verify and upgrade acceptance on the matching open release PR.`)
                           return
+                      }
+                      core.setOutput('origin', origin)
+
+                      try {
+                          await github.rest.git.getRef({ ...context.repo, ref: `tags/v${imageTag}` })
+                          throw new Error(`Git tag v${imageTag} already exists.`)
+                      } catch (error) {
+                          if (error.status !== 404) throw error
                       }
 
                       let versions = []
@@ -115,7 +200,7 @@ jobs:
                           core.setFailed(`GHCR tag ${imageTag} already exists; version tags are immutable.`)
                           return
                       }
-                      core.notice(`Source ${sourceSha} passed CI; GHCR tag ${imageTag} is unused.`)
+                      core.notice(`Source ${sourceSha} (${origin === 'main' ? 'main' : `release/${imageTag}`}) passed CI; GHCR tag ${imageTag} is unused.`)
 
             - name: Check out main history
               uses: actions/checkout@v6.0.2
@@ -123,14 +208,27 @@ jobs:
                   ref: main
                   fetch-depth: 0
 
-            - name: Require the tested commit to belong to main
+            - name: Require the tested commit to be on main or to contain it
+              id: history
               env:
                   SOURCE_SHA: ${{ inputs.source_sha }}
+                  ORIGIN: ${{ steps.validate.outputs.origin }}
+                  PREVIOUS_IMAGE: ${{ inputs.previous_image }}
               run: |
-                  git fetch --no-tags origin "$SOURCE_SHA"
-                  git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+                  git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "$SOURCE_SHA"
+                  if [ "$ORIGIN" = release ]; then
+                      # The release pull request merges with a merge commit, so the tag stays on main.
+                      git merge-base --is-ancestor origin/main "$SOURCE_SHA"
+                      # Release CI must use the checks already trusted on main.
+                      git diff --quiet origin/main "$SOURCE_SHA" -- .github/workflows/ci.yml
+                      git show origin/main:scripts/production-container-upgrade.py |
+                          grep -Fx "PREVIOUS = \"$PREVIOUS_IMAGE\""
+                  else
+                      git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+                  fi
                   # Reject old source without archive tooling before any image publication.
                   git cat-file -e "${SOURCE_SHA}:scripts/studio-archive.ts"
+                  echo "base_sha=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
 
     accept:
         name: Accept native AMD64 and ARM64 images
@@ -153,11 +251,13 @@ jobs:
         permissions:
             contents: write
             packages: write
+            pull-requests: read
         steps:
             - name: Check out the accepted source
               uses: actions/checkout@v6.0.2
               with:
                   ref: ${{ inputs.source_sha }}
+                  persist-credentials: false
 
             - name: Set up QEMU for the multi-platform image build
               uses: docker/setup-qemu-action@v4.4.0
@@ -171,6 +271,21 @@ jobs:
                   registry: ghcr.io
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Check that main and the release head stayed fixed during acceptance
+              if: needs.preflight.outputs.origin == 'release'
+              env:
+                  BASE_SHA: ${{ needs.preflight.outputs.base_sha }}
+                  GH_TOKEN: ${{ github.token }}
+                  PULL_NUMBER: ${{ needs.preflight.outputs.pull_number }}
+                  SOURCE_SHA: ${{ inputs.source_sha }}
+                  IMAGE_TAG: ${{ inputs.image_tag }}
+              run: |
+                  state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_NUMBER" --jq .state)
+                  test "$state" = open
+                  refs=$(git ls-remote --exit-code origin refs/heads/main "refs/heads/release/$IMAGE_TAG")
+                  test "$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")" = "$BASE_SHA"
+                  test "$(awk -v branch="refs/heads/release/$IMAGE_TAG" '$2 == branch { print $1 }' <<< "$refs")" = "$SOURCE_SHA"
 
             - name: Build and publish the versioned multi-platform image
               id: build
@@ -306,6 +421,7 @@ jobs:
               if: always()
               env:
                   IMAGE: ghcr.io/postdot/postdot:${{ inputs.image_tag }}
+                  IMAGE_TAG: ${{ inputs.image_tag }}
                   IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
                   RELEASE_NOTES: ${{ inputs.release_notes }}
                   SOURCE_SHA: ${{ inputs.source_sha }}
@@ -319,7 +435,7 @@ jobs:
                   {
                     echo '# Postdot container image'
                     echo
-                    echo "Version: v${{ inputs.image_tag }}"
+                    echo "Version: v$IMAGE_TAG"
                     echo "Source commit: $SOURCE_SHA"
                     echo "Studio archive packaging: ${STUDIO_ARCHIVE_OUTCOME:-not completed}"
                     echo "Release assets upload: ${RELEASE_ASSETS_OUTCOME:-not completed}"

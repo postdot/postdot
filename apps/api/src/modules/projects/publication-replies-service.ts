@@ -1,17 +1,18 @@
-import type { BlueskyFetcher, restoreBlueskySession } from '@postdot/bluesky'
 import { processNextExternalEffect, type ExternalEffectOutcome } from '@postdot/core'
 import {
     createAccessStore,
     createManualStore,
     createPublicationReplyStore,
+    verifyPublishedDestination,
     type DatabaseHandle,
     type PublicationReplyWork,
 } from '@postdot/db'
 import { Value } from 'typebox/value'
 
+import type { EngagementContext } from '../../providers/engagement-contract'
 import { providerEngagement } from '../../providers/engagement-registry'
-import { providerCommentPolicies } from '../../providers/registry'
-import { commentPolicy } from '../../providers/registry'
+import { providerReplyPolicies } from '../../providers/registry'
+import { replyPolicy } from '../../providers/registry'
 import type { PublisherRuntime } from '../publishers/runtime'
 import { publicationCommentSnapshotSchema } from './publication-comments-models'
 
@@ -19,15 +20,15 @@ export function createPublicationRepliesService(options: {
     database: DatabaseHandle
     publisher: PublisherRuntime
     now?: () => number
-    restoreSession?: typeof restoreBlueskySession
-    contextFetcher?: BlueskyFetcher
+    restoreSession?: EngagementContext['restoreSession']
+    contextFetcher?: EngagementContext['contextFetcher']
     performReply?: (
         work: PublicationReplyWork,
         signal: AbortSignal
     ) => Promise<ExternalEffectOutcome>
 }) {
     const store = createPublicationReplyStore(options.database, {
-        policies: providerCommentPolicies,
+        policies: providerReplyPolicies,
     })
     const access = createAccessStore(options.database)
     const manual = createManualStore(options.database)
@@ -38,7 +39,7 @@ export function createPublicationRepliesService(options: {
             return null
         const execution = editor.profile.profile.execution
         if (execution.kind !== 'built_in') return null
-        const policy = commentPolicy(execution.contractId)
+        const policy = replyPolicy(execution.contractId)
         const source = providerEngagement(execution.contractId)?.resolveReply(
             editor.publication.externalId,
             editor.publication.externalUrl
@@ -50,13 +51,21 @@ export function createPublicationRepliesService(options: {
                   did: source.accountId,
                   origin: source.origin,
                   channelId: editor.publication.channelId,
+                  deliveryMode: editor.publication.deliveryMode,
               }
             : null
     }
 
     async function connection(projectId: string, publicationId: string, subjectId: string) {
         const source = await identity(projectId, publicationId, subjectId)
-        if (!source) return null
+        if (!source || source.deliveryMode !== 'automatic') return { kind: 'unavailable' as const }
+        const verified = await verifyPublishedDestination(
+            options.database,
+            projectId,
+            publicationId,
+            source.channelId
+        )
+        if (!verified.ok) return { kind: 'destination_changed' as const }
         const connected = await options.publisher.publisherStore.getPublisherConnection(
             projectId,
             source.channelId,
@@ -67,26 +76,29 @@ export function createPublicationRepliesService(options: {
             connected.state !== 'active' ||
             connected.kind !== source.providerId ||
             connected.providerId !== source.providerId ||
-            (connected.destination?.id ?? connected.externalAccountId) !==
-                connected.externalAccountId
+            (!providerEngagement(source.providerId)?.allowsDelegatedDestination &&
+                (connected.destination?.id ?? connected.externalAccountId) !==
+                    connected.externalAccountId)
         )
-            return null
-        if (
-            commentPolicy(source.providerId)?.identityFailure(
-                {
-                    rootUri: source.rootUri,
-                    accountId: source.did ?? '',
-                    instanceOrigin: source.origin,
-                },
-                {
-                    accountId: connected.externalAccountId,
-                    endpointUrl: connected.endpointUrl,
-                    scopes: JSON.stringify(connected.scopes),
-                }
-            )
+            return { kind: 'unavailable' as const }
+        const identityFailure = replyPolicy(source.providerId)?.identityFailure(
+            {
+                rootUri: source.rootUri,
+                accountId: source.did ?? '',
+                instanceOrigin: source.origin,
+            },
+            {
+                accountId: connected.externalAccountId,
+                endpointUrl: connected.endpointUrl,
+                scopes: JSON.stringify(connected.scopes),
+            }
         )
-            return null
-        return { source, connected }
+        if (identityFailure === 'account') return { kind: 'destination_changed' as const }
+        if (identityFailure) return { kind: 'unavailable' as const }
+        const canReply = providerEngagement(source.providerId)?.canReply
+        if (canReply && !(await canReply(options.publisher, connected)))
+            return { kind: 'unavailable' as const }
+        return { kind: 'ready' as const, source, connected }
     }
     async function perform(
         work: PublicationReplyWork,
@@ -101,9 +113,12 @@ export function createPublicationRepliesService(options: {
                 .get(work.projectId, work.actorId)
             const pinned = author?.subjectId
                 ? await connection(work.projectId, work.publicationId, author.subjectId)
-                : null
+                : { kind: 'unavailable' as const }
+            if (pinned.kind === 'destination_changed') {
+                return failed('The confirmed publication does not belong to the connected account')
+            }
             if (
-                !pinned ||
+                pinned.kind !== 'ready' ||
                 pinned.connected.id !== work.connectionId ||
                 pinned.connected.credentialId !== work.credentialId ||
                 pinned.source.providerId !== work.providerId ||
@@ -119,8 +134,9 @@ export function createPublicationRepliesService(options: {
             }
             const provider = providerEngagement(work.providerId)
             if (!provider) return failed('The reply provider is unavailable')
-            return await provider.reply(work, {
+            const outcome = await provider.reply(work, {
                 publisher: options.publisher,
+                connection: pinned.connected,
                 restoreSession: options.restoreSession,
                 contextFetcher: options.contextFetcher,
                 signal,
@@ -130,6 +146,9 @@ export function createPublicationRepliesService(options: {
                     dispatched = true
                 },
             })
+            return !dispatched && outcome.type === 'permanent_failure'
+                ? { ...outcome, beforeDispatch: true }
+                : outcome
         } catch {
             if (dispatched)
                 return {
@@ -165,12 +184,15 @@ export function createPublicationRepliesService(options: {
             return {
                 ...page,
                 provider: source.providerId,
-                textLimit: commentPolicy(source.providerId)!.textLimit,
+                textLimit: replyPolicy(source.providerId)!.textLimit,
                 instanceOrigin: source.origin,
                 canReply:
-                    ready !== null &&
+                    ready.kind === 'ready' &&
                     (await access.canAccessProject(projectId, subjectId, 'editor')),
-                accountName: ready?.connected.externalAccountName ?? ready?.source.did ?? null,
+                accountName:
+                    ready.kind === 'ready'
+                        ? (ready.connected.externalAccountName ?? ready.source.did ?? null)
+                        : null,
             }
         },
         async create(input: {
@@ -183,28 +205,40 @@ export function createPublicationRepliesService(options: {
         }) {
             const source = await identity(input.projectId, input.publicationId, input.subjectId)
             if (!source || providerEngagement(source.providerId)?.textValid(input.text) !== true)
-                return null
+                return { kind: 'conflict' as const }
             if (
                 !providerEngagement(source.providerId)?.parentAllowed(
                     input.parentUri,
                     source.origin
                 )
             )
-                return null
+                return { kind: 'conflict' as const }
             // Retrying an accepted request after a lost HTTP response must return that same request.
             const existing = await store.get(input.requestId)
             if (existing) {
                 const page = await store.list(input.projectId, input.publicationId, input.subjectId)
-                return page &&
+                if (
+                    page &&
                     existing.projectId === input.projectId &&
                     existing.publicationId === input.publicationId &&
                     existing.text === input.text &&
                     existing.parentUri === input.parentUri
-                    ? store.create({ ...existing, subjectId: input.subjectId, now: now() })
-                    : null
+                ) {
+                    const reply = await store.create({
+                        ...existing,
+                        subjectId: input.subjectId,
+                        now: now(),
+                    })
+                    return reply
+                        ? { kind: 'created' as const, reply }
+                        : { kind: 'conflict' as const }
+                }
+                return { kind: 'conflict' as const }
             }
             const ready = await connection(input.projectId, input.publicationId, input.subjectId)
-            if (!ready) return null
+            if (ready.kind === 'destination_changed')
+                return { kind: 'destination_changed' as const }
+            if (ready.kind !== 'ready') return { kind: 'conflict' as const }
             const snapshot = await options.database.sql
                 .statement<{ snapshot: string | null }, [string, string, string]>(
                     'select snapshot_json as snapshot from publication_comment_snapshots where project_id = ?1 and publication_id = ?2 and root_uri = ?3'
@@ -219,13 +253,15 @@ export function createPublicationRepliesService(options: {
                     decoded.rootUri === ready.source.rootUri &&
                     decoded.comments.some(
                         comment =>
-                            comment?.id === input.parentUri && comment.availability === 'available'
+                            comment?.id === input.parentUri &&
+                            comment.availability === 'available' &&
+                            comment.canReply !== false
                     )
             } catch {
-                return null
+                return { kind: 'conflict' as const }
             }
-            if (!includesParent) return null
-            return store.create({
+            if (!includesParent) return { kind: 'conflict' as const }
+            const reply = await store.create({
                 id: input.requestId,
                 projectId: input.projectId,
                 publicationId: input.publicationId,
@@ -241,6 +277,7 @@ export function createPublicationRepliesService(options: {
                 recordKey: providerEngagement(ready.source.providerId)!.recordKey(input.requestId),
                 now: now(),
             })
+            return reply ? { kind: 'created' as const, reply } : { kind: 'conflict' as const }
         },
         processDueEvent,
         async processDueEvents() {
@@ -249,6 +286,6 @@ export function createPublicationRepliesService(options: {
     }
 }
 function failed(errorMessage: string): ExternalEffectOutcome {
-    return { type: 'permanent_failure', effectOccurred: false, errorMessage }
+    return { type: 'permanent_failure', beforeDispatch: true, effectOccurred: false, errorMessage }
 }
 export type PublicationRepliesService = ReturnType<typeof createPublicationRepliesService>

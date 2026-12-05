@@ -14,7 +14,13 @@ import {
 } from '@atproto/oauth-client'
 import { buildAtprotoLoopbackClientMetadata } from '@atproto/oauth-types'
 
-import { BLUESKY_IMAGE_SCOPES, BLUESKY_REQUIRED_SCOPES } from './contract'
+import {
+    BLUESKY_IMAGE_SCOPES,
+    BLUESKY_PRE_DELETE_REQUIRED_SCOPES,
+    BLUESKY_PRE_PIN_REQUIRED_SCOPES,
+    BLUESKY_PRE_ENGAGEMENT_REQUIRED_SCOPES,
+    BLUESKY_REQUIRED_SCOPES,
+} from './contract'
 
 const BLUESKY_SCOPE = BLUESKY_REQUIRED_SCOPES.join(' ')
 
@@ -308,7 +314,7 @@ export function createBlueskyOAuthClient(
     })
 }
 
-/** Older loopback credentials were issued to a client ID containing image-only scopes. */
+/** Older loopback credentials were issued to a client ID with earlier scopes. */
 export function blueskySessionClientMetadata(
     metadata: BlueskyOAuthClientMetadata,
     serializedSession: string
@@ -316,19 +322,37 @@ export function blueskySessionClientMetadata(
     if (!metadata.client_id?.startsWith('http://localhost')) return metadata
     const redirectUri = metadata.redirect_uris[0]
     if (!redirectUri) throw new Error('The Bluesky loopback redirect is unavailable')
-    const legacy = buildAtprotoLoopbackClientMetadata({
+    const legacyImageOnly = buildAtprotoLoopbackClientMetadata({
         redirect_uris: [redirectUri],
         scope: BLUESKY_IMAGE_SCOPES.join(' '),
     })
+    const legacyWithoutDelete = buildAtprotoLoopbackClientMetadata({
+        redirect_uris: [redirectUri],
+        scope: BLUESKY_PRE_DELETE_REQUIRED_SCOPES.join(' '),
+    })
+    const legacyWithoutPin = buildAtprotoLoopbackClientMetadata({
+        redirect_uris: [redirectUri],
+        scope: BLUESKY_PRE_PIN_REQUIRED_SCOPES.join(' '),
+    })
+    const legacyWithoutEngagement = buildAtprotoLoopbackClientMetadata({
+        redirect_uris: [redirectUri],
+        scope: BLUESKY_PRE_ENGAGEMENT_REQUIRED_SCOPES.join(' '),
+    })
     const stored = JSON.parse(serializedSession) as { postdotClientId?: string }
     if (stored.postdotClientId === metadata.client_id) return metadata
-    if (stored.postdotClientId !== undefined && stored.postdotClientId !== legacy.client_id) {
+    if (stored.postdotClientId === legacyWithoutEngagement.client_id) return legacyWithoutEngagement
+    if (stored.postdotClientId === legacyWithoutPin.client_id) return legacyWithoutPin
+    if (stored.postdotClientId === legacyWithoutDelete.client_id) return legacyWithoutDelete
+    if (
+        stored.postdotClientId !== undefined &&
+        stored.postdotClientId !== legacyImageOnly.client_id
+    ) {
         throw new Error(
             'The stored Bluesky client identity does not match the configured application'
         )
     }
-    // Credentials created before identity capture necessarily used the legacy ID.
-    return legacy
+    // Credentials created before identity capture necessarily used the legacy image-only ID.
+    return legacyImageOnly
 }
 
 export async function restoreBlueskySession(options: {

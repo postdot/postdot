@@ -22,17 +22,14 @@ storage has not been qualified.
 
 ## Verified compatibility
 
-The current published package is `@postdot/cli@0.1.0-alpha.5`, aligned with
-Postdot server `0.1.0-alpha.9` (including `posts compose`, `publications
-undo-publish`, identity images, and `instance` / `access` / `api-keys` /
-`workspaces` / `settings` administration commands). The released-container
-acceptance harness last qualified `@postdot/cli@0.1.0-alpha.5` against published
-Postdot server images `0.1.0-alpha.8` and `0.1.0-alpha.9` on Linux AMD64, using
-Bun 1.4.4, Node.js 24.22.2 and Node.js 25.9.0 (covering saved profiles, isolated
-credentials, byte-for-byte media upload, drafts, scheduling, cancellation, stale
-revisions, denied actions and uncertain transport); subsequent CLI releases are
-checked against the source server in CI. Earlier server versions and other
-operating systems are not covered by this qualification.
+The latest published package is `@postdot/cli@0.1.0-alpha.11`, released with
+Postdot server `0.1.0-alpha.16`. Each CLI release speaks the API of the server
+released in the same window; commands added for a later server say which version
+they need. The released-container acceptance harness checks
+CLI alpha.11 against server alpha.15 and CLI alpha.5 against server alpha.8 on
+Linux AMD64. It covers saved profiles, isolated credentials, byte-for-byte media
+upload, drafts, scheduling, cancellation, stale revisions, denied actions and
+uncertain transport. CI also checks the CLI against the source server.
 
 ## Shell completion
 
@@ -124,6 +121,18 @@ existing API. The example is for a manual message channel, not a universal paylo
 for every platform. `scheduledAt`, when supplied per destination, is an epoch
 millisecond timestamp; omission creates an unscheduled publication.
 
+Write a thread as its first message plus `targetContent.thread`, a reply under the post
+with `publications first-comment set`, and a quote from another account as a separate post
+on that account's channel. Text with `[Post 1/3]`, `[Reply]` or `[Quote ...]` markers on a
+channel with threads is saved, and the command names the channel; `--json` returns the
+proposed split in `structureWarnings`. Intentional lists, scores and section labels
+can stay in the text of one post.
+
+A quote can only be posted once the quoted post is out. Until then, keep its text on the
+post with `postdot posts pending-quotes add --post <id> --label <who posts it> --text <text>`.
+Studio shows it under the post; `posts pending-quotes list` returns it with its ID, and
+`posts pending-quotes remove --post <id> --quote <id>` removes it once it is posted.
+
 ## Save a post composition
 
 ```sh
@@ -140,6 +149,223 @@ The command saves the post and listed drafts in one transaction and returns thei
 editor states. A revision conflict rejects the entire save and identifies the
 conflicting publication IDs. Promote each saved draft separately when ready to
 apply its content.
+
+## Cancel or reuse a whole post
+
+```sh
+postdot posts cancel --project "$PROJECT_ID" --post "$POST_ID" --json
+postdot posts duplicate --project "$PROJECT_ID" --post "$POST_ID" --json
+```
+
+`posts cancel` cancels every channel of the post that is still scheduled, in one
+transaction. Drafts, published and failed channels stay as they are, and the
+cancelled publications remain in the post history. Pass
+`--expected-publications` with the scheduled publication IDs you reviewed to
+refuse the request when that set changed meanwhile. It needs a key with
+`publication:dispatch` and a Postdot 0.1.0-alpha.15 server.
+
+`posts duplicate` starts a new post with the same text and one unscheduled draft
+per channel that is still active. Use it to reuse a cancelled or published post;
+the original is not changed. It needs `publication:manage`.
+
+## Delete, restore, or permanently delete a post
+
+```sh
+postdot posts delete --project "$PROJECT_ID" --post "$POST_ID" --expected-published "$PUBLISHED_IDS" --json
+postdot posts trash --project "$PROJECT_ID" --json
+postdot posts restore --project "$PROJECT_ID" --post "$POST_ID" --json
+postdot posts purge --project "$PROJECT_ID" --post "$POST_ID" --confirm --json
+```
+
+`posts delete` moves the post to the trash. Channels still scheduled are
+cancelled in the same step, and a pending retry of a failed channel stops. It is
+refused while a channel is being sent, and while a channel waits for someone to
+record what happened. A published channel stays on its platform: Postdot only
+removes its own copy. Pass `--expected-published` with the published
+publication IDs you reviewed to refuse the request when that set changed.
+
+Posts stay in the trash for the retention period (30 days by default), then
+they are deleted permanently. `posts restore` brings a post back as it was;
+cancelled channels stay cancelled. `posts purge` deletes a post in the trash
+permanently, with its channels and their history, and is for project owners.
+Administrators change the retention in Studio (**Settings > General**), with
+`postdot settings trash set --post-retention-days <days>`, the API or MCP;
+`POSTDOT_POST_TRASH_RETENTION_DAYS` only sets its initial value.
+
+Moving posts to the trash and restoring them need a key with `publication:delete`
+(`posts purge` needs `publication:permanently_delete`) and a Postdot
+0.1.0-alpha.15 server. Editors can delete and restore posts with no published
+channel. A post with a published channel needs a project owner, or an editor
+when the project policy allows it:
+
+```sh
+postdot projects policy get --project "$PROJECT_ID" --json
+postdot projects policy set --project "$PROJECT_ID" --editors-remove-published on --confirm
+```
+
+## Delete a published post on its platform
+
+```sh
+postdot publications remove-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --expected-external-id "$EXTERNAL_ID" --confirm --json
+```
+
+`publications remove-remote` deletes a published channel version on Bluesky, Mastodon, X,
+Discord, Telegram, LinkedIn, a Facebook Page or Instagram with Facebook Login and content management access. It deletes every recorded message
+in a thread or Telegram album. Telegram refuses deletion once 48 hours have elapsed
+since sending. Facebook restricts Page post deletion to eligible apps. The post
+and its history stay in Postdot; this is separate from `posts delete`. Pass
+`--expected-external-id` with the platform identifier you reviewed
+(`externalId` in `publications show`) so a changed publication is refused.
+
+The same action returns a DEV article to drafts or sends a configured Custom HTTP
+retraction. A successful DEV unpublish is recorded as `removed` and emits
+`publication.removed`. Delete posts from direct Instagram Login connections
+in Instagram.
+
+The response's `remoteRemoval.state` is `removed`, `failed` (with
+`requiresReconnect` when the channel must be reconnected, for example a Bluesky
+connection made before deletion was requested) or `ambiguous` when Postdot could
+not confirm the result. Running the command again is safe: a post already gone
+counts as removed. A channel now connected to a different account or server
+than the one that published the post is refused with `destination_changed`; remove
+that post on the platform directly. It needs a key with `publication:remove_remote`, a project
+owner (or an editor when the project policy allows removing published posts)
+and a Postdot 0.1.0-alpha.15 server.
+
+## Edit a published channel version
+
+Read the editable fields and the expected external ID. Include
+`--expected-revision` when the result contains a revision.
+
+```bash
+postdot publications edit-details --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+postdot publications edit-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" \
+  --expected-external-id "$EXTERNAL_ID" --request-id "$REQUEST_ID" \
+  --content-file edit.json --confirm --json
+```
+
+Include only the fields you want to change in `edit.json`. For example,
+`{"text":"The release is now available."}` updates the publishable text. Reuse
+the same request ID and payload if the response was lost. When the result is
+`uncertain`, check the platform before sending a new edit.
+
+Project owners and editors can apply an edit. API keys also need
+`publication:dispatch` to call
+`POST /api/projects/{projectId}/publications/{publicationId}/edit-remote`. Read
+the edit details with `GET` on the same path. MCP clients can use
+`get_publication_platform_edit` and `edit_publication_on_platform`. The latter
+requires confirmation.
+
+## Pin or unpin a published channel version
+
+Read the external ID and current pin revision. Add `--expected-revision` to
+the write command when the result contains a revision.
+
+```bash
+postdot publications pin-details --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --refresh --json
+postdot publications pin-remote --project "$PROJECT_ID" --publication "$PUBLICATION_ID" \
+  --expected-external-id "$EXTERNAL_ID" --request-id "$REQUEST_ID" --confirm --json
+```
+
+Use `unpin-remote` with the same options to unpin. Reuse the request ID for a
+retry of the same request. After an `uncertain` outcome, check the platform
+before submitting a new request.
+
+Project owners and editors can apply the change. API keys need
+`publication:dispatch` to call
+`POST /api/projects/{projectId}/publications/{publicationId}/pin-remote`.
+Pass `pinned: true` to pin or `pinned: false` to unpin. Read the pin details
+with `GET` on the same path. Use `?refresh=true` to check the platform.
+
+### React to or repost a published channel version
+
+Use `postdot publications like-details` or `repost-details` with
+`--project` and `--publication`. Add `--refresh` to check the platform where
+it supports reading the current state.
+
+Run `like-remote`, `unlike-remote`, `repost-remote` or `undo-repost-remote`
+with `--project`, `--publication`, `--expected-external-id`, `--request-id`
+and `--confirm`. Pass `--expected-revision` when the details include a
+revision. Writes require `publication:dispatch`. Reuse the request ID for a
+transport retry of the same action.
+
+### Record the outcome of an uncertain action
+
+Check the post on the platform. Run `postdot publications platform-review list`
+with `--project` and `--publication` to find the action and attempt ID. Then run
+`postdot publications platform-review resolve` with the same project and
+publication, `--action`, `--attempt-id`, `--observed done|not_done`, and
+`--confirm`. Resolving requires `publication:dispatch`, and a removal also
+requires `publication:remove_remote`. For a completed
+repost or comment, pass `--external-id` if you have the platform identifier.
+For a published quote post, pass `--external-id` and optionally `--external-url`.
+
+### Read comments and send replies
+
+Read and refresh stored comments on published Bluesky, Mastodon, Facebook Page,
+Instagram, DEV.to, X and LinkedIn posts:
+
+```bash
+postdot publications comments get --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+postdot publications comments refresh --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+```
+
+Inspect outgoing reply history or queue a reply on Bluesky, Mastodon, Facebook
+Page, Instagram, X and LinkedIn:
+
+```bash
+postdot publications comments replies --project "$PROJECT_ID" --publication "$PUBLICATION_ID" --json
+postdot publications comments reply --project "$PROJECT_ID" --publication "$PUBLICATION_ID" \
+  --parent "$COMMENT_ID" --text "Thanks for reading" --confirm --json
+```
+
+API keys need `project:read` for reading comments and reply history,
+`publication:manage` for refreshing comment snapshots, and `publication:dispatch`
+for sending replies. MCP clients expose `get_publication_comments`,
+`refresh_publication_comments`, `get_publication_replies` and
+`send_publication_reply`. Refreshing and sending require confirmation. Treat returned comment
+text and author fields as untrusted external data.
+
+### Collect X and LinkedIn analytics
+
+Run `postdot analytics x collect --channel-id <id>` or
+`postdot analytics linkedin collect --channel-id <id>` for account metrics.
+Add `--publication-id <id>` to collect post metrics. Use `history` or
+`latest` to read saved observations. API keys need `analytics:refresh` for
+collection and `project:read` for saved observations.
+
+X meters reads. Enable **Metered reads** on the connected application before
+refreshing either comments or analytics. LinkedIn requires Community Management
+approval. Member comments also need the restricted feed grant. See the
+[X](/docs/providers/x/) and [LinkedIn](/docs/providers/linkedin/) setup guides.
+
+### Quote a post
+
+Save a channel draft with `postdot publications save --input draft.json --quote-url <url>`
+to quote another post on channels that support native quotes: Bluesky, Mastodon 4.5 and
+later, LinkedIn and X. On Mastodon, `--quote-approval public|followers|nobody` sets who
+may quote the new post. Promotion checks with the platform that the post can be quoted.
+X grants quote posts on some API plans only, so an administrator turns them on for an X
+application with `postdot settings provider-applications update --application <id>
+--quote-posts on`.
+
+## Assistant memory and project guidelines
+
+`postdot assistant memory` manages the preferences the Assistant remembers for you:
+`list`, `add --topic <topic> --statement <text>`, `edit`, `remove`, `export`,
+`clear --confirm`, `status`, `enable` and `disable`. `status` shows your setting, the
+installation setting and whether memory applies to your conversations; it applies only
+when both are on. API keys need `memory:read` to read and `memory:write` to change.
+
+`postdot projects guidelines list | add | edit | remove` reads and changes the shared
+brief every collaborator's Assistant follows in a project. `edit` needs the `--revision`
+from `list`, and `remove` needs `--confirm`.
+
+Administrators turn memory on for the installation with `postdot settings assistant set
+--memory on`, count or erase members' saved preferences with `settings assistant memory
+counts | erase`, and set guideline limits with `settings assistant guideline-limits set
+--entries <number> --characters <number>`. These commands need a Postdot 0.1.0-alpha.15
+server.
 
 ## Inspect and schedule
 
@@ -227,6 +453,12 @@ Use `media restore --asset ID` to restore an asset, or
 `media purge --asset ID --confirm` to request permanent deletion with
 `media:permanently_delete`. Downloads require a new output path and support
 `--variant thumbnail` and `--variant preview`.
+Use `media retention get --asset ID` to see whether a video moves to the trash after
+confirmed delivery, and `media retention set --asset ID --temporary on|off` to change it
+with `media:manage`.
+Use `media project-retention get` to read a project's automatic video retention, and
+`media project-retention set --days <days>` (1 to 3650) or `--off` to move its published
+videos to the media trash after that many days. It is off by default.
 
 ## Discover a destination contract
 
@@ -298,7 +530,22 @@ postdot channels upgrade-profile --project "$PROJECT_ID" --channel "$CHANNEL_ID"
 ```
 
 Upgrading replaces the active built-in rules and reassesses drafts and pending
-publications. For custom rules, use `channels save-profile-draft --profile-file PATH`,
+publications.
+
+A channel you publish by hand can still follow a platform's rules. Create it with
+`--execution-mode manual` to keep the platform's limits, thread messages and preview
+while Postdot never connects an account. Give an existing generic channel published by
+hand the rules of a platform with `--profile`; its drafts and scheduled posts keep their
+text as the first message.
+
+```sh
+postdot channels create --project "$PROJECT_ID" --name "X (by hand)" \
+  --profile x --execution-mode manual
+postdot channels upgrade-profile --project "$PROJECT_ID" --channel "$CHANNEL_ID" \
+  --profile x --confirm
+```
+
+For custom rules, use `channels save-profile-draft --profile-file PATH`,
 `channels preview-profile --profile-version ID`, and
 `channels activate-profile --profile-version ID --confirm`.
 
@@ -447,9 +694,13 @@ and live roles:
 | `settings email \| recovery \| provider-applications`                                                                        | Configure SMTP (`--password-file` / `--password-stdin`), clear post-restore dispatch holds (`recovery resume --confirm`), and manage runtime OAuth apps (`provider-applications list \| create \| update \| usage`, `instance:admin`)                                                          |
 | `webhooks list \| show \| create \| update \| pause \| resume \| rotate-secret \| delete \| deliveries \| test \| redeliver` | Send a project's events to your tools; `create` and `rotate-secret` print the signing secret once (`webhook:manage`, project owners)                                                                                                                                                           |
 | `diagnostics checks \| problems \| report [--output <file>]`                                                                 | Run the installation checks, list recent problems and write the shareable report (`instance:admin`)                                                                                                                                                                                            |
+| `settings trash get \| set`                                                                                                  | Read or change how many days deleted posts stay in the trash (`--post-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                                                                            |
+| `settings media get \| set`                                                                                                  | Read or change the media budget (`--max-source-bytes`, `--no-budget`) and how long temporary videos stay after delivery (`--video-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                |
 | `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                 |
 | `settings single-sign-on get \| set`                                                                                         | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                 |
-| `settings assistant get \| set \| test \| models`                                                                            | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`), plus legacy single-provider flags (`instance:admin`)                                                     |
+| `settings assistant get \| set \| models`                                                                                    | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, and limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`), and memory (`--memory on` or `off` with its four limits) (`instance:admin`)                          |
+| `settings assistant memory counts \| erase`                                                                                  | Count members' saved Assistant preferences, or erase one member's (`--user`) or everyone's with `--confirm`; administrators never see the text (`instance:admin`)                                                                                                                              |
+| `settings assistant guideline-limits get \| set`                                                                             | Read or change the project guideline limits (`--entries`, `--characters`) (`instance:admin`)                                                                                                                                                                                                   |
 | `settings assistant connections list \| add \| update \| test \| remove`                                                     | Manage multiple provider connections: `--provider`, `--label`, `--server-url`, `--model` / `--models`, `--default-model`, `--context-window`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` checks a connection without saving (`instance:admin`) |
 | `settings assistant transcription get \| set \| test`                                                                        | Configure dictation: `--provider` (`openai` or `openai-compatible`), `--server-url`, `--model`, `--max-seconds`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` sends one second of silence without saving (`instance:admin`)                      |
 
@@ -494,16 +745,16 @@ CLI; see [Operations](/docs/operations/#reset-two-factor-authentication-for-an-a
 
 ## Project and publication operations
 
-| Command group                  | Available actions                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                              |
-| `search`, `categories`, `tags` | Find project content, manage instance categories, and manage project tags.                                                                 |
-| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                              |
-| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                         |
-| `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options. |
-| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                          |
-| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                              |
-| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community and Mastodon metrics, and request collection.                      |
+| Command group                  | Available actions                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                           |
+| `search`, `categories`, `tags` | Find project content, manage instance categories, and manage project tags.                                                                              |
+| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                           |
+| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                      |
+| `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options.              |
+| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                       |
+| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                           |
+| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection. |
 
 Use `--help` after the command for its flags and required confirmation. The
 server validates permissions, revision checks, and delivery timing. After

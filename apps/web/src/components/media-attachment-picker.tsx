@@ -112,6 +112,11 @@ export interface MediaAttachmentPickerProps {
     /** Receives every failure the picker reports, so the caller can treat an ended session. */
     readonly onError?: (error: unknown) => void
     readonly triggerContainer?: HTMLElement | null
+    /** Custom inline trigger renderer (for example the Assistant composer's + attach menu). */
+    readonly renderTrigger?: (actions: {
+        readonly disabled: boolean
+        readonly onOpenLibrary: () => void
+    }) => ReactNode
     /** False where the compose page's keyboard shortcut does not apply, such as the assistant. */
     readonly attachmentShortcut?: boolean
     readonly renderHeader?: (actions: {
@@ -171,6 +176,7 @@ function MediaAttachmentPickerView({
     onError,
     renderHeader,
     triggerContainer,
+    renderTrigger,
     attachmentShortcut = true,
     disabled = false,
     readOnly = false,
@@ -1253,13 +1259,15 @@ function MediaAttachmentPickerView({
                 setAssets(current => upsertAssets(current, [editedAsset]).slice(0, MEDIA_PAGE_SIZE))
             }
 
-            const sourceSelection = value.find(item => item.assetId === sourceAssetId)
+            // The selection as it is now: attachments can change while the edit uploads.
+            const selection = currentValueRef.current
+            const sourceSelection = selection.find(item => item.assetId === sourceAssetId)
             const draftSelection = pendingLibrarySelectionRef.current?.find(
                 item => item.assetId === sourceAssetId
             )
             if (sourceSelection !== undefined) {
                 const defaultAccessibilityText = editedAsset.asset.defaultAccessibilityText
-                const nextValue = value.map(item => {
+                const nextValue = selection.map(item => {
                     if (item.assetId !== sourceAssetId) return item
                     if (item.accessibilityText !== undefined) {
                         return { ...item, assetId: editedAsset.asset.id }
@@ -1272,7 +1280,7 @@ function MediaAttachmentPickerView({
                           }
                 })
                 currentValueRef.current = nextValue
-                onChange(nextValue)
+                onChangeRef.current(nextValue)
             } else if (draftSelection !== undefined) {
                 const defaultAccessibilityText = editedAsset.asset.defaultAccessibilityText
                 const nextDraft = (pendingLibrarySelectionRef.current ?? []).map(item => {
@@ -1585,7 +1593,12 @@ function MediaAttachmentPickerView({
         uploading,
     })
 
-    const attachmentTrigger = (
+    const attachmentTrigger = renderTrigger ? (
+        renderTrigger({
+            disabled: interactionLocked,
+            onOpenLibrary: openAttachmentLibrary,
+        })
+    ) : (
         <IconButton
             {...(attachmentShortcut ? { shortcut: `${getModifierKey()}⇧M` } : {})}
             type="button"
@@ -1618,7 +1631,7 @@ function MediaAttachmentPickerView({
                           ? 'pt-1'
                           : manageOnly
                             ? 'flex min-h-[calc(100vh-12rem)] flex-col gap-4'
-                            : 'rounded-lg bg-muted p-4 sm:p-5'
+                            : 'rounded-lg bg-muted p-4 page-sm:p-5'
                 }`}>
                 {!readOnly && queuedFiles.length > 0 ? (
                     <div data-media-upload-queue="true" className="mb-4 space-y-2">
@@ -1801,7 +1814,7 @@ function MediaAttachmentPickerView({
                                         ? 'flex items-center justify-between gap-3'
                                         : compact
                                           ? 'flex items-center justify-between gap-3'
-                                          : 'flex flex-col justify-between gap-3 sm:flex-row sm:items-center'
+                                          : 'flex flex-col justify-between gap-3 page-sm:flex-row page-sm:items-center'
                                 }>
                                 {!inline ? (
                                     <div>
@@ -1912,7 +1925,7 @@ function MediaAttachmentPickerView({
                         ) : usableAssets.length > 0 ? (
                             <MediaAssetCollection
                                 assets={usableAssets}
-                                className="mt-4 sm:grid-cols-2"
+                                className="mt-4 page-sm:grid-cols-2"
                                 interactionDisabled={interactionLocked}
                                 layout="list"
                                 onAccessibilityTextChange={updateAccessibilityText}
@@ -2119,6 +2132,7 @@ function MediaAttachmentPickerView({
             />
             <MediaInformationDialog
                 asset={informationAsset}
+                canEdit={canManageLibrary}
                 onOpenChange={open => {
                     if (!open) {
                         setInformationAsset(null)
@@ -2174,7 +2188,7 @@ function CompactMediaPreview({
             dragControls={dragControls}
             whileDrag={reduceMotion ? undefined : { scale: 1.06 }}
             data-media-selection-preview={asset !== undefined ? 'true' : undefined}
-            className="relative flex min-w-0 max-w-full flex-col items-start gap-2 pt-1.5 pr-1.5 sm:flex-row">
+            className="relative flex min-w-0 max-w-full flex-col items-start gap-2 pt-1.5 pr-1.5 page-sm:flex-row">
             <div
                 data-media-reorderable={asset !== undefined && total > 1 ? 'true' : undefined}
                 className="group relative size-16 shrink-0 rounded-md bg-surface-field">
@@ -2253,7 +2267,7 @@ function CompactMediaPreview({
                 ) : null}
             </div>
             {showAccessibilityText && asset !== undefined ? (
-                <Field className="min-w-0 w-full max-w-full gap-1 sm:w-56">
+                <Field className="min-w-0 w-full max-w-full gap-1 page-sm:w-56">
                     <FieldLabel className="text-xs" htmlFor={accessibilityInputId}>
                         {m.media_accessibility_text()}
                     </FieldLabel>

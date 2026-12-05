@@ -27,6 +27,7 @@
         "test:e2e": "playwright test && bun run test:e2e:password-reset",
         "test:e2e:password-reset": "bun run scripts/e2e-password-reset.ts",
         "test:e2e:affected": "bun run scripts/e2e-affected.ts",
+        "verify:changed": "bun run scripts/verify-changed.ts",
         "screenshots": "bun run scripts/product-screenshots.ts",
         "test:e2e:parallel": "bun run scripts/e2e-parallel.ts",
         "test:container:recovery": "bun run scripts/production-container-recovery.ts",
@@ -41,7 +42,11 @@
         "prepare": "husky",
         "storybook": "bun run --cwd packages/ui storybook",
         "autonomos": "autonomos",
-        "postdot": "bun run scripts/postdot.ts"
+        "postdot": "bun run scripts/postdot.ts",
+        "release:preflight": "bun run scripts/release-preflight.ts",
+        "release:version": "cd integrations && npm ci --ignore-scripts --no-audit --no-fund && npm run version-packages",
+        "release:pins": "bun run scripts/release-pins.ts",
+        "notices": "bun run scripts/dependency-notices.ts"
     },
     "dependencies": {
         "@postdot/client": "workspace:*"
@@ -56,7 +61,7 @@
         "@tala-tools/oxfmt": "0.0.3",
         "@tala-tools/oxlint": "0.0.3",
         "@tala-tools/tsconfig": "0.1.2",
-        "@types/bun": "1.4.4",
+        "@types/bun": "1.4.5",
         "@types/node": "26.6.11",
         "cspell": "^10.6.0",
         "husky": "9.1.7",
@@ -68,6 +73,10 @@
         "turbo": "^2.11.13",
         "typescript": "7.0.2",
         "wrangler": "4.169.1"
+    },
+    "overrides": {
+        "cross-spawn": "^7.1.0",
+        "ws": "^8.23.0"
     },
     "engines": {
         "bun": ">=1.4.4"

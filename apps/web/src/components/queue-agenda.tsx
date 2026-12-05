@@ -1,0 +1,763 @@
+import { Button } from '@postdot/ui/components/button'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+    DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@postdot/ui/components/tooltip'
+import { cn } from '@postdot/ui/lib/utils'
+import { CheckIcon } from '@solar-icons/react/linear/check'
+import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
+import { CopyIcon } from '@solar-icons/react/linear/copy'
+import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
+import { EyeIcon } from '@solar-icons/react/linear/eye'
+import { ForbiddenCircleIcon } from '@solar-icons/react/linear/forbidden-circle'
+import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { LinkIcon } from '@solar-icons/react/linear/link'
+import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
+import { PenIcon } from '@solar-icons/react/linear/pen'
+import { RestartIcon } from '@solar-icons/react/linear/restart'
+import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
+import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
+import { Link } from '@tanstack/react-router'
+import { memo, useMemo, type ReactNode } from 'react'
+
+import {
+    SelectionCheckbox,
+    formatSchedule,
+    publicationStateLabel,
+    publicationStatusTone,
+    useCopyPublicationLink,
+} from '@/components/dashboard-publication-parts'
+import { ChannelAvatar } from '@/components/identity-visuals'
+import { statusDotClass } from '@/components/status-text'
+import { api, type Channel, type PublicationSummary } from '@/lib/api'
+import { formatProjectDateTime, formatProjectTime } from '@/lib/date-time'
+import { formatNumber } from '@/lib/format'
+import { useLanguage } from '@/lib/i18n'
+import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
+import { canEditPublication, canRecordManualPublication } from '@/lib/publication-lifecycle'
+import {
+    agendaSections,
+    deliveredAt,
+    isEditSort,
+    type AgendaItem,
+    type AgendaSectionId as SectionId,
+    type PublicationQueueSort,
+} from '@/lib/publication-queue'
+import * as m from '@/paraglide/messages.js'
+
+type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
+
+export interface QueueAgendaActions {
+    readonly onPublish?: (publicationId: string) => Promise<boolean>
+    readonly onUndoPublish?: (publicationId: string) => Promise<boolean>
+    readonly onRetry?: (publicationId: string) => Promise<boolean>
+    readonly onDeleteDraft?: (publication: PublicationSummary) => void
+    readonly onDuplicateDraft?: (publicationId: string) => void
+    readonly onDuplicatePost?: (postId: string) => void
+    /** Offered on a post with scheduled channels: cancels all of them in one step. */
+    readonly onCancelPost?: (
+        postId: string,
+        scheduledPublications: readonly PublicationSummary[]
+    ) => void
+    /** Moves the whole post to the trash (ADR-107). */
+    readonly onDeletePost?: (postId: string, visible: readonly PublicationSummary[]) => void
+}
+
+/**
+ * Queue as an agenda (UX-774): the list counterpart of the calendar. Work is grouped by when
+ * it happens (Today, Tomorrow, This week, Later), what needs a hand comes first and history
+ * last. A row is one post (or one channel in the per-channel view): its time, title, an
+ * excerpt, a thumbnail and its channels as marks with a state dot. A row has at most one
+ * action in view, the one that needs doing; everything else is in its menu. Checkboxes appear
+ * on hover, on focus, and for every row once something is selected.
+ */
+export function QueueAgenda({
+    actions,
+    channelsById,
+    duePublicationIds,
+    pending,
+    publications,
+    readOnly,
+    selectedPublicationIds,
+    onToggleSelection,
+    sort,
+    timeZone,
+    view,
+}: {
+    readonly actions: QueueAgendaActions
+    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly duePublicationIds: ReadonlySet<string>
+    readonly pending: boolean
+    readonly publications: readonly PublicationSummary[]
+    readonly readOnly: boolean
+    readonly selectedPublicationIds: ReadonlySet<string>
+    readonly onToggleSelection?: (
+        publications: readonly PublicationSummary[],
+        selected: boolean
+    ) => void
+    readonly sort: PublicationQueueSort
+    readonly timeZone: string
+    readonly view: 'posts' | 'queue'
+}) {
+    const { locale } = useLanguage()
+    const sections = useMemo(
+        () => agendaSections(publications, view, sort, duePublicationIds, timeZone),
+        [publications, view, sort, duePublicationIds, timeZone]
+    )
+    const selecting = selectedPublicationIds.size > 0
+    return (
+        <TooltipProvider delay={350}>
+            <div className="mt-4 space-y-6" data-publication-list="true" data-queue-agenda>
+                {sections.map(section => (
+                    <section
+                        key={section.id}
+                        aria-labelledby={`queue-section-${section.id}`}
+                        data-queue-section={section.id}
+                        // Long lists stay fast: sections off screen skip layout and paint.
+                        className="[contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
+                        {section.id === 'all' ? null : (
+                            <h2
+                                id={`queue-section-${section.id}`}
+                                className={cn(
+                                    'mb-2 flex items-baseline gap-2 px-1 text-sm font-semibold',
+                                    section.id === 'attention' && 'text-state-attention'
+                                )}>
+                                {sectionLabel(section.id)}
+                                <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                    {formatNumber(section.items.length, locale)}
+                                </span>
+                            </h2>
+                        )}
+                        <ul className="overflow-hidden rounded-lg border border-border bg-surface-raised p-1">
+                            {section.items.map(item => (
+                                <AgendaRow
+                                    key={item.key}
+                                    actions={actions}
+                                    channelsById={channelsById}
+                                    timeStyle={
+                                        clockSections.has(section.id)
+                                            ? 'clock'
+                                            : section.id === 'week'
+                                              ? 'weekday'
+                                              : 'date'
+                                    }
+                                    duePublicationIds={duePublicationIds}
+                                    item={item}
+                                    locale={locale}
+                                    pending={pending}
+                                    readOnly={readOnly}
+                                    selected={item.publications.every(publication =>
+                                        selectedPublicationIds.has(publication.id)
+                                    )}
+                                    partlySelected={item.publications.some(publication =>
+                                        selectedPublicationIds.has(publication.id)
+                                    )}
+                                    selecting={selecting}
+                                    onToggleSelection={onToggleSelection}
+                                    showEdited={section.id === 'all' && isEditSort(sort)}
+                                    timeZone={timeZone}
+                                    view={view}
+                                />
+                            ))}
+                        </ul>
+                    </section>
+                ))}
+            </div>
+        </TooltipProvider>
+    )
+}
+
+const clockSections = new Set<SectionId>(['today', 'tomorrow', 'yesterday'])
+
+function sectionLabel(id: SectionId) {
+    if (id === 'attention') return m.queue_attention()
+    if (id === 'today') return m.queue_section_today()
+    if (id === 'tomorrow') return m.queue_section_tomorrow()
+    if (id === 'week') return m.queue_section_this_week()
+    if (id === 'later') return m.queue_section_later()
+    if (id === 'unscheduled') return m.queue_section_unscheduled()
+    if (id === 'published') return m.queue_published()
+    if (id === 'cancelled') return m.queue_cancelled()
+    if (id === 'yesterday') return m.queue_section_yesterday()
+    return m.queue_section_earlier()
+}
+
+/** The publication a row's one visible action is about, most urgent first. */
+function leadingWork(
+    publications: readonly PublicationSummary[],
+    due: ReadonlySet<string>
+): { kind: 'publish' | 'retry' | 'review'; publication: PublicationSummary } | null {
+    const dueOne = publications.find(
+        publication => due.has(publication.id) && canRecordManualPublication(publication)
+    )
+    if (dueOne) return { kind: 'publish', publication: dueOne }
+    const failed = publications.find(
+        publication => publication.state === 'failed' && publication.deliveryMode === 'automatic'
+    )
+    if (failed) return { kind: 'retry', publication: failed }
+    const ambiguous = publications.find(publication => publication.state === 'ambiguous')
+    if (ambiguous) return { kind: 'review', publication: ambiguous }
+    return null
+}
+
+const AgendaRow = memo(function AgendaRow({
+    actions,
+    channelsById,
+    timeStyle,
+    duePublicationIds,
+    item,
+    locale,
+    onToggleSelection,
+    partlySelected,
+    pending,
+    readOnly,
+    selected,
+    selecting,
+    showEdited,
+    timeZone,
+    view,
+}: {
+    readonly actions: QueueAgendaActions
+    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly timeStyle: 'clock' | 'weekday' | 'date'
+    readonly duePublicationIds: ReadonlySet<string>
+    readonly item: AgendaItem
+    readonly locale: string
+    readonly onToggleSelection?: (
+        publications: readonly PublicationSummary[],
+        selected: boolean
+    ) => void
+    readonly partlySelected: boolean
+    readonly pending: boolean
+    readonly readOnly: boolean
+    readonly selected: boolean
+    readonly selecting: boolean
+    readonly showEdited: boolean
+    readonly timeZone: string
+    readonly view: 'posts' | 'queue'
+}) {
+    const lead = item.publications[0]!
+    const title = publicationIdentityLabel(lead)
+    const excerpt =
+        lead.postTitle?.trim() && lead.sourceExcerpt?.trim()
+            ? shortExcerpt(lead.sourceExcerpt, 140)
+            : null
+    const work = readOnly ? null : leadingWork(item.publications, duePublicationIds)
+    const editedAt = Number(lead.lastEditedAt ?? lead.updatedAt ?? lead.createdAt)
+    const time = showEdited
+        ? Number.isFinite(editedAt)
+            ? formatProjectDateTime(editedAt, timeZone, locale)
+            : ''
+        : item.time === null
+          ? ''
+          : timeStyle === 'date'
+            ? formatSchedule(item.time, timeZone, locale)
+            : formatProjectTime(item.time, timeZone, locale, {
+                  weekday: timeStyle === 'weekday',
+              })
+    const reviewRequired = item.publications.some(
+        publication => publication.draftReviewState === 'review_required'
+    )
+    const linkProps =
+        view === 'posts'
+            ? ({
+                  to: '/dashboard/projects/$projectId/posts/$postId',
+                  params: { projectId: lead.projectId, postId: lead.postId },
+              } as const)
+            : ({
+                  to: '/dashboard/projects/$projectId/publications/$publicationId',
+                  params: { projectId: lead.projectId, publicationId: lead.id },
+              } as const)
+    return (
+        <li
+            data-publication-selection-card="true"
+            data-publication-selection-active={selected || undefined}
+            data-queue-post-group={view === 'posts' ? item.postId : undefined}
+            data-queue-row={view === 'posts' ? 'post' : 'channel'}
+            className={cn(
+                'group/row relative grid min-w-0 items-center gap-x-0 gap-y-1 page-sm:gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-hover',
+                // Phones read time and menu, then title and thumbnail, then channels and the
+                // one action; wider pages read one line from time to menu.
+                'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
+                'page-sm:grid-cols-[auto_8.75rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
+                selected && 'bg-primary/[0.07]'
+            )}>
+            <div
+                className={cn(
+                    'relative z-10 [grid-area:check] max-page-sm:me-2.5',
+                    // On a phone with a pointer, the box takes room only once selecting.
+                    !selecting && '[@media(hover:hover)]:max-page-sm:hidden'
+                )}>
+                {onToggleSelection ? (
+                    <SelectionCheckbox
+                        checked={selected}
+                        indeterminate={!selected && partlySelected}
+                        dataPublicationSelectionToggle
+                        className={cn(
+                            selecting
+                                ? undefined
+                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                        )}
+                        label={
+                            selected
+                                ? m.queue_deselect_publication({ title })
+                                : m.queue_select_publication({ title })
+                        }
+                        onChange={checked => onToggleSelection(item.publications, checked)}
+                    />
+                ) : (
+                    <span className="block w-0" />
+                )}
+            </div>
+            <span
+                className={cn(
+                    'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
+                    item.attention && !showEdited && 'text-state-attention'
+                )}>
+                {time}
+            </span>
+            <div className="[grid-area:thumb] max-page-sm:ms-3">
+                {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
+            </div>
+            <div className="min-w-0 [grid-area:main]">
+                <Link
+                    {...linkProps}
+                    data-queue-row-link
+                    className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50">
+                    {title}
+                </Link>
+                {excerpt || reviewRequired ? (
+                    <p className="truncate text-xs text-muted-foreground">
+                        {reviewRequired ? (
+                            <span
+                                data-publication-review-required="true"
+                                className="font-medium text-state-attention">
+                                {m.editor_target_review_required()}
+                                {excerpt ? ' · ' : ''}
+                            </span>
+                        ) : null}
+                        {excerpt}
+                    </p>
+                ) : null}
+            </div>
+            <div className="relative z-10 flex min-w-0 items-center gap-2 [grid-area:channels]">
+                <ChannelMarks
+                    channelsById={channelsById}
+                    duePublicationIds={duePublicationIds}
+                    locale={locale}
+                    publications={item.publications}
+                    timeZone={timeZone}
+                    withName={view === 'queue'}
+                />
+            </div>
+            {work ? (
+                <div className="relative z-10 flex justify-end [grid-area:work] max-page-sm:ms-3">
+                    <RowWork
+                        work={work}
+                        actions={actions}
+                        channel={channelsById.get(work.publication.channelId)}
+                        many={item.publications.length > 1}
+                        pending={pending}
+                    />
+                </div>
+            ) : null}
+            <div className="relative z-10 flex items-center justify-end [grid-area:actions] max-page-sm:ms-3">
+                <RowMenu
+                    actions={actions}
+                    item={item}
+                    lead={work?.publication.id}
+                    pending={pending}
+                    readOnly={readOnly}
+                    title={title}
+                    view={view}
+                />
+            </div>
+        </li>
+    )
+})
+
+function RowThumbnail({ publication }: { readonly publication: PublicationSummary }) {
+    const assetId = publication.mediaAssetIds?.[0]
+    return (
+        <span
+            aria-hidden="true"
+            className="relative flex size-10 items-center justify-center overflow-hidden rounded-md bg-surface-control text-muted-foreground">
+            <GalleryIcon className="size-4" />
+            {assetId ? (
+                <img
+                    alt=""
+                    className="absolute inset-0 size-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                    onError={event => {
+                        event.currentTarget.style.display = 'none'
+                    }}
+                    src={api.mediaContentUrl(publication.projectId, assetId, 'thumbnail')}
+                />
+            ) : null}
+        </span>
+    )
+}
+
+/** Each channel as its mark with a state dot; the mark opens that channel's version. */
+function ChannelMarks({
+    channelsById,
+    duePublicationIds,
+    locale,
+    publications,
+    timeZone,
+    withName,
+}: {
+    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly duePublicationIds: ReadonlySet<string>
+    readonly locale: string
+    readonly publications: readonly PublicationSummary[]
+    readonly timeZone: string
+    readonly withName: boolean
+}) {
+    const shown = publications.slice(0, 6)
+    return (
+        <div className="flex min-w-0 items-center" data-queue-channels>
+            <div className="flex min-w-0 items-center gap-1.5">
+                {shown.map(publication => {
+                    const due = duePublicationIds.has(publication.id)
+                    const state = due
+                        ? m.publication_due_manual()
+                        : publicationStateLabel(publication.state)
+                    const when = deliveredAt(publication)
+                    const label = [
+                        publication.channelName,
+                        state,
+                        when === null ? null : formatSchedule(when, timeZone, locale),
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    return (
+                        <Tooltip key={publication.id}>
+                            <TooltipTrigger
+                                render={
+                                    <Link
+                                        to="/dashboard/projects/$projectId/publications/$publicationId"
+                                        params={{
+                                            projectId: publication.projectId,
+                                            publicationId: publication.id,
+                                        }}
+                                        aria-label={label}
+                                        data-publication-edit-link="true"
+                                        data-queue-channel-state={due ? 'due' : publication.state}
+                                        className="flex min-w-0 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                        <span className="relative flex shrink-0 rounded-full ring-2 ring-surface-raised">
+                                            <ChannelAvatar
+                                                channel={
+                                                    channelsById.get(publication.channelId) ?? {
+                                                        id: publication.channelId,
+                                                        name: publication.channelName,
+                                                        profileId: '',
+                                                    }
+                                                }
+                                                size="sm"
+                                                className="rounded-full"
+                                            />
+                                            <span
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-surface-raised',
+                                                    statusDotClass(
+                                                        due
+                                                            ? 'attention'
+                                                            : publicationStatusTone(
+                                                                  publication.state
+                                                              )
+                                                    )
+                                                )}
+                                            />
+                                        </span>
+                                        {withName ? (
+                                            <span className="min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40">
+                                                {publication.channelName}
+                                            </span>
+                                        ) : null}
+                                    </Link>
+                                }
+                            />
+                            <TooltipContent>{label}</TooltipContent>
+                        </Tooltip>
+                    )
+                })}
+            </div>
+            {publications.length > shown.length ? (
+                <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">
+                    +{publications.length - shown.length}
+                </span>
+            ) : null}
+        </div>
+    )
+}
+
+function RowWork({
+    actions,
+    channel,
+    many,
+    pending,
+    work,
+}: {
+    readonly actions: QueueAgendaActions
+    readonly channel: ChannelIdentity | undefined
+    readonly many: boolean
+    readonly pending: boolean
+    readonly work: NonNullable<ReturnType<typeof leadingWork>>
+}) {
+    const { kind, publication } = work
+    if (kind === 'review')
+        return (
+            <Button
+                data-publication-action="review-outcome"
+                nativeButton={false}
+                render={
+                    <Link
+                        to="/dashboard/projects/$projectId/publications/$publicationId"
+                        params={{ projectId: publication.projectId, publicationId: publication.id }}
+                    />
+                }
+                size="sm"
+                variant="secondary">
+                <ClipboardCheckIcon aria-hidden="true" />
+                {m.publication_review_outcome()}
+            </Button>
+        )
+    const handler = kind === 'publish' ? actions.onPublish : actions.onRetry
+    if (!handler) return null
+    return (
+        <Button
+            data-publication-action={kind === 'publish' ? 'record-published' : 'retry'}
+            aria-label={
+                many
+                    ? `${kind === 'publish' ? m.publication_record_published() : m.publication_retry_delivery()} · ${publication.channelName}`
+                    : undefined
+            }
+            disabled={pending}
+            onClick={() => void handler(publication.id)}
+            size="sm">
+            {many && channel ? (
+                <ChannelAvatar channel={channel} size="xs" className="rounded-full" />
+            ) : kind === 'publish' ? (
+                <CheckIcon aria-hidden="true" />
+            ) : (
+                <RestartIcon aria-hidden="true" />
+            )}
+            {kind === 'publish' ? m.publication_record_published() : m.publication_retry_delivery()}
+        </Button>
+    )
+}
+
+function RowMenu({
+    actions,
+    item,
+    lead,
+    pending,
+    readOnly,
+    title,
+    view,
+}: {
+    readonly actions: QueueAgendaActions
+    readonly item: AgendaItem
+    /** The publication whose action is already in view. */
+    readonly lead: string | undefined
+    readonly pending: boolean
+    readonly readOnly: boolean
+    readonly title: string
+    readonly view: 'posts' | 'queue'
+}) {
+    const [copyLink, copyDialog] = useCopyPublicationLink()
+    const first = item.publications[0]!
+    const scheduled = item.publications.filter(publication => publication.state === 'scheduled')
+    const channelItems = (publication: PublicationSummary) => (
+        <ChannelItems
+            actions={actions}
+            copyLink={copyLink}
+            lead={lead}
+            pending={pending}
+            publication={publication}
+            readOnly={readOnly}
+        />
+    )
+    return (
+        <>
+            <DropdownMenu modal={false}>
+                <DropdownMenuTrigger
+                    render={
+                        <IconButton
+                            data-publication-row-actions="true"
+                            label={m.queue_row_actions({ title })}
+                            size="icon-sm"
+                            variant="ghost">
+                            <MenuDotsVerticalIcon aria-hidden="true" />
+                        </IconButton>
+                    }
+                />
+                <DropdownMenuContent align="end" className="min-w-48">
+                    <DropdownMenuItem
+                        render={
+                            <Link
+                                to="/dashboard/projects/$projectId/posts/$postId"
+                                params={{ projectId: first.projectId, postId: first.postId }}
+                            />
+                        }>
+                        <DocumentTextIcon aria-hidden="true" />
+                        {m.post_view()}
+                    </DropdownMenuItem>
+                    {view === 'queue' || item.publications.length === 1
+                        ? channelItems(first)
+                        : item.publications.map(publication => (
+                              <DropdownMenuSub key={publication.id}>
+                                  <DropdownMenuSubTrigger data-queue-channel-menu={publication.id}>
+                                      {publication.channelName}
+                                  </DropdownMenuSubTrigger>
+                                  <DropdownMenuSubContent>
+                                      {channelItems(publication)}
+                                  </DropdownMenuSubContent>
+                              </DropdownMenuSub>
+                          ))}
+                    {!readOnly && actions.onDuplicatePost ? (
+                        <DropdownMenuItem
+                            disabled={pending}
+                            onClick={() => actions.onDuplicatePost?.(first.postId)}>
+                            <CopyIcon aria-hidden="true" />
+                            {m.post_duplicate_as_draft()}
+                        </DropdownMenuItem>
+                    ) : null}
+                    {!readOnly &&
+                    ((actions.onCancelPost && scheduled.length > 0) || actions.onDeletePost) ? (
+                        <DropdownMenuSeparator />
+                    ) : null}
+                    {!readOnly && actions.onCancelPost && scheduled.length > 0 ? (
+                        <DropdownMenuItem
+                            data-queue-cancel-post={item.postId}
+                            disabled={pending}
+                            onClick={() => actions.onCancelPost?.(item.postId, scheduled)}>
+                            <ForbiddenCircleIcon aria-hidden="true" />
+                            {m.post_cancel_all()}
+                        </DropdownMenuItem>
+                    ) : null}
+                    {!readOnly && actions.onDeletePost ? (
+                        <DropdownMenuItem
+                            data-queue-delete-post={item.postId}
+                            disabled={pending}
+                            variant="destructive"
+                            onClick={() => actions.onDeletePost?.(item.postId, item.publications)}>
+                            <TrashBinMinimalisticIcon aria-hidden="true" />
+                            {m.post_move_to_trash()}
+                        </DropdownMenuItem>
+                    ) : null}
+                </DropdownMenuContent>
+            </DropdownMenu>
+            {copyDialog}
+        </>
+    )
+}
+
+/** What one channel of a row can do, besides the action already in view. */
+function ChannelItems({
+    actions,
+    copyLink,
+    lead,
+    pending,
+    publication,
+    readOnly,
+}: {
+    readonly actions: QueueAgendaActions
+    readonly copyLink: (publication: PublicationSummary) => void
+    readonly lead: string | undefined
+    readonly pending: boolean
+    readonly publication: PublicationSummary
+    readonly readOnly: boolean
+}): ReactNode {
+    const editable = !readOnly && canEditPublication(publication.state)
+    const draft = publication.state === 'draft'
+    const params = { projectId: publication.projectId, publicationId: publication.id }
+    return (
+        <>
+            <DropdownMenuItem
+                render={
+                    <Link
+                        to="/dashboard/projects/$projectId/publications/$publicationId"
+                        params={params}
+                    />
+                }>
+                {editable ? <PenIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+                {editable ? m.queue_edit_channel() : m.queue_view_channel()}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => copyLink(publication)}>
+                <LinkIcon aria-hidden="true" />
+                {m.publication_copy_link()}
+            </DropdownMenuItem>
+            {!readOnly &&
+            publication.id !== lead &&
+            canRecordManualPublication(publication) &&
+            actions.onPublish ? (
+                <DropdownMenuItem
+                    data-publication-action="record-published"
+                    disabled={pending}
+                    onClick={() => void actions.onPublish?.(publication.id)}>
+                    <CheckIcon aria-hidden="true" />
+                    {m.publication_record_published()}
+                </DropdownMenuItem>
+            ) : null}
+            {!readOnly &&
+            publication.id !== lead &&
+            publication.state === 'failed' &&
+            publication.deliveryMode === 'automatic' &&
+            actions.onRetry ? (
+                <DropdownMenuItem
+                    data-publication-action="retry"
+                    disabled={pending}
+                    onClick={() => void actions.onRetry?.(publication.id)}>
+                    <RestartIcon aria-hidden="true" />
+                    {m.publication_retry_delivery()}
+                </DropdownMenuItem>
+            ) : null}
+            {!readOnly &&
+            publication.state === 'published' &&
+            publication.deliveryMode === 'manual' &&
+            actions.onUndoPublish ? (
+                <DropdownMenuItem
+                    data-publication-action="undo-publish"
+                    disabled={pending}
+                    onClick={() => void actions.onUndoPublish?.(publication.id)}>
+                    <UndoLeftIcon aria-hidden="true" />
+                    {m.publication_undo_publish()}
+                </DropdownMenuItem>
+            ) : null}
+            {!readOnly && draft && actions.onDuplicateDraft ? (
+                <DropdownMenuItem
+                    disabled={pending}
+                    onClick={() => actions.onDuplicateDraft?.(publication.id)}>
+                    <CopyIcon aria-hidden="true" />
+                    {m.queue_duplicate_draft()}
+                </DropdownMenuItem>
+            ) : null}
+            {!readOnly && draft && actions.onDeleteDraft ? (
+                <DropdownMenuItem
+                    disabled={pending}
+                    variant="destructive"
+                    onClick={() => actions.onDeleteDraft?.(publication)}>
+                    <TrashBinMinimalisticIcon aria-hidden="true" />
+                    {m.queue_delete_draft()}
+                </DropdownMenuItem>
+            ) : null}
+        </>
+    )
+}

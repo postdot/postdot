@@ -57,6 +57,13 @@ describe('database migrations', () => {
                     'installation_assistant_config',
                     'assistant_leader',
                     'installation_transcription_settings',
+                    'installation_trash_settings',
+                    'assistant_memories',
+                    'assistant_memory_settings',
+                    'youtube_upload_checkpoints',
+                    'temporary_video_retention',
+                    'installation_media_settings',
+                    'installation_upgrade_steps',
                 ])
             )
             expect(
@@ -104,7 +111,8 @@ describe('database migrations', () => {
                 )
                 .all()
 
-            await runPortableMigrations(database, migrations)
+            // Stop after this rebuild: later migrations may add triggers of their own.
+            await runPortableMigrations(database, migrations.slice(0, index + 1))
 
             // Data is preserved; earlier webhook pause alerts move to the dedicated kind.
             expect(

@@ -23,6 +23,7 @@ import { Route as DashboardPreferencesRouteImport } from './routes/dashboard/pre
 import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboard/preferences/index'
 import { Route as DashboardPreferencesAccountRouteImport } from './routes/dashboard/preferences/account'
 import { Route as DashboardPreferencesApiKeysRouteImport } from './routes/dashboard/preferences/api-keys'
+import { Route as DashboardPreferencesAssistantMemoryRouteImport } from './routes/dashboard/preferences/assistant-memory'
 import { Route as DashboardProjectsProjectIdRouteImport } from './routes/dashboard/projects/$projectId'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsAccessRouteImport } from './routes/dashboard/settings/access'
@@ -123,6 +124,12 @@ const DashboardPreferencesApiKeysRoute =
   DashboardPreferencesApiKeysRouteImport.update({
     id: '/api-keys',
     path: '/api-keys',
+    getParentRoute: () => DashboardPreferencesRoute,
+  } as any)
+const DashboardPreferencesAssistantMemoryRoute =
+  DashboardPreferencesAssistantMemoryRouteImport.update({
+    id: '/assistant-memory',
+    path: '/assistant-memory',
     getParentRoute: () => DashboardPreferencesRoute,
   } as any)
 const DashboardProjectsProjectIdRoute =
@@ -304,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
+  '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -347,6 +355,7 @@ export interface FileRoutesByTo {
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
+  '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -391,6 +400,7 @@ export interface FileRoutesById {
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
+  '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -437,6 +447,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
+    | '/dashboard/preferences/assistant-memory'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -480,6 +491,7 @@ export interface FileRouteTypes {
     | '/dashboard/channels'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
+    | '/dashboard/preferences/assistant-memory'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -523,6 +535,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
+    | '/dashboard/preferences/assistant-memory'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -664,6 +677,13 @@ declare module '@tanstack/react-router' {
       path: '/api-keys'
       fullPath: '/dashboard/preferences/api-keys'
       preLoaderRoute: typeof DashboardPreferencesApiKeysRouteImport
+      parentRoute: typeof DashboardPreferencesRoute
+    }
+    '/dashboard/preferences/assistant-memory': {
+      id: '/dashboard/preferences/assistant-memory'
+      path: '/assistant-memory'
+      fullPath: '/dashboard/preferences/assistant-memory'
+      preLoaderRoute: typeof DashboardPreferencesAssistantMemoryRouteImport
       parentRoute: typeof DashboardPreferencesRoute
     }
     '/dashboard/projects/$projectId': {
@@ -868,12 +888,15 @@ declare module '@tanstack/react-router' {
 interface DashboardPreferencesRouteChildren {
   DashboardPreferencesAccountRoute: typeof DashboardPreferencesAccountRoute
   DashboardPreferencesApiKeysRoute: typeof DashboardPreferencesApiKeysRoute
+  DashboardPreferencesAssistantMemoryRoute: typeof DashboardPreferencesAssistantMemoryRoute
   DashboardPreferencesIndexRoute: typeof DashboardPreferencesIndexRoute
 }
 
 const DashboardPreferencesRouteChildren: DashboardPreferencesRouteChildren = {
   DashboardPreferencesAccountRoute: DashboardPreferencesAccountRoute,
   DashboardPreferencesApiKeysRoute: DashboardPreferencesApiKeysRoute,
+  DashboardPreferencesAssistantMemoryRoute:
+    DashboardPreferencesAssistantMemoryRoute,
   DashboardPreferencesIndexRoute: DashboardPreferencesIndexRoute,
 }
 

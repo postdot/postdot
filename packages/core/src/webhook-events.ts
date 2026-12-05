@@ -3,12 +3,15 @@ import type { DeliveryMode } from './model'
 export const webhookEventTypes = [
     'post.created',
     'post.updated',
+    'post.deleted',
+    'post.restored',
     'publication.scheduled',
     'publication.cancelled',
     'publication.review_requested',
     'publication.review_decided',
     'publication.due',
     'publication.published',
+    'publication.removed',
     'publication.failed',
     'publication.needs_review',
 ] as const
@@ -146,6 +149,16 @@ export function mapJournalEventToWebhookEvent(
             return {
                 id: eventId,
                 type: 'post.created',
+                createdAt,
+                projectId,
+                data: { postId: row.entityId },
+                links: buildPostLinks(projectId, row.entityId, options.studioOrigin),
+            }
+        }
+        if (row.action === 'post.deleted' || row.action === 'post.restored') {
+            return {
+                id: eventId,
+                type: row.action,
                 createdAt,
                 projectId,
                 data: { postId: row.entityId },
@@ -322,6 +335,22 @@ export function mapJournalEventToWebhookEvent(
                     deliveryMode:
                         optionalDeliveryMode(metadata.deliveryMode) ??
                         (row.action === 'publication.execution.succeeded' ? 'automatic' : 'manual'),
+                    externalUrl: optionalNonBlankString(metadata.externalUrl),
+                }),
+                links,
+            }
+        }
+
+        case 'publication.removed': {
+            return {
+                id: eventId,
+                type: 'publication.removed',
+                createdAt,
+                projectId,
+                data: publicationData(publicationId, metadata, {
+                    state: 'removed',
+                    scheduledAt: optionalIsoTimestamp(metadata.scheduledAt),
+                    deliveryMode: optionalDeliveryMode(metadata.deliveryMode) ?? 'automatic',
                     externalUrl: optionalNonBlankString(metadata.externalUrl),
                 }),
                 links,

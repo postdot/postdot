@@ -30,7 +30,9 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/performance
         const history =
             typeof publicationId === 'string' &&
             /^[A-Za-z0-9_-]{1,100}$/.test(publicationId) &&
-            (provider === 'bluesky' || provider === 'mastodon' || provider === 'devto') &&
+            // Search validation runs in the entry bundle, so the registry check waits for render.
+            typeof provider === 'string' &&
+            /^[a-z][a-z0-9-]{0,31}$/.test(provider) &&
             typeof metric === 'string' &&
             /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(metric) &&
             (from === undefined || to === undefined || from < to)
@@ -56,7 +58,10 @@ function readTimestamp(value: unknown) {
 function PerformanceRoute() {
     const { tagIds, days, deliveryChannel, publicationId, provider, metric, from, to } =
         Route.useSearch()
-    return publicationId && provider && metric ? (
+    return publicationId &&
+        provider &&
+        metric &&
+        providerRegistry.get(provider)?.analytics?.assistantHistory === true ? (
         <PerformanceHistory
             key={`${publicationId}:${provider}:${metric}:${from}:${to}`}
             publicationId={publicationId}
@@ -98,7 +103,7 @@ function PerformanceHistory({
         .get(provider)
         ?.analytics?.metrics.some(item => item.key === metric)
     return (
-        <main className="min-w-0 px-4 py-7 sm:px-6 lg:px-8 lg:py-8">
+        <main className="min-w-0 px-4 py-7 page-sm:px-6 page-lg:px-8 page-lg:py-8">
             <DashboardPageHeader
                 title={m.nav_performance()}
                 action={

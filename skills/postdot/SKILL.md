@@ -3,8 +3,8 @@ name: postdot
 description: Use Postdot to inspect projects and channels, prepare publication drafts and media, request review, schedule authorized publications and inspect their outcomes. For installing Postdot use postdot-self-host; for investigating failures use postdot-troubleshoot. This skill covers the HTTP API and points to MCP and CLI equivalents, including webhooks, channel rule upgrades, Diagnostics, assistant provider connections, dictation settings and platform application usage. Includes HTTP helpers; the CLI is distributed separately as @postdot/cli.
 metadata:
   version: "0.1.1"
-  application-version: "0.1.0-alpha.14"
-  source-compatibility: "0.1.0-alpha.14"
+  application-version: "0.1.0-alpha.16"
+  source-compatibility: "0.1.0-alpha.16"
 ---
 
 # Use Postdot
@@ -24,7 +24,14 @@ Keys authenticate as their owner, within current project roles, project scope
 and action ceilings. `project:read` permits inspection; `publication:manage`
 permits drafts and review requests; `publication:approve` permits approving or
 rejecting review requests; `publication:dispatch` permits executable
-scheduling/retry; administrative actions require matching capabilities
+scheduling/retry; `publication:delete` permits moving posts to the trash,
+restoring them and deleting them permanently; `publication:remove_remote`
+permits removing published posts on supported platforms. Explain DEV's draft
+transition or the configured Custom HTTP retraction before asking for agreement.
+For Telegram, check the 48-hour sending window. See
+[publication removal](references/publications.md#deleting-a-published-post-on-its-platform).
+Administrative actions require
+matching capabilities
 (`project:access_manage`, `workspace:manage`, `api_key:manage` or
 `instance:admin`, with `workspace:manage` and `instance:admin` restricted to
 All-projects keys). Key possession does not authorize extra publications.
@@ -49,6 +56,13 @@ when it matches the request; do not create duplicates after an unknown response.
   schedule particular content/targets/time can authorize that action; do not
   ask repeatedly for permission already given. Missing substantive choices still
   need clarification. Do not expand a single post into a campaign.
+- Never encode structure in the text when Postdot has a field for it. A thread is
+  the first message in the text and the next ones in `targetContent.thread` on
+  channels whose profile declares `thread`; a reply under the post is its first
+  comment; a quote from another account is a separate post on that account's
+  channel. Text the person wrote as one post, such as a `1/ 2/ 3/` list, stays
+  as written; ask before splitting it when the intent is unclear. Read
+  [threads, replies and quotes](references/publications.md#threads-replies-and-quotes).
 - Check media readiness and channel bindings. A file path or arbitrary URL is
   not an uploaded asset ID. Read [media](references/media.md) when attaching media.
 - Preserve optimistic revision checks. A stale revision requires rereading and

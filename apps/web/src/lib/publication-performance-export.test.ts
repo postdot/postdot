@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { ChannelListItem, ProviderAnalyticsItem, PublicationSummary } from '@/lib/api'
+import type {
+    ChannelListItem,
+    ProviderAnalyticsItem,
+    ProviderAnalyticsPage,
+    PublicationSummary,
+} from '@/lib/api'
 import {
     performanceExportHeaders,
     readPerformanceCsv,
@@ -11,9 +16,7 @@ const projectId = 'project-1'
 const exportedAt = 1_700_000_000_000
 
 type PublicationPage = Awaited<ReturnType<PerformanceExportReader['listPublications']>>
-type AnalyticsPage = Awaited<
-    ReturnType<PerformanceExportReader['listLatestBlueskyProviderAnalytics']>
->
+type AnalyticsPage = ProviderAnalyticsPage
 
 function channel(id: string, overrides: Partial<ChannelListItem> = {}): ChannelListItem {
     return {
@@ -106,6 +109,12 @@ function createReader(overrides: Partial<PerformanceExportReader> = {}): Perform
             (async () => analyticsPage('bluesky', [])),
         listLatestDevtoProviderAnalytics:
             overrides.listLatestDevtoProviderAnalytics ?? (async () => analyticsPage('devto', [])),
+        listLatestFacebookProviderAnalytics:
+            overrides.listLatestFacebookProviderAnalytics ??
+            (async () => analyticsPage('facebook', [])),
+        listLatestInstagramProviderAnalytics:
+            overrides.listLatestInstagramProviderAnalytics ??
+            (async () => analyticsPage('instagram', [])),
         listLatestMastodonProviderAnalytics:
             overrides.listLatestMastodonProviderAnalytics ??
             (async () => analyticsPage('mastodon', [])),

@@ -7,7 +7,9 @@ import {
 import { toDateTimeLocal } from '@/lib/date-time'
 import { canEditPublication } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
+import { providerForProfile } from '@/providers/registry'
 
+import type { ExistingPostData } from './load-existing-post'
 import {
     initialPostComposition,
     postSharedScopeId,
@@ -47,12 +49,17 @@ export function compositionFromPost(
         customizedTargetIds: new Set(editors.map(editor => editor.publication.id)),
         publicationTargets: editors.map(editor => {
             const locked = isCompositionChannelLocked(editor, options.readOnly)
-            const content = locked
+            const base = locked
                 ? (editor.selectedTarget?.content ?? editor.draft.content)
                 : editor.draft.content
             const profile = locked
                 ? (editor.selectedTargetProfile ?? editor.profile).profile
                 : editor.profile.profile
+            const edit = editor.remoteEditContent
+            const text = edit?.text === undefined ? base : withChannelText(profile, base, edit.text)
+            const content = edit
+                ? (providerForProfile(profile)?.projectRemoteEdit?.(text, edit) ?? text)
+                : text
             return {
                 id: editor.publication.id,
                 channelId: editor.channel.id,
@@ -90,6 +97,11 @@ export function compositionSource(
     }
 }
 
+/** The domain rule for a post: some text or at least one media attachment. */
+export function sourceHasContent(source: Post['sourceContent']) {
+    return source.body !== undefined || source.media.length > 0
+}
+
 /** Project following channels together, preserving channel-only fields and custom media. */
 export function compositionChannelContent(
     state: PostCompositionState,
@@ -110,5 +122,55 @@ export function channelHasPendingChanges(editor: PublicationEditorState) {
         editor.selectedTarget === null ||
         editor.draft.profileVersionId !== editor.selectedTarget.profileVersionId ||
         JSON.stringify(editor.draft.content) !== JSON.stringify(editor.selectedTarget.content)
+    )
+}
+
+/** JSON with sorted keys: the server stores channel content canonically, so key order differs. */
+export function stableJson(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
+    if (value !== null && typeof value === 'object') {
+        return `{${Object.keys(value)
+            .filter(key => (value as Record<string, unknown>)[key] !== undefined)
+            .sort()
+            .map(
+                key =>
+                    `${JSON.stringify(key)}:${stableJson((value as Record<string, unknown>)[key])}`
+            )
+            .join(',')}}`
+    }
+    return JSON.stringify(value) ?? 'null'
+}
+
+export function pendingChannelIds(state: PostCompositionState, data: ExistingPostData) {
+    return new Set(
+        data.editors
+            .filter(editor => {
+                const target = state.publicationTargets.find(
+                    item => item.id === editor.publication.id
+                )
+                return (
+                    target &&
+                    !target.locked &&
+                    editor.publication.state !== 'draft' &&
+                    (channelHasPendingChanges(editor) ||
+                        stableJson(compositionChannelContent(state, editor)) !==
+                            stableJson(editor.draft.content))
+                )
+            })
+            .map(editor => editor.publication.id)
+    )
+}
+
+export function revisionMoved(base: ExistingPostData, next: ExistingPostData) {
+    return (
+        next.post.sourceRevision > base.post.sourceRevision ||
+        next.editors.some(editor => {
+            const known = base.editors.find(item => item.publication.id === editor.publication.id)
+            return (
+                known !== undefined &&
+                (editor.draft.revision > known.draft.revision ||
+                    (editor.selectedTarget?.sequence ?? 0) > (known.selectedTarget?.sequence ?? 0))
+            )
+        })
     )
 }

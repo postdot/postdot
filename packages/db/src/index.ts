@@ -58,7 +58,7 @@ export type {
 } from './coordination'
 export type { RuntimeQuiescenceLock, RuntimeQuiescenceOwner } from './runtime-quiescence'
 export { defaultMigrationsFolder, runMigrations } from './migrations'
-export { createWorkflowStore } from './workflow-store'
+export { createWorkflowStore, type ReadConfirmedPublicationReceipt } from './workflow-store'
 export {
     createEventJournalStore,
     eventJournalCursorSequence,
@@ -117,7 +117,7 @@ export type {
 } from './provider-analytics-store'
 export { createManualStore } from './manual-store'
 export { channelLifecycleBlockerCodes } from './manual-store/channel-lifecycle-store'
-export { createMediaAssetStore } from './media-asset-store'
+export { createMediaAssetStore, MediaSourceCapacityError } from './media-asset-store'
 export { createNotificationStore } from './notification-store'
 export { createNotificationDeliveryStore } from './notification-delivery-store'
 export { createNotificationDestinationSecretStore } from './notification-destination-secret-store'
@@ -150,6 +150,10 @@ export {
     providerApplicationStates,
 } from './provider-application-store'
 export { createTaxonomyStore } from './taxonomy-store'
+export {
+    runInstallationUpgradeStep,
+    type InstallationUpgradeStepResult,
+} from './installation-upgrade-steps'
 export {
     accessInstanceId,
     createAccessStore,
@@ -308,6 +312,17 @@ export type {
     DeletePublicationComposerDraftInput,
     DuplicateDraftPublicationInput,
     DuplicateDraftPublicationResult,
+    DuplicatePostInput,
+    DuplicatePostResult,
+    CancelPostPublicationsInput,
+    DeletePostInput,
+    DeletePostResult,
+    PostTrashActorRole,
+    ProjectPostPolicy,
+    PurgePostResult,
+    RestorePostResult,
+    TrashedPost,
+    TrashedPostPublication,
     PublicationTargetRevision,
     SavePublicationDraftInput,
     SavePostSourceInput,
@@ -414,10 +429,37 @@ export {
     type AssistantPeopleStore,
 } from './assistant-people-store'
 export {
+    createAssistantMemoryStore,
+    defaultAssistantMemoryInstallationConfig,
+    type AssistantMemoryInstallationConfig,
+    type AssistantMemoryRecord,
+    type AssistantMemoryStore,
+} from './assistant-memory-store'
+export {
     createInstallationSecuritySettingsStore,
     type InstallationSecuritySettings,
     type InstallationSecuritySettingsStore,
 } from './installation-security-settings-store'
+export {
+    createInstallationTrashSettingsStore,
+    defaultPostRetentionDays,
+    isValidPostRetentionDays,
+    maximumPostRetentionDays,
+    minimumPostRetentionDays,
+    type InstallationTrashSettings,
+    type InstallationTrashSettingsStore,
+} from './installation-trash-settings-store'
+export {
+    createInstallationMediaSettingsStore,
+    defaultTemporaryVideoRetentionDays,
+    isValidMediaSourceBudget,
+    isValidTemporaryVideoRetentionDays,
+    maximumTemporaryVideoRetentionDays,
+    minimumTemporaryVideoRetentionDays,
+    type InstallationMediaSettings,
+    type InstallationMediaSettingsStore,
+    type InstallationMediaSettingsWrite,
+} from './installation-media-settings-store'
 export {
     createInstallationProblemsStore,
     genericProblemMessage,
@@ -546,6 +588,14 @@ export * from './transfer'
 export { isPostgresTransactionConflict } from './sql/postgres-adapter'
 
 export * from './publication-thread-store'
+export * from './publication-remote-removal-store'
+export {
+    destinationIdentity,
+    readChannelDestination,
+    sameDestination,
+    verifyPublishedDestination,
+    type ChannelDestinationIdentity,
+} from './channel-destination'
 
 export { PostCompositionConflictError } from './manual-store/post-composition-conflict'
 
@@ -563,3 +613,17 @@ export {
     type AssistantInstallationConfigRecord,
     type AssistantInstallationConfigWriteInput,
 } from './assistant-connections-store'
+
+export {
+    createResumableUploadCheckpointReader,
+    resumableUploadCheckpointExistsSql,
+    type ResumableUploadCheckpointReader,
+} from './resumable-upload-checkpoints'
+export { jsonExtractTextSql } from './sql/dialect'
+export * from './project-guideline-store'
+export * from './post-pending-quote-store'
+export { createPublicationRemoteEditStore } from './publication-remote-edit-store'
+
+export { createPublicationRemotePinStore } from './publication-remote-pin-store'
+
+export { createPublicationPlatformReviewStore } from './publication-platform-review-store'

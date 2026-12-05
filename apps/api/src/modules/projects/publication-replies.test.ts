@@ -222,38 +222,6 @@ async function fixture(production = false, provider: 'bluesky' | 'mastodon' = 'b
         name: 'Bluesky',
         profile: provider === 'bluesky' ? blueskyChannelProfile : mastodonChannelProfile,
     }))!
-    const created = (await manual.createPost({
-        projectId: project.id,
-        subjectId: owner.id,
-        sourceContent: { body: { format: 'plain_text', text: 'Source' }, media: [] },
-        publications: [{ channelId: channel.id, deliveryMode: 'manual' }],
-    }))!
-    const publicationId = created.publications[0]!.id
-    const editor = (await manual.getPublicationEditorState(project.id, publicationId, owner.id))!
-    await manual.promotePublicationDraft({
-        projectId: project.id,
-        publicationId,
-        subjectId: owner.id,
-        expectedRevision: editor.draft.revision,
-        scheduledAt: Date.now() + 1000,
-    })
-    const rootUri =
-            provider === 'mastodon'
-                ? 'https://social.example/api/v1/statuses/100'
-                : 'at://did:plc:aaaaaaaaaaaaaaaaaaaaaaaa/app.bsky.feed.post/root',
-        parentUri =
-            provider === 'mastodon'
-                ? 'https://social.example/api/v1/statuses/200'
-                : 'at://did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/app.bsky.feed.post/comment'
-    await database.sql
-        .statement(
-            "update publications set state = 'published', external_id = ?1, published_at = ?2, published_by_actor_id = created_by_actor_id where id = ?3"
-        )
-        .run(provider === 'mastodon' ? '100' : rootUri, Date.now(), publicationId)
-    if (provider === 'mastodon')
-        await database.sql
-            .statement('update publications set external_url = ?1 where id = ?2')
-            .run('https://social.example/@owner/100', publicationId)
     const actorId = (await publisher.publisherStore.getProjectActorId(project.id, owner.id))!
     const credential = await publisher.credentialStore.createPublisherCredential({
         projectId: project.id,
@@ -294,6 +262,30 @@ async function fixture(production = false, provider: 'bluesky' | 'mastodon' = 'b
             })
         ).kind
     ).toBe('created')
+    const created = (await manual.createPost({
+        projectId: project.id,
+        subjectId: owner.id,
+        sourceContent: { body: { format: 'plain_text', text: 'Source' }, media: [] },
+        publications: [{ channelId: channel.id, deliveryMode: 'automatic' }],
+    }))!
+    const publicationId = created.publications[0]!.id
+    const rootUri =
+            provider === 'mastodon'
+                ? 'https://social.example/api/v1/statuses/100'
+                : 'at://did:plc:aaaaaaaaaaaaaaaaaaaaaaaa/app.bsky.feed.post/root',
+        parentUri =
+            provider === 'mastodon'
+                ? 'https://social.example/api/v1/statuses/200'
+                : 'at://did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/app.bsky.feed.post/comment'
+    await database.sql
+        .statement(
+            "update publications set state = 'published', external_id = ?1, published_at = ?2, published_by_actor_id = created_by_actor_id where id = ?3"
+        )
+        .run(provider === 'mastodon' ? '100' : rootUri, Date.now(), publicationId)
+    if (provider === 'mastodon')
+        await database.sql
+            .statement('update publications set external_url = ?1 where id = ?2')
+            .run('https://social.example/@owner/100', publicationId)
     await database.sql
         .statement(
             'insert into publication_comment_snapshots (project_id, publication_id, root_uri, snapshot_json, last_attempt_at) values (?1,?2,?3,?4,?5)'
@@ -349,6 +341,20 @@ async function fixture(production = false, provider: 'bluesky' | 'mastodon' = 'b
         },
     }
 }
+
+test('refuses to queue replies for a manual publication on a connected channel', async () => {
+    const f = await fixture()
+    try {
+        await f.database.sql.statement("update publications set delivery_mode = 'manual'").run()
+        const history = await f.request(f.path, f.owner.cookie)
+        expect(history.status).toBe(200)
+        expect(await history.json()).toMatchObject({ canReply: false })
+        expect((await f.request(f.path, f.owner.cookie, f.body())).status).toBe(409)
+        expect(f.effects).toEqual([])
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
 
 for (const provider of ['bluesky', 'mastodon'] as const) {
     test('queues one idempotent request, dispatches it through the singleton worker and exposes team history', async () => {
@@ -436,6 +442,22 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
             ])
             expect(JSON.stringify(result)).not.toContain('secret diagnostic')
             await f.worker.processDueEvents(Date.now())
+            expect(f.effects).toHaveLength(2)
+            expect((await f.request(f.path, f.owner.cookie, f.body())).status).toBe(409)
+            const review = f.path.replace('comments/replies', 'platform-review')
+            expect(
+                (
+                    await f.request(review, f.owner.cookie, {
+                        action: 'reply',
+                        attemptId: result.replies[0]!.id,
+                        observed: 'done',
+                    })
+                ).status
+            ).toBe(200)
+            const history = (await (
+                await f.request(f.path, f.owner.cookie)
+            ).json()) as PublicationRepliesResponse
+            expect(history.replies[0]!.state).toBe('sent')
             expect(f.effects).toHaveLength(2)
         } finally {
             await f.worker.stop()

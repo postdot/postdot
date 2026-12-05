@@ -4,7 +4,9 @@ import {
     createManualChannelProfile,
     adaptSourceContentToProfile,
     applySourceContentToTarget,
+    convertTargetContentToProfile,
     extractTargetMediaReferences,
+    type ChannelProfileDefinition,
     validateTargetContent,
 } from './index'
 
@@ -104,5 +106,79 @@ describe('target content', () => {
                 role: null,
             },
         ])
+    })
+
+    it('carries generic content to a platform profile by field meaning (GH #146)', () => {
+        const platform: ChannelProfileDefinition = {
+            ...createManualChannelProfile(),
+            id: 'platform-post',
+            contentSchema: {
+                type: 'object',
+                properties: {
+                    text: { type: 'string' },
+                    images: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            properties: { id: { type: 'string' }, alt: { type: 'string' } },
+                        },
+                    },
+                },
+            },
+            fieldBindings: [
+                { id: 'text', semantic: 'primary_text', path: '/text' },
+                {
+                    id: 'images',
+                    semantic: 'ordered_media',
+                    path: '/images',
+                    item: { assetIdPath: '/id', accessibilityTextPath: '/alt' },
+                },
+            ],
+        }
+        const generic = createManualChannelProfile()
+
+        expect(
+            convertTargetContentToProfile(
+                {
+                    headline: 'Launch day',
+                    body: 'One post, every channel.',
+                    language: 'en',
+                    media: [{ assetId: 'a1', accessibilityText: 'A desk' }, { assetId: 'a2' }],
+                },
+                generic,
+                platform
+            )
+        ).toEqual({
+            text: 'Launch day\n\nOne post, every channel.',
+            images: [{ id: 'a1', alt: 'A desk' }, { id: 'a2' }],
+        })
+        expect(convertTargetContentToProfile({ body: 'Only text' }, generic, platform)).toEqual({
+            text: 'Only text',
+            images: [],
+        })
+        expect(
+            convertTargetContentToProfile(
+                { text: 'Back', images: [{ id: 'a1' }] },
+                platform,
+                generic
+            )
+        ).toEqual({ body: 'Back', media: [{ assetId: 'a1' }] })
+    })
+
+    it('carries tags across when both profiles have them', () => {
+        const tagged = (path: string): ChannelProfileDefinition => ({
+            ...createManualChannelProfile(),
+            fieldBindings: [
+                { id: 'body', semantic: 'primary_text', path: '/body' },
+                { id: 'tags', semantic: 'tags', path },
+            ],
+        })
+        expect(
+            convertTargetContentToProfile(
+                { body: 'Text', tags: ['launch', 'news'] },
+                tagged('/tags'),
+                tagged('/labels')
+            )
+        ).toEqual({ body: 'Text', labels: ['launch', 'news'] })
     })
 })

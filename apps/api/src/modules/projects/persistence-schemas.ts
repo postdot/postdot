@@ -48,6 +48,7 @@ export const channelRowSchema = Type.Object({
     websiteUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     imageUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     imageSource: Type.Optional(identityImageSourceSchema),
+    executionMode: Type.Optional(Type.Enum(['automatic', 'manual'])),
     revision: safeInteger,
     createdAt: safeInteger,
     updatedAt: safeInteger,

@@ -49,7 +49,7 @@ marker or retry ambiguous posts to make the system appear healthy.
 
 ## Replacement and upgrades
 
-Upgrade from `0.1.0-alpha.13` to `0.1.0-alpha.14` and restoration of its pre-update
+Upgrade from `0.1.0-alpha.14` to `0.1.0-alpha.15` and restoration of its pre-update
 backup were validated on native AMD64 and ARM64 with recorded connections, queued work,
 projects, channels, drafts and local media. Read the target release's evidence before each upgrade; a
 restart alone does not prove migration or rollback safety. Back up data and

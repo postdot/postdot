@@ -1,19 +1,9 @@
-import blueskyIcon from '@iconify-icons/logos/bluesky'
-import instagramIcon from '@iconify-icons/logos/instagram-icon'
-import linkedinIcon from '@iconify-icons/logos/linkedin-icon'
-import xIcon from '@iconify-icons/logos/x'
 import { Icon } from '@iconify/react'
 import { useEffect, useRef } from 'react'
 
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
-
-const destinations = [
-    { name: 'X', icon: xIcon, state: 'published' },
-    { name: 'LinkedIn', icon: linkedinIcon, state: 'queued' },
-    { name: 'Instagram', icon: instagramIcon, state: 'review' },
-    { name: 'Bluesky', icon: blueskyIcon, state: 'draft' },
-] as const
+import { dispatchExampleDestinations as destinations } from '@/providers/dispatch-example'
 
 type DestinationState = (typeof destinations)[number]['state']
 

@@ -21,15 +21,14 @@ posts and writes outside the projects in scope
 ## ⚙️ Workflow & Preferences
 
 - **Commits:** Conventional Commits
-- **Language:** English
-- **Project voice:** Read `PERSONA.md` before writing prose for people.
+- **Language:** English. Read `PERSONA.md` before writing prose for people.
 - **Repository language:** Keep code, comments, Autonomos artifacts, and test
-  descriptions in English. Non-English locales (`fr`, `es`, `de`) are allowed only
-  in application translation catalogs and generated localization output; run the
-  CSpell repository spelling gate when adding text.
+  descriptions in English. Non-English locales (`fr`, `es`, `de`) belong only in
+  translation catalogs and generated localization output; run the CSpell spelling gate.
 - **Protocol:** Follow `.autonomos/PROTOCOL.md` and the installed harness workflows. Keep task state in `.autonomos/TASKS.md` and session evidence in `.autonomos/worklogs/`.
-- **Handoff:** End every completed pass with a concrete recommended next task, or explicitly state that no next task was identified so the owner can plan another sprint.
+- **Handoff:** End every completed pass with a concrete recommended next task, or state that none was identified so the owner can plan the next sprint.
 - **Validation, integration cadence, and testing:** Follow [ADR-077](.autonomos/decisions/ADR-077-two-validation-obligations.md) for local integration into `main`, proportionate validation, browser modes (`/editor-lab` vs `POSTDOT_E2E_PRODUCTION_WEB=true`), documentation-only changes, flake investigation, and evolving test assertions.
+- **Tests and pre-push proof:** Use `.agents/skills/postdot-testing/SKILL.md` for tests and flakes; run `bun run verify:changed` before every push.
 - **Engineering operating model, batching, dependencies, parallel agents, and decision discipline:** Follow [SPEC-002](.autonomos/specs/SPEC-002-engineering-operating-model.md) for work batching, prerelease/Bun dependency maintenance, `postdot.code-workspace` and `Dockerfile` manifest updates, the Parallel Agent Protocol (work directly in parent unless delegated, canonical checkout on `main`, isolated worktree dependencies), and decision discipline.
 - **Public documentation:** Use `.agents/skills/postdot-writing/SKILL.md` for authored reader-facing documentation. Use `.agents/skills/postdot-fumadocs/SKILL.md` when changing its MDX presentation, navigation or generation. These project skills coordinate the installed writing skills; routine worklogs and generated endpoint files are not prose-rewrite targets. Public documentation is authored only under `apps/docs/content/docs/`; do not recreate a root `docs/` tree in parallel. Keep development state in Autonomos and distribution notices in root `licenses/`. Treat archived material as dated evidence, not current authority.
 - **Design and experience:** Read [ADR-103](.autonomos/decisions/ADR-103-studio-experience-principles.md), then `DESIGN.md` and `.autonomos/specs/SPEC-010-web-experience-standard.md`, before changing a user-facing surface; ADR-103 outranks older surface rules. Studio shows user vocabulary (Post, Channel, Channel version, Content rules), never storage terms, and never shows or accepts JSON. When one option is clearly better under these criteria, decide and implement it; escalate only a genuinely open choice, with concrete alternatives and a recommendation. Judge a change by rendering it with realistic data: several channels, one post fanned out, long names, both themes, 1440 and 390 px. A passing test or a satisfied local rule is not evidence that a surface is good; when a rule makes the product worse, report it and propose its revision instead of complying. Governing values: intuitiveness, modernity, performance, completeness. Review with `postdot-experience-review`; keep unresolved findings in `.autonomos/reviews/`.

@@ -1,38 +1,41 @@
 import { Button } from '@postdot/ui/components/button'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { EyeIcon } from '@solar-icons/react/linear/eye'
+import { PenIcon } from '@solar-icons/react/linear/pen'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationAdoptionHistory } from '@/components/publication-adoption-history'
 import { PublicationCadenceStatus } from '@/components/publication-cadence-status'
-import { PublicationCancellationDialog } from '@/components/publication-cancellation-dialog'
 import { PublicationCommentsPanel } from '@/components/publication-comments-panel'
 import { PublicationDestination } from '@/components/publication-destination'
 import { PublicationEditorTargetSection } from '@/components/publication-editor-target-section'
 import { PublicationFirstCommentPanel } from '@/components/publication-first-comment-panel'
 import { PublicationLifecyclePanel } from '@/components/publication-lifecycle-panel'
-import { PublicationMoveDialog } from '@/components/publication-move-dialog'
 import {
     PublicationOutcomePanel,
     type PublicationOutcomeResolutionInput,
 } from '@/components/publication-outcome-panel'
 import { PublicationProfileAdoption } from '@/components/publication-profile-adoption'
+import {
+    publicationRemovalTraits,
+    publicationRemovalUnavailable,
+} from '@/components/publication-remote-removal-dialog'
 import { PublicationThreadProgress } from '@/components/publication-thread-progress'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
-import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import * as m from '@/paraglide/messages.js'
 import { providerForProfile } from '@/providers/registry'
 
-import { ManualPublicationKit } from './manual-publication-kit'
+import { PublicationPlatformReview } from './publication-platform-review'
+import { usePublicationPin } from './use-publication-pin'
 
 export function PostChannelPanel({
     part,
     editor,
-    backToCalendar,
     content,
     locked,
     blocked,
@@ -42,13 +45,14 @@ export function PostChannelPanel({
     onAccessRefused,
     getAccessEpoch,
     timeZone,
+    reading = false,
+    onReadingChange,
 }: {
     /**
      * "status" is the channel's state strip and its actions, shown above the editor where they
      * act; "details" is everything about this channel version under the editor.
      */
     readonly part: 'status' | 'details'
-    readonly backToCalendar?: { readonly date?: string; readonly view?: PublicationCalendarView }
     readonly editor: PublicationEditorState
     readonly content: Record<string, unknown>
     readonly locked: boolean
@@ -59,16 +63,17 @@ export function PostChannelPanel({
     readonly onAccessRefused: () => void
     readonly getAccessEpoch: () => number
     readonly timeZone: string
+    /** The channel is shown as the platform shows it, not as an editor (UX-774). */
+    readonly reading?: boolean
+    /** Offered when the channel can switch between reading and editing. */
+    readonly onReadingChange?: (reading: boolean) => void
 }) {
     const { locale } = useLanguage()
-    const { channels, connections } = useProjectDashboard()
-    const navigate = useNavigate()
+    const { connections } = useProjectDashboard()
     const actions = useProjectPublicationActions()
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
-    const [cancelOpen, setCancelOpen] = useState(false)
-    const [moveOpen, setMoveOpen] = useState(false)
+    const [notice, setNotice] = useState<'retry' | null>(null)
     const [adoptionOpen, setAdoptionOpen] = useState(false)
     const [optionsOpen, setOptionsOpen] = useState(editor.draft.reviewState !== 'compatible')
     const { publication } = editor
@@ -108,91 +113,110 @@ export function PostChannelPanel({
         if (getAccessEpoch() !== epoch) return
         await onRefresh()
     }
+    const publishedOnPlatform =
+        publication.state === 'published' && publication.remoteRemoval?.state !== 'removed'
+    const quoteNeedsReview =
+        publication.state === 'ambiguous' &&
+        typeof (editor.selectedTarget?.content ?? content).quoteUrl === 'string' &&
+        !editor.threadMessages?.some(message => ['sending', 'ambiguous'].includes(message.state))
+    const editProvider = providerForProfile(
+        (editor.selectedTargetProfile ?? editor.profile).profile
+    )
+    // The pin itself is chosen in the channel menu; the status line says it holds.
+    const pin = usePublicationPin({
+        projectId: publication.projectId,
+        publicationId: publication.id,
+        platform: editProvider?.name ?? m.publication_pin_platform_fallback(),
+        visible: part === 'status' && publishedOnPlatform,
+        supported:
+            publication.deliveryMode === 'automatic' && editProvider?.supportsRemotePin === true,
+        blocked: lifecycleBlocked,
+        onRefresh,
+        onAccessRefused,
+        getAccessEpoch,
+    })
     if (part === 'status') {
+        const channelConnection =
+            connections.find(connection => connection.channelId === editor.channel.id) ?? null
+        const removal = publicationRemovalTraits(editor, channelConnection)
         return (
-            <div className="min-w-0 space-y-3" data-post-channel-status={publication.id}>
+            <div className="min-w-0" data-post-channel-status={publication.id}>
                 <PublicationLifecyclePanel
                     publication={publication}
                     timeZone={timeZone}
-                    connection={
-                        connections.find(
-                            connection => connection.channelId === editor.channel.id
-                        ) ?? null
+                    connection={channelConnection}
+                    note={
+                        pin.pinned && publishedOnPlatform ? (
+                            <p className="text-sm text-muted-foreground" data-publication-pinned>
+                                {m.publication_pin_pinned({ platform: pin.platform })}
+                            </p>
+                        ) : undefined
                     }
                     readOnly={blocked}
                     pending={lifecycleBlocked}
-                    cancelDisabled={lifecycleBlocked}
                     retryDisabled={lifecycleBlocked}
+                    remoteRemovalPlatform={removal.platformName}
+                    remoteRemovalUnpublish={removal.unpublish}
+                    remoteRemovalRetraction={removal.retraction}
+                    remoteRemovalUnavailable={
+                        removal.supported
+                            ? publicationRemovalUnavailable(removal, publication)
+                            : undefined
+                    }
                     onPublish={
                         blocked ? undefined : () => run(() => actions.onPublish(publication.id))
                     }
-                    onUndoPublish={
-                        blocked
-                            ? undefined
-                            : () => void run(() => actions.onUndoPublish(publication.id))
-                    }
-                    onCancel={blocked ? undefined : () => setCancelOpen(true)}
                     onRetry={
                         blocked
                             ? undefined
                             : () =>
                                   run(() => actions.onRetryPublication(publication.id)).then(
                                       retried => {
-                                          if (retried) setNotice(m.publication_retry_scheduled())
+                                          if (retried) setNotice('retry')
                                           return retried
                                       }
                                   )
                     }
-                    otherActions={
-                        !blocked && editor.movement?.canMove ? (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={lifecycleBlocked}
-                                onClick={() => setMoveOpen(true)}>
-                                {m.publication_move_action()}
-                            </Button>
-                        ) : undefined
+                    trailing={
+                        <div className="flex flex-wrap items-center gap-2">
+                            {(publishedOnPlatform || quoteNeedsReview) &&
+                            publication.deliveryMode === 'automatic' &&
+                            !blocked ? (
+                                <PublicationPlatformReview
+                                    key={publication.id}
+                                    projectId={publication.projectId}
+                                    publicationId={publication.id}
+                                    externalUrl={publication.externalUrl}
+                                    refreshKey={`${publication.updatedAt}:${publication.remoteRemoval?.state ?? ''}`}
+                                    onRefresh={onRefresh}
+                                />
+                            ) : null}
+                            {onReadingChange ? (
+                                reading ? (
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        data-channel-edit
+                                        disabled={disabled}
+                                        onClick={() => onReadingChange(false)}>
+                                        <PenIcon aria-hidden="true" />
+                                        {m.common_edit()}
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        data-channel-read
+                                        disabled={pendingChanges}
+                                        onClick={() => onReadingChange(true)}>
+                                        <EyeIcon aria-hidden="true" />
+                                        {m.common_done()}
+                                    </Button>
+                                )
+                            ) : null}
+                        </div>
                     }
                 />
-                {publication.deliveryMode === 'manual' &&
-                ['draft', 'scheduled', 'ready'].includes(publication.state) ? (
-                    <ManualPublicationKit editor={editor} content={content} locked={locked} />
-                ) : null}
-                <PublicationCancellationDialog
-                    open={cancelOpen}
-                    onOpenChange={setCancelOpen}
-                    pending={pending}
-                    onCancel={() =>
-                        run(() => actions.onCancelPublications([publication.id])).then(
-                            cancelled => {
-                                if (cancelled) setNotice(m.editor_cancelled())
-                                return cancelled
-                            }
-                        )
-                    }
-                />
-                {moveOpen ? (
-                    <PublicationMoveDialog
-                        editor={editor}
-                        channels={channels}
-                        disabled={disabled}
-                        onError={onAccessRefused}
-                        onClose={() => setMoveOpen(false)}
-                        onMoved={async publicationId => {
-                            const epoch = getAccessEpoch()
-                            await onRefresh()
-                            if (epoch !== getAccessEpoch()) return
-                            await navigate({
-                                to: '/dashboard/projects/$projectId/publications/$publicationId',
-                                params: { projectId: publication.projectId, publicationId },
-                                search: backToCalendar
-                                    ? { ...backToCalendar, from: 'calendar' }
-                                    : undefined,
-                            })
-                        }}
-                    />
-                ) : null}
                 {editor.movement?.fromPublicationId ? (
                     <Link
                         className="text-sm text-link hover:underline"
@@ -226,9 +250,12 @@ export function PostChannelPanel({
                         })}
                     </p>
                 ) : null}
-                {notice ? (
+                {/* A retry notice tells what the action started; once the delivery settled,
+                    the chip says how it ended and the notice would contradict it. */}
+                {notice === 'retry' &&
+                ['scheduled', 'ready', 'publishing'].includes(publication.state) ? (
                     <p role="status" className="text-sm text-muted-foreground">
-                        {notice}
+                        {m.publication_retry_scheduled()}
                     </p>
                 ) : null}
                 {error ? (
@@ -246,26 +273,28 @@ export function PostChannelPanel({
                     {error}
                 </p>
             ) : null}
-            <PublicationEditorTargetSection
-                projectId={publication.projectId}
-                publicationId={publication.id}
-                profile={editor.profile.profile}
-                target={content}
-                reviewState={editor.draft.reviewState}
-                validationIssues={editor.draft.validationIssues}
-                disabled={locked || disabled}
-                readOnly={locked || blocked}
-                open={optionsOpen}
-                onOpenChange={setOptionsOpen}
-                onTargetChange={onContentChange}
-                targetError={null}
-                issueCode={issue =>
-                    typeof issue.code === 'string' ? issue.code : 'validation_issue'
-                }
-                issueMessage={() => m.editor_target_validation_issue()}
-                summaryTitle={m.editor_content_options()}
-                composer
-            />
+            {reading ? null : (
+                <PublicationEditorTargetSection
+                    projectId={publication.projectId}
+                    publicationId={publication.id}
+                    profile={editor.profile.profile}
+                    target={content}
+                    reviewState={editor.draft.reviewState}
+                    validationIssues={editor.draft.validationIssues}
+                    disabled={locked || disabled}
+                    readOnly={locked || blocked}
+                    open={optionsOpen}
+                    onOpenChange={setOptionsOpen}
+                    onTargetChange={onContentChange}
+                    targetError={null}
+                    issueCode={issue =>
+                        typeof issue.code === 'string' ? issue.code : 'validation_issue'
+                    }
+                    issueMessage={() => m.editor_target_validation_issue()}
+                    summaryTitle={m.editor_content_options()}
+                    composer
+                />
+            )}
             {!locked && editor.channel.profileVersionId !== editor.draft.profileVersionId ? (
                 <Button
                     variant="secondary"
@@ -322,25 +351,27 @@ export function PostChannelPanel({
                     await onRefresh()
                 }}
             />
-            <PublicationOutcomePanel
-                publication={publication}
-                onResolve={reconcile}
-                threadMessage={(() => {
-                    const uncertain = editor.threadMessages?.find(message =>
-                        ['sending', 'ambiguous'].includes(message.state)
-                    )
-                    return uncertain
-                        ? {
-                              position: uncertain.position,
-                              needsCid:
-                                  editor.profile.profile.execution.kind === 'built_in' &&
-                                  editor.profile.profile.execution.contractId === 'bluesky',
-                          }
-                        : undefined
-                })()}
-            />
+            {quoteNeedsReview ? null : (
+                <PublicationOutcomePanel
+                    publication={publication}
+                    onResolve={reconcile}
+                    threadMessage={(() => {
+                        const uncertain = editor.threadMessages?.find(message =>
+                            ['sending', 'ambiguous'].includes(message.state)
+                        )
+                        return uncertain
+                            ? {
+                                  position: uncertain.position,
+                                  needsCid: provider?.threadReceiptNeedsCid === true,
+                              }
+                            : undefined
+                    })()}
+                />
+            )}
             {publication.state === 'published' &&
             publication.externalId &&
+            // A channel published by hand has no account to read comments with (GH #146).
+            editor.channel.executionMode !== 'manual' &&
             editor.profile.profile.execution.kind === 'built_in' &&
             provider?.comments?.inspectable(publication.externalId, publication.externalUrl) ? (
                 <PublicationCommentsPanel
@@ -354,6 +385,8 @@ export function PostChannelPanel({
             ) : null}
             {editor.profile.profile.execution.kind === 'built_in' &&
             provider?.comments !== undefined &&
+            provider.comments.readOnly !== true &&
+            provider.comments.firstComment !== false &&
             publication.deliveryMode === 'automatic' ? (
                 <PublicationFirstCommentPanel
                     projectId={publication.projectId}

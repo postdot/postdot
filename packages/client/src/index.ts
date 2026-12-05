@@ -222,6 +222,10 @@ export type FacebookPageChoices = NonNullable<
 export type ChannelCreationProfile = NonNullable<
     NonNullable<Parameters<ProjectRoute['channels']['post']>[0]>['profile']
 >
+/** A built-in platform a channel published by hand can take (GH #146). */
+export type ChannelPlatformProfile = NonNullable<
+    NonNullable<Parameters<ChannelRoute['profile']['upgrade']['post']>[0]>['profile']
+>
 export type CustomChannelProfileInput = Readonly<
     Extract<ChannelCreationProfile, { origin: 'custom' }>
 >
@@ -272,6 +276,7 @@ export type WebApiRequests = {
     >
     savePostSource: RequestBody<ReturnType<ProjectRoute['posts']>['patch']>
     savePostComposition: RequestBody<ReturnType<ProjectRoute['posts']>['composition']['put']>
+    addPostPendingQuote: RequestBody<ReturnType<ProjectRoute['posts']>['pending-quotes']['post']>
     addPostDestinations: RequestBody<ReturnType<ProjectRoute['posts']>['destinations']['post']>
     createPost: Omit<RequestBody<ProjectRoute['posts']['post']>, 'title'> & {
         title?: NonNullable<RequestBody<ProjectRoute['posts']['post']>['title']>
@@ -280,6 +285,7 @@ export type WebApiRequests = {
         RequestBody<PublicationRoute['approval-request']['approve']['post']>
     >
     savePublicationDraft: RequestBody<PublicationRoute['draft']['patch']>
+    resolvePlatformAction: RequestBody<PublicationRoute['platform-review']['post']>
     reconcileAmbiguousPublication: RequestBody<PublicationRoute['reconcile']['post']>
     listCategories: Pick<RequestQuery<PostdotClient['api']['categories']['get']>, 'includeArchived'>
     listProjectTags: Pick<RequestQuery<ProjectRoute['tags']['get']>, 'includeArchived'>
@@ -312,6 +318,18 @@ export type WebApiRequests = {
         | 'metricName'
         | 'cursor'
     >
+    listFacebookProviderAnalytics: Readonly<
+        RequestQuery<ProjectRoute['analytics']['provider']['facebook']['get']>
+    >
+    listInstagramProviderAnalytics: Readonly<
+        RequestQuery<ProjectRoute['analytics']['provider']['instagram']['get']>
+    >
+    listXProviderAnalytics: Readonly<
+        RequestQuery<ProjectRoute['analytics']['provider']['x']['get']>
+    >
+    listLinkedInProviderAnalytics: Readonly<
+        RequestQuery<ProjectRoute['analytics']['provider']['linkedin']['get']>
+    >
     listNotifications: Pick<
         RequestQuery<ProjectRoute['notifications']['get']>,
         'before' | 'limit' | 'view'
@@ -323,7 +341,15 @@ export type WebApiRequests = {
     listPublications: Omit<
         Pick<
             RequestQuery<ProjectRoute['publications']['get']>,
-            'tagIds' | 'channelId' | 'cursor' | 'limit' | 'sort' | 'state' | 'from' | 'to'
+            | 'tagIds'
+            | 'channelId'
+            | 'postId'
+            | 'cursor'
+            | 'limit'
+            | 'sort'
+            | 'state'
+            | 'from'
+            | 'to'
         >,
         'tagIds'
     > & {

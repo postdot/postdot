@@ -19,6 +19,7 @@ const channels: ChannelListItem[] = ['linkedin', 'bluesky', 'mastodon', 'x'].map
         projectId: 'composer-demo',
         profileId,
         shared: false,
+        executionMode: 'automatic',
         execution: { kind: 'built_in', contractId: profileId },
         profileVersionId: profileId,
         name: ['Postdot', 'Studio', 'Community', 'News'][index]!,

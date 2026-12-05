@@ -8,17 +8,19 @@ import {
     parsePublisherCallbackResult,
     type PublisherCallbackResult,
 } from '@/lib/publisher-connection-feedback'
+import {
+    clearProviderSelection,
+    parseProviderSelection,
+    readProviderSelection,
+    type ProviderSelectionSearch,
+} from '@/providers/connection-callbacks'
 
 export const Route = createFileRoute('/dashboard/projects/$projectId/channels')({
     validateSearch: (search: Record<string, unknown>): ChannelsSearch => ({
         scope: search.scope === 'workspace' ? 'workspace' : undefined,
         add: search.add === true || search.add === 'true' ? true : undefined,
         publisher: parsePublisherCallbackResult(search.publisher),
-        facebook_selection:
-            typeof search.facebook_selection === 'string' &&
-            /^[\x21-\x7e]{32,512}$/.test(search.facebook_selection)
-                ? search.facebook_selection
-                : undefined,
+        ...parseProviderSelection(search),
         publisher_channel:
             typeof search.publisher_channel === 'string' && search.publisher_channel.length > 0
                 ? search.publisher_channel
@@ -27,10 +29,9 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/channels')(
     component: ChannelsRoute,
 })
 
-export interface ChannelsSearch {
+export interface ChannelsSearch extends ProviderSelectionSearch {
     scope?: 'workspace'
     add?: true
-    facebook_selection?: string
     publisher?: PublisherCallbackResult
     publisher_channel?: string
 }
@@ -59,7 +60,7 @@ function ChannelsRoute() {
             search: previous => ({
                 ...previous,
                 publisher: undefined,
-                facebook_selection: undefined,
+                ...clearProviderSelection,
                 publisher_channel: undefined,
             }),
             replace: true,
@@ -72,11 +73,7 @@ function ChannelsRoute() {
         <ChannelManagementPage
             startCreating={startCreating}
             onDismissPublisherFeedback={dismissPublisherFeedback}
-            facebookSelection={
-                search.facebook_selection && search.publisher_channel
-                    ? { selection: search.facebook_selection, channelId: search.publisher_channel }
-                    : undefined
-            }
+            providerSelection={readProviderSelection(search, search.publisher_channel)}
             publisherFeedback={
                 search.publisher === undefined
                     ? undefined

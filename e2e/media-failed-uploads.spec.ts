@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import { switchTheme } from './locale'
+import AxeBuilder from './support/accessibility'
 
 async function createSampleImageBytes(page: Page, startColor: string, endColor: string) {
     return Buffer.from(

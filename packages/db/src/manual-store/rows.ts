@@ -1,10 +1,12 @@
 import type {
     Actor,
+    ChannelExecutionMode,
     ChannelProfileDefinition,
     ChannelProfileVersionState,
     DeliveryMode,
     IdentityImageSource,
     Publication,
+    PublicationRemoteRemovalState,
     PublicationReviewState,
     MediaRepresentation,
     TargetMediaReference,
@@ -45,6 +47,7 @@ export interface ChannelRow {
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
+    readonly executionMode?: ChannelExecutionMode
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -76,6 +79,15 @@ export interface PublicationRow {
     readonly publishedByActorId: string | null
     readonly lastAssessedProfileVersionId: string | null
     readonly profileAssessmentIssuesJson: string
+    readonly remoteRemovalState?: PublicationRemoteRemovalState | null
+    readonly remoteRemovedAt?: number | null
+    readonly remoteRemovedByActorId?: string | null
+    readonly remoteRemovedByDisplayName?: string | null
+    readonly remoteRemovalError?: string | null
+    readonly remoteRemovalErrorCode?: string | null
+    readonly remoteRemovalRequiresReconnect?: number | boolean | null
+    readonly remoteRemovalRequestedAt?: number | null
+    readonly remoteRemovalLeaseExpiresAt?: number | null
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -131,6 +143,7 @@ export interface WorkingDraftRow {
 export interface ProfileImpactWorkingDraftRow {
     readonly id: string
     readonly publicationId: string
+    readonly profileVersionId: string
     readonly contentJson: string
     readonly deliveryMode: DeliveryMode
     readonly revision: number
@@ -140,6 +153,7 @@ export interface ProfileImpactTargetRow {
     readonly id: string
     readonly publicationId: string
     readonly targetRevisionId: string
+    readonly profileVersionId: string
     readonly contentJson: string
     readonly deliveryMode: DeliveryMode
     readonly scheduledAt: number | null

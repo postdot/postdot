@@ -1,5 +1,6 @@
 anonymization
 anthropics
+appview
 automations
 Autonomos
 avifenc
@@ -17,6 +18,9 @@ compdef
 compinit
 cookieless
 CPUPerc
+crosspost
+crossposted
+crossposting
 cursoring
 Cutover
 dammyjay
@@ -32,6 +36,8 @@ earendil
 Elysia
 emojibase
 Español
+favourite
+favourited
 favourites
 Français
 frimousse
@@ -84,6 +90,7 @@ Playwright
 pnpm
 postbot
 Postdot
+postdotapp
 postdotmeasure
 postfa
 PostFast
@@ -103,6 +110,7 @@ pyyaml
 quicktime
 qwen
 reblog
+reblogged
 reblogs
 rebuildable
 reconsiderable
@@ -110,6 +118,8 @@ reconstructable
 refetches
 refreshable
 Replayable
+reposted
+reposting
 reposts
 reshares
 reskin
@@ -137,11 +147,14 @@ subdestination
 Supabase
 TanStack
 toSorted
+toolcall
 transactionally
 Turborepo
 ueberdosis
 umami
+unfavourite
 unintegrated
+unliked
 unprofiled
 unprojected
 unreviewed
@@ -165,3 +178,12 @@ Speaches
 speaches
 LocalAI
 Systran
+Hootsuite
+Publer
+Typefully
+appview
+postgate
+resharing
+clinerules
+opencode
+pycache

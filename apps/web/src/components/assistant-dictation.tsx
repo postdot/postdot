@@ -79,12 +79,14 @@ export function AssistantDictation({
     disabled,
     onText,
     onError,
+    onActiveChange,
 }: {
     readonly transcription: { readonly maxSeconds: number } | undefined
     readonly projectId: string | null
     readonly disabled: boolean
     readonly onText: (text: string) => void
     readonly onError: (message: string | undefined) => void
+    readonly onActiveChange?: (active: boolean) => void
 }) {
     const [phase, setPhase] = useState<Phase>('idle')
     const [elapsed, setElapsed] = useState(0)
@@ -97,6 +99,10 @@ export function AssistantDictation({
     const upload = useRef<AbortController | null>(null)
     const stopButton = useRef<HTMLButtonElement>(null)
     const maxSeconds = transcription?.maxSeconds ?? 120
+
+    useEffect(() => {
+        onActiveChange?.(phase === 'recording' || phase === 'transcribing')
+    }, [phase, onActiveChange])
 
     function release() {
         clearInterval(timer.current)
@@ -211,34 +217,50 @@ export function AssistantDictation({
     if (phase === 'recording')
         return (
             <div
-                className="flex items-center gap-2"
+                className="flex min-w-0 flex-1 items-center justify-between gap-2"
                 onKeyDown={event => {
                     if (event.key !== 'Escape') return
                     event.preventDefault()
                     event.stopPropagation()
                     stop(false)
                 }}>
-                <span className="flex shrink-0 items-center gap-1.5 text-xs" role="status">
-                    <span aria-hidden="true" className="size-2 rounded-full bg-destructive" />
-                    <span className="max-sm:sr-only">{m.assistant_dictation_recording()}</span>
-                </span>
-                <span
-                    aria-hidden="true"
-                    className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                    {formatRecordingTime(elapsed)} / {formatRecordingTime(maxSeconds)}
-                </span>
-                <Button
-                    ref={stopButton}
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => stop(true)}>
-                    <StopIcon aria-hidden="true" />
-                    {m.assistant_dictation_stop()}
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => stop(false)}>
-                    {m.common_cancel()}
-                </Button>
+                <div className="flex min-w-0 items-center gap-2">
+                    <span className="flex shrink-0 items-center gap-1.5 text-xs" role="status">
+                        <span aria-hidden="true" className="size-2 rounded-full bg-destructive" />
+                        {/* The composer's width, not the window's: the docked panel is narrow on a wide screen. */}
+                        <span className="sr-only @[460px]/composer:not-sr-only">
+                            {m.assistant_dictation_recording()}
+                        </span>
+                    </span>
+                    <span
+                        aria-hidden="true"
+                        className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                        {formatRecordingTime(elapsed)} / {formatRecordingTime(maxSeconds)}
+                    </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                        ref={stopButton}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="rounded-full @max-[460px]/composer:size-8 @max-[460px]/composer:px-0"
+                        onClick={() => stop(true)}>
+                        <StopIcon aria-hidden="true" />
+                        {/* Icon-only in a narrow composer so German labels never push the row over. */}
+                        <span className="sr-only @[460px]/composer:not-sr-only">
+                            {m.assistant_dictation_stop()}
+                        </span>
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="rounded-full"
+                        onClick={() => stop(false)}>
+                        {m.common_cancel()}
+                    </Button>
+                </div>
             </div>
         )
     if (phase === 'transcribing')
@@ -255,6 +277,7 @@ export function AssistantDictation({
                 size="icon"
                 label={m.assistant_dictate()}
                 disabled={disabled || phase === 'starting'}
+                className="rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                 onClick={() => void start()}>
                 <MicrophoneIcon aria-hidden="true" />
             </IconButton>

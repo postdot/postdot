@@ -7,8 +7,17 @@ import {
     type BlueskyThreadReader,
 } from '@postdot/bluesky'
 import { ChannelProfileCompiler } from '@postdot/core'
-import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
-import { createAssistantConversationStore, createResourceLifecycleStore } from '@postdot/db'
+import {
+    createCustomHttpTransport,
+    type CustomHttpEgressOptions,
+    type PrivateDestinationRule,
+} from '@postdot/custom-http'
+import {
+    createAssistantConversationStore,
+    createAssistantMemoryStore,
+    createProjectGuidelineStore,
+    createResourceLifecycleStore,
+} from '@postdot/db'
 import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
     createManualStore,
@@ -17,6 +26,7 @@ import {
     createIdentityImageStore,
     createInstallationProblemsStore,
     createInstallationSecuritySettingsStore,
+    createInstallationTrashSettingsStore,
     createNotificationStore,
     createProviderAnalyticsStore,
     createPublicationCommentStore,
@@ -27,6 +37,7 @@ import {
     type IdentityImageStore,
     type InstallationProblemsStore,
     type InstallationSecuritySettingsStore,
+    type InstallationTrashSettingsStore,
     type ManualStoreOptions,
     type MediaAssetStore,
     type NotificationStore,
@@ -37,10 +48,22 @@ import {
     type UserAvatarStore,
     type WebhookStore,
 } from '@postdot/db'
+import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
-import { facebookChannelProfileValidationAdapter } from '@postdot/facebook'
-import { instagramChannelProfileValidationAdapter } from '@postdot/instagram'
+import {
+    facebookChannelProfileValidationAdapter,
+    type FacebookAnalyticsReader,
+    type FacebookCommentsReader,
+    type FacebookFetcher,
+} from '@postdot/facebook'
+import {
+    instagramChannelProfileValidationAdapter,
+    type InstagramAnalyticsReader,
+    type InstagramCommentsReader,
+    type InstagramFetcher,
+} from '@postdot/instagram'
+import { linkedinChannelProfileValidationAdapter } from '@postdot/linkedin'
 import {
     mastodonChannelProfileValidationAdapter,
     type MastodonThreadReader,
@@ -50,6 +73,7 @@ import type { MediaStore } from '@postdot/media'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
+import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
 import type { Registry } from '@prometheus-io/client'
 import { Elysia, setupTypebox } from 'elysia'
 import { Type } from 'typebox'
@@ -68,6 +92,11 @@ import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
+import {
+    createAssistantMemoryService,
+    type AssistantMemoryService,
+} from './modules/assistant/memory'
+import { createPostActionTransaction } from './modules/assistant/post-action-transaction'
 import { createAssistantRelay, type AssistantRelay } from './modules/assistant/relay'
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
@@ -96,15 +125,30 @@ import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
 import { createProjectModule } from './modules/projects'
 import {
+    createProjectGuidelineService,
+    type ProjectGuidelineService,
+} from './modules/projects/guidelines'
+import {
     createPublicationFirstCommentService,
     type PublicationFirstCommentService,
 } from './modules/projects/publication-first-comment-service'
+import {
+    createPublicationRemoteEditService,
+    type PublicationRemoteEditService,
+} from './modules/projects/publication-remote-edit-service'
+import {
+    createPublicationRemotePinService,
+    type PublicationRemotePinService,
+} from './modules/projects/publication-remote-pin-service'
+import {
+    createPublicationRemoteRemovalService,
+    type PublicationRemoteRemovalService,
+} from './modules/projects/publication-remote-removal-service'
 import {
     createPublicationRepliesService,
     type PublicationRepliesService,
 } from './modules/projects/publication-replies-service'
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
-import { createBlueskyMetadataRoutes } from './modules/publishers/metadata-routes'
 import type { PublisherRuntime } from './modules/publishers/runtime'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
@@ -113,6 +157,8 @@ import { createClientIpPolicy } from './plugins/client-ip'
 import { createErrorHandler } from './plugins/error-handler'
 import { createHttpPolicy } from './plugins/http-policy'
 import { createPostdotLogger, createRequestLogger } from './plugins/logger'
+import { createBlueskyMetadataRoutes } from './providers/bluesky/metadata-routes'
+import { providerPostEngagement } from './providers/post-engagement-registry'
 import { validateThreadReceipt } from './providers/registry'
 import { recoveryBlocksRequest, type RecoveryService } from './recovery'
 import { guardRequestBody } from './request-body'
@@ -179,6 +225,8 @@ export interface PostdotAppOptions {
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
     readonly securitySettings?: InstallationSecuritySettingsStore
+    /** How long deleted posts stay in the trash; seeded from the environment at startup. */
+    readonly trashSettings?: InstallationTrashSettingsStore
     readonly installationProblems?: InstallationProblemsStore
     readonly mediaStore?: MediaStore
     readonly mediaDriver?: 'local' | 's3'
@@ -205,9 +253,19 @@ export interface PostdotAppOptions {
     readonly webhookStudioOrigin?: string | null
     readonly publicationFirstComments?: PublicationFirstCommentService
     readonly publicationReplies?: PublicationRepliesService
+    readonly publicationRemoteEdit?: PublicationRemoteEditService
+    readonly publicationRemotePin?: PublicationRemotePinService
+    readonly publicationRemoteRemoval?: PublicationRemoteRemovalService
     readonly blueskyCommentsReader?: BlueskyThreadReader
     readonly mastodonCommentsReader?: MastodonThreadReader
+    readonly facebookCommentsReader?: FacebookCommentsReader
+    readonly instagramCommentsReader?: InstagramCommentsReader
+    readonly devtoCommentsReader?: DevtoCommentsReader
     readonly mastodonAnalyticsReader?: MastodonAnalyticsReader
+    readonly facebookAnalyticsReader?: FacebookAnalyticsReader
+    readonly facebookAnalyticsFetcher?: FacebookFetcher
+    readonly instagramAnalyticsReader?: InstagramAnalyticsReader
+    readonly instagramAnalyticsFetcher?: InstagramFetcher
     readonly blueskyAnalyticsFetcher?: BlueskyFetcher
     readonly blueskyAnalyticsTimeoutMs?: number
     readonly blueskyAnalyticsNow?: () => number
@@ -237,6 +295,7 @@ function createDomainApp({
     runtime,
     access,
     securitySettings,
+    trashSettings,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -262,9 +321,19 @@ function createDomainApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteEdit,
+    publicationRemotePin,
+    publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
+    facebookCommentsReader,
+    instagramCommentsReader,
+    devtoCommentsReader,
     mastodonAnalyticsReader,
+    facebookAnalyticsReader,
+    facebookAnalyticsFetcher,
+    instagramAnalyticsReader,
+    instagramAnalyticsFetcher,
     blueskyAnalyticsFetcher,
     blueskyAnalyticsTimeoutMs,
     blueskyAnalyticsNow,
@@ -273,9 +342,13 @@ function createDomainApp({
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    assistantMemory,
+    guidelines,
 }: PostdotAppOptions & {
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
+    guidelines: ProjectGuidelineService
+    assistantMemory?: AssistantMemoryService
 }) {
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
@@ -346,7 +419,9 @@ function createDomainApp({
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
                     instagramChannelProfileValidationAdapter,
+                    youtubeChannelProfileValidationAdapter,
                     mastodonChannelProfileValidationAdapter,
+                    linkedinChannelProfileValidationAdapter,
                 ],
             }),
         media,
@@ -517,12 +592,14 @@ function createDomainApp({
         .use(
             createProjectModule({
                 resourceLifecycle: createResourceLifecycleStore(database),
+                guidelines,
                 auth,
                 emailAlerts,
                 emailSettings,
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
+                ...(assistantMemory === undefined ? {} : { assistantMemory }),
                 recovery,
                 manualStore,
                 publisher,
@@ -538,12 +615,18 @@ function createDomainApp({
                 devtoFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
+                trashSettings:
+                    trashSettings ??
+                    createInstallationTrashSettingsStore(database, {
+                        now: manualStoreOptions?.now,
+                    }),
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
                 diagnosticsReport: resolvedDiagnosticsReport,
                 notifications: notificationStore,
                 analytics: analyticsStore,
                 publicationComments: createPublicationCommentStore(database),
+                database,
                 providerAnalytics: providerAnalyticsStore,
                 taxonomy: taxonomyStore,
                 webhooks: webhookStore,
@@ -556,9 +639,49 @@ function createDomainApp({
                 publicationFirstComments:
                     publicationFirstComments ??
                     createPublicationFirstCommentService({ database, publisher }),
+                publicationRemoteEdit:
+                    publicationRemoteEdit ??
+                    createPublicationRemoteEditService({ database, publisher, onWorkScheduled }),
+                publicationRemotePin:
+                    publicationRemotePin ??
+                    createPublicationRemotePinService({ database, publisher, onWorkScheduled }),
+                publicationRemoteEngagement: {
+                    like: createPublicationRemotePinService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                        action: 'like',
+                        findAdapter: id => providerPostEngagement('like', id),
+                    }),
+                    repost: createPublicationRemotePinService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                        action: 'repost',
+                        findAdapter: id => providerPostEngagement('repost', id),
+                    }),
+                },
+                publicationRemoteRemoval:
+                    publicationRemoteRemoval ??
+                    createPublicationRemoteRemovalService({
+                        database,
+                        publisher,
+                        onWorkScheduled,
+                        customHttpTransport: createCustomHttpTransport({
+                            privateDestinations: webhookPrivateDestinations,
+                            resolveHostname: webhookResolveHostname,
+                        }),
+                    }),
                 blueskyCommentsReader,
                 mastodonCommentsReader,
+                facebookCommentsReader,
+                instagramCommentsReader,
+                devtoCommentsReader,
                 mastodonAnalyticsReader,
+                facebookAnalyticsReader,
+                facebookAnalyticsFetcher,
+                instagramAnalyticsReader,
+                instagramAnalyticsFetcher,
                 blueskyAnalyticsFetcher,
                 blueskyAnalyticsTimeoutMs,
                 blueskyAnalyticsNow,
@@ -602,6 +725,7 @@ export function createApp({
     runtime,
     access,
     securitySettings,
+    trashSettings,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -623,9 +747,19 @@ export function createApp({
     webhookStudioOrigin,
     publicationReplies,
     publicationFirstComments,
+    publicationRemoteEdit,
+    publicationRemotePin,
+    publicationRemoteRemoval,
     blueskyCommentsReader,
     mastodonCommentsReader,
+    facebookCommentsReader,
+    instagramCommentsReader,
+    devtoCommentsReader,
     mastodonAnalyticsReader,
+    facebookAnalyticsReader,
+    facebookAnalyticsFetcher,
+    instagramAnalyticsReader,
+    instagramAnalyticsFetcher,
     blueskyAnalyticsFetcher,
     blueskyAnalyticsTimeoutMs,
     blueskyAnalyticsNow,
@@ -635,6 +769,37 @@ export function createApp({
     telegramFetcher,
     devtoFetcher,
 }: PostdotAppOptions) {
+    const lifecycle = createResourceLifecycleStore(database)
+    const assistantSettingsService = assistant?.settings
+    const assistantAccess = access ?? createAccessStore(database)
+    const memoryStore = createAssistantMemoryStore(database)
+    const guidelines = createProjectGuidelineService({
+        store: createProjectGuidelineStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
+    })
+    const assistantMemory = createAssistantMemoryService({
+        store: memoryStore,
+        access: assistantAccess,
+        projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+        ...(assistantSettingsService === undefined
+            ? {}
+            : {
+                  installation: {
+                      read: () => assistantSettingsService.memory(),
+                      save: config =>
+                          assistantSettingsService.saveMemory({
+                              enabled: config.enabled,
+                              ...config.limits,
+                          }),
+                  },
+              }),
+        // The audit trail of ISSUE-240 will take these; until then the server log keeps them.
+        onEvent: event => console.info(`[postdot-assistant-memory] ${JSON.stringify(event)}`),
+    })
+
     function startAssistant(
         settings: NonNullable<PostdotAppOptions['assistant']>
     ): AssistantRuntime {
@@ -649,7 +814,10 @@ export function createApp({
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,
+            memory: assistantMemory,
+            guidelines,
             dispatch: (request): Promise<Response> => app.handle(request),
+            postActionTransaction: createPostActionTransaction(database.sql),
             onError(error) {
                 leadership?.recordError()
                 localAssistantHadError = true
@@ -722,6 +890,7 @@ export function createApp({
         runtime,
         access,
         securitySettings,
+        trashSettings,
         installationProblems,
         mediaStore,
         mediaDriver,
@@ -730,6 +899,8 @@ export function createApp({
         diagnosticsReport,
         assistantRelay: relay,
         assistantState,
+        assistantMemory,
+        guidelines,
         notifications,
         emailAlerts,
         emailSettings,
@@ -749,9 +920,19 @@ export function createApp({
         webhookStudioOrigin,
         publicationReplies,
         publicationFirstComments,
+        publicationRemoteEdit,
+        publicationRemotePin,
+        publicationRemoteRemoval,
         blueskyCommentsReader,
         mastodonCommentsReader,
+        facebookCommentsReader,
+        instagramCommentsReader,
+        devtoCommentsReader,
         mastodonAnalyticsReader,
+        facebookAnalyticsReader,
+        facebookAnalyticsFetcher,
+        instagramAnalyticsReader,
+        instagramAnalyticsFetcher,
         blueskyAnalyticsFetcher,
         blueskyAnalyticsTimeoutMs,
         blueskyAnalyticsNow,

@@ -5,17 +5,17 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[RELEASE-957]** Publish Postdot 0.1.0-alpha.16 (PR #163) `Priority: 🟠` `Complexity: M` [Worklog](worklogs/2026-12-04-RELEASE-957.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction
 
-The current published image is `0.1.0-alpha.14` (`ef5c42743`, `RELEASE-747`), with native
-AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.13`, alongside `@postdot/cli`
-`0.1.0-alpha.10`. It added Studio chrome and the floating Assistant launcher (`UX-742`), the
-model picker and token usage (`ASSIST-951`), Assistant write scope and approvals
-([ADR-105](decisions/ADR-105-assistant-scope-and-prompt-injection-defence.md), `AI-744`) and
-the rich composer with inline images (`AI-742`). Distribution notices remain packaged; release
-policy follows ADR-093 and `RELEASING.md`. Follow-ups: GitHub issues #78, #79 and #80.
+The current published image is `0.1.0-alpha.16` (`1b0a84b9`, `RELEASE-957`), with native
+AMD64/ARM64 upgrade and restoration acceptance from `0.1.0-alpha.15`. It ships with
+`@postdot/cli` `0.1.0-alpha.12` and `@postdot/n8n-nodes-postdot` `0.1.0-alpha.6`.
+Manual platform channels, structured threads, X and LinkedIn analytics and platform review
+are covered in the [release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
+Release policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
 ([ADR-095](decisions/ADR-095-workspace-channels-and-project-attachments.md),

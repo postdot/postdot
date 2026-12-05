@@ -9,11 +9,14 @@ import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
     createAssistantConnectionsStore,
+    createAssistantMemoryStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
+    createInstallationTrashSettingsStore,
+    createManualStore,
     createSecretCipher,
 } from '@postdot/db'
 import {
@@ -45,6 +48,7 @@ import {
     createPostdotMaintenanceConfig,
     createPostdotTransferConfig,
     decodeHexKey,
+    defaultMaxMediaObjectBytes,
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
@@ -76,10 +80,14 @@ import {
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
+import {
+    composeConfirmedReceiptReader,
+    createPostPublishCheckSchedulers,
+} from './modules/workflow/post-publish-checks'
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
-import { providerWorkerFactories } from './providers/registry'
+import { providerPostPublishCheckFactories, providerWorkerFactories } from './providers/registry'
 import { createRecoveryService } from './recovery'
 import { printReleaseVersion } from './release'
 import { registerServingHandle } from './serving'
@@ -147,6 +155,8 @@ export type {
 } from './modules/projects/models'
 export type { BlueskyAnalyticsCollectionResponse } from './providers/bluesky/analytics'
 export type { DevtoAnalyticsCollectionResponse } from './providers/devto/analytics'
+export type { FacebookAnalyticsCollectionResponse } from './providers/facebook/analytics'
+export type { InstagramAnalyticsCollectionResponse } from './providers/instagram/analytics'
 export type { ProviderAnalyticsObservation } from '@postdot/core'
 export type { ProviderAnalyticsObservationPage } from '@postdot/db'
 export type {
@@ -324,8 +334,10 @@ async function startServerWithRuntimeLock(
         keyId: config.security.publisherEncryptionKeyId,
         key: decodeHexKey(config.security.publisherEncryptionKey),
     })
+    const assistantMemoryStore = createAssistantMemoryStore(database)
     const assistantSettings = await createAssistantSettingsService({
         connectionsStore: createAssistantConnectionsStore(database, assistantCipher),
+        memoryStore: assistantMemoryStore,
         legacyStore: createInstallationAssistantSettingsStore(database, assistantCipher),
         ...(config.assistant.initial === undefined ? {} : { initial: config.assistant.initial }),
         // Every server rereads the settings; open conversations switch to the new model.
@@ -475,6 +487,8 @@ async function startServerWithRuntimeLock(
             })
         },
         uploadIntentTtlMs: config.media.uploadIntentTtlMs,
+        maxSourceBytes: config.media.maxSourceBytes,
+        temporaryVideoRetentionMs: config.media.temporaryVideoRetentionMs,
         deletionGracePeriodMs: config.media.deletionGracePeriodMs,
     })
     posterRuntime = createVideoPosterRuntime({
@@ -506,9 +520,28 @@ async function startServerWithRuntimeLock(
         await resourceLifecycle.reconcile(objectStorage)
     }
     if (coordination.mode === 'single') await reconcileAtStart()
+    const trashSettings = createInstallationTrashSettingsStore(database, {
+        initialPostRetentionDays: config.trash.initialPostRetentionDays,
+    })
+    const postTrash = createManualStore(database)
     const mediaMaintenance = createMediaReconciliationRuntime(
         {
             reconcile: async () => {
+                // Posts past the trash retention are deleted forever first, so the media they
+                // held is released in the same pass (ADR-107).
+                try {
+                    const { postRetentionDays } = await trashSettings.read()
+                    await postTrash.purgeExpiredPosts({
+                        deletedBefore: Date.now() - postRetentionDays * 24 * 60 * 60 * 1000,
+                    })
+                } catch (error) {
+                    console.error('[postdot-trash] purge failed', error)
+                    problemRecorder.record({
+                        source: 'worker',
+                        code: 'post_trash_purge_error',
+                        error,
+                    })
+                }
                 const result = await media.reconcile()
                 await avatars.reconcile()
                 await identityImages.cleanupUnreferenced()
@@ -587,7 +620,8 @@ async function startServerWithRuntimeLock(
     })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
         privateDestinations: config.network.privateDestinations,
-        maxResponseBytes: config.media.maxObjectBytes + 1,
+        // URL imports buffer the upstream response. Larger media uses the streaming PUT.
+        maxResponseBytes: Math.min(config.media.maxObjectBytes, defaultMaxMediaObjectBytes) + 1,
     })
     const mediaUrlImporter = createMediaUrlImporter({
         media,
@@ -604,6 +638,12 @@ async function startServerWithRuntimeLock(
         instagram: { ...config.publishers.instagram, fetcher: mastodonFetcher },
         x: config.publishers.x,
     })
+    const carriedOver = await publisher.carryOverLinkedInCommunityManagement()
+    if (carriedOver !== undefined && carriedOver > 0) {
+        console.info(
+            `[postdot-upgrade] LINKEDIN_COMMUNITY_MANAGEMENT turned Community Management on for ${carriedOver} stored LinkedIn application(s)`
+        )
+    }
     const customHttpTransport = createCustomHttpTransport({
         privateDestinations: config.network.privateDestinations,
     })
@@ -631,9 +671,14 @@ async function startServerWithRuntimeLock(
     const metrics = metricsConfiguration === undefined ? undefined : createPostdotMetrics()
     const publicationReplies = createPublicationRepliesService({ database, publisher })
     const publicationFirstComments = createPublicationFirstCommentService({ database, publisher })
+    const postPublishChecks = providerPostPublishCheckFactories.flatMap(createChecks =>
+        createChecks({ publisher, fetcher: mastodonFetcher })
+    )
+    const postPublishSchedulers = createPostPublishCheckSchedulers(postPublishChecks)
     const worker = createPublicationWorker({
         replies: publicationReplies,
         firstComments: publicationFirstComments,
+        readConfirmedReceipt: composeConfirmedReceiptReader(postPublishChecks),
         database,
         publisherStore: publisher.publisherStore,
         publisherCredentialStore: publisher.credentialStore,
@@ -666,7 +711,7 @@ async function startServerWithRuntimeLock(
     dependencies.stopWorker = async () => {
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
-        await worker.stop()
+        await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
         await emailRuntime?.stop()
         await webhookRuntime?.stop()
     }
@@ -690,6 +735,7 @@ async function startServerWithRuntimeLock(
         identityImageResolver,
         accountOrigins: [config.web.origin, config.auth.baseURL],
         mcp: { enabled: config.mcp.enabled },
+        trashSettings,
         assistant: {
             settings: assistantSettings,
             transcription: transcriptionSettings,
@@ -782,6 +828,7 @@ async function startServerWithRuntimeLock(
         webhookRuntime?.start()
         await Promise.all([
             worker.start(),
+            ...postPublishSchedulers.map(check => check.start()),
             mediaMaintenance.start(),
             posterRuntime?.start(),
             emailRuntime?.start(),
@@ -905,7 +952,11 @@ async function startServerWithRuntimeLock(
         })
         if (shutdownRequested()) return
     }
-    app.listen(config.server.port)
+    app.listen({
+        port: config.server.port,
+        // The API body guard and dedicated binary routes still enforce smaller limits.
+        maxRequestBodySize: Math.max(128 * 1024 * 1024, config.media.maxObjectBytes),
+    })
     registerServingHandle(app.server)
 }
 

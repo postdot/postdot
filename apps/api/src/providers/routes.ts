@@ -16,7 +16,15 @@ import { registerLinkedInPublisherRoutes } from './linkedin/routes'
 import { registerMastodonPublisherRoutes } from './mastodon/routes'
 import { registerTelegramPublisherRoutes } from './telegram/routes'
 import { registerXPublisherRoutes } from './x/routes'
-export interface ProviderConnectionRouteOptions {
+import { registerYouTubePublisherRoutes } from './youtube/routes'
+export interface ProviderConnectionFetchers {
+    readonly mastodonFetcher?: MastodonFetcher
+    readonly discordFetcher?: DiscordFetcher
+    readonly telegramFetcher?: TelegramFetcher
+    readonly devtoFetcher?: DevtoFetcher
+}
+
+export interface ProviderConnectionRouteOptions extends ProviderConnectionFetchers {
     readonly channels: Pick<ReturnType<typeof createManualStore>, 'listChannels'>
     readonly canManageChannel: (
         projectId: string,
@@ -26,10 +34,6 @@ export interface ProviderConnectionRouteOptions {
     readonly access: AccessStore
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
-    readonly mastodonFetcher?: MastodonFetcher
-    readonly discordFetcher?: DiscordFetcher
-    readonly telegramFetcher?: TelegramFetcher
-    readonly devtoFetcher?: DevtoFetcher
 }
 export function registerProviderPublisherRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
@@ -44,7 +48,11 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
                         registerTelegramPublisherRoutes(
                             registerLinkedInPublisherRoutes(
                                 registerInstagramPublisherRoutes(
-                                    registerFacebookPublisherRoutes(app, publisher, options),
+                                    registerFacebookPublisherRoutes(
+                                        registerYouTubePublisherRoutes(app, publisher, options),
+                                        publisher,
+                                        options
+                                    ),
                                     publisher,
                                     options
                                 ),

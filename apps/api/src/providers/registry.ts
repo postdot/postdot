@@ -1,5 +1,6 @@
 import type { ThreadReceiptValidationInput } from '@postdot/db'
 
+import type { PostPublishCheckFactory } from '../modules/workflow/post-publish-checks'
 import { blueskyModule, createBlueskyAdapters } from './bluesky/module'
 import { createBlueskyRuntime, type BlueskyRuntimeOptions } from './bluesky/runtime'
 import { devtoModule, createDevtoAdapters } from './devto/module'
@@ -14,8 +15,16 @@ import { mastodonModule, createMastodonAdapters } from './mastodon/module'
 import { createMastodonRuntime, type MastodonRuntimeOptions } from './mastodon/runtime'
 import type { ProviderRuntimeContext } from './runtime-context'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
+import type { ProviderWorkerContext } from './worker-context'
 import { xModule, createXAdapters } from './x/module'
 import { createXRuntime, type XRuntimeOptions } from './x/runtime'
+import {
+    createYouTubeAdapters,
+    createYouTubePostPublishChecks,
+    youtubeModule,
+} from './youtube/module'
+import { createYouTubeRuntime, type YouTubeRuntimeOptions } from './youtube/runtime'
+
 export const serverProviders = [
     linkedinModule,
     blueskyModule,
@@ -26,6 +35,7 @@ export const serverProviders = [
     instagramModule,
     devtoModule,
     xModule,
+    youtubeModule,
 ] as const
 export const providerApplicationPolicies = serverProviders.flatMap(provider =>
     'application' in provider ? [provider.application] : []
@@ -40,6 +50,15 @@ export function commentPolicy(id: string | undefined) {
     return providerCommentPolicies.find(policy => policy.id === id)
 }
 
+export const providerReplyPolicies = [
+    ...providerCommentPolicies,
+    ...serverProviders.flatMap(provider => ('replies' in provider ? [provider.replies] : [])),
+]
+export const providerReplyIds = providerReplyPolicies.map(policy => policy.id)
+export function replyPolicy(id: string) {
+    return providerReplyPolicies.find(policy => policy.id === id)
+}
+
 export const publisherConnectionPolicies = Object.fromEntries(
     serverProviders.map(provider => [provider.id, provider.connection])
 )
@@ -48,7 +67,8 @@ export type ProviderRuntimeOptions = LinkedInRuntimeOptions &
     MastodonRuntimeOptions &
     XRuntimeOptions &
     FacebookRuntimeOptions &
-    InstagramRuntimeOptions
+    InstagramRuntimeOptions &
+    YouTubeRuntimeOptions
 export function createProviderRuntime(context: ProviderRuntimeContext) {
     return {
         ...createLinkedInRuntime(context),
@@ -57,6 +77,7 @@ export function createProviderRuntime(context: ProviderRuntimeContext) {
         ...createXRuntime(context),
         ...createFacebookRuntime(context),
         ...createInstagramRuntime(context),
+        ...createYouTubeRuntime(context),
     }
 }
 export type ProviderApplicationId = (typeof providerApplicationPolicies)[number]['id']
@@ -71,7 +92,11 @@ export const providerWorkerFactories = [
     createFacebookAdapters,
     createInstagramAdapters,
     createDevtoAdapters,
+    createYouTubeAdapters,
 ] as const
+
+export const providerPostPublishCheckFactories: readonly PostPublishCheckFactory<ProviderWorkerContext>[] =
+    [createYouTubePostPublishChecks]
 
 export function validateThreadReceipt(input: ThreadReceiptValidationInput): boolean {
     const execution = input.profile.execution
@@ -82,4 +107,13 @@ export function validateThreadReceipt(input: ThreadReceiptValidationInput): bool
         'thread' in provider &&
         provider.thread.validateReceipt(input.receipt, input.destination?.externalAccountId)
     )
+}
+
+export function configuredDeploymentApplications(options: ProviderRuntimeOptions) {
+    return [
+        ...(options.linkedin ? ['linkedin'] : []),
+        ...(options.bluesky ? ['bluesky'] : []),
+        ...(options.facebook ? ['facebook'] : []),
+        ...(options.x ? ['x'] : []),
+    ]
 }

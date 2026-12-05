@@ -163,4 +163,109 @@ describe('ApprovalCard', () => {
         expect(html).toContain(`<bdi>${rightToLeftOverride}evil</bdi>`)
         expect(html).toContain('<bdi>photo.png</bdi>')
     })
+
+    test('renders post-level cancel, duplicate, delete and restore cards with published notice', () => {
+        const post = { id: 'post1', title: 'Autumn release', sourceRevision: 2 }
+        const published = target('pub-live', {
+            channelName: 'Bluesky',
+            state: 'published',
+            scheduledAt: null,
+            publishedAt: Date.UTC(2026, 10, 19, 14),
+            externalUrl: 'https://bsky.app/profile/postdot/post/123',
+        })
+        const scheduled = target('pub-sched', {
+            channelName: 'Newsletter',
+            state: 'scheduled',
+            scheduledAt: Date.UTC(2026, 11, 1, 9),
+        })
+
+        expect(
+            loadApprovalDetails({
+                name: 'cancel_post',
+                arguments: {},
+                snapshot: { project, post, targets: [published] },
+            })?.canApprove
+        ).toBe(false)
+        expect(
+            loadApprovalDetails({
+                name: 'cancel_post',
+                arguments: {},
+                snapshot: { project, post, targets: [scheduled, published] },
+            })?.canApprove
+        ).toBe(true)
+
+        expect(
+            loadApprovalDetails({
+                name: 'duplicate_post',
+                arguments: {},
+                snapshot: { project, post, targets: [published], channels: [] },
+            })?.canApprove
+        ).toBe(false)
+        expect(
+            loadApprovalDetails({
+                name: 'duplicate_post',
+                arguments: {},
+                snapshot: {
+                    project,
+                    post,
+                    targets: [published],
+                    channels: [{ id: 'ch1', name: 'Bluesky', profileId: 'bluesky' }],
+                },
+            })?.canApprove
+        ).toBe(true)
+
+        const deletePublishedHtml = render('delete_post', {
+            project,
+            post,
+            targets: [scheduled, published],
+        })
+        expect(deletePublishedHtml).toContain('<bdi>Autumn release</bdi>')
+        expect(deletePublishedHtml).toContain('data-approval-published-stays')
+        expect(deletePublishedHtml).toContain('https://bsky.app/profile/postdot/post/123')
+        expect(deletePublishedHtml).toContain('(bsky.app)')
+        expect(deletePublishedHtml).toContain('href="/dashboard/projects/p1/posts/post1"')
+
+        const deleteDraftHtml = render('delete_post', {
+            project,
+            post,
+            targets: [scheduled],
+        })
+        expect(deleteDraftHtml).not.toContain('data-approval-published-stays')
+
+        const restoreHtml = render('restore_post', {
+            project,
+            post: { id: 'post1', title: 'Autumn release', deletedAt: 500 },
+            targets: [published],
+        })
+        expect(restoreHtml).toContain('<bdi>Autumn release</bdi>')
+        expect(restoreHtml).not.toContain('data-approval-published-stays')
+        expect(restoreHtml).not.toContain('disabled=""')
+
+        const duplicateHtml = render('duplicate_post', {
+            project,
+            post,
+            targets: [scheduled, published],
+            channels: [
+                { id: 'ch1', name: 'Newsletter', profileId: 'devto' },
+                { id: 'ch2', name: 'Bluesky', profileId: 'bluesky' },
+            ],
+        })
+        expect(duplicateHtml).toContain('border border-border bg-surface-raised')
+        expect(duplicateHtml).toContain('<bdi>Newsletter</bdi>')
+        expect(duplicateHtml).toContain('<bdi>Bluesky</bdi>')
+
+        const manyTargets = Array.from({ length: 5 }, (_, index) => ({
+            ...scheduled,
+            id: `pub-${index + 1}`,
+            channelId: `ch-${index + 1}`,
+            channelName: `Channel ${index + 1}`,
+        }))
+        const manyHtml = render('delete_post', {
+            project,
+            post,
+            targets: manyTargets,
+        })
+        expect(manyHtml).toContain('data-approval-all-targets')
+        expect(manyHtml).toContain('<bdi>Channel 5</bdi>')
+    })
 })

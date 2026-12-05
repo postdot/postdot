@@ -7,6 +7,8 @@ import {
     validateDeclarativeHttpExecution,
     type DeclarativeHttpBodyMapping,
     type DeclarativeHttpRequestMapping,
+    type DeclarativeHttpRetractionRequest,
+    type RemoteRemovalOutcome,
     type DeclarativeHttpValueExpression,
     type ExternalEffectOutcome,
 } from '@postdot/core'
@@ -14,6 +16,7 @@ import {
 import {
     customHttpLimits,
     POSTDOT_WEBHOOK_EVENT,
+    POSTDOT_RETRACTION_EVENT,
     POSTDOT_WEBHOOK_VERSION,
     type CustomHttpConnection,
     type CustomHttpDeliveryContext,
@@ -22,6 +25,7 @@ import {
     type CustomHttpRequest,
     type CustomHttpRequestBody,
     type CustomHttpResponse,
+    type CustomHttpRetractionInput,
     type CustomHttpTransportOptions,
     type OpenedCustomHttpMedia,
 } from './contract'
@@ -52,6 +56,7 @@ interface MultipartMediaPart {
 
 export interface CustomHttpTransport {
     deliver(input: CustomHttpDeliveryInput): Promise<ExternalEffectOutcome>
+    retract(input: CustomHttpRetractionInput): Promise<RemoteRemovalOutcome>
 }
 
 export function createCustomHttpTransport(
@@ -69,6 +74,126 @@ export function createCustomHttpTransport(
     const now = options.now ?? Date.now
 
     return {
+        async retract(input) {
+            const retraction = input.execution.retraction
+            if (retraction === undefined) {
+                return {
+                    type: 'permanent_failure',
+                    code: 'unsupported',
+                    errorMessage: 'This Custom HTTP channel has no configured retraction request',
+                }
+            }
+
+            const invalid = {
+                type: 'permanent_failure',
+                code: 'invalid_request',
+                errorMessage: 'The Custom HTTP retraction configuration is invalid',
+            } as const
+            if (
+                !isSufficientSecret(input.connection.secret) ||
+                validateDeclarativeHttpExecution(input.execution).length > 0 ||
+                validateCustomHttpAuthenticationBinding(
+                    input.execution,
+                    input.connection.authentication
+                ).length > 0
+            )
+                return invalid
+
+            const deliveredAt = now()
+            const deliveryId = `${input.publicationId}:retraction`
+            const requestInput: CustomHttpDeliveryInput = {
+                execution: input.execution,
+                connection: input.connection,
+                content: { externalId: input.externalId },
+                media: [],
+                context: {
+                    deliveryId,
+                    jobId: deliveryId,
+                    projectId: input.projectId,
+                    publicationId: input.publicationId,
+                    channelId: input.channelId,
+                    channelName: '',
+                    scheduledAt: null,
+                    attempt: 1,
+                    externalAccountId: input.externalAccountId,
+                    deliveredAt,
+                },
+            }
+
+            let request: CustomHttpRequest
+            try {
+                const endpoint = await authorizer.authorize(input.connection.endpointUrl)
+                request =
+                    retraction === true
+                        ? await buildWebhookRequest(
+                              requestInput,
+                              endpoint,
+                              maxResponseBytes,
+                              deliveredAt,
+                              {
+                                  externalId: input.externalId,
+                              }
+                          )
+                        : await buildMappedRequest(
+                              requestInput,
+                              endpoint,
+                              maxResponseBytes,
+                              deliveredAt,
+                              retraction
+                          )
+                if (retraction !== true) {
+                    request = {
+                        ...request,
+                        headers: {
+                            ...request.headers,
+                            'x-postdot-event': POSTDOT_RETRACTION_EVENT,
+                            'x-postdot-delivery-id': deliveryId,
+                        },
+                    }
+                }
+            } catch (error) {
+                if (error instanceof CustomHttpResolutionError) {
+                    return {
+                        type: 'retryable_failure',
+                        code: 'provider_unavailable',
+                        errorMessage: 'The Custom HTTP endpoint could not be resolved',
+                    }
+                }
+                return invalid
+            }
+
+            const signal = AbortSignal.any([input.signal, AbortSignal.timeout(timeoutMs)])
+            if (signal.aborted) {
+                return {
+                    type: 'retryable_failure',
+                    code: 'provider_unavailable',
+                    errorMessage: 'The Custom HTTP request timed out before dispatch',
+                }
+            }
+            if (!(await input.onEffectStart())) {
+                return {
+                    type: 'permanent_failure',
+                    code: 'invalid_request',
+                    errorMessage: 'The retraction claim is no longer active',
+                }
+            }
+            try {
+                signal.throwIfAborted()
+                const response = await requester.request(request, signal)
+                signal.throwIfAborted()
+                return classifyRetractionResponse(response.status, retraction)
+            } catch (error) {
+                const reason: unknown = signal.aborted ? signal.reason : error
+                return {
+                    type: 'ambiguous',
+                    code:
+                        reason instanceof Error && reason.name === 'TimeoutError'
+                            ? 'provider_timeout'
+                            : 'network_failure',
+                    errorMessage: 'The Custom HTTP receiver did not confirm retraction',
+                }
+            }
+        },
         async deliver(input) {
             const contractIssues = validateDeclarativeHttpExecution(input.execution)
             if (contractIssues.length > 0) {
@@ -152,10 +277,24 @@ async function buildWebhookRequest(
     input: CustomHttpDeliveryInput,
     endpoint: AuthorizedCustomHttpEndpoint,
     maxResponseBytes: number,
-    deliveredAt: number
+    deliveredAt: number,
+    retraction?: { readonly externalId: string | null }
 ): Promise<CustomHttpRequest> {
     const context = { ...input.context, deliveredAt }
-    const bodyValue = createWebhookEnvelope(context, input.content, input.media)
+    const event = retraction ? POSTDOT_RETRACTION_EVENT : POSTDOT_WEBHOOK_EVENT
+    const bodyValue = retraction
+        ? {
+              event,
+              webhookVersion: POSTDOT_WEBHOOK_VERSION,
+              deliveryId: context.deliveryId,
+              publication: {
+                  id: context.publicationId,
+                  projectId: context.projectId,
+                  externalId: retraction.externalId,
+              },
+              channel: { id: context.channelId },
+          }
+        : createWebhookEnvelope(context, input.content, input.media)
     const body = JSON.stringify(bodyValue)
     const timestamp = Math.floor(deliveredAt / 1000).toString()
     const signature = createHmac('sha256', input.connection.secret)
@@ -170,7 +309,7 @@ async function buildWebhookRequest(
         headers: {
             'content-type': 'application/json',
             'x-postdot-webhook-version': POSTDOT_WEBHOOK_VERSION,
-            'x-postdot-event': POSTDOT_WEBHOOK_EVENT,
+            'x-postdot-event': event,
             'x-postdot-delivery-id': input.context.deliveryId,
             'x-postdot-timestamp': timestamp,
             'x-postdot-signature': `sha256=${signature}`,
@@ -184,9 +323,9 @@ async function buildMappedRequest(
     input: CustomHttpDeliveryInput,
     endpoint: AuthorizedCustomHttpEndpoint,
     maxResponseBytes: number,
-    deliveredAt: number
+    deliveredAt: number,
+    request: DeclarativeHttpRetractionRequest | undefined = input.execution.request
 ): Promise<CustomHttpRequest> {
-    const request = input.execution.request
     if (request === undefined) throw new MappingError('The mapped HTTP request is missing')
 
     const scope: EvaluationScope = {
@@ -208,6 +347,9 @@ async function buildMappedRequest(
     return {
         method: request.method,
         url,
+        ...(input.connection.authentication.kind === 'path'
+            ? { sensitivePath: true as const }
+            : {}),
         address: endpoint.selectedAddress,
         headers,
         body,
@@ -244,7 +386,7 @@ function createWebhookEnvelope(
 
 async function buildRequestUrl(
     endpoint: URL,
-    request: DeclarativeHttpRequestMapping,
+    request: DeclarativeHttpRetractionRequest,
     scope: EvaluationScope,
     media: readonly CustomHttpMediaDescriptor[],
     connection: CustomHttpConnection
@@ -267,8 +409,13 @@ async function buildRequestUrl(
             throw new MappingError('HTTP path expressions must resolve to scalar values')
         }
         const normalized = String(value)
-        if (normalized.length === 0 || normalized.includes('\u0000')) {
-            throw new MappingError('HTTP path expressions must not be blank')
+        if (
+            normalized.length === 0 ||
+            normalized === '.' ||
+            normalized === '..' ||
+            normalized.includes('\u0000')
+        ) {
+            throw new MappingError('HTTP path expressions must resolve to valid path segments')
         }
         segments.push(normalized)
     }
@@ -284,7 +431,7 @@ async function buildRequestUrl(
 }
 
 async function evaluateHeaders(
-    request: DeclarativeHttpRequestMapping,
+    request: DeclarativeHttpRetractionRequest,
     scope: EvaluationScope,
     media: readonly CustomHttpMediaDescriptor[]
 ): Promise<Record<string, string>> {
@@ -439,6 +586,53 @@ function applyConnectionAuthentication(
             return
         default:
             throw new MappingError('Custom HTTP authentication is not supported')
+    }
+}
+
+function classifyRetractionResponse(
+    status: number,
+    retraction: true | DeclarativeHttpRetractionRequest
+): RemoteRemovalOutcome {
+    if (status === 404 || status === 410) return { type: 'removed', alreadyGone: true }
+    if (status === 401 || status === 403) {
+        return {
+            type: 'permanent_failure',
+            code: 'authentication_required',
+            errorMessage: 'The Custom HTTP receiver refused the connection credentials',
+        }
+    }
+    const mapping = retraction === true ? undefined : retraction.response
+    if (status >= 200 && status < 300 && (mapping?.successStatuses.includes(status) ?? true)) {
+        return { type: 'removed' }
+    }
+    if (status === 408 || status === 504) {
+        return {
+            type: 'ambiguous',
+            code: 'provider_timeout',
+            errorMessage: 'The Custom HTTP receiver did not confirm retraction in time',
+        }
+    }
+    if (
+        status === 429 ||
+        (status >= 400 && status < 500 && mapping?.retryableStatuses.includes(status))
+    ) {
+        return {
+            type: 'retryable_failure',
+            code: 'rate_limited',
+            errorMessage: 'The Custom HTTP receiver asked Postdot to retry retraction',
+        }
+    }
+    if (status >= 400 && status < 500 && (mapping?.rejectedStatuses.includes(status) ?? true)) {
+        return {
+            type: 'permanent_failure',
+            code: 'invalid_request',
+            errorMessage: 'The Custom HTTP receiver rejected retraction',
+        }
+    }
+    return {
+        type: 'ambiguous',
+        code: 'unexpected_response',
+        errorMessage: 'The Custom HTTP receiver did not confirm retraction',
     }
 }
 

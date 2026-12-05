@@ -183,7 +183,7 @@ for (const dirty of [false, true]) {
 
             try {
                 await page.goto(`/dashboard/projects/${projectId}/publications/${publicationId}`)
-                await expect(page.locator('[data-publication-lifecycle="true"]')).toBeVisible()
+                await expect(page.locator('[data-channel-active]')).toBeVisible()
                 await expect
                     .poll(() => projectRealtimeSourceCount(page, projectId))
                     .toBeGreaterThan(0)
@@ -355,10 +355,10 @@ for (const dirty of [false, true]) {
                         timeout: 30_000,
                     })
                 } else {
-                    await expect(page.locator('[data-publication-lifecycle="true"]')).toContainText(
-                        'Published',
-                        { timeout: 30_000 }
-                    )
+                    // UX-774: the channel chip carries the state.
+                    await expect(page.locator('[data-channel-active]')).toContainText('Published', {
+                        timeout: 30_000,
+                    })
                     const passive = page.locator('[data-passive-update="true"]')
                     await expect(passive).toBeVisible({ timeout: 30_000 })
                     await expect(passive).toContainText(

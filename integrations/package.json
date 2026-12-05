@@ -21,26 +21,27 @@
     },
     "overrides": {
         "@oclif/core": {
-            "minimatch": "^11.0.1"
+            "minimatch": "^11.0.10"
         },
         "@ts-morph/common": {
-            "minimatch": "^11.0.1"
+            "minimatch": "^11.0.10"
         },
         "@typescript-eslint/typescript-estree": {
-            "minimatch": "^11.0.1"
+            "minimatch": "^11.0.10"
         },
         "eslint-plugin-import-x": {
-            "minimatch": "^11.0.1"
+            "minimatch": "^11.0.10"
         },
         "glob": {
-            "minimatch": "^11.0.1"
+            "minimatch": "^11.0.10"
         },
         "qs": "^6.16.1",
         "stream-json": "^3.6.0",
         "uuid@^10.0.0": "11.1.1",
         "@n8n/node-cli": {
             "rimraf": "6.1.4"
-        }
+        },
+        "cross-spawn": "^7.1.0"
     },
     "engines": {
         "node": "24.x"

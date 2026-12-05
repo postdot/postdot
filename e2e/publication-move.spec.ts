@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
+import AxeBuilder from './support/accessibility'
 
 for (const [locale, messages] of [
     ['en', en],
@@ -61,8 +61,10 @@ for (const [locale, messages] of [
         const original = publications[0]!
         await page.addInitScript(value => localStorage.setItem('PARAGLIDE_LOCALE', value), locale)
         await page.goto(`/dashboard/projects/${project.id}/publications/${original.id}`)
+        // UX-774: changing channel is in the channel's menu.
+        await page.locator('[data-channel-active] [data-publication-row-actions]').click()
         await page
-            .getByRole('button', { name: messages.publication_move_action, exact: true })
+            .getByRole('menuitem', { name: messages.publication_move_action, exact: true })
             .click()
         const dialog = page.getByRole('dialog').filter({
             has: page.getByRole('heading', {

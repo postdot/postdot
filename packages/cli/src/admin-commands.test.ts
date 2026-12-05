@@ -54,28 +54,57 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'assistant',
         'email',
         'help',
+        'media',
         'provider-applications',
         'recovery',
         'security',
         'single-sign-on',
+        'trash',
     ])
     expect(completionCandidates(program, ['postdot', 'settings', 'assistant', ''], 3)).toEqual([
         'connections',
         'get',
+        'guideline-limits',
         'help',
+        'memory',
         'models',
         'set',
-        'test',
         'transcription',
     ])
     expect(
         completionCandidates(program, ['postdot', 'settings', 'provider-applications', ''], 3)
     ).toEqual(['create', 'help', 'list', 'update', 'usage'])
+    for (const flag of [
+        '--quote-posts',
+        '--metered-reads',
+        '--community-management',
+        '--member-feed-read',
+    ]) {
+        expect(
+            completionCandidates(
+                program,
+                ['postdot', 'settings', 'provider-applications', 'update', flag, ''],
+                5
+            )
+        ).toEqual(['on', 'off'])
+    }
+    for (const provider of ['x', 'linkedin']) {
+        expect(completionCandidates(program, ['postdot', 'analytics', provider, ''], 3)).toEqual([
+            'collect',
+            'help',
+            'history',
+            'latest',
+        ])
+    }
     expect(
         completionCandidates(program, ['postdot', 'settings', 'assistant', 'connections', ''], 4)
     ).toEqual(['add', 'delete', 'help', 'list', 'remove', 'test', 'update'])
     expect(
-        completionCandidates(program, ['postdot', 'settings', 'assistant', 'set', '--server'], 4)
+        completionCandidates(
+            program,
+            ['postdot', 'settings', 'assistant', 'connections', 'add', '--server'],
+            5
+        )
     ).toEqual(['--server-url'])
     expect(
         completionCandidates(
@@ -618,21 +647,32 @@ test('settings assistant transcription keeps omitted values and reads the key fr
     }
 })
 
-test('settings assistant uses --server-url without colliding with global --base-url', async () => {
+test('settings assistant set updates general settings and rejects removed legacy flags', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-assistant-'))
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
     const bodies: unknown[] = []
     const current = {
         enabled: true,
+        defaultConnectionId: 'conn-1',
+        defaultModel: 'qwen3:8b',
         provider: 'openai-compatible',
         baseUrl: 'http://ollama:11434/v1',
         model: 'qwen3:8b',
         models: [{ id: 'qwen3:8b' }],
         contextWindow: null,
+        connections: [],
         limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
         hasApiKey: false,
         source: 'database',
+        memory: {
+            enabled: true,
+            entryCount: 0,
+            maxEntriesAllProjects: 20,
+            maxEntriesPerProject: 20,
+            maxCharactersAllProjects: 2000,
+            maxCharactersPerProject: 2000,
+        },
     }
     try {
         await withMockServer(
@@ -651,16 +691,24 @@ test('settings assistant uses --server-url without colliding with global --base-
                         ['--config-dir', dir, '--base-url', origin, '--json', ...args],
                         { from: 'user' }
                     )
-                // Omitting --server-url keeps the model server URL instead of inheriting --base-url.
                 await captureStdout(() => run(['settings', 'assistant', 'set', '--max-turns', '8']))
-                expect(bodies[0]).toMatchObject({
-                    baseUrl: 'http://ollama:11434/v1',
-                    limits: { maxTurns: 8 },
+                expect(bodies[0]).toEqual({
+                    enabled: true,
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'qwen3:8b',
+                    limits: {
+                        maxRunning: 4,
+                        maxTurns: 8,
+                        answerTimeoutSeconds: 120,
+                        retentionDays: 90,
+                    },
                 })
-                await captureStdout(() =>
+                await expect(
+                    run(['settings', 'assistant', 'set', '--provider', 'openai'])
+                ).rejects.toMatchObject({ code: 'commander.unknownOption' })
+                await expect(
                     run(['settings', 'assistant', 'set', '--server-url', 'http://vllm:8000/v1'])
-                )
-                expect(bodies[1]).toMatchObject({ baseUrl: 'http://vllm:8000/v1' })
+                ).rejects.toMatchObject({ code: 'commander.unknownOption' })
             }
         )
     } finally {
@@ -857,6 +905,318 @@ test('settings assistant connections lists, adds, updates, tests and removes pro
                     )
                 ) as { deletedId: string; affectedConversations: number }
                 expect(removed).toMatchObject({ deletedId: 'conn-2', affectedConversations: 1 })
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('assistant memory commands manage the caller’s preferences and administrators set the switch', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-memory-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const calls: string[] = []
+    const bodies: unknown[] = []
+    const entry = {
+        id: 'm1',
+        projectId: null,
+        projectName: null,
+        topic: 'tone',
+        statement: 'Warm.',
+        channelIds: null,
+        channels: null,
+        expiresAt: null,
+        basisMessageId: null,
+        basis: null,
+        source: 'api',
+        sourceRef: null,
+        revision: 1,
+        createdAt: 1,
+        updatedAt: 1,
+    }
+    const memory = {
+        enabled: false,
+        maxEntriesAllProjects: 20,
+        maxEntriesPerProject: 20,
+        maxCharactersAllProjects: 1600,
+        maxCharactersPerProject: 1600,
+        entryCount: 1,
+    }
+    try {
+        await withMockServer(
+            async (request, url) => {
+                calls.push(`${request.method} ${url.pathname}${url.search}`)
+                const body =
+                    request.method === 'GET' || request.method === 'DELETE'
+                        ? undefined
+                        : await request.json()
+                if (body !== undefined) bodies.push(body)
+                if (url.pathname === '/api/assistant/memories' && request.method === 'GET')
+                    return jsonResponse({ memories: [entry], active: true })
+                if (url.pathname === '/api/assistant/memories' && request.method === 'POST')
+                    return jsonResponse({ memory: entry, replaced: [] }, 201)
+                if (url.pathname === '/api/assistant/memories' && request.method === 'DELETE')
+                    return jsonResponse({ deleted: 1 })
+                if (url.pathname === '/api/assistant/memories/m1')
+                    return jsonResponse(
+                        request.method === 'DELETE' ? { deleted: true } : { memory: entry }
+                    )
+                if (url.pathname === '/api/assistant/memory-settings')
+                    return jsonResponse({
+                        enabled: true,
+                        active: true,
+                        installation: memory,
+                    })
+                if (url.pathname === '/api/settings/assistant')
+                    return jsonResponse({
+                        enabled: false,
+                        defaultConnectionId: '',
+                        defaultModel: '',
+                        limits: {
+                            maxRunning: 4,
+                            maxTurns: 12,
+                            answerTimeoutSeconds: 120,
+                            retentionDays: 90,
+                        },
+                        provider: 'openai-compatible',
+                        baseUrl: '',
+                        model: '',
+                        models: [],
+                        contextWindow: null,
+                        hasApiKey: false,
+                        source: 'database',
+                        connections: [],
+                        memory,
+                    })
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    captureStdout(() =>
+                        createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                            ['--config-dir', dir, '--base-url', origin, ...args],
+                            { from: 'user' }
+                        )
+                    )
+                expect(await run(['assistant', 'memory', 'list', '--project', 'p1'])).toContain(
+                    'm1\tall projects\ttone\tWarm.'
+                )
+                await run([
+                    'assistant',
+                    'memory',
+                    'add',
+                    '--statement',
+                    'Short.',
+                    '--topic',
+                    'length',
+                    '--project',
+                    'p1',
+                    '--channels',
+                    'c1,c2',
+                ])
+                expect(bodies.at(-1)).toEqual({
+                    projectId: 'p1',
+                    topic: 'length',
+                    statement: 'Short.',
+                    channelIds: ['c1', 'c2'],
+                })
+                await run(['assistant', 'memory', 'edit', 'm1', '--all-projects'])
+                expect(bodies.at(-1)).toEqual({ projectId: null })
+                await run(['assistant', 'memory', 'remove', 'm1'])
+                await run(['assistant', 'memory', 'clear', '--confirm'])
+                expect(await run(['assistant', 'memory', 'status'])).toContain(
+                    'Applies to your conversations: yes'
+                )
+                expect(await run(['assistant', 'memory', 'enable'])).toContain('Memory is on.')
+                await run([
+                    'settings',
+                    'assistant',
+                    'set',
+                    '--memory',
+                    'on',
+                    '--memory-entries-all',
+                    '10',
+                ])
+                expect(bodies.at(-1)).toMatchObject({
+                    memory: { enabled: true, maxEntriesAllProjects: 10, maxEntriesPerProject: 20 },
+                })
+                expect(calls).toEqual(
+                    expect.arrayContaining([
+                        'GET /api/assistant/memories?project=p1',
+                        'PATCH /api/assistant/memories/m1',
+                        'DELETE /api/assistant/memories/m1',
+                        'DELETE /api/assistant/memories?confirm=true',
+                        'GET /api/assistant/memory-settings',
+                        'PUT /api/assistant/memory-settings',
+                        'PUT /api/settings/assistant',
+                    ])
+                )
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('projects guidelines and guideline-limits commands call the expected endpoints', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-guidelines-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_guidelines'
+    const calls: string[] = []
+    const bodies: unknown[] = []
+    const entry = {
+        id: 'g1',
+        projectId: 'p1',
+        topic: 'emoji',
+        statement: 'Avoid emoji in announcements.',
+        channelIds: ['c1'],
+        source: 'api',
+        createdBy: 'u1',
+        updatedBy: 'u1',
+        updatedByName: 'Ada',
+        revision: 1,
+        createdAt: 100,
+        updatedAt: 100,
+    }
+    try {
+        await withMockServer(
+            async (request, url) => {
+                calls.push(`${request.method} ${url.pathname}${url.search}`)
+                if (request.method !== 'GET' && request.method !== 'DELETE')
+                    bodies.push(await request.json())
+                if (url.pathname === '/api/projects/p1/guidelines' && request.method === 'GET')
+                    return jsonResponse({ guidelines: [entry], canManage: true })
+                if (url.pathname === '/api/projects/p1/guidelines' && request.method === 'POST')
+                    return jsonResponse(entry, 201)
+                if (url.pathname === '/api/projects/p1/guidelines/g1')
+                    return jsonResponse(request.method === 'DELETE' ? { deleted: true } : entry)
+                if (url.pathname === '/api/settings/assistant/guideline-limits')
+                    return jsonResponse({ maxEntries: 20, maxCharacters: 1800 })
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    captureStdout(() =>
+                        createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                            ['--config-dir', dir, '--base-url', origin, ...args],
+                            { from: 'user' }
+                        )
+                    )
+                await run(['projects', 'guidelines', 'list', '--project', 'p1'])
+                await run([
+                    'projects',
+                    'guidelines',
+                    'add',
+                    '--project',
+                    'p1',
+                    '--topic',
+                    'emoji',
+                    '--statement',
+                    'Avoid emoji.',
+                    '--channels',
+                    'c1,c2',
+                ])
+                expect(bodies.at(-1)).toEqual({
+                    topic: 'emoji',
+                    statement: 'Avoid emoji.',
+                    channelIds: ['c1', 'c2'],
+                })
+                await run([
+                    'projects',
+                    'guidelines',
+                    'edit',
+                    '--project',
+                    'p1',
+                    '--id',
+                    'g1',
+                    '--revision',
+                    '1',
+                    '--statement',
+                    'Use emoji sparingly.',
+                ])
+                expect(bodies.at(-1)).toEqual({
+                    revision: 1,
+                    statement: 'Use emoji sparingly.',
+                })
+                await run([
+                    'projects',
+                    'guidelines',
+                    'remove',
+                    '--project',
+                    'p1',
+                    '--id',
+                    'g1',
+                    '--confirm',
+                ])
+                await run(['settings', 'assistant', 'guideline-limits', 'get'])
+                await run([
+                    'settings',
+                    'assistant',
+                    'guideline-limits',
+                    'set',
+                    '--entries',
+                    '20',
+                    '--characters',
+                    '1800',
+                ])
+                expect(bodies.at(-1)).toEqual({ maxEntries: 20, maxCharacters: 1800 })
+                expect(calls).toEqual([
+                    'GET /api/projects/p1/guidelines',
+                    'POST /api/projects/p1/guidelines',
+                    'PATCH /api/projects/p1/guidelines/g1',
+                    'DELETE /api/projects/p1/guidelines/g1',
+                    'GET /api/settings/assistant/guideline-limits',
+                    'PUT /api/settings/assistant/guideline-limits',
+                ])
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings provider-applications update turns X quote posts on and off without JSON', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-quote-posts-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const bodies: unknown[] = []
+    try {
+        await withMockServer(
+            async (request, url) => {
+                if (
+                    url.pathname === '/api/settings/provider-applications/app-x' &&
+                    request.method === 'PATCH'
+                ) {
+                    const body = (await request.json()) as Record<string, unknown>
+                    bodies.push(body)
+                    return jsonResponse({ application: { id: 'app-x', ...body } })
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, '--json', ...args],
+                        { from: 'user' }
+                    )
+                const update = ['settings', 'provider-applications', 'update']
+                await captureStdout(() =>
+                    run([...update, '--application', 'app-x', '--quote-posts', 'on'])
+                )
+                await captureStdout(() =>
+                    run([...update, '--application', 'app-x', '--quote-posts', 'off'])
+                )
+                expect(bodies).toEqual([{ quotePostsEnabled: true }, { quotePostsEnabled: false }])
+                await expect(run([...update, '--application', 'app-x'])).rejects.toMatchObject({
+                    code: 'invalid_input',
+                })
             }
         )
     } finally {

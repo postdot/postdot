@@ -17,14 +17,7 @@ import { providerRegistry } from '@/providers/registry'
  * the download and the user-facing state, so the helper never reaches for a
  * global, a network call or a browser API on its own.
  */
-export type PerformanceExportReader = Pick<
-    typeof api,
-    | 'listPublications'
-    | 'listLatestBlueskyProviderAnalytics'
-    | 'listLatestDevtoProviderAnalytics'
-    | 'listLatestMastodonProviderAnalytics'
-> &
-    Partial<typeof api>
+export type PerformanceExportReader = Pick<typeof api, 'listPublications'> & Partial<typeof api>
 
 export interface PerformanceCsvExportOptions {
     readonly projectId: string

@@ -8,8 +8,15 @@ import { EditorState, type Transaction } from '@tiptap/pm/state'
 import {
     ASSISTANT_MEDIA_NODE,
     ASSISTANT_MENTION_NODE,
+    assistantComposerBoldInputRegex,
+    assistantComposerBoldPasteRegex,
+    assistantComposerItalicInputRegex,
+    assistantComposerItalicPasteRegex,
+    assistantComposerStrikeInputRegex,
     detectMentionTrigger,
+    isComposerLinkHref,
     hasUploadingAssistantMedia,
+    isAssistantComposerDocEmpty,
     parseAssistantComposerDoc,
     serializeAssistantComposerDoc,
     settlePendingMediaTransaction,
@@ -28,6 +35,19 @@ describe('assistant composer document codec', () => {
     } as const
     const photoA = { kind: 'media', projectId: 'p1', id: 'img-1', title: 'before.jpg' } as const
     const photoB = { kind: 'media', projectId: 'p1', id: 'img-2', title: 'after.png' } as const
+
+    test('round-trips explicit web links and leaves other brackets as text', () => {
+        const raw =
+            'Read [the **guide**](https://docs.example.com/a?b=1) and [x](ftp://host) or [y]'
+        const doc = parseAssistantComposerDoc(raw)
+        expect(serializeAssistantComposerDoc(doc)).toBe(raw)
+        const linked = (doc.content?.[0]?.content ?? []).filter(node =>
+            node.marks?.some(mark => mark.type === 'link')
+        )
+        expect(linked.map(node => node.text)).toEqual(['the ', 'guide'])
+        expect(isComposerLinkHref('https://user:pw@example.com')).toBe(false)
+        expect(isComposerLinkHref('javascript:alert(1)')).toBe(false)
+    })
 
     test('round-trips multiline text with interleaved mentions and inline images', () => {
         const raw = [
@@ -172,6 +192,150 @@ describe('assistant composer document codec', () => {
         expect(
             shouldPasteClipboardFiles(clipboard({ 'text/html': '<p>Caption</p><img src="a.png">' }))
         ).toBe(false)
+    })
+
+    test('round-trips light markdown headings, emphasis, lists, quotes, code and interleaved chips', () => {
+        const raw = [
+            `## Launch plan for ${assistantReferenceToken(post)}`,
+            `Keep it **short**, *clear*, ~~draft~~ and \`ready\` with ${assistantReferenceToken(photoA)}.`,
+            '- First item with **bold**',
+            '- Second item',
+            '1. Schedule morning',
+            '2. Verify afternoon',
+            '> Quoted note',
+            '```ts',
+            'const ok = true',
+            '```',
+        ].join('\n')
+
+        const doc = parseAssistantComposerDoc(raw)
+        expect(doc.content?.map(block => block.type)).toEqual([
+            'heading',
+            'paragraph',
+            'bulletList',
+            'orderedList',
+            'blockquote',
+            'codeBlock',
+        ])
+        expect(doc.content?.[0]?.attrs).toEqual({ level: 2 })
+        expect(serializeAssistantComposerDoc(doc)).toBe(raw)
+    })
+
+    test('preserves plain asterisks and unclosed fences without turning them into markdown', () => {
+        const plain = 'Estimate 2 * 3 * 4 posts\n```not-closed'
+        const doc = parseAssistantComposerDoc(plain)
+        expect(doc.content?.map(block => block.type)).toEqual(['paragraph', 'paragraph'])
+        expect(serializeAssistantComposerDoc(doc)).toBe(plain)
+    })
+
+    test('keeps hashtags, spaced asterisks and underscores as typed', () => {
+        for (const plain of [
+            '#launch day is here',
+            '#1 tip: post early',
+            'Estimate 2 * 3 * 4 posts',
+            'a ** b ** c',
+            'Call __init__ and _handle_ here',
+            'x*y*z and a**b**c',
+        ]) {
+            const doc = parseAssistantComposerDoc(plain)
+            expect(doc.content).toEqual([
+                { type: 'paragraph', content: [{ type: 'text', text: plain }] },
+            ])
+            expect(serializeAssistantComposerDoc(doc)).toBe(plain)
+        }
+        expect(parseAssistantComposerDoc('## Launch').content?.[0]?.type).toBe('heading')
+    })
+
+    test('emphasis input rules need tight delimiters after a space or the line start', () => {
+        expect(assistantComposerItalicInputRegex.exec('Keep it *clear*')?.[2]).toBe('clear')
+        expect(assistantComposerBoldInputRegex.exec('**short**')?.[2]).toBe('short')
+        expect(assistantComposerStrikeInputRegex.exec('a ~~draft~~')?.[2]).toBe('draft')
+        expect(assistantComposerItalicInputRegex.exec('Estimate 2 * 3 *')).toBeNull()
+        expect(assistantComposerItalicInputRegex.exec('x*y*')).toBeNull()
+        expect(assistantComposerItalicInputRegex.exec('**bo*')).toBeNull()
+        expect(assistantComposerBoldInputRegex.exec('a ** b **')).toBeNull()
+        expect(assistantComposerStrikeInputRegex.exec('~~ a ~~')).toBeNull()
+        expect('Rate 5 * 3 * 2 and *this*'.match(assistantComposerItalicPasteRegex)).toEqual([
+            ' *this*',
+        ])
+        expect('2**3**4'.match(assistantComposerBoldPasteRegex)).toBeNull()
+    })
+
+    test('round-trips nested lists and blocks inside list items', () => {
+        const raw = [
+            '- Morning',
+            '  - Instagram',
+            '  - Threads',
+            '- Evening',
+            '  second paragraph',
+            '9. Nine',
+            '10. Ten',
+            '    - nested under ten',
+            '> - quoted item',
+        ].join('\n')
+        const doc = parseAssistantComposerDoc(raw)
+        expect(doc.content?.map(block => block.type)).toEqual([
+            'bulletList',
+            'orderedList',
+            'blockquote',
+        ])
+        const morning = doc.content?.[0]?.content?.[0]
+        expect(morning?.content?.map(block => block.type)).toEqual(['paragraph', 'bulletList'])
+        expect(doc.content?.[1]?.content?.[1]?.content?.map(block => block.type)).toEqual([
+            'paragraph',
+            'bulletList',
+        ])
+        expect(serializeAssistantComposerDoc(doc)).toBe(raw)
+    })
+
+    test('sends nothing for formatting without text, but keeps image-only messages', () => {
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc('- '))).toBe('')
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc('## '))).toBe('')
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc('```\n\n```'))).toBe('')
+        const imageOnly = assistantReferenceToken(photoA)
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc(imageOnly))).toBe(imageOnly)
+        const listedImage = `- ${assistantReferenceToken(photoB)}`
+        expect(serializeAssistantComposerDoc(parseAssistantComposerDoc(listedImage))).toBe(
+            listedImage
+        )
+    })
+
+    test('detects empty state and nested uploading media across markdown blocks', () => {
+        expect(isAssistantComposerDocEmpty(parseAssistantComposerDoc(''))).toBe(true)
+        expect(isAssistantComposerDocEmpty(parseAssistantComposerDoc('## '))).toBe(false)
+        expect(isAssistantComposerDocEmpty(parseAssistantComposerDoc('- '))).toBe(false)
+
+        const nestedPending = {
+            type: 'doc',
+            content: [
+                {
+                    type: 'bulletList',
+                    content: [
+                        {
+                            type: 'listItem',
+                            content: [
+                                {
+                                    type: 'paragraph',
+                                    content: [
+                                        {
+                                            type: ASSISTANT_MEDIA_NODE,
+                                            attrs: {
+                                                projectId: 'p1',
+                                                id: 'pending-nested',
+                                                title: 'photo.jpg',
+                                                uploading: true,
+                                                previewUrl: 'blob:2',
+                                            },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        }
+        expect(hasUploadingAssistantMedia(nestedPending)).toBe(true)
     })
 })
 

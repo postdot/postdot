@@ -1,6 +1,7 @@
 import type { AccessStore, PublisherConnectionDestination } from '@postdot/db'
 import {
     LINKEDIN_PROVIDER,
+    linkedinReactionScope,
     LINKEDIN_MEMBER_REQUIRED_SCOPES,
     LINKEDIN_ORGANIZATION_REQUIRED_SCOPES,
     LinkedInOrganizationError,
@@ -159,10 +160,24 @@ export function registerLinkedInPublisherRoutes<const Routes extends Record<stri
                         authorizationServer: linkedin.authorizationServer,
                         clientId: linkedin.clientId,
                         callbackUri: publisher.callbackUri,
-                        scopes:
-                            destination.type === 'organization'
+                        scopes: [
+                            ...(destination.type === 'organization'
                                 ? LINKEDIN_ORGANIZATION_REQUIRED_SCOPES
-                                : LINKEDIN_MEMBER_REQUIRED_SCOPES,
+                                : LINKEDIN_MEMBER_REQUIRED_SCOPES),
+                            ...(linkedin.communityManagement
+                                ? [
+                                      linkedinReactionScope(destination.type),
+                                      ...(destination.type === 'organization'
+                                          ? ['r_organization_social_feed']
+                                          : [
+                                                'r_member_postAnalytics',
+                                                ...(linkedin.memberFeedRead
+                                                    ? ['r_member_social_feed']
+                                                    : []),
+                                            ]),
+                                  ]
+                                : []),
+                        ],
                     })
                     const attempt = await authorizationAttemptStore.createAuthorizationAttempt({
                         projectId: params.projectId,

@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page, type Request } from '@playwright/test'
 import type { PublicationEditorState } from '@postdot/client'
 
-import { composerText, compositionSaved, openAllChannels, saveButton } from './support/post-editor'
+import AxeBuilder from './support/accessibility'
+import {
+    composerText,
+    compositionSaved,
+    editActiveChannel,
+    openAllChannels,
+    saveButton,
+} from './support/post-editor'
 
 // Seeded local copies are written in UTC; the project must share that time zone.
 test.use({ timezoneId: 'UTC' })
@@ -225,7 +231,8 @@ test('catches up missed draft signals on visibility return and SSE reconnect', a
 // SPEC-013: a channel tab edits the channel text in its editor and keeps media and other
 // channel fields in Content options.
 async function openCustomization(page: Page) {
-    await expect(composerText(page)).toBeVisible()
+    // A scheduled channel published by hand opens in its read view (UX-774).
+    await expect(await editActiveChannel(page)).toBeVisible()
 }
 
 /** The post text, on the "All channels" tab. */
@@ -806,16 +813,12 @@ test('opens the shared post from queue and keeps every destination reachable', a
     const pair = await createDraftPair(page)
     const first = await pair.read(page, pair.first)
     await page.goto(`/dashboard/projects/${pair.id}/queue?filter=draft`)
-    const cards = page.locator('[data-publication-selection-card="true"]')
-    await expect(cards).toHaveCount(2)
-    const card = cards.filter({ hasText: 'First channel' })
-    // Per post by default: the post link heads its group of channels.
-    await page
-        .locator('[data-queue-post-group]')
-        .filter({ has: card })
-        .getByRole('link', { name: 'View post', exact: true })
-        .first()
-        .click()
+    // UX-774: per post by default, one row per post with its channels as marks; the row
+    // opens the shared post.
+    const rows = page.locator('[data-queue-post-group]')
+    await expect(rows).toHaveCount(1)
+    await expect(rows.locator('[data-publication-edit-link="true"]')).toHaveCount(2)
+    await rows.locator('[data-queue-row-link]').click()
     await expect(page).toHaveURL(new RegExp(`/posts/${first.post.id}$`))
     await expect(
         page.getByRole('heading', { level: 1, name: 'Initial common source', exact: true })
@@ -1029,8 +1032,11 @@ test('keeps a concurrent channel acknowledgement and reports its revision confli
     expect((await pair.read(page, pair.second)).draft.content).toEqual(secondBefore.draft.content)
     expect((await pair.read(page, pair.first)).draft.content.text).toBe('Changed post')
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    // The prompt goes once the refreshed editor state arrives, which can take a realtime round
+    // trip on a loaded runner; the assertion is about the outcome, not the latency.
     await expect(page.getByRole('button', { name: 'Review and update', exact: true })).toHaveCount(
-        0
+        0,
+        { timeout: 15_000 }
     )
 })
 

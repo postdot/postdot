@@ -14,12 +14,16 @@ export function projectEventRefreshScope(
 export function projectRefreshKeys(projectId: string, scope: string) {
     const publications = [
         projectQueryKeys.publications(projectId),
+        projectQueryKeys.publicationPins(projectId),
+        projectQueryKeys.publicationEngagement(projectId),
+        [...projectQueryKeys.data(projectId), 'platform-review'],
         projectQueryKeys.duePublications(projectId),
         projectQueryKeys.publicationQueues(projectId),
         projectQueryKeys.deliveryAnalytics(projectId),
         projectQueryKeys.calendarPublications(projectId),
         projectQueryKeys.publicationApprovals(projectId),
         projectQueryKeys.publicationDestinations(projectId),
+        projectQueryKeys.trashedPosts(projectId),
         [...projectQueryKeys.data(projectId), 'post'],
     ]
     if (scope === 'publications') return publications

@@ -198,7 +198,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
                 1
             )
             expect(adminBody.presets.find(preset => preset.id === 'devto')?.version).toBe(2)
-            expect(adminBody.presets.find(preset => preset.id === 'x')?.version).toBe(3)
+            expect(adminBody.presets.find(preset => preset.id === 'x')?.version).toBe(4)
 
             const readerResponse = await fixture.request('/api/channel-profile-presets', {
                 token: readerKey,
@@ -286,7 +286,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(beforeStateResponse.status).toBe(200)
             expect(await beforeStateResponse.json()).toMatchObject({
                 active: { profileId: 'x', version: 2 },
-                shippedPreset: { id: 'x', version: 3 },
+                shippedPreset: { id: 'x', version: 4 },
                 upgradeAvailable: true,
             })
             // The channel list marks it too, without exposing the profile itself.
@@ -326,7 +326,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
                 } | null
             }
             expect(upgraded.upgraded).toBe(true)
-            expect(upgraded.shippedPreset).toEqual({ id: 'x', version: 3 })
+            expect(upgraded.shippedPreset).toEqual({ id: 'x', version: 4 })
             expect(upgraded.profile.version).toBe(3)
             expect(upgraded.profile.profile.contentSchema.properties).toHaveProperty('thread')
             expect(upgraded.assessment).toMatchObject({
@@ -344,7 +344,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(afterStateResponse.status).toBe(200)
             expect(await afterStateResponse.json()).toMatchObject({
                 active: { profileId: 'x', version: 3 },
-                shippedPreset: { id: 'x', version: 3 },
+                shippedPreset: { id: 'x', version: 4 },
                 upgradeAvailable: false,
             })
 
@@ -357,7 +357,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(await secondUpgrade.json()).toMatchObject({
                 upgraded: false,
                 assessment: null,
-                shippedPreset: { id: 'x', version: 3 },
+                shippedPreset: { id: 'x', version: 4 },
             })
         } finally {
             await closeTestDatabase(fixture.database)
@@ -386,7 +386,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             ).json()
             expect(beforeBluesky).toMatchObject({
                 active: { profileId: 'bluesky', version: 1 },
-                shippedPreset: { id: 'bluesky', version: 4 },
+                shippedPreset: { id: 'bluesky', version: 5 },
                 upgradeAvailable: true,
             })
 
@@ -400,7 +400,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(upgradedBluesky).toMatchObject({
                 upgraded: true,
                 profile: { profileId: 'bluesky', version: 2 },
-                shippedPreset: { id: 'bluesky', version: 4 },
+                shippedPreset: { id: 'bluesky', version: 5 },
             })
 
             const afterBluesky = await (
@@ -411,7 +411,7 @@ describe('channel profile preset catalog and upgrade routes', () => {
             ).json()
             expect(afterBluesky).toMatchObject({
                 active: { profileId: 'bluesky', version: 2 },
-                shippedPreset: { id: 'bluesky', version: 4 },
+                shippedPreset: { id: 'bluesky', version: 5 },
                 upgradeAvailable: false,
             })
 
@@ -577,6 +577,101 @@ describe('channel profile preset catalog and upgrade routes', () => {
             expect(archivedUpgrade.status).toBe(409)
             expect(await archivedUpgrade.json()).toMatchObject({
                 error: { code: 'invalid_transition' },
+            })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('creates platform channels published by hand and converts generic ones (GH #146)', async () => {
+        const fixture = await createFixture()
+        try {
+            const cookie = await fixture.signUp('hand-owner@postdot.local')
+            const projectId = await fixture.createProject(cookie, 'By hand')
+            const handX = await fixture.createChannel(cookie, projectId, {
+                name: 'X.com (@postdotapp) (manual)',
+                profile: 'x',
+                executionMode: 'manual',
+            })
+            expect(handX).toMatchObject({ profileId: 'x', executionMode: 'manual' })
+            const refused = await fixture.request(
+                `/api/projects/${projectId}/channels`,
+                { cookie },
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ name: 'Generic', executionMode: 'automatic' }),
+                }
+            )
+            expect(refused.status).toBeGreaterThanOrEqual(400)
+            expect(refused.status).toBeLessThan(500)
+
+            const generic = await fixture.createChannel(cookie, projectId, { name: 'Hand' })
+            const post = await fixture.request(
+                `/api/projects/${projectId}/posts`,
+                { cookie },
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        sourceContent: {
+                            body: { text: 'One post, every channel.', format: 'plain_text' },
+                            media: [],
+                        },
+                        publications: [{ channelId: generic.id, deliveryMode: 'manual' }],
+                    }),
+                }
+            )
+            expect(post.status).toBe(201)
+            const publicationId = ((await post.json()) as { publications: { id: string }[] })
+                .publications[0]!.id
+
+            const automaticUpgrade = await fixture.request(
+                `/api/projects/${projectId}/channels/${handX.id}/profile/upgrade`,
+                { cookie },
+                { method: 'POST', body: JSON.stringify({ profile: 'bluesky' }) }
+            )
+            expect(automaticUpgrade.status).toBe(409)
+
+            const converted = await fixture.request(
+                `/api/projects/${projectId}/channels/${generic.id}/profile/upgrade`,
+                { cookie },
+                { method: 'POST', body: JSON.stringify({ profile: 'x' }) }
+            )
+            expect(converted.status).toBe(200)
+            expect(await converted.json()).toMatchObject({
+                upgraded: true,
+                channel: { profileId: 'x', executionMode: 'manual' },
+                assessment: { hasReviewRequired: false },
+            })
+            // A retried request answers with the channel as converted instead of failing.
+            const retried = await fixture.request(
+                `/api/projects/${projectId}/channels/${generic.id}/profile/upgrade`,
+                { cookie },
+                { method: 'POST', body: JSON.stringify({ profile: 'x' }) }
+            )
+            expect(retried.status).toBe(200)
+            expect(await retried.json()).toMatchObject({
+                upgraded: false,
+                channel: { profileId: 'x', executionMode: 'manual' },
+                assessment: null,
+            })
+            const listed = (await (
+                await fixture.request(`/api/projects/${projectId}/channels`, { cookie })
+            ).json()) as {
+                channels: { id: string; executionMode: string; execution: unknown }[]
+            }
+            expect(listed.channels.find(channel => channel.id === generic.id)).toMatchObject({
+                executionMode: 'manual',
+                execution: { kind: 'built_in', contractId: 'x' },
+            })
+            const editor = (await (
+                await fixture.request(
+                    `/api/projects/${projectId}/publications/${publicationId}/editor`,
+                    { cookie }
+                )
+            ).json()) as { editor: { draft: { content: unknown } } }
+            expect(editor.editor.draft.content).toEqual({
+                text: 'One post, every channel.',
+                media: [],
             })
         } finally {
             await closeTestDatabase(fixture.database)

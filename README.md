@@ -10,7 +10,8 @@
   <a href="https://postdot.app/docs/installation/">Get started</a> ·
   <a href="https://postdot.app">Website</a> ·
   <a href="https://postdot.app/docs/">Documentation</a> ·
-  <a href="https://postdot.app/docs/releases/">Release notes</a>
+  <a href="https://postdot.app/docs/releases/">Release notes</a> ·
+  <a href="https://x.com/postdotapp">X</a>
 </p>
 
 ![Postdot Studio: composing a publication with channel previews](apps/docs/public/product/compose-light.webp)
@@ -19,7 +20,8 @@ Write, adapt and schedule publications across your channels. Use Studio in your
 browser, connect your agent, or build publishing into your own workflows.
 
 - **Publishing:** separate text, media and schedules for each destination, with
-  automated and manual channels in the same calendar.
+  automated and manual channels in the same calendar. View channel-specific previews
+  and manage published posts on [supported platforms](https://postdot.app/docs/providers/provider-capabilities/).
 - **Organization:** projects, shared channels, a media library and a publication queue.
 - **Integrations:** [CLI](integrations/cli/), [API](https://postdot.app/docs/reference/),
   [MCP](https://postdot.app/docs/mcp/), [webhooks](https://postdot.app/docs/webhooks/),

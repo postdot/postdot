@@ -5,7 +5,7 @@
  */
 import type { PublicationFirstCommentItem, PublicationFirstCommentResponse } from '@postdot/client'
 
-import { providerRegistry } from '@/providers/registry'
+import { defaultFirstCommentProvider, providerRegistry } from '@/providers/registry'
 
 export type { PublicationFirstCommentItem, PublicationFirstCommentResponse } from '@postdot/client'
 
@@ -54,7 +54,7 @@ export function countFirstCommentGraphemes(text: string): number {
  */
 export function firstCommentTextProblem(
     text: string,
-    providerId: string = 'bluesky',
+    providerId: string = defaultFirstCommentProvider,
     textLimit = providerRegistry.get(providerId)?.comments?.textLimit ?? 0
 ): FirstCommentTextProblem | null {
     if (text.trim().length === 0) return 'empty'
@@ -117,7 +117,10 @@ export function firstCommentFormEditable(
 ): boolean {
     if (disabled || !response.canConfigure) return false
     if (response.firstComment === null) return true
-    return isFirstCommentEditableState(response.firstComment.state)
+    return (
+        isFirstCommentEditableState(response.firstComment.state) ||
+        response.firstComment.state === 'failed'
+    )
 }
 
 /** Cancelling unsent work is the destructive action, so it needs management. */
@@ -133,7 +136,7 @@ export function firstCommentCancellable(
 /** A published comment link stays on its known provider origin. */
 export function firstCommentExternalLinkAllowed(
     url: string | null,
-    providerId: string = 'bluesky',
+    providerId: string = defaultFirstCommentProvider,
     instanceOrigin: string | null = null
 ): url is string {
     return (

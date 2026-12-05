@@ -1,3 +1,4 @@
+import { QuoteTargetError } from '@postdot/core'
 import type { ExternalEffectOutcome } from '@postdot/core'
 import type { PublisherExecutionTarget } from '@postdot/db'
 import {
@@ -32,6 +33,7 @@ import type {
     BuiltInProviderExecutionInput,
     ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
+import { quotePolicy } from './quote'
 
 export interface XOAuthConfig {
     readonly authorizationServer: OAuthAuthorizationServer
@@ -48,6 +50,11 @@ export interface XProviderAdapterOptions {
     readonly createPublisher?: () => XPublisher
     readonly fetcher?: XFetcher
     readonly refreshAccessToken?: typeof refreshAccessToken
+    /**
+     * Whether the X application that issued the credential has quote posts on. Without it,
+     * quotes stay off: X removed them from self-serve API plans.
+     */
+    readonly quotePostsEnabled?: (providerApplicationId: string | null) => Promise<boolean>
 }
 
 export function createXProviderAdapter(
@@ -82,9 +89,20 @@ async function executeXPublication(input: {
                     kind: 'failed',
                     outcome: permanentFailure('The publisher credential is unavailable'),
                 } as const
+            const applicationId = context.credential.providerApplicationId ?? null
+            if (
+                target.content.quoteUrl !== undefined &&
+                !(await options.quotePostsEnabled?.(applicationId))
+            ) {
+                return {
+                    kind: 'failed',
+                    outcome: permanentFailure(quotePolicy.applicationOptIn.refusal),
+                } as const
+            }
+
             const secrets = context.secrets
             const oauth = options.resolveOAuth
-                ? await options.resolveOAuth(context.credential.providerApplicationId ?? null)
+                ? await options.resolveOAuth(applicationId)
                 : options.oauth
 
             let accessToken = secrets.accessToken
@@ -178,6 +196,21 @@ async function executeXPublication(input: {
         )
     }
 
+    let quoteId: string | undefined
+    if (target.content.quoteUrl !== undefined) {
+        try {
+            quotePolicy.check(target.content, target.media.length > 0)
+            quoteId = await quotePolicy.resolve(target.content.quoteUrl, {
+                accessToken,
+                endpointUrl: null,
+                fetcher: effectFetcher(execution.signal, options.fetcher, execution.assertActive),
+            })
+        } catch (error) {
+            if (!(error instanceof QuoteTargetError)) throw error
+            return permanentFailure(error.message)
+        }
+    }
+
     const mediaResult = await prepareXMedia({
         target,
         accessToken,
@@ -200,6 +233,7 @@ async function executeXPublication(input: {
             text,
             replyToId: execution.threadMessage?.parent.externalId,
             mediaIds: mediaResult.mediaIds,
+            quoteId,
         })
     } catch {
         return ambiguousFailure('The X tweet publication outcome is unknown')

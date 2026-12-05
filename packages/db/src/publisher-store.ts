@@ -175,6 +175,7 @@ interface ChannelRow {
     readonly state: 'active' | 'archived'
     readonly archivedAt: number | null
     readonly revision: number
+    readonly executionMode?: 'automatic' | 'manual'
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -318,6 +319,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                channels.state,
                channels.archived_at as archivedAt,
                channels.revision,
+               channels.execution_mode as executionMode,
                channels.created_at as createdAt,
                channels.updated_at as updatedAt
         from project_channel_contexts as channels
@@ -719,8 +721,10 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                 input.projectId,
                 channelRow.profileVersionId
             )
+            // A channel published by hand keeps its platform rules but never gets a publisher.
             if (
                 profileRow === null ||
+                channelRow.executionMode === 'manual' ||
                 !isCompatiblePublisherProfile(
                     profileRow.profileJson,
                     input.kind,
@@ -1127,6 +1131,7 @@ function toChannel(row: ChannelRow): Channel {
         state: row.state,
         archivedAt: row.archivedAt,
         revision: row.revision,
+        executionMode: row.executionMode ?? 'automatic',
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }

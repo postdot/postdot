@@ -4,6 +4,7 @@ import paths from '@/assets/platform-preview-icons/paths.json'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
+import { quoteField, quoteHandle } from '../quote-field'
 import { safeSameOrigin } from '../safe-link'
 import { threadField } from '../thread-field'
 import { application } from './application'
@@ -14,8 +15,18 @@ const BlueskyLinkMediaPreview = lazy(() =>
 
 export const blueskyProvider = {
     id: 'bluesky',
+    threadReceiptNeedsCid: true,
+    quote: { author: url => quoteHandle(url, /^\/profile\/([^/]+)\/post\//) },
+    supportsRemoteRemoval: true,
+    supportsRemotePin: true,
     fields: [
-        threadField('bluesky', 'post-v4'),
+        threadField('bluesky', ['post-v4', 'post-v5'], text => {
+            const count = [
+                ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
+            ].length
+            return { count, limit: 300, invalid: !text.trim() || count > 300 || text.length > 3000 }
+        }),
+        quoteField('bluesky', ['post-v5']),
         {
             kind: 'provider:bluesky:external',
             path: '/external',
@@ -27,7 +38,7 @@ export const blueskyProvider = {
                 return (
                     execution?.kind === 'built_in' &&
                     execution.contractId === 'bluesky' &&
-                    ['post-v3', 'post-v4'].includes(String(execution.revision))
+                    ['post-v3', 'post-v4', 'post-v5'].includes(String(execution.revision))
                 )
             },
             loadControl: () =>
@@ -54,6 +65,7 @@ export const blueskyProvider = {
         share: paths.bluesky_share,
     },
     analytics: {
+        assistantHistory: true,
         listHistory: async (reader, projectId, publicationId, metricName, cursor, range) => {
             const read = reader.listBlueskyProviderAnalytics
             if (!read) throw new Error('Provider analytics history reader is unavailable')
@@ -75,6 +87,11 @@ export const blueskyProvider = {
             { key: 'quoteCount', label: () => m.performance_quotes() },
             { key: 'bookmarkCount', label: () => m.performance_bookmarks() },
         ],
+        accountMetrics: [
+            { key: 'followersCount', label: () => m.performance_followers() },
+            { key: 'followsCount', label: () => m.performance_following() },
+            { key: 'postsCount', label: () => m.performance_posts() },
+        ],
         listLatest: async (reader, projectId, ids) => {
             const read = reader.listLatestBlueskyProviderAnalytics
             if (!read) throw new Error('Provider analytics reader is unavailable')
@@ -84,6 +101,21 @@ export const blueskyProvider = {
             const collect = reader.collectBlueskyProviderAnalytics
             if (!collect) throw new Error('Provider analytics collector is unavailable')
             return collect(projectId, channelId, publicationId)
+        },
+        listAccountLatest: async (reader, projectId, channelId) => {
+            const read = reader.listBlueskyProviderAnalytics
+            if (!read) throw new Error('Provider analytics reader is unavailable')
+            return read(projectId, {
+                subjectType: 'account',
+                postdotEntityType: 'channel',
+                postdotEntityId: channelId,
+                limit: 30,
+            })
+        },
+        collectAccount: async (reader, projectId, channelId) => {
+            const collect = reader.collectBlueskyProviderAnalytics
+            if (!collect) throw new Error('Provider analytics collector is unavailable')
+            return collect(projectId, channelId)
         },
     },
     loadConnection: () => import('./connection'),
@@ -100,6 +132,7 @@ export const blueskyProvider = {
         Media: BlueskyLinkMediaPreview,
         accountDriven: true,
         mosaic: 'spaced',
+        mediaClassName: 'rounded-lg',
     },
     comments: {
         countUnit: 'graphemes',

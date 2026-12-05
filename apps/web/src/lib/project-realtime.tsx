@@ -22,6 +22,7 @@ const projectRealtimeEventTypes = [
     'channel.profile_activated',
     'post.created',
     'post.source.updated',
+    'post.pending_quotes.updated',
     'publication.created',
     'publication.destination_confirmed',
     'publication.profile_assessed',
@@ -43,6 +44,26 @@ const projectRealtimeEventTypes = [
     'publication.target_promoted',
     'publication.ready',
     'publication.published',
+    'publication.edit_updated',
+    'publication.edit_failed',
+    'publication.edit_uncertain',
+    'publication.platform_action_reviewed',
+    'publication_reply.ambiguous',
+    'publication.like_updated',
+    'publication.like_failed',
+    'publication.like_uncertain',
+    'publication.like_reconciled',
+    'publication.repost_updated',
+    'publication.repost_failed',
+    'publication.repost_uncertain',
+    'publication.repost_reconciled',
+    'publication.pin_updated',
+    'publication.pin_reconciled',
+    'publication.pin_failed',
+    'publication.pin_uncertain',
+    'publication.removed',
+    'publication.removal_failed',
+    'publication.removal_ambiguous',
     'publication.reconciled',
     'publication.retry_requested',
     'publication.rescheduled',
@@ -591,6 +612,16 @@ function ProjectRealtimeBridge({
 
                 if (signal.event.type === 'project.media_previews.updated') {
                     for (const listener of mediaPreviewListeners.get(projectId) ?? []) listener()
+                    return
+                }
+                if (signal.event.type === 'post.pending_quotes.updated') {
+                    // Only the post's quotes changed: its text and channels did not.
+                    void queryClient.invalidateQueries({
+                        queryKey: projectQueryKeys.postPendingQuotes(
+                            projectId,
+                            signal.event.entity.id
+                        ),
+                    })
                     return
                 }
                 if (signal.event.type === 'project.timezone_updated') {

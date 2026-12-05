@@ -48,7 +48,10 @@ const PublicationEngagementHistory = lazy(() =>
 type AnalyticsProvider = string
 type MetricKey = string
 
-function availabilityMessage(availability: ProviderAnalyticsItem['availability']): string {
+function availabilityMessage(
+    availability: ProviderAnalyticsItem['availability'],
+    disabledHelp?: () => string
+): string {
     switch (availability) {
         case 'not_configured':
             return m.performance_status_not_configured()
@@ -59,8 +62,9 @@ function availabilityMessage(availability: ProviderAnalyticsItem['availability']
             return m.performance_status_rate_limited()
         case 'not_found':
             return m.performance_status_not_found()
-        case 'temporarily_unavailable':
         case 'disabled':
+            return disabledHelp?.() ?? m.performance_status_temporarily_unavailable()
+        case 'temporarily_unavailable':
             return m.performance_status_temporarily_unavailable()
         case 'invalid_response':
         case 'partial_response':
@@ -84,6 +88,46 @@ function collectProviderAnalytics(
     return capability.collect(api, projectId, channelId, publicationId)
 }
 
+function collectAccountAnalytics(
+    provider: AnalyticsProvider,
+    projectId: string,
+    channelId: string
+) {
+    const capability = providerRegistry.get(provider)?.analytics
+    if (!capability?.collectAccount) {
+        throw new Error('Provider account analytics capability is unavailable')
+    }
+    return capability.collectAccount(api, projectId, channelId)
+}
+
+function listLatestAccountAnalytics(
+    provider: AnalyticsProvider,
+    projectId: string,
+    channelId: string
+) {
+    const capability = providerRegistry.get(provider)?.analytics
+    if (!capability?.listAccountLatest) {
+        throw new Error('Provider account analytics reader is unavailable')
+    }
+    return capability.listAccountLatest(api, projectId, channelId)
+}
+
+function latestObservationsByMetric(observations: readonly ProviderAnalyticsItem[]) {
+    const byMetric = new Map<string, ProviderAnalyticsItem>()
+    for (const observation of observations) {
+        if (observation.subjectType !== 'account') continue
+        const current = byMetric.get(observation.metricName)
+        if (
+            current === undefined ||
+            observation.fetchedAt > current.fetchedAt ||
+            (observation.fetchedAt === current.fetchedAt && observation.id > current.id)
+        ) {
+            byMetric.set(observation.metricName, observation)
+        }
+    }
+    return byMetric
+}
+
 function listLatestProviderAnalytics(
     provider: AnalyticsProvider,
     projectId: string,
@@ -105,11 +149,12 @@ export function PublicationPerformancePage({
 }) {
     const [view, setView] = useState('engagement')
     const { locale } = useLanguage()
-    const { channels, project, projectRole } = useProjectDashboard()
+    const { channels, connections, project, projectRole } = useProjectDashboard()
     const queryClient = useQueryClient()
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/performance' })
     const [historyPublicationId, setHistoryPublicationId] = useState<string | null>(null)
     const [refreshErrors, setRefreshErrors] = useState<Record<string, true>>({})
+    const [accountRefreshErrors, setAccountRefreshErrors] = useState<Record<string, true>>({})
     const canRefresh = projectRole === 'owner' || projectRole === 'editor'
     const [tagIds, setTagIds] = useState<string[]>(() =>
         normalizePerformanceTagSelection(initialTagIds)
@@ -154,6 +199,63 @@ export function PublicationPerformancePage({
         retry: 1,
     })
     const channelsById = new Map(channels.map(channel => [channel.id, channel]))
+    const connectionsByChannelId = new Map(
+        connections.map(connection => [connection.channelId, connection])
+    )
+    const accountChannels = channels.flatMap(channel => {
+        if (channel.state !== 'active') return []
+        if (!connectionsByChannelId.has(channel.id)) return []
+        const provider = analyticsProvider(channel)
+        if (provider === null) return []
+        const capability = providerRegistry.get(provider)?.analytics
+        if (
+            !capability?.accountMetrics ||
+            capability.accountMetrics.length === 0 ||
+            !capability.listAccountLatest ||
+            !capability.collectAccount
+        ) {
+            return []
+        }
+        return [{ channel, provider, capability }]
+    })
+    const accountQueries = useQueries({
+        queries: accountChannels.map(entry => ({
+            queryKey: [
+                ...projectQueryKeys.providerAnalytics(project.id, entry.provider),
+                'account',
+                entry.channel.id,
+            ],
+            queryFn: () => listLatestAccountAnalytics(entry.provider, project.id, entry.channel.id),
+            staleTime: 30_000,
+            refetchInterval: 30_000,
+            retry: 1,
+        })),
+    })
+    const accountRefreshMutation = useMutation<
+        unknown,
+        Error,
+        { provider: AnalyticsProvider; channelId: string }
+    >({
+        mutationFn: input => collectAccountAnalytics(input.provider, project.id, input.channelId),
+        onMutate: input => {
+            setAccountRefreshErrors(current => {
+                const next = { ...current }
+                delete next[input.channelId]
+                return next
+            })
+        },
+        onError: (_error, input) => {
+            setAccountRefreshErrors(current => ({
+                ...current,
+                [input.channelId]: true,
+            }))
+        },
+        onSuccess: async (_response, input) => {
+            await queryClient.invalidateQueries({
+                queryKey: projectQueryKeys.providerAnalytics(project.id, input.provider),
+            })
+        },
+    })
     const matchedPublications =
         publicationsQuery.data?.pages.flatMap(page => page.publications) ?? []
     const publications = matchedPublications.filter(
@@ -325,12 +427,15 @@ export function PublicationPerformancePage({
     function renderPublication(publication: PublicationSummary) {
         const channel = channelsById.get(publication.channelId)
         const provider = analyticsProvider(channel)
+        const capability = provider === null ? undefined : providerRegistry.get(provider)?.analytics
+        const connection = connectionsByChannelId.get(publication.channelId) ?? null
+        const needsReconnect = Boolean(capability?.requiresReconnectForInsights?.(connection))
         const metricObservations =
             provider === null
                 ? new Map<string, ProviderAnalyticsItem>()
                 : (latestObservations.get(publication.id) ?? new Map())
         const metrics: readonly { key: MetricKey; label: () => string }[] =
-            provider === null ? [] : (providerRegistry.get(provider)?.analytics?.metrics ?? [])
+            capability?.metrics ?? []
         const read = readsByPublication.get(publication.id)
         const latestFetch = [...metricObservations.values()].reduce<number | null>(
             (latest, observation) =>
@@ -340,13 +445,14 @@ export function PublicationPerformancePage({
         const unavailable = [...metricObservations.values()].find(
             observation => observation.availability !== 'measured'
         )
+        const showReconnectNotice = needsReconnect || unavailable?.availability === 'not_authorized'
         const isRefreshing =
             refreshMutation.isPending && refreshMutation.variables?.publicationId === publication.id
 
         return (
             <article
                 key={publication.id}
-                className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface-raised px-3 py-3 hover:bg-surface-hover sm:px-4 lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.4fr)_auto] lg:items-center"
+                className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface-raised px-3 py-3 hover:bg-surface-hover page-sm:px-4 page-lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.4fr)_auto] page-lg:items-center"
                 data-performance-publication={publication.id}>
                 <div className="min-w-0">
                     <Link
@@ -383,25 +489,39 @@ export function PublicationPerformancePage({
                         )
                     })}
                 </div>
-                <div className="flex min-w-0 items-center justify-between gap-3 lg:justify-end">
+                <div className="flex min-w-0 items-center justify-between gap-3 page-lg:justify-end">
                     <p className="min-w-0 text-xs text-muted-foreground">
-                        {provider === null
-                            ? m.performance_status_not_supported()
-                            : read?.isPending
-                              ? m.common_loading()
-                              : read?.isError
-                                ? m.performance_read_failed()
-                                : read?.data?.hasMore
-                                  ? m.performance_read_incomplete()
-                                  : unavailable === undefined
-                                    ? latestFetch === null
-                                        ? m.performance_not_collected()
-                                        : m.performance_updated_at({
-                                              date: formatDate(latestFetch),
-                                          })
-                                    : availabilityMessage(unavailable.availability)}
+                        {provider === null ? (
+                            m.performance_status_not_supported()
+                        ) : showReconnectNotice ? (
+                            <>
+                                {m.performance_reconnect_for_insights()}{' '}
+                                <Link
+                                    to="/dashboard/projects/$projectId/channels"
+                                    params={{ projectId: project.id }}
+                                    className="font-medium text-primary hover:underline">
+                                    {m.performance_reconnect_action()}
+                                </Link>
+                            </>
+                        ) : read?.isPending ? (
+                            m.common_loading()
+                        ) : read?.isError ? (
+                            m.performance_read_failed()
+                        ) : read?.data?.hasMore ? (
+                            m.performance_read_incomplete()
+                        ) : unavailable === undefined ? (
+                            latestFetch === null ? (
+                                m.performance_not_collected()
+                            ) : (
+                                m.performance_updated_at({
+                                    date: formatDate(latestFetch),
+                                })
+                            )
+                        ) : (
+                            availabilityMessage(unavailable.availability, capability?.disabledHelp)
+                        )}
                     </p>
-                    {provider !== null ? (
+                    {provider !== null && !needsReconnect ? (
                         <Button
                             variant="ghost"
                             size="sm"
@@ -415,7 +535,7 @@ export function PublicationPerformancePage({
                             {m.engagement_history()}
                         </Button>
                     ) : null}
-                    {canRefresh && provider !== null ? (
+                    {canRefresh && provider !== null && !needsReconnect ? (
                         <IconButton
                             label={`${m.performance_refresh()}: ${publication.channelName}`}
                             disabled={refreshMutation.isPending}
@@ -433,7 +553,7 @@ export function PublicationPerformancePage({
                                 aria-hidden="true"
                                 className={isRefreshing ? 'animate-spin' : undefined}
                             />
-                            <span className="hidden sm:inline">
+                            <span className="hidden page-sm:inline">
                                 {isRefreshing
                                     ? m.performance_refreshing()
                                     : m.performance_refresh()}
@@ -444,7 +564,7 @@ export function PublicationPerformancePage({
                 {provider !== null && historyPublicationId === publication.id ? (
                     <div
                         id={`engagement-history-${publication.id}`}
-                        className="min-w-0 lg:col-span-3">
+                        className="min-w-0 page-lg:col-span-3">
                         <Suspense fallback={<p role="status">{m.common_loading()}</p>}>
                             <PublicationEngagementHistory
                                 key={`${provider}:${publication.id}`}
@@ -461,7 +581,7 @@ export function PublicationPerformancePage({
     }
 
     return (
-        <main className="min-w-0 px-4 py-7 sm:px-6 lg:px-8 lg:py-8">
+        <main className="min-w-0 px-4 py-7 page-sm:px-6 page-lg:px-8 page-lg:py-8">
             <DashboardPageHeader
                 title={m.performance_title()}
                 action={
@@ -518,6 +638,155 @@ export function PublicationPerformancePage({
                         <p role="alert" className="mt-2 text-sm text-state-failed">
                             {m.performance_export_failed()}
                         </p>
+                    ) : null}
+                    {accountChannels.length > 0 ? (
+                        <section aria-labelledby="performance-accounts-heading" className="mt-6">
+                            <h2 id="performance-accounts-heading" className="text-lg font-semibold">
+                                {m.performance_accounts_title()}
+                            </h2>
+                            <div className="mt-3 space-y-2">
+                                {accountChannels.map((entry, index) => {
+                                    const query = accountQueries[index]
+                                    const connection =
+                                        connectionsByChannelId.get(entry.channel.id) ?? null
+                                    const needsReconnect = Boolean(
+                                        entry.capability.requiresReconnectForInsights?.(connection)
+                                    )
+                                    const metricMap = latestObservationsByMetric(
+                                        query?.data?.observations ?? []
+                                    )
+                                    const latestFetch = [...metricMap.values()].reduce<
+                                        number | null
+                                    >(
+                                        (latest, observation) =>
+                                            latest === null || observation.fetchedAt > latest
+                                                ? observation.fetchedAt
+                                                : latest,
+                                        null
+                                    )
+                                    const unavailable = [...metricMap.values()].find(
+                                        observation => observation.availability !== 'measured'
+                                    )
+                                    const showReconnectNotice =
+                                        needsReconnect ||
+                                        unavailable?.availability === 'not_authorized'
+                                    const isRefreshing =
+                                        accountRefreshMutation.isPending &&
+                                        accountRefreshMutation.variables?.channelId ===
+                                            entry.channel.id
+                                    return (
+                                        <article
+                                            key={entry.channel.id}
+                                            data-performance-account={entry.channel.id}
+                                            className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface-raised px-3 py-3 hover:bg-surface-hover page-sm:px-4 page-lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.4fr)_auto] page-lg:items-center">
+                                            <div className="min-w-0">
+                                                <p className="break-words text-sm font-medium text-foreground">
+                                                    {entry.channel.name}
+                                                </p>
+                                                {accountRefreshErrors[entry.channel.id] !==
+                                                undefined ? (
+                                                    <p
+                                                        role="alert"
+                                                        className="mt-2 text-xs leading-5 text-state-failed">
+                                                        {m.performance_refresh_failed()}
+                                                    </p>
+                                                ) : null}
+                                            </div>
+                                            <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
+                                                {(entry.capability.accountMetrics ?? []).map(
+                                                    metric => {
+                                                        const observation = metricMap.get(
+                                                            metric.key
+                                                        )
+                                                        const value =
+                                                            observation?.availability ===
+                                                                'measured' &&
+                                                            observation.value !== null
+                                                                ? formatNumber(
+                                                                      observation.value,
+                                                                      locale
+                                                                  )
+                                                                : '-'
+                                                        return (
+                                                            <div
+                                                                key={metric.key}
+                                                                className="min-w-12">
+                                                                <p className="text-[0.65rem] text-muted-foreground">
+                                                                    {metric.label()}
+                                                                </p>
+                                                                <p className="mt-0.5 text-sm font-medium tabular-nums">
+                                                                    {value}
+                                                                </p>
+                                                            </div>
+                                                        )
+                                                    }
+                                                )}
+                                            </div>
+                                            <div className="flex min-w-0 items-center justify-between gap-3 page-lg:justify-end">
+                                                <p className="min-w-0 text-xs text-muted-foreground">
+                                                    {showReconnectNotice ? (
+                                                        <>
+                                                            {m.performance_reconnect_for_insights()}{' '}
+                                                            <Link
+                                                                to="/dashboard/projects/$projectId/channels"
+                                                                params={{ projectId: project.id }}
+                                                                className="font-medium text-primary hover:underline">
+                                                                {m.performance_reconnect_action()}
+                                                            </Link>
+                                                        </>
+                                                    ) : query?.isPending ? (
+                                                        m.common_loading()
+                                                    ) : query?.isError ? (
+                                                        m.performance_read_failed()
+                                                    ) : unavailable === undefined ? (
+                                                        latestFetch === null ? (
+                                                            m.performance_not_collected()
+                                                        ) : (
+                                                            m.performance_updated_at({
+                                                                date: formatDate(latestFetch),
+                                                            })
+                                                        )
+                                                    ) : (
+                                                        availabilityMessage(
+                                                            unavailable.availability,
+                                                            entry.capability.disabledHelp
+                                                        )
+                                                    )}
+                                                </p>
+                                                {canRefresh && !needsReconnect ? (
+                                                    <IconButton
+                                                        label={`${m.performance_refresh()}: ${entry.channel.name}`}
+                                                        disabled={accountRefreshMutation.isPending}
+                                                        onClick={() =>
+                                                            accountRefreshMutation.mutate({
+                                                                provider: entry.provider,
+                                                                channelId: entry.channel.id,
+                                                            })
+                                                        }
+                                                        size="icon"
+                                                        className="size-11 sm:h-7 sm:w-auto sm:gap-1 sm:px-2.5"
+                                                        variant="ghost">
+                                                        <RefreshIcon
+                                                            aria-hidden="true"
+                                                            className={
+                                                                isRefreshing
+                                                                    ? 'animate-spin'
+                                                                    : undefined
+                                                            }
+                                                        />
+                                                        <span className="hidden page-sm:inline">
+                                                            {isRefreshing
+                                                                ? m.performance_refreshing()
+                                                                : m.performance_refresh()}
+                                                        </span>
+                                                    </IconButton>
+                                                ) : null}
+                                            </div>
+                                        </article>
+                                    )
+                                })}
+                            </div>
+                        </section>
                     ) : null}
                     {!neverPublished &&
                     (hasPublishedInLoaded || !publishedHistoryQuery.isPending) ? (

@@ -12,10 +12,18 @@ export const projectQueryKeys = {
     publicationQueues: (projectId: string) => ['project', projectId, 'publication-queues'] as const,
     publicationDestinations: (projectId: string) =>
         ['project', projectId, 'publication-destinations'] as const,
+    publicationEngagement: (projectId: string) =>
+        [...projectQueryKeys.data(projectId), 'publication-engagement'] as const,
+    publicationPins: (projectId: string) =>
+        [...projectQueryKeys.data(projectId), 'publication-pin'] as const,
     publicationEditors: (projectId: string) =>
         ['project', projectId, 'publication-editor'] as const,
     projectTagsCatalog: (projectId: string) =>
         [...projectQueryKeys.data(projectId), 'project-tags', 'catalog'] as const,
+    postPendingQuotes: (projectId: string, postId: string) =>
+        [...projectQueryKeys.data(projectId), 'post-pending-quotes', postId] as const,
+    trashedPosts: (projectId: string) => ['project', projectId, 'trashed-posts'] as const,
+    postPolicy: (projectId: string) => ['project', projectId, 'post-policy'] as const,
     publicationApprovals: (projectId: string) =>
         ['project', projectId, 'publication-approval-requests'] as const,
     deliveryAnalytics: (projectId: string) => ['project', projectId, 'delivery-analytics'] as const,

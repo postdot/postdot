@@ -28,9 +28,11 @@ export function PublicationCommentsPanel({
     readonly onAccessRefused?: () => void
 }) {
     const { locale } = useLanguage()
+    const capability = providerRegistry.get(provider)?.comments
+    const readOnly = capability?.readOnly === true
     const [open, setOpen] = useState(false)
     const [replyTo, setReplyTo] = useState<{ uri: string; handle: string | null } | null>(null)
-    const replies = usePublicationReplies(projectId, publicationId, open)
+    const replies = usePublicationReplies(projectId, publicationId, open && !readOnly)
     const client = useQueryClient()
     const key = ['project', projectId, 'publication-comments', publicationId] as const
     const query = useQuery({
@@ -51,6 +53,11 @@ export function PublicationCommentsPanel({
     })
     const platform = { platform: providerRegistry.get(provider)?.name ?? provider }
     const snapshot = query.data?.snapshot
+    const reconnectRequired = query.data?.reconnectRequired === true
+    const destinationChanged = query.data?.destinationChanged === true
+    const applicationDisabled = query.data?.applicationDisabled === true
+    const canRefreshNow =
+        canRefresh && !reconnectRequired && !destinationChanged && !applicationDisabled
     const date = (timestamp: number) => formatDateTime(timestamp, timeZone, locale)
     return (
         <details
@@ -66,7 +73,7 @@ export function PublicationCommentsPanel({
                                 ? m.comments_saved_at({ date: date(snapshot.fetchedAt) })
                                 : m.comments_not_loaded()}
                         </p>
-                        {canRefresh ? (
+                        {canRefreshNow ? (
                             <Button
                                 type="button"
                                 size="sm"
@@ -95,6 +102,20 @@ export function PublicationCommentsPanel({
                         </div>
                     ) : (
                         <>
+                            {applicationDisabled ? (
+                                <p role="status" className="text-sm text-muted-foreground">
+                                    {capability?.disabledHelp?.()}
+                                </p>
+                            ) : null}
+                            {reconnectRequired ? (
+                                <p className="text-sm text-muted-foreground">
+                                    {m.comments_reconnect_required(platform)}
+                                </p>
+                            ) : destinationChanged ? (
+                                <p className="text-sm text-muted-foreground">
+                                    {m.comments_destination_changed()}
+                                </p>
+                            ) : null}
                             {refresh.isError || query.data?.lastError ? (
                                 <p role="alert" className="text-sm text-state-failed">
                                     {snapshot
@@ -103,11 +124,13 @@ export function PublicationCommentsPanel({
                                 </p>
                             ) : null}
                             {!snapshot ? (
-                                <p className="text-sm text-muted-foreground">
-                                    {canRefresh
-                                        ? m.comments_start(platform)
-                                        : m.comments_awaiting_editor()}
-                                </p>
+                                reconnectRequired || destinationChanged ? null : (
+                                    <p className="text-sm text-muted-foreground">
+                                        {canRefresh
+                                            ? m.comments_start(platform)
+                                            : m.comments_awaiting_editor()}
+                                    </p>
+                                )
                             ) : snapshot.availability !== 'available' ? (
                                 <p className="text-sm text-muted-foreground">
                                     {snapshot.availability === 'not_found'
@@ -121,7 +144,8 @@ export function PublicationCommentsPanel({
                                     <p className="text-xs text-muted-foreground">
                                         {snapshot.truncated
                                             ? m.comments_truncated()
-                                            : m.comments_limited_view(platform)}
+                                            : (capability?.viewHelp?.() ??
+                                              m.comments_limited_view(platform))}
                                     </p>
                                     {snapshot.comments.length === 0 ? (
                                         <p className="text-sm text-muted-foreground">
@@ -145,7 +169,13 @@ export function PublicationCommentsPanel({
                                                         <>
                                                             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
                                                                 <span className="break-all font-medium">
-                                                                    @{comment.authorHandle}
+                                                                    {comment.authorHandle
+                                                                        ? comment.authorHandle.includes(
+                                                                              ' '
+                                                                          )
+                                                                            ? comment.authorHandle
+                                                                            : `@${comment.authorHandle}`
+                                                                        : m.comments_author_unknown()}
                                                                 </span>
                                                                 {comment.createdAt ===
                                                                 null ? null : (
@@ -161,7 +191,9 @@ export function PublicationCommentsPanel({
                                                             <p className="mt-2 whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">
                                                                 {comment.text}
                                                             </p>
-                                                            {canRefresh &&
+                                                            {!readOnly &&
+                                                            comment.canReply !== false &&
+                                                            canRefresh &&
                                                             replies.data?.pages[0]?.canReply &&
                                                             replyTo === null ? (
                                                                 <Button
@@ -202,15 +234,17 @@ export function PublicationCommentsPanel({
                             )}
                         </>
                     )}
-                    <PublicationRepliesPanel
-                        history={replies}
-                        provider={provider}
-                        projectId={projectId}
-                        publicationId={publicationId}
-                        canSend={canRefresh}
-                        parent={replyTo}
-                        onClose={() => setReplyTo(null)}
-                    />
+                    {readOnly ? null : (
+                        <PublicationRepliesPanel
+                            history={replies}
+                            provider={provider}
+                            projectId={projectId}
+                            publicationId={publicationId}
+                            canSend={canRefresh}
+                            parent={replyTo}
+                            onClose={() => setReplyTo(null)}
+                        />
+                    )}
                 </div>
             ) : null}
         </details>

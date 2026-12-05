@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import AxeBuilder from './support/accessibility'
 
 // The editor lab is a development page; a production build redirects it to the start page.
 test.skip(

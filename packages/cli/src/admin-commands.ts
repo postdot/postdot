@@ -21,6 +21,9 @@ const allCapabilities = [
     'project:permanently_delete',
     'publication:manage',
     'publication:dispatch',
+    'publication:delete',
+    'publication:permanently_delete',
+    'publication:remove_remote',
     'channel:manage',
     'channel:share',
     'media:manage',
@@ -32,6 +35,10 @@ const allCapabilities = [
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
+    'memory:read',
+    'memory:write',
+    'guidelines:read',
+    'guidelines:write',
 ] as const satisfies readonly UserApiKeyCapability[]
 
 const capabilitySet = new Set<string>(allCapabilities)
@@ -836,7 +843,7 @@ export function registerAdminCommands(program: Command) {
     const settings = program
         .command('settings')
         .description(
-            'Manage instance-level SMTP email, sign-in security, single sign-on, recovery, and OAuth provider apps.'
+            'Manage instance-level SMTP email, sign-in security, trash retention, media storage, single sign-on, recovery, and OAuth provider apps.'
         )
 
     const email = settings
@@ -926,6 +933,103 @@ export function registerAdminCommands(program: Command) {
                 })
             )
             output(body, 'Sign-in security policy saved.', options)
+        })
+
+    const trash = settings
+        .command('trash')
+        .description('Inspect and set how long deleted posts stay in the trash.')
+    trash
+        .command('get')
+        .description('Show how many days deleted posts stay in the trash.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.trash.get())
+            output(
+                body,
+                `Deleted posts stay in the trash for ${body.postRetentionDays} days.`,
+                options
+            )
+        })
+    trash
+        .command('set')
+        .description('Set how many days deleted posts stay in the trash, for every project.')
+        .requiredOption(
+            '--post-retention-days <days>',
+            'Days before a deleted post is deleted forever (1 to 3650)',
+            nonnegativeInteger
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { postRetentionDays: number }>()
+            const body = await result(
+                connection(options).api.settings.trash.put({
+                    postRetentionDays: options.postRetentionDays,
+                })
+            )
+            output(
+                body,
+                `Deleted posts now stay in the trash for ${body.postRetentionDays} days.`,
+                options
+            )
+        })
+
+    const mediaSettings = settings
+        .command('media')
+        .description('Inspect and set the media budget and temporary video retention.')
+    const describeMediaSettings = (body: {
+        maxSourceBytes: number | null
+        temporaryVideoRetentionDays: number
+    }) =>
+        `${body.maxSourceBytes === null ? 'No media budget' : `Media budget: ${body.maxSourceBytes} bytes`}. Temporary videos stay ${body.temporaryVideoRetentionDays} days after delivery.`
+    mediaSettings
+        .command('get')
+        .description('Show the media budget and how long temporary videos stay after delivery.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.media.get())
+            output(body, describeMediaSettings(body), options)
+        })
+    mediaSettings
+        .command('set')
+        .description(
+            'Change the media budget or video retention; omitted options keep their current value.'
+        )
+        .option(
+            '--max-source-bytes <bytes>',
+            'Budget for original media across all projects, in bytes',
+            nonnegativeInteger
+        )
+        .option('--no-budget', 'Remove the media budget')
+        .option(
+            '--video-retention-days <days>',
+            'Days a temporary video stays after confirmed delivery (1 to 3650)',
+            nonnegativeInteger
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    maxSourceBytes?: number
+                    budget: boolean
+                    videoRetentionDays?: number
+                }
+            >()
+            if (options.maxSourceBytes !== undefined && !options.budget)
+                throw new CliError(
+                    'Use either --max-source-bytes or --no-budget, not both.',
+                    'invalid_input',
+                    2
+                )
+            const route = connection(options).api.settings.media
+            const current = await result(route.get())
+            const body = await result(
+                route.put({
+                    maxSourceBytes: !options.budget
+                        ? null
+                        : (options.maxSourceBytes ?? current.maxSourceBytes),
+                    temporaryVideoRetentionDays:
+                        options.videoRetentionDays ?? current.temporaryVideoRetentionDays,
+                })
+            )
+            output(body, describeMediaSettings(body), options)
         })
 
     const singleSignOn = settings
@@ -1042,23 +1146,24 @@ export function registerAdminCommands(program: Command) {
         return parsed
     }
     type AssistantOptions = Options & {
-        provider?: AssistantProvider
-        serverUrl?: string
-        model?: string
-        models?: string
         defaultConnection?: string
         defaultModel?: string
-        contextWindow?: number
-        defaultContextWindow?: boolean
-        apiKeyFile?: string
-        apiKeyStdin?: boolean
-        removeApiKey?: boolean
         maxRunning?: number
         maxTurns?: number
         answerTimeout?: number
         retentionDays?: number
         enable?: boolean
         disable?: boolean
+        memory?: 'on' | 'off'
+        memoryEntriesAll?: number
+        memoryEntriesProject?: number
+        memoryCharactersAll?: number
+        memoryCharactersProject?: number
+    }
+    const parseSwitch = (value: string): 'on' | 'off' => {
+        if (value !== 'on' && value !== 'off')
+            throw new CliError('Pass on or off.', 'invalid_input', 2)
+        return value
     }
     const parseModelsJson = (raw: string): { id: string; note?: string; images?: boolean }[] => {
         let parsed: unknown
@@ -1073,87 +1178,76 @@ export function registerAdminCommands(program: Command) {
     }
     const withAssistantOptions = (target: Command) =>
         target
-            .option('--provider <name>', `One of ${providers.join(', ')}`, parseProvider)
-            // Not --base-url: that global option names the Postdot server.
-            .option('--server-url <url>', 'Address of an OpenAI-compatible server, ending in /v1')
-            .option('--model <name>', 'Default model name, for example gpt-5-mini or qwen3:8b')
-            .option(
-                '--models <json>',
-                'Replace the enabled models with a JSON array of objects with id, optional note and optional images (true when an OpenAI-compatible model accepts images)'
-            )
             .option('--default-connection <id>', 'ID of the default provider connection')
             .option('--default-model <name>', 'Default model ID on the default provider connection')
-            .option('--context-window <tokens>', 'Context budget in tokens', parseCount)
-            .option('--default-context-window', 'Use the model’s own window (or 32,000)')
-            .option('--api-key-file <path>', 'Read the provider API key from a file')
-            .option('--api-key-stdin', 'Read the provider API key from stdin')
-            .option('--remove-api-key', 'Remove the stored provider API key')
             .option('--max-running <count>', 'Conversations answering at once', parseCount)
             .option('--max-turns <count>', 'Steps one answer may take', parseCount)
             .option('--answer-timeout <seconds>', 'Time limit of one model response', parseCount)
             .option('--retention-days <days>', 'Delete conversations unused this long', parseCount)
             .option('--enable', 'Offer the assistant in Studio')
             .option('--disable', 'Hide the assistant from Studio')
+            .option('--memory <on|off>', 'Let members use Assistant memory', parseSwitch)
+            .option(
+                '--memory-entries-all <count>',
+                'Entries per person for all projects (5-50)',
+                parseCount
+            )
+            .option(
+                '--memory-entries-project <count>',
+                'Entries per person and project (5-50)',
+                parseCount
+            )
+            .option(
+                '--memory-characters-all <count>',
+                'Characters per person for all projects (400-4000)',
+                parseCount
+            )
+            .option(
+                '--memory-characters-project <count>',
+                'Characters per person and project (400-4000)',
+                parseCount
+            )
     async function assistantInput(options: AssistantOptions) {
         if (options.enable && options.disable)
             throw new CliError('Pass --enable or --disable, not both.', 'invalid_input', 2)
-        if (options.contextWindow !== undefined && options.defaultContextWindow)
-            throw new CliError(
-                'Pass --context-window or --default-context-window, not both.',
-                'invalid_input',
-                2
-            )
         const current = await result(connection(options).api.settings.assistant.get())
-        const key = await resolveOptionalSecret(
-            'API key',
-            undefined,
-            options.apiKeyStdin,
-            options.apiKeyFile,
-            undefined,
-            undefined
-        )
-        if (key.value !== undefined && options.removeApiKey)
-            throw new CliError('Pass an API key or --remove-api-key, not both.', 'invalid_input', 2)
-        const models = options.models === undefined ? undefined : parseModelsJson(options.models)
         const limits = {
             maxRunning: options.maxRunning ?? current.limits.maxRunning,
             maxTurns: options.maxTurns ?? current.limits.maxTurns,
             answerTimeoutSeconds: options.answerTimeout ?? current.limits.answerTimeoutSeconds,
             retentionDays: options.retentionDays ?? current.limits.retentionDays,
         }
-        const generalOnly =
-            (options.defaultConnection !== undefined || options.defaultModel !== undefined) &&
-            options.provider === undefined &&
-            options.serverUrl === undefined &&
-            options.model === undefined &&
-            models === undefined &&
-            options.contextWindow === undefined &&
-            !options.defaultContextWindow &&
-            key.value === undefined &&
-            !options.removeApiKey
-        if (generalOnly) {
-            return {
-                enabled: options.disable ? false : options.enable ? true : current.enabled,
-                defaultConnectionId: options.defaultConnection ?? current.defaultConnectionId,
-                defaultModel: options.defaultModel ?? current.defaultModel,
-                limits,
-            }
-        }
+        // Assistant memory for the installation (ADR-106 §8); omitted options keep their value.
+        const memoryChanged =
+            options.memory !== undefined ||
+            options.memoryEntriesAll !== undefined ||
+            options.memoryEntriesProject !== undefined ||
+            options.memoryCharactersAll !== undefined ||
+            options.memoryCharactersProject !== undefined
+        const memory = memoryChanged
+            ? {
+                  memory: {
+                      enabled:
+                          options.memory === undefined
+                              ? current.memory.enabled
+                              : options.memory === 'on',
+                      maxEntriesAllProjects:
+                          options.memoryEntriesAll ?? current.memory.maxEntriesAllProjects,
+                      maxEntriesPerProject:
+                          options.memoryEntriesProject ?? current.memory.maxEntriesPerProject,
+                      maxCharactersAllProjects:
+                          options.memoryCharactersAll ?? current.memory.maxCharactersAllProjects,
+                      maxCharactersPerProject:
+                          options.memoryCharactersProject ?? current.memory.maxCharactersPerProject,
+                  },
+              }
+            : {}
         return {
             enabled: options.disable ? false : options.enable ? true : current.enabled,
-            provider: options.provider ?? current.provider,
-            baseUrl: options.serverUrl ?? current.baseUrl,
-            model: options.model ?? current.model,
-            ...(models === undefined ? {} : { models }),
-            contextWindow: options.defaultContextWindow
-                ? null
-                : (options.contextWindow ?? current.contextWindow),
+            defaultConnectionId: options.defaultConnection ?? current.defaultConnectionId,
+            defaultModel: options.defaultModel ?? current.defaultModel,
             limits,
-            ...(options.removeApiKey
-                ? { apiKey: null }
-                : key.value === undefined
-                  ? {}
-                  : { apiKey: key.value }),
+            ...memory,
         }
     }
     assistant
@@ -1194,6 +1288,7 @@ export function registerAdminCommands(program: Command) {
                     `Steps per answer: ${body.limits.maxTurns}`,
                     `Answer time limit: ${body.limits.answerTimeoutSeconds} s`,
                     `Keep conversations: ${body.limits.retentionDays} days`,
+                    `Memory: ${body.memory.enabled ? 'on' : 'off'} (${body.memory.entryCount} saved preferences; ${body.memory.maxEntriesAllProjects}/${body.memory.maxEntriesPerProject} entries, ${body.memory.maxCharactersAllProjects}/${body.memory.maxCharactersPerProject} characters for all projects/per project)`,
                 ].join('\n'),
                 options
             )
@@ -1217,25 +1312,41 @@ export function registerAdminCommands(program: Command) {
             options
         )
     })
-    withAssistantOptions(
-        assistant
-            .command('test')
-            .description(
-                'Check that the default provider answers with these settings; saves nothing.'
+    const assistantMemory = assistant
+        .command('memory')
+        .description('Count or erase members’ Assistant memory; administrators never see its text.')
+    assistantMemory
+        .command('counts')
+        .description('Show how many preferences each member saved.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.assistant.memories.get())
+            output(
+                body,
+                [
+                    `Saved preferences: ${body.total}`,
+                    ...body.members.map(member => `${member.userId}\t${member.count}`),
+                ].join('\n'),
+                options
             )
-    ).action(async (_options, command: Command) => {
-        const options = command.optsWithGlobals<AssistantOptions>()
-        const body = await result(
-            connection(options).api.settings.assistant.test.post(await assistantInput(options))
-        )
-        if (!body.ok)
-            throw new CliError(
-                `The model did not answer: ${body.message}`,
-                'assistant_unreachable',
-                1
+        })
+    assistantMemory
+        .command('erase')
+        .description('Delete one member’s Assistant memory, or every member’s without --user.')
+        .option('--user <id>', 'The member whose memory to delete')
+        .requiredOption('--confirm', 'Confirm the deletion; it cannot be undone')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { user?: string }>()
+            const body = await result(
+                connection(options).api.settings.assistant.memories.delete(undefined, {
+                    query: {
+                        confirm: 'true',
+                        ...(options.user === undefined ? {} : { userId: options.user }),
+                    },
+                })
             )
-        output(body, `The model ${body.model} answered in ${body.latencyMs} ms.`, options)
-    })
+            output(body, `Deleted ${body.deleted} saved preferences.`, options)
+        })
     assistant
         .command('models')
         .description('List the models Postdot knows for a provider, with their context window.')
@@ -1711,18 +1822,81 @@ export function registerAdminCommands(program: Command) {
         })
     providerApps
         .command('update')
-        .description('Update an OAuth provider application configuration from JSON.')
+        .description('Update an OAuth provider application configuration from JSON or options.')
         .requiredOption('--application <id>', 'Provider application identifier')
-        .requiredOption('--input <file|->', 'JSON object or stdin (-)')
+        .option('--input <file|->', 'JSON object or stdin (-)')
+        .addOption(
+            new Option(
+                '--quote-posts <state>',
+                'Native quote posts (X only; X grants them on some API plans only)'
+            ).choices(['on', 'off'])
+        )
+        .addOption(
+            new Option(
+                '--metered-reads <state>',
+                'Manual metered reads for an X application'
+            ).choices(['on', 'off'])
+        )
+        .addOption(
+            new Option(
+                '--member-feed-read <state>',
+                'Restricted member feed read grant for a LinkedIn application'
+            ).choices(['on', 'off'])
+        )
+        .addOption(
+            new Option(
+                '--community-management <state>',
+                'Community Management approval for a LinkedIn application'
+            ).choices(['on', 'off'])
+        )
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<
-                Options & { application: string; input: string }
+                Options & {
+                    application: string
+                    input?: string
+                    quotePosts?: 'on' | 'off'
+                    meteredReads?: 'on' | 'off'
+                    communityManagement?: 'on' | 'off'
+                    memberFeedRead?: 'on' | 'off'
+                }
             >()
+            if (
+                options.input === undefined &&
+                options.quotePosts === undefined &&
+                options.meteredReads === undefined &&
+                options.communityManagement === undefined &&
+                options.memberFeedRead === undefined
+            ) {
+                throw new CliError(
+                    'Pass --input or an application setting flag.',
+                    'invalid_input',
+                    2
+                )
+            }
             const route = connection(options).api.settings['provider-applications']({
                 applicationId: options.application,
             })
-            const input = await readJsonObject<Parameters<typeof route.patch>[0]>(options.input)
-            const body = await result(route.patch(input))
+            const input =
+                options.input === undefined
+                    ? {}
+                    : await readJsonObject<Parameters<typeof route.patch>[0]>(options.input)
+            const body = await result(
+                route.patch({
+                    ...input,
+                    ...(options.quotePosts === undefined
+                        ? {}
+                        : { quotePostsEnabled: options.quotePosts === 'on' }),
+                    ...(options.meteredReads === undefined
+                        ? {}
+                        : { meteredReadsEnabled: options.meteredReads === 'on' }),
+                    ...(options.memberFeedRead === undefined
+                        ? {}
+                        : { memberFeedReadEnabled: options.memberFeedRead === 'on' }),
+                    ...(options.communityManagement === undefined
+                        ? {}
+                        : { communityManagementEnabled: options.communityManagement === 'on' }),
+                })
+            )
             output(body, `Updated provider application ${body.application.id}.`, options)
         })
     providerApps

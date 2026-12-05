@@ -2,7 +2,6 @@ import { MAX_THREAD_MESSAGES } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
-import { parseXPostText } from '@postdot/x/text'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up'
@@ -12,25 +11,6 @@ import { useEffect, useRef, type KeyboardEvent } from 'react'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderFieldProps } from './contract'
-
-type ThreadProvider = 'x' | 'bluesky' | 'mastodon'
-
-function measure(provider: ThreadProvider, text: string) {
-    const count =
-        provider === 'x'
-            ? parseXPostText(text).weightedLength
-            : provider === 'bluesky'
-              ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].length
-              : text.length
-    const limit = provider === 'x' ? 280 : provider === 'bluesky' ? 300 : 500
-    const invalid =
-        !text.trim() ||
-        count === null ||
-        count > limit ||
-        (provider === 'x' && !parseXPostText(text).valid) ||
-        (provider === 'bluesky' && text.length > 3000)
-    return { count, limit, invalid }
-}
 
 /**
  * The replies of a thread, written under the first message as its continuation: a numbered
@@ -43,8 +23,8 @@ function ThreadControl({
     fieldId,
     onChange,
     error,
-    provider,
-}: ProviderFieldProps & { readonly provider: ThreadProvider }) {
+    measure,
+}: ProviderFieldProps & { readonly measure: ThreadMeasurement }) {
     const messages: readonly { text: string }[] = Array.isArray(value) ? value : []
     const nextKey = useRef(0)
     const keys = useRef<number[]>([])
@@ -100,7 +80,7 @@ function ThreadControl({
             {messages.map((message, index) => {
                 const number = index + 2
                 const key = keys.current[index]!
-                const { count, limit, invalid } = measure(provider, message.text)
+                const { count, limit, invalid } = measure(message.text)
                 const id = `${fieldId}-${key}`
                 return (
                     <div
@@ -221,8 +201,14 @@ function ThreadControl({
     )
 }
 
-export const threadControls = {
-    x: (props: ProviderFieldProps) => <ThreadControl {...props} provider="x" />,
-    bluesky: (props: ProviderFieldProps) => <ThreadControl {...props} provider="bluesky" />,
-    mastodon: (props: ProviderFieldProps) => <ThreadControl {...props} provider="mastodon" />,
+export type ThreadMeasurement = (text: string) => {
+    count: number | null
+    limit: number
+    invalid: boolean
+}
+
+export function threadControl(measure: ThreadMeasurement) {
+    return {
+        default: (props: ProviderFieldProps) => <ThreadControl {...props} measure={measure} />,
+    }
 }

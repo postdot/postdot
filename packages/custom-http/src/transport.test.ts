@@ -270,6 +270,7 @@ describe('custom HTTP transport', () => {
 
         expect(result).toEqual({ type: 'published' })
         const request = requests[0]!
+        expect(request.sensitivePath).toBe(true)
         expect(request.url.pathname).toBe(
             '/hooks/path-secret%2Fwith%3Freserved-characters-123456789/publish'
         )
@@ -454,3 +455,159 @@ function createMedia(): CustomHttpMediaDescriptor {
         objectKey: 'private/project/asset',
     }
 }
+
+describe('custom HTTP retraction', () => {
+    const input = {
+        ...createInput({
+            kind: 'declarative_http',
+            contractId: 'custom-webhook',
+            revision: '1',
+            mode: 'postdot_webhook',
+            retraction: true,
+        }),
+        ...context,
+        externalId: null,
+        signal: new AbortController().signal,
+        onEffectStart: async () => true,
+    }
+
+    test('signs the retraction with a stable delivery ID and the original publication ID', async () => {
+        const { requester, requests } = createRequester({
+            status: 204,
+            headers: {},
+            body: '',
+            bodyTruncated: false,
+        })
+        const transport = createCustomHttpTransport({
+            requester,
+            resolveHostname: endpointResolver,
+        })
+        expect(await transport.retract(input)).toEqual({ type: 'removed' })
+        expect(await transport.retract(input)).toEqual({ type: 'removed' })
+        for (const request of requests) {
+            const body = await readBody(request)
+            expect(request.method).toBe('POST')
+            expect(request.headers['x-postdot-event']).toBe('publication.retraction')
+            expect(request.headers['x-postdot-delivery-id']).toBe('publication-1:retraction')
+            const timestamp = request.headers['x-postdot-timestamp']
+            const digest = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex')
+            expect(request.headers['x-postdot-signature']).toBe(`sha256=${digest}`)
+            expect(JSON.parse(body)).toEqual({
+                event: 'publication.retraction',
+                webhookVersion: '1',
+                deliveryId: 'publication-1:retraction',
+                publication: { id: 'publication-1', projectId: 'project-1', externalId: null },
+                channel: { id: 'channel-1' },
+            })
+        }
+    })
+
+    test('uses the pinned endpoint, configured mapping and the connection authentication', async () => {
+        const { requester, requests } = createRequester({
+            status: 204,
+            headers: {},
+            body: '',
+            bodyTruncated: false,
+        })
+        const transport = createCustomHttpTransport({
+            requester,
+            resolveHostname: endpointResolver,
+        })
+        const response = {
+            successStatuses: [204],
+            retryableStatuses: [429],
+            rejectedStatuses: [400],
+            ambiguousStatuses: [500],
+        }
+        expect(
+            await transport.retract({
+                ...input,
+                externalId: 'item/123',
+                connection: { ...input.connection, authentication: { kind: 'bearer' } },
+                execution: {
+                    ...input.execution,
+                    mode: 'mapped_http',
+                    request: { method: 'POST', path: ['items'], response },
+                    retraction: {
+                        method: 'DELETE',
+                        path: ['items', { kind: 'content', pointer: '/externalId' }],
+                        idempotencyHeader: 'idempotency-key',
+                        response,
+                    },
+                },
+            })
+        ).toEqual({ type: 'removed' })
+        expect(requests[0]).toMatchObject({
+            method: 'DELETE',
+            address: { address: '8.8.8.8', family: 4 },
+            headers: {
+                authorization: `Bearer ${secret}`,
+                'idempotency-key': 'publication-1:retraction',
+            },
+        })
+        expect(requests[0]?.url.href).toBe('https://receiver.example.test/items/item%2F123')
+    })
+
+    test.each([
+        [410, { type: 'removed', alreadyGone: true }],
+        [401, { type: 'permanent_failure', code: 'authentication_required' }],
+        [504, { type: 'ambiguous', code: 'provider_timeout' }],
+        [302, { type: 'ambiguous', code: 'unexpected_response' }],
+    ])('classifies retraction HTTP %i', async (status, outcome) => {
+        const { requester } = createRequester({
+            status,
+            headers: {},
+            body: secret,
+            bodyTruncated: false,
+        })
+        const transport = createCustomHttpTransport({
+            requester,
+            resolveHostname: endpointResolver,
+        })
+        const result = await transport.retract(input)
+        expect(result).toMatchObject(outcome)
+        expect(JSON.stringify(result)).not.toContain(secret)
+    })
+
+    test('keeps a network timeout after admission uncertain', async () => {
+        const transport = createCustomHttpTransport({
+            requester: {
+                async request() {
+                    throw new DOMException('Timed out', 'TimeoutError')
+                },
+            },
+            resolveHostname: endpointResolver,
+        })
+        expect(await transport.retract(input)).toMatchObject({
+            type: 'ambiguous',
+            code: 'provider_timeout',
+        })
+    })
+
+    test('refuses disabled or invalid configurations, denied destinations and stale claims', async () => {
+        const { requester, requests } = createRequester()
+        const transport = createCustomHttpTransport({
+            requester,
+            resolveHostname: endpointResolver,
+        })
+        expect(
+            await transport.retract({
+                ...input,
+                execution: { ...input.execution, retraction: undefined },
+            })
+        ).toMatchObject({ type: 'permanent_failure', code: 'unsupported' })
+        expect(
+            await transport.retract({
+                ...input,
+                connection: { ...input.connection, endpointUrl: 'http://127.0.0.1' },
+            })
+        ).toMatchObject({ type: 'permanent_failure', code: 'invalid_request' })
+        expect(
+            await transport.retract({
+                ...input,
+                onEffectStart: async () => false,
+            })
+        ).toMatchObject({ type: 'permanent_failure', code: 'invalid_request' })
+        expect(requests).toEqual([])
+    })
+})

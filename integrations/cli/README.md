@@ -212,12 +212,25 @@ for scheduling and completion, `media:manage` for uploads/imports, and
 project scope and server rules also apply.
 
 Run `postdot --help` or `postdot publications promote --help` for command-specific
-options. `posts compose` saves post text and channel drafts together, and
+options. `posts compose` saves post text and channel drafts together, `posts cancel`
+cancels every scheduled channel of a post in one step, `posts duplicate` starts a
+new draft post from an existing one, and
 `projects`, `workspaces` and `channels` include website and identity image
 commands. Use `projects create`, `channels create`, and `workspaces channels`
-to set up destinations and share channels. Use `channels upgrade-profile --confirm`
-to apply shipped channel rules and `publications approvals --help` to review
-approval actions. The `analytics` group reads Postdot and provider metrics.
+to set up destinations and share channels. `channels create --execution-mode manual`
+keeps a platform's rules for a channel you publish by hand. Use
+`channels upgrade-profile --confirm` to apply shipped channel rules, or add
+`--profile <platform>` to give a generic channel published by hand a platform's rules, and `publications approvals --help` to review
+approval actions. The `analytics` group reads Postdot and provider metrics, including
+Mastodon, Facebook and Instagram snapshots on supporting servers.
+
+On an alpha.15 server, use `postdot posts trash` to find recoverable posts and
+`postdot posts restore --help` to bring one back. Run `postdot publications --help` for
+editing, pinning, reposting, liking, reading comments or removing a channel version
+on its platform. Available actions depend on the connection and permissions. Inspect
+the publication and review the target before confirming a platform write.
+See the [CLI reference](https://postdot.app/docs/cli-reference/) for request IDs,
+quotes, project guidelines, Assistant memory and media retention.
 
 Use Studio for browser OAuth provider connections and audit log inspection.
 For DEV Community, Telegram, Discord and custom HTTP connections, run
@@ -296,6 +309,29 @@ and `test`:
 postdot settings assistant transcription set --enable --provider openai-compatible \
   --server-url http://speaches:8000/v1 --model Systran/faster-whisper-small --max-seconds 120
 postdot settings assistant transcription test
+```
+
+Administrators turn on Assistant memory and set its limits with `settings assistant set`;
+they see how many preferences each member saved, never their text:
+
+```sh
+postdot settings assistant set --memory on --memory-entries-all 20 --memory-characters-all 1600
+postdot settings assistant memory counts
+postdot settings assistant memory erase --user USER_ID --confirm
+```
+
+## Your Assistant memory
+
+The Assistant and connected agents apply the preferences you save, such as your tone or the
+length of your posts. A key needs `memory:read` to read them and `memory:write` to change them,
+unless it allows every action.
+
+```sh
+postdot assistant memory enable
+postdot assistant memory add --topic tone --statement "Friendly, no exclamation marks."
+postdot assistant memory add --topic length --project PROJECT_ID --statement "Keep posts short."
+postdot assistant memory list --project PROJECT_ID
+postdot assistant memory export
 ```
 
 See the [Assistant guide](https://postdot.app/docs/assistant/) for setup and supported providers.

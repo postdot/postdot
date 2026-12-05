@@ -98,6 +98,7 @@ describe('media HTTP routes', () => {
                 return () => `media-id-${++value}`
             })(),
             deletionGracePeriodMs: 60_000,
+            maxSourceBytes: uploadLimit * 3 + 1024,
         })
         const app = createApp({
             auth,
@@ -627,6 +628,116 @@ describe('media HTTP routes', () => {
                         : { error: { code: 'payload_too_large' } }
                 )
             }
+
+            const reserveVideo = () =>
+                jsonRequest(app, `/api/projects/${projectBody.project.id}/media/uploads`, cookie, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        originalFilename: 'clip.mp4',
+                        expectedSize: uploadLimit,
+                    }),
+                })
+            expect((await reserveVideo()).status).toBe(201)
+            const rejectedVideo = await reserveVideo()
+            expect(rejectedVideo.status).toBe(409)
+            expect(await rejectedVideo.json()).toMatchObject({
+                error: { code: 'media_capacity_exhausted' },
+            })
+            const unknownSize = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/uploads`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({ originalFilename: 'clip.mp4' }) }
+            )
+            expect(unknownSize.status).toBe(201)
+            const { intent } = (await unknownSize.json()) as {
+                intent: { id: string; maxBytes: number }
+            }
+            expect(intent.maxBytes).toBeLessThan(uploadLimit)
+            const refusedBody = await app.handle(
+                new Request(
+                    `${baseURL}/api/projects/${projectBody.project.id}/media/uploads/${intent.id}`,
+                    {
+                        method: 'PUT',
+                        headers: { cookie, 'content-type': 'application/octet-stream' },
+                        body: new Uint8Array(intent.maxBytes + 1),
+                    }
+                )
+            )
+            expect(refusedBody.status).toBe(409)
+            expect(await refusedBody.json()).toMatchObject({
+                error: { code: 'media_capacity_exhausted' },
+            })
+
+            // An administrator raises the budget at runtime; the refused upload then fits.
+            const settings = await jsonRequest(app, '/api/settings/media', cookie)
+            expect(await settings.json()).toEqual({
+                maxSourceBytes: uploadLimit * 3 + 1024,
+                temporaryVideoRetentionDays: 7,
+            })
+            const saved = await jsonRequest(app, '/api/settings/media', cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    maxSourceBytes: uploadLimit * 6,
+                    temporaryVideoRetentionDays: 3,
+                }),
+            })
+            expect(await saved.json()).toEqual({
+                maxSourceBytes: uploadLimit * 6,
+                temporaryVideoRetentionDays: 3,
+            })
+            expect((await reserveVideo()).status).toBe(201)
+
+            // Lowering the budget below current usage never deletes files; it only refuses new uploads.
+            const lowered = await jsonRequest(app, '/api/settings/media', cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    maxSourceBytes: 1,
+                    temporaryVideoRetentionDays: 3,
+                }),
+            })
+            expect(lowered.status).toBe(200)
+            expect((await reserveVideo()).status).toBe(409)
+
+            // Project video retention is off by default and adjustable by project owners.
+            const projectRetention = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/retention`,
+                cookie
+            )
+            expect(projectRetention.status).toBe(200)
+            expect(await projectRetention.json()).toEqual({
+                videoRetentionDays: null,
+                defaultRetentionDays: 3,
+            })
+            const enabledProjectRetention = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/retention`,
+                cookie,
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ videoRetentionDays: 10 }),
+                }
+            )
+            expect(enabledProjectRetention.status).toBe(200)
+            expect(await enabledProjectRetention.json()).toEqual({
+                videoRetentionDays: 10,
+                defaultRetentionDays: 3,
+            })
+            const disabledProjectRetention = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/media/retention`,
+                cookie,
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ videoRetentionDays: null }),
+                }
+            )
+            expect(disabledProjectRetention.status).toBe(200)
+            expect(await disabledProjectRetention.json()).toEqual({
+                videoRetentionDays: null,
+                defaultRetentionDays: 3,
+            })
         } finally {
             await closeTestDatabase(database)
             await rm(rootDirectory, { recursive: true, force: true })

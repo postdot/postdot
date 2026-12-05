@@ -1,3 +1,6 @@
 export * from './oauth'
 export * from './profile'
 export * from './publisher'
+export * from './removal'
+export * from './comments'
+export * from './analytics'

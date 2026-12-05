@@ -2,10 +2,13 @@ import { DomainInvariantError } from '@postdot/core'
 import type { AccessStore, PublicationDestinationState } from '@postdot/db'
 import { Type } from 'typebox'
 
+import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
+import { copyFirstComments } from './duplicate-first-comments'
 import {
     duePublicationSchema,
+    contentErrorResponse,
     errorResponse,
     projectParams,
     publicationParams,
@@ -34,7 +37,14 @@ import {
     approvePublicationRequestBody,
     rejectPublicationRequestBody,
 } from './models'
+import type { PublicationFirstCommentService } from './publication-first-comment-service'
 import type { ProjectRealtimeHub } from './realtime-runtime'
+import {
+    findStructureWarnings,
+    structureRefusal,
+    structureWarningsSchema,
+    structuredTextHeaders,
+} from './structure-warnings'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
 const destinationStateSchema = Type.Unsafe<PublicationDestinationState>(
@@ -57,6 +67,8 @@ const destinationStateSchema = Type.Unsafe<PublicationDestinationState>(
 export interface PublicationRouteOptions {
     readonly projectChanges?: ProjectRealtimeHub
     readonly onWorkScheduled?: () => void
+    readonly quotes?: ReturnType<typeof createQuoteValidation>
+    readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
 }
 
 export function registerPublicationRoutes<const Routes extends Record<string, unknown>>(
@@ -479,6 +491,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     {
                         cursor: query.cursor,
                         channelId: query.channelId,
+                        postId: query.postId,
                         filter: parsePublicationTagFilter(query.tagIds),
                         from: query.from,
                         limit: query.limit,
@@ -774,6 +787,16 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         },
                     })
                 }
+                await copyFirstComments(options.firstComments, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    pairs: [
+                        {
+                            sourcePublicationId: params.publicationId,
+                            publicationId: result.publication.id,
+                        },
+                    ],
+                })
                 return status(201, { post: result.post, publication: result.publication })
             }
         )
@@ -810,6 +833,12 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
+                await options.quotes?.checkDraft(
+                    params.projectId,
+                    params.publicationId,
+                    user.id,
+                    body.expectedDraftRevision
+                )
                 const request = await manualStore.submitPublicationForApproval({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
@@ -873,6 +902,13 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         error: { code: 'not_found', message: 'Approval request not found' },
                     })
                 }
+                await options.quotes?.checkDraft(
+                    params.projectId,
+                    params.publicationId,
+                    user.id,
+                    request.draftRevision,
+                    true
+                )
                 const publication = await manualStore.approvePublicationApprovalRequest({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
@@ -989,7 +1025,13 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         error: { code: 'not_found', message: 'Publication not found' },
                     })
                 }
-                return { editor }
+                const quoteUnavailable = await options.quotes?.availability(
+                    params.projectId,
+                    editor.channel.id,
+                    user.id,
+                    editor.profile.profile.execution
+                )
+                return { editor: quoteUnavailable ? { ...editor, quoteUnavailable } : editor }
             }
         )
         .patch(
@@ -998,14 +1040,18 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 auth: true,
                 body: savePublicationDraftBody,
                 params: publicationParams,
+                headers: structuredTextHeaders,
                 response: {
-                    200: Type.Object({ editor: publicationEditorStateSchema }),
+                    200: Type.Object({
+                        editor: publicationEditorStateSchema,
+                        structureWarnings: structureWarningsSchema,
+                    }),
                     400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
                 detail: {
                     operationId: 'savePublicationDraft',
@@ -1013,7 +1059,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     tags: ['Publications'],
                 },
             },
-            async ({ authMethod, body, params, status, user }) => {
+            async ({ authMethod, body, params, request, status, user }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -1032,6 +1078,16 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     )
                 }
 
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: body.sourceContent?.body?.text,
+                    candidates: [
+                        { publicationId: params.publicationId, targetContent: body.targetContent },
+                    ],
+                })
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 const previous = await manualStore.getPublicationEditorState(
                     params.projectId,
                     params.publicationId,
@@ -1067,7 +1123,10 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     publicationId: params.publicationId,
                     sourceChanged: previous?.post.sourceRevision !== editor.post.sourceRevision,
                 })
-                return { editor }
+                return {
+                    editor,
+                    ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
+                }
             }
         )
         .get(
@@ -1308,6 +1367,14 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     }))
                 ) {
                     return status(403, forbiddenProjectMutation())
+                }
+                if (body.deliveryMode !== 'manual') {
+                    await options.quotes?.checkDraft(
+                        params.projectId,
+                        params.publicationId,
+                        user.id,
+                        body.expectedRevision
+                    )
                 }
                 const publication = await manualStore.promotePublicationDraft({
                     projectId: params.projectId,

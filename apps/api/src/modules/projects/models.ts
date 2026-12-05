@@ -26,6 +26,7 @@ import type {
 } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 
+import { oauthReadinessSchema } from '../../providers/application-presentation'
 import { serverProviders } from '../../providers/registry'
 import {
     resolveBuiltInChannelProfile,
@@ -39,6 +40,7 @@ import {
     publicationApprovalRequestRowSchema,
     publicationRowSchema,
 } from './persistence-schemas'
+import { structureWarningsSchema } from './structure-warnings'
 
 export const projectSchema = projectRowSchema
 export const projectListItemSchema = Type.Intersect([
@@ -75,6 +77,11 @@ export const projectTagsSchema = Type.Object({
 })
 export type ProjectCategoryResponse = Static<typeof projectCategorySchema>
 export type ProjectTagResponse = Static<typeof projectTagSchema>
+const channelExecutionModeSchema = Type.Union([Type.Literal('automatic'), Type.Literal('manual')], {
+    description:
+        'How publications leave Postdot. manual: published by hand, with the platform rules, preview and thread messages of the profile; no publisher can be connected. Channels with the generic manual-message profile are always manual.',
+})
+
 export const channelSchema = Type.Unsafe<Channel>(
     Type.Intersect([
         Type.Omit(channelRowSchema, [
@@ -97,6 +104,7 @@ export const channelListItemSchema = Type.Intersect([
         canManage: Type.Optional(Type.Boolean()),
         /** A newer version of this channel's shipped rules exists (GH #48). */
         profileUpgradeAvailable: Type.Optional(Type.Boolean()),
+        executionMode: channelExecutionModeSchema,
         execution: Type.Union([
             Type.Object({ kind: Type.Literal('manual') }),
             Type.Object({ kind: Type.Literal('declarative_http') }),
@@ -109,6 +117,22 @@ export const channelListItemSchema = Type.Intersect([
 ])
 export const postSchema = Type.Unsafe<Post>(postRowSchema)
 const publicationPersistenceSchema = publicationRowSchema
+export const publicationRemoteRemovalSchema = Type.Object({
+    state: Type.Enum(['running', 'removed', 'failed', 'ambiguous']),
+    removedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    removedBy: Type.Union([
+        Type.Object({
+            id: Type.String({ minLength: 1 }),
+            displayName: Type.String(),
+        }),
+        Type.Null(),
+    ]),
+    errorMessage: Type.Union([Type.String(), Type.Null()]),
+    errorCode: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+    requiresReconnect: Type.Boolean(),
+    requestedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+})
+
 export const publicationSchema = Type.Unsafe<Publication>(
     Type.Intersect([
         Type.Omit(publicationPersistenceSchema, [
@@ -119,6 +143,7 @@ export const publicationSchema = Type.Unsafe<Publication>(
             profileAssessmentIssues: Type.Unsafe<readonly Record<string, unknown>[]>(
                 Type.Array(Type.Record(Type.String(), Type.Unknown()))
             ),
+            remoteRemoval: Type.Optional(Type.Union([publicationRemoteRemovalSchema, Type.Null()])),
         }),
     ])
 )
@@ -564,6 +589,18 @@ export const publicationTargetRevisionSchema = Type.Unsafe<PublicationTargetRevi
     })
 )
 
+const nullableString = Type.Union([Type.String({ maxLength: 2048 }), Type.Null()])
+export const remoteEditContentSchema = Type.Object(
+    {
+        text: Type.Optional(Type.String({ maxLength: 1_000_000 })),
+        title: Type.Optional(Type.String({ maxLength: 10_000 })),
+        tags: Type.Optional(Type.Array(Type.String({ maxLength: 30 }), { maxItems: 4 })),
+        coverUrl: Type.Optional(nullableString),
+        canonicalUrl: Type.Optional(nullableString),
+        series: Type.Optional(nullableString),
+    },
+    { additionalProperties: false }
+)
 export const publicationEditorStateSchema = Type.Unsafe<PublicationEditorState>(
     Type.Object({
         publication: publicationSchema,
@@ -571,6 +608,13 @@ export const publicationEditorStateSchema = Type.Unsafe<PublicationEditorState>(
         channel: channelSchema,
         profile: channelProfileVersionSchema,
         draft: publicationWorkingDraftSchema,
+        remoteEditContent: Type.Optional(remoteEditContentSchema),
+        quoteUnavailable: Type.Optional(
+            Type.Union([Type.Literal('server_unsupported'), Type.Literal('plan_unavailable')], {
+                description:
+                    'Why native quotes are not offered: server_unsupported when the connected server cannot publish them, plan_unavailable when the provider application has quote posts off because the platform grants them only on some API plans.',
+            })
+        ),
         threadMessages: Type.Optional(
             Type.Array(
                 Type.Object({
@@ -636,6 +680,7 @@ export const publicationSummaryPageSchema = Type.Object({
         scheduled: Type.Integer({ minimum: 0 }),
         draft: Type.Integer({ minimum: 0 }),
         published: Type.Integer({ minimum: 0 }),
+        cancelled: Type.Integer({ minimum: 0 }),
     }),
 })
 
@@ -750,6 +795,7 @@ export const taxonomyListQuery = Type.Object({
 
 export const publicationListQuery = Type.Object({
     channelId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
+    postId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** Accepts both ?tagIds=a&tagIds=b and ?tagIds=a,b. */
     tagIds: Type.Optional(
         Type.Union([
@@ -762,7 +808,12 @@ export const publicationListQuery = Type.Object({
     cursor: Type.Optional(Type.String({ minLength: 1, maxLength: 1_024 })),
     limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
     state: Type.Optional(
-        Type.Union([Type.Literal('draft'), Type.Literal('scheduled'), Type.Literal('published')])
+        Type.Union([
+            Type.Literal('draft'),
+            Type.Literal('scheduled'),
+            Type.Literal('published'),
+            Type.Literal('cancelled'),
+        ])
     ),
     sort: Type.Optional(
         Type.Union([
@@ -838,6 +889,7 @@ export const updateProjectMemberBody = Type.Object({
 
 export const createChannelBody = Type.Object({
     name: Type.String({ minLength: 1 }),
+    executionMode: Type.Optional(channelExecutionModeSchema),
     profile: Type.Optional(
         Type.Union([
             Type.Enum(['manual-message' as const, ...serverProviders.map(provider => provider.id)]),
@@ -860,6 +912,20 @@ export const saveChannelProfileDraftBody = Type.Object({
     profile: Type.Record(Type.String(), Type.Unknown()),
     expectedRevision: Type.Optional(Type.Integer({ minimum: 0 })),
 })
+
+export const upgradeChannelProfileBody = Type.Optional(
+    Type.Object({
+        profile: Type.Optional(
+            Type.Enum(
+                serverProviders.map(provider => provider.id),
+                {
+                    description:
+                        'Give a channel published by hand with generic content rules the built-in profile of this platform. The channel stays published by hand; drafts and scheduled publications keep their text as the first message. Omit to upgrade a built-in channel to its current shipped preset.',
+                }
+            )
+        ),
+    })
+)
 
 export const activateChannelProfileBody = Type.Object({
     expectedRevision: Type.Optional(Type.Integer({ minimum: 1 })),
@@ -906,10 +972,16 @@ export const savePublicationComposerDraftBody = Type.Object({
     content: publicationComposerDraftContentSchema,
 })
 
+/** Native profiles may carry a quote target alongside their usual draft fields. */
+const quoteTargetContentDescription =
+    'Fields of the channel profile. Where the profile declares quoteUrl, set it to the HTTPS link of the post to quote; promotion checks it with the platform. Where it declares quoteApprovalPolicy, choose public, followers or nobody.'
+
 export const savePublicationDraftBody = Type.Object({
     expectedRevision: Type.Integer({ minimum: 1 }),
     sourceContent: Type.Optional(sourceContentSchema),
-    targetContent: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
+    targetContent: Type.Optional(
+        Type.Record(Type.String(), Type.Unknown(), { description: quoteTargetContentDescription })
+    ),
 })
 
 export const adoptPublicationDraftProfileBody = Type.Object({
@@ -917,7 +989,9 @@ export const adoptPublicationDraftProfileBody = Type.Object({
     expectedSourceRevision: Type.Integer({ minimum: 1 }),
     expectedProfileVersionId: Type.String({ minLength: 1 }),
     activeProfileVersionId: Type.String({ minLength: 1 }),
-    targetContent: Type.Record(Type.String(), Type.Unknown()),
+    targetContent: Type.Record(Type.String(), Type.Unknown(), {
+        description: quoteTargetContentDescription,
+    }),
     previousLocalContent: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
 })
 
@@ -1071,33 +1145,7 @@ export const customHttpConnectionResponse = Type.Object({
 
 export const publisherConnectionsSchema = Type.Object({
     connections: Type.Array(publisherConnectionSchema),
-    oauthReadiness: Type.Object({
-        instagram: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-        facebook: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-        linkedin: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-        bluesky: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-        x: Type.Union([
-            Type.Literal('ready'),
-            Type.Literal('not_configured'),
-            Type.Literal('unavailable'),
-        ]),
-    }),
+    oauthReadiness: oauthReadinessSchema,
 })
 
 export const publisherDisconnectedSchema = Type.Object({
@@ -1122,5 +1170,21 @@ export const errorResponse = Type.Object({
         ),
         code: Type.String(),
         message: Type.String(),
+        /** The channels that blocked the request, when it names some. */
+        publicationIds: Type.Optional(Type.Array(Type.String())),
+    }),
+})
+
+/** A content write's 422: with code structured_text_required, the structured form to send. */
+export const contentErrorResponse = Type.Object({
+    error: Type.Object({
+        ...errorResponse.properties.error.properties,
+        structureWarnings: structureWarningsSchema,
+        structureAcknowledgement: Type.Optional(
+            Type.String({
+                description:
+                    'Copy into postdot-structured-text-acknowledgement when retrying the same strict request to keep the text as written.',
+            })
+        ),
     }),
 })

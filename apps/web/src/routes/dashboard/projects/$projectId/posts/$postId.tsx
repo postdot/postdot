@@ -1,4 +1,4 @@
-import { buttonVariants } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 
@@ -7,7 +7,9 @@ import { ExistingPostPage } from '@/components/post-composer/existing-post-page'
 import { loadExistingPost } from '@/components/post-composer/load-existing-post'
 import { QueryErrorState } from '@/components/query-error-state'
 import { ApiError } from '@/lib/api'
+import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 
@@ -34,7 +36,9 @@ function PostRoute() {
         queryFn: () => loadExistingPost(projectId, postId),
         retry: false,
     })
-    if (query.data)
+    // Deleted meanwhile, here or elsewhere: say where the post went rather than refuse access.
+    const inTrash = query.error instanceof ApiError && query.error.code === 'post_in_trash'
+    if (query.data && !inTrash)
         return (
             <ExistingPostPage
                 key={postId}
@@ -45,7 +49,7 @@ function PostRoute() {
             />
         )
     return (
-        <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-8">
+        <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8">
             <Link
                 className={buttonVariants({ variant: 'ghost', size: 'sm' })}
                 to="/dashboard/projects/$projectId/queue"
@@ -54,7 +58,9 @@ function PostRoute() {
                 {m.editor_back_to_queue()}
             </Link>
             {query.isError ? (
-                query.error instanceof ApiError && query.error.status === 404 ? (
+                inTrash ? (
+                    <PostInTrash postId={postId} onRestored={() => void query.refetch()} />
+                ) : query.error instanceof ApiError && query.error.status === 404 ? (
                     <EmptyState
                         title={m.post_unavailable_title()}
                         description={m.detail_unavailable_description()}
@@ -68,5 +74,49 @@ function PostRoute() {
                 <p role="status">{m.common_loading()}</p>
             )}
         </main>
+    )
+}
+
+/** A link to a deleted post says where it went and offers Restore (ADR-107). */
+function PostInTrash({
+    onRestored,
+    postId,
+}: {
+    readonly onRestored: () => void
+    readonly postId: string
+}) {
+    const { project, projectRole } = useProjectDashboard()
+    const actions = useProjectPublicationActions()
+    const canRestore = projectRole === 'owner' || projectRole === 'editor'
+    return (
+        <EmptyState
+            title={m.post_trash_notice_title()}
+            description={actions.error ?? m.post_trash_notice_description()}
+            illustration="result"
+            data-post-in-trash="true"
+            action={
+                <div className="flex flex-wrap gap-2">
+                    {canRestore ? (
+                        <Button
+                            data-post-in-trash-restore="true"
+                            disabled={actions.pending}
+                            onClick={() =>
+                                void actions.onRestorePost(postId).then(restored => {
+                                    if (restored) onRestored()
+                                })
+                            }>
+                            {m.post_restore()}
+                        </Button>
+                    ) : null}
+                    <Link
+                        className={buttonVariants({ variant: 'secondary' })}
+                        to="/dashboard/projects/$projectId/queue"
+                        params={{ projectId: project.id }}
+                        search={{ filter: 'deleted', sort: undefined, tagIds: undefined }}>
+                        {m.post_trash_open()}
+                    </Link>
+                </div>
+            }
+        />
     )
 }

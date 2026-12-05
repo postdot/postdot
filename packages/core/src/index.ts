@@ -22,7 +22,9 @@ export * from './validation'
 
 export * from './provider-application-policy'
 export * from './provider-comment-policy'
+export * from './remote-removal'
 
+export * from './structured-text'
 export * from './thread'
 
 export * from './content-excerpt'
@@ -32,3 +34,16 @@ export * from './assistant-reference'
 export * from './assistant-local-time'
 export * from './assistant-block'
 export * from './assistant-approval'
+export * from './assistant-memory'
+
+export * from './project-guidelines'
+export {
+    readRemoteEditResponse,
+    type RemoteEditContent,
+    type RemoteEditOutcome,
+    type RemoteEditRequest,
+} from './remote-edit'
+
+export * from './quote-target'
+export type { RemotePinOutcome } from './remote-pin'
+export * from './pin-protocol'

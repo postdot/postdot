@@ -29,6 +29,8 @@ interface PublisherConnectionPanelProps {
     readonly onLifecycleAction: (action: ChannelLifecycleAction, channel: Channel) => void
     readonly onCadence?: (channel: Channel) => void
     readonly onShare?: (channel: Channel) => void
+    /** GH #146: offered on channels published by hand with generic rules. */
+    readonly onChoosePlatform?: (channel: Channel) => void
     readonly onConnectCustomHttpPublisher: (
         channelId: string,
         input: {
@@ -52,6 +54,7 @@ export function PublisherConnectionPanel({
     onLifecycleAction,
     onCadence,
     onShare,
+    onChoosePlatform,
     onConnectCustomHttpPublisher,
     onPublisherConnected,
     onDisconnectPublisher,
@@ -94,7 +97,7 @@ export function PublisherConnectionPanel({
     const [selectedProviderApplications, setSelectedProviderApplications] = useState<
         Partial<Record<ProviderApplicationProvider, string>>
     >({})
-    const connectableChannels = channels.filter(channel => channel.execution.kind !== 'manual')
+    const connectableChannels = channels.filter(channel => channel.executionMode !== 'manual')
 
     const needsProviderApplications =
         !readOnly &&
@@ -164,7 +167,12 @@ export function PublisherConnectionPanel({
         connections.map(connection => [connection.channelId, connection])
     )
     function needsPlatformSetup(channel: ChannelListItem): boolean {
-        if (readOnly || channel.state === 'archived' || channel.execution.kind !== 'built_in')
+        if (
+            readOnly ||
+            channel.state === 'archived' ||
+            channel.executionMode === 'manual' ||
+            channel.execution.kind !== 'built_in'
+        )
             return false
         if (connectionsByChannel.get(channel.id)?.state === 'active') return false
         const provider = channel.execution.contractId
@@ -184,15 +192,22 @@ export function PublisherConnectionPanel({
                 const canManageChannel = channel.canManage !== false
                 const connection = connectionsByChannel.get(channel.id)
                 const archived = channel.state === 'archived'
-                const manual = channel.execution.kind === 'manual'
+                const manual = channel.executionMode === 'manual'
                 const definition = manual
                     ? undefined
                     : providerRegistry.forExecution(channel.execution)
+                // A platform channel published by hand keeps its platform name (GH #146).
+                const platformName =
+                    channel.execution.kind === 'built_in'
+                        ? channelProfileLabel(channel.profileId)
+                        : undefined
                 const platform =
                     channel.execution.kind === 'declarative_http'
                         ? m.channel_custom_profile()
                         : manual
-                          ? m.channel_platform_manual()
+                          ? platformName === undefined
+                              ? m.channel_platform_manual()
+                              : m.channel_platform_by_hand({ platform: platformName })
                           : channelProfileLabel(channel.profileId)
                 const canConnect =
                     !manual && (connection === undefined || connection.state !== 'active')
@@ -220,7 +235,8 @@ export function PublisherConnectionPanel({
                       ? m.channel_platform_setup_unavailable()
                       : needsSetup && !isInstanceAdmin
                         ? m.channel_setup_waiting({ platform })
-                        : channel.execution.kind === 'built_in' &&
+                        : !manual &&
+                            channel.execution.kind === 'built_in' &&
                             definition === undefined &&
                             connection === undefined
                           ? m.publisher_unsupported_contract()
@@ -354,6 +370,13 @@ export function PublisherConnectionPanel({
                                     onCadence={onCadence ? () => onCadence(channel) : undefined}
                                     onShare={
                                         onShare && !archived ? () => onShare(channel) : undefined
+                                    }
+                                    onChoosePlatform={
+                                        onChoosePlatform &&
+                                        manageable &&
+                                        channel.execution.kind === 'manual'
+                                            ? () => onChoosePlatform(channel)
+                                            : undefined
                                     }
                                 />
                             )

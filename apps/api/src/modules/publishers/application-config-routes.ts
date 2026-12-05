@@ -8,6 +8,10 @@ import {
 import { Type } from 'typebox'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
+import {
+    applicationCallbackFields,
+    presentApplicationCallbacks,
+} from '../../providers/application-presentation'
 import { providerApplicationIds } from '../../providers/registry'
 import type { PublisherRuntime } from './runtime'
 
@@ -21,6 +25,20 @@ const applicationSchema = Type.Object({
     clientId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     clientMetadataUrl: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     handleResolver: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    meteredReadsEnabled: Type.Boolean({
+        description: 'Allow manual analytics and comment refreshes. X charges for API reads.',
+    }),
+    communityManagementEnabled: Type.Boolean({
+        description:
+            'Enable after the provider approves this application, then reconnect the channel.',
+    }),
+    memberFeedReadEnabled: Type.Boolean({
+        description: 'Request the restricted member-feed read scope after the provider grants it.',
+    }),
+    quotePostsEnabled: Type.Boolean({
+        description:
+            'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
+    }),
     oauthMode: Type.Union([
         Type.Literal(providerApplicationOAuthModes[0]),
         Type.Literal(providerApplicationOAuthModes[1]),
@@ -41,6 +59,29 @@ const applicationBody = Type.Object({
     clientMetadataUrl: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
     handleResolver: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
     clientSecret: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
+    meteredReadsEnabled: Type.Optional(
+        Type.Boolean({
+            description: 'Allow manual analytics and comment refreshes. X charges for API reads.',
+        })
+    ),
+    communityManagementEnabled: Type.Optional(
+        Type.Boolean({
+            description:
+                'Enable after the provider approves this application, then reconnect the channel.',
+        })
+    ),
+    memberFeedReadEnabled: Type.Optional(
+        Type.Boolean({
+            description:
+                'Request the restricted member-feed read scope after the provider grants it.',
+        })
+    ),
+    quotePostsEnabled: Type.Optional(
+        Type.Boolean({
+            description:
+                'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
+        })
+    ),
     state: Type.Optional(stateSchema),
     isDefault: Type.Optional(Type.Boolean()),
 })
@@ -52,6 +93,21 @@ const updateBody = Type.Partial(
         clientMetadataUrl: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
         handleResolver: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
         clientSecret: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+        meteredReadsEnabled: Type.Boolean({
+            description: 'Allow manual analytics and comment refreshes. X charges for API reads.',
+        }),
+        communityManagementEnabled: Type.Boolean({
+            description:
+                'Enable after the provider approves this application, then reconnect the channel.',
+        }),
+        memberFeedReadEnabled: Type.Boolean({
+            description:
+                'Request the restricted member-feed read scope after the provider grants it.',
+        }),
+        quotePostsEnabled: Type.Boolean({
+            description:
+                'Native quote posts through this application. X grants quotes only on some API plans, so this is off until an operator on an eligible plan turns it on. Only X applications accept true.',
+        }),
         state: stateSchema,
         isDefault: Type.Boolean(),
     })
@@ -66,9 +122,7 @@ const errorSchema = Type.Object({
 
 const applicationListSchema = Type.Object({
     applications: Type.Array(applicationSchema),
-    xCallbackUri: Type.String({ minLength: 1 }),
-    facebookCallbackUri: Type.String({ minLength: 1 }),
-    instagramCallbackUri: Type.String({ minLength: 1 }),
+    ...applicationCallbackFields,
 })
 const applicationResponseSchema = Type.Object({ application: applicationSchema })
 const applicationUsageSchema = Type.Object({
@@ -117,9 +171,7 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                 return {
                     applications:
                         await publisher.providerApplicationStore.listProviderApplicationConfigurations(),
-                    xCallbackUri: publisher.xCallbackUri,
-                    facebookCallbackUri: publisher.facebookCallbackUri,
-                    instagramCallbackUri: publisher.instagramCallbackUri,
+                    ...presentApplicationCallbacks(publisher),
                 }
             }
         )
@@ -155,6 +207,10 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                 try {
                     const result =
                         await publisher.providerApplicationStore.createProviderApplication({
+                            ...publisher.seedProviderApplicationSettings(
+                                body.providerId,
+                                body.clientId
+                            ),
                             ...body,
                             createdByUserId: user.id,
                         })

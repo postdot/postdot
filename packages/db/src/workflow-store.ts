@@ -6,6 +6,7 @@ import {
     requireTimestamp,
     type CompleteExternalEffectInput,
     type ExpiredClaimRecovery,
+    type ExternalEffectOutcome,
     type Job,
     type PersistedEffectOutcome,
     type TargetContent,
@@ -26,6 +27,10 @@ import {
     toSafeProblemMessage,
     type InstallationProblemsStore,
 } from './installation-problems-store'
+import {
+    createResumableUploadCheckpointReader,
+    resumableUploadCheckpointExistsSql,
+} from './resumable-upload-checkpoints'
 import { createRetainedTargetAssessor } from './retained-target-assessment'
 import { isPostgresTransactionConflict } from './sql/postgres-adapter'
 
@@ -103,14 +108,22 @@ const claimedJobColumns = `
     updated_at as updatedAt
 `
 
+export type ReadConfirmedPublicationReceipt = (
+    projectId: string,
+    jobId: string
+) => Promise<Extract<ExternalEffectOutcome, { type: 'published' }> | null>
+
 export function createWorkflowStore(
     database: DatabaseHandle,
     options: {
         readonly publicMediaUrlAvailable?: boolean
         readonly problems?: InstallationProblemsStore
+        readonly readConfirmedReceipt?: ReadConfirmedPublicationReceipt
+        readonly omitExternalReceiptInAudit?: (provider: string | null) => boolean
     } = {}
 ) {
     const cadence = createChannelCadenceStore(database)
+    const resumableUploadCheckpoints = createResumableUploadCheckpointReader(database)
     const sql = database.sql
     const problems = options.problems ?? createInstallationProblemsStore(database)
     const createId = () => crypto.randomUUID()
@@ -198,6 +211,10 @@ export function createWorkflowStore(
         readonly details?: Readonly<Record<string, unknown>>
     }): Promise<void> => {
         recordDatabaseCommitProject(database, input.projectId)
+        const provider =
+            (await loadPublisherKindStatement.get(input.projectId, input.publicationId))?.kind ??
+            null
+        const { externalId, externalUrl, ...details } = input.details ?? {}
         await insertExecutionAuditEventStatement.run(
             input.id,
             input.projectId,
@@ -205,11 +222,13 @@ export function createWorkflowStore(
             input.action,
             input.publicationId,
             serializeAutomaticExecutionAuditMetadata({
-                ...input.details,
+                ...details,
+                // Providers whose API terms restrict immutable logging keep receipts on mutable delivery records.
+                ...(options.omitExternalReceiptInAudit?.(provider)
+                    ? {}
+                    : { externalId, externalUrl }),
                 deliveryMode: 'automatic',
-                provider:
-                    (await loadPublisherKindStatement.get(input.projectId, input.publicationId))
-                        ?.kind ?? null,
+                provider,
                 jobId: input.jobId,
                 attempt: input.attempt,
                 occurredAt: input.occurredAt,
@@ -241,11 +260,21 @@ export function createWorkflowStore(
     // views into the candidate join lets PostgreSQL choose quadratic nested loops
     // after a bulk insert with stale statistics. OFFSET 0 keeps the bounded EXISTS
     // lookups intact; both engines still use the same eligibility predicates.
+    const notInTrashSql = `
+        not exists (
+            select 1
+            from posts
+            where posts.project_id = publications.project_id
+              and posts.id = publications.post_id
+              and posts.deleted_at is not null
+        )
+    `
+
     const eligiblePublicationSql =
         sql.dialect === 'sqlite'
-            ? "channel_profiles.state <> 'disabled'"
+            ? `channel_profiles.state <> 'disabled' and ${notInTrashSql}`
             : `
-        exists (
+        ${notInTrashSql} and exists (
             select 1 from project_publisher_contexts as publishers
             where publishers.project_id = publications.project_id
               and publishers.channel_id = publications.channel_id
@@ -277,7 +306,7 @@ export function createWorkflowStore(
               and not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = jobs.project_id and state <> 'active')
               and publications.delivery_mode = 'automatic'
               and publications.review_state = 'compatible'
-              and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id)
+              and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id and channels.execution_mode = 'automatic')
               and publications.target_revision_id is not null
 
             union all
@@ -296,6 +325,7 @@ export function createWorkflowStore(
           and publications.review_state = 'compatible'
           and publications.target_revision_id is not null
           and publications.scheduled_at is not null
+          and ${notInTrashSql}
           and not exists (
               select 1 from resource_lifecycles
               where kind = 'project'
@@ -336,6 +366,7 @@ export function createWorkflowStore(
           and publications.target_revision_id is not null
           and publications.scheduled_at is not null
           and publications.scheduled_at <= ?2
+          and ${notInTrashSql}
           and not exists (
               select 1 from resource_lifecycles
               where kind = 'project'
@@ -414,7 +445,7 @@ export function createWorkflowStore(
               and publications.state in ('scheduled', 'ready')
               and publications.delivery_mode = 'automatic'
               and publications.review_state = 'compatible'
-              and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id)
+              and publications.confirmed_destination_revision = (select destination_revision from project_channel_contexts as channels where channels.project_id = publications.project_id and channels.id = publications.channel_id and channels.execution_mode = 'automatic')
               and publications.target_revision_id is not null
             order by ${cadenceEligibleAtSql(sql.dialect)}, jobs.id
             limit 1
@@ -573,6 +604,10 @@ export function createWorkflowStore(
           and publications.state in ('scheduled', 'ready')
           and publications.delivery_mode = 'automatic'
           and publications.review_state = 'compatible'
+          and exists (
+              select 1 from channels
+              where channels.id = publications.channel_id and channels.execution_mode = 'automatic'
+          )
           and revisions.delivery_mode = 'automatic'
         on conflict(project_id, job_id) do nothing
     `)
@@ -1009,6 +1044,11 @@ export function createWorkflowStore(
                     'Completion cannot predate the external-effect boundary'
                 )
             }
+            const outcome =
+                input.outcome.type === 'published'
+                    ? input.outcome
+                    : ((await options.readConfirmedReceipt?.(job.projectId, job.id)) ??
+                      input.outcome)
             let publicationChanges: number
             let jobChanges: number
             let persisted: PersistedEffectOutcome
@@ -1016,12 +1056,9 @@ export function createWorkflowStore(
             let auditDetails: Readonly<Record<string, unknown>>
             let recordedErrorMessage: string | undefined
 
-            if (input.outcome.type === 'published') {
-                const externalId = normalizeOptionalResult(input.outcome.externalId, 'externalId')
-                const externalUrl = normalizeOptionalResult(
-                    input.outcome.externalUrl,
-                    'externalUrl'
-                )
+            if (outcome.type === 'published') {
+                const externalId = normalizeOptionalResult(outcome.externalId, 'externalId')
+                const externalUrl = normalizeOptionalResult(outcome.externalUrl, 'externalUrl')
                 publicationChanges = (
                     await publishPublicationStatement.run(
                         completedAt,
@@ -1039,7 +1076,7 @@ export function createWorkflowStore(
                 auditDetails = {
                     fromState: 'publishing',
                     toState: 'published',
-                    outcome: input.outcome.type,
+                    outcome: outcome.type,
                     completedAt,
                     effectStartedAt: job.effectStartedAt,
                     runAt: job.runAt,
@@ -1047,12 +1084,11 @@ export function createWorkflowStore(
                     externalUrl,
                 }
             } else {
-                const errorMessage = requireNonBlank(input.outcome.errorMessage, 'errorMessage')
+                const errorMessage = requireNonBlank(outcome.errorMessage, 'errorMessage')
                 let retryAt =
-                    (input.outcome.type === 'retryable_failure' ||
-                        input.outcome.type === 'deferred' ||
-                        (input.outcome.type === 'checkpointed_failure' &&
-                            input.outcome.retryable)) &&
+                    (outcome.type === 'retryable_failure' ||
+                        outcome.type === 'deferred' ||
+                        (outcome.type === 'checkpointed_failure' && outcome.retryable)) &&
                     input.retryAt != null
                         ? requireTimestamp(input.retryAt, 'retryAt')
                         : null
@@ -1095,7 +1131,7 @@ export function createWorkflowStore(
                     jobChanges = (
                         await retryJobStatement.run(retryAt, completedAt, job.id, job.claimToken)
                     ).changes
-                    if (input.outcome.type === 'deferred') {
+                    if (outcome.type === 'deferred') {
                         await sql
                             .statement(
                                 'update jobs set attempts = (case when attempts > 0 then attempts - 1 else 0 end) where id = ?1'
@@ -1104,16 +1140,16 @@ export function createWorkflowStore(
                     }
                     persisted = 'retry_scheduled'
                     auditAction =
-                        input.outcome.type === 'deferred'
+                        outcome.type === 'deferred'
                             ? automaticExecutionAuditActions.deferred
                             : automaticExecutionAuditActions.retryScheduled
                     auditDetails = {
                         fromState: 'publishing',
                         toState: 'ready',
-                        outcome: input.outcome.type,
-                        effectOccurred: input.outcome.type === 'checkpointed_failure',
-                        ...(input.outcome.type === 'checkpointed_failure'
-                            ? { confirmedMessageCount: input.outcome.confirmedMessageCount }
+                        outcome: outcome.type,
+                        effectOccurred: outcome.type === 'checkpointed_failure',
+                        ...(outcome.type === 'checkpointed_failure'
+                            ? { confirmedMessageCount: outcome.confirmedMessageCount }
                             : {}),
                         errorMessage,
                         completedAt,
@@ -1122,8 +1158,7 @@ export function createWorkflowStore(
                         retryAt,
                     }
                 } else {
-                    const publicationState =
-                        input.outcome.type === 'ambiguous' ? 'ambiguous' : 'failed'
+                    const publicationState = outcome.type === 'ambiguous' ? 'ambiguous' : 'failed'
                     publicationChanges = (
                         await failPublicationStatement.run(
                             publicationState,
@@ -1149,16 +1184,14 @@ export function createWorkflowStore(
                             ? automaticExecutionAuditActions.ambiguous
                             : automaticExecutionAuditActions.failed
                     auditDetails = {
-                        ...(input.outcome.type === 'checkpointed_failure'
-                            ? { confirmedMessageCount: input.outcome.confirmedMessageCount }
+                        ...(outcome.type === 'checkpointed_failure'
+                            ? { confirmedMessageCount: outcome.confirmedMessageCount }
                             : {}),
                         fromState: 'publishing',
                         toState: publicationState,
-                        outcome: input.outcome.type,
+                        outcome: outcome.type,
                         effectOccurred:
-                            input.outcome.type === 'ambiguous'
-                                ? undefined
-                                : input.outcome.effectOccurred,
+                            outcome.type === 'ambiguous' ? undefined : outcome.effectOccurred,
                         errorMessage,
                         completedAt,
                         effectStartedAt: job.effectStartedAt,
@@ -1324,7 +1357,7 @@ export function createWorkflowStore(
           and state = 'running'
           and claim_token = ?3
           and lease_expires_at <= ?1
-          and effect_started_at is null
+          and (effect_started_at is null or ${resumableUploadCheckpointExistsSql('jobs.project_id', 'jobs.id')})
     `)
 
     const ambiguousError = 'Worker claim expired after the external-effect boundary'
@@ -1416,7 +1449,37 @@ export function createWorkflowStore(
             }[] = []
 
             for (const claim of await loadExpiredClaimsStatement.all(now)) {
-                if (claim.effectStartedAt === null) {
+                const receipt =
+                    claim.effectStartedAt === null
+                        ? null
+                        : await options.readConfirmedReceipt?.(claim.projectId, claim.id)
+                if (receipt) {
+                    await completeExternalEffectTransaction.immediate({
+                        jobId: claim.id,
+                        claimToken: claim.claimToken,
+                        completedAt: now,
+                        outcome: receipt,
+                    })
+                    continue
+                }
+                const hasResumableUpload =
+                    claim.effectStartedAt !== null &&
+                    (await resumableUploadCheckpoints.hasCheckpoint(claim.projectId, claim.id))
+                if (claim.effectStartedAt === null || hasResumableUpload) {
+                    if (hasResumableUpload) {
+                        const publication = await readyPublicationForRetryStatement.run(
+                            now,
+                            claim.claimedByActorId,
+                            claim.projectId,
+                            claim.publicationId
+                        )
+                        if (publication.changes !== 1) {
+                            throw new DomainInvariantError(
+                                'invalid_transition',
+                                'The publication with a resumable upload is not publishing during recovery'
+                            )
+                        }
+                    }
                     const requeued = await requeueExpiredClaimStatement.run(
                         now,
                         claim.id,
@@ -1442,7 +1505,9 @@ export function createWorkflowStore(
                             toState: 'pending',
                             recoveredAt: now,
                             runAt: now,
-                            reason: 'lease_expired_before_effect_boundary',
+                            reason: hasResumableUpload
+                                ? 'lease_expired_with_resumable_upload_checkpoint'
+                                : 'lease_expired_before_effect_boundary',
                         },
                     })
                     requeuedJobIds.push(claim.id)

@@ -506,7 +506,15 @@ export function createMastodonPublisher(options: MastodonPublisherOptions): Mast
                     !['public', 'unlisted', 'private'].includes(input.visibility ?? ''))
             )
                 return permanentFailure('invalid_input', 'Invalid Mastodon thread reply')
+            if (input.quoteId !== undefined && (!/^\d+$/.test(input.quoteId) || reply))
+                return permanentFailure(
+                    'invalid_input',
+                    'A Mastodon quote needs a valid post and cannot also be a thread reply'
+                )
             const body = new URLSearchParams({ status: input.text })
+            if (input.quoteId) body.set('quoted_status_id', input.quoteId)
+            if (input.quoteApprovalPolicy)
+                body.set('quote_approval_policy', input.quoteApprovalPolicy)
             if (reply) body.set('in_reply_to_id', reply.parentId)
             for (const mediaId of input.mediaIds) body.append('media_ids[]', mediaId)
             if (input.poll !== undefined) {
@@ -534,7 +542,18 @@ export function createMastodonPublisher(options: MastodonPublisherOptions): Mast
                 input.accessToken,
                 'status'
             )
-            if ('failure' in result) return result.failure
+            if ('failure' in result) {
+                if (
+                    input.quoteId !== undefined &&
+                    result.failure.type === 'permanent_failure' &&
+                    ['forbidden', 'invalid_request'].includes(result.failure.code)
+                )
+                    return permanentFailure(
+                        result.failure.code,
+                        `Mastodon refused the quote. The author may limit who can quote the post. ${result.failure.errorMessage}`
+                    )
+                return result.failure
+            }
             if (!isRecord(result.body)) {
                 return ambiguousFailure('missing_post_id', 'Mastodon returned no status')
             }

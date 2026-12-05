@@ -9,6 +9,16 @@ import {
 
 describe('user API-key capability policy', () => {
     it.each([
+        ['GET', '/api/projects/project-1/analytics/provider/x', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/x/latest', 'project:read'],
+        ['POST', '/api/projects/project-1/analytics/provider/x/collect', 'analytics:refresh'],
+        ['GET', '/api/projects/project-1/analytics/provider/linkedin', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/linkedin/latest', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/analytics/provider/linkedin/collect',
+            'analytics:refresh',
+        ],
         ['GET', '/api/workspaces', 'project:read'],
         ['GET', '/api/projects', 'project:read'],
         ['POST', '/api/projects', 'project:manage'],
@@ -17,6 +27,32 @@ describe('user API-key capability policy', () => {
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/confirm-destination',
+            'publication:dispatch',
+        ],
+        ['GET', '/api/projects/project-1/publications/publication-1/comments', 'project:read'],
+        [
+            'GET',
+            '/api/projects/project-1/publications/publication-1/platform-review',
+            'project:read',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/platform-review',
+            'publication:dispatch',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/comments/refresh',
+            'publication:manage',
+        ],
+        [
+            'GET',
+            '/api/projects/project-1/publications/publication-1/comments/replies',
+            'project:read',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/comments/replies',
             'publication:dispatch',
         ],
         ['GET', '/api/projects/project-1/publications/publication-1/first-comment', 'project:read'],
@@ -35,6 +71,28 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/posts', 'publication:manage'],
         ['PATCH', '/api/projects/project-1/posts/post-1', 'publication:manage'],
         ['PUT', '/api/projects/project-1/posts/post-1/composition', 'publication:manage'],
+        ['POST', '/api/projects/project-1/posts/post-1/cancel', 'publication:dispatch'],
+        ['POST', '/api/projects/project-1/posts/post-1/duplicate', 'publication:manage'],
+        ['GET', '/api/projects/project-1/posts/post-1/pending-quotes', 'project:read'],
+        ['POST', '/api/projects/project-1/posts/post-1/pending-quotes', 'publication:manage'],
+        [
+            'DELETE',
+            '/api/projects/project-1/posts/post-1/pending-quotes/quote-1',
+            'publication:manage',
+        ],
+        ['DELETE', '/api/projects/project-1/posts/post-1', 'publication:delete'],
+        ['POST', '/api/projects/project-1/posts/post-1/restore', 'publication:delete'],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/remove-remote',
+            'publication:remove_remote',
+        ],
+        ['POST', '/api/projects/project-1/posts/post-1/purge', 'publication:permanently_delete'],
+        ['GET', '/api/projects/project-1/trash/posts', 'project:read'],
+        ['GET', '/api/projects/project-1/policy', 'project:read'],
+        ['PUT', '/api/projects/project-1/policy', 'project:access_manage'],
+        ['GET', '/api/settings/trash', 'instance:admin'],
+        ['PUT', '/api/settings/trash', 'instance:admin'],
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/draft/promote',
@@ -95,7 +153,27 @@ describe('user API-key capability policy', () => {
         ['POST', '/api/projects/project-1/media/uploads', 'media:manage'],
         ['DELETE', '/api/projects/project-1/media/asset-1', 'media:manage'],
         ['POST', '/api/projects/project-1/media/asset-1/permanent', 'media:permanently_delete'],
+        ['GET', '/api/projects/project-1/media/retention', 'project:read'],
+        ['PUT', '/api/projects/project-1/media/retention', 'media:manage'],
+        ['GET', '/api/projects/project-1/media/asset-1/retention', 'project:read'],
+        ['PUT', '/api/projects/project-1/media/asset-1/retention', 'media:manage'],
+        ['GET', '/api/settings/media', 'instance:admin'],
+        ['PUT', '/api/settings/media', 'instance:admin'],
         ['GET', '/api/projects/project-1/analytics/provider/devto', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/facebook', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/facebook/latest', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/analytics/provider/facebook/collect',
+            'analytics:refresh',
+        ],
+        ['GET', '/api/projects/project-1/analytics/provider/instagram', 'project:read'],
+        ['GET', '/api/projects/project-1/analytics/provider/instagram/latest', 'project:read'],
+        [
+            'POST',
+            '/api/projects/project-1/analytics/provider/instagram/collect',
+            'analytics:refresh',
+        ],
         ['GET', '/api/projects/project-1/analytics/provider/mastodon/latest', 'project:read'],
         [
             'POST',
@@ -242,11 +320,24 @@ describe('user API-key capability policy', () => {
             '/api/projects/project-1/channels/channel-1/profile-drafts/version-1/activate',
             'channel:manage',
         ],
+        ['GET', '/api/assistant/memories', 'memory:read'],
+        ['GET', '/api/assistant/memories/export', 'memory:read'],
+        ['POST', '/api/assistant/memories', 'memory:write'],
+        ['PATCH', '/api/assistant/memories/memory-1', 'memory:write'],
+        ['DELETE', '/api/assistant/memories/memory-1', 'memory:write'],
+        ['DELETE', '/api/assistant/memories', 'memory:write'],
+        ['GET', '/api/assistant/memory-settings', 'memory:read'],
+        ['PUT', '/api/assistant/memory-settings', 'memory:write'],
+        ['GET', '/api/settings/assistant/memories', 'instance:admin'],
+        ['DELETE', '/api/settings/assistant/memories', 'instance:admin'],
     ] as const)('maps %s %s to %s', (method, path, expected) => {
         expect(requiredApiKeyCapability(method, path)).toBe(expected)
     })
 
     it.each([
+        ['GET', '/api/assistant/conversations'],
+        ['POST', '/api/assistant/memory-undo'],
+        ['PATCH', '/api/assistant/memories'],
         ['PUT', '/api/projects/project-1/publications/publication-1/first-comment/extra'],
         ['POST', '/api/projects/project-1/publications/publication-1/first-comment'],
         ['POST', '/api/projects/project-1/publications/publication-1/first-comment/cancel/extra'],
@@ -281,6 +372,8 @@ describe('user API-key capability policy', () => {
             'POST',
             '/api/projects/project-1/webhooks/webhook-1/deliveries/delivery-1/redeliver/extra',
         ],
+        ['DELETE', '/api/projects/project-1/posts/post-1/pending-quotes'],
+        ['GET', '/api/projects/project-1/posts/post-1/pending-quotes/quote-1'],
         ['GET', '/api/instance/users'],
         ['GET', '/api/unregistered-project-operation'],
     ] as const)('keeps %s %s outside API-key access', (method, path) => {
@@ -364,22 +457,29 @@ describe('user API-key capability policy', () => {
             'media:permanently_delete',
             'project:access_manage',
             'publication:approve',
+            'publication:delete',
+            'publication:permanently_delete',
             'webhook:manage',
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'memory:read',
+            'memory:write',
         ])
         expect(permissions).toEqual({
             project: ['read', 'access_manage'],
             media: ['manage', 'permanently_delete'],
-            publication: ['approve'],
+            publication: ['approve', 'delete', 'permanently_delete'],
             webhook: ['manage'],
             workspace: ['manage'],
             api_key: ['manage'],
             instance: ['admin'],
+            memory: ['read', 'write'],
         })
         expect(capabilitiesForPermissions(permissions)).toEqual([
             'project:read',
+            'publication:delete',
+            'publication:permanently_delete',
             'media:manage',
             'media:permanently_delete',
             'project:access_manage',
@@ -388,8 +488,28 @@ describe('user API-key capability policy', () => {
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'memory:read',
+            'memory:write',
         ])
         expect(capabilitiesForPermissions(null)).toBe('all')
         expect(capabilitiesForPermissions({ unknown: ['admin'] })).toEqual([])
     })
+})
+
+it('editing a published channel uses dispatch permission', () => {
+    const path = '/api/projects/project-1/publications/publication-1/edit-remote'
+    expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
+    expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
+})
+
+it('pinning a published channel uses dispatch permission', () => {
+    const path = '/api/projects/project-1/publications/publication-1/pin-remote'
+    expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
+    expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
+})
+
+it('changing a reaction or repost uses dispatch permission', () => {
+    const path = '/api/projects/project-1/publications/publication-1/engagement-remote'
+    expect(requiredApiKeyCapability('GET', path)).toBe('project:read')
+    expect(requiredApiKeyCapability('POST', path)).toBe('publication:dispatch')
 })

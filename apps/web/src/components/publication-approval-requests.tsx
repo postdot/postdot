@@ -13,6 +13,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { DateTimePicker } from '@/components/date-time-picker'
+import { ChannelAvatar } from '@/components/identity-visuals'
 import { StatusText } from '@/components/status-text'
 import { api } from '@/lib/api'
 import {
@@ -181,11 +182,11 @@ function PublicationApprovalRequestRow({
     }
 
     const publicationTitle = editorQuery.data?.post.title || m.publication_untitled()
-    const channelName = editorQuery.data?.channel.name
+    const channel = editorQuery.data?.channel
 
     return (
         <>
-            <article className="flex min-w-0 flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <article className="flex min-w-0 flex-col gap-3 p-3 page-sm:flex-row page-sm:items-center page-sm:justify-between">
                 <div className="min-w-0 space-y-1">
                     <Link
                         className="block truncate text-sm font-medium hover:underline"
@@ -194,7 +195,12 @@ function PublicationApprovalRequestRow({
                         {publicationTitle}
                     </Link>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        {channelName ? <span>{channelName}</span> : null}
+                        {channel ? (
+                            <span className="inline-flex min-w-0 items-center gap-1.5">
+                                <ChannelAvatar channel={channel} size="xs" />
+                                <span className="min-w-0">{channel.name}</span>
+                            </span>
+                        ) : null}
                         <span>
                             {m.approval_requests_proposed_for({
                                 date: formatProjectDateTime(
@@ -238,7 +244,7 @@ function PublicationApprovalRequestRow({
                     </Button>
                 </div>
                 {error ? (
-                    <p className="text-xs text-destructive sm:basis-full" role="alert">
+                    <p className="text-xs text-destructive page-sm:basis-full" role="alert">
                         {error === 'active_profile'
                             ? m.approval_requests_active_profile_mismatch()
                             : m.approval_requests_action_failed()}

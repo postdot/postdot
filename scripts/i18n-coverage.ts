@@ -53,6 +53,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_telegram_profile',
             'channel_x_profile',
             'delivery_engagement_title',
+            'performance_engagements',
+            'performance_interactions',
             'source_review_source',
             'delivery_destination',
             'thread_count',
@@ -133,6 +135,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_mastodon_profile',
             'channel_telegram_profile',
             'channel_x_profile',
+            'media_settings_budget_unit', // GB is the Spanish unit too.
             'webhooks_title',
             'diagnostics_source_webhook',
             'diagnostics_status_ok',
@@ -195,6 +198,10 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_mastodon_profile',
             'channel_telegram_profile',
             'channel_x_profile',
+            'media_settings_budget_unit', // GB is the German unit too.
+            'youtube_category_comedy', // YouTube's German category names.
+            'youtube_category_film',
+            'youtube_category_gaming',
             'nav_new_project',
             'nav_new_workspace',
             'project_tags_title',

@@ -20,7 +20,7 @@ import { LinkIcon } from '@solar-icons/react/linear/link'
 import { useState } from 'react'
 
 import { ProviderApplicationSelect } from '@/components/provider-application-select'
-import type { Channel, LinkedInConnectionDestination, ProviderApplication } from '@/lib/api'
+import type { Channel, ProviderApplication } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
 import * as m from '@/paraglide/messages.js'
@@ -34,15 +34,19 @@ export function OAuthConnectionDialog({
     applicationId,
     onApplicationChange,
     onConnect,
+    chooseOrganization = false,
+    description,
 }: {
     readonly channel: Channel
-    readonly provider: 'LinkedIn' | 'X' | 'Facebook' | 'Instagram'
+    readonly provider: string
     readonly disabled: boolean
     readonly reconnect: boolean
     readonly applications: readonly ProviderApplication[]
     readonly applicationId?: string
     readonly onApplicationChange: (id: string) => void
-    readonly onConnect: (destination?: LinkedInConnectionDestination) => Promise<void>
+    readonly chooseOrganization?: boolean
+    readonly description?: () => string
+    readonly onConnect: (destination?: { type: 'organization'; id: string }) => Promise<void>
 }) {
     useLanguage()
     const [open, setOpen] = useState(false)
@@ -56,7 +60,7 @@ export function OAuthConnectionDialog({
     async function submit() {
         if (disabled || submitting) return
         if (
-            provider === 'LinkedIn' &&
+            chooseOrganization &&
             destinationKind === 'organization' &&
             !/^\d+$/.test(organizationId.trim())
         ) {
@@ -65,7 +69,7 @@ export function OAuthConnectionDialog({
         }
         await run(() =>
             onConnect(
-                provider === 'LinkedIn' && destinationKind === 'organization'
+                chooseOrganization && destinationKind === 'organization'
                     ? { type: 'organization', id: organizationId.trim() }
                     : undefined
             )
@@ -73,7 +77,7 @@ export function OAuthConnectionDialog({
     }
 
     // A redirect with no choice needs no intermediate confirmation dialog.
-    if (provider !== 'LinkedIn' && applications.length < 2) {
+    if (!chooseOrganization && applications.length < 2) {
         return (
             <div className="flex flex-col items-end gap-2">
                 <Button
@@ -130,15 +134,14 @@ export function OAuthConnectionDialog({
                         <DialogHeader>
                             <DialogTitle>{title}</DialogTitle>
                             <DialogDescription>
-                                {provider === 'Instagram'
-                                    ? m.provider_instagram_description()
-                                    : m.provider_oauth_description({ provider })}
+                                {description?.() ?? m.provider_oauth_description({ provider })}
                             </DialogDescription>
                         </DialogHeader>
-                        {provider === 'LinkedIn' ? (
+                        {chooseOrganization ? (
                             <>
                                 <Field>
-                                    <FieldLabel htmlFor={`linkedin-destination-${channel.id}`}>
+                                    <FieldLabel
+                                        htmlFor={`${provider.toLowerCase()}-destination-${channel.id}`}>
                                         {m.publisher_destination()}
                                     </FieldLabel>
                                     <Select
@@ -148,7 +151,7 @@ export function OAuthConnectionDialog({
                                             setError(null)
                                         }}>
                                         <SelectTrigger
-                                            id={`linkedin-destination-${channel.id}`}
+                                            id={`${provider.toLowerCase()}-destination-${channel.id}`}
                                             disabled={disabled || submitting}>
                                             <SelectValue>
                                                 {destinationKind === 'organization'
@@ -168,11 +171,12 @@ export function OAuthConnectionDialog({
                                 </Field>
                                 {destinationKind === 'organization' ? (
                                     <Field>
-                                        <FieldLabel htmlFor={`linkedin-organization-${channel.id}`}>
+                                        <FieldLabel
+                                            htmlFor={`${provider.toLowerCase()}-organization-${channel.id}`}>
                                             {m.publisher_organization_id()}
                                         </FieldLabel>
                                         <Input
-                                            id={`linkedin-organization-${channel.id}`}
+                                            id={`${provider.toLowerCase()}-organization-${channel.id}`}
                                             inputMode="numeric"
                                             disabled={disabled || submitting}
                                             value={organizationId}

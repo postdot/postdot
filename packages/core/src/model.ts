@@ -4,6 +4,7 @@ import {
     requireSameProject,
     requireTimestamp,
 } from './invariants'
+import type { PublicationRemoteRemoval } from './remote-removal'
 import { validateSourceContent, type SourceContent } from './source-content'
 import { requireProjectTimeZone, type ProjectTimeZone } from './time-zone'
 
@@ -23,6 +24,8 @@ export const publisherCredentialStates = ['active', 'reconnect_required', 'revok
 export const channelStates = ['active', 'archived'] as const
 export const identityImageSources = ['upload', 'url', 'favicon'] as const
 export const deliveryModes = ['manual', 'automatic'] as const
+/** How a channel's publications leave Postdot, independent of its platform profile (GH #146). */
+export const channelExecutionModes = ['automatic', 'manual'] as const
 export const publicationReviewStates = ['compatible', 'review_required'] as const
 export const publicationApprovalRequestStates = [
     'pending',
@@ -38,6 +41,7 @@ export type PublisherCredentialState = (typeof publisherCredentialStates)[number
 export type ChannelState = (typeof channelStates)[number]
 export type IdentityImageSource = (typeof identityImageSources)[number]
 export type DeliveryMode = (typeof deliveryModes)[number]
+export type ChannelExecutionMode = (typeof channelExecutionModes)[number]
 export type PublicationReviewState = (typeof publicationReviewStates)[number]
 export type PublicationApprovalRequestState = (typeof publicationApprovalRequestStates)[number]
 export type Timestamp = number
@@ -84,6 +88,11 @@ export interface Channel extends ProjectEntity {
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
+    /**
+     * `manual` channels are published by hand whatever their profile: a channel with a platform
+     * profile keeps that platform's rules and preview but never gets a publisher.
+     */
+    readonly executionMode?: ChannelExecutionMode
 }
 
 export interface Publisher extends ProjectEntity {
@@ -128,6 +137,7 @@ export interface Publication extends ProjectEntity {
     readonly publishedByActorId: string | null
     readonly lastAssessedProfileVersionId: string | null
     readonly profileAssessmentIssues: readonly Record<string, unknown>[]
+    readonly remoteRemoval?: PublicationRemoteRemoval | null
 }
 
 export interface PublicationApprovalRequest extends ProjectEntity {
@@ -229,8 +239,13 @@ export function createChannel(
         readonly name: string
         readonly profileId: string
         readonly profileVersionId: string
+        readonly executionMode?: ChannelExecutionMode
     }
 ): Channel {
+    const executionMode = input.executionMode ?? 'automatic'
+    if (!(channelExecutionModes as readonly string[]).includes(executionMode)) {
+        throw new DomainInvariantError('invalid_input', `Unknown execution mode: ${executionMode}`)
+    }
     return {
         ...projectEntityFields(input, input.project),
         name: requireNonBlank(input.name, 'name'),
@@ -242,6 +257,7 @@ export function createChannel(
         websiteUrl: null,
         imageUrl: null,
         imageSource: null,
+        executionMode,
     }
 }
 

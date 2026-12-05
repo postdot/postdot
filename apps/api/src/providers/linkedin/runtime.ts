@@ -1,3 +1,4 @@
+import { runInstallationUpgradeStep } from '@postdot/db'
 import {
     LINKEDIN_OAUTH_AUTHORIZATION_ENDPOINT,
     LINKEDIN_OAUTH_ISSUER,
@@ -12,6 +13,7 @@ import { clientSecretPost, type OAuthAuthorizationServer } from '@postdot/oauth'
 import type { ProviderRuntimeContext } from '../runtime-context'
 export interface LinkedInRuntimeOptions {
     readonly linkedin?: {
+        readonly communityManagement?: boolean
         readonly clientId: string
         readonly clientSecret: string
         readonly authorizationServer?: OAuthAuthorizationServer
@@ -28,9 +30,14 @@ const defaultLinkedInAuthorizationServer: OAuthAuthorizationServer = {
     // requirements; state validation remains enabled for this server flow.
     pkce: 'disabled',
 }
+/** Its completion row lives in installation_upgrade_steps (migration 0034). */
+export const linkedInCommunityManagementUpgradeStep =
+    'linkedin_community_management_from_environment'
 export function createLinkedInRuntime({
+    database,
     options,
     providerApplicationStore,
+    now,
 }: ProviderRuntimeContext) {
     const callbackUri = new URL('/api/oauth/linkedin/callback', options.apiOrigin).toString()
     const linkedin =
@@ -48,7 +55,14 @@ export function createLinkedInRuntime({
               }
     async function resolveLinkedInApplication(applicationId?: string | null) {
         if (applicationId === null) {
-            return linkedin === undefined ? undefined : { applicationId: null, ...linkedin }
+            return linkedin === undefined
+                ? undefined
+                : {
+                      applicationId: null,
+                      ...linkedin,
+                      communityManagement: linkedin.communityManagement === true,
+                      memberFeedRead: false,
+                  }
         }
         const configured = await providerApplicationStore.resolveProviderApplication(
             'linkedin',
@@ -58,6 +72,8 @@ export function createLinkedInRuntime({
             if (configured.clientId === null || configured.clientSecret === null) return undefined
             return {
                 applicationId: configured.id,
+                communityManagement: configured.communityManagementEnabled,
+                memberFeedRead: configured.memberFeedReadEnabled,
                 clientId: configured.clientId,
                 clientSecret: configured.clientSecret,
                 authorizationServer:
@@ -74,13 +90,46 @@ export function createLinkedInRuntime({
         }
         if (await providerApplicationStore.hasProviderApplication('linkedin')) return undefined
         if (linkedin === undefined) return undefined
-        return { applicationId: null, ...linkedin }
+        return {
+            applicationId: null,
+            ...linkedin,
+            communityManagement: linkedin.communityManagement === true,
+            memberFeedRead: false,
+        }
     }
 
     return {
         linkedin,
         callbackUri,
         resolveLinkedInApplication,
+        /**
+         * Carries LINKEDIN_COMMUNITY_MANAGEMENT over to the stored applications
+         * that existed before the runtime setting, once per installation. Later
+         * starts leave the setting to Studio, the API and the CLI. Returns how
+         * many applications were turned on, or undefined when the step already ran.
+         */
+        async carryOverLinkedInCommunityManagement(): Promise<number | undefined> {
+            const result = await runInstallationUpgradeStep(
+                database,
+                linkedInCommunityManagementUpgradeStep,
+                async () =>
+                    linkedin?.communityManagement === true
+                        ? providerApplicationStore.enableCommunityManagementForClient(
+                              'linkedin',
+                              linkedin.clientId
+                          )
+                        : 0,
+                now
+            )
+            return result.kind === 'completed' ? result.value : undefined
+        },
+        seedProviderApplicationSettings(providerId: string, clientId: string | null | undefined) {
+            return providerId === 'linkedin' &&
+                clientId === linkedin?.clientId &&
+                linkedin?.communityManagement
+                ? { communityManagementEnabled: true }
+                : {}
+        },
         resolveLinkedInOAuth: async (applicationId?: string | null) => {
             const resolved = await resolveLinkedInApplication(applicationId)
             if (resolved === undefined) return undefined

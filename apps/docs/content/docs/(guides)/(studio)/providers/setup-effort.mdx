@@ -44,6 +44,7 @@ charges and limits before committing to a deployment.
 | [X account](/docs/providers/x/)                              | Configured OAuth 2.0 app, then account authorization                       | Developer/API access and publishing/media permissions must be available; check the current usage charges and entitlement in X's developer console               |
 | Facebook Page                                                | Configured Meta OAuth app, Page discovery and selection                    | The account must manage the Page and the app must have the required access; own-business access and external-business access have different review requirements |
 | [Instagram professional account](/docs/providers/instagram/) | Meta app, Unified Login configuration, portfolio and account authorization | Business or Creator account and eligible portfolio/application setup; Standard Access and Advanced Access serve different audiences                             |
+| [YouTube channel](/docs/providers/youtube/)                  | Google OAuth application, then YouTube channel authorization               | Enable YouTube Data API v3 and register the exact redirect URI. External Testing grants expire. Verification depends on the application's audience and scopes.  |
 
 A manual channel needs no provider credential. You prepare the destination's
 content in Postdot and record the result after publishing it yourself. A custom
@@ -109,6 +110,7 @@ support separately from these connection requirements.
 - [AT Protocol automated OAuth client registration](https://atproto.com/specs/oauth)
 - [Discord app creation and installation](https://docs.discord.com/developers/quick-start/getting-started)
 - [X OAuth configuration](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code)
+- [Google OAuth app states](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)
 
-Requirements checked November 1, 2026. The platforms can change these requirements;
-the current developer console and provider documentation determine actual access.
+Requirements checked November 1, 2026, and December 2, 2026 for YouTube. The
+current developer console and provider documentation determine actual access.

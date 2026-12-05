@@ -9,11 +9,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
+import { PenNewSquareIcon } from '@solar-icons/react/linear/pen-new-square'
 import { useState } from 'react'
 
 import { AddPostDestination } from '@/components/add-post-destination'
-import { PublicationRowMenu, PublicationStatus } from '@/components/dashboard-publication-parts'
+import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
 import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
@@ -22,8 +24,11 @@ import { StatusText } from '@/components/status-text'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
+import { isManualPublicationDue } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
+import { ChannelMenu } from './channel-menu'
+import { compositionChannelContent } from './existing-post-composition'
 import type { useExistingPostComposition } from './use-existing-post-composition'
 
 export function ExistingPostChannels({
@@ -91,17 +96,23 @@ export function ExistingPostChannels({
                         session.applying ||
                         session.applyResults[target.id]?.state === 'unconfirmed'
                     const automaticAvailable =
-                        editor.profile.profile.execution.kind !== 'manual' &&
+                        editor.channel.executionMode === 'automatic' &&
                         connections.some(
                             connection =>
                                 connection.channelId === target.channelId &&
                                 connection.state === 'active'
                         )
                     const result = session.applyResults[target.id]
+                    // A chip is a tab: mark, name and state. The selected one also carries its
+                    // time and its menu, so the row stays one line with several channels (UX-774).
+                    const active = composition.activeContentScopeId === target.id
                     return (
                         <div
                             key={target.id}
                             data-channel-selected
+                            data-channel-active={
+                                composition.activeContentScopeId === target.id ? 'true' : undefined
+                            }
                             data-publication-id={target.id}
                             className={`flex min-w-0 max-w-full items-center gap-1 rounded-full px-1 ${composition.activeContentScopeId === target.id ? 'bg-surface-raised ring-2 ring-primary/70' : 'bg-surface-control shadow-control'}`}>
                             <Button
@@ -126,21 +137,51 @@ export function ExistingPostChannels({
                                     />
                                 ) : null}
                             </Button>
-                            {result ? (
-                                <StatusText
-                                    tone={result.state === 'applied' ? 'positive' : 'attention'}>
-                                    {result.state === 'applied'
-                                        ? m.editor_saved()
-                                        : m.common_error_title()}
-                                </StatusText>
+                            {/* The chip keeps the channel's state (Scheduled, Cancelled...): a
+                                successful save is told under the editor, a failed one here. */}
+                            {result && result.state !== 'applied' ? (
+                                <StatusText tone="attention">{m.common_error_title()}</StatusText>
                             ) : (
-                                <PublicationStatus state={editor.publication.state} />
+                                <PublicationStatus
+                                    due={isManualPublicationDue(editor.publication)}
+                                    state={editor.publication.state}
+                                />
                             )}
                             {target.customized && !target.locked ? (
+                                // A state, not a sentence: the reset lives in the channel menu.
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <span
+                                                role="img"
+                                                tabIndex={0}
+                                                aria-label={m.editor_channel_customized()}
+                                                className="hidden size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 page-sm:inline-flex"
+                                                data-channel-own-text>
+                                                <PenNewSquareIcon
+                                                    aria-hidden="true"
+                                                    className="size-3.5"
+                                                />
+                                            </span>
+                                        }
+                                    />
+                                    <TooltipContent>{m.editor_channel_customized()}</TooltipContent>
+                                </Tooltip>
+                            ) : null}
+                            {active &&
+                            (editor.publication.scheduledAt !== null ||
+                                editor.publication.publishedAt !== null) ? (
                                 <span
-                                    className="hidden shrink-0 px-1 text-xs text-muted-foreground sm:inline"
-                                    data-channel-own-text>
-                                    {m.editor_channel_customized()}
+                                    data-channel-time
+                                    className="hidden shrink-0 ps-1 text-xs tabular-nums text-muted-foreground page-sm:inline">
+                                    {formatSchedule(
+                                        editor.publication.state === 'published'
+                                            ? (editor.publication.publishedAt ??
+                                                  editor.publication.scheduledAt)
+                                            : editor.publication.scheduledAt,
+                                        project.timeZone,
+                                        locale
+                                    )}
                                 </span>
                             ) : null}
                             <Popover>
@@ -213,45 +254,54 @@ export function ExistingPostChannels({
                                                 placeholder={m.date_time_picker_placeholder()}
                                             />
                                         </Field>
-                                        {editor.movement?.canMove && !blocked ? (
-                                            <Button
-                                                variant="ghost"
-                                                disabled={disabled}
-                                                onClick={() => setMoveId(target.id)}>
-                                                {m.publication_move_action()}
-                                            </Button>
-                                        ) : null}
                                     </div>
                                 </PopoverContent>
                             </Popover>
-                            <PublicationRowMenu
-                                publication={publication}
-                                pending={actions.pending || session.saving || session.applying}
-                                onDuplicateDraft={
-                                    !blocked && !target.locked
-                                        ? id => {
-                                              const epoch = getAccessEpoch()
-                                              void session.flush().then(async saved => {
-                                                  if (!saved || epoch !== getAccessEpoch()) return
-                                                  const copy =
-                                                      await actions.onDuplicateDraftPublication(id)
-                                                  if (copy && epoch === getAccessEpoch())
-                                                      await refreshAndSelect(copy.id)
-                                              })
-                                          }
-                                        : undefined
-                                }
-                                onDeleteDraft={
-                                    !blocked && !target.locked
-                                        ? publication => setDeleteId(publication.id)
-                                        : undefined
-                                }
-                                onMove={
-                                    !blocked && editor.movement?.canMove
-                                        ? () => setMoveId(target.id)
-                                        : undefined
-                                }
-                            />
+                            {active ? (
+                                <ChannelMenu
+                                    blocked={blocked}
+                                    content={compositionChannelContent(composition, editor)}
+                                    customized={target.customized === true}
+                                    disabled={disabled}
+                                    editor={editor}
+                                    getAccessEpoch={getAccessEpoch}
+                                    locked={target.locked === true}
+                                    onAccessRefused={onAccessRefused}
+                                    onRefresh={() => session.reload()}
+                                    onResetText={() =>
+                                        composition.useSharedTargetContent(target.id)
+                                    }
+                                    publication={publication}
+                                    pending={actions.pending || session.saving || session.applying}
+                                    onDuplicateDraft={
+                                        !blocked && !target.locked
+                                            ? id => {
+                                                  const epoch = getAccessEpoch()
+                                                  void session.flush().then(async saved => {
+                                                      if (!saved || epoch !== getAccessEpoch())
+                                                          return
+                                                      const copy =
+                                                          await actions.onDuplicateDraftPublication(
+                                                              id
+                                                          )
+                                                      if (copy && epoch === getAccessEpoch())
+                                                          await refreshAndSelect(copy.id)
+                                                  })
+                                              }
+                                            : undefined
+                                    }
+                                    onDeleteDraft={
+                                        !blocked && !target.locked
+                                            ? publication => setDeleteId(publication.id)
+                                            : undefined
+                                    }
+                                    onMove={
+                                        !blocked && editor.movement?.canMove
+                                            ? () => setMoveId(target.id)
+                                            : undefined
+                                    }
+                                />
+                            ) : null}
                         </div>
                     )
                 })}

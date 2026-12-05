@@ -7,7 +7,7 @@ import {
 } from '@postdot/core'
 
 import { defineTransaction, type DatabaseHandle } from '../client'
-import type { CancelPublicationsInput } from '../manual-store'
+import type { CancelPostPublicationsInput, CancelPublicationsInput } from '../manual-store'
 import { mapSequential } from '../sql/sequential'
 import { toActor, toPublication } from './mappers'
 import type { ActorRow, PublicationRow } from './rows'
@@ -75,6 +75,21 @@ export function createPublicationCancellationStore(
           and id = ?4
           and state = 'scheduled'
           and updated_at = ?5
+    `)
+
+    const loadPostStatement = sql.statement<{ id: string }, [projectId: string, postId: string]>(`
+        select id from posts where project_id = ?1 and id = ?2
+    `)
+    const listScheduledPostPublicationsStatement = sql.statement<
+        { id: string },
+        [projectId: string, postId: string]
+    >(`
+        select id
+        from publications
+        where project_id = ?1
+          and post_id = ?2
+          and state = 'scheduled'
+        order by scheduled_at, id
     `)
 
     const cancelPublicationsTransaction = defineTransaction(
@@ -194,7 +209,58 @@ export function createPublicationCancellationStore(
         }
     )
 
+    const cancelPostPublicationsTransaction = defineTransaction(
+        database,
+        async (input: CancelPostPublicationsInput): Promise<Publication[] | null> => {
+            if ((await options.loadActor(input.projectId, input.subjectId)) === null) return null
+            if ((await loadPostStatement.get(input.projectId, input.postId)) === null) return null
+
+            const publicationIds = (
+                await listScheduledPostPublicationsStatement.all(input.projectId, input.postId)
+            ).map(row => row.id)
+            // The confirmation named these destinations; a different set means the post changed.
+            if (input.expectedPublicationIds !== undefined) {
+                const expected = new Set(input.expectedPublicationIds)
+                if (
+                    expected.size !== publicationIds.length ||
+                    publicationIds.some(id => !expected.has(id))
+                ) {
+                    throw new DomainInvariantError(
+                        'write_conflict',
+                        'The scheduled channels of this post changed; review it again'
+                    )
+                }
+            }
+            if (publicationIds.length === 0) return []
+
+            return cancelPublicationsTransaction({
+                projectId: input.projectId,
+                publicationIds,
+                subjectId: input.subjectId,
+            })
+        }
+    )
+
     return {
+        /** Cancels every scheduled destination of one post in a single transaction. */
+        async cancelPostPublications(
+            input: CancelPostPublicationsInput
+        ): Promise<Publication[] | null> {
+            return cancelPostPublicationsTransaction.immediate({
+                ...input,
+                projectId: requireNonBlank(input.projectId, 'projectId'),
+                postId: requireNonBlank(input.postId, 'postId'),
+                subjectId: requireNonBlank(input.subjectId, 'subjectId'),
+                ...(input.expectedPublicationIds === undefined
+                    ? {}
+                    : {
+                          expectedPublicationIds: input.expectedPublicationIds.map(id =>
+                              requireNonBlank(id, 'publicationId')
+                          ),
+                      }),
+            })
+        },
+
         async cancelPublications(input: CancelPublicationsInput): Promise<Publication[] | null> {
             const publicationIds = input.publicationIds.map(id =>
                 requireNonBlank(id, 'publicationId')

@@ -2,22 +2,35 @@ import { sourceContentSchema } from '@postdot/core'
 import { PostCompositionConflictError, type AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
+import { copyFirstComments } from './duplicate-first-comments'
 import {
     createPostBody,
+    contentErrorResponse,
     errorResponse,
     postSchema,
     projectParams,
     publicationSchema,
+    publicationSummarySchema,
     publicationEditorStateSchema,
 } from './models'
+import type { PublicationFirstCommentService } from './publication-first-comment-service'
 import type { ProjectRealtimeHub } from './realtime-runtime'
+import {
+    findStructureWarnings,
+    structureRefusal,
+    structureWarningsSchema,
+    structuredTextHeaders,
+} from './structure-warnings'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
 export interface PostRouteOptions {
     readonly projectChanges?: ProjectRealtimeHub
     readonly onWorkScheduled?: () => void
+    readonly quotes?: ReturnType<typeof createQuoteValidation>
+    readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
 }
 
 export function registerPostRoutes<const Routes extends Record<string, unknown>>(
@@ -40,24 +53,44 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     projectId: Type.String({ minLength: 1 }),
                     postId: Type.String({ minLength: 1 }),
                 }),
+                query: Type.Object({ includePublications: Type.Optional(Type.Boolean()) }),
                 response: {
-                    200: Type.Object({ post: postSchema }),
+                    200: Type.Object({
+                        post: postSchema,
+                        publications: Type.Optional(
+                            Type.Array(
+                                Type.Intersect([
+                                    publicationSummarySchema,
+                                    Type.Object({ replaced: Type.Boolean() }),
+                                ])
+                            )
+                        ),
+                    }),
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                 },
             },
-            async ({ params, user, status }) => {
+            async ({ params, query, user, status }) => {
                 const post = await manualStore.getPost(params.projectId, params.postId, user.id)
-                return post === null
+                if (post === null)
+                    return status(404, { error: { code: 'not_found', message: 'Post not found' } })
+                if (!query.includePublications) return { post }
+                const publications = await manualStore.listPostPublicationSummaries(
+                    params.projectId,
+                    params.postId,
+                    user.id
+                )
+                return publications === null
                     ? status(404, { error: { code: 'not_found', message: 'Post not found' } })
-                    : { post }
+                    : { post, publications }
             }
         )
         .patch(
             '/api/projects/:projectId/posts/:postId',
             {
                 auth: true,
+                headers: structuredTextHeaders,
                 detail: {
                     operationId: 'savePostSource',
                     summary: 'Save the shared source without modifying destinations',
@@ -72,16 +105,19 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     sourceContent: sourceContentSchema,
                 }),
                 response: {
-                    200: Type.Object({ post: postSchema }),
+                    200: Type.Object({
+                        post: postSchema,
+                        structureWarnings: structureWarningsSchema,
+                    }),
                     400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
             },
-            async ({ params, body, authMethod, user, status }) => {
+            async ({ params, body, authMethod, request, user, status }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -92,6 +128,25 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     }))
                 )
                     return status(403, forbiddenProjectMutation())
+                const publications =
+                    (await manualStore.listPostPublicationSummaries(
+                        params.projectId,
+                        params.postId,
+                        user.id
+                    )) ?? []
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: body.sourceContent.body?.text,
+                    candidates: publications
+                        .filter(item => item.state === 'draft' || item.state === 'scheduled')
+                        .map(item => ({
+                            channelId: item.channelId,
+                            deliveryMode: item.deliveryMode,
+                        })),
+                })
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 const post = await manualStore.savePostSource({
                     ...params,
                     ...body,
@@ -99,13 +154,14 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 })
                 return post === null
                     ? status(404, { error: { code: 'not_found', message: 'Post not found' } })
-                    : { post }
+                    : { post, ...(structureWarnings.length > 0 ? { structureWarnings } : {}) }
             }
         )
         .put(
             '/api/projects/:projectId/posts/:postId/composition',
             {
                 auth: true,
+                headers: structuredTextHeaders,
                 detail: {
                     operationId: 'savePostComposition',
                     summary: 'Save post text and channel drafts in one transaction',
@@ -143,6 +199,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     200: Type.Object({
                         post: postSchema,
                         publications: Type.Array(publicationEditorStateSchema),
+                        structureWarnings: structureWarningsSchema,
                     }),
                     400: errorResponse,
                     401: errorResponse,
@@ -155,10 +212,10 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                             conflictingPublicationIds: Type.Optional(Type.Array(Type.String())),
                         }),
                     }),
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
             },
-            async ({ params, body, authMethod, apiKeyPermissions, user, status }) => {
+            async ({ params, body, authMethod, apiKeyPermissions, request, user, status }) => {
                 if (body.expectedUserId !== undefined && body.expectedUserId !== user.id)
                     return status(409, accountChanged())
                 if (
@@ -187,6 +244,17 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         },
                     })
                 }
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: body.sourceContent?.body?.text,
+                    candidates: body.publications.map(item => ({
+                        publicationId: item.publicationId,
+                        targetContent: item.targetContent,
+                    })),
+                })
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 try {
                     const result = await manualStore.savePostComposition({
                         ...params,
@@ -207,7 +275,11 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     }
                     if (body.publications.some(item => item.scheduledAt != null))
                         options.onWorkScheduled?.()
-                    return { post: result.post, publications: result.publications }
+                    return {
+                        post: result.post,
+                        publications: result.publications,
+                        ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
+                    }
                 } catch (error) {
                     if (error instanceof PostCompositionConflictError) {
                         return status(409, {
@@ -223,9 +295,124 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
             }
         )
         .post(
+            '/api/projects/:projectId/posts/:postId/cancel',
+            {
+                auth: true,
+                detail: {
+                    operationId: 'cancelPost',
+                    summary: 'Cancel every scheduled channel of a post',
+                    tags: ['Posts'],
+                    description:
+                        'Cancels, in one transaction, every publication of the post that is still scheduled. Drafts, published and failed channels are left as they are, and nothing is deleted: the cancelled publications stay in the post history. Pass expectedPublicationIds (the scheduled channels the person confirmed) to refuse with write_conflict when that set changed meanwhile. A channel being delivered right now refuses the whole request with invalid_transition. API keys need publication:dispatch.',
+                },
+                params: Type.Object({
+                    projectId: Type.String({ minLength: 1 }),
+                    postId: Type.String({ minLength: 1 }),
+                }),
+                body: Type.Optional(
+                    Type.Object({
+                        expectedPublicationIds: Type.Optional(
+                            Type.Array(Type.String({ minLength: 1 }), {
+                                maxItems: 100,
+                                uniqueItems: true,
+                            })
+                        ),
+                    })
+                ),
+                response: {
+                    200: Type.Object({ publications: Type.Array(publicationSchema) }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    422: errorResponse,
+                },
+            },
+            async ({ params, body, authMethod, user, status }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                )
+                    return status(403, forbiddenProjectMutation())
+                const publications = await manualStore.cancelPostPublications({
+                    ...params,
+                    subjectId: user.id,
+                    expectedPublicationIds: body?.expectedPublicationIds,
+                })
+                if (publications === null)
+                    return status(404, { error: { code: 'not_found', message: 'Post not found' } })
+                if (publications.length > 0) options.onWorkScheduled?.()
+                return { publications }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/posts/:postId/duplicate',
+            {
+                auth: true,
+                detail: {
+                    operationId: 'duplicatePost',
+                    summary: 'Start a new post from an existing one',
+                    tags: ['Posts'],
+                    description:
+                        'Creates a new post with the same text and one unscheduled draft per channel that is still active, carrying the content that channel had (its latest draft, otherwise the version it scheduled or published). The original post, its publications and their history are unchanged. Use it to reuse a cancelled or published post. API keys need publication:manage.',
+                },
+                params: Type.Object({
+                    projectId: Type.String({ minLength: 1 }),
+                    postId: Type.String({ minLength: 1 }),
+                }),
+                response: {
+                    201: Type.Object({
+                        post: postSchema,
+                        publications: Type.Array(publicationSchema),
+                    }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    422: errorResponse,
+                },
+            },
+            async ({ params, authMethod, user, status }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                )
+                    return status(403, forbiddenProjectMutation())
+                const result = await manualStore.duplicatePost({ ...params, subjectId: user.id })
+                if (result.kind === 'not_found')
+                    return status(404, { error: { code: 'not_found', message: 'Post not found' } })
+                if (result.kind === 'no_channels')
+                    return status(409, {
+                        error: {
+                            code: 'invalid_transition',
+                            message: 'None of this post’s channels is active any more',
+                        },
+                    })
+                await copyFirstComments(options.firstComments, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    pairs: result.copiedFrom,
+                })
+                return status(201, { post: result.post, publications: [...result.publications] })
+            }
+        )
+        .post(
             '/api/projects/:projectId/posts/:postId/destinations',
             {
                 auth: true,
+                headers: structuredTextHeaders,
                 detail: {
                     operationId: 'addPostDestinationDrafts',
                     summary: 'Add unscheduled destination drafts to an existing source post',
@@ -253,16 +440,17 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     201: Type.Object({
                         post: postSchema,
                         publications: Type.Array(publicationSchema),
+                        structureWarnings: structureWarningsSchema,
                     }),
                     400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
             },
-            async ({ params, body, authMethod, user, status }) => {
+            async ({ params, body, authMethod, request, user, status }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -274,6 +462,15 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
+                const source = await manualStore.getPost(params.projectId, params.postId, user.id)
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: source?.sourceContent.body?.text,
+                    candidates: body.publications,
+                })
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 const result = await manualStore.addPostDestinations({
                     ...params,
                     ...body,
@@ -281,7 +478,11 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 })
                 return result === null
                     ? status(404, { error: { code: 'not_found', message: 'Post not found' } })
-                    : status(201, { post: result.post, publications: [...result.publications] })
+                    : status(201, {
+                          post: result.post,
+                          publications: [...result.publications],
+                          ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
+                      })
             }
         )
         .post(
@@ -290,27 +491,29 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 auth: true,
                 body: createPostBody,
                 params: projectParams,
+                headers: structuredTextHeaders,
                 response: {
                     201: Type.Object({
                         post: postSchema,
                         publications: Type.Array(publicationSchema),
+                        structureWarnings: structureWarningsSchema,
                     }),
                     400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
                     409: errorResponse,
-                    422: errorResponse,
+                    422: contentErrorResponse,
                 },
                 detail: {
                     operationId: 'createPost',
                     summary: 'Create a source post and its publications',
                     tags: ['Posts'],
                     description:
-                        'Omitting scheduledAt creates unscheduled destination drafts. API keys need publication:manage; supplying scheduledAt also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced.',
+                        'Omitting scheduledAt creates unscheduled destination drafts. API keys need publication:manage; supplying scheduledAt also requires publication:dispatch. Target content must match the chosen channel profile. The examples use placeholder channel IDs that must be replaced. Never write a thread as one text with markers such as [Post 1/3], [Reply] or [Quote ...]: put the first message in the text, the next ones in targetContent.thread, a reply in the first comment, and a quote from another account in a separate post on that account’s channel. When the text has such markers on a channel with threads, the response carries structureWarnings with the proposed split; strict callers receive a 422 before the write and can acknowledge the warnings to keep intentional single-post text.',
                 },
             },
-            async ({ apiKeyPermissions, authMethod, body, params, status, user }) => {
+            async ({ apiKeyPermissions, authMethod, body, params, request, status, user }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -341,6 +544,23 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         },
                     })
                 }
+                for (const publication of body.publications) {
+                    if (publication.scheduledAt != null && publication.deliveryMode === 'automatic')
+                        await options.quotes?.checkContent(
+                            params.projectId,
+                            publication.channelId,
+                            user.id,
+                            publication.targetContent
+                        )
+                }
+                const structureWarnings = await findStructureWarnings(manualStore, {
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    sourceText: body.sourceContent.body?.text,
+                    candidates: body.publications,
+                })
+                const refusal = structureRefusal(request, user.id, body, structureWarnings)
+                if (refusal) return status(422, refusal)
                 const created = await manualStore.createPost({
                     projectId: params.projectId,
                     subjectId: user.id,
@@ -358,6 +578,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 return status(201, {
                     post: created.post,
                     publications: [...created.publications],
+                    ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
                 })
             }
         )

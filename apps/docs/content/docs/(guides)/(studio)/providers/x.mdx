@@ -40,6 +40,47 @@ Use **Add to thread** under the post text to build an ordered thread. See
 [thread authoring and recovery](/docs/providers/provider-capabilities/#write-a-thread)
 for message limits, attachments and interrupted delivery.
 
+## Quote a post
+
+Quotes are off by default. On 20 April 2026 X removed quote posts from its
+self-serve API plans ([X API changelog](https://docs.x.com/changelog)), so most X
+applications cannot publish them. Until they are turned on, the **Post to quote**
+option is unavailable and says why.
+
+If your X API plan includes quotes, an administrator turns on **Quote posts** in
+**Settings > Platforms** for the X application. The same setting is
+`quotePostsEnabled` on `PATCH /api/settings/provider-applications/{applicationId}`,
+the `update_provider_application_configuration` MCP tool and
+`postdot settings provider-applications update --application <id> --quote-posts on`.
+If you configured X through environment variables, add the application in
+**Settings > Platforms**, then reconnect the channel using that application.
+
+Then choose **Post to quote** and paste an `x.com` post link. An author can still
+limit who may quote a post, so X gives the final answer at publication. See
+[quoting a post](/docs/providers/provider-capabilities/#quote-a-post).
+
+A post scheduled with a quote before the setting was turned off fails at
+publication with that reason. When X refuses the target post
+(`403 not-authorized-for-resource`), the delivery result explains the restriction.
+If it applies to your account, choose a post that mentions the account or that
+the account wrote.
+
+## Collect metrics and read replies
+
+In **Settings > Installation > Platforms**, edit the X application that issued
+the channel's connection and turn on **Metered reads**. X charges for API reads.
+In **Performance**, refresh a post or account to collect metrics. On a
+published channel version, open **Comments** and refresh to load replies from
+the last seven days. Opening either view reads saved data.
+
+Use `postdot settings provider-applications update --application <id> --metered-reads on`
+to change the setting from the CLI. Use `postdot analytics x collect` for a
+manual collection.
+
+X limits self-serve replies to posts that mention the connected account or
+that the account wrote. You can prepare a first comment for a post the account
+publishes. X checks each reply when Postdot sends it.
+
 ## If the connection fails
 
 Check that the callback is an exact match, the credentials belong to the OAuth 2.0

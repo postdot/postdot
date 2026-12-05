@@ -1,16 +1,23 @@
-import { linkedinChannelProfile } from '@postdot/linkedin'
-
 import type { ProviderWorkerContext } from '../worker-context'
 import { linkedinApplicationPolicy } from './application-policy'
+import { linkedInCommentPolicy } from './comment-policy'
 import { linkedInPublisherConnectionPolicy } from './connection-policy'
+import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { createLinkedInProviderAdapter } from './worker'
 export const linkedinModule = {
     id: 'linkedin',
+    replies: linkedInCommentPolicy,
     connection: linkedInPublisherConnectionPolicy,
-    profile: linkedinChannelProfile,
+    profile: quoteProfile,
+    quote: quotePolicy,
     application: linkedinApplicationPolicy,
 } as const
 export const createLinkedinAdapters = ({ publisher }: ProviderWorkerContext) => [
+    createLinkedInProviderAdapter({
+        revision: quoteRevision,
+        oauth: publisher.linkedin,
+        resolveOAuth: publisher.resolveLinkedInOAuth,
+    }),
     createLinkedInProviderAdapter({
         revision: 'member-post-v2',
         oauth: publisher.linkedin,

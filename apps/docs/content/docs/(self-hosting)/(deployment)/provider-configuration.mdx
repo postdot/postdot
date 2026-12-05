@@ -175,13 +175,38 @@ POSTDOT_INSTAGRAM_CONFIG_ID=your_meta_configuration_id
 2. In **Facebook Login for Business** -> **Configurations**, create a
    configuration using the **Instagram API (Unified Login)** template.
 3. Select **Instagram accounts** under Assets, request `instagram_basic`,
-   `instagram_content_publish`, and
+   `instagram_content_publish`, `instagram_manage_insights` (for Performance insights),
+   `instagram_manage_comments` (for comments, replies and first comments), and
    `instagram_manage_messages`, and select **System-user access token**.
+   Direct Instagram Login requests `instagram_business_basic`,
+   `instagram_business_content_publish`, `instagram_business_manage_insights` and
+   `instagram_business_manage_comments`.
 4. Register the deployment callback under **Facebook Login for Business** ->
    **Settings** -> **Valid OAuth Redirect URIs**:
    `https://<postdot-domain>/api/oauth/instagram/callback`.
 5. In Postdot's **Settings → Installation → Platforms**, record the Meta **App ID** (Client ID)
    and **App Secret** (Client Secret).
+
+## Facebook Page
+
+Facebook Page publishing uses Meta OAuth with the permissions `pages_show_list`,
+`pages_read_engagement`, and `pages_manage_posts`. To collect Page and post
+insights in **Performance**, also grant `read_insights` in your Meta app setup.
+Existing connections without `read_insights` continue publishing normally and
+show a reconnect prompt in **Performance** until reconnected.
+
+To read comments, reply and post first comments, Postdot also requests
+`pages_read_user_content` and `pages_manage_engagement`. Connections made
+before these permissions continue publishing and show a reconnect prompt in
+the comments panel until reconnected.
+
+## YouTube
+
+Follow the [YouTube setup guide](/docs/providers/youtube/#set-up-the-google-application)
+to register a Google web application and its exact API callback. The Postdot API
+sends the video to YouTube from its local or S3-compatible store. Keep the
+source file private and allow the API to make outbound HTTPS requests to
+Google's OAuth and YouTube Data API endpoints.
 
 ## Other providers
 
@@ -190,7 +215,24 @@ Provider setup remains provider-specific:
 - LinkedIn and X use provider applications with client identifiers and secrets,
   plus the exact callback URLs required by each provider. A production OAuth
   deployment will normally use HTTPS, while local provider rules must be
-  checked against the provider's current application policy.
+  checked against the provider's current application policy. X quote posts
+  stay off until **Quote posts** is turned on for a stored X application, since X
+  grants quotes only on some API plans. See [X quotes](/docs/providers/x/#quote-a-post).
+- X bills API reads. Analytics collection and comment refreshes stay off until
+  **Metered reads** is turned on for a stored X application.
+- LinkedIn comments, replies, reactions and analytics need Community Management
+  API approval. Turn on **Community Management API** for the approved stored
+  application, then reconnect its channels. `LINKEDIN_COMMUNITY_MANAGEMENT=true`
+  only seeds that setting when you add the application whose client ID matches
+  `LINKEDIN_CLIENT_ID`. After that, Studio, the API and the CLI own it.
+- Upgrading from a release where `LINKEDIN_COMMUNITY_MANAGEMENT` turned the
+  API on: the first start after the upgrade turns **Community Management API**
+  on for each stored LinkedIn application whose client ID matches
+  `LINKEDIN_CLIENT_ID`, when `LINKEDIN_COMMUNITY_MANAGEMENT=true` and both
+  `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` are set. The server records
+  that this ran and never repeats it, so a later change in Studio stays. With
+  several servers, only one of them applies it. Applications with another client
+  ID keep the setting off.
 - DEV.to uses an API key entered when connecting its project channel and does
   not use the Bluesky metadata or callback model.
 - Providers with per-instance or token-based flows may need only the instance

@@ -12,6 +12,7 @@ import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { Pen2Icon } from '@solar-icons/react/linear/pen-2'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
+import { RoutingIcon } from '@solar-icons/react/linear/routing'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UnlinkIcon } from '@solar-icons/react/linear/unlink'
@@ -72,7 +73,7 @@ export function ChannelRow({
         <article
             id={id}
             data-channel-row={channel.id}
-            className="grid min-w-0 scroll-mt-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:px-5">
+            className="grid min-w-0 scroll-mt-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 page-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] page-sm:px-5">
             <ChannelAvatar
                 channel={channel}
                 className={channel.state === 'archived' ? 'opacity-40' : undefined}
@@ -100,11 +101,13 @@ export function ChannelRow({
                 ) : null}
             </div>
             {action ? (
-                <div className="col-span-2 col-start-2 row-start-2 flex justify-start sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:justify-end">
+                <div className="col-span-2 col-start-2 row-start-2 flex justify-start page-sm:col-span-1 page-sm:col-start-3 page-sm:row-start-1 page-sm:justify-end">
                     {action}
                 </div>
             ) : null}
-            {menu ? <div className="col-start-3 row-start-1 sm:col-start-4">{menu}</div> : null}
+            {menu ? (
+                <div className="col-start-3 row-start-1 page-sm:col-start-4">{menu}</div>
+            ) : null}
         </article>
     )
 }
@@ -118,6 +121,7 @@ export function ChannelActionsMenu({
     onDisconnect,
     onCadence,
     onShare,
+    onChoosePlatform,
     sharingLabel,
 }: {
     readonly canManage?: boolean
@@ -128,6 +132,8 @@ export function ChannelActionsMenu({
     readonly onCadence?: () => void
     readonly sharingLabel?: string
     readonly onShare?: () => void
+    /** A channel published by hand with generic rules can follow a platform (GH #146). */
+    readonly onChoosePlatform?: () => void
     readonly onLifecycleAction?: (action: ChannelLifecycleAction) => void
 }) {
     useLanguage()
@@ -155,6 +161,12 @@ export function ChannelActionsMenu({
                             <ChecklistMinimalisticIcon aria-hidden="true" />
                             {m.channel_edit_profile()}
                         </DropdownMenuItem>
+                        {onChoosePlatform && !archived ? (
+                            <DropdownMenuItem onClick={onChoosePlatform}>
+                                <RoutingIcon aria-hidden="true" />
+                                {m.channel_choose_platform()}
+                            </DropdownMenuItem>
+                        ) : null}
                         <DropdownMenuItem onClick={() => onLifecycleAction('rename')}>
                             <Pen2Icon aria-hidden="true" />
                             {m.channel_rename()}
