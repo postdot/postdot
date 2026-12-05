@@ -34,7 +34,6 @@ import {
     createInstallationMediaSettingsStore,
     type InstallationMediaSettingsWrite,
 } from './installation-media-settings-store'
-import { createMp4Inspection } from './mp4-inspection'
 import {
     jsonContainsTextScalarSql,
     jsonExtractJsonTextSql,
@@ -2937,6 +2936,7 @@ async function scanObject(
     readonly header: Uint8Array
     readonly video: MediaInspection | null
 }> {
+    const { createMp4Inspection } = await import('./mp4-inspection')
     const reader = object.stream.getReader()
     const hash = createHash('sha256')
     const header = new Uint8Array(Math.min(limits.maxHeaderBytes, object.metadata.size))
