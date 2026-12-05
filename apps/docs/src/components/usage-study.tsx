@@ -92,7 +92,7 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                 <article className="usage-n8n">
                     <div className="usage-caption">
                         <span className="usage-status" data-status="available">
-                            Alpha
+                            Available
                         </span>
                         <h3>n8n</h3>
                         <p>Create drafts from your workflows.</p>

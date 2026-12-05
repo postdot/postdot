@@ -1,0 +1,55 @@
+/* Quiet close to a documentation page: spacing and tone separate it, not a rule line. */
+.docs-footer {
+    display: grid;
+    gap: 14px;
+    margin-top: 48px;
+    padding-bottom: 24px;
+    color: var(--color-fd-muted-foreground);
+    font-size: 14px;
+    line-height: 1.6;
+}
+.docs-footer-invite {
+    margin: 0;
+    max-width: 62ch;
+}
+.docs-footer a {
+    color: var(--color-fd-foreground);
+    text-decoration: none;
+    transition: color 0.15s;
+}
+.docs-footer-invite a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.docs-footer a:hover {
+    color: var(--color-fd-primary);
+}
+.docs-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+}
+.docs-footer-links a {
+    color: var(--color-fd-muted-foreground);
+}
+.docs-footer-profiles {
+    display: flex;
+    gap: 4px;
+    margin-left: -8px;
+}
+.docs-footer-profiles a {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 3px;
+    color: var(--color-fd-muted-foreground);
+}
+.docs-footer-profiles a:hover {
+    background: var(--color-fd-secondary);
+    color: var(--color-fd-foreground);
+}
+.docs-footer a:focus-visible {
+    outline: 2px solid var(--color-fd-primary);
+    outline-offset: 2px;
+}

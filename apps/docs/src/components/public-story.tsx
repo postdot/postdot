@@ -21,7 +21,7 @@ const questions = [
     },
     {
         title: 'Can I use Postdot without an agent?',
-        answer: 'Yes. You can write, adapt, review and schedule in Studio. From alpha.10, an administrator can enable Assistant in Studio with hosted or local models, from several providers since alpha.12. You can also connect an external agent through MCP, the CLI or the API.',
+        answer: 'Yes. Studio covers writing, review and scheduling on its own. If you want help with drafts, an administrator can turn on Assistant with a hosted or local model, or you can connect your own agent through MCP, the CLI or the API.',
     },
     {
         title: 'Does an agent-created draft publish automatically?',

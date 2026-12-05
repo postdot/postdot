@@ -49,14 +49,21 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
 
 ## 2. Prepare the release PR
 
-- Fetch tags and branch from current `origin/main` as `release/<version>`. Use the next
-  alpha version during the alpha. The first release section with a manifest digest on
-  main is the previous release. Its Git tag is `v<previous>`.
+- Fetch tags and branch from current `origin/main` as `release/<version>`. Pick the
+  version the [stability page](../../../apps/docs/content/docs/(self-hosting)/(deployment)/stability.mdx)
+  promises: a minor bump (`0.3.0`) when the release breaks an API, CLI or MCP contract,
+  stored settings or a deployment step, a patch bump (`0.2.1`) for compatible changes.
+  No prerelease suffix: the release after `0.1.0-alpha.16` is `0.2.0`. For that first
+  stable 0.x release, run `npx changeset pre exit` in `integrations/` before
+  `release:version` so the npm packages leave the alpha prerelease mode too. The first
+  release section with a manifest digest on main is the previous release. Its Git tag
+  is `v<previous>`.
 - Review `git log --first-parent --oneline v<previous>..origin/main`, merged PRs and
   accepted specs. The tag is the source SHA, so the previous release's pins PR shows
   up in this range. Add a `## <version>` section to `releases.mdx` using the previous
-  section as a model. Set `Manifest digest: \`pending\``, link the source as
-  `tree/pending` and the publication run as `(pending)`; `release:pins` fills all three.
+  section as a model. Set `- Released: pending` as the first bullet and
+  `Manifest digest: \`pending\``, link the source as `tree/pending` and the publication
+  run as `(pending)`; `release:pins` fills all four.
   Include `### Upgrade from <previous>`, the migration range and any breaking or
   behavior changes for API, MCP and CLI clients and for stored settings.
 - Check each open GitHub issue against the scope: close the ones the release fixes with a
@@ -77,7 +84,7 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
   confirm every remaining entry is recorded in `.github/deferred-dependencies.json`.
   Fix open Dependabot alerts (`gh api repos/postdot/postdot/dependabot/alerts`), then
   run `bun audit` and `npm audit` in `integrations/`. Do not run `bun audit fix`: it can
-  downgrade transitive packages. Record each accepted alpha advisory in the release
+  downgrade transitive packages. Record each accepted advisory in the release
   worklog and the deferred-work issue. When a production dependency changed, run
   `bun run notices` and update the counts and hash it prints in
   `THIRD_PARTY_NOTICES.md` and `licenses/README.md`.

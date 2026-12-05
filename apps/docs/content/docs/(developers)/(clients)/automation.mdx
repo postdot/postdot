@@ -8,9 +8,9 @@ An agent that can run commands can prepare a draft for you; a script can use the
 same commands without reconstructing HTTP requests.
 
 Install the [Postdot agent skills](https://github.com/postdot/postdot/tree/main/skills)
-for first-alpha self-hosting, API-backed workflows and troubleshooting. The skills
+for self-hosting, API-backed workflows and troubleshooting. The skills
 work without a development checkout. Assistants that speak MCP can connect directly to
-your instance; see [Connect an agent with MCP](/docs/mcp).
+your installation; see [Connect an agent with MCP](/docs/mcp).
 Install the public CLI with Node.js 24 or later:
 
 ```sh
@@ -25,7 +25,7 @@ For workflow automation, [use the Postdot node in n8n](/docs/n8n).
 
 ## Create a draft for review
 
-You need a running instance, permission to edit a project and a connected Bluesky
+You need a running installation, permission to edit a project and a connected Bluesky
 channel for the example below. If needed, [connect Bluesky](/docs/providers/bluesky)
 through Studio first.
 
@@ -177,7 +177,7 @@ The typed client is in `packages/client`; the REST API uses the same server-side
 project and action checks. Interactive third-party OAuth browser flows (such as
 connecting Bluesky, LinkedIn, X, Facebook, Instagram, or Mastodon accounts) require
 a human session; non-OAuth channel connections, access administration, workspace
-lifecycle, API-key management, and instance settings can be automated with a key
+lifecycle, API-key management, and installation settings can be automated with a key
 that holds the matching capabilities and live roles.
 
 See the [CLI reference](/docs/cli-reference) for media, revision checks, lifecycle

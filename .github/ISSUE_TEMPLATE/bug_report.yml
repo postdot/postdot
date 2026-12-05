@@ -1,0 +1,48 @@
+name: Something doesn't work
+description: A step fails, a post doesn't go out, or Postdot does something you did not expect.
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for taking the time. We read every report and do our best to fix problems fast.
+              You don't need to know the cause: what you did and what happened is enough to start.
+              Remove API keys, passwords, tokens and private content before you submit.
+    - type: textarea
+      id: what-happened
+      attributes:
+          label: What happened?
+          description: What you did, what you expected, and what you saw instead.
+          placeholder: I scheduled a post for Bluesky and LinkedIn. LinkedIn published, Bluesky shows "Failed".
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to reproduce
+          description: Optional, but it helps us find the problem faster.
+          placeholder: |
+              1. Open New post
+              2. ...
+    - type: input
+      id: version
+      attributes:
+          label: Postdot version
+          description: Shown in the installation settings, or run `docker compose run --rm --no-deps postdot --version`.
+          placeholder: 0.2.0
+    - type: dropdown
+      id: setup
+      attributes:
+          label: How do you run Postdot?
+          options:
+              - Docker Compose with SQLite
+              - Docker Compose with PostgreSQL
+              - Kubernetes
+              - Docker Swarm
+              - Built from source
+              - Something else
+    - type: textarea
+      id: details
+      attributes:
+          label: Anything else
+          description: Error messages, logs, screenshots or a Diagnostics report. Check them for secrets first.

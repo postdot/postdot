@@ -26,7 +26,7 @@ const source = 'a'.repeat(40)
 
 function context(overrides: Partial<ReleaseContext> = {}): ReleaseContext {
     const files: Record<string, string> = {
-        [RELEASES]: `## 0.1.0-alpha.16\n\n- Manifest digest: \`pending\`\n- This release ships with \`@postdot/cli\`\n  \`0.1.0-alpha.12\`.\n\n### Upgrade from 0.1.0-alpha.15\n\nApplies migrations 0036 through 0037.\n\n## 0.1.0-alpha.15\n\n- Manifest digest: \`${digest}\`\n`,
+        [RELEASES]: `## 0.1.0-alpha.16\n\n- Released: pending\n- Manifest digest: \`pending\`\n- This release ships with \`@postdot/cli\`\n  \`0.1.0-alpha.12\`.\n\n### Upgrade from 0.1.0-alpha.15\n\nApplies migrations 0036 through 0037.\n\n## 0.1.0-alpha.15\n\n- Manifest digest: \`${digest}\`\n`,
     }
     return {
         target: '0.1.0-alpha.16',
@@ -90,14 +90,17 @@ describe('release notes', () => {
         )
         expect(statuses(results)).toEqual([
             'release.notes:pass',
+            'release.notes-date:pass',
             'release.notes-migrations:pass',
             'release.notes-packages:pass',
         ])
     })
 
     it('names what is missing', () => {
+        const undated = context()
         const results = checkTarget(
             context({
+                readFile: file => undated.readFile(file)?.replace('- Released: pending\n', ''),
                 added: ['packages/db/migrations/0038_c.sql'],
                 packages: [
                     {
@@ -111,6 +114,7 @@ describe('release notes', () => {
         )
         expect(statuses(results)).toEqual([
             'release.notes:pass',
+            'release.notes-date:fail',
             'release.notes-migrations:fail',
             'release.notes-packages:fail',
         ])

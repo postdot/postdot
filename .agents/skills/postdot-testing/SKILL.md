@@ -98,6 +98,10 @@ focus, live updates, several tabs or people, real browser APIs.
   edited browser scenarios, and spelling. Documentation-only changes get spelling and
   whitespace only. Use `--plan` to preview, `--no-e2e` to skip browsers, `--e2e-full` for
   the whole matrix.
+- A root test that guards workspace files instead of a script, such as
+  `scripts/turbo-global-inputs.test.ts`, belongs in `REPOSITORY_GUARDS` in
+  `scripts/verify-changed.ts` with the paths it guards. Otherwise a workspace change that
+  breaks it, like a config importing a root file, passes `verify:changed` and fails CI.
 - The **Verify** check reports on every PR. Root and guidance prose gets spelling and
   whitespace checks. Packaged distribution notices use the full suite. Changes to
   the docs application get its build and affected workspace checks. Integration

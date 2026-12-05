@@ -1,21 +1,18 @@
 ---
 title: Releases
-description: Published images, changes, source revisions and validated upgrade paths.
+description: Every Postdot release with its date, changes, upgrade steps and image to pin.
 ---
 
-## Separate Studio assets
-
-The updated manual publication workflow attaches a versioned Studio archive to
-new releases, alongside the installation files and `SHA256SUMS`. It extracts the
-static files from the immutable image and records their version/source identity.
-See [separate Studio hosting](/docs/studio-hosting#use-a-release-archive) for
-verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
-through `0.1.0-alpha.7` were published before that addition and do not include it.
+So far, Postdot has shipped about one release a week. Each release below lists what changed, how
+to upgrade and the exact image to pin. Back up before you upgrade: the
+[stability page](/docs/stability) explains what each version number promises and how
+upgrades are tested.
 
 ## 0.1.0-alpha.16
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.16)
 
+- Released: December 5, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.16`
 - Manifest digest: `sha256:fc7dc7fad87a00357debc79ea4a71ee5bb2d1dca25e62b7ea76d4aac34185432`
 - Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
@@ -66,6 +63,7 @@ the same request with the returned `structureAcknowledgement` in
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.15)
 
+- Released: December 3, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.15`
 - Manifest digest: `sha256:1ff40142fc033f68de3b5c8590692df9ecdebe469912976abb20f7e6bf14df65`
 - Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
@@ -106,6 +104,7 @@ command and the MCP `test_assistant_settings` tool have been removed.
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.14)
 
+- Released: November 30, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.14`
 - Manifest digest: `sha256:86d51d051b83c2887e021d46fe9d6c52ca21e3431acc9d981e47d69a73af1a0e`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -146,6 +145,7 @@ the alpha.13 executable. This release adds no database migration.
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.13)
 
+- Released: November 29, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.13`
 - Manifest digest: `sha256:2c5acfaa93a3ae0e80c88e882389aebc88dfff9fdecd028cb5cc819f6b8913ac`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -186,6 +186,7 @@ several replicas, configure
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.12)
 
+- Released: November 29, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.12`
 - Manifest digest: `sha256:22c207f75793158f79f9b43c7819d2f7729ea1fcd1a025958c30e88717838d66`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -234,6 +235,7 @@ restores that configuration without retaining deleted or rotated keys.
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.11)
 
+- Released: November 28, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.11`
 - Manifest digest: `sha256:3f5b7519d80bf8cb696a4c455505f5968ed1cc64f5b6ed08394815cd94afd0d2`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -270,6 +272,7 @@ administrator enables it.
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.10)
 
+- Released: November 28, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.10`
 - Manifest digest: `sha256:0200e6c5ce76d9df6455cb12451bd8764cc1d198821c5ccbf6a6b18f447445f7`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -314,6 +317,7 @@ separately if you keep transcripts.
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.9)
 
+- Released: November 19, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.9`
 - Manifest digest: `sha256:cdcbbbe2eeb1a211255542e2ce18f309094d44863fe7ea633006e0e05cd11230`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -353,6 +357,7 @@ required; the SMTP test response adds a `reason` and an optional `serverReply`.
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.8)
 
+- Released: November 18, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.8`
 - Manifest digest: `sha256:fd22a9929a0417ea9c31441b47b697cb71aaa265df95c70b705ecd2b3ac07626`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -379,7 +384,7 @@ required; the SMTP test response adds a `reason` and an optional `serverReply`.
 - Media descriptions (alternative text) are optional, behind an "ALT" badge on each
   thumbnail.
 - Plain wording across Studio, and sign-in and setup pages fully translated.
-- Fixes: claiming a new PostgreSQL instance with an initial API key no longer fails
+- Fixes: claiming a new installation on PostgreSQL with an initial API key no longer fails
   intermittently; a plain N typed while the editor freezes no longer opens a new post.
 
 ### Upgrade from 0.1.0-alpha.7
@@ -397,6 +402,7 @@ identity image, website, composition and manual-record undo commands.
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.1.0-alpha.7)
 
+- Released: November 8, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.7`
 - Manifest digest: `sha256:83d27b3d17fcdde437b9821441c2277dd16b55cba316f0e1399f7e11acf3474f`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -408,7 +414,7 @@ identity image, website, composition and manual-record undo commands.
 
 - Run Postdot on PostgreSQL 16/17 alongside the default SQLite engine via
   `POSTDOT_DATABASE_URL`, backed by portable SQL migrations and dialect abstraction.
-- Run multiple coordinating Postdot instances on PostgreSQL with topology heartbeats
+- Run multiple coordinating Postdot servers on PostgreSQL with topology heartbeats
   and advisory-lock worker distribution.
 - Store media assets in S3-compatible object storage (AWS S3, Cloudflare R2, MinIO)
   via `POSTDOT_STORAGE_PROFILE` alongside local disk storage.
@@ -436,6 +442,7 @@ this container release does not publish a new npm version.
 
 ## 0.1.0-alpha.6
 
+- Released: November 2, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.6`
 - Manifest digest: `sha256:92321cb2a782b8c06c679b71b511185d6575d432a2a1d84a737952dd525d4ab1`
 - Platforms: Linux AMD64 and ARM64; anonymous registry access verified.
@@ -459,10 +466,10 @@ this container release does not publish a new npm version.
   refresh authentication/onboarding pages, and copy internal publication links.
 - Explain [provider setup effort](/docs/providers/setup-effort) before connecting:
   credentials, automatic registration, developer applications and reviewed API
-  products have different requirements on a self-hosted instance.
+  products have different requirements on a self-hosted installation.
 - Document [application data](/docs/application-privacy) and
   [data deletion](/docs/delete-application-data), including shared resources,
-  external publications and the instance operator's responsibilities.
+  external publications and the installation operator's responsibilities.
 
 ### Upgrade from 0.1.0-alpha.5
 
@@ -482,6 +489,7 @@ this container release does not publish a new npm version.
 
 ## 0.1.0-alpha.5
 
+- Released: October 28, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.5`
 - Manifest digest: `sha256:4aed12e94996cc75a258ea50d6eeb3da41b0cff08151f987251626ebe42c7931`
 - Platforms: Linux AMD64 and ARM64.
@@ -491,7 +499,7 @@ this container release does not publish a new npm version.
 
 ### Changes
 
-- Connect an MCP-compatible assistant to your instance at `/mcp`. The endpoint uses
+- Connect an MCP-compatible assistant to your installation at `/mcp`. The endpoint uses
   your API keys, shows only the 72 tools a key may use, and asks for explicit
   confirmation before anything that can change what is published, when or where.
   See [Connect an agent with MCP](/docs/mcp). Set `POSTDOT_MCP_ENABLED=false` to
@@ -505,6 +513,7 @@ executable. Back up the database and media first.
 
 ## 0.1.0-alpha.4
 
+- Released: October 28, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.4`
 - Manifest digest: `sha256:c345e86ab7995417b2a789e083fe262044c6132d5bb87edadd80337994e49ba3`
 - Platforms: Linux AMD64 and ARM64.
@@ -532,6 +541,7 @@ back up the database and media first.
 
 ## 0.1.0-alpha.3
 
+- Released: October 27, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.3`
 - Manifest digest: `sha256:9b309cf147d6490e20758914c5e3dc6d824589a2ac9e4c5903c1cc549bb35974`
 - Platforms: Linux AMD64 and ARM64.
@@ -563,6 +573,7 @@ database and media first; image rollback alone does not reverse the migration.
 
 ## 0.1.0-alpha.2
 
+- Released: October 25, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.2`
 - Manifest digest: `sha256:eceecc8898aa1d1b27c4e5b91fe53b8d78afebf74be410bd4b8f7d4751d5ee9e`
 - Platforms: Linux AMD64 and ARM64.
@@ -603,6 +614,7 @@ publication tracking. Provider-native formats, analytics and conversations have
 [different coverage](/docs/providers/provider-capabilities). MCP and mobile clients are not
 shipped. Configuration, contracts and migrations may change.
 
+- Released: October 24, 2026
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.1`
 - Manifest digest: `sha256:690778f5d1af8f4a363406b989e17da8672fc764c6e62f9cca8e1a09c483638e`
 - Platforms: Linux AMD64 and ARM64.
@@ -623,3 +635,11 @@ FFmpeg decoder source/build settings and base package inventory under
 `/app/licenses`. See the repository's
 [distribution notices](https://github.com/postdot/postdot/tree/main/licenses).
 This is not a claim of exhaustive transitive-license certification.
+
+## Studio archives
+
+Each release from `0.1.0-alpha.8` attaches a versioned Studio archive to its GitHub
+Release, alongside the installation files and `SHA256SUMS`. The archive holds the static
+Studio files taken from the published image, with their version and source. See
+[separate Studio hosting](/docs/studio-hosting#use-a-release-archive) to verify and deploy
+it. Releases through `0.1.0-alpha.7` have none.

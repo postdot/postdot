@@ -9,7 +9,7 @@ The standard image keeps serving Studio by default.
 
 Choose this option for API automation or to serve the static Studio through your
 own web server. Separating files does not remove the Postdot backend or change its
-[storage and instance limits](/docs/postgresql).
+[storage and server limits](/docs/postgresql).
 
 For a Cloudflare deployment, use the [static Studio and protected Worker proxy
 recipe](/docs/cloudflare-studio), including its local qualification and hosted
@@ -36,13 +36,13 @@ Keep HTTPS, authentication and your existing network access rules.
 
 ## Provision an API key without Studio
 
-On a fresh production instance (`NODE_ENV=production`), first-run bootstrap defaults
+On a fresh production installation (`NODE_ENV=production`), first-run bootstrap defaults
 to `token_required` mode so public signup never opens automatically. Postdot
 generates a one-time bootstrap token at `<dataDir>/bootstrap-token` unless you
 supply `POSTDOT_BOOTSTRAP_TOKEN`, `POSTDOT_BOOTSTRAP_TOKEN_FILE`, or
 `POSTDOT_BOOTSTRAP_TOKEN_HASH` (or explicitly opt into `POSTDOT_BOOTSTRAP_MODE=open`).
 
-You can claim the instance and mint the initial API key atomically without opening
+You can claim the installation and mint the initial API key atomically without opening
 Studio or signing into a cookie jar:
 
 1. **Online token-gated bootstrap (`@postdot/cli` or `POST /api/instance/bootstrap`):**
@@ -75,7 +75,7 @@ Studio or signing into a cookie jar:
       --api-key-output /run/secrets/initial-api-key.json
     ```
 
-For an already claimed instance without Studio, you can also sign in through a
+For an already claimed installation without Studio, you can also sign in through a
 private curl cookie jar in a `umask 077` directory to mint an initial key:
 
 ```sh

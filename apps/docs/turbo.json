@@ -1,6 +1,9 @@
 {
     "extends": ["//"],
     "tasks": {
+        "lint": {
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/release/pins.ts"]
+        },
         "typecheck": {
             "cache": false
         },

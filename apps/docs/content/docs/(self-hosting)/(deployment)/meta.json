@@ -9,6 +9,7 @@
         "kubernetes",
         "docker-swarm",
         "provider-configuration",
+        "stability",
         "releases"
     ],
     "icon": "server"

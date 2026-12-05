@@ -1,6 +1,6 @@
 ---
 title: Self-hosting
-description: Install Postdot, choose your storage and manage your instance.
+description: Install Postdot, choose your storage and manage your installation.
 ---
 
 Run Studio, the API, scheduler and publication worker from one Docker image.
@@ -12,8 +12,8 @@ between these backends.
 
 Start with the [Docker Compose guide](/docs/installation). It covers the published
 image, secrets, persistent storage and your first account. A source build is also
-available. Postdot is in alpha; check the [release notes](/docs/releases) for changes
-and upgrade instructions.
+available. Read [stability](/docs/stability) for what each version promises and the
+[release notes](/docs/releases) for changes and upgrade steps.
 
 Before connecting accounts, check the [platform setup requirements](/docs/providers/setup-effort).
 Some platforms require a developer application or paid API access.
@@ -26,7 +26,7 @@ Some platforms require a developer application or paid API access.
         service.
     </Card>
     <Card title="PostgreSQL and S3" href="/docs/postgresql">
-        Use your existing database and object storage, or run coordinated Postdot instances.
+        Use your existing database and object storage, or run coordinated Postdot servers.
     </Card>
     <Card title="HTTPS and reverse proxy" href="/docs/reverse-proxy">
         Configure a public origin, streaming and upload limits with Caddy, Nginx or Traefik.
@@ -36,7 +36,7 @@ Some platforms require a developer application or paid API access.
 For orchestrated deployments, see [Kubernetes](/docs/kubernetes) and
 [Docker Swarm](/docs/docker-swarm), including their storage and replica requirements.
 
-## Maintain your instance
+## Maintain your installation
 
 Preserve the database, media and deployment secrets. Keep backups outside the
 machine running Postdot. Use the backup procedure for your storage setup:

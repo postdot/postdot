@@ -34,6 +34,8 @@ export function PublicFooter() {
                         <Link href="/docs/installation">Installation</Link>
                         <Link href="/docs/automation">API and CLI</Link>
                         <Link href="/docs/operations">Operations</Link>
+                        <Link href="/docs/stability">Stability</Link>
+                        <Link href="/docs/help">Get help</Link>
                     </div>
                     <div>
                         <h2>Other projects</h2>

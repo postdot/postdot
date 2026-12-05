@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+    - name: Report a security problem privately
+      url: https://github.com/postdot/postdot/security/advisories/new
+      about: Never in a public issue. The security policy explains what to include.
+    - name: Read the documentation
+      url: https://postdot.app/docs
+      about: Installation, guides and the API reference.
+    - name: Start a discussion
+      url: https://github.com/postdot/postdot/discussions
+      about: Ideas and open-ended conversations.

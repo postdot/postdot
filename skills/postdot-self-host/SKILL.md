@@ -11,7 +11,8 @@ metadata:
 
 Deploy the user's chosen environment without assuming a hosting provider or
 replacing their existing infrastructure. This skill includes Compose/configuration
-assets; it needs no Postdot development checkout. Postdot is early alpha software.
+assets; it needs no Postdot development checkout. Postdot is 0.x software: read
+https://postdot.app/docs/stability before an upgrade.
 
 ## Establish the target
 
@@ -50,10 +51,10 @@ For backups, restore or replacement, read
 [operations](references/operations.md) before changing persisted state. Keep the
 publisher encryption key separately from backups; replacing it is not rotation.
 
-## Optional alpha feedback
+## Optional operator feedback
 
 When the user requests diagnostic operation, keep a short local list of observed
 failures, confusing steps and workarounds, including successful checks. Use
 [feedback](references/feedback.md). Do not enable verbose logging permanently,
 run provider test posts, change application source or send reports to a third
-party merely because this is an alpha deployment.
+party merely because Postdot is still on 0.x.

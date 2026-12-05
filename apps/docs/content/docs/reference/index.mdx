@@ -33,7 +33,7 @@ the installation default (`defaultConnectionId`, `defaultModel`), enabled switch
 [Get assistant settings](/docs/reference/configuration/getAssistantSettings) and
 [Save assistant settings](/docs/reference/configuration/saveAssistantSettings).
 
-From alpha.11, dictation uses separate routes under `/api/settings/assistant/transcription`
+Dictation uses separate routes under `/api/settings/assistant/transcription`
 (`GET`, `PUT`, and `POST /api/settings/assistant/transcription/test`).
 
 ## Request body limits
@@ -55,18 +55,18 @@ Streaming media uploads have a separate size limit. Get the current limit from
 [Get project media upload policy](/docs/reference/media/getProjectMediaUploadPolicy).
 Identity images, avatars, dictation recordings (up to 12 MiB) and MCP also have separate limits.
 
-## Use your instance
+## Use your installation
 
 Code examples use `https://postdot.example` as a placeholder. Replace it with your
-instance's origin. The public documentation does not execute requests or store
+installation's origin. The public documentation does not execute requests or store
 credentials; request playgrounds are disabled.
 
 [Download the OpenAPI JSON](/reference/postdot-openapi.json) for this source
-revision. A deployed instance also exposes its own schema at `/openapi/json` and
+revision. A deployed installation also exposes its own schema at `/openapi/json` and
 an interactive explorer at `/openapi`. For the default local installation, open
 `http://127.0.0.1:3000/openapi`.
 
-A deployed instance may run a different version. Use its own schema when matching
+A deployed installation may run a different version. Use its own schema when matching
 an integration to that installation. The generated reference covers the domain
 routes and signed media delivery; it does not enumerate Better Auth's dynamically
 mounted endpoints or optional monitoring routes. Where a route declares no

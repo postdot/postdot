@@ -141,6 +141,14 @@ export function checkTarget(context: ReleaseContext): CheckResult[] {
             ? pass(id, `section and "${upgrade}" present`)
             : fail(id, `the ${context.target} section needs "${upgrade}"`)
     )
+    results.push(
+        /^- Released: \S/m.test(section.body)
+            ? pass('release.notes-date', 'section has a "- Released:" line')
+            : fail(
+                  'release.notes-date',
+                  `add "- Released: pending" to the ${context.target} section; release:pins dates it`
+              )
+    )
     const migrations = migrationNumbers(context.added.filter(isMigration))
     if (migrations.length > 0) {
         const first = migrations[0] ?? ''

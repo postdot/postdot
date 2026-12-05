@@ -120,6 +120,15 @@ complete Better Auth or optional metrics reference. The API integration tests
 remain responsible for request behavior. Future schema work should improve actual
 route annotations and examples rather than hand-editing generated MDX.
 
+## Versions and release dates
+
+`releases.mdx` is the one place that names releases. Each section starts with a
+`- Released:` date that `release:pins` fills in, and pins in other pages follow the newest
+section. Site components read the latest version and date from it at build time
+(`src/lib/latest-release.ts`). Other pages name a version only in upgrade notes and
+client compatibility notes, never as feature history ("from alpha.10"): readers run the
+current release, and the release notes keep the history.
+
 ## Static link gate
 
 `bun run build` finishes with `check:links`. The checker parses exported HTML with

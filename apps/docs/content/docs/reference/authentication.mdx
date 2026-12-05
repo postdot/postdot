@@ -61,7 +61,7 @@ access to all projects in addition to `project:manage` and workspace management 
   projects**.
 - **Live role intersection:** A key's effective access combines its project
   selection, action limits and the owner's live roles. If the owner loses access
-  to a project or loses the `admin` instance role, the key loses it immediately.
+  to a project or loses the `admin` installation role, the key loses it immediately.
   Selecting **All actions** inherits every capability permitted by the owner's
   live roles.
 - **Assistant memory:** `memory:read` and `memory:write` reach only the key owner's own
@@ -76,8 +76,6 @@ Follow the [draft-only CLI walkthrough](/docs/automation#create-a-draft-for-revi
 for a complete example with limited permissions.
 
 ## Shared-channel access
-
-Shared-channel routes and publication moves require `0.1.0-alpha.3` or later.
 
 A channel attachment grants publication use under the attached project's roles.
 The managing project controls its common profile, connection and cadence. Workspace
@@ -111,7 +109,7 @@ project or channel authority.
 Scoped API keys can administer API keys (`api_key:manage`), project access
 (`project:access_manage`), workspaces (`workspace:manage`), non-OAuth provider
 connections (`custom-http`, `devto`, `discord`, `telegram` via `channel:manage`),
-publication approvals (`publication:approve`), and instance administration
+publication approvals (`publication:approve`), and installation administration
 (`instance:admin`), subject to the owner's live roles.
 
 The following operations still require a human browser session:
@@ -126,7 +124,7 @@ The following operations still require a human browser session:
   [Sign-in and security](/docs/sign-in-and-security).
 - **Realtime Server-Sent Events (SSE) streams** and browser-specific session routes.
 
-For key provisioning with Studio files disabled or on a fresh instance, see
+For key provisioning with Studio files disabled or on a fresh installation, see
 [API-only administration](/docs/studio-hosting#provision-an-api-key-without-studio).
 
 Provider credentials are separate from Postdot API keys. A Bluesky authorization

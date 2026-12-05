@@ -83,7 +83,7 @@ bun run test:e2e
 ```
 
 The test harness owns temporary SQLite/media paths and loopback ports for each
-run. Do not point it at a personal or deployed instance. Explicit
+run. Do not point it at a personal or deployed installation. Explicit
 `POSTDOT_E2E_API_PORT` and `POSTDOT_E2E_WEB_PORT` values are caller-reserved and
 must not overlap another run. Synthetic tests do not prove live provider delivery.
 A real provider acceptance test requires a controlled destination and authorization
@@ -109,7 +109,7 @@ isolated API, database and media paths.
 
 Use [operations](/docs/operations) for backup, recovery hold, password recovery
 and maintenance. Do not reset a database containing useful data to bypass a
-migration mismatch. Instance data, provider credentials and user sessions are
+migration mismatch. Installation data, provider credentials and user sessions are
 not development fixtures.
 
 Agent working rules live in repository `AGENT.md` files. Autonomos holds task,

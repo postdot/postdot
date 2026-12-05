@@ -47,7 +47,7 @@ cleanup. `/ready` can succeed with `checks.recovery: held`; that means inspectio
 is available, not that delivery has resumed.
 
 Use Administration to review recovered publications and provider-side outcomes.
-Only an authorized instance administrator can explicitly resume, either through
+Only an authorized installation administrator can explicitly resume, either through
 Studio's Administration page or with an All-projects API key carrying
 `instance:admin` (`postdot settings recovery resume` or MCP
 `resume_after_restore`). The marker is distinct from the runtime lock: do not
@@ -106,7 +106,7 @@ The command confirms the database path and creates a restricted pre-change
 backup. It turns two-factor authentication off for that account, removes its
 stored secret, backup codes and trusted devices, and writes an
 `account.two_factor_reset` entry to the audit journal. Passwords, API keys and
-roles are not changed. Restart Postdot afterward; if the instance requires
+roles are not changed. Restart Postdot afterward; if the installation requires
 two-factor for everyone, the person will be guided through setup at their next
 sign-in.
 
@@ -136,16 +136,16 @@ For resource observation, see [metrics](/docs/metrics). Logs default to error
 level in production; inspect a bounded interval privately before sharing redacted
 excerpts. Readiness and metrics do not prove provider connectivity or email delivery.
 
-## Publish an instance privacy policy
+## Publish an installation privacy policy
 
 The [application data notice](/docs/application-privacy) and
 [deletion guide](/docs/delete-application-data) describe standard software
-behavior. Publish an instance-specific policy and a working request contact
+behavior. Publish an installation-specific policy and a working request contact
 before using your deployment's URLs in a provider's application review.
 
 Document the following for the installation you actually run:
 
-- Your operator identity, contact details and the instance URL covered by the
+- Your operator identity, contact details and the installation URL covered by the
   policy. Identify who handles privacy and deletion requests.
 - The data you process, why you process it and the applicable basis for each use.
   Include user accounts, access grants, provider connections, authored content,
@@ -165,7 +165,7 @@ Document the following for the installation you actually run:
 Keep the policy publicly reachable without a Postdot login. Test the contact
 procedure, assign someone to handle it, and update the policy when the deployment
 or data uses change. The documentation publisher's contact address is not the
-request handler for every independently operated instance.
+request handler for every independently operated installation.
 
 For Meta, configure the actual application policy and deletion-instructions URLs
 in the app settings. The API does not provide a Meta-specific data-deletion
