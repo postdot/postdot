@@ -58,8 +58,8 @@ export interface RemoteState {
 export interface DependencyState {
     /** The latest stable Bun on npm. */
     bunLatest: string
-    /** Entries `bun outdated -r` reports, one per package name. */
-    outdated: { name: string; current: string; latest: string }[]
+    /** Entries `bun outdated -r` reports across workspaces. */
+    outdated: { name: string; current: string; update: string; latest: string }[]
 }
 
 export interface ReleaseContext {
@@ -367,20 +367,25 @@ export function readDeferrals(readFile: (file: string) => string | undefined): {
     const entries: DeferredEntry[] = []
     const problems: string[] = []
     for (const value of deferred) {
-        const entry = value as Partial<DeferredEntry>
-        const name = entry.name ?? 'an entry'
-        if (!entry.name) problems.push('an entry has no "name"')
-        if (!entry.from || !entry.to) problems.push(`${name} needs "from" and "to"`)
-        if (!entry.reason || entry.reason.trim().length < 20)
+        const entry = value as Partial<Record<keyof DeferredEntry, unknown>> | null
+        const { name, from, to, reason } = entry ?? {}
+        if (typeof name !== 'string' || !name.trim()) {
+            problems.push('an entry has no "name"')
+            continue
+        }
+        if (typeof from !== 'string' || typeof to !== 'string' || !from.trim() || !to.trim()) {
+            problems.push(`${name} needs "from" and "to" versions`)
+            continue
+        }
+        if (typeof reason !== 'string' || !reason.trim()) {
             problems.push(`${name} needs a reason that says why it waits`)
-        if (entry.name && entries.some(previous => previous.name === entry.name))
+            continue
+        }
+        if (entries.some(previous => previous.name === name)) {
             problems.push(`${name} is listed twice`)
-        entries.push({
-            name: entry.name ?? '',
-            from: entry.from ?? '',
-            to: entry.to ?? '',
-            reason: entry.reason ?? '',
-        })
+            continue
+        }
+        entries.push({ name, from, to, reason })
     }
     return { entries, problems }
 }
@@ -399,7 +404,7 @@ export function checkFreshness(context: ReleaseContext): CheckResult[] {
     if (!remote) return [skip('runtime.bun-latest', 'offline'), skip('deps.outdated', 'offline')]
     const dependencies = remote.dependencies
     if (!dependencies) {
-        const detail = 'cannot read "npm view bun version" or "bun outdated -r"'
+        const detail = 'cannot read "npm view bun@latest version" or "bun outdated -r"'
         return [fail('runtime.bun-latest', detail), fail('deps.outdated', detail)]
     }
     const results: CheckResult[] = []
@@ -417,23 +422,32 @@ export function checkFreshness(context: ReleaseContext): CheckResult[] {
         )
     }
     const { entries } = readDeferrals(context.readFile)
-    const deferred = new Set(entries.map(entry => entry.name))
-    const unexpected = dependencies.outdated.filter(entry => !deferred.has(entry.name))
-    const resolved = [...deferred].filter(
+    const deferred = new Map(entries.map(entry => [entry.name, entry]))
+    const unexpected = dependencies.outdated.filter(entry => {
+        const accepted = deferred.get(entry.name)
+        return (
+            entry.update !== entry.current ||
+            accepted?.from !== entry.current ||
+            accepted.to !== entry.latest
+        )
+    })
+    const resolved = [...deferred.keys()].filter(
         name => !dependencies.outdated.some(entry => entry.name === name)
     )
     if (dependencies.outdated.length === 0) {
         results.push(pass('deps.outdated', 'every workspace is on its latest compatible version'))
     } else if (unexpected.length > 0) {
-        const listed = unexpected.map(entry => `${entry.name} ${entry.current} -> ${entry.latest}`)
+        const listed = [
+            ...new Set(
+                unexpected.map(entry => {
+                    const target = entry.update !== entry.current ? entry.update : entry.latest
+                    return `${entry.name} ${entry.current} -> ${target}`
+                })
+            ),
+        ]
         results.push(fail('deps.outdated', `update or record: ${listSome(listed, 4)}`))
     } else {
-        results.push(
-            pass(
-                'deps.outdated',
-                `${deferred.size} recorded deferrals are the only outdated packages`
-            )
-        )
+        results.push(pass('deps.outdated', 'all outdated versions have a recorded deferral'))
     }
     if (resolved.length > 0) {
         results.push(

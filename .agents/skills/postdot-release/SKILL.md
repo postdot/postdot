@@ -17,7 +17,7 @@ Do this first, on `main`, in its own pull request, so the release pull request s
 from a current runtime and lockfile. [#167](https://github.com/postdot/postdot/issues/167)
 and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part.
 
-- Bun: read the latest stable with `npm view bun version`. Update the root
+- Bun: read the latest stable with `npm view bun@latest version`. Update the root
   `package.json` `packageManager` and `engines`, every workspace `engines.bun`, the
   `oven/bun` tags in `Dockerfile`, and the version that
   `apps/docs/content/docs/(developers)/(architecture)/contributing.mdx` names. The
@@ -30,7 +30,8 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
 - Locked dependencies: run `bun outdated -r` from the root and `npm outdated` in
   `integrations/`. Update patches and minors. Take a major only when its migration is
   small and safe; otherwise add an entry to `.github/deferred-dependencies.json` with
-  both versions, the reason and the tracking issue. The `deps.deferrals`,
+  both versions, the reason and the tracking issue. Review the deferral again if either
+  version changes. A deferral for a major leaves compatible updates required. The `deps.deferrals`,
   `deps.outdated` and `deps.deferrals-stale` preflight checks read that file.
 - Advisories: review `gh api repos/postdot/postdot/dependabot/alerts`, then run
   `bun audit` and `npm audit` in `integrations/`. Never run `bun audit fix`: it can

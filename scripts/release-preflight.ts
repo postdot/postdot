@@ -83,8 +83,10 @@ function brandHash(assets: string[]): string {
 }
 
 /** Reads the `bun outdated -r` table; the command has no machine-readable output. */
-function outdatedPackages(output: string): { name: string; current: string; latest: string }[] {
-    const rows: { name: string; current: string; latest: string }[] = []
+function outdatedPackages(
+    output: string
+): { name: string; current: string; update: string; latest: string }[] {
+    const rows: { name: string; current: string; update: string; latest: string }[] = []
     for (const line of output.split('\n')) {
         const cells = line
             .replace(/^\s*\|/, '')
@@ -92,10 +94,10 @@ function outdatedPackages(output: string): { name: string; current: string; late
             .split('|')
             .map(cell => cell.trim())
         if (cells.length < 4) continue
-        const [name, current, , latest] = cells
-        if (!name || !current || !latest) continue
+        const [name, current, update, latest] = cells
+        if (!name || !current || !update || !latest) continue
         if (name === 'Package' || name.startsWith('--')) continue
-        rows.push({ name: name.replace(/\s+\(dev\)$/, ''), current, latest })
+        rows.push({ name: name.replace(/\s+\(dev\)$/, ''), current, update, latest })
     }
     return rows
 }
@@ -168,8 +170,8 @@ function remoteState(): RemoteState | undefined {
         if (versions)
             publishedVersions[entry.name] = Array.isArray(versions) ? versions : [versions]
     }
-    const bunLatest = run('npm', ['view', 'bun', 'version']).stdout
-    const outdated = outdatedPackages(run('bun', ['outdated', '-r']).stdout)
+    const bunLatest = run('npm', ['view', 'bun@latest', 'version'])
+    const outdated = run('bun', ['outdated', '-r'])
     const head = git('rev-parse', 'HEAD').stdout
     const branch = git('branch', '--show-current').stdout
     const runs = json<
@@ -226,12 +228,13 @@ function remoteState(): RemoteState | undefined {
         publishedVersions:
             Object.keys(publishedVersions).length > 0 ? publishedVersions : undefined,
         ciJobs: jobs && Object.fromEntries(jobs.jobs.map(job => [job.name, job.conclusion])),
-        dependencies: bunLatest
-            ? {
-                  bunLatest,
-                  outdated: [...new Map(outdated.map(entry => [entry.name, entry])).values()],
-              }
-            : undefined,
+        dependencies:
+            bunLatest.ok && bunLatest.stdout && outdated.ok
+                ? {
+                      bunLatest: bunLatest.stdout,
+                      outdated: outdatedPackages(outdated.stdout),
+                  }
+                : undefined,
     }
 }
 

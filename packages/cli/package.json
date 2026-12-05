@@ -22,5 +22,8 @@
         "@types/bun": "1.4.5",
         "commander": "15.1.0",
         "typescript": "7.0.2"
+    },
+    "engines": {
+        "bun": ">=1.4.5"
     }
 }

@@ -2,7 +2,8 @@ name: CI
 
 on:
     pull_request:
-        types: [opened, synchronize, reopened, labeled, unlabeled]
+        # Retargeting can change the required suite without changing the PR head.
+        types: [opened, synchronize, reopened, labeled, unlabeled, edited]
     push:
         branches:
             - main

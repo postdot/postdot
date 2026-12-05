@@ -354,6 +354,16 @@ describe('dependency freshness', () => {
         expect(result.detail).toContain('Dockerfile:1: found Bun "1.4.4"')
     })
 
+    it('fails when one Docker stage uses an unpinned Bun image', () => {
+        const result = checkBunPins(
+            pinned({
+                ...manifests,
+                Dockerfile: 'FROM oven/bun:canary AS build\nFROM oven/bun:1.4.5-slim\n',
+            })
+        )
+        expect(result.status).toBe('fail')
+    })
+
     it('fails when a Bun pin disappears from a file it lives in', () => {
         const missingFile = { ...manifests }
         delete missingFile[contributing]
@@ -401,7 +411,10 @@ describe('dependency freshness', () => {
 
     const freshness = (
         dependencies:
-            | { bunLatest: string; outdated: { name: string; current: string; latest: string }[] }
+            | {
+                  bunLatest: string
+                  outdated: { name: string; current: string; update: string; latest: string }[]
+              }
             | undefined,
         entries: unknown[] = []
     ) =>
@@ -422,7 +435,7 @@ describe('dependency freshness', () => {
         expect(statuses(checkFreshness(freshness({ bunLatest: '1.4.6', outdated: [] })))[0]).toBe(
             'runtime.bun-latest:fail'
         )
-        const marked = { name: 'marked', current: '17.0.6', latest: '18.4.0' }
+        const marked = { name: 'marked', current: '17.0.6', update: '17.0.6', latest: '18.4.0' }
         const unrecorded = checkFreshness(freshness({ bunLatest: '1.4.5', outdated: [marked] }))
         expect(statuses(unrecorded)[1]).toBe('deps.outdated:fail')
         expect(unrecorded[1]?.detail).toContain('marked 17.0.6 -> 18.4.0')
@@ -433,6 +446,50 @@ describe('dependency freshness', () => {
                 )
             )
         ).toEqual(['runtime.bun-latest:pass', 'deps.outdated:pass'])
+    })
+
+    it('requires renewed review when a deferred package has a new target', () => {
+        const outdated = [{ name: 'marked', current: '17.0.6', update: '17.0.6', latest: '18.4.1' }]
+        const results = checkFreshness(freshness({ bunLatest: '1.4.5', outdated }, [deferredEntry]))
+        expect(statuses(results)).toContain('deps.outdated:fail')
+    })
+
+    it('requires a compatible update even when the latest major is deferred', () => {
+        const outdated = [
+            {
+                name: 'marked',
+                current: '17.0.6',
+                update: '17.0.7',
+                latest: '18.4.0',
+            },
+        ]
+        const results = checkFreshness(freshness({ bunLatest: '1.4.5', outdated }, [deferredEntry]))
+        expect(statuses(results)).toContain('deps.outdated:fail')
+    })
+
+    it('rejects invalid deferral values without crashing preflight', () => {
+        for (const entry of [
+            null,
+            { ...deferredEntry, reason: 123 },
+            { ...deferredEntry, from: {} },
+        ]) {
+            expect(checkDeferrals(deferred(deferrals([entry]))).status).toBe('fail')
+        }
+    })
+
+    it('fails when one workspace loses its Bun engine pin', () => {
+        const result = checkBunPins(pinned({ ...manifests, 'apps/web/package.json': '{}' }))
+        expect(result.status).toBe('fail')
+    })
+
+    it('fails when the root Bun engine differs from the package manager', () => {
+        const result = checkBunPins(
+            pinned({
+                ...manifests,
+                'package.json': '{"packageManager":"bun@1.4.5","engines":{"bun":">=1.4.4"}}',
+            })
+        )
+        expect(result.status).toBe('fail')
     })
 
     it('warns about a deferral that is no longer outdated', () => {

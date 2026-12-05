@@ -176,9 +176,10 @@ export interface BunPinRule {
 
 export const BUN_PIN_RULES: readonly BunPinRule[] = [
     { file: 'package.json', pattern: /"packageManager":\s*"bun@([^"]+)"/ },
+    { file: 'package.json', pattern: /"bun":\s*">=([^"]+)"/ },
     { file: 'apps/*/package.json', pattern: /"bun":\s*">=([^"]+)"/ },
     { file: 'packages/*/package.json', pattern: /"bun":\s*">=([^"]+)"/ },
-    { file: 'Dockerfile', pattern: /^FROM oven\/bun:([0-9][0-9.]*)/gm },
+    { file: 'Dockerfile', pattern: /^FROM\s+oven\/bun(?::([^\s@]+?)(?:-slim)?)?(?=[\s@]|$)/gm },
     {
         file: 'apps/docs/content/docs/(developers)/(architecture)/contributing.mdx',
         pattern: /Use Bun ([0-9][0-9.]*) or newer/,
@@ -210,7 +211,6 @@ export function findBunPinMismatches(
             mismatches.push(`${rule.file}: matched no files`)
             continue
         }
-        let found = 0
         for (const file of files) {
             const content = readFile(file)
             if (content === undefined) {
@@ -221,9 +221,10 @@ export function findBunPinMismatches(
                 rule.pattern.source,
                 rule.pattern.flags.includes('g') ? rule.pattern.flags : `${rule.pattern.flags}g`
             )
-            for (const match of content.matchAll(pattern)) {
+            const matches = [...content.matchAll(pattern)]
+            if (matches.length === 0) mismatches.push(`${file}: no Bun pin matched ${rule.pattern}`)
+            for (const match of matches) {
                 const version = match[1] ?? ''
-                found += 1
                 checked += 1
                 if (version !== expected) {
                     const line = lineNumberAt(content, match.index ?? 0)
@@ -233,7 +234,6 @@ export function findBunPinMismatches(
                 }
             }
         }
-        if (found === 0) mismatches.push(`${rule.file}: no Bun pin matched ${rule.pattern}`)
     }
     return { expected, checked, mismatches }
 }
