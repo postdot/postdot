@@ -8,7 +8,7 @@
         "@postdot/client": "workspace:*",
       },
       "devDependencies": {
-        "@autonomos/cli": "^0.8.5",
+        "@autonomos/cli": "^0.9.0",
         "@axe-core/playwright": "4.14.1",
         "@cloudflare/workers-types": "5.20261129.1",
         "@commitlint/cli": "21.3.0",
@@ -546,9 +546,9 @@
 
     "@atproto/xrpc": ["@atproto/xrpc@0.8.21", "", { "dependencies": { "@atproto/lexicon": "^0.7.22", "zod": "^3.23.8" } }, "sha512-s6+VJnhNk873SYJISlie6qxts135Mo0OtBLDFcsKqXmv4tGoVTr8PBD96IJE+9fsDR1w1+fSYNbd/H28rmD54A=="],
 
-    "@autonomos/cli": ["@autonomos/cli@0.8.5", "", { "dependencies": { "@autonomos/core": "0.8.5", "@inquirer/prompts": "^7.0.0", "commander": "^14.0.2", "picocolors": "1.1.1" }, "bin": { "autonomos": "dist/index.mjs" } }, "sha512-4UeATGzozNdpQP2SfekKONDymT6qBmVT0AVPHWyJBgOcM78a22IPyh5bYFak41mH9ykmuK5pzIcrMq1CyWV6FA=="],
+    "@autonomos/cli": ["@autonomos/cli@0.9.0", "", { "dependencies": { "@autonomos/core": "0.9.0", "@inquirer/prompts": "^7.0.0", "commander": "^14.0.2", "picocolors": "1.1.1" }, "bin": { "autonomos": "dist/index.mjs" } }, "sha512-FDEGYhgbsoUh1fxac2U6wH5vdnaBeZPCsxn8ygsXjob5Rm+9hZweMVgLsTywkF6WmSeHNWF5nD3tHdiRoAXysw=="],
 
-    "@autonomos/core": ["@autonomos/core@0.8.5", "", { "dependencies": { "js-yaml": "4.1.0", "zod": "3.24.1" } }, "sha512-A5MYwLB9qJeGMp/GHm2IGlstEwmeK8Bw2nOwZEzAEbzxzS8XNHI7dFe6x9Wg7FeNb4yYjNVcxEJ9QhRHVOHoKA=="],
+    "@autonomos/core": ["@autonomos/core@0.9.0", "", { "dependencies": { "js-yaml": "4.1.0", "zod": "3.24.1" } }, "sha512-rLQJe1jUh7VvcTx4g1rXQHFYYysF53kQHDmh80J+9MKSH0+1dZPctQpj++D/8OzdtQXRjal/MRuXC6qISeXLgg=="],
 
     "@aws-sdk/client-bedrock-runtime": ["@aws-sdk/client-bedrock-runtime@3.1127.0", "", { "dependencies": { "@aws-sdk/core": "^3.977.9", "@aws-sdk/credential-provider-node": "^3.972.82", "@aws-sdk/eventstream-handler-node": "^3.972.34", "@aws-sdk/middleware-eventstream": "^3.972.29", "@aws-sdk/middleware-websocket": "^3.972.52", "@aws-sdk/token-providers": "3.1127.0", "@aws-sdk/types": "^3.974.5", "@smithy/core": "^3.33.3", "@smithy/fetch-http-handler": "^5.7.2", "@smithy/node-http-handler": "^4.11.3", "@smithy/types": "^4.17.2", "tslib": "^2.6.2" } }, "sha512-IDl/lrPb90aH+pZFHGNDmgH9nAUQj5PlZH1sJ3w7RikctyjHSnY3oNjZhrLoaBoQn/rNK0zsP6OHEqEhj2tdLA=="],
 
