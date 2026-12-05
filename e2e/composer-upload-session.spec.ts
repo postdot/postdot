@@ -66,31 +66,48 @@ test('a session that ends mid-upload offers sign-in without losing the held crea
 }) => {
     test.setTimeout(120_000)
     const data = await accounts(page, 'default')
-    let release: () => void = () => {}
+    const uploadStarted = Promise.withResolvers<void>()
+    const uploadGate = Promise.withResolvers<void>()
     try {
         await page.goto(data.url)
         const form = page.locator('[data-new-publication-form]')
         await expect(form).not.toHaveAttribute('inert', '')
         const text = 'Text held while the upload is running'
+        const saved = page.waitForResponse(
+            response =>
+                new URL(response.url()).pathname === data.endpoint &&
+                response.request().method() === 'PUT' &&
+                response.ok()
+        )
         await page.getByRole('textbox', { name: 'Content', exact: true }).fill(text)
-        const gate = new Promise<void>(resolve => {
-            release = resolve
-        })
-        await page.route(`**/api/projects/${data.project.id}/media/uploads/**`, async route => {
-            if (route.request().method() !== 'PUT') return route.continue()
-            await gate
-            await route.continue()
-        })
+        await saved
+
+        const uploadPath = `/api/projects/${data.project.id}/media/uploads/`
+        await page.route(
+            url => url.pathname.startsWith(uploadPath),
+            async route => {
+                if (route.request().method() !== 'PUT') return route.continue()
+                uploadStarted.resolve()
+                await uploadGate.promise
+                await route.continue()
+            }
+        )
         await page.locator('input[type=file]').setInputFiles(file)
+        await uploadStarted.promise
+        await waitForStoredUpload(page, data.owner.id)
         await expect(
             page.getByRole('button', { name: 'Save as draft', exact: true })
         ).toBeDisabled()
 
         expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
-        release()
-
-        // The refused upload, or the next autosave, must surface the sign-in continuation.
-        await page.getByRole('textbox', { name: 'Content', exact: true }).fill(`${text}!`)
+        const refusedUpload = page.waitForResponse(
+            response =>
+                new URL(response.url()).pathname.startsWith(uploadPath) &&
+                response.request().method() === 'PUT' &&
+                response.status() === 401
+        )
+        uploadGate.resolve()
+        await refusedUpload
         const signIn = page.getByRole('button', { name: 'Sign in again', exact: true })
         await expect(signIn).toBeVisible()
         await expect(form).toHaveAttribute('inert', '')
@@ -106,8 +123,14 @@ test('a session that ends mid-upload offers sign-in without losing the held crea
         await expect(page).toHaveURL(data.url)
         await expect(page.locator('[data-new-publication-restored]')).toBeVisible()
         await expect(page.getByRole('textbox', { name: 'Content', exact: true })).toHaveText(text)
+        const files = page.locator('[data-media-upload-recovery]')
+        await expect(files).toBeVisible()
+        await files.getByRole('button', { name: 'Resume', exact: true }).click()
+        await expect(
+            page.getByRole('button', { name: `Remove ${file.name}`, exact: true })
+        ).toHaveCount(1)
     } finally {
-        release()
+        uploadGate.resolve()
         await data.close()
     }
 })
@@ -162,6 +185,13 @@ test('a library read refused by an ended session offers sign-in from the compose
         await expect(
             page.getByRole('button', { name: `Remove ${file.name}`, exact: true })
         ).toHaveCount(1)
+        await expect
+            .poll(
+                async () =>
+                    (await (await page.request.get(data.endpoint)).json()).draft?.content
+                        .sourceMedia
+            )
+            .toHaveLength(1)
         await page.getByRole('button', { name: 'Add media', exact: true }).click()
         const dialog = page.getByRole('dialog')
         await expect(dialog.getByText(file.name)).toBeVisible()
