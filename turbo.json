@@ -6,7 +6,8 @@
         "bunfig.toml",
         "oxfmt.config.ts",
         "oxlint.config.ts",
-        "scripts/i18n-*.ts"
+        "scripts/i18n-*.ts",
+        "scripts/provider-neutrality.ts"
     ],
     "tasks": {
         "build": {

@@ -114,26 +114,30 @@ try {
 
 // Changesets creates local tags for successful publishes. Wait for the public
 // metadata before pushing them, without blocking n8n on initial CLI staging.
+// A version npm reports as already published gets no local tag; push the others
+// first so one missing tag cannot strand the rest, then require a repair.
+const hasTag = tag =>
+    spawnSync('git', ['show-ref', '--verify', '--quiet', `refs/tags/${tag}`]).status === 0
 const releases = ready.plan.flat()
 await waitForPublishedReleases(releases)
-if (releases.length > 0) {
-    execFileSync(
-        'git',
-        [
-            'push',
-            '--atomic',
-            'origin',
-            ...releases.map(({ name, version }) => `refs/tags/${name}@${version}`),
-        ],
-        { stdio: 'inherit' }
-    )
+const releaseTags = releases.map(({ name, version }) => `${name}@${version}`)
+const tagged = releaseTags.filter(hasTag)
+if (tagged.length > 0) {
+    execFileSync('git', ['push', '--atomic', 'origin', ...tagged.map(tag => `refs/tags/${tag}`)], {
+        stdio: 'inherit',
+    })
 }
 
 // A retry after npm accepted a version cannot infer its publication commit from
 // the current checkout. Require a provenance-backed repair if its tag is missing.
-for (const { name, version } of manifests) {
-    if (!registered.get(name)?.versions?.[version]) continue
-    const tag = `${name}@${version}`
-    if (spawnSync('git', ['show-ref', '--verify', '--quiet', `refs/tags/${tag}`]).status !== 0)
-        throw new Error(`Missing tag ${tag}. Verify npm publication provenance before creating it.`)
-}
+const missing = [
+    ...releaseTags.filter(tag => !tagged.includes(tag)),
+    ...manifests
+        .filter(({ name, version }) => registered.get(name)?.versions?.[version])
+        .map(({ name, version }) => `${name}@${version}`)
+        .filter(tag => !hasTag(tag)),
+]
+if (missing.length > 0)
+    throw new Error(
+        `Missing tag ${missing.join(', ')}. Verify npm publication provenance before creating it.`
+    )

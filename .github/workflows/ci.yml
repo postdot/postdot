@@ -74,6 +74,9 @@ jobs:
                               integrations/*)
                                   # The independent npm packages workflow checks this workspace.
                                   [[ "$static" != prose ]] || static=affected ;;
+                              e2e/fixtures/*)
+                                  # API unit tests read browser fixtures outside the Turbo graph.
+                                  static=full; product=true; postgres=full; recovery=true; upgrade=true ;;
                               e2e/*)
                                   [[ "$static" != prose ]] || static=affected
                                   product=true ;;
