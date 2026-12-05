@@ -209,6 +209,10 @@ the edge result. Use your CDN's origin-side diagnostics to check what it negotia
 With Cloudflare Tunnel, check the edge-to-connector transport and the connector's
 configured origin URL separately. A loopback or private proxy-to-Postdot HTTP hop
 has no TLS handshake. Keep that listener reachable only by the intended proxy.
+See [Origin TLS] and [Cloudflare Tunnel] for those deployment paths.
+
+[Origin TLS]: https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-to-origin/
+[Cloudflare Tunnel]: https://developers.cloudflare.com/tunnel/
 
 ### Caddy hybrid settings
 
@@ -216,7 +220,7 @@ Use Caddy 2.10 or later built with Go 1.24 or later. These builds include the hy
 group by default. If your site sets an explicit list, include the hybrid group and
 classical fallbacks. For example, add this inside the site's block:
 
-```caddyfile
+```
 tls {
     curves x25519mlkem768 x25519 secp256r1
 }
@@ -247,7 +251,7 @@ With the HTTPS router enabled, leave `curvePreferences` unset in its effective
 TLS options, including the default options if the router inherits them. Go supplies
 the hybrid and classical groups. This configuration was verified on
 `traefik:v3.7.20` with Go 1.27.4. See
-[Traefik's TLS options](https://doc.traefik.io/traefik/reference/routing-configuration/http/tls/tls-options/).
+[Traefik's TLS algorithms](https://doc.traefik.io/traefik/security/tls-algorithms/).
 
 ### Check the negotiated group
 

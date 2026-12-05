@@ -25,10 +25,8 @@ converted automatically at startup.
   `POSTDOT_PUBLISHER_ENCRYPTION_KEY` and its key ID. Connected provider
   accounts are stored encrypted with that key, and sessions depend on the auth
   secret.
-- **A backup.** On SQLite, run `backup --media` as described in
-  [Installation](/docs/installation#backup-and-restoration). On PostgreSQL, use
-  `pg_dump`. The commands below never change the source, but keep the backup
-  until the new installation is verified.
+- **A backup.** Follow [Backups and recovery](/docs/operations) for your current database
+  and media stores. Keep the backup until you verify the new installation.
 - **An empty target.** A PostgreSQL database that you created empty, owned by
   the user in `POSTDOT_DATABASE_URL`, or a SQLite path where no file exists yet.
 - **Every server stopped.** The commands refuse to run while a server uses the

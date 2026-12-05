@@ -330,11 +330,9 @@ PostgreSQL **and** S3-compatible media, several servers may share the database,
 for availability and rolling updates. See
 [PostgreSQL operations](/docs/postgresql) for that setup, backups and upgrades.
 
-With PostgreSQL, the `backup` and `restore` commands below do not apply: they work
-on the SQLite file. Back up the database with your PostgreSQL tooling (for example
-`pg_dump`) together with the media storage, and keep the encryption key separately
-as described below. To move an existing installation between SQLite and PostgreSQL,
-see [Move between SQLite and PostgreSQL](/docs/transfer).
+For PostgreSQL backups, follow [Backups and recovery](/docs/operations). To move an
+existing installation between SQLite and PostgreSQL, see
+[Move between SQLite and PostgreSQL](/docs/transfer).
 
 ## Resource use
 
@@ -350,48 +348,9 @@ Postdot and use their own resources.
 
 ## Backup and restoration
 
-Backup scheduling, off-host storage and retention belong to the administrator.
-Postdot offers a consistent portable bundle containing SQLite and stored media.
-Preserve deployment secrets separately; they are not included in the bundle.
-
-### Create and copy a backup
-
-Create a uniquely named backup while Postdot is running, then copy it outside the
-application volume:
-
-```sh
-docker compose exec postdot mkdir -p /data/backups
-docker compose exec postdot bun /app/postdot.js backup --media --output /data/backups/pre-update.bundle
-umask 077
-mkdir -p backups
-docker compose cp postdot:/data/backups/pre-update.bundle ./backups/
-```
-
-`compose exec` runs the explicit Bun command; `compose run` below uses the
-normal image entrypoint.
-
-Protect the host backup directory and move the copied bundle to independent
-storage. A backup left only in `/data` does not protect against loss of that volume.
-Use a new output name for each backup. Inspect a representative restore periodically;
-a successful backup alone does not prove your recovery procedure.
-
-### Restore and review before resuming
-
-Stop the application before restoring. The commands below use the bundle still
-available under `/data/backups`:
-
-```sh
-docker compose stop postdot
-docker compose run --rm --no-deps postdot restore --media --input /data/backups/pre-update.bundle
-docker compose up -d --wait
-```
-
-`compose run` applies the normal image entrypoint. Restoration enables **recovery
-hold**: sign in, inspect recovered publications and provider-side effects, then
-explicitly resume through Administration. Restoring local history cannot undo
-remote publications and may otherwise repeat work performed after the snapshot.
-For off-host bundles and externally restored databases, follow the
-[backup and restoration boundary](/docs/operations).
+Use [Backups and recovery](/docs/operations) to make an encrypted off-host copy
+of your database, media and optional Assistant transcripts. The guide covers both
+SQLite and PostgreSQL and walks through restoring into a separate installation.
 
 ## Update and rollback
 
@@ -416,8 +375,9 @@ curl --fail http://127.0.0.1:3000/ready
 A failed update is not a reason to delete the volume. Returning to an older image
 alone may fail after database migrations; schema downgrade is not supported.
 Rollback requires a compatible image **and** its pre-update data/configuration,
-with restoration and recovery hold as above. Consult the target release record
-for validated upgrade paths and platform acceptance.
+using the [restore procedure](/docs/operations#verify-a-restore). For SQLite, inspect
+[recovery hold](/docs/operations#inspect-recovery-hold-before-resuming) before resuming.
+Consult the target release record for validated upgrade paths and platform acceptance.
 
 ## Move from the Postbot names
 

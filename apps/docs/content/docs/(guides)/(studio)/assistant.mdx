@@ -309,8 +309,8 @@ happens at the provider or on your model server.
 
 Each conversation has a durable file in the person’s storage under the `assistant` folder,
 `/data/assistant` in the standard Compose installation. `POSTDOT_ASSISTANT_DIRECTORY` moves
-it. The [backup command](/docs/installation#backup-and-restoration) does not include these
-files. Back up the assistant folder separately if you plan to restore conversation transcripts.
+it. The SQLite `backup` command doesn't include these files.
+[Backups and recovery](/docs/operations#assistant-transcripts) shows how to capture them.
 
 With PostgreSQL and S3 media, the elected Postdot server opens the conversation files.
 Other servers relay Studio requests to it. One replica uses its own directory and needs no
