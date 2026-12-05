@@ -42,5 +42,6 @@ release pull request versions them.
 
 - A failing `release:preflight` check, CI job or upgrade acceptance.
 - From 1.0, a known exploitable advisory. Before 1.0 an advisory can be accepted when the
-  release worklog documents it.
+  owner agrees, the release worklog and the deferred-work issue document it, and the release
+  notes name it under **Known issue**.
 - No owner approval of the exact SHA to publish.
