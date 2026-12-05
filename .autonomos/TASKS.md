@@ -6,7 +6,6 @@
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
 - [/] **[RELEASE-994]** Publish Postdot 0.2.0 `Priority: 🟠` `Complexity: M` [Worklog](worklogs/2026-12-05-RELEASE-994.md)
-- [x] **[RELEASE-957]** Publish Postdot 0.1.0-alpha.16 (PR #163) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](archive/alpha-16/worklogs/2026-12-04-RELEASE-957.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction

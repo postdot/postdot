@@ -17,6 +17,13 @@ function verifyIdentity(environment = process.env) {
     )
         throw new Error('Publish only through postdot/postdot npm-publish.yml on main')
 }
+// Stable 0.x releases only (ADR-093). Every package publishes under `latest`, so a
+// prerelease would reach every unpinned install; publishing one again needs its own
+// dist-tag first. Ranges, tags, build metadata and leading zeros are refused.
+const releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+function isReleaseVersion(version) {
+    return typeof version === 'string' && releaseVersion.test(version)
+}
 function verifyMetadata(directory) {
     const pkg = JSON.parse(readFileSync(resolve(directory, 'package.json'), 'utf8'))
     if (
@@ -27,8 +34,8 @@ function verifyMetadata(directory) {
         !pkg.publishConfig.provenance
     )
         throw new Error('Unexpected package identity, visibility, registry or provenance')
-    if (!/^\d+\.\d+\.\d+-alpha\.\d+$/.test(pkg.version) || pkg.publishConfig.tag !== 'latest')
-        throw new Error('Only explicitly versioned alpha packages may be released')
+    if (!isReleaseVersion(pkg.version) || pkg.publishConfig.tag !== 'latest')
+        throw new Error('Only an exact stable version (such as 0.1.0) is released, under "latest"')
     return pkg
 }
 function verifyPackage(directory, environment = process.env) {
@@ -54,4 +61,4 @@ function verifyPackage(directory, environment = process.env) {
     }
     return pkg
 }
-module.exports = { verifyIdentity, verifyPackage, verifyMetadata }
+module.exports = { isReleaseVersion, verifyIdentity, verifyPackage, verifyMetadata }

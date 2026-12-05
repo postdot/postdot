@@ -13,7 +13,7 @@ import {
 } from '../scripts/release-files.mjs'
 
 const require = createRequire(import.meta.url)
-const { verifyIdentity, verifyPackage } = require('../scripts/verify-release.cjs')
+const { isReleaseVersion, verifyIdentity, verifyPackage } = require('../scripts/verify-release.cjs')
 const root = resolve(import.meta.dir, '../..')
 const node = process.env.POSTDOT_CLI_NODE ?? Bun.which('node') ?? process.execPath
 const identity = {
@@ -46,6 +46,26 @@ test('routine publication requires the existing main-workflow identity and refus
         expect(() =>
             verifyPackage(packageDirectories.get('@postdot/cli'), { ...identity, ...change })
         ).toThrow()
+})
+
+test('only exact stable versions are released', () => {
+    for (const version of ['0.1.0', '0.2.0', '1.0.0', '0.10.12'])
+        expect(isReleaseVersion(version)).toBe(true)
+    for (const version of [
+        '0.1.0-alpha.12',
+        '0.2.0-rc.1',
+        '0.2.0+build.1',
+        '^0.2.0',
+        '~0.2.0',
+        '0.2.x',
+        '01.2.0',
+        'latest',
+        'v0.2.0',
+        '0.2',
+        '',
+        undefined,
+    ])
+        expect(isReleaseVersion(version)).toBe(false)
 })
 
 test('first staging is an explicit CLI-only manual dispatch, never an n8n token fallback', () => {
@@ -137,7 +157,7 @@ for (const packageName of ['@postdot/cli', '@postdot/n8n-nodes-postdot']) {
             save('package-lock.json', { lockfileVersion: 3, packages: {} })
             for (const [name, path] of packageDirectories) {
                 const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8'))
-                pkg.version = name === '@postdot/cli' ? '0.1.0-alpha.0' : '0.1.0-alpha.2'
+                pkg.version = name === '@postdot/cli' ? '0.1.0' : '0.1.2'
                 save(`${name === '@postdot/cli' ? 'cli' : 'n8n'}/package.json`, pkg)
             }
             save('.changeset/config.json', {
@@ -149,11 +169,6 @@ for (const packageName of ['@postdot/cli', '@postdot/n8n-nodes-postdot']) {
                     'integrations/node_modules/@changesets/cli/dist/changelog.mjs'
                 ),
             })
-            save('.changeset/pre.json', { mode: 'pre', tag: 'alpha' })
-            save(
-                '.changeset/pre/consumed-n8n.md',
-                '---\n"@postdot/n8n-nodes-postdot": patch\n---\n\nPrevious package guide.\n'
-            )
             save(
                 '.changeset/new-package.md',
                 `---\n"${packageName}": patch\n---\n\nRelease package independently.\n`
@@ -186,10 +201,10 @@ for (const packageName of ['@postdot/cli', '@postdot/n8n-nodes-postdot']) {
             expect(status, `${stdout}\n${stderr}`).toBe(0)
             expect(
                 JSON.parse(readFileSync(join(directory, 'cli/package.json'), 'utf8')).version
-            ).toBe(packageName === '@postdot/cli' ? '0.1.0-alpha.1' : '0.1.0-alpha.0')
+            ).toBe(packageName === '@postdot/cli' ? '0.1.1' : '0.1.0')
             expect(
                 JSON.parse(readFileSync(join(directory, 'n8n/package.json'), 'utf8')).version
-            ).toBe(packageName === '@postdot/n8n-nodes-postdot' ? '0.1.0-alpha.3' : '0.1.0-alpha.2')
+            ).toBe(packageName === '@postdot/n8n-nodes-postdot' ? '0.1.3' : '0.1.2')
         } finally {
             rmSync(directory, { recursive: true, force: true })
         }
@@ -197,7 +212,7 @@ for (const packageName of ['@postdot/cli', '@postdot/n8n-nodes-postdot']) {
 }
 
 test('release visibility tolerates registry errors and versions that appear late', async () => {
-    const release = { name: '@postdot/cli', version: '0.1.0-alpha.12' }
+    const release = { name: '@postdot/cli', version: '0.1.0' }
     const responses = [
         new Error('npm unavailable'),
         { versions: {} },
@@ -215,8 +230,8 @@ test('release visibility tolerates registry errors and versions that appear late
 })
 
 test('release visibility fails with the package and version when the registry never confirms it', async () => {
-    const release = { name: '@postdot/cli', version: '0.1.0-alpha.12' }
+    const release = { name: '@postdot/cli', version: '0.1.0' }
     await expect(waitForPublishedReleases([release], async () => null, [0])).rejects.toThrow(
-        '@postdot/cli@0.1.0-alpha.12'
+        '@postdot/cli@0.1.0'
     )
 })
