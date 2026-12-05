@@ -23,15 +23,16 @@ import {
     type ReleaseContext,
     type RemoteState,
 } from './release/checks'
-import { latestPublishedRelease, RELEASES_FILE, resolveRuleFiles } from './release/pins'
+import {
+    latestPublishedRelease,
+    PACKAGE_MANIFESTS as PACKAGES,
+    RELEASES_FILE,
+    resolveRuleFiles,
+} from './release/pins'
 
 const ROOT = resolve(import.meta.dir, '..')
 const METADATA_FILE = '.github/release-metadata.json'
 const REPOSITORY = 'postdot/postdot'
-const PACKAGES = [
-    { name: '@postdot/cli', manifest: 'integrations/cli/package.json' },
-    { name: '@postdot/n8n-nodes-postdot', manifest: 'integrations/n8n/package.json' },
-]
 
 const { values: options } = parseArgs({
     options: {

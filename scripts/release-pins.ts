@@ -15,10 +15,13 @@ import { parseArgs } from 'node:util'
 
 import {
     completeReleaseSection,
+    findPackagePinMismatches,
     findPinMismatches,
     formatReleaseDate,
     latestPublishedRelease,
+    PACKAGE_PINS,
     PIN_RULES,
+    readPackageVersions,
     RELEASES_FILE,
     replacePin,
     resolveRuleFiles,
@@ -94,7 +97,26 @@ for (const rule of PIN_RULES) {
     }
 }
 
-const mismatches = findPinMismatches(latest, read, file => resolveRuleFiles(file, ROOT))
+// The packages publish when this pull request merges, so the guides name the manifests.
+const packages = readPackageVersions(read)
+for (const rule of PACKAGE_PINS) {
+    const packageVersion = packages[rule.name]
+    if (packageVersion === undefined) continue
+    for (const file of resolveRuleFiles(rule.file, ROOT)) {
+        const content = read(file)
+        if (content === undefined) continue
+        const updated = replacePin(content, rule.pattern, packageVersion)
+        if (updated !== content) {
+            writeFileSync(resolve(ROOT, file), updated)
+            changed.add(file)
+        }
+    }
+}
+
+const mismatches = [
+    ...findPinMismatches(latest, read, file => resolveRuleFiles(file, ROOT)),
+    ...findPackagePinMismatches(packages, read, file => resolveRuleFiles(file, ROOT)),
+]
 console.log(`Pinned ${version} (${digest}) in ${changed.size} files:`)
 for (const file of [...changed].sort()) console.log(`  ${file}`)
 if (mismatches.length > 0) {

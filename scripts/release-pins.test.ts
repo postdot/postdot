@@ -4,10 +4,12 @@ import { resolve } from 'node:path'
 
 import {
     completeReleaseSection,
+    findPackagePinMismatches,
     findPinMismatches,
     formatReleaseDate,
     latestPublishedRelease,
     parseReleaseSections,
+    readPackageVersions,
     RELEASES_FILE,
     replacePin,
     resolveRuleFiles,
@@ -23,6 +25,38 @@ function read(file: string): string | undefined {
 test('every current release pin matches the latest release in releases.mdx', () => {
     const latest = latestPublishedRelease(read(RELEASES_FILE) ?? '')
     expect(findPinMismatches(latest, read, file => resolveRuleFiles(file, ROOT))).toEqual([])
+})
+
+test('every package pin names the version its manifest publishes', () => {
+    const versions = readPackageVersions(read)
+    expect(findPackagePinMismatches(versions, read, file => resolveRuleFiles(file, ROOT))).toEqual(
+        []
+    )
+})
+
+test('a guide that names another package version is a mismatch', () => {
+    const files: Record<string, string> = {
+        'integrations/cli/package.json': '{ "version": "0.2.0" }',
+        'integrations/n8n/package.json': '{ "version": "0.2.0" }',
+        'apps/docs/content/docs/(developers)/(clients)/cli-reference.mdx':
+            'The latest published package is `@postdot/cli@0.1.0`.',
+        'apps/docs/content/docs/(developers)/(clients)/n8n.mdx':
+            'The current package for self-hosted n8n is `0.2.0`.',
+        'scripts/qualify-public-cli.ts':
+            "package: { type: 'string', default: '@postdot/cli@0.2.0' },",
+    }
+    const file = (path: string) => files[path]
+    expect(readPackageVersions(file)).toEqual({
+        '@postdot/cli': '0.2.0',
+        '@postdot/n8n-nodes-postdot': '0.2.0',
+    })
+    const mismatches = findPackagePinMismatches(readPackageVersions(file), file, pattern =>
+        pattern in files ? [pattern] : []
+    )
+    expect(mismatches).toEqual([
+        'apps/docs/content/docs/(developers)/(clients)/cli-reference.mdx:1: ' +
+            'found @postdot/cli "0.1.0", expected "0.2.0"',
+    ])
 })
 
 test('every published release names its release date', () => {
