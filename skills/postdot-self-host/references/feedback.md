@@ -1,6 +1,7 @@
 # Operator feedback
 
-Keep reports local unless the user asks to submit them. Explain encountered
+Keep reports local. If the user wants to share one with the maintainers, follow
+[public report](public-report.md): the user submits it. Explain encountered
 failures as well as workarounds; do not silently repair around a defect and call
 the original workflow successful. Distinguish product bugs, missing configuration,
 provider restrictions and uncertain diagnoses.

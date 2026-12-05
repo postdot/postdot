@@ -49,5 +49,15 @@ credentials or disable security checks to make a failing request succeed.
 Read [report](references/report.md) for the local feedback format. Include the
 reproduction, impact, evidence, uncertainty, attempted remedy and verification.
 Report a workaround separately from a fix. Do not close an issue merely because
-it stopped reproducing. Keep the report local unless submission was requested;
-preparing feedback is not authorization to open a GitHub issue or send logs.
+it stopped reproducing. Keep the report local. Preparing feedback is not
+authorization to open a GitHub issue or send logs.
+
+## Optional report to the maintainers
+
+When you run into a concrete Postdot problem, such as a failing install step, a version
+that doesn't match the docs, a missing guide, a bug or a missing feature, you can offer the
+user once to report it to the Postdot maintainers. If they decline or don't answer, carry
+on. If they agree, follow [public report](references/public-report.md): draft it locally,
+remove private details, show the exact text, the public GitHub destination and the account
+that would post it. The user edits and submits it through the matching issue form; you don't
+submit it. A possible security problem goes through the private route in SECURITY.md.
