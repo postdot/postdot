@@ -808,3 +808,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[AI-788]** Write threads, replies and quotes in structured fields, not text markers (GH #147) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04`
 - [x] **[UX-955]** Clean up after splitting a post into a thread (GH #155) `Priority: 🔵` `Complexity: L` `Completed: 2026-12-04`
 - [x] **[AI-791]** Preserve intentional single-post text after a structure warning (GH #154) `Priority: 🟠` `Complexity: S` `Completed: 2026-12-04`
+
+## Closed 2026-12-05
+
+- [x] **[SEC-985]** Audit post-quantum exposure `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05`
