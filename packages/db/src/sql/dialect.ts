@@ -19,7 +19,10 @@ export function normalizeStatementSql(text: string, dialect: SqlDialect): string
     let mode: 'unnumbered' | 'numbered' | null = null
     let unnumberedIndex = 0
     const numberedIndices = new Set<number>()
-    let out = ''
+    // Keep spans between parameters intact instead of building a rope per SQL character.
+    const fragments: string[] = []
+    const prefix = dialect === 'postgres' ? '$' : '?'
+    let spanStart = 0
     let index = 0
 
     while (index < text.length) {
@@ -27,7 +30,6 @@ export function normalizeStatementSql(text: string, dialect: SqlDialect): string
 
         // Single-quoted string literal ('...' with '' escapes)
         if (ch === "'") {
-            const start = index
             index += 1
             while (index < text.length) {
                 if (text[index] === "'") {
@@ -40,13 +42,11 @@ export function normalizeStatementSql(text: string, dialect: SqlDialect): string
                 }
                 index += 1
             }
-            out += text.slice(start, index)
             continue
         }
 
         // Double-quoted identifier ("..." with "" escapes)
         if (ch === '"') {
-            const start = index
             index += 1
             while (index < text.length) {
                 if (text[index] === '"') {
@@ -59,30 +59,25 @@ export function normalizeStatementSql(text: string, dialect: SqlDialect): string
                 }
                 index += 1
             }
-            out += text.slice(start, index)
             continue
         }
 
         // Line comment (-- ...)
         if (ch === '-' && text[index + 1] === '-') {
-            const start = index
             index += 2
             while (index < text.length && text[index] !== '\n') {
                 index += 1
             }
-            out += text.slice(start, index)
             continue
         }
 
         // Block comment (/* ... */)
         if (ch === '/' && text[index + 1] === '*') {
-            const start = index
             index += 2
             while (index < text.length && !(text[index] === '*' && text[index + 1] === '/')) {
                 index += 1
             }
             if (index < text.length) index += 2
-            out += text.slice(start, index)
             continue
         }
 
@@ -109,7 +104,10 @@ export function normalizeStatementSql(text: string, dialect: SqlDialect): string
                 mode = 'numbered'
                 const paramNumber = Number(digits)
                 numberedIndices.add(paramNumber)
-                out += dialect === 'postgres' ? `$${paramNumber}` : `?${paramNumber}`
+                if (dialect === 'postgres') {
+                    fragments.push(text.slice(spanStart, index), `${prefix}${paramNumber}`)
+                    spanStart = digitEnd
+                }
                 index = digitEnd
                 continue
             }
@@ -121,12 +119,12 @@ export function normalizeStatementSql(text: string, dialect: SqlDialect): string
             }
             mode = 'unnumbered'
             unnumberedIndex += 1
-            out += dialect === 'postgres' ? `$${unnumberedIndex}` : `?${unnumberedIndex}`
+            fragments.push(text.slice(spanStart, index), `${prefix}${unnumberedIndex}`)
+            spanStart = index + 1
             index += 1
             continue
         }
 
-        out += ch
         index += 1
     }
 
@@ -140,7 +138,9 @@ export function normalizeStatementSql(text: string, dialect: SqlDialect): string
         }
     }
 
-    return out
+    if (fragments.length === 0) return text
+    fragments.push(text.slice(spanStart))
+    return fragments.join('')
 }
 
 function validateJsonPath(path: readonly [string, ...string[]]): void {

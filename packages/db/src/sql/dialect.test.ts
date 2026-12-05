@@ -54,6 +54,12 @@ describe('SQL dialect module', () => {
             `select 'literal ?2 with ''?'' escaped' as "col?1""?2"`
         )
         expect(normalizeStatementSql(sql, 'postgres')).toContain('where id = $1 and state = $2')
+        expect(normalizeStatementSql(sql, 'postgres')).toBe(
+            sql.replace('where id = ?1 and state = ?2', 'where id = $1 and state = $2')
+        )
+        expect(normalizeStatementSql(sql, 'sqlite')).toBe(sql)
+        expect(normalizeStatementSql('?', 'postgres')).toBe('$1')
+        expect(normalizeStatementSql("select '?' || ?", 'sqlite')).toBe("select '?' || ?1")
     })
 
     test('rejects mixed numbered and unnumbered placeholders, zero indices, and gaps', () => {
