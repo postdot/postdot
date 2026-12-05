@@ -5,10 +5,9 @@ description: One server runtime, several ways to use it.
 
 ## Runtime
 
-The Bun/Elysia API owns authorization, publication state, scheduling and execution.
-SQLite or PostgreSQL persists application state and durable work. The standard production image
-also serves the built Studio assets, so the browser client does not require a
-second running service.
+Run the standard production image to serve Studio and the API from one service.
+The Bun/Elysia API handles authorization, publication state, scheduling and
+execution. SQLite or PostgreSQL stores application state and durable work.
 
 `POSTDOT_WEB_ENABLED=false` disables only Studio file serving. An external static
 Studio can use the same public HTTPS origin through a streaming proxy; see
