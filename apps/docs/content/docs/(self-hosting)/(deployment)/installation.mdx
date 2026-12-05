@@ -10,7 +10,7 @@ the source code.
 
 Postdot is on 0.x: each release is tested on upgrade, and a minor version can still change
 how things work, with migration notes. Back up before each upgrade and read the
-[release notes](/docs/releases) first; [stability](/docs/stability) explains the promise. The current release is `0.1.0-alpha.16`.
+[release notes](/docs/releases) first; [stability](/docs/stability) explains the promise. The current release is `0.2.0`.
 
 ## First installation
 
@@ -21,7 +21,7 @@ with three new secrets:
 
 ```sh
 mkdir postdot && cd postdot
-POSTDOT_SOURCE=1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93
+POSTDOT_SOURCE=87a3982bc944d205a3cd558431e7a8d2c1a887bc
 curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
 curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
 cp compose.env.example .env
@@ -42,7 +42,7 @@ change `POSTDOT_HTTP_PORT` and the port in **both** origin variables in `.env`.
 ### 2. Pull, start and check readiness
 
 ```sh
-printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.1.0-alpha.16\n' >> .env
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.2.0\n' >> .env
 docker compose config --quiet
 docker compose pull
 docker compose up -d --no-build --wait
@@ -73,21 +73,21 @@ through it. Invite other people from Studio.
 
 ### Pin and verify this release
 
-The image `ghcr.io/postdot/postdot:0.1.0-alpha.16` is published for Linux AMD64 and ARM64,
+The image `ghcr.io/postdot/postdot:0.2.0` is published for Linux AMD64 and ARM64,
 and each release is checked on both by upgrading the previous release's data and restoring
 its backup. The [release notes](/docs/releases) link to those runs.
 
 To pin the exact content, replace the tag in `POSTDOT_IMAGE` with
-`ghcr.io/postdot/postdot@sha256:fc7dc7fad87a00357debc79ea4a71ee5bb2d1dca25e62b7ea76d4aac34185432`.
+`ghcr.io/postdot/postdot@sha256:dc5baf19458e1184674aabed074bb81b8f7ba68d12c7a3913eef0e3b1945fb86`.
 The deployment files above come from the image's
-[source revision](https://github.com/postdot/postdot/tree/1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93).
+[source revision](https://github.com/postdot/postdot/tree/87a3982bc944d205a3cd558431e7a8d2c1a887bc).
 
 To build the image yourself, clone the repository in a separate folder:
 
 ```sh
 git clone https://github.com/postdot/postdot.git postdot-source
 cd postdot-source
-git checkout 1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93
+git checkout 87a3982bc944d205a3cd558431e7a8d2c1a887bc
 ```
 
 Create `.env` there as in step 1, leave `POSTDOT_IMAGE` unset, run `docker compose build`,
