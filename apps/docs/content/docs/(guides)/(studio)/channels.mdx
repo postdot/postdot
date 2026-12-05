@@ -1,11 +1,11 @@
 ---
 title: Channel profiles
-description: Define destination requirements and review changes without rewriting existing publications.
+description: Set a channel’s content rules and review how changes affect pending publications.
 ---
 
-A channel describes what a destination accepts. Its publisher connection is a
-separate responsibility: a valid content profile does not establish connection
-readiness or delivery success. Manual channels need no publisher.
+Use a channel's content rules to decide what you can send to a destination. For
+automatic publishing, check the account connection and the delivery result
+separately. You can publish by hand without a publisher.
 
 To reuse a destination across projects, follow [Share a channel](/docs/shared-channels).
 That guide also covers cadence, management transfer and moving pending work.
@@ -16,7 +16,7 @@ How a channel is published and which platform it follows are two separate choice
 When you add a channel, pick its platform, then choose **Publishing**:
 **Automatically** connects your account so Postdot posts for you, **By hand** keeps
 the platform's limits, thread messages and preview while you post yourself. Postdot
-reminds you when a post is due; you copy each message from the preview, in order,
+reminds you when a post is due. Copy each message from the preview in order,
 publish it on the platform and mark it published with its link.
 
 **Other (publish by hand)** stays available for places no built-in platform covers.
@@ -31,10 +31,10 @@ when creating a channel (`postdot channels create --execution-mode manual`), and
 
 ## Edit represented requirements
 
-Use Channels to create or edit a destination. Built-in providers own their native
-constraints. Custom content forms expose supported text, title and attachment
-controls, with a local composer preview. The preview sends nothing and does not
-change existing publication content.
+Open **Channels** to create or edit a destination. Each built-in provider sets its
+own limits. For a custom channel, use the available text, title and attachment
+controls and check the result in the local composer preview. Previewing leaves
+existing publications untouched and sends nothing.
 
 Read required/optional states, units and limit explanations before saving. An
 absent title is different from an empty required title. A count shown without a
@@ -47,14 +47,14 @@ unrepresented rules. Server validation remains authoritative.
 
 ## Review, assess and activate
 
-For an existing channel, save a draft and review the changes against the active
-profile. Run the impact assessment before activation. Editing the proposal can
-invalidate an earlier assessment; reread affected publications and current
-validation results. Activation does not silently rewrite immutable execution
-targets. Adopting a changed profile in a publication remains an explicit action.
+For an existing channel, save a draft of the rules and compare it with the active
+rules. Check which publications the change affects before you activate it. If you
+edit the draft rules, check the affected publications and validation results again.
+Postdot keeps the versions already selected for delivery. Choose explicitly where
+you want a publication to adopt the changed rules.
 
-A failed refresh after a successful activation does not prove activation failed.
-Inspect the current active version before submitting another change.
+If the page fails to refresh after you activate the rules, check which rules
+are active before you submit the change again.
 
 ## Update built-in requirements
 
@@ -71,13 +71,15 @@ API keys with `channel:manage`, MCP clients and the CLI can do the same:
 and `POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI
 `postdot channels upgrade-profile --confirm`) applies it.
 
-New work uses the activated profile. Existing draft text and selected target
-revisions remain intact. A shorter limit can leave one publication compatible
-while putting a longer one into review. Postdot does not truncate either content.
+Postdot uses the new content rules for new work. It keeps existing drafts and
+the channel versions already selected for delivery. If you shorten a limit,
+a post that still fits can proceed while a longer one needs review. Postdot
+keeps the full text of both.
 
-Pending work is checked before a new external operation starts, including work
-claimed just before activation. Automatic and manual retries must also satisfy
-the active requirements. Compatible retained targets can continue when their
+Postdot checks pending work against the active rules before it starts a new
+external operation, including work it picked up just before the rules changed.
+Automatic and manual retries also have to meet those rules. Compatible retained
+targets can continue when their
 execution contract is unchanged and supported. Incompatible work needs review;
 use **Adapt to current rules**, preserve or edit the content, then schedule or
 approve it explicitly. Retrying alone does not override a failed assessment.
