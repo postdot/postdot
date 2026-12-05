@@ -3,41 +3,204 @@ title: Backups and recovery
 description: Preserve database, media and secrets, and control delivery after restoration.
 ---
 
-Use the [Compose backup and restore commands](/docs/installation#backup-and-restoration)
-to save a database snapshot or a complete bundle with managed media. As administrator,
-you decide when to back up, how long to keep copies and how to protect them off-host.
-The [release records](/docs/releases) identify the matching executable. A restart
-doesn't test an upgrade.
+Keep an encrypted copy of your database, media and Assistant transcripts off-host.
+Use [age](https://github.com/FiloSottile/age) to encrypt each recovery set before uploading
+it. Age is available in common package managers and lets the backup host use a public
+recipient. You keep the private identity on the recovery side.
 
-## Preserve a complete recovery set
+## Prepare a complete recovery set
 
-Keep the application bundle, deployment configuration and image version/digest.
-Preserve `POSTDOT_PUBLISHER_ENCRYPTION_KEY` and its key identifier separately from
-the bundle. Retain the other deployment secrets too. The backup contains encrypted
-credential records, not the key needed to decrypt them. A replacement key cannot
-recover those records; losing the key requires deliberately reconnecting accounts.
+- On a trusted recovery machine, run `umask 077; age-keygen -o postdot-identity.txt`. Copy the
+  printed public recipient to the backup host. Keep the identity in your recovery vault
+  and a second protected location. Losing every copy makes the encrypted backups unreadable.
+- Save the release tag or image digest, Compose configuration and storage settings.
+  Keep deployment secrets in a separately protected vault, including `BETTER_AUTH_SECRET`,
+  `POSTDOT_MEDIA_PUBLIC_URL_SECRET`, and the original `POSTDOT_PUBLISHER_ENCRYPTION_KEY`
+  and its key ID if configured. Keep old identities and deployment keys for as long as
+  you retain backups that need them. A replacement publisher key cannot read old credentials.
+- Configure an AWS CLI profile named `backup` for a private bucket on a separate system.
+  Give the backup host upload access to its own prefix and use separate recovery access
+  for downloads. Use a different bucket and credentials from the live media store.
+- Run the backup commands from the Compose directory in Bash. Set `TMPDIR` to a private
+  directory on encrypted storage with room for the staging files. The staged data is
+  plaintext and includes private content, account records and media.
 
-Protect bundles as private data. They include SQLite, retained media and personal
-avatars. Externally hosted article images and provider-side publications are not
-part of the bundle. S3-backed media can be copied into the complete bundle when
-the maintenance process receives the matching storage configuration.
+```bash
+set -euo pipefail
+umask 077
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+snapshot="postdot-$(date -u +%Y%m%dT%H%M%SZ)"
+recipient=age1replace_with_your_public_recipient
+backup_uri=s3://your-off-host-bucket/postdot
+```
 
-Keep SQLite on a local filesystem supporting locks and shared memory. Postdot
-uses WAL with full synchronous writes. Copying only the live main database file
-can omit committed data in its WAL. Use the backup command; do not delete WAL,
-shared-memory or runtime-lock files to make a failing installation start.
+## Capture the database and media
 
-## Restore under quiescence
+Stop every Postdot server that shares the database or stores. Keep other writers to the
+same stores stopped until you finish copying. This keeps the database, media and transcripts
+from changing between copies. The database server and S3 service can stay up.
 
-Stop the application before restoring and preserve the pre-restore data. The
-maintenance command uses the runtime quiescence lock, checks the bundle manifest,
-hashes and configured store identity, then restores data. A failed restore can
-leave already copied media even when SQLite has not been replaced. It does not
-remove unrelated objects or automatically convert media-store identity.
+```sh
+docker compose stop postdot
+```
 
-A database-only restore does not establish that referenced media still exist.
-Keep storage settings consistent between server and maintenance commands.
-See [installation](/docs/installation#restore-and-review-before-resuming).
+### SQLite
+
+Use the image's `backup --media` command. It reads a consistent SQLite snapshot, including
+committed changes in the write-ahead log, and includes the media managed by Postdot.
+It also works with S3 media when Compose passes the matching storage settings.
+Copying just the main database file while Postdot runs can miss changes in the WAL.
+
+```sh
+docker compose run --rm --no-deps postdot backup --media --output "/data/$snapshot.bundle"
+docker compose cp "postdot:/data/$snapshot.bundle" "$stage/postdot.bundle"
+docker compose run --rm --no-deps --entrypoint rm postdot -r "/data/$snapshot.bundle"
+```
+
+A bundle includes SHA-256 checksums for integrity checks. Age supplies confidentiality and
+authenticated encryption. The public recipient lets anyone with it encrypt an archive, so
+restrict who can write to your backup bucket. The SQLite bundle is plaintext until
+you encrypt the recovery set.
+
+### PostgreSQL
+
+Use PostgreSQL client tools from the same major version as your database.
+Configure a libpq service named `postdot-source` for the database and a private password
+file or your existing secure authentication method. Run:
+
+```sh
+pg_dump --format=custom --file="$stage/postdot.dump" 'service=postdot-source'
+```
+
+For local media at the default path, archive the directory contents:
+
+```sh
+docker compose run --rm --no-deps -T --entrypoint tar postdot -C /data/media -cf - . \
+  > "$stage/media.tar"
+```
+
+For S3 media, use an AWS CLI profile named `media` for the live store. Use its configured
+endpoint and region for S3-compatible services. Set `media_uri` to the bucket and the
+exact Postdot prefix, or to the bucket alone if you use no prefix.
+
+```sh
+media_uri=s3://your-live-media-bucket/postdot
+mkdir "$stage/media"
+aws --profile media s3 sync "$media_uri/" "$stage/media/"
+```
+
+### Assistant transcripts
+
+If you use Assistant, include its transcript directory. This example uses the Compose
+default. Substitute your `POSTDOT_ASSISTANT_DIRECTORY` or the corresponding path in
+the container with the transcript volume mounted.
+
+```sh
+docker compose run --rm --no-deps -T --entrypoint tar postdot -C /data/assistant -cf - . \
+  > "$stage/assistant.tar"
+```
+
+Once all applicable copies succeed, start your Postdot servers again.
+
+## Encrypt and upload
+
+```bash
+tar -C "$stage" -cf - . | age -r "$recipient" -o "$stage.age"
+aws --profile backup s3 cp "$stage.age" "$backup_uri/$snapshot.tar.age"
+rm -- "$stage.age"
+rm -rf -- "$stage"
+```
+
+If upload fails, retry with the encrypted file. If a capture step failed, discard its
+incomplete recovery set and take a new one. Remove any plaintext bundle left in `/data`
+by a failed SQLite copy.
+
+Choose a backup interval based on how much new work you can afford to lose. For example,
+take a daily backup and keep 30 daily recovery sets, plus a verified pre-upgrade set until
+the upgrade is accepted. An object lifecycle rule can expire old daily copies. Use
+versioning or retention protection where available so deletion from the backup host
+cannot remove your only copy. Check that new archives actually reach the off-host bucket.
+
+## Verify a restore
+
+Run a drill after setup, periodically and after changing storage or keys. Choose one
+archive from the off-host bucket. Before taking a drill backup, note a known project and
+draft, the checksum of a media original and an Assistant conversation if you use Assistant.
+
+Prepare a separate Compose directory with the matching release and the secrets from your
+vault. Use a **new named volume** (`POSTDOT_DATA_VOLUME`), its own loopback port and matching
+origins, and for PostgreSQL, a new empty database owned by the restore user. Keep the saved
+`POSTDOT_MEDIA_STORE_ID`. If you use S3, configure a new bucket or prefix and credentials
+that cannot write to the live store. Mount any separate transcript volume into the drill.
+Block external publishing and email traffic before starting Postdot. For PostgreSQL, the
+server starts processing work normally after restore, so network isolation is essential.
+Allow only the private database and test storage connections it needs.
+
+On the recovery machine, use a Bash shell with private staging on encrypted storage as
+above. Set `snapshot` to the chosen archive's name without `.tar.age`, and `identity` to the
+path of the private age identity retrieved separately. Download and decrypt the full archive
+before extracting files:
+
+```sh
+aws --profile backup s3 cp "$backup_uri/$snapshot.tar.age" "$stage/recovery.tar.age"
+age --decrypt -i "$identity" -o "$stage/recovery.tar" "$stage/recovery.tar.age"
+mkdir "$stage/recovered"
+tar -C "$stage/recovered" -xf "$stage/recovery.tar"
+```
+
+Run the restore commands from the **drill** Compose directory with its server stopped.
+For SQLite, put the bundle on the fresh volume and restore it:
+
+```sh
+tar -C "$stage/recovered" -cf - postdot.bundle | \
+  docker compose run --rm --no-deps -T --entrypoint tar postdot -C /data -xf -
+docker compose run --rm --no-deps postdot restore --media --input /data/postdot.bundle
+docker compose run --rm --no-deps --entrypoint rm postdot -r /data/postdot.bundle
+```
+
+For PostgreSQL, point the libpq service `postdot-drill` at the new empty database. Restore
+in one transaction and stop on any error:
+
+```sh
+pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
+  --dbname='service=postdot-drill' "$stage/recovered/postdot.dump"
+```
+
+For PostgreSQL with local media, create the destination directory and unpack its contents
+into the fresh volume:
+
+```sh
+docker compose run --rm --no-deps -T --entrypoint sh postdot \
+  -c 'mkdir -p /data/media && tar -C /data/media -xf -' < "$stage/recovered/media.tar"
+```
+
+For PostgreSQL with S3, set `drill_media_uri` to the empty bucket or prefix configured in
+the drill and use a profile that grants write access there:
+
+```sh
+aws --profile drill-media s3 sync "$stage/recovered/media/" "$drill_media_uri/"
+```
+
+Restore transcripts to the configured path if you captured them:
+
+```sh
+docker compose run --rm --no-deps -T --entrypoint sh postdot \
+  -c 'mkdir -p /data/assistant && tar -C /data/assistant -xf -' < "$stage/recovered/assistant.tar"
+```
+
+Start the drill installation with `docker compose up -d --no-build --wait` and check its
+`/ready` endpoint. Sign in with a recovered account, open the draft and download the
+media original. Compare its SHA-256 checksum with the value you recorded. Open the saved
+Assistant conversation if applicable. For SQLite, confirm that Administration reports
+recovery hold. Leave it held. Record the archive name, elapsed recovery time and results,
+then remove the drill database, volumes, media and decrypted staging files.
+
+For a real recovery, preserve the pre-restore data and reconcile pending work against
+provider-side outcomes before allowing delivery. A SQLite restore can copy media even
+if the database replacement fails. Keep the original media store available until the
+restored copy is verified. PostgreSQL has no automatic recovery
+hold. Account for queued work before you let a restored PostgreSQL server reach providers.
 
 ## Inspect recovery hold before resuming
 

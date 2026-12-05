@@ -77,21 +77,10 @@ With one server, stop it, start the new release, and check `GET /ready`.
 
 ## Backup and restore
 
-The `backup` and `restore` commands of the image work on the SQLite file and
-refuse to run with PostgreSQL. Use the PostgreSQL tooling instead:
-
-```sh
-pg_dump --format=custom --file=postdot.dump "$POSTDOT_DATABASE_URL"
-pg_restore --clean --if-exists --dbname="$POSTDOT_DATABASE_URL" postdot.dump
-```
-
-Back up the media storage at the same time: with S3, use the bucket's versioning
-or replication; with local media, copy the media directory while Postdot is
-stopped. Keep `POSTDOT_PUBLISHER_ENCRYPTION_KEY` and its key ID separately: a
-restored database cannot decrypt stored provider credentials without them.
-
-Restore with every Postdot server stopped, then start one server and check
-`GET /ready` before starting the others.
+Use PostgreSQL tooling to back up the database, and capture the media and transcripts
+from the same stopped installation. Follow the
+[encrypted backup and restore drill](/docs/operations#capture-the-database-and-media)
+for PostgreSQL with local or S3 media.
 
 ## Recover an account password
 
