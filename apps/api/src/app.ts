@@ -90,6 +90,8 @@ import {
 } from './modules/access/public-routes'
 import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
+import type { AssistantBrowser } from './modules/assistant/browser'
+import { createAssistantBrowserRoutes } from './modules/assistant/browser-routes'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
 import {
@@ -183,6 +185,7 @@ export interface PostdotAppOptions {
         readonly transcription?: TranscriptionSettingsService
         readonly people: AssistantPeopleStore
         readonly directory: string
+        readonly browser?: AssistantBrowser
         /** The API's public origin, for in-process tool requests. */
         readonly origin: string
         /** Allows embeddings that expose settings only. */
@@ -815,6 +818,7 @@ export function createApp({
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,
             memory: assistantMemory,
+            ...(settings.browser === undefined ? {} : { browser: settings.browser }),
             guidelines,
             dispatch: (request): Promise<Response> => app.handle(request),
             postActionTransaction: createPostActionTransaction(database.sql),
@@ -961,9 +965,18 @@ export function createApp({
                 auth,
                 runtime: () => leadership?.current() ?? localAssistant,
                 configured,
+                browserEnabled: () => configured() && assistant?.browser !== undefined,
                 ...(assistant?.transcription === undefined
                     ? {}
                     : { transcription: assistant.transcription }),
+            })
+        )
+        .use(
+            createAssistantBrowserRoutes({
+                auth,
+                enabled: configured,
+                origins: accountOrigins ?? [],
+                ...(assistant?.browser === undefined ? {} : { browser: assistant.browser }),
             })
         )
 }

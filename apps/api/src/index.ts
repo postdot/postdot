@@ -52,6 +52,7 @@ import {
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
+import { createAssistantBrowser } from './modules/assistant/browser'
 import type { AssistantLeadership } from './modules/assistant/leadership'
 import { defaultAssistantInternalUrl } from './modules/assistant/relay'
 import type { AssistantRuntime } from './modules/assistant/runtime'
@@ -741,6 +742,14 @@ async function startServerWithRuntimeLock(
             transcription: transcriptionSettings,
             people: assistantPeople,
             directory: config.assistant.directory,
+            ...(config.assistant.browser === undefined
+                ? {}
+                : {
+                      browser: createAssistantBrowser({
+                          ...config.assistant.browser,
+                          encryptionKey: decodeHexKey(config.security.publisherEncryptionKey),
+                      }),
+                  }),
             origin: config.auth.baseURL,
             ...(assistantCoordination === undefined
                 ? {}
