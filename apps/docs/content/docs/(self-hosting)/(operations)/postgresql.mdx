@@ -3,10 +3,10 @@ title: PostgreSQL operations
 description: Run Postdot on PostgreSQL, with one or several servers, and back it up, update it and recover an account.
 ---
 
-Postdot runs on an embedded SQLite file by default. The same image can use an
-existing PostgreSQL server instead when `POSTDOT_DATABASE_URL` is set; see
-[Installation](/docs/installation#postgresql-database) for the first setup.
-PostgreSQL 18 is the tested version.
+To use an existing PostgreSQL server, set `POSTDOT_DATABASE_URL` on the same
+Postdot image that uses an embedded SQLite file by default. Follow the
+[installation steps](/docs/installation#postgresql-database) for your first setup.
+We tested PostgreSQL 18.
 
 ## How many servers can run
 

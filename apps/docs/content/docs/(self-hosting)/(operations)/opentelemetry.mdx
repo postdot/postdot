@@ -5,12 +5,10 @@ description: Send Postdot's request traces, delivery traces and logs to your own
 
 {/* cspell:ignore BLRP */}
 
-Off by default.
-
-If you already run an OpenTelemetry collector or a tool that accepts OTLP (Grafana with
-Tempo and Loki, SigNoz, Jaeger, Honeycomb and others), Postdot can send it traces and
-logs. You then see how long each request took, which platform call slowed a publication
-down, and the log lines of a failing request next to its trace.
+Send Postdot traces and logs to your OpenTelemetry collector to see how long a request
+took, which platform call slowed a publication and which log lines go with a failed request.
+Postdot leaves this off by default. You can also send traces and logs to other tools that
+accept OTLP, such as Grafana with Tempo and Loki, SigNoz, Jaeger or Honeycomb.
 
 Most installations do not need this: [Diagnostics](/docs/diagnostics) answers "what is
 broken" without any extra tool.

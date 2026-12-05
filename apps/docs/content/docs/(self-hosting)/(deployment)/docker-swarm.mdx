@@ -3,12 +3,12 @@ title: Docker Swarm
 description: Deploy Postdot as a Docker Swarm stack with single-replica SQLite persistence, stop-first update order, and Traefik ingress.
 ---
 
-Postdot runs its API, Studio dashboard, scheduler, and background worker in one
-container. By default, application state resides in an embedded SQLite database
-(`/data/postdot.sqlite`) guarded by an exclusive runtime lock (`.runtime.lock`),
-and media is stored under `/data/media`.
+Run Postdot as a single-replica SQLite stack on Docker Swarm. The API, Studio,
+scheduler and background worker share one container. By default, Postdot stores
+application state in `/data/postdot.sqlite`, guards it with an exclusive runtime lock
+(`.runtime.lock`) and stores media under `/data/media`.
 
-This guide covers the default single-replica SQLite stack on Docker Swarm. If you
+If you
 want multiple Swarm replicas and rolling updates, run Postdot with PostgreSQL
 (`POSTDOT_DATABASE_URL`) and S3-compatible media storage (`POSTDOT_MEDIA_STORE=s3`);
 see [PostgreSQL operations](/docs/postgresql). For standalone single-node

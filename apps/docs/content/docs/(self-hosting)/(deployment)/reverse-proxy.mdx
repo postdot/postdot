@@ -3,10 +3,10 @@ title: Reverse proxy
 description: Configure an HTTPS reverse proxy (Caddy, Nginx, Traefik) in front of Postdot with Let's Encrypt, SSE streaming, and media upload support.
 ---
 
-Postdot runs its API, Studio dashboard, scheduler, and background worker in a single
-container or process listening on loopback (`127.0.0.1:3000` by default). In production,
-place an HTTPS reverse proxy on the host or ingress network in front of Postdot to
-terminate TLS, provide automatic certificates, and forward client requests.
+Put an HTTPS reverse proxy on the host or ingress network in front of your production
+installation. Let it terminate TLS, provide automatic certificates and forward client
+requests. The API, Studio, scheduler and background worker run in one container or
+process listening on loopback (`127.0.0.1:3000` by default).
 
 For initial single-node container deployment, follow the
 [Docker Compose installation guide](/docs/installation). For OAuth callback domains and

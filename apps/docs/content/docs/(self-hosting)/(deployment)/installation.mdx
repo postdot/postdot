@@ -10,7 +10,8 @@ the source code.
 
 Postdot is on 0.x: each release is tested on upgrade, and a minor version can still change
 how things work, with migration notes. Back up before each upgrade and read the
-[release notes](/docs/releases) first; [stability](/docs/stability) explains the promise. The current release is `0.2.0`.
+[release notes](/docs/releases) first. See [stability](/docs/stability) for what each version
+promises. The current release is `0.2.0`.
 
 ## First installation
 
@@ -144,10 +145,10 @@ reachability requirements: see [provider requirements](/docs/provider-configurat
 
 ## Persistent data and ordinary operation
 
-The default Compose file uses a named volume called `postdot-data`.
-`/data/postdot.sqlite` contains application state; `/data/media` contains originals,
-previews and avatars. `POSTDOT_DATA_VOLUME` selects another volume name. Keep that
-name when updating or restarting an installation.
+Keep the same data volume when you update or restart Postdot. The default Compose
+file names it `postdot-data`. Postdot stores application state in
+`/data/postdot.sqlite` and originals, previews and avatars under `/data/media`.
+Set `POSTDOT_DATA_VOLUME` to choose another volume name.
 
 For a second installation on the same host, set a different `POSTDOT_DATA_VOLUME`
 in its `.env`, along with its own HTTP port and matching origins. Changing the

@@ -3,9 +3,9 @@ title: Metrics
 description: Enable private authenticated Prometheus scraping and understand its limits.
 ---
 
-Postdot's Prometheus endpoint is opt-in and disabled by default. When enabled,
-`GET /metrics` requires a dedicated bearer token; it does not accept a user API
-key or browser session.
+Enable the Prometheus endpoint to let your scraper read Postdot's metrics.
+Postdot leaves it off by default. Once you enable it, send a dedicated bearer
+token to `GET /metrics`. Postdot rejects user API keys and browser sessions there.
 
 ## Enable or disable
 

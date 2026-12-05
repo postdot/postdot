@@ -3,12 +3,12 @@ title: Kubernetes
 description: Deploy Postdot on Kubernetes with single-replica SQLite persistence, Recreate deployment strategy, readiness probes, and Ingress.
 ---
 
-Postdot runs its API, Studio dashboard, scheduler, and background worker in one
-container. By default, application state resides in an embedded SQLite database
-(`/data/postdot.sqlite`) guarded by a runtime lock (`.runtime.lock`), and media is
-stored under `/data/media`.
+Run Postdot as a single-replica SQLite deployment on Kubernetes. The API, Studio,
+scheduler and background worker share one container. By default, Postdot stores
+application state in `/data/postdot.sqlite`, guards it with a runtime lock
+(`.runtime.lock`) and stores media under `/data/media`.
 
-This guide covers the default single-replica SQLite deployment on Kubernetes. To run
+To run
 multiple pods with rolling updates, use PostgreSQL (`POSTDOT_DATABASE_URL`) and
 S3-compatible media storage (`POSTDOT_MEDIA_STORE=s3`); see
 [PostgreSQL operations](/docs/postgresql). For Docker Compose or standalone container
