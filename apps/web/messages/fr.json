@@ -3966,7 +3966,7 @@
     "publication_engagement_visibility_restricted": "Seules les publications publiques ou non répertoriées peuvent être republiées.",
     "platform_review_quote": "Publication citée",
     "assistant_browser_title": "Navigateur",
-    "assistant_browser_description": "Suivez le travail de l’assistant ou prenez la main pour vous connecter.",
+    "assistant_browser_description": "Suivez le navigateur ou prenez la main pour vous connecter.",
     "assistant_browser_session": "Session de navigation",
     "assistant_browser_watch": "Afficher",
     "assistant_browser_return": "Rendre la main",
@@ -3975,7 +3975,7 @@
     "assistant_browser_go": "Aller",
     "assistant_browser_page": "Page du navigateur",
     "assistant_browser_error": "Le navigateur n’a pas pu terminer cette action.",
-    "assistant_due_description": "L’assistant suit cette instruction quand une publication arrive à échéance. Effacez-la pour publier vous-même.",
+    "assistant_due_description": "À échéance, l’assistant agit. Effacez pour publier à la main.",
     "assistant_due_action": "Instruction de l’assistant",
     "assistant_due_example": "Publie ce post sur mon blog et enregistre son adresse."
 }

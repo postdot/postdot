@@ -7,7 +7,7 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[AI-997]** Prototype Assistant browser publishing from manual due events `Priority: 🟠` `Complexity: XL`
+- [/] **[AI-997]** Prototype Assistant browser publishing `Priority: 🟠` `Complexity: XL`
 
 ## Current direction
 

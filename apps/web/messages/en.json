@@ -3966,7 +3966,7 @@
     "publication_engagement_visibility_restricted": "Only public or unlisted posts can be reposted.",
     "platform_review_quote": "Quote post",
     "assistant_browser_title": "Browser",
-    "assistant_browser_description": "Watch the Assistant work or take control to sign in.",
+    "assistant_browser_description": "Watch or take control to sign in.",
     "assistant_browser_session": "Browser session",
     "assistant_browser_watch": "Watch",
     "assistant_browser_return": "Return control",
@@ -3975,7 +3975,7 @@
     "assistant_browser_go": "Go",
     "assistant_browser_page": "Browser page",
     "assistant_browser_error": "The browser could not complete this action.",
-    "assistant_due_description": "The Assistant follows this instruction when a publication is due. Clear it to publish by hand.",
+    "assistant_due_description": "Runs when due. Clear it to publish by hand.",
     "assistant_due_action": "Assistant instruction",
     "assistant_due_example": "Publish this post on my blog and record its address."
 }

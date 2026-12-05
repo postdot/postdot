@@ -3964,5 +3964,18 @@
     "platform_review_repost_added": "Repost effettuato",
     "platform_review_repost_removed": "Repost annullato",
     "publication_engagement_visibility_restricted": "Si possono ripubblicare solo i post pubblici o non in elenco.",
-    "platform_review_quote": "Cita il post"
+    "platform_review_quote": "Cita il post",
+    "assistant_browser_title": "Navigatore",
+    "assistant_browser_description": "Guarda o prendi il controllo per accedere.",
+    "assistant_browser_session": "Sessione di navigazione",
+    "assistant_browser_watch": "Guarda",
+    "assistant_browser_return": "Restituisci il controllo",
+    "assistant_browser_take": "Prendi il controllo",
+    "assistant_browser_address": "Indirizzo web",
+    "assistant_browser_go": "Vai",
+    "assistant_browser_page": "Pagina del navigatore",
+    "assistant_browser_error": "Il navigatore non ha completato l’azione.",
+    "assistant_due_description": "Parte all’ora prevista. Cancella per pubblicare a mano.",
+    "assistant_due_action": "Istruzione per l’assistente",
+    "assistant_due_example": "Pubblica il post sul mio blog e salva il suo indirizzo."
 }

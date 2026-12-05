@@ -17,6 +17,8 @@ CREATE TABLE assistant_due_runs (
     conversation_id text NOT NULL,
     publication_id text NOT NULL REFERENCES publications(id) ON DELETE CASCADE,
     target_revision_id text NOT NULL,
-    instruction_updated_at bigint NOT NULL,
-    UNIQUE (user_id, conversation_id)
+    instruction_updated_at bigint NOT NULL
 );
+
+CREATE UNIQUE INDEX assistant_due_runs_conversation_uidx
+    ON assistant_due_runs (user_id, conversation_id);

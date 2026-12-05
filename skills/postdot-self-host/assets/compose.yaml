@@ -32,8 +32,11 @@ services:
         stop_grace_period: 30s
         environment:
             POSTDOT_BROWSER_TOKEN: ${POSTDOT_BROWSER_TOKEN:-}
+            POSTDOT_BROWSER_CONTROL_INTERFACE: control0
         cap_add:
             - NET_ADMIN
+        cap_drop:
+            - NET_RAW
         tmpfs:
             - /run/chromium:size=512m,mode=0711
             - /tmp:size=64m
@@ -41,8 +44,9 @@ services:
         volumes:
             - browser-profiles:/profiles
         networks:
-            - browser-control
-            - browser-egress
+            browser-control:
+                interface_name: control0
+            browser-egress: {}
 
 volumes:
     postdot-data:
