@@ -3,7 +3,10 @@ import { describe, expect, it } from 'bun:test'
 import {
     checkBase,
     checkBrand,
+    checkBunPins,
     checkChangesets,
+    checkDeferrals,
+    checkFreshness,
     checkMigrationEngines,
     checkMigrationSeeds,
     checkMigrationSequence,
@@ -12,6 +15,7 @@ import {
     checkRemote,
     checkSurfaces,
     checkTarget,
+    DEFERRALS_FILE,
     formatTable,
     RELEASES,
     type ReleaseContext,
@@ -314,6 +318,139 @@ describe('remote state', () => {
 
     it('skips every remote check offline', () => {
         expect(checkRemote(context()).every(result => result.status === 'skip')).toBe(true)
+    })
+})
+
+describe('dependency freshness', () => {
+    const contributing = 'apps/docs/content/docs/(developers)/(architecture)/contributing.mdx'
+    const manifests: Record<string, string> = {
+        'package.json': '{ "engines": { "bun": ">=1.4.5" }, "packageManager": "bun@1.4.5" }',
+        'apps/api/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
+        'apps/web/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
+        'packages/core/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
+        Dockerfile: 'FROM oven/bun:1.4.5 AS build\nFROM oven/bun:1.4.5-slim\n',
+        [contributing]: 'Use Bun 1.4.5 or newer, matching the `engines` requirement.',
+    }
+    const listFiles = (pattern: string) => {
+        if (pattern === 'apps/*/package.json')
+            return ['apps/api/package.json', 'apps/web/package.json']
+        if (pattern === 'packages/*/package.json') return ['packages/core/package.json']
+        return pattern.includes('*') ? [] : [pattern]
+    }
+    const pinned = (files: Record<string, string> = manifests) =>
+        context({ readFile: file => files[file], listFiles })
+
+    it('passes when every Bun pin names the root packageManager version', () => {
+        const result = checkBunPins(pinned())
+        expect(result.status).toBe('pass')
+        expect(result.detail).toContain('Bun 1.4.5')
+    })
+
+    it('names the file and line that states another Bun version', () => {
+        const result = checkBunPins(
+            pinned({ ...manifests, Dockerfile: 'FROM oven/bun:1.4.4 AS build\n' })
+        )
+        expect(result.status).toBe('fail')
+        expect(result.detail).toContain('Dockerfile:1: found Bun "1.4.4"')
+    })
+
+    it('fails when a Bun pin disappears from a file it lives in', () => {
+        const missingFile = { ...manifests }
+        delete missingFile[contributing]
+        expect(checkBunPins(pinned(missingFile)).detail).toContain(`${contributing}: missing`)
+        expect(
+            checkBunPins(
+                context({
+                    readFile: file => manifests[file],
+                    listFiles: pattern => (pattern === contributing ? [] : listFiles(pattern)),
+                })
+            ).detail
+        ).toContain(`${contributing}: matched no files`)
+    })
+
+    const deferrals = (deferred: unknown[]) =>
+        JSON.stringify({ reviewed: '2026-12-05', issue: 78, deferred })
+    const deferredEntry = {
+        name: 'marked',
+        from: '17.0.6',
+        to: '18.4.0',
+        reason: 'The editor block structure changes with the token trimming in v18.',
+    }
+    const deferred = (content: string | undefined) =>
+        context({
+            readFile: file => (file === DEFERRALS_FILE ? content : manifests[file]),
+            listFiles,
+        })
+
+    it('accepts a deferral that names both versions and its reason', () => {
+        const result = checkDeferrals(deferred(deferrals([deferredEntry])))
+        expect(result.status).toBe('pass')
+        expect(result.detail).toContain('1 deferred updates')
+    })
+
+    it('refuses a deferral without a reason, duplicates and malformed files', () => {
+        const unreasoned = checkDeferrals(deferred(deferrals([{ ...deferredEntry, reason: '' }])))
+        expect(unreasoned.status).toBe('fail')
+        expect(unreasoned.detail).toContain('marked needs a reason')
+        expect(
+            checkDeferrals(deferred(deferrals([deferredEntry, deferredEntry]))).detail
+        ).toContain('listed twice')
+        expect(checkDeferrals(deferred('{')).detail).toContain('not valid JSON')
+        expect(checkDeferrals(deferred(undefined)).detail).toContain(DEFERRALS_FILE)
+    })
+
+    const freshness = (
+        dependencies:
+            | { bunLatest: string; outdated: { name: string; current: string; latest: string }[] }
+            | undefined,
+        entries: unknown[] = []
+    ) =>
+        context({
+            readFile: file => (file === DEFERRALS_FILE ? deferrals(entries) : manifests[file]),
+            listFiles,
+            remote: { dependencies },
+        })
+
+    it('passes when Bun is the latest stable and nothing is outdated', () => {
+        expect(statuses(checkFreshness(freshness({ bunLatest: '1.4.5', outdated: [] })))).toEqual([
+            'runtime.bun-latest:pass',
+            'deps.outdated:pass',
+        ])
+    })
+
+    it('fails a newer stable Bun, an unrecorded update and passes a recorded one', () => {
+        expect(statuses(checkFreshness(freshness({ bunLatest: '1.4.6', outdated: [] })))[0]).toBe(
+            'runtime.bun-latest:fail'
+        )
+        const marked = { name: 'marked', current: '17.0.6', latest: '18.4.0' }
+        const unrecorded = checkFreshness(freshness({ bunLatest: '1.4.5', outdated: [marked] }))
+        expect(statuses(unrecorded)[1]).toBe('deps.outdated:fail')
+        expect(unrecorded[1]?.detail).toContain('marked 17.0.6 -> 18.4.0')
+        expect(
+            statuses(
+                checkFreshness(
+                    freshness({ bunLatest: '1.4.5', outdated: [marked] }, [deferredEntry])
+                )
+            )
+        ).toEqual(['runtime.bun-latest:pass', 'deps.outdated:pass'])
+    })
+
+    it('warns about a deferral that is no longer outdated', () => {
+        const results = checkFreshness(
+            freshness({ bunLatest: '1.4.5', outdated: [] }, [deferredEntry])
+        )
+        expect(statuses(results)).toEqual([
+            'runtime.bun-latest:pass',
+            'deps.outdated:pass',
+            'deps.deferrals-stale:warn',
+        ])
+    })
+
+    it('fails closed when the registry or the lockfile cannot be read', () => {
+        const results = checkFreshness(freshness(undefined))
+        expect(statuses(results)).toEqual(['runtime.bun-latest:fail', 'deps.outdated:fail'])
+        expect(results[0]?.detail).toContain('cannot read')
+        expect(checkFreshness(context()).every(result => result.status === 'skip')).toBe(true)
     })
 })
 

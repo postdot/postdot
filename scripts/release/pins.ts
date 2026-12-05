@@ -167,6 +167,77 @@ export const PACKAGE_PINS: readonly PackagePin[] = [
     },
 ]
 
+/** Where the repository states which Bun runtime it runs; the lockfile is not one of them. */
+export interface BunPinRule {
+    file: string
+    /** The first capture group holds the version. */
+    pattern: RegExp
+}
+
+export const BUN_PIN_RULES: readonly BunPinRule[] = [
+    { file: 'package.json', pattern: /"packageManager":\s*"bun@([^"]+)"/ },
+    { file: 'apps/*/package.json', pattern: /"bun":\s*">=([^"]+)"/ },
+    { file: 'packages/*/package.json', pattern: /"bun":\s*">=([^"]+)"/ },
+    { file: 'Dockerfile', pattern: /^FROM oven\/bun:([0-9][0-9.]*)/gm },
+    {
+        file: 'apps/docs/content/docs/(developers)/(architecture)/contributing.mdx',
+        pattern: /Use Bun ([0-9][0-9.]*) or newer/,
+    },
+]
+
+/**
+ * Compares every Bun pin to the `packageManager` version in the root manifest. A rule that
+ * matches no file or no pin is a mismatch: a removed pin must not pass silently.
+ */
+export function findBunPinMismatches(
+    readFile: (file: string) => string | undefined,
+    listFiles: (pattern: string) => string[],
+    rules: readonly BunPinRule[] = BUN_PIN_RULES
+): { expected: string | undefined; checked: number; mismatches: string[] } {
+    const expected = /"packageManager":\s*"bun@([^"]+)"/.exec(readFile('package.json') ?? '')?.[1]
+    if (expected === undefined) {
+        return {
+            expected: undefined,
+            checked: 0,
+            mismatches: ['package.json: no "packageManager": "bun@<version>" pin'],
+        }
+    }
+    const mismatches: string[] = []
+    let checked = 0
+    for (const rule of rules) {
+        const files = listFiles(rule.file)
+        if (files.length === 0) {
+            mismatches.push(`${rule.file}: matched no files`)
+            continue
+        }
+        let found = 0
+        for (const file of files) {
+            const content = readFile(file)
+            if (content === undefined) {
+                mismatches.push(`${file}: missing`)
+                continue
+            }
+            const pattern = new RegExp(
+                rule.pattern.source,
+                rule.pattern.flags.includes('g') ? rule.pattern.flags : `${rule.pattern.flags}g`
+            )
+            for (const match of content.matchAll(pattern)) {
+                const version = match[1] ?? ''
+                found += 1
+                checked += 1
+                if (version !== expected) {
+                    const line = lineNumberAt(content, match.index ?? 0)
+                    mismatches.push(
+                        `${file}:${line}: found Bun "${version}", expected "${expected}"`
+                    )
+                }
+            }
+        }
+        if (found === 0) mismatches.push(`${rule.file}: no Bun pin matched ${rule.pattern}`)
+    }
+    return { expected, checked, mismatches }
+}
+
 const VERSION_HEADING = /^## (\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\s*$/gm
 
 export function parseReleaseSections(content: string): ReleaseSection[] {

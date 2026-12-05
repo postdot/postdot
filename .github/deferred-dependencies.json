@@ -1,0 +1,120 @@
+{
+    "reviewed": "2026-12-05",
+    "issue": 78,
+    "deferred": [
+        {
+            "name": "@atproto/api",
+            "from": "0.22.0",
+            "to": "0.33.1",
+            "reason": "The Bluesky client still ships Zod 3, so the bump does not clear the accepted Zod advisory. The 0.22 to 0.33 range also changes the session and repository code in packages/bluesky."
+        },
+        {
+            "name": "@atproto/oauth-client",
+            "from": "0.8.8",
+            "to": "0.10.1",
+            "reason": "Moves with @atproto/api: the 0.8 to 0.10 range changes the OAuth session storage types used by packages/bluesky."
+        },
+        {
+            "name": "@atproto/oauth-types",
+            "from": "0.7.7",
+            "to": "0.9.0",
+            "reason": "Types for the same Bluesky OAuth session; bump it with @atproto/oauth-client."
+        },
+        {
+            "name": "@dicebear/core",
+            "from": "10.7.0",
+            "to": "11.2.0",
+            "reason": "v11 restructures the style packages; generated channel avatars need a visual review before a release."
+        },
+        {
+            "name": "@dicebear/styles",
+            "from": "10.6.0",
+            "to": "11.2.0",
+            "reason": "Follows @dicebear/core 11; the style payloads it generates change with the same visual review."
+        },
+        {
+            "name": "emojibase-data",
+            "from": "17.0.0",
+            "to": "18.0.0",
+            "reason": "v18 changes the emoji dataset shape; the picker and the emoji data tests read its shortcodes and groups."
+        },
+        {
+            "name": "@inlang/paraglide-js",
+            "from": "2.25.4",
+            "to": "3.5.0",
+            "reason": "The compiler major regenerates the checked-in paraglide messages and the locale split script, so it needs its own i18n review."
+        },
+        {
+            "name": "marked",
+            "from": "17.0.6",
+            "to": "18.4.0",
+            "reason": "v18 trims trailing blank lines from block tokens, which changes the editor block structure; review it in the editor lab."
+        },
+        {
+            "name": "motion",
+            "from": "13.4.6",
+            "to": "15.0.1",
+            "reason": "Two majors with a renamed entry module across the docs components; the docs build alone does not prove the animations."
+        },
+        {
+            "name": "@simplewebauthn/browser",
+            "from": "13.3.0",
+            "to": "14.0.0",
+            "reason": "Must stay compatible with the Better Auth passkey plugin, which constrains the browser client it expects."
+        },
+        {
+            "name": "@storybook/addon-docs",
+            "from": "10.6.9",
+            "to": "11.0.2",
+            "reason": "Storybook 11 rewrites addon configuration; Storybook is not on the product path, so it moves in its own change."
+        },
+        {
+            "name": "@storybook/addon-themes",
+            "from": "10.6.9",
+            "to": "11.0.2",
+            "reason": "Same Storybook 11 configuration rewrite as the other addons."
+        },
+        {
+            "name": "@storybook/react-vite",
+            "from": "10.6.9",
+            "to": "11.0.2",
+            "reason": "The Storybook 11 builder needs the new addon wiring together with the other packages."
+        },
+        {
+            "name": "storybook",
+            "from": "10.6.9",
+            "to": "11.0.2",
+            "reason": "The Storybook 11 CLI moves with its addons and builder."
+        },
+        {
+            "name": "@tanstack/hotkeys",
+            "from": "0.10.1",
+            "to": "0.43.0",
+            "reason": "Pre-1.0 API churn; the shortcut registry needs a keyboard pass in the Studio, not only a type check."
+        },
+        {
+            "name": "@tanstack/react-hotkeys",
+            "from": "0.12.1",
+            "to": "0.31.0",
+            "reason": "Follows @tanstack/hotkeys; the React bindings change with the same keyboard review."
+        },
+        {
+            "name": "@wrksz/themes",
+            "from": "1.1.0",
+            "to": "2.1.2",
+            "reason": "The docs theme plugin major changes the generated CSS; it needs a docs appearance review in both themes."
+        },
+        {
+            "name": "@zriz/core",
+            "from": "0.2.1",
+            "to": "0.3.0",
+            "reason": "The vendored image editor blocks are adapted to the 0.2 API, so 0.3 needs a migration in apps/web."
+        },
+        {
+            "name": "@zriz/react",
+            "from": "0.2.1",
+            "to": "0.3.0",
+            "reason": "The React bindings of the same image editor move with @zriz/core."
+        }
+    ]
+}

@@ -11,7 +11,42 @@ Read [RELEASING.md](../../../RELEASING.md) for release policy and
 [surfaces.md](references/surfaces.md) for the documentation and distribution inventory.
 Track the release in Autonomos.
 
-## 1. Prepare the release PR
+## 1. Refresh the dependency baseline
+
+Do this first, on `main`, in its own pull request, so the release pull request starts
+from a current runtime and lockfile. [#167](https://github.com/postdot/postdot/issues/167)
+and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part.
+
+- Bun: read the latest stable with `npm view bun version`. Update the root
+  `package.json` `packageManager` and `engines`, every workspace `engines.bun`, the
+  `oven/bun` tags in `Dockerfile`, and the version that
+  `apps/docs/content/docs/(developers)/(architecture)/contributing.mdx` names. The
+  `runtime.bun` preflight check fails when one of those pins differs.
+- Base images, actions and vendored sources: check the `Dockerfile` base images and its
+  FFmpeg source against their latest stable release, and every `uses:` in
+  `.github/workflows` against `gh api repos/<owner>/<repo>/releases/latest`. Update the
+  tags, digests and source checksum, then build the changed stage to prove it
+  (`docker build --target poster .` for FFmpeg).
+- Locked dependencies: run `bun outdated -r` from the root and `npm outdated` in
+  `integrations/`. Update patches and minors. Take a major only when its migration is
+  small and safe; otherwise add an entry to `.github/deferred-dependencies.json` with
+  both versions, the reason and the tracking issue. The `deps.deferrals`,
+  `deps.outdated` and `deps.deferrals-stale` preflight checks read that file.
+- Advisories: review `gh api repos/postdot/postdot/dependabot/alerts`, then run
+  `bun audit` and `npm audit` in `integrations/`. Never run `bun audit fix`: it can
+  downgrade transitive packages. Record every advisory you accept in the release
+  worklog and in #78.
+- Hybrid TLS (#167): start a controlled verifier, not a public endpoint that CI must
+  reach, for example an OpenSSL 3.5 or newer `s_server` on a certificate you generated
+  locally, and reach it from the candidate image. Read the negotiated group back and
+  require `X25519MLKEM768`; repeat with a classical-only group list to prove the
+  fallback still connects. Record the group, the verifier, the image digest and the
+  fallback result in the worklog.
+- Prove it: `bun install`, `bun run check:quick`, the unit suites, the production web
+  build and the docs build. Let CI run the browser matrix, upgrade acceptance and
+  container recovery, which the lockfile change triggers.
+
+## 2. Prepare the release PR
 
 - Fetch tags and branch from current `origin/main` as `release/<version>`. Use the next
   alpha version during the alpha. The first release section with a manifest digest on
@@ -37,14 +72,14 @@ Track the release in Autonomos.
   changesets. Review and commit the package versions, changelogs and lockfile. Name the
   shipped versions in the notes using `\`@postdot/cli\` \`<version>\`` and the equivalent
   n8n form.
-- Dependencies: list updates with `bun outdated -r` and `npm outdated` in `integrations/`.
-  Take patch releases in the release PR; leave minor and major ones to the deferred-work
-  issue with a reason. Fix open Dependabot alerts
-  (`gh api repos/postdot/postdot/dependabot/alerts`), then run `bun audit` and `npm audit`
-  in `integrations/`. Do not run `bun audit fix`: it can downgrade transitive packages.
-  Record each accepted alpha advisory in the release worklog and the deferred-work issue.
-  When a production dependency changed, run `bun run notices` and update the counts and
-  hash it prints in `THIRD_PARTY_NOTICES.md` and `licenses/README.md`.
+- Dependencies: repeat the `bun outdated -r` and `npm outdated` review from step 1 and
+  confirm every remaining entry is recorded in `.github/deferred-dependencies.json`.
+  Fix open Dependabot alerts (`gh api repos/postdot/postdot/dependabot/alerts`), then
+  run `bun audit` and `npm audit` in `integrations/`. Do not run `bun audit fix`: it can
+  downgrade transitive packages. Record each accepted alpha advisory in the release
+  worklog and the deferred-work issue. When a production dependency changed, run
+  `bun run notices` and update the counts and hash it prints in
+  `THIRD_PARTY_NOTICES.md` and `licenses/README.md`.
 - Walk the surface inventory. Update install, upgrade, backup and transfer guidance
   as needed. For visible Studio changes, run `bun run screenshots` at 1440 and 390 px
   in both themes. It rewrites every picture, so compare them with the committed ones
@@ -56,14 +91,15 @@ Track the release in Autonomos.
   a response field, assert its expected value for migrated data in
   `production-container-upgrade.py` and preserve strict comparison of existing fields.
 
-## 2. Verify and authorize the exact head
+## 3. Verify and authorize the exact head
 
 - Keep the branch current with main. Wait for CI, including **Verify** and **Upgrade
   from the previous release**, and review the npm package check when it runs.
 - Run `bun run release:preflight --version <version>` from the clean release branch.
   It checks notes, migration sequence and engines, changesets, documentation and
-  skill follow-up, pins, metadata, registry versions and CI. `--offline` runs the
-  local checks with cached Git refs. Use the online result for publication.
+  skill follow-up, pins, Bun pins, recorded deferrals, dependency freshness, metadata,
+  registry versions and CI. `--offline` runs the local checks with cached Git refs and
+  skips the freshness checks, which need npm. Use the online result for publication.
 - If `github.brand` fails, the owner updates the organization avatar and repository
   social preview. After confirmation run `bun run release:preflight --confirm-brand`,
   commit, then check CI and rerun preflight on that head. The owner may instead accept
@@ -73,7 +109,7 @@ Track the release in Autonomos.
   authorize the SHA by dispatching the workflow. For a delegated dispatch, the admin
   must submit an approving GitHub review on that SHA.
 
-## 3. Publish and merge
+## 4. Publish and merge
 
 - Dispatch **Publish container release** from `main` with the approved `source_sha`,
   `image_tag`, release notes, previous image digest and visibility acknowledgement.
@@ -93,7 +129,7 @@ Track the release in Autonomos.
   release-mode dispatch from main once there are no pending changesets. Confirm the
   expected versions using `npm view` and add run links to the worklog.
 
-## 4. Verify the published release
+## 5. Verify the published release
 
 - Verify an anonymous GHCR pull and the GitHub Release assets
   (`compose.yaml`, `compose.env.example`, `SHA256SUMS` and the Studio archive).
