@@ -6,8 +6,8 @@
 
 import {
     findBunPinMismatches,
+    findPackagePinMismatches,
     findPinMismatches,
-    PACKAGE_PINS,
     parseReleaseSections,
     type PublishedRelease,
 } from './pins'
@@ -335,6 +335,29 @@ export function checkPins(context: ReleaseContext): CheckResult {
         : fail('pins.current', listSome(mismatches, 5))
 }
 
+/**
+ * The CLI reference, the n8n guide and the CLI qualification name their manifest version.
+ * A release pull request versions the packages before it publishes them, so the version
+ * already on `origin/main` also passes until `release:pins` rewrites the guides.
+ */
+export function checkPackagePins(context: ReleaseContext): CheckResult {
+    const named = (versions: Record<string, string>) =>
+        Object.entries(versions)
+            .map(([name, version]) => `${name}@${version}`)
+            .join(', ')
+    const declared = Object.fromEntries(context.packages.map(entry => [entry.name, entry.current]))
+    const published = Object.fromEntries(
+        context.packages.map(entry => [entry.name, entry.onMain ?? entry.current])
+    )
+    const mismatches = findPackagePinMismatches(declared, context.readFile, context.listFiles)
+    if (mismatches.length === 0) return pass('pins.packages', `the guides name ${named(declared)}`)
+    const stale = findPackagePinMismatches(published, context.readFile, context.listFiles)
+    if (stale.length === 0) {
+        return pass('pins.packages', `the guides name the published ${named(published)}`)
+    }
+    return fail('pins.packages', listSome(mismatches, 5))
+}
+
 /** The runtime version is stated in the root manifest, the workspaces, the image and the docs. */
 export function checkBunPins(context: ReleaseContext): CheckResult {
     const id = 'runtime.bun'
@@ -489,7 +512,6 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
             'github.repository',
             'github.organization',
             'npm.dist-tags',
-            'npm.pins',
             'npm.versions',
             'ci.head',
         ].map(id => skip(id, 'offline'))
@@ -528,20 +550,6 @@ export function checkRemote(context: ReleaseContext): CheckResult[] {
             stale.length === 0
                 ? pass('npm.dist-tags', '"alpha" equals "latest" or is absent')
                 : fail('npm.dist-tags', stale.join('; '))
-        )
-        const latest = Object.fromEntries(
-            Object.entries(remote.distTags).map(([name, tags]) => [name, tags.latest ?? ''])
-        )
-        const mismatches = findPinMismatches(
-            latest,
-            context.readFile,
-            context.listFiles,
-            PACKAGE_PINS
-        )
-        results.push(
-            mismatches.length === 0
-                ? pass('npm.pins', 'CLI reference and qualification name npm latest')
-                : fail('npm.pins', listSome(mismatches))
         )
     } else results.push(fail('npm.dist-tags', 'cannot read latest from npm for every package'))
     const versioned = context.packages.filter(entry => entry.onMain !== entry.current)
@@ -604,6 +612,7 @@ export function runChecks(
         ...checkChangesets(context),
         ...checkSurfaces(context),
         checkPins(context),
+        checkPackagePins(context),
         checkBunPins(context),
         checkDeferrals(context),
         ...checkFreshness(context),

@@ -134,8 +134,8 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
   Add `- [Source integration CI](<run URL>).` after the publication link, using the
   successful `pull_request` CI run on the published SHA. The npm publication run only
   exists after the merge, so it goes in the worklog, not in the release section.
-  Commit the pins in the same PR and wait for CI. CLI pins
-  that refer to npm `latest` still track the currently published package.
+  Commit the pins in the same PR and wait for CI. The CLI reference, the n8n guide and the
+  CLI qualification name the versions in `integrations/`, which publish when the PR merges.
 - Merge with a **merge commit** so the published image tag's SHA stays on main.
   Monitor **Publish npm packages**. If the run failed or was superseded, use its
   release-mode dispatch from main once there are no pending changesets. Confirm the

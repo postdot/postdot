@@ -30,12 +30,19 @@ export interface ReleaseSection {
 
 export type PublishedRelease = Record<PinKind, string> & { version: string }
 
-/** Pins that name a package published to npm; they follow npm `latest`, not the image. */
+/** Pins that name a package published to npm; they follow the package manifest. */
 export interface PackagePin {
     file: string
+    /** The npm package name; its version comes from {@link PACKAGE_MANIFESTS}. */
     name: string
     pattern: RegExp
 }
+
+/** npm packages this repository publishes, and the manifest that holds each version. */
+export const PACKAGE_MANIFESTS: readonly { name: string; manifest: string }[] = [
+    { name: '@postdot/cli', manifest: 'integrations/cli/package.json' },
+    { name: '@postdot/n8n-nodes-postdot', manifest: 'integrations/n8n/package.json' },
+]
 
 const IMAGE_TAG = /ghcr\.io\/postdot\/postdot:([^\s`"'\\]+)/g
 const IMAGE_DIGEST = /ghcr\.io\/postdot\/postdot@(sha256:[0-9a-f]{64})/g
@@ -153,14 +160,20 @@ export const PIN_RULES: readonly PinRule[] = [
 ]
 
 /**
- * The CLI is published when the release pull request merges, after the image. These pins
- * are checked against npm `latest` by the preflight and updated in the next release.
+ * The guides and the CLI qualification name the version each manifest holds, which is the
+ * version the release publishes. `release:pins` rewrites them from the package manifests in
+ * `integrations/`, so they match the package the same commit publishes.
  */
 export const PACKAGE_PINS: readonly PackagePin[] = [
     {
         file: 'apps/docs/content/docs/(developers)/(clients)/cli-reference.mdx',
         name: '@postdot/cli',
         pattern: /latest published package is `@postdot\/cli@([^`]+)`/g,
+    },
+    {
+        file: 'apps/docs/content/docs/(developers)/(clients)/n8n.mdx',
+        name: '@postdot/n8n-nodes-postdot',
+        pattern: /current package for self-hosted n8n is `([^`]+)`/g,
     },
     {
         file: 'scripts/qualify-public-cli.ts',
@@ -332,6 +345,35 @@ export function replacePin(content: string, pattern: RegExp, value: string): str
         const offset = match.indexOf(captured)
         return `${match.slice(0, offset)}${value}${match.slice(offset + captured.length)}`
     })
+}
+
+/** Reads the version each published package declares; a manifest without one is absent. */
+export function readPackageVersions(
+    readFile: (file: string) => string | undefined
+): Record<string, string> {
+    const versions: Record<string, string> = {}
+    for (const { name, manifest } of PACKAGE_MANIFESTS) {
+        const version = /"version":\s*"([^"]+)"/.exec(readFile(manifest) ?? '')?.[1]
+        if (version !== undefined) versions[name] = version
+    }
+    return versions
+}
+
+/**
+ * Lists every package pin that does not name its manifest version, and every package with
+ * no version to name.
+ */
+export function findPackagePinMismatches(
+    versions: Record<string, string>,
+    readFile: (file: string) => string | undefined,
+    listFiles: (pattern: string) => string[],
+    rules: readonly PackagePin[] = PACKAGE_PINS
+): string[] {
+    const missing = [...new Set(rules.map(rule => rule.name))]
+        .filter(name => !versions[name])
+        .map(name => `${name}: no manifest version to pin`)
+    const pinned = rules.filter(rule => versions[rule.name])
+    return [...missing, ...findPinMismatches(versions, readFile, listFiles, pinned)]
 }
 
 /** Writes a publication date the way release sections show it: `December 5, 2026` (UTC). */

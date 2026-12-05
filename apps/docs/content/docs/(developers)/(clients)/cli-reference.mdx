@@ -25,14 +25,14 @@ verified saved credentials.
 
 ## Verified compatibility
 
-The latest published package is `@postdot/cli@0.1.0-alpha.12`, released with
-Postdot server `0.2.0`. Pair each CLI release with the server from the same release window.
-Commands that need a later server list the required version. On Linux AMD64, our
-acceptance checks against released containers cover CLI alpha.11 with server alpha.15
-and CLI alpha.5 with server alpha.8. They
-check saved profiles, isolated credentials, byte-for-byte media upload, drafts,
-scheduling, cancellation, stale revisions, denied actions and uncertain transport.
-CI also checks the CLI against the server built from source.
+The latest published package is `@postdot/cli@0.1.0`, released with Postdot server `0.2.0`.
+Pair each CLI release with the server from the same release window. Commands that need a
+later server list the required version. On Linux AMD64, our released-container acceptance
+installs that CLI and runs it against the released server image, and a second run keeps CLI
+alpha.5 on server alpha.8. Together they check saved profiles, isolated credentials,
+byte-for-byte media upload, drafts, scheduling, cancellation, stale revisions, denied
+actions and uncertain transport. CI also checks the CLI against the server built from
+source.
 
 ## Shell completion
 

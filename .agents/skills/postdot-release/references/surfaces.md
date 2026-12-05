@@ -2,7 +2,7 @@
 
 Check each one against the app on the release commit. The most sensitive come first: a
 wrong statement there breaks an installation or misleads about access. Pins in these files
-are checked by `bun run release:preflight` (`pins.current`, `npm.pins`) and rewritten by
+are checked by `bun run release:preflight` (`pins.current`, `pins.packages`) and rewritten by
 `bun run release:pins`; everything else is read by an agent.
 
 | Surface | What goes stale |

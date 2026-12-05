@@ -5,6 +5,7 @@ import {
     checkBrand,
     checkBunPins,
     checkChangesets,
+    checkPackagePins,
     checkDeferrals,
     checkFreshness,
     checkMigrationEngines,
@@ -236,6 +237,48 @@ describe('pins and brand', () => {
         expect(result.detail).toContain('compose.env.example:1: found tag "0.1.0-alpha.14"')
     })
 
+    const guides = (cli: string, n8n: string) => {
+        const files: Record<string, string> = {
+            'apps/docs/content/docs/(developers)/(clients)/cli-reference.mdx': `The latest published package is \`@postdot/cli@${cli}\`.`,
+            'apps/docs/content/docs/(developers)/(clients)/n8n.mdx': `The current package for self-hosted n8n is \`${n8n}\`.`,
+            'scripts/qualify-public-cli.ts': `package: { type: 'string', default: '@postdot/cli@${cli}' },`,
+        }
+        return {
+            readFile: (file: string) => files[file],
+            listFiles: (pattern: string) => (pattern in files ? [pattern] : []),
+        }
+    }
+    const versioned = (current: string, onMain: string) => [
+        { name: '@postdot/cli', previous: onMain, onMain, current },
+        { name: '@postdot/n8n-nodes-postdot', previous: onMain, onMain, current },
+    ]
+
+    it('passes while the guides name the version each manifest publishes', () => {
+        const result = checkPackagePins(
+            context({ packages: versioned('0.2.0', '0.1.0'), ...guides('0.2.0', '0.2.0') })
+        )
+        expect(result.status).toBe('pass')
+        expect(result.detail).toContain('@postdot/cli@0.2.0, @postdot/n8n-nodes-postdot@0.2.0')
+    })
+
+    it('accepts the published version until release:pins rewrites a release branch', () => {
+        const result = checkPackagePins(
+            context({ packages: versioned('0.2.0', '0.1.0'), ...guides('0.1.0', '0.1.0') })
+        )
+        expect(result.status).toBe('pass')
+        expect(result.detail).toContain('the guides name the published')
+    })
+
+    it('reports a guide that names another package version', () => {
+        const result = checkPackagePins(
+            context({ packages: versioned('0.2.0', '0.2.0'), ...guides('0.2.0', '0.1.0-alpha.6') })
+        )
+        expect(result.status).toBe('fail')
+        expect(result.detail).toContain(
+            'n8n.mdx:1: found @postdot/n8n-nodes-postdot "0.1.0-alpha.6", expected "0.2.0"'
+        )
+    })
+
     it('fails until the owner confirms avatar and preview for the current brand', () => {
         expect(checkBrand(context()).status).toBe('pass')
         expect(checkBrand(context({ brandHash: 'new' })).detail).toContain('brand assets changed')
@@ -257,16 +300,8 @@ describe('remote state', () => {
         publishedVersions: { '@postdot/cli': ['0.1.0-alpha.11'] },
         ciJobs: { Verify: 'success', 'Upgrade from the previous release': 'success' },
     }
-    const packageFiles: Record<string, string> = {
-        'apps/docs/content/docs/(developers)/(clients)/cli-reference.mdx':
-            'The latest published package is `@postdot/cli@0.1.0-alpha.11`.',
-        'scripts/qualify-public-cli.ts':
-            "package: { type: 'string', default: '@postdot/cli@0.1.0-alpha.11' },",
-    }
     const changesets = {
         added: ['integrations/.changeset/pre/a.md'],
-        readFile: (file: string) => packageFiles[file],
-        listFiles: (pattern: string) => (pattern in packageFiles ? [pattern] : []),
     }
 
     it('passes when metadata, npm and CI agree', () => {
@@ -274,7 +309,6 @@ describe('remote state', () => {
             'github.repository:pass',
             'github.organization:pass',
             'npm.dist-tags:pass',
-            'npm.pins:pass',
             'npm.versions:pass',
             'ci.head:pass',
         ])
@@ -294,13 +328,12 @@ describe('remote state', () => {
             'github.repository:fail',
             'github.organization:fail',
             'npm.dist-tags:fail',
-            'npm.pins:fail',
             'npm.versions:fail',
             'ci.head:fail',
         ])
         expect(results[0]?.detail).toBe('differs: homepage')
-        expect(results[3]?.detail).toContain('expected "0.1.0-alpha.12"')
-        expect(results[5]?.detail).toContain('upgrade acceptance did not run')
+        expect(results[2]?.detail).toContain('alpha 0.1.0-alpha.9 != latest 0.1.0-alpha.12')
+        expect(results[4]?.detail).toContain('upgrade acceptance did not run')
     })
 
     it('fails closed on missing registry data and accepts an unchanged published package', () => {
