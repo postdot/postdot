@@ -1,3 +1,5 @@
+import { xHandle } from './project-links'
+
 export const siteName = 'Postdot'
 export const siteDescription =
     'Prepare, adapt and schedule social posts in your own workspace. Self-hosted publishing for people, agents and scripts.'
@@ -43,7 +45,7 @@ export function seo({
             { property: 'og:image:height', content: '630' },
             { property: 'og:image:alt', content: alt },
             { name: 'twitter:card', content: 'summary_large_image' },
-            { name: 'twitter:site', content: '@postdotapp' },
+            ...(xHandle ? [{ name: 'twitter:site', content: xHandle }] : []),
             { name: 'twitter:title', content: title },
             ...(description ? [{ name: 'twitter:description', content: description }] : []),
             { name: 'twitter:image', content: imageUrl },

@@ -8,8 +8,11 @@ import Icons from 'unplugin-icons/vite'
 import { defineConfig } from 'vite'
 
 import { collectDocsSlugs, collectEditorialPages, markdownOutputPath } from './scripts/docs-paths'
+import { fetchGitHubStars } from './scripts/github-stars'
+import { githubRepository } from './src/lib/project-links'
 
 const slugs = collectDocsSlugs()
+const githubStars = await fetchGitHubStars(githubRepository)
 
 export default defineConfig({
     server: { port: 5174 },
@@ -19,6 +22,7 @@ export default defineConfig({
         ),
         'import.meta.env.VITE_UMAMI_ID': JSON.stringify(process.env.POSTDOT_UMAMI_ID ?? ''),
         'import.meta.env.VITE_UMAMI_URL': JSON.stringify(process.env.POSTDOT_UMAMI_URL ?? ''),
+        'import.meta.env.VITE_GITHUB_STARS': JSON.stringify(githubStars?.toString() ?? ''),
     },
     resolve: {
         // Two copies of Fumadocs or React mean two router providers, and links

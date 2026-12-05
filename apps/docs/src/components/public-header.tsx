@@ -4,6 +4,7 @@ import { useMotionValueEvent, useScroll } from 'motion/react'
 import { useEffect, useState } from 'react'
 
 import { PostdotLogo } from './brand'
+import { GitHubStarButton } from './github-star-button'
 import { PublicThemeToggle } from './public-theme-toggle'
 import { PublicWordmark } from './public-wordmark'
 import { Link } from './site-link'
@@ -39,6 +40,7 @@ export function PublicHeader() {
                     ))}
                 </nav>
                 <div className="home-header-actions">
+                    <GitHubStarButton className="home-header-star" />
                     <PublicThemeToggle />
                     <Button
                         nativeButton={false}
@@ -72,6 +74,7 @@ export function PublicHeader() {
                                         </Link>
                                     ))}
                                 </nav>
+                                <GitHubStarButton className="home-navigation-star" />
                                 <Button
                                     nativeButton={false}
                                     className="home-action home-navigation-install"

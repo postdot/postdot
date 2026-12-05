@@ -63,6 +63,8 @@ prepares a report you can share. Postdot is in alpha;
 [Discussions](https://github.com/postdot/postdot/discussions) ·
 [Security](SECURITY.md)
 
+Follow Postdot on [X](https://x.com/postdotapp) and [YouTube](https://www.youtube.com/@postdotapp).
+
 Licensed under [AGPL-3.0-only](LICENSE).
 See [third-party notices](THIRD_PARTY_NOTICES.md) for other code and assets.
 
