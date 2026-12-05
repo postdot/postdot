@@ -1,15 +1,15 @@
 # Companion agent integrations
 
-<!-- cspell:ignore Clawd Clawdbot Cowork Moltbot -->
+<!-- cspell:ignore Clawd Clawdbot Cowork iMessage Moltbot -->
 
 2026-12-05. Platform capabilities come from documentation and source inspection. Undated docs
 and repository counters were checked on the review date. Adoption figures are labeled below.
 No live accounts or external publishing sessions were used for this review.
 
-Pilot a manual publication on OpenClaw using the signed webhook Postdot already sends. Then
-add one opt-in MCP Events implementation for OpenClaw, ChatGPT and Hermes. The product test
-is whether an agent can take ownership of a specific due publication and return a confirmed URL
-without another agent or person publishing it twice.
+Pilot Grok Bot with a relay from Postdot's signed webhook to a saved Bot routine. Next,
+use OAuth and MCP Events to let a ChatGPT dot subscribe directly. Then bring the same
+manual publication handoff to OpenClaw and Hermes. The product test is whether an agent
+can claim a due publication and return a confirmed URL without a duplicate send.
 
 ## Postdot today
 
@@ -36,16 +36,118 @@ without another agent or person publishing it twice.
 
 | Platform | Tool connection | External event verdict |
 | --- | --- | --- |
+| Grok Bot | Custom MCP, skills or marketplace plugin | Bearer-authenticated routine webhook |
+| ChatGPT dots | Shared ChatGPT remote MCP plugins | MCP Events and schedules |
 | OpenClaw | Skill/CLI or MCP | Gateway webhook bridge or opt-in MCP Events |
-| ChatGPT Work and dots | Remote MCP plugin | Native MCP Events on supported surfaces |
+| Hermes Agent | Skill/CLI or MCP | Gateway webhook bridge or experimental MCP Events |
+| ChatGPT Work | Remote MCP plugin | Native MCP Events on supported surfaces |
 | ChatGPT Workspace Agents | Published agent with apps | Trigger API via bridge |
 | Claude Cowork and Code | Connectors, skills and plugins | Cowork schedules, Code API trigger |
-| Hermes Agent | Skill/CLI or MCP | Gateway webhook bridge or experimental MCP Events |
 | Manus | Connectors and custom MCP | Create Task API, approved email or Slack |
 | Gemini Tasks | Remote custom MCP | Schedules and Gmail monitors |
 | Gemini Enterprise | Managed agents and connectors | Registered A2A agent invocation via bridge |
 
-**OpenClaw.** The owner meant OpenClaw, formerly Clawdbot (Clawd) and then Moltbot.
+### Grok Bot
+
+SpaceXSI (xAI) launched Grok Bot on 2026-08-11. The owner was referring to this product.
+A user signs in with a Cursor account, chooses New Bot, and assigns a name, job, sources
+and approval boundaries. The Bot keeps role memory, runs on a persistent cloud computer,
+and can coordinate with other Bots. It continues when the user's laptop closes. Users
+can teach a browser task by demonstration and save the method as a skill. Delegating by
+message, seeing work in the tool where it belongs, and intervening only at a decision
+are the practical appeal. The vendor's launch testimonials illustrate that experience.
+They provide no comparable productivity measure. [Launch][grok-launch], [setup][grok-setup],
+[skills and routines][grok-skills], [FAQ][grok-faq].
+
+| Question | Documented behavior |
+| --- | --- |
+| Direct push | Authenticated POST to a saved routine with per-routine Bearer key and JSON. |
+| Other triggers | Time, Gmail, Bot email, Slack, Teams, GitHub, and selected apps. |
+| Polling | Personal Bot watch checks a connected app or web page for changes. |
+| MCP | Remote Streamable HTTP, legacy SSE, and stdio on the cloud computer. |
+| MCP auth | Static headers or OAuth 2.1 with PKCE and refresh. |
+| MCP Events | The Bot docs explicitly list subscriptions and MCP Events as unsupported. |
+
+Ask the Bot to create a webhook routine and copy its URL and key from the routine.
+HTTP 200 means acceptance. A filter may still suppress a run. The webhook docs specify
+neither a completion callback nor request deduplication. Use the Postdot event ID and
+track completion through Postdot. The 2026-12-01 trigger docs list 50 routines per Bot,
+a five-minute schedule floor, 20 run records per routine, and 200 runs/hour per routine
+or 300 across the user's routines. Runs rejected at those limits require a resend.
+The separate Grok chat automation uses Standard Webhooks signatures. Use the Bot routine
+endpoint for this integration. Bot OAuth supports pre-registered clients, dynamic
+registration and Client ID Metadata Documents.
+[Routine triggers][grok-triggers], [Bot MCP][grok-mcp],
+[Grok chat webhooks][grok-chat-hooks].
+
+Gmail and Calendar use the connected user account. Public X search is built in. The X
+plugin provides private account reads such as DMs and bookmarks with X developer credits.
+X Chat can reach the same Bot on eligible accounts, and tagging `@bot` on X can hand a
+post to the primary Bot. Neither channel is needed for Postdot event delivery. The cloud
+browser can sign in to a destination through Vault, 1Password or human takeover.
+Browser sessions, files and command-line credentials on the personal cloud computer
+are shared across the user's Bots. Use a dedicated test account and a connector header
+instead of placing the Postdot key on that shared computer. Test the Bot's approval
+behavior. Its docs say approvals from background runs expire after about 30 minutes.
+[Computer and apps][grok-computer], [X plugin][grok-trouble], [X chat][grok-chat],
+[X tag][grok-tag], [approval controls][grok-approvals].
+
+Private installs can start with one custom MCP URL. Public distribution can use a reviewed
+MCP URL or plugin repository submission. Marketplace links can install an app and prompt
+for sign-in. Template links copy skills and routines into the recipient's account.
+Keep routine credentials, instance URLs and account data out of public templates.
+Team Bots require Team or Enterprise. Current unified X plans include Bot access from
+Premium up, with pooled usage, and eligible legacy entitlements remain.
+[Marketplace review][grok-submit], [templates][grok-setup], [1.0][grok-one],
+[X plans][grok-plans].
+
+### ChatGPT dots
+
+OpenAI introduced dots on 2026-09-29 and announced expanded Plus, Pro, Business and
+Enterprise access on 2026-12-02. Create one at `chatgpt.com/dots` or in the ChatGPT app,
+name it, connect apps, and set a responsibility and action boundaries. A dot remembers
+context, has its own cloud computer and browser, and can continue authorized tasks when
+the user is away. It also does proactive research with read-only capabilities and can
+suggest actions. Users review or pause background work through Activity. Optional local
+computer access requires permission, an online device, and the desktop app.
+[Launch][dots-launch], [December rollout][dots-rollout], [setup and limits][dots-help],
+[privacy][dots-privacy].
+
+| Question | Documented behavior |
+| --- | --- |
+| Direct push | Filtered MCP Events webhook subscriptions in eligible dot conversations. |
+| Time | One-off reminders and recurring tasks, subject to account usage. |
+| Messaging | ChatGPT, eligible Slack, voice and eligible Pro iMessage or RCS. |
+| Tool access | Shared ChatGPT plugins, connected accounts, and cloud browser. |
+| Public install | Reviewed plugin package with a stable public HTTPS MCP endpoint. |
+
+A user installs or enables the Postdot plugin, authorizes the project, and asks the dot
+to monitor a specific event and channel. The dot calls Postdot's MCP Events methods and
+provides a signed callback destination. Postdot verifies the challenge and sends matching
+events. The service can batch receipts, with a 256 KiB cap per delivery, and refreshes
+subscriptions with a cursor. Inbound email at the dot's own address was still announced
+as upcoming on 2026-12-02. Slack messages or mentions by people other than the owner
+do not start work for their dot. Keep the Workspace Agents API scoped to that separate
+product. Plus has a daily work allowance and delegated Work or Codex tasks draw on their
+normal usage. Verify eligibility and runtime approvals on the pilot account.
+[MCP Events][openai-events], [workspace controls][dots-admin], [rollout][dots-rollout],
+[limits][dots-help], [Workspace Agents][openai-api].
+
+Plugins share permissions across ChatGPT, Work, Codex and dots. Users can connect their
+Gmail, calendar and other supported accounts. Browser sign-ins are separate from the
+user's local browser, with optional approved password-manager fill or takeover. The
+cited dot docs do not establish native private X access. For Postdot use OAuth with a
+narrow project/action grant, even when the same app is used in other ChatGPT surfaces.
+A private custom plugin can use remote HTTPS or test via Secure MCP Tunnel. Confirm
+tunnel-backed event subscriptions in a real dot before recommending them. Public review
+requires a stable public endpoint and a test account. Confirm how a directory listing
+could serve operator-owned URLs before funding a public proxy.
+[Plugin permissions][dots-faq], [plugin packaging][openai-package], [custom testing][openai-test],
+[OAuth][openai-auth], [review][openai-review].
+
+### Operator-run alternatives
+
+**OpenClaw.** Formerly Clawdbot (Clawd) and then Moltbot.
 The maintainer announced the name on 2026-01-29. A `SKILL.md` can teach the CLI. A
 Gateway plugin can register runtime capabilities. ClawHub distributes both and shows scan
 and moderation status. MCP supports local stdio and remote HTTP with configured headers
@@ -57,18 +159,14 @@ a reachable HTTPS callback and the `2026-07-28` discovery handshake. Check the i
 version before enabling it. [Naming][claw-name], [ClawHub][clawhub], [MCP][claw-mcp],
 [webhooks][claw-hooks], [MCP Events][claw-events].
 
-**ChatGPT.** Private custom MCP and public Apps SDK plugins cover tool access. Use remote
-HTTPS and OAuth for private data and writes. The public plugin directory has automated
-checks and review with demo credentials and test cases. Work on web, desktop Work in
-Cloud mode, and dots can subscribe to filtered MCP Events subject to workspace controls.
-One delivery is capped at 256 KiB and may be batched into a run. The separate Workspace
-Agents API queues a published agent's run with a workspace access token and optional
+**ChatGPT Work and Workspace Agents.** Work on web and desktop Work in Cloud mode can
+also subscribe to filtered MCP Events. The Workspace Agents API queues a published
+agent's run with a workspace access token and optional
 idempotency key. A 202 acknowledges receipt. Poll beta run status or use the agent's
 output destination. Ordinary scheduled tasks offer timed checks with plan-dependent
 limits. Where eligible, Work can also wake on a matching Gmail message or Slack channel
 message. A relay can use either for a notification pilot. Prefer direct subscriptions for
-delivery tracking. [Auth][openai-auth], [review][openai-review],
-[MCP Events][openai-events], [trigger API][openai-api], [tasks][openai-tasks].
+delivery tracking. [MCP Events][openai-events], [trigger API][openai-api], [tasks][openai-tasks].
 
 **Claude.** Claude and Cowork use remote MCP from Anthropic's cloud, with OAuth or
 anonymous access as applicable. Claude Code also supports local stdio and header-based
@@ -118,10 +216,20 @@ report completion of API jobs. [Tasks][gem-tasks], [custom apps][spark-mcp],
 [schedules][spark-cron], [publishing][gem-review], [Enterprise registry][gem-reg],
 [Enterprise invocation][gem-a2a], [API webhooks, 2026-05-04][gem-hooks].
 
+The hosted products supply browser compute, identity, approvals and distribution. The
+operator controls gateway placement, credentials and session isolation with OpenClaw and
+Hermes. Both can run next to a private Postdot instance. Grok Bot's per-routine webhook
+gives Postdot a push path before implementing MCP Events. Dots, OpenClaw and Hermes share
+a draft event profile, with different discovery and callback requirements. A hosted
+browser's access to a destination, or permission to post there after a background wake,
+still needs a pilot for either hosted product.
+
 ### Adoption signals
 
 | Platform | Dated signal | What it measures |
 | --- | --- | --- |
+| Grok Bot | 1M+ on Google Play on 2026-12-05 [source][grok-play] | Android download band |
+| Dots | Expanded Plus and business access on 2026-12-02 [source][dots-rollout] | Eligibility |
 | OpenClaw | 395.7k GitHub stars on 2026-12-05 [source][claw-gh] | Repository interest |
 | Hermes | 268.4k GitHub stars on 2026-12-05 [source][hermes-gh] | Repository interest |
 | ChatGPT | 900M+ weekly on 2026-02-27 [source][openai-scale] | Vendor-reported ChatGPT use |
@@ -129,14 +237,16 @@ report completion of API jobs. [Tasks][gem-tasks], [custom apps][spark-mcp],
 | Manus | 80M+ on 2025-12-29 [source][manus-scale] | Vendor-reported virtual computers created |
 | Gemini | 1B monthly on 2026-08-11 [source][gem-scale] | Vendor-reported Gemini app use |
 
-These signals support discovery priorities. Active webhook installs, connector usage and
-the number of users who would delegate manual publishing remain unknown.
+No comparable official active-user counts were found for Grok Bot and dots. OpenAI's
+reported 10,000+ plugins reflect the shared ChatGPT directory. Download bands, eligibility,
+directory size and parent-app reach measure different things. Grok Bot ranks first here
+on owner priority and the documented direct wake path. [OpenAI rollout][dots-rollout].
 
 ## Event delivery options
 
 | Pattern | Where it works | Postdot decision |
 | --- | --- | --- |
-| Signed webhooks with a relay | OpenClaw, Hermes and vendor trigger APIs | Pilot now |
+| Signed webhooks with a relay | Grok Bot, OpenClaw, Hermes and vendor APIs | Pilot now |
 | Draft MCP Events webhook profile | OpenClaw, ChatGPT Work/dots, Hermes | Shared opt-in adapter |
 | Durable inbox with cursor polling | Any runner that can call REST/MCP on a schedule | Recovery |
 | Long-poll or SSE | Clients with their own persistent runtime | Defer |
@@ -170,33 +280,33 @@ Neither provides portable Postdot event wakeups across these hosts. [MCP resourc
 
 ## Ranked work
 
-Effort is estimated engineering time for one developer, excluding vendor review and pilot time.
+Estimates are for one developer and exclude pilot time and vendor review. Rank reflects
+product priority. Shared prerequisites can ship earlier than the integrations that use them.
 
-| Rank | Deliverable | Effort | Value |
-| --- | --- | --- | --- |
-| 1 | OpenClaw skill and signed webhook recipe | 2-4 days | Proves private wake and read |
-| 2 | Manual claim, complete and reconcile | 1-2 weeks | Makes delegated publishing safe to retry |
-| 3 | Filtered MCP Events with replay | 1-2 weeks | One push integration for three hosts |
-| 4 | OAuth on existing remote MCP | 2-4 weeks | Enables hosted clients with scoped consent |
-| 5 | ChatGPT plugin with event workflow | 3-5 days after 3-4 | Discoverable setup for Work/dots |
+| Rank | Deliverable | Effort |
+| --- | --- | --- |
+| 1 | Grok Bot custom connector and routine relay | 2-4 days |
+| 2 | Private ChatGPT dots plugin with MCP Events | 1-2 weeks after OAuth |
+| 3 | Shared manual claim, complete and reconcile | 1-2 weeks |
+| 4 | OAuth on existing remote MCP | 2-4 weeks |
+| 5 | OpenClaw and Hermes setup and recovery recipes | 2-4 days after 2 |
 
-1. Reuse the CLI skill and provide a relay recipe for OpenClaw and Hermes. Publish the
-   skill to ClawHub after the pilot. Use the existing OpenClaw MCP Events plugin when
-   supported. Build a Postdot gateway plugin only if setup, signature translation or
-   lifecycle management still needs it.
-2. Expose the same constrained manual commands in REST, MCP and CLI. Keep broad
-   publication dispatch outside the agent's grant.
-3. Start with `publication.due`, `publication.published` and `publication.needs_review`.
-   Gate follow-ups on user-authored rules and supported destination capabilities. Add a
-   bounded pull inbox for recovery and clients that can only poll.
-4. Add MCP OAuth discovery, authorization code with PKCE, audience-bound access tokens,
-   revocable refresh grants and project/action consent. Preserve API keys for headless
-   and local clients. Test the registration options supported by each host. Publisher
-   OAuth and Studio sessions retain their own boundaries.
-5. Pilot a private app on Work or dots. Submit to the public directory after confirming
-   installation for operator-owned instances and a repeatable event test. Provide the
-   Claude routine and Manus relay recipes when users request them. Hold a branded Claude
-   listing and enterprise A2A until pilots show demand.
+1. Use Grok Bot's static Bearer header with the existing Postdot MCP endpoint. Match
+   `publication.due` in a verified relay and send IDs to one user-authored routine.
+   Keep the trigger key and Postdot credential separate. Start with read-only access.
+   Offer a reviewed marketplace plugin or template after setup and approval testing.
+2. Ship a private plugin with OAuth and filtered `publication.due` subscriptions.
+   Build the common MCP Events adapter here. Begin with notifications and review links,
+   then add claim and completion. Validate the public endpoint model before listing.
+3. Enforce the manual handoff below in REST, MCP and CLI. Give each agent claim and
+   completion scope only for its configured destination. Keep the rule and approval
+   in Postdot and check them again before the send.
+4. Implement OAuth discovery, code with PKCE, audience-bound tokens and revocable
+   refresh grants with project/action consent. Keep API keys for headless clients and
+   the Grok Bot pilot. Keep Studio login and publisher OAuth separate.
+5. Reuse the CLI skill and test both gateways against the same events. Use the OpenClaw
+   bundle where available and Hermes's experimental client when renewal is reliable.
+   Use the existing webhook relay or scheduled reconciliation when push is unavailable.
 
 ## Manual publication handoff
 
@@ -237,10 +347,15 @@ using rule, origin event and destination, including when a cross-post emits anot
 | Typefully | OAuth MCP, API-key skills and headless auth | Draft lifecycle webhooks |
 
 - **Postiz** documents a ClawHub CLI skill and advertises official ChatGPT and Claude
-  connectors plus a hosted remote MCP endpoint. An August 2026 self-hosted issue reports
+  connectors plus a hosted remote MCP endpoint. Postiz also advertises a Grok Bot
+  marketplace plugin that installs its CLI skill and uses a Bot secret, and describes
+  dots using its shared ChatGPT connection. These vendor guides document scheduling and
+  account access. They do not establish a Postiz due-event subscription in either host.
+  An August 2026 self-hosted issue reports
   empty publish webhook bodies on specific versions. Current delivery reliability needs a
   live check. The reviewed sources document no manual claim and completion flow.
-  [Skill][postiz-claw], [MCP][postiz-mcp], [webhook report, 2026-08-08][postiz-hooks].
+  [Skill][postiz-claw], [MCP][postiz-mcp], [Grok Bot plugin][postiz-grok],
+  [webhook report, 2026-08-08][postiz-hooks].
 - **Buffer** supports notification posts through the API. At the scheduled time the app
   alerts a person, who completes the post on their phone. This overlaps with manual
   publishing. Buffer documents account-wide MCP access across organizations and channels.
@@ -251,25 +366,32 @@ using rule, origin event and destination, including when a cross-post emits anot
   full draft details. The cited docs describe no manual claim or completion flow.
   [MCP][typefully-mcp], [skills][typefully-skills], [events][typefully-api].
 
-## Pilot and open risks
+## Grok Bot pilot and open risks
 
-- **Phase 1:** Use one OpenClaw gateway, one private Postdot instance and one disposable
-  manual destination. Start with wake, read and human recording. Measure event-to-wake
-  latency and ensure duplicate delivery starts at most one unit of work. Try Hermes
-  with the same relay.
-- **Phase 2:** Add claim and completion, then test a competing agent, a human operator,
-  revoked access, rescheduling, replay and a browser crash after the external send.
-  Require a visible outcome or reconciliation state for every attempt.
-- **Phase 3:** Add draft MCP Events and OAuth, test installs and renewals on OpenClaw,
-  Hermes and private ChatGPT Work/dots. Promote to directory submission after proving
-  wake through completion on a self-hosted instance with supported network access.
-- **Open risks:** Confirm cloud reachability without exposing Studio, plugin directory
-  support for arbitrary instance URLs, plan-specific access, callback renewal and
-  unattended approval behavior. Verify OAuth revocation reaches pending runs and
-  subscriptions. Target sites may require interactive sign-in, reject automation, or
-  lack a stable canonical URL. Fall back to the person's manual queue when needed.
-- **Next task:** Define the manual claim state transitions and exercise the current due
-  webhook against a controlled OpenClaw workflow before committing to a directory listing.
+1. **Wake and read.** Use one disposable Postdot project, one personal Bot and one test
+   CMS. Publish nothing in this phase. Expose only the authenticated MCP endpoint through
+   the test reverse proxy. Create a read-only Postdot key scoped to the test project.
+   Save a Bot routine that reads by publication ID and returns a summary and review link.
+2. **Prove delivery.** Send a signed `publication.due` event to the relay, verify and
+   persist it, then POST IDs to the routine with its stored Bearer key. Keep the routine
+   trigger unconditional and filter events at the relay. Record event-to-wake and
+   event-to-read latency and correlate the Bot's report with Postdot. Repeat with the
+   user's device closed, a duplicate, a paused routine and a revoked key. If a timeout
+   leaves acceptance ambiguous, reconcile before another wake. A 200 is a receipt only.
+3. **Prove the handoff.** After claim and completion land, authorize one revision for
+   one test account. Have the Bot use its cloud browser, then return the URL. Test
+   competing claims, edited content, approval expiry, and a crash after the external
+   send. Pass when each test item has one verified URL or an explicit review state,
+   with no second external post and no work outside the assigned project.
+4. **Transfer to dots.** Connect the private OAuth plugin and subscribe on the same
+   project. Test renewals, duplicates, cancellation, limits and a pending browser
+   approval before adding any public listing. Compare with gateway delivery using the
+   same test events. See the [browser-assisted publishing study][browser-study].
+
+Confirm the actual cloud egress and target site access, trigger plan limits, approval
+resumption, and safe use of any shared browser login. A site may block automation or
+require takeover. Keep Studio's manual queue as the recovery path. The next task is the
+read-only Grok Bot wake pilot using an operator-owned routine.
 
 [webhooks]: https://postdot.app/docs/webhooks/
 [cli]: https://postdot.app/docs/cli-reference/
@@ -329,3 +451,29 @@ using rule, origin event and destination, including when a cross-post emits anot
 [typefully-mcp]: https://support.typefully.com/en/articles/13128440
 [typefully-skills]: https://support.typefully.com/en/articles/15112337
 [typefully-api]: https://typefully.com/docs/api
+[grok-launch]: https://x.ai/news/introducing-grok-bot
+[grok-one]: https://x.ai/news/grok-bot-1-0
+[grok-setup]: https://docs.grok.com/grok-bot/bots
+[grok-faq]: https://docs.grok.com/grok-bot/faq
+[grok-skills]: https://docs.grok.com/grok-bot/skills-routines-and-automations
+[grok-triggers]: https://docs.grok.com/grok-bot/routine-triggers
+[grok-mcp]: https://docs.grok.com/grok-bot/mcp
+[grok-chat-hooks]: https://docs.grok.com/grok/automations/webhooks
+[grok-computer]: https://docs.grok.com/grok-bot/computer-and-apps
+[grok-trouble]: https://docs.grok.com/grok-bot/troubleshooting
+[grok-chat]: https://docs.grok.com/grok-bot/chat-and-collaboration
+[grok-tag]: https://docs.grok.com/grok-bot/tag-on-x
+[grok-approvals]: https://docs.grok.com/grok-bot/approvals-security-and-privacy
+[grok-submit]: https://x.ai/bot/marketplace/submit-a-plugin
+[grok-plans]: https://docs.grok.com/x-subscription/grok-bot
+[grok-play]: https://play.google.com/store/apps/details?id=ai.x.grok.bot
+[dots-launch]: https://openai.com/index/introducing-dots/
+[dots-rollout]: https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/
+[dots-help]: https://help.openai.com/en/articles/20001530
+[dots-privacy]: https://openai.com/security-and-privacy/dots-privacy/
+[dots-faq]: https://help.openai.com/en/articles/20001529
+[dots-admin]: https://help.openai.com/en/articles/20001554
+[openai-package]: https://developers.openai.com/plugins/build/plugins
+[openai-test]: https://developers.openai.com/plugins/deploy/connect-chatgpt
+[postiz-grok]: https://postiz.com/grok-bot
+[browser-study]: ./2026-12-05-agent-browser-study.md
