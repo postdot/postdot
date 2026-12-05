@@ -3,10 +3,9 @@ title: Provider configuration
 description: Configure application origins, optional email and provider OAuth deployment profiles.
 ---
 
-Postdot does not impose one global DNS or HTTPS requirement. The requirement is
-defined by the provider flow being used. The application can remain a simple
-single-process self-hosted deployment while a particular provider may require a
-public callback or a public client document.
+Postdot has no global DNS or HTTPS requirement: each provider's connection flow sets
+its own. Postdot can stay a simple single-process deployment even when one provider
+needs a public callback or a public client document.
 
 Before configuring a developer application, compare
 [connection setup effort](/docs/providers/setup-effort). Application creation,

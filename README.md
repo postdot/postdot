@@ -7,9 +7,9 @@
 <p align="center">Self-hosted social publishing for you and your agents.</p>
 
 <p align="center">
-  <a href="https://postdot.app/docs/installation">Get started</a> ·
-  <a href="https://postdot.app">Website</a> ·
+  <a href="https://postdot.app/docs/installation">Install Postdot</a> ·
   <a href="https://postdot.app/docs">Documentation</a> ·
+  <a href="https://postdot.app">Website</a> ·
   <a href="https://postdot.app/docs/releases">Release notes</a> ·
   <a href="https://x.com/postdotapp">X</a>
 </p>
@@ -19,10 +19,11 @@
 Write, adapt and schedule publications across your channels. Use Studio in your
 browser, connect your agent, or build publishing into your own workflows.
 
-- **Publishing:** separate text, media and schedules for each destination, with
-  automated and manual channels in the same calendar. View channel-specific previews
-  and manage published posts on [supported platforms](https://postdot.app/docs/providers/provider-capabilities).
-- **Organization:** projects, shared channels, a media library and a publication queue.
+- **Publishing:** adapt the text, media and schedule for each channel. Preview each
+  version, plan automated and manual posts in one calendar and manage published posts on
+  [supported platforms](https://postdot.app/docs/providers/provider-capabilities).
+- **Organization:** keep each campaign in its own project and share channels across
+  projects. Prepare and review posts with the media library and publication queue.
 - **Integrations:** [CLI](integrations/cli/), [API](https://postdot.app/docs/reference),
   [MCP](https://postdot.app/docs/mcp), [webhooks](https://postdot.app/docs/webhooks),
   [agent skills](skills/) and [n8n](integrations/n8n/).
@@ -39,11 +40,10 @@ browser, connect your agent, or build publishing into your own workflows.
 
 ## Self-hosting
 
-Use SQLite or PostgreSQL with the same Docker image. Keep media locally or in
-S3-compatible storage, and [move between them](https://postdot.app/docs/transfer)
-as your setup changes. The dashboard, API, scheduler and publication worker run
-in one service; [coordinated Postdot servers](https://postdot.app/docs/postgresql) are
-available with PostgreSQL and S3.
+Start with SQLite and local media. Studio, the API, scheduler and publication worker
+run in one service. The same Docker image also works with PostgreSQL or S3-compatible
+storage. You can [move your data](https://postdot.app/docs/transfer) as your setup changes
+or run [coordinated Postdot servers](https://postdot.app/docs/postgresql) with PostgreSQL and S3.
 
 Keep [Assistant transcripts](https://postdot.app/docs/assistant#where-conversations-are-stored)
 on persistent storage and back them up separately.
@@ -58,10 +58,10 @@ and the [release notes](https://postdot.app/docs/releases) cover changes and upg
 
 ## Help, feedback and contributing
 
-Postdot grows with the people who use it. Something missing, or not working as you expect?
-[Open an issue](https://github.com/postdot/postdot/issues/new/choose): we read every one and do
-our best to respond and fix things fast. Your feedback, suggestions and reports shape what comes
-next. [Get help](https://postdot.app/docs/help) lists what to include.
+Postdot grows with the people who use it. If something breaks or you need a feature,
+[open an issue](https://github.com/postdot/postdot/issues/new/choose). We read every one and
+do our best to respond and fix things fast. Your feedback, suggestions and reports shape what
+comes next. [Get help](https://postdot.app/docs/help) lists what to include.
 
 [Contributing](CONTRIBUTING.md) ·
 [Development setup](https://postdot.app/docs/contributing) ·

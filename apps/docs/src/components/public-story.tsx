@@ -17,11 +17,17 @@ const questions = [
     },
     {
         title: 'Can each network have different content?',
-        answer: 'Yes. Each destination has its own text, media and schedule. You can adapt a publication without changing the source or an earlier published version.',
+        answer:
+            'Yes. Give each channel its own text, media and schedule. ' +
+            'You can adapt a channel version independently of the original post ' +
+            'and any version you already published.',
     },
     {
         title: 'Can I use Postdot without an agent?',
-        answer: 'Yes. Studio covers writing, review and scheduling on its own. If you want help with drafts, an administrator can turn on Assistant with a hosted or local model, or you can connect your own agent through MCP, the CLI or the API.',
+        answer:
+            'Yes. Write, review and schedule your posts in Studio. If you want help with ' +
+            'drafts, ask an administrator to enable Assistant with a hosted or local model. ' +
+            'You can also connect your own agent through MCP, the CLI or the API.',
     },
     {
         title: 'Does an agent-created draft publish automatically?',
@@ -37,7 +43,11 @@ const questions = [
     },
     {
         title: 'What if something stops working?',
-        answer: 'Administrators open Diagnostics in Studio to check the database, storage, e-mail, sign-in provider and platforms, and to see what failed recently. A report without secrets or content can be attached to a bug report. Operators can opt into sending traces and logs to their own OpenTelemetry collector.',
+        answer:
+            'If you administer Postdot, open Diagnostics in Studio to check the database, ' +
+            'storage, email, sign-in provider and platforms, and see what failed recently. ' +
+            'You can attach a report without secrets or content to your bug report. ' +
+            'To collect traces and logs, opt in to sending them to your OpenTelemetry collector.',
     },
     {
         title: 'How do I update and back up my installation?',

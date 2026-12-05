@@ -3,9 +3,9 @@ title: API-only and separate Studio hosting
 description: Disable built-in Studio serving and keep a separately hosted Studio on the same public origin as the API.
 ---
 
-Set `POSTDOT_WEB_ENABLED=false` to run Postdot without serving Studio files. The
-API, authentication, scheduler, publication worker and storage continue running.
-The standard image keeps serving Studio by default.
+The standard Postdot image serves Studio by default. To run only the backend or
+host Studio files separately, set `POSTDOT_WEB_ENABLED=false`. The API,
+authentication, scheduler, publication worker and storage keep running.
 
 Choose this option for API automation or to serve the static Studio through your
 own web server. Separating files does not remove the Postdot backend or change its

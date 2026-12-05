@@ -5,10 +5,11 @@ description: Serve Studio assets with a small streaming Worker proxy while keepi
 
 {/* cspell:ignore envsubst */}
 
-The repository includes an optional Cloudflare Workers Static Assets recipe in
-`scripts/studio-cloudflare/`. It serves the existing Studio SPA and forwards
-`/api`, `/api/*`, `/oauth` and `/oauth/*` to your backend. Postdot's API, scheduler,
-worker, database and media storage continue running on your server.
+Serve the existing Studio SPA from Cloudflare while your Postdot backend stays
+on your own server. The optional Cloudflare Workers Static Assets recipe in
+`scripts/studio-cloudflare/` forwards `/api`, `/api/*`, `/oauth` and `/oauth/*` to that
+backend. The API, scheduler, worker, database and media storage keep running on
+your server.
 
 The local acceptance journey uses Cloudflare's workerd runtime, the production
 Studio/API builds and the supplied Nginx ingress. It covers sessions, private
