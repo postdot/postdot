@@ -115,6 +115,25 @@ const localeRules: Record<string, readonly Rule[]> = {
             pattern: wholeWord('nahtlos|mühelos|leistungsstark|freischalten|in Echtzeit|bitte'),
         },
     ],
+    'it.json': [
+        // Inflated wording and chatty filler avoided in Italian Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord(
+                'senza sforzo|potenti?|sbloccare|sfruttare|robust[oaie]|in tempo reale|per favore|semplicemente|facilmente|non esitare'
+            ),
+        },
+        // Studio Italian uses informal tu; guard against formal Lei address.
+        {
+            name: 'formal Lei register',
+            pattern: /(?<![\p{L}\p{N}_])(?:Lei|La preghiamo)(?![\p{L}\p{N}_])/u,
+        },
+        // Italian catalog uses curly “…” quotes rather than «…» guillemets.
+        {
+            name: 'guillemets',
+            pattern: /[«»]/,
+        },
+    ],
 }
 /* cspell:enable */
 

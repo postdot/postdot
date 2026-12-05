@@ -16,6 +16,7 @@ const nativeLanguageNames: Record<Locale, string> = {
     fr: 'Français',
     es: 'Español',
     de: 'Deutsch',
+    it: 'Italiano',
 }
 
 export const languageLabels: Record<Locale, () => string> = {
@@ -23,6 +24,7 @@ export const languageLabels: Record<Locale, () => string> = {
     fr: () => nativeLanguageNames.fr,
     es: () => nativeLanguageNames.es,
     de: () => nativeLanguageNames.de,
+    it: () => nativeLanguageNames.it,
 }
 
 export function isLocale(value: unknown): value is Locale {

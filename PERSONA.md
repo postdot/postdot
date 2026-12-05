@@ -24,7 +24,7 @@ media stay in one volume you can back up."
 
 ## Rules
 
-- English; Studio also ships `fr`, `es` and `de` catalogs (`AGENT.md`).
+- English; Studio also ships `fr`, `es`, `de` and `it` catalogs (`AGENT.md`).
 - Address the person, name their action, then the result they see (`PUBLIC-STYLE.md`).
 - Each docs page has a one-sentence description of what the reader does or learns.
 - Studio vocabulary: Post, Publication, Channel, Channel version, Content rules, Draft,

@@ -57,6 +57,7 @@ hosters
 hotspot
 hoverable
 IDAT
+Italiano
 keycap
 kubelet
 Laravel

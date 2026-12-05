@@ -35,7 +35,7 @@ browser, connect your agent, or build publishing into your own workflows.
   ([guide](https://postdot.app/docs/assistant)).
 - **Sign-in:** two-factor authentication, passkeys and single sign-on with your own
   identity provider, [configured in Studio](https://postdot.app/docs/sign-in-and-security).
-- **Languages:** English, French, Spanish and German in Studio.
+- **Languages:** English, French, Spanish, German and Italian in Studio.
 
 ## Self-hosting
 
