@@ -69,8 +69,9 @@ Track the release in Autonomos.
   commit, then check CI and rerun preflight on that head. The owner may instead accept
   it as a known failure for this release; record that in the release worklog.
 - Mark the PR ready (the publish workflow refuses a draft) and give the owner the
-  version, exact SHA, preflight results and known risks. A repository admin can authorize the SHA by dispatching the workflow. For a
-  delegated dispatch, the admin must submit an approving GitHub review on that SHA.
+  version, exact SHA, preflight results and known risks. A repository admin can
+  authorize the SHA by dispatching the workflow. For a delegated dispatch, the admin
+  must submit an approving GitHub review on that SHA.
 
 ## 3. Publish and merge
 
