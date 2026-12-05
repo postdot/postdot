@@ -7,6 +7,8 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [/] **[OPS-169]** Document encrypted backups and hybrid TLS `Priority: 🟠` `Complexity: M`
+
 ## Current direction
 
 The current published image is `0.2.0` (`87a3982b`, RELEASE-994), the first release
