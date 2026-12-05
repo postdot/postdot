@@ -3,10 +3,64 @@ title: Releases
 description: Every Postdot release with its date, changes, upgrade steps and image to pin.
 ---
 
+{/* cspell:ignore MLKEM mrhx xmqj */}
+
 So far, Postdot has shipped about one release a week. Each release below lists what changed, how
 to upgrade and the exact image to pin. Back up before you upgrade: the
 [stability page](/docs/stability) explains what each version number promises and how
 upgrades are tested.
+
+## 0.2.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.2.0)
+
+- Released: December 5, 2026
+- Image: `ghcr.io/postdot/postdot:0.2.0`
+- Manifest digest: `sha256:dc5baf19458e1184674aabed074bb81b8f7ba68d12c7a3913eef0e3b1945fb86`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.2.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/87a3982bc944d205a3cd558431e7a8d2c1a887bc).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/47556083780).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/47554044670).
+
+### Changes
+
+- Postdot leaves the alpha numbering. From this release, versions read `0.MINOR.PATCH`: a
+  patch release stays compatible, and a minor release can change the API, CLI, MCP tools or
+  a deployment step, always with steps under **Upgrade from**. The
+  [stability page](/docs/stability) explains what each number promises and how upgrades are
+  tested.
+- Studio, the API, MCP tools and the CLI commands work as in 0.1.0-alpha.16. This release
+  brings no new feature and no change you need to act on.
+- The image runs on Bun 1.4.5 and builds its video poster tool from FFmpeg 9.0.3, with
+  refreshed dependencies. It was checked to use hybrid post-quantum key exchange
+  (`X25519MLKEM768`) when a server it connects to offers it, and classical key exchange
+  otherwise.
+- The documentation installs Postdot in one paste, gives each release its date, and adds a
+  [stability page](/docs/stability) and a [get help page](/docs/help). Bug reports, ideas
+  and questions have their own GitHub issue forms; the help page and the agent skills explain
+  how your agent can draft a report for you to review.
+- This release ships with `@postdot/cli` `0.1.0` and `@postdot/n8n-nodes-postdot` `0.1.0`,
+  the same commands and nodes as before under stable version numbers.
+
+### Known issue
+
+- The Bluesky client still includes Zod 3, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an oversized
+  input can exhaust memory. Only an authenticated client or a Bluesky server you connect can
+  send one. The fix waits for the Bluesky libraries to move to Zod 4, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+
+### Upgrade from 0.1.0-alpha.16
+
+Back up the database and media and preserve deployment secrets before updating, then pull
+the new image. This release applies no migration, so the database stays as alpha.16 left it.
+Native checks on Linux AMD64 and ARM64 upgraded an alpha.16 data set and restored its
+pre-upgrade backup with the alpha.16 executable. To roll back, start the alpha.16 image
+again on the same data.
+
+If you pin the CLI, `npm install -g @postdot/cli@0.1.0` replaces `0.1.0-alpha.12`. In n8n,
+update `@postdot/n8n-nodes-postdot` to `0.1.0` from **Settings > Community Nodes**.
 
 ## 0.1.0-alpha.16
 
