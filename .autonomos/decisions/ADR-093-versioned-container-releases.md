@@ -19,6 +19,11 @@ prerelease suffix. Releases stay on 0.x: a minor bump marks a breaking change an
 with migration notes, a patch bump is compatible. The public stability page states the
 promise; there is still no `latest` alias.
 
+Amendment (2026-12-05, owner): the owner's request to release is the authorization. The
+agent publishes the exact head once CI and the release preflight are green on it, with no
+separate per-SHA approval; the workflow still requires a repository admin's dispatch or an
+admin's approving review on that SHA.
+
 Publication requires explicit authorization. Public source and a successful
 candidate build alone do not authorize an image push or public package visibility.
 Verify actual package visibility and anonymous access independently of repository
