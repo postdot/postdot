@@ -72,3 +72,57 @@ test('publications save --quote-url keeps the saved channel version when the inp
         rmSync(directory, { recursive: true, force: true })
     }
 })
+
+test('posts pending-quotes add and remove call the pending quote endpoints of the post', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'postdot-pending-quote-cli-'))
+    const profile = { name: 'pending', origin: 'https://postdot.example', project: 'project' }
+    addProfile({ configDir: directory }, profile)
+    saveCredential({ configDir: directory }, profile, 'postdot_pat_pending')
+    const write = spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const requests: { url: string; method: string; body?: unknown }[] = []
+    const fetcher = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(
+            async (request: string | URL | Request, init?: RequestInit) => {
+                requests.push({
+                    url: String(request),
+                    method: init?.method ?? 'GET',
+                    ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}),
+                })
+                return Response.json({ pendingQuotes: [] })
+            },
+            { preconnect: fetch.preconnect }
+        )
+    )
+    const run = (args: string[]) =>
+        createProgram().parseAsync(
+            [
+                '--config-dir',
+                directory,
+                '--profile',
+                profile.name,
+                'posts',
+                'pending-quotes',
+                ...args,
+            ],
+            { from: 'user' }
+        )
+    try {
+        await run(['add', '--post', 'post', '--label', 'Team account', '--text', 'Worth a read'])
+        await run(['remove', '--post', 'post', '--quote', 'quote-1'])
+        expect(requests).toEqual([
+            {
+                url: `${profile.origin}/api/projects/project/posts/post/pending-quotes`,
+                method: 'POST',
+                body: { label: 'Team account', text: 'Worth a read' },
+            },
+            {
+                url: `${profile.origin}/api/projects/project/posts/post/pending-quotes/quote-1`,
+                method: 'DELETE',
+            },
+        ])
+    } finally {
+        fetcher.mockRestore()
+        write.mockRestore()
+        rmSync(directory, { recursive: true, force: true })
+    }
+})

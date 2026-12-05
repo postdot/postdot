@@ -1,5 +1,26 @@
 # @postdot/cli
 
+## 0.1.0-alpha.12
+
+### Minor Changes
+
+- face0da: Publish a platform channel by hand: `channels create --profile x --execution-mode manual` keeps
+  the platform's limits, thread messages and preview while you post yourself and mark it published.
+  `channels upgrade-profile --profile <platform>` gives an existing channel published by hand with
+  generic rules the platform's profile; its drafts keep their text as the first message. Both need
+  a Postdot server that includes these channels.
+
+### Patch Changes
+
+- 2b6c6c2: Add `posts pending-quotes list`, `posts pending-quotes add` and `posts pending-quotes remove` to
+  keep a quote from another account on a post until it is published and posted by hand.
+- 737d832: Add `publications platform-review list` and `publications platform-review resolve` to record the outcome of an uncertain action after checking the platform.
+- be61abe: `posts create` and `posts compose` explain how to write threads, replies and quotes in their own
+  fields, and name the channels whose text still holds `[Post 1/3]`-style markers. The proposed
+  split is in `structureWarnings` with `--json`.
+- bb1edc5: Add manual X and LinkedIn analytics commands and provider application flags for metered
+  reads, Community Management approval, and restricted member-feed access.
+
 ## 0.1.0-alpha.11
 
 ### Minor Changes

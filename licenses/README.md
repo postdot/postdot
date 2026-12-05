@@ -1,14 +1,14 @@
-<!-- cspell:ignore Wischofsky Bereket Engida yuku -->
+<!-- cspell:ignore Wischofsky Bereket Engida -->
 
 # Distribution notices
 
 These files preserve upstream license texts and notices without changing their
 terms. Root LICENSE covers original Postdot material. The collection below
-includes the 2026-12-03 installation inventory and supplementary upstream texts.
+includes the 2026-12-04 installation inventory and supplementary upstream texts.
 
 ## Collected files
 
-- `JavaScript-dependencies.LICENSE`: full shipped notice files from 645 of 673
+- `JavaScript-dependencies.LICENSE`: full shipped notice files from 651 of 673
   installed production dependency packages (distinct name/version pairs).
   Collection starts at every workspace's `dependencies`, walks installed
   `dependencies` and `optionalDependencies` using the declaring package's actual
@@ -39,7 +39,7 @@ license with its files. Notices for branded symbols do not grant trademark right
   attribution for the empty-state SVG pack by ravi kumar. The Figma resource
   page independently confirmed the owner-supplied license and creator.
 
-## Alpha.15 archives without shipped notice files
+## Alpha.16 archives without shipped notice files
 
 - `@aws-sdk/credential-provider-http@3.972.88`
 - `@aws-sdk/credential-provider-login@3.972.94`
@@ -54,9 +54,6 @@ license with its files. Notices for branded symbols do not grant trademark right
 - `@scalar/openapi-types@0.9.10`
 - `@uppy/components@2.1.1`
 - `@wrksz/themes@1.1.0`
-- `@yuku-core/binding-linux-x64-gnu@0.19.0`
-- `@yuku-core/binding-linux-x64-musl@0.19.0`
-- `@yuku-toolchain/types@0.19.0`
 - `data-uri-to-buffer@4.0.1`
 - `mdast-util-inline-spoiler@2.1.0`
 - `micromark-extension-inline-spoiler@2.1.0`
@@ -66,9 +63,6 @@ license with its files. Notices for branded symbols do not grant trademark right
 - `remark-inline-spoiler@2.1.0`
 - `standardwebhooks@1.3.0`
 - `wildcard@1.1.2`
-- `yuku-analyzer@0.19.0`
-- `yuku-ast@0.19.0`
-- `yuku-core@0.19.0`
 
 ## Recovered upstream texts from the October inventory
 
@@ -116,6 +110,10 @@ retroactively establish what an older source archive contained.
 
 ## Maintaining notices
 
+Regenerate `JavaScript-dependencies.LICENSE` with `bun run notices` after `bun install`;
+it prints the counts, the packages without notice files and the hash quoted here.
+`bun run notices --check` fails when the file is out of date.
+
 When distributed dependencies, assets or build inputs change, preserve their
 available upstream notices and exact attribution. Do not invent copyright or
 replace an unavailable notice with another project's text. The historical
@@ -130,7 +128,7 @@ SHA-256 values for the retained standalone texts:
 - `Bluesky-symbols.LICENSE`: `67d4cc159fec22b2c88998ed6dac344d8e1d20f55aff903686745b0c7df1e5c0`
 - `CC0.LICENSE`: `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`
 - `Flag-icons.LICENSE`: `8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea`
-- `JavaScript-dependencies.LICENSE`: `798abecce46d54306a40dcfbe026508ea357a18b985ba5457220a936b9b9f6f6`
+- `JavaScript-dependencies.LICENSE`: `51f4bf89f280ea20b0763eb70d427b8b08f9b2aff122d9be26d6b7dcf00b882e`
 - `MP4Box.LICENSE`: `ebad0332150a08f37389158289d93ab2f70b0ee8717d1db9b3d002febc6c5047`
 - `Material-symbols.LICENSE`: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
 - `Provider-logos.LICENSE`: `36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673`

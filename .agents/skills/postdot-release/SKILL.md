@@ -17,20 +17,41 @@ Track the release in Autonomos.
   alpha version during the alpha. The first release section with a manifest digest on
   main is the previous release. Its Git tag is `v<previous>`.
 - Review `git log --first-parent --oneline v<previous>..origin/main`, merged PRs and
-  accepted specs. Add a `## <version>` section to `releases.mdx` using the previous
-  section as a model. Set its digest to `pending` and use placeholders for the source
-  and publication links. Include `### Upgrade from <previous>`, the migration range
-  and any breaking changes.
-- Check OpenAPI on both versions. Use `/openapi/json` or run
-  `bun apps/api/src/openapi-export.ts <file>` on each checkout. Review CLI and MCP
-  coverage of new operations and update the producer skills and client references.
-- Run `bun run release:version` to consume pending npm changesets. Review and commit the
-  package versions, changelogs and lockfile. Name the shipped versions in the notes
-  using `\`@postdot/cli\` \`<version>\`` and the equivalent n8n form.
+  accepted specs. The tag is the source SHA, so the previous release's pins PR shows
+  up in this range. Add a `## <version>` section to `releases.mdx` using the previous
+  section as a model. Set `Manifest digest: \`pending\``, link the source as
+  `tree/pending` and the publication run as `(pending)`; `release:pins` fills all three.
+  Include `### Upgrade from <previous>`, the migration range and any breaking or
+  behavior changes for API, MCP and CLI clients and for stored settings.
+- Check each open GitHub issue against the scope: close the ones the release fixes with a
+  comment naming the commits, and update the deferred-work issues.
+- Check OpenAPI on both versions: `git worktree add --detach <scratch>/prev v<previous>`,
+  symlink this checkout's `node_modules` into it, and run
+  `bun apps/api/src/openapi-export.ts <file>` in each. Diff the operation IDs and look for
+  removed or newly required fields. Each new operation needs an MCP tool
+  (`apps/api/src/modules/mcp/tool-catalog.ts`, provider tools in
+  `apps/api/src/providers/operation-registry.ts`) and a CLI command (`packages/cli/src`).
+  Close gaps with a changeset before versioning, and update the producer skills and
+  client references. Remove the worktree afterwards.
+- Run `bun run release:version` once, after the last changeset, to consume pending npm
+  changesets. Review and commit the package versions, changelogs and lockfile. Name the
+  shipped versions in the notes using `\`@postdot/cli\` \`<version>\`` and the equivalent
+  n8n form.
+- Dependencies: list updates with `bun outdated -r` and `npm outdated` in `integrations/`.
+  Take patch releases in the release PR; leave minor and major ones to the deferred-work
+  issue with a reason. Fix open Dependabot alerts
+  (`gh api repos/postdot/postdot/dependabot/alerts`), then run `bun audit` and `npm audit`
+  in `integrations/`. Do not run `bun audit fix`: it can downgrade transitive packages.
+  Record each accepted alpha advisory in the release worklog and the deferred-work issue.
+  When a production dependency changed, run `bun run notices` and update the counts and
+  hash it prints in `THIRD_PARTY_NOTICES.md` and `licenses/README.md`.
 - Walk the surface inventory. Update install, upgrade, backup and transfer guidance
   as needed. For visible Studio changes, run `bun run screenshots` at 1440 and 390 px
-  in both themes. Review dependency updates, audit results and distribution notices.
-  Record any accepted alpha advisories and reconcile Autonomos.
+  in both themes. It rewrites every picture, so compare them with the committed ones
+  (`magick compare -metric AE -fuzz 2%`) and keep only the views that really changed.
+- Reconcile Autonomos: `autonomos close` the tasks the release finished, move their
+  worklogs and assets to `.autonomos/archive/alpha-<n>/` with a README and fix relative
+  links, open a `RELEASE-<n>` task with its worklog, and check `autonomos status` budgets.
 - Open a draft PR early. Release branches always run upgrade acceptance. When adding
   a response field, assert its expected value for migrated data in
   `production-container-upgrade.py` and preserve strict comparison of existing fields.
@@ -45,10 +66,12 @@ Track the release in Autonomos.
   local checks with cached Git refs. Use the online result for publication.
 - If `github.brand` fails, the owner updates the organization avatar and repository
   social preview. After confirmation run `bun run release:preflight --confirm-brand`,
-  commit, then check CI and rerun preflight on that head.
-- Mark the PR ready and give the owner the version, exact SHA, preflight results and known
-  risks. A repository admin can authorize the SHA by dispatching the workflow. For a
-  delegated dispatch, the admin must submit an approving GitHub review on that SHA.
+  commit, then check CI and rerun preflight on that head. The owner may instead accept
+  it as a known failure for this release; record that in the release worklog.
+- Mark the PR ready (the publish workflow refuses a draft) and give the owner the
+  version, exact SHA, preflight results and known risks. A repository admin can
+  authorize the SHA by dispatching the workflow. For a delegated dispatch, the admin
+  must submit an approving GitHub review on that SHA.
 
 ## 3. Publish and merge
 
@@ -60,7 +83,10 @@ Track the release in Autonomos.
   the GitHub Release before retrying. The workflow rejects an existing version tag.
 - Take the digest and run URL from the successful workflow. Run
   `bun run release:pins --version <version> --digest <sha256:digest> --source <sha> --run <url>`.
-  Add the source CI link, commit the pins in the same PR and wait for CI. CLI pins
+  Add `- [Source integration CI](<run URL>).` after the publication link, using the
+  successful `pull_request` CI run on the approved SHA. The npm publication run only
+  exists after the merge, so it goes in the worklog, not in the release section.
+  Commit the pins in the same PR and wait for CI. CLI pins
   that refer to npm `latest` still track the currently published package.
 - Merge with a **merge commit** so the published image tag's SHA stays on main.
   Monitor **Publish npm packages**. If the run failed or was superseded, use its

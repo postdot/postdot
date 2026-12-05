@@ -28,7 +28,7 @@ code and definition licenses must be considered separately.
 
 Full available notice texts are retained in [distribution notices](licenses/README.md)
 and copied into the runtime image. The conservative production dependency closure
-contains 673 installed package versions. 645 ship notice files.
+contains 673 installed package versions. 651 ship notice files.
 The distribution notes list packages whose installed archives lack notice files.
 Use the inventory with the release bundle verification.
 
@@ -48,16 +48,16 @@ alongside the full license text, and copied into the runtime image.
 
 ## Direct production dependencies
 
-Snapshot from the alpha.14 candidate installation on 2026-11-30. This table covers
-external workspace production dependencies; the collected notices also cover
-installed transitive and optional dependencies.
+Snapshot from the alpha.14 candidate installation on 2026-11-30, with the alpha.16 patch
+updates. This table covers external workspace production dependencies; the collected notices
+also cover installed transitive and optional dependencies.
 
 | Package                                    | Installed version | Declared license          |
 | ------------------------------------------ | ----------------- | ------------------------- |
 | `@atproto/api`                             | 0.22.0            | MIT                       |
-| `@atproto/common-web`                      | 0.5.20            | MIT                       |
-| `@atproto/jwk-jose`                        | 0.2.4             | MIT                       |
-| `@atproto/jwk-webcrypto`                   | 0.3.4             | MIT                       |
+| `@atproto/common-web`                      | 0.5.21            | MIT                       |
+| `@atproto/jwk-jose`                        | 0.2.5             | MIT                       |
+| `@atproto/jwk-webcrypto`                   | 0.3.5             | MIT                       |
 | `@atproto/oauth-client`                    | 0.8.8             | MIT                       |
 | `@atproto/oauth-types`                     | 0.7.7             | MIT                       |
 | `@base-ui/react`                           | 1.9.0             | MIT                       |
@@ -78,15 +78,15 @@ installed transitive and optional dependencies.
 | `@iconify-icons/logos`                     | 2.0.8             | CC0-1.0                   |
 | `@iconify/react`                           | 6.0.4             | MIT                       |
 | `@opentelemetry/api`                       | 1.10.0            | Apache-2.0                |
-| `@opentelemetry/context-async-hooks`       | 3.1.1             | Apache-2.0                |
-| `@opentelemetry/core`                      | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/context-async-hooks`       | 3.1.2             | Apache-2.0                |
+| `@opentelemetry/core`                      | 3.1.2             | Apache-2.0                |
 | `@opentelemetry/exporter-logs-otlp-http`   | 0.301.2           | Apache-2.0                |
 | `@opentelemetry/exporter-logs-otlp-proto`  | 0.301.2           | Apache-2.0                |
 | `@opentelemetry/exporter-trace-otlp-http`  | 0.301.2           | Apache-2.0                |
 | `@opentelemetry/exporter-trace-otlp-proto` | 0.301.2           | Apache-2.0                |
-| `@opentelemetry/resources`                 | 3.1.1             | Apache-2.0                |
-| `@opentelemetry/sdk-logs`                  | 3.1.1             | Apache-2.0                |
-| `@opentelemetry/sdk-trace`                 | 3.1.1             | Apache-2.0                |
+| `@opentelemetry/resources`                 | 3.1.2             | Apache-2.0                |
+| `@opentelemetry/sdk-logs`                  | 3.1.2             | Apache-2.0                |
+| `@opentelemetry/sdk-trace`                 | 3.1.2             | Apache-2.0                |
 | `@prometheus-io/client`                    | 0.16.1            | Apache-2.0                |
 | `@react-email/body`                        | 0.3.0             | MIT                       |
 | `@react-email/button`                      | 0.2.1             | MIT                       |
@@ -131,12 +131,12 @@ installed transitive and optional dependencies.
 | `entities`                                 | 9.0.0             | BSD-2-Clause              |
 | `exact-mirror`                             | 1.2.8             | MIT                       |
 | `frimousse`                                | 0.4.0             | MIT                       |
-| `fumadocs-core`                            | 16.19.8           | MIT                       |
-| `fumadocs-mdx`                             | 15.6.4            | MIT                       |
-| `fumadocs-openapi`                         | 12.6.8            | MIT                       |
-| `fumadocs-ui`                              | 16.19.8           | MIT                       |
+| `fumadocs-core`                            | 16.19.11          | MIT                       |
+| `fumadocs-mdx`                             | 15.6.6            | MIT                       |
+| `fumadocs-openapi`                         | 12.6.11           | MIT                       |
+| `fumadocs-ui`                              | 16.19.11          | MIT                       |
 | `json-schema-typed`                        | 9.0.0             | BSD-3-Clause              |
-| `lenis`                                    | 1.3.29            | MIT                       |
+| `lenis`                                    | 1.3.30            | MIT                       |
 | `marked`                                   | 17.0.6            | MIT                       |
 | `mdast-util-gfm-strikethrough`             | 2.0.1             | MIT                       |
 | `micromark-extension-gfm-strikethrough`    | 2.1.0             | MIT                       |
@@ -154,10 +154,10 @@ installed transitive and optional dependencies.
 | `react`                                    | 19.3.1            | MIT                       |
 | `remark-inline-spoiler`                    | 2.1.0             | MIT                       |
 | `shiki`                                    | 4.6.0             | MIT                       |
-| `tailwind-merge`                           | 3.7.1             | MIT                       |
+| `tailwind-merge`                           | 3.7.3             | MIT                       |
 | `tw-animate-css`                           | 1.4.0             | MIT                       |
 | `twitter-text`                             | 3.1.0             | Unspecified               |
-| `typebox`                                  | 1.4.7             | MIT                       |
+| `typebox`                                  | 1.4.8             | MIT                       |
 | `uqr`                                      | 0.1.3             | MIT                       |
 
 ## Before any public source or image release

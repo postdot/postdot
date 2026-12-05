@@ -27,7 +27,7 @@
         "@postdot/auth": "workspace:*",
         "@postdot/db": "workspace:*",
         "@tala-tools/tsconfig": "0.1.2",
-        "@types/bun": "1.4.4",
+        "@types/bun": "1.4.5",
         "typescript": "7.0.2"
     },
     "engines": {

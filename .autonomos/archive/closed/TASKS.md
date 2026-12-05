@@ -797,10 +797,14 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[PROV-776]** Expand provider analytics wave 1: Mastodon account, Facebook Page and Instagram insights (#113) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../alpha-15/worklogs/2026-12-03-PROV-776.md)
 - [x] **[YT-765]** Integrate self-hosted YouTube publishing, media lifecycle, Studio, and setup guides `Priority: 🟠` `Complexity: XL` `Completed: 2026-12-03` [Scope](../../specs/SPEC-020-youtube-publishing.md)
 - [x] **[UX-774]** Redesign the calendar quick view, channel post page and Queue for first-sight reading `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../alpha-15/worklogs/2026-12-03-UX-774.md)
-- [x] **[RELEASE-748]** Publish Postdot 0.1.0-alpha.15 `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../../worklogs/2026-12-03-RELEASE-748.md)
+- [x] **[RELEASE-748]** Publish Postdot 0.1.0-alpha.15 `Priority: 🟠` `Complexity: L` `Completed: 2026-12-03` [Worklog](../alpha-15/worklogs/2026-12-03-RELEASE-748.md)
 
 ## Closed 2026-12-04
 
 - [x] **[REC-936]** Resolve uncertain platform actions after review `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04` [#136](https://github.com/postdot/postdot/issues/136)
-- [x] **[PROV-790]** Add X and LinkedIn analytics, comments and replies (#113, #114 wave 2) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04` [Worklog](../../worklogs/2026-12-04-PROV-790.md)
+- [x] **[PROV-790]** Add X and LinkedIn analytics, comments and replies (#113, #114 wave 2) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04` [Worklog](../alpha-16/worklogs/2026-12-04-PROV-790.md)
 - [x] **[UX-956]** Keep typing safe while post text is rewritten after saving pending quotes (GH #158) `Priority: 🔵` `Complexity: M` `Completed: 2026-12-04`
+- [x] **[UX-787]** Let manual channels take a built-in platform profile (GH #146) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04`
+- [x] **[AI-788]** Write threads, replies and quotes in structured fields, not text markers (GH #147) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-04`
+- [x] **[UX-955]** Clean up after splitting a post into a thread (GH #155) `Priority: 🔵` `Complexity: L` `Completed: 2026-12-04`
+- [x] **[AI-791]** Preserve intentional single-post text after a structure warning (GH #154) `Priority: 🟠` `Complexity: S` `Completed: 2026-12-04`

@@ -23,7 +23,7 @@ storage has not been qualified.
 ## Verified compatibility
 
 The latest published package is `@postdot/cli@0.1.0-alpha.11`, released with
-Postdot server `0.1.0-alpha.15`. Each CLI release speaks the API of the server
+Postdot server `0.1.0-alpha.16`. Each CLI release speaks the API of the server
 released in the same window; commands added for a later server say which version
 they need. The released-container acceptance harness checks
 CLI alpha.11 against server alpha.15 and CLI alpha.5 against server alpha.8 on
@@ -127,6 +127,11 @@ on that account's channel. Text with `[Post 1/3]`, `[Reply]` or `[Quote ...]` ma
 channel with threads is saved, and the command names the channel; `--json` returns the
 proposed split in `structureWarnings`. Intentional lists, scores and section labels
 can stay in the text of one post.
+
+A quote can only be posted once the quoted post is out. Until then, keep its text on the
+post with `postdot posts pending-quotes add --post <id> --label <who posts it> --text <text>`.
+Studio shows it under the post; `posts pending-quotes list` returns it with its ID, and
+`posts pending-quotes remove --post <id> --quote <id>` removes it once it is posted.
 
 ## Save a post composition
 

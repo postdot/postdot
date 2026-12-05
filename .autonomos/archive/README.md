@@ -37,4 +37,6 @@ history. Use the original worklog basename when following an old literal path.
 - [Milestone 0.1.0-alpha.14](alpha-14/README.md): 4 closed Assistant and Studio chrome worklogs
   merged into `main` on 2026-11-30 (PRs #73 to #76).
 - [Milestone 0.1.0-alpha.15](alpha-15/README.md): Assistant, publishing, provider and Studio worklogs.
+- [Milestone 0.1.0-alpha.16](alpha-16/README.md): manual platform channels, X and LinkedIn
+  analytics, structured threads and pending quotes.
 - `worklogs-format-1/` — 475 files written before artifact format 2, moved on 2026-11-08. Historical evidence only; not a model for new worklogs.

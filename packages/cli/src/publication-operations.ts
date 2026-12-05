@@ -114,6 +114,64 @@ export function registerPublicationOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'posts pending-quotes list',
+                'List quotes kept on a post until it is published.'
+            )
+        )
+        command.requiredOption('--post <value>', 'Post id')
+        runOperation<{ post: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .posts({ postId: options.post })
+                ['pending-quotes'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'posts pending-quotes add',
+                'Keep a quote from another account on a post. Postdot never publishes it.'
+            )
+        )
+        command.requiredOption('--post <value>', 'Post id')
+        command.requiredOption('--label <text>', 'Who posts the quote')
+        command.requiredOption('--text <text>', 'Quote text')
+        runOperation<{ post: string; label: string; text: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    ['pending-quotes'].post({ label: options.label, text: options.text })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'posts pending-quotes remove',
+                'Remove a kept quote once it is posted or no longer wanted.'
+            )
+        )
+        command.requiredOption('--post <value>', 'Post id')
+        command.requiredOption('--quote <id>', 'Pending quote id')
+        runOperation<{ post: string; quote: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .posts({ postId: options.post })
+                    ['pending-quotes']({ quoteId: options.quote })
+                    .delete()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'posts save-source',
                 'Save the shared source without modifying destinations.'
             )

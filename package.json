@@ -45,7 +45,8 @@
         "postdot": "bun run scripts/postdot.ts",
         "release:preflight": "bun run scripts/release-preflight.ts",
         "release:version": "cd integrations && npm ci --ignore-scripts --no-audit --no-fund && npm run version-packages",
-        "release:pins": "bun run scripts/release-pins.ts"
+        "release:pins": "bun run scripts/release-pins.ts",
+        "notices": "bun run scripts/dependency-notices.ts"
     },
     "dependencies": {
         "@postdot/client": "workspace:*"
@@ -60,7 +61,7 @@
         "@tala-tools/oxfmt": "0.0.3",
         "@tala-tools/oxlint": "0.0.3",
         "@tala-tools/tsconfig": "0.1.2",
-        "@types/bun": "1.4.4",
+        "@types/bun": "1.4.5",
         "@types/node": "26.6.11",
         "cspell": "^10.6.0",
         "husky": "9.1.7",
