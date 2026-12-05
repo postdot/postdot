@@ -82,6 +82,26 @@ function brandHash(assets: string[]): string {
     return hash.digest('hex')
 }
 
+/** Reads the `bun outdated -r` table; the command has no machine-readable output. */
+function outdatedPackages(
+    output: string
+): { name: string; current: string; update: string; latest: string }[] {
+    const rows: { name: string; current: string; update: string; latest: string }[] = []
+    for (const line of output.split('\n')) {
+        const cells = line
+            .replace(/^\s*\|/, '')
+            .replace(/\|\s*$/, '')
+            .split('|')
+            .map(cell => cell.trim())
+        if (cells.length < 4) continue
+        const [name, current, update, latest] = cells
+        if (!name || !current || !update || !latest) continue
+        if (name === 'Package' || name.startsWith('--')) continue
+        rows.push({ name: name.replace(/\s+\(dev\)$/, ''), current, update, latest })
+    }
+    return rows
+}
+
 const metadata = JSON.parse(readFile(METADATA_FILE) ?? '{}') as ExpectedMetadata
 
 if (options['confirm-brand']) {
@@ -150,6 +170,8 @@ function remoteState(): RemoteState | undefined {
         if (versions)
             publishedVersions[entry.name] = Array.isArray(versions) ? versions : [versions]
     }
+    const bunLatest = run('npm', ['view', 'bun@latest', 'version'])
+    const outdated = run('bun', ['outdated', '-r'])
     const head = git('rev-parse', 'HEAD').stdout
     const branch = git('branch', '--show-current').stdout
     const runs = json<
@@ -206,6 +228,13 @@ function remoteState(): RemoteState | undefined {
         publishedVersions:
             Object.keys(publishedVersions).length > 0 ? publishedVersions : undefined,
         ciJobs: jobs && Object.fromEntries(jobs.jobs.map(job => [job.name, job.conclusion])),
+        dependencies:
+            bunLatest.ok && bunLatest.stdout && outdated.ok
+                ? {
+                      bunLatest: bunLatest.stdout,
+                      outdated: outdatedPackages(outdated.stdout),
+                  }
+                : undefined,
     }
 }
 

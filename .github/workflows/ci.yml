@@ -2,6 +2,7 @@ name: CI
 
 on:
     pull_request:
+        # Retargeting can change the required suite without changing the PR head.
         types: [opened, synchronize, reopened, labeled, unlabeled, edited]
     push:
         branches:
@@ -28,7 +29,7 @@ jobs:
             recovery: ${{ steps.scope.outputs.recovery }}
             upgrade: ${{ steps.scope.outputs.upgrade }}
         steps:
-            - uses: actions/checkout@v6.0.2
+            - uses: actions/checkout@v7.0.1
               with:
                   fetch-depth: 0
 
@@ -127,11 +128,11 @@ jobs:
             TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
             TURBO_SCM_HEAD: ${{ github.sha }}
         steps:
-            - uses: actions/checkout@v6.0.2
+            - uses: actions/checkout@v7.0.1
               with:
                   fetch-depth: 0
             - uses: ./.github/actions/ci-bun
-            - uses: actions/cache@v5
+            - uses: actions/cache@v6
               with:
                   path: .turbo/cache
                   key: turbo-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
@@ -166,9 +167,9 @@ jobs:
         if: needs.scope.outputs.product == 'true' || needs.scope.outputs.docs == 'true'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6.0.2
+            - uses: actions/checkout@v7.0.1
             - uses: ./.github/actions/ci-bun
-            - uses: actions/cache@v5
+            - uses: actions/cache@v6
               with:
                   path: .turbo/cache
                   key: turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
@@ -186,7 +187,7 @@ jobs:
             - name: Archive the production web build
               if: needs.scope.outputs.product == 'true'
               run: tar -czf "$RUNNER_TEMP/web-dist.tgz" -C apps/web dist
-            - uses: actions/upload-artifact@v6
+            - uses: actions/upload-artifact@v7
               if: needs.scope.outputs.product == 'true'
               with:
                   name: web-dist
@@ -221,7 +222,7 @@ jobs:
             POSTDOT_TEST_POSTGRES_URL: postgres://postdot:postdot@localhost:5432/postdot
         steps:
             - name: Check out repository
-              uses: actions/checkout@v6.0.2
+              uses: actions/checkout@v7.0.1
 
             - uses: ./.github/actions/ci-bun
 
@@ -269,11 +270,11 @@ jobs:
                 shard: [1, 2, 3, 4, 5]
         steps:
             - name: Check out repository
-              uses: actions/checkout@v6.0.2
+              uses: actions/checkout@v7.0.1
 
             - uses: ./.github/actions/ci-bun
 
-            - uses: actions/download-artifact@v7
+            - uses: actions/download-artifact@v8
               with:
                   name: web-dist
                   path: ${{ runner.temp }}
@@ -288,7 +289,7 @@ jobs:
                       fi
                   done
 
-            - uses: actions/cache@v5
+            - uses: actions/cache@v6
               with:
                   path: ~/.cache/ms-playwright
                   key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
@@ -305,7 +306,7 @@ jobs:
 
             - name: Preserve failed browser evidence
               if: failure()
-              uses: actions/upload-artifact@v6
+              uses: actions/upload-artifact@v7
               with:
                   name: browser-failures-${{ matrix.shard }}
                   path: test-results/
@@ -318,7 +319,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Check out repository
-              uses: actions/checkout@v6.0.2
+              uses: actions/checkout@v7.0.1
 
             - uses: ./.github/actions/ci-bun
 
@@ -330,7 +331,7 @@ jobs:
                       fi
                   done
 
-            - uses: actions/cache@v5
+            - uses: actions/cache@v6
               with:
                   path: ~/.cache/ms-playwright
                   key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
@@ -343,7 +344,7 @@ jobs:
 
             - name: Preserve failed browser evidence
               if: failure()
-              uses: actions/upload-artifact@v6
+              uses: actions/upload-artifact@v7
               with:
                   name: browser-failures-editor-lab
                   path: test-results/
@@ -356,13 +357,13 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Check out repository
-              uses: actions/checkout@v6.0.2
+              uses: actions/checkout@v7.0.1
 
             - uses: ./.github/actions/ci-bun
 
-            - uses: docker/setup-buildx-action@v3
+            - uses: docker/setup-buildx-action@v4.4.1
             - name: Build the recovery image
-              uses: docker/build-push-action@v6
+              uses: docker/build-push-action@v7.4.0
               with:
                   context: .
                   load: true
@@ -382,13 +383,13 @@ jobs:
         timeout-minutes: 45
         steps:
             - name: Check out repository
-              uses: actions/checkout@v6.0.2
+              uses: actions/checkout@v7.0.1
               with:
                   fetch-depth: 2
 
-            - uses: docker/setup-buildx-action@v3
+            - uses: docker/setup-buildx-action@v4.4.1
             - name: Build the candidate image
-              uses: docker/build-push-action@v6
+              uses: docker/build-push-action@v7.4.0
               with:
                   context: .
                   load: true

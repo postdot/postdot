@@ -80,6 +80,8 @@ for (const [locale, copy, theme] of [
                 { locale, theme }
             )
             const data = await accounts(page, 'default')
+            const mutationStarted = Promise.withResolvers<void>()
+            const mutationGate = Promise.withResolvers<void>()
             try {
                 await page.goto(data.url)
                 const form = page.locator('[data-new-publication-form]')
@@ -89,18 +91,26 @@ for (const [locale, copy, theme] of [
                     exact: true,
                 })
                 await expect(content).toHaveAttribute('contenteditable', 'true')
-                // Revoke the current cookie's server session while leaving the mounted UI in place.
-                expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
-                const text = 'Keep my text through session renewal'
+                const method = action === 'autosave' ? 'PUT' : 'POST'
+                const endpoint =
+                    action === 'autosave' ? data.endpoint : `/api/projects/${data.project.id}/posts`
+                await page.route(
+                    url => url.pathname === endpoint,
+                    async route => {
+                        if (route.request().method() === method) {
+                            mutationStarted.resolve()
+                            await mutationGate.promise
+                        }
+                        await route.continue()
+                    }
+                )
                 const refused = page.waitForResponse(
                     response =>
                         response.status() === 401 &&
-                        response.request().method() === (action === 'autosave' ? 'PUT' : 'POST') &&
-                        new URL(response.url()).pathname ===
-                            (action === 'autosave'
-                                ? data.endpoint
-                                : `/api/projects/${data.project.id}/posts`)
+                        response.request().method() === method &&
+                        new URL(response.url()).pathname === endpoint
                 )
+                const text = 'Keep my text through session renewal'
                 await content.fill(text)
                 if (action === 'create')
                     await page
@@ -109,6 +119,9 @@ for (const [locale, copy, theme] of [
                             exact: true,
                         })
                         .click()
+                await mutationStarted.promise
+                expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
+                mutationGate.resolve()
                 await refused
                 await expect(
                     page.getByRole('button', {
@@ -147,6 +160,7 @@ for (const [locale, copy, theme] of [
                 await expect(content).toHaveAttribute('contenteditable', 'true')
                 await expect(content).toHaveText(text)
             } finally {
+                mutationGate.resolve()
                 await data.close()
             }
         })

@@ -300,7 +300,7 @@
 .home-product-scene {
     position: relative;
     margin: 0;
-    padding: 32px max(24px, calc((100vw - 1200px)/2)) 88px;
+    padding: 32px max(24px, calc((100vw - 1200px) / 2)) 88px;
     isolation: isolate;
 }
 .home-product-window {
@@ -608,7 +608,7 @@
 .home-footer {
     background: #2457d6;
     color: #fff;
-    padding: 72px max(24px, calc((100vw - 1200px)/2)) 32px;
+    padding: 72px max(24px, calc((100vw - 1200px) / 2)) 32px;
 }
 .home-footer-content {
     display: flex;
@@ -1881,7 +1881,7 @@
     max-width: 660px;
 }
 .home-footer {
-    padding-inline: max(40px, calc((100vw - 1280px)/2));
+    padding-inline: max(40px, calc((100vw - 1280px) / 2));
     padding-top: 64px;
 }
 .home-footer-nav > div {

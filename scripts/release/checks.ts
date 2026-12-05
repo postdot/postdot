@@ -5,6 +5,7 @@
  */
 
 import {
+    findBunPinMismatches,
     findPinMismatches,
     PACKAGE_PINS,
     parseReleaseSections,
@@ -50,6 +51,15 @@ export interface RemoteState {
     publishedVersions?: Record<string, string[]>
     /** Conclusion per CI job name for the checked commit; absent when no run was found. */
     ciJobs?: Record<string, string>
+    /** Bun and lockfile freshness; absent when the commands could not be read. */
+    dependencies?: DependencyState
+}
+
+export interface DependencyState {
+    /** The latest stable Bun on npm. */
+    bunLatest: string
+    /** Entries `bun outdated -r` reports across workspaces. */
+    outdated: { name: string; current: string; update: string; latest: string }[]
 }
 
 export interface ReleaseContext {
@@ -76,6 +86,7 @@ export interface ReleaseContext {
 
 export const MIGRATIONS_DIRECTORY = 'packages/db/migrations/'
 export const CHANGESET_DIRECTORY = 'integrations/.changeset/'
+export const DEFERRALS_FILE = '.github/deferred-dependencies.json'
 export const RELEASES = 'apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx'
 
 const pass = (id: string, detail: string): CheckResult => ({ id, status: 'pass', detail })
@@ -316,6 +327,136 @@ export function checkPins(context: ReleaseContext): CheckResult {
         : fail('pins.current', listSome(mismatches, 5))
 }
 
+/** The runtime version is stated in the root manifest, the workspaces, the image and the docs. */
+export function checkBunPins(context: ReleaseContext): CheckResult {
+    const id = 'runtime.bun'
+    const { expected, checked, mismatches } = findBunPinMismatches(
+        context.readFile,
+        context.listFiles
+    )
+    if (expected === undefined) return fail(id, mismatches[0] ?? 'no Bun pin')
+    return mismatches.length === 0
+        ? pass(id, `${checked} pins name Bun ${expected}`)
+        : fail(id, listSome(mismatches, 5))
+}
+
+export interface DeferredEntry {
+    name: string
+    from: string
+    to: string
+    reason: string
+}
+
+/** Reads the deferral file; every problem names the entry that needs attention. */
+export function readDeferrals(readFile: (file: string) => string | undefined): {
+    entries: DeferredEntry[]
+    problems: string[]
+} {
+    const content = readFile(DEFERRALS_FILE)
+    if (content === undefined) return { entries: [], problems: [`add ${DEFERRALS_FILE}`] }
+    let parsed: unknown
+    try {
+        parsed = JSON.parse(content)
+    } catch {
+        return { entries: [], problems: [`${DEFERRALS_FILE} is not valid JSON`] }
+    }
+    const deferred = (parsed as { deferred?: unknown } | null)?.deferred
+    if (!Array.isArray(deferred)) {
+        return { entries: [], problems: [`${DEFERRALS_FILE} needs a "deferred" array`] }
+    }
+    const entries: DeferredEntry[] = []
+    const problems: string[] = []
+    for (const value of deferred) {
+        const entry = value as Partial<Record<keyof DeferredEntry, unknown>> | null
+        const { name, from, to, reason } = entry ?? {}
+        if (typeof name !== 'string' || !name.trim()) {
+            problems.push('an entry has no "name"')
+            continue
+        }
+        if (typeof from !== 'string' || typeof to !== 'string' || !from.trim() || !to.trim()) {
+            problems.push(`${name} needs "from" and "to" versions`)
+            continue
+        }
+        if (typeof reason !== 'string' || !reason.trim()) {
+            problems.push(`${name} needs a reason that says why it waits`)
+            continue
+        }
+        if (entries.some(previous => previous.name === name)) {
+            problems.push(`${name} is listed twice`)
+            continue
+        }
+        entries.push({ name, from, to, reason })
+    }
+    return { entries, problems }
+}
+
+export function checkDeferrals(context: ReleaseContext): CheckResult {
+    const id = 'deps.deferrals'
+    const { entries, problems } = readDeferrals(context.readFile)
+    return problems.length === 0
+        ? pass(id, `${entries.length} deferred updates recorded with a reason`)
+        : fail(id, listSome(problems, 5))
+}
+
+/** Bun must be the latest stable, and `bun outdated` empty except for recorded deferrals. */
+export function checkFreshness(context: ReleaseContext): CheckResult[] {
+    const remote = context.remote
+    if (!remote) return [skip('runtime.bun-latest', 'offline'), skip('deps.outdated', 'offline')]
+    const dependencies = remote.dependencies
+    if (!dependencies) {
+        const detail = 'cannot read "npm view bun@latest version" or "bun outdated -r"'
+        return [fail('runtime.bun-latest', detail), fail('deps.outdated', detail)]
+    }
+    const results: CheckResult[] = []
+    const { expected } = findBunPinMismatches(context.readFile, context.listFiles)
+    if (expected === undefined) {
+        results.push(fail('runtime.bun-latest', 'no Bun pin in package.json'))
+    } else if (expected === dependencies.bunLatest) {
+        results.push(pass('runtime.bun-latest', `Bun ${expected} is the latest stable release`))
+    } else {
+        results.push(
+            fail(
+                'runtime.bun-latest',
+                `the repository pins Bun ${expected}; latest is ${dependencies.bunLatest}`
+            )
+        )
+    }
+    const { entries } = readDeferrals(context.readFile)
+    const deferred = new Map(entries.map(entry => [entry.name, entry]))
+    const unexpected = dependencies.outdated.filter(entry => {
+        const accepted = deferred.get(entry.name)
+        return (
+            entry.update !== entry.current ||
+            accepted?.from !== entry.current ||
+            accepted.to !== entry.latest
+        )
+    })
+    const resolved = [...deferred.keys()].filter(
+        name => !dependencies.outdated.some(entry => entry.name === name)
+    )
+    if (dependencies.outdated.length === 0) {
+        results.push(pass('deps.outdated', 'every workspace is on its latest compatible version'))
+    } else if (unexpected.length > 0) {
+        const listed = [
+            ...new Set(
+                unexpected.map(entry => {
+                    const target = entry.update !== entry.current ? entry.update : entry.latest
+                    return `${entry.name} ${entry.current} -> ${target}`
+                })
+            ),
+        ]
+        results.push(fail('deps.outdated', `update or record: ${listSome(listed, 4)}`))
+    } else {
+        results.push(pass('deps.outdated', 'all outdated versions have a recorded deferral'))
+    }
+    if (resolved.length > 0) {
+        results.push(
+            warn('deps.deferrals-stale', `no longer outdated, remove: ${listSome(resolved, 4)}`)
+        )
+    }
+    return results
+}
+
 export function checkBrand(context: ReleaseContext): CheckResult {
     const id = 'github.brand'
     const confirmed = context.metadata.brand.confirmedHash
@@ -455,6 +596,9 @@ export function runChecks(
         ...checkChangesets(context),
         ...checkSurfaces(context),
         checkPins(context),
+        checkBunPins(context),
+        checkDeferrals(context),
+        ...checkFreshness(context),
         checkBrand(context),
         ...checkRemote(context),
     ]

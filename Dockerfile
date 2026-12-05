@@ -1,13 +1,13 @@
 # cspell:words buildconf ffbuild ffplay ffprobe avcodec avformat avfilter swscale demuxer mjpeg muxer buffersink hflip vflip
 # Isolated from application sources so normal Postdot builds reuse this layer.
-FROM oven/bun:1.4.4-slim AS poster
+FROM oven/bun:1.4.5-slim AS poster
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential xz-utils curl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
-RUN curl --fail --location --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 180 --connect-timeout 20 --max-time 120 https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz -o source.tar.xz \
-    && echo '8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e  source.tar.xz' | sha256sum -c - \
+RUN curl --fail --location --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 180 --connect-timeout 20 --max-time 120 https://ffmpeg.org/releases/ffmpeg-9.0.3.tar.xz -o source.tar.xz \
+    && echo 'ca9648b3add91f598ae8fecdddc18d8e58adc210efff22fd14a3ed39664aa7da  source.tar.xz' | sha256sum -c - \
     && tar -xf source.tar.xz
-WORKDIR /src/ffmpeg-9.0.2
+WORKDIR /src/ffmpeg-9.0.3
 RUN ./configure --disable-everything --disable-autodetect --disable-doc --disable-debug --disable-network --disable-asm --disable-ffplay --disable-ffprobe \
     --enable-ffmpeg --enable-avcodec --enable-avformat --enable-avfilter --enable-swscale --enable-protocol=file,pipe \
     --enable-demuxer=mov --enable-decoder=h264 --enable-parser=h264 --enable-encoder=mjpeg --enable-muxer=image2pipe \
@@ -15,7 +15,7 @@ RUN ./configure --disable-everything --disable-autodetect --disable-doc --disabl
     && make -j4 \
     && ./ffmpeg -buildconf > /src/FFmpeg-build.txt 2>&1
 
-FROM oven/bun:1.4.4 AS build
+FROM oven/bun:1.4.5 AS build
 
 WORKDIR /app
 
@@ -57,16 +57,16 @@ RUN cp -R apps/api/dist/. /out/bundle/ && mv /out/bundle/index.js /out/bundle/po
 RUN cp -R packages/db/migrations/. /out/migrations/
 RUN cp -R apps/web/dist/. /out/public/
 
-FROM oven/bun:1.4.4-slim
+FROM oven/bun:1.4.5-slim
 
 WORKDIR /app
 
-COPY --from=poster /src/ffmpeg-9.0.2/ffmpeg /usr/local/bin/postdot-poster
-COPY --from=poster /src/ffmpeg-9.0.2/COPYING.LGPLv2.1 ./licenses/FFmpeg.LICENSE
-COPY --from=poster /src/source.tar.xz ./licenses/sources/ffmpeg-9.0.2.tar.xz
+COPY --from=poster /src/ffmpeg-9.0.3/ffmpeg /usr/local/bin/postdot-poster
+COPY --from=poster /src/ffmpeg-9.0.3/COPYING.LGPLv2.1 ./licenses/FFmpeg.LICENSE
+COPY --from=poster /src/source.tar.xz ./licenses/sources/ffmpeg-9.0.3.tar.xz
 COPY --from=poster /src/FFmpeg-build.txt ./licenses/FFmpeg-build.txt
-COPY --from=poster /src/ffmpeg-9.0.2/config.h ./licenses/FFmpeg-config.h
-COPY --from=poster /src/ffmpeg-9.0.2/ffbuild/config.mak ./licenses/FFmpeg-config.mak
+COPY --from=poster /src/ffmpeg-9.0.3/config.h ./licenses/FFmpeg-config.h
+COPY --from=poster /src/ffmpeg-9.0.3/ffbuild/config.mak ./licenses/FFmpeg-config.mak
 COPY --from=build --chown=bun:bun /app/LICENSE ./LICENSE
 COPY --from=build --chown=bun:bun /app/THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTICES.md
 COPY --from=build --chown=bun:bun /out/bundle/ ./
