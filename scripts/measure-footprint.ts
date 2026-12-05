@@ -1,6 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { cpus, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const API_ARTIFACT_BUDGET_BYTES = 15 * 1024 * 1024
 const WEB_INITIAL_JS_BUDGET_BYTES = 180 * 1024
@@ -77,11 +77,14 @@ async function measureRuntimeSample(databaseFilename: string): Promise<RuntimeSa
             POSTDOT_PUBLISHER_ENCRYPTION_KEY: '00'.repeat(32),
             POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: 'footprint-v1',
             DB_FILE_NAME: databaseFilename,
+            POSTDOT_DATABASE_URL: undefined,
+            POSTDOT_MEDIA_DIRECTORY: join(dirname(databaseFilename), 'media'),
             PORT: String(port),
         },
         stderr: 'pipe',
         stdout: 'ignore',
     })
+    const startupErrors = new Response(child.stderr).text()
 
     try {
         while (performance.now() - startedAt < HEALTH_TIMEOUT_MILLISECONDS) {
@@ -108,7 +111,10 @@ async function measureRuntimeSample(databaseFilename: string): Promise<RuntimeSa
             await Bun.sleep(5)
         }
 
-        throw new Error(`API did not become healthy within ${HEALTH_TIMEOUT_MILLISECONDS} ms`)
+        child.kill()
+        const errors = (await startupErrors).trim()
+        throw new Error(`API did not become healthy within ${HEALTH_TIMEOUT_MILLISECONDS} ms.
+${errors}`)
     } finally {
         child.kill()
         await child.exited
@@ -143,6 +149,21 @@ async function measurePublicationJobSample(
     }
 
     return JSON.parse(stdout) as PublicationJobSample
+}
+
+function summarizeIdleMemory(runtimeSamples: RuntimeSample[]) {
+    const samplesKib = runtimeSamples.map(sample => sample.idleRssKib)
+    const medianKib = median(samplesKib)
+    const maximumKib = Math.max(...samplesKib)
+    return {
+        samplesKib,
+        medianKib,
+        maximumKib,
+        targetKib: IDLE_RSS_TARGET_KIB,
+        hardCeilingKib: IDLE_RSS_HARD_CEILING_KIB,
+        withinTarget: medianKib <= IDLE_RSS_TARGET_KIB,
+        withinHardCeiling: maximumKib <= IDLE_RSS_HARD_CEILING_KIB,
+    }
 }
 
 function collectManifestFiles(manifest: ViteManifest, entryKeys: string[]) {
@@ -216,6 +237,26 @@ if (process.platform !== 'linux' || process.arch !== 'x64') {
 const temporaryDirectory = await mkdtemp(join(tmpdir(), 'postdot-footprint-'))
 
 try {
+    if (Bun.argv.includes('--api-only')) {
+        const samples: RuntimeSample[] = []
+        for (let index = 0; index < RUNTIME_SAMPLES; index += 1) {
+            samples.push(
+                await measureRuntimeSample(join(temporaryDirectory, `sample-${index}.sqlite`))
+            )
+        }
+        const result = summarizeIdleMemory(samples)
+        console.log(JSON.stringify(result, null, 2))
+        if (Bun.argv.includes('--check') && (!result.withinTarget || !result.withinHardCeiling)) {
+            process.exitCode = 1
+        }
+    } else {
+        await measureFullFootprint(temporaryDirectory)
+    }
+} finally {
+    await rm(temporaryDirectory, { recursive: true, force: true })
+}
+
+async function measureFullFootprint(temporaryDirectory: string) {
     const fixtureBuild = await Bun.build({
         entrypoints: ['scripts/fixtures/publication-job.ts'],
         outdir: temporaryDirectory,
@@ -248,7 +289,6 @@ try {
     }
 
     const startupSamples = runtimeSamples.map(sample => sample.startupMilliseconds)
-    const rssSamples = runtimeSamples.map(sample => sample.idleRssKib)
     const publicationJobPeakSamples = publicationJobSamples.map(sample => sample.peakRssKib)
     const publicationJobIncreaseSamples = publicationJobSamples.map(
         sample => sample.peakIncreaseKib
@@ -283,15 +323,7 @@ try {
                 samplesMilliseconds: startupSamples,
                 medianMilliseconds: round(median(startupSamples)),
             },
-            idleResidentMemory: {
-                samplesKib: rssSamples,
-                medianKib: round(median(rssSamples)),
-                maximumKib: Math.max(...rssSamples),
-                targetKib: IDLE_RSS_TARGET_KIB,
-                hardCeilingKib: IDLE_RSS_HARD_CEILING_KIB,
-                withinTarget: Math.max(...rssSamples) <= IDLE_RSS_TARGET_KIB,
-                withinHardCeiling: Math.max(...rssSamples) <= IDLE_RSS_HARD_CEILING_KIB,
-            },
+            idleResidentMemory: summarizeIdleMemory(runtimeSamples),
             publicationJobPeakResidentMemory: {
                 samplesKib: publicationJobPeakSamples,
                 medianKib: round(median(publicationJobPeakSamples)),
@@ -303,6 +335,4 @@ try {
     }
 
     console.log(JSON.stringify(result, null, 2))
-} finally {
-    await rm(temporaryDirectory, { recursive: true })
 }
