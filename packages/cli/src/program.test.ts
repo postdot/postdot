@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 
+import type { Command } from 'commander'
+
 import { createProgram } from './program'
 
 test('help is available without a connection, credential or network request', async () => {
@@ -48,4 +50,18 @@ test('publication syntax rejects invalid batch identifiers and timestamps before
         await expect(
             createProgram({ jsonErrors: true }).parseAsync(args, { from: 'user' })
         ).rejects.toMatchObject({ code: 'commander.invalidArgument' })
+})
+
+test('no command reuses a global option name, which the root command would capture', () => {
+    const program = createProgram()
+    const globalNames = new Set(program.options.map(option => option.attributeName()))
+    const collisions: string[] = []
+    const inspect = (command: Command, ancestors: readonly string[]) => {
+        const path = [...ancestors, command.name()].join(' ')
+        for (const option of command.options)
+            if (globalNames.has(option.attributeName())) collisions.push(`${path} ${option.flags}`)
+        for (const child of command.commands) inspect(child, [...ancestors, command.name()])
+    }
+    for (const command of program.commands) inspect(command, ['postdot'])
+    expect(collisions).toEqual([])
 })
