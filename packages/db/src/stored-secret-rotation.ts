@@ -118,7 +118,8 @@ const webhook = (prefix: string): StoredSecretGroup => ({
 })
 
 // Group envelopes that share key/version columns so each row changes atomically.
-const groups: readonly StoredSecretGroup[] = [
+// Every encrypted column must be listed here or in a provider group, or rotation skips it.
+export const storedSecretGroups: readonly StoredSecretGroup[] = [
     {
         table: 'publisher_credentials',
         domain: 'postdot.publisher-secret',
@@ -209,7 +210,7 @@ export async function verifyStoredSecrets(
     additionalGroups: readonly StoredSecretGroup[] = []
 ): Promise<{ readonly activeKeyId: string; readonly remaining: number }> {
     let remaining = 0
-    for (const group of [...groups, ...additionalGroups]) {
+    for (const group of [...storedSecretGroups, ...additionalGroups]) {
         const cipher = createSecretCipher({ ...keys, domain: group.domain })
         const select = database.sql.statement<Row>(`
             select * from ${group.table} where ${group.key} is not null
@@ -260,7 +261,7 @@ export async function rotateStoredSecrets(
         .run(targetId, digest)
 
     let batches = 0
-    for (const group of [...groups, ...(source.additionalGroups ?? [])]) {
+    for (const group of [...storedSecretGroups, ...(source.additionalGroups ?? [])]) {
         const cipher = createSecretCipher({ ...target, domain: group.domain })
         const select = database.sql.statement<Row>(`
             select * from ${group.table} where ${group.key} <> ?1

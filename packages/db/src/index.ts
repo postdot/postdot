@@ -138,6 +138,7 @@ export {
     initializeStoredSecretKey,
     resolveStoredSecretKey,
     rotateStoredSecrets,
+    storedSecretGroups,
     verifyStoredSecrets,
     type StoredSecretGroup,
 } from './stored-secret-rotation'
