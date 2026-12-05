@@ -25,7 +25,7 @@ not proof of root cause. If a workaround makes the task usable, still record the
 original failure. Preserve relevant evidence before changing state.
 
 A debug or feedback request permits attentive observation and reporting within scope;
-it is not authorization for destructive probes or public disclosure. If a report
-should become a GitHub issue, show a sanitized draft and submit only when the
-user requests submission. Do not send private hostnames, customer content or
+it is not authorization for destructive probes or public disclosure. If the user
+wants a report to become a GitHub issue, follow [public report](public-report.md):
+the user submits it. Do not send private hostnames, customer content or
 credentials to external services as part of routine feedback.

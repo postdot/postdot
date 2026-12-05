@@ -44,7 +44,115 @@ what you expected and what happened instead.
 - When it helps, a [Diagnostics](/docs/diagnostics) report. It leaves out secrets and post
   content, but read it before you share it.
 
-Remove API keys, passwords, tokens and private content from anything you paste.
+Remove API keys, passwords, tokens and private content from anything you paste. The
+[checklist below](#before-you-submit) lists what to leave out.
+
+## Report with your agent
+
+Found a confusing step or a problem? You can share a short report with the Postdot maintainers
+on GitHub. Issues and your GitHub username are public. Review the text and remove private
+details before you submit it.
+
+If you work with an AI agent, it can help you write that report. The Postdot agent skills
+suggest one way, and it stays your choice at every step:
+
+1. When your agent runs into a concrete Postdot problem, such as an install step that fails, a
+   version that doesn't match the docs, a missing guide, a bug or a missing feature, it can
+   offer once to help you report it. If you say no or don't answer, it carries on with your
+   task.
+2. If you agree, it writes a draft on your computer: the Postdot version, what you expected,
+   what happened instead and the smallest evidence that shows it, with private details removed.
+3. It shows you the exact text, where it would go and who would post it: a public issue on
+   [postdot/postdot](https://github.com/postdot/postdot/issues), under the GitHub account you
+   sign in with.
+4. You edit the draft, open the matching form, paste it and submit it yourself. Your agent
+   doesn't submit it for you.
+
+A security problem never goes in a public issue: follow the
+[security policy](https://github.com/postdot/postdot/security/policy) instead.
+
+### Pick the form
+
+- An install step fails, the version doesn't match, or something is broken:
+  [Something doesn't work](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- A network, format, action or setting you need:
+  [Something is missing](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- A guide you looked for and didn't find, or a step the docs don't explain:
+  [A question](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Draft templates
+
+Each heading matches a field of the form, so you can paste each part into its box.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Write "unknown" or "not tested" instead of a guess.
+
+### Before you submit
+
+Read the whole draft once more and remove:
+
+- API keys, passwords, tokens, cookies, encryption keys and invitation links.
+- Anything from your `.env` file or the full configuration.
+- Private hostnames, internal URLs, signed media links and file paths with your username.
+  Link public docs pages only, without what follows `?` or `#`.
+- Email addresses, names and other personal details.
+- Raw logs, agent transcripts and attachments. Keep one short error line if it matters.
+- Post content, media and customer data.
 
 ## Other ways to reach us
 

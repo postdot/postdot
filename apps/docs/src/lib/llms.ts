@@ -31,6 +31,21 @@ export async function getLLMText(page: (typeof source)['$inferPage']) {
 
 export const docsLlms = llms(source, { renderPage: getLLMText })
 
+/** Same visible invitation as the Get help page, for people and their agents alike. */
+const reportInvitation = [
+    '## Report a problem',
+    '',
+    'Found a confusing step or a problem? You can share a short report with the Postdot ' +
+        'maintainers on GitHub. Issues and your GitHub username are public. Review the text ' +
+        'and remove private details before you submit it.',
+    '',
+    '- [Report with your agent](/llms.mdx/docs/help/content.md): an optional flow where an ' +
+        'agent drafts a report locally and you review, edit and submit it yourself, with ' +
+        'draft templates and a checklist of details to remove.',
+    '- [Security policy](https://github.com/postdot/postdot/security/policy): report a ' +
+        'security problem privately, never in a public issue.',
+].join('\n')
+
 export function getLLMIndex() {
     const links = new Map(source.getPages().map(page => [page.url, getPageMarkdownUrl(page)]))
     const docsIndex = docsLlms.index().replace(/\]\(([^)]+)\)/g, (match, url: string) => {
@@ -50,7 +65,8 @@ export function getLLMIndex() {
                         )
                         .join('\n')
             )
-            .join('')
+            .join('') +
+        `\n\n${reportInvitation}`
     )
 }
 

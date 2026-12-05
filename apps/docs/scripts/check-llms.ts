@@ -50,5 +50,15 @@ for (const phrase of [
 ]) {
     if (!lesson.includes(phrase)) throw new Error(`Missing lesson content: ${phrase}`)
 }
+if (
+    !index.includes('## Report a problem') ||
+    !index.includes('](/llms.mdx/docs/help/content.md)')
+) {
+    throw new Error('llms.txt must invite reports through the Get help page')
+}
+const help = await Bun.file(`${root}/llms.mdx/docs/help/content.md`).text()
+for (const phrase of ['Report with your agent', 'template=bug_report.yml', 'Before you submit']) {
+    if (!help.includes(phrase)) throw new Error(`Missing help content: ${phrase}`)
+}
 if (/<\/?Steps?\b/.test(lesson)) throw new Error('Steps must preserve readable Markdown children')
 console.log(`LLM export: ${count} pages, complete indexes and readable lesson/API content.`)
