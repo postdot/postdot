@@ -6,14 +6,10 @@ description: Install the Postdot node and prepare a draft from an n8n workflow.
 Use the Postdot node to create an unscheduled draft for review in Studio. It also
 lists projects and channels and reads saved publication state.
 
-The current package for self-hosted n8n is `0.1.0-alpha.6` on npm's `latest`
-tag. It builds against `n8n-workflow` **2.49.6**. Live runtime testing covered
-node version `0.1.0-alpha.4` on n8n **2.45.6**.
-
 ## 1. Install the package
 
-You need a Postdot installation that your n8n runtime can reach. As the n8n runtime
-user, install the package in n8n's persistent nodes directory:
+Use a Postdot installation that n8n can reach. Sign in as the n8n runtime user and
+install the package in n8n's persistent nodes directory.
 
 ```sh
 mkdir -p ~/.n8n/nodes
@@ -134,3 +130,9 @@ Every incoming delivery is checked against the `x-postdot-signature` and `x-post
 - `publication.removed`
 - `publication.failed`
 - `publication.needs_review`
+
+## Compatibility
+
+The current package for self-hosted n8n is `0.1.0-alpha.6` on npm's `latest`
+tag. It builds against `n8n-workflow` **2.49.6**. We tested
+node version `0.1.0-alpha.4` on n8n **2.45.6**.

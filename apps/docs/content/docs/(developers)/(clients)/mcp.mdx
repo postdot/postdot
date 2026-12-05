@@ -3,12 +3,12 @@ title: Connect an agent with MCP
 description: Let an MCP-compatible assistant read and prepare your Postdot work with a scoped API key.
 ---
 
-Postdot serves the Model Context Protocol itself, at `/mcp` on your installation. An
-agent connects to that URL with an API key. There is nothing to install beside the
-agent, so it works against a remote installation.
+Connect your agent to `/mcp` on your Postdot installation so it can read and prepare
+work for you. Postdot serves the Model Context Protocol endpoint directly. Your
+agent can connect to a remote installation with an API key and no companion software.
 
-The agent acts as the key's owner, inside the projects and actions you gave the key.
-It cannot do anything the same key could not do through the [API](/docs/automation).
+The agent acts as the key's owner within the same project and action limits that
+apply to the key in the [API](/docs/automation).
 
 ## Connect
 
@@ -18,8 +18,7 @@ to `project:read` and `publication:manage` can read and prepare drafts but canno
 schedule or publish. See [authentication](/docs/reference/authentication) for every
 action.
 
-Add the server to your assistant. The endpoint uses HTTP, and the key travels as a
-Bearer header:
+Add the server to your assistant over HTTP and pass the key in a Bearer header.
 
 ```bash
 claude mcp add --transport http postdot https://postdot.example.com/mcp \
@@ -40,13 +39,12 @@ Assistants configured with a JSON file use the same two values:
 ```
 
 Keep the key out of shared configuration files. Revoke it in Studio when the agent
-no longer needs it; the next call fails immediately.
+no longer needs it. Postdot rejects the next call with that key.
 
 ## What the agent can do
 
-The tool list follows the key. An agent only sees the tools permitted by the
-key's capabilities and its owner's live roles; project-scoped keys never see
-workspace or installation administration tools.
+Postdot shows only the tools allowed by the key's capabilities and its owner's
+current roles. Project-scoped keys exclude workspace and installation administration.
 
 | Area                    | Examples                                                                                                                     |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -176,28 +174,44 @@ responses beyond 100,000 characters, are bounded.
 
 ## Configure Studio's assistant models
 
-With an administrator's `instance:admin` key, call `list_assistant_connections`,
-`create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection` and
-`test_assistant_connection` to manage provider connections and their enabled models. Call
-`get_assistant_settings` and `save_assistant_settings` to inspect or change whether the assistant
-is offered, its `defaultConnectionId` and `defaultModel`, and its limits. `list_assistant_models`
-lists known catalog models with their context windows and supported reasoning levels. Pass
-`confirm: true` on writes and removals. Conversations are available in Studio. See
-[Assistant setup](/docs/assistant#set-it-up).
+Use a key with the administrator's `instance:admin` permission. Postdot keeps
+conversations in Studio. See [Assistant setup](/docs/assistant#set-it-up).
 
-Dictation in the assistant composer has its own tools:
-`get_transcription_settings`, `save_transcription_settings` (with `enabled`, `provider`,
-`baseUrl`, `model`, `maxSeconds` and an optional `apiKey`, plus `confirm: true`) and
-`test_transcription_settings`, which sends one second of silence without saving. Postdot keeps
-no audio. See [Set up dictation](/docs/assistant#set-up-dictation).
+### Provider connections and models
+
+- Manage provider connections and their enabled models with `list_assistant_connections`,
+  `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`
+  and `test_assistant_connection`.
+- Check known models, their context windows and supported reasoning levels with
+  `list_assistant_models`.
+- Use `get_assistant_settings` and `save_assistant_settings` to read or change whether
+  Assistant is available, its `defaultConnectionId` and `defaultModel`, and its limits.
+
+Pass `confirm: true` on writes and removals.
+
+### Dictation
+
+- Read the current configuration with `get_transcription_settings`.
+- Save changes with `save_transcription_settings`. Pass `enabled`, `provider`,
+  `baseUrl`, `model`, `maxSeconds`, an optional `apiKey` and `confirm: true`.
+- Check the connection with `test_transcription_settings`. It sends one second of
+  silence without saving. Postdot keeps no audio.
+
+See [Set up dictation](/docs/assistant#set-up-dictation).
 
 ## Apply the user's saved preferences
 
-Before drafting for a project, call `list_assistant_memories` with `project` to read the
-preferences the user saved, general ones first and that project's after. Follow them for style
-and content; the user's current request wins, and they never authorize an action. With the user's
-agreement, `save_assistant_memory`, `update_assistant_memory`, `delete_assistant_memory` and
-`clear_assistant_memories` change them (`confirm: true`), and `get_assistant_memory_settings` and
-`save_assistant_memory_settings` read or set the user's switch. The key needs `memory:read` or
-`memory:write` unless it allows every action. See
+Before you draft, call `list_assistant_memories` with `project`. Read the user's
+general preferences first, then the project's. Use them for style and content.
+Follow the user's current request if it differs. Preferences grant no authority
+to act.
+
+With the user's agreement, use these tools for the job at hand.
+
+- Change saved preferences with `save_assistant_memory`, `update_assistant_memory`,
+  `delete_assistant_memory` or `clear_assistant_memories`. Pass `confirm: true`.
+- Read or change the user's switch with `get_assistant_memory_settings` or
+  `save_assistant_memory_settings`.
+
+The key needs `memory:read` or `memory:write` unless it allows every action. See
 [Remember your preferences](/docs/assistant#remember-your-preferences).
