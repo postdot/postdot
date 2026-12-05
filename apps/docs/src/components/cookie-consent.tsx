@@ -20,10 +20,10 @@ import { Link } from './site-link'
 type View = 'intro' | 'settings'
 
 /**
- * Asks what may run on the site. The first view offers the three usual
- * answers, with accepting as the suggested one; "Customize" opens one switch
- * per category. A floating button and the footer reopen the settings. Nothing
- * optional runs before an answer.
+ * Asks what may run on the site. The first view is one short line with two
+ * equal answers, Allow and Decline; "Choose" opens one switch per category.
+ * A floating button and the footer reopen the settings. Nothing optional runs
+ * before an answer.
  */
 export function CookieConsent() {
     const consent = useConsent()
@@ -85,73 +85,86 @@ function ConsentPanel({
     const [draft, setDraft] = useState(initial)
     const [expanded, setExpanded] = useState<string | null>(null)
 
+    if (view === 'intro') {
+        return (
+            <div className="consent-intro">
+                <SheetTitle className="consent-title">Help improve this site?</SheetTitle>
+                <p>
+                    Visit counts are anonymous and always on. With your permission we also study a
+                    sample of visits, with anything you type hidden.{' '}
+                    <Link href="/privacy">Privacy</Link>
+                </p>
+                <div className="consent-actions">
+                    <Button className="consent-choice" onClick={() => onApply({ analytics: true })}>
+                        Allow
+                    </Button>
+                    <Button
+                        className="consent-choice"
+                        onClick={() => onApply({ analytics: false })}>
+                        Decline
+                    </Button>
+                    <button
+                        type="button"
+                        className="consent-more"
+                        onClick={() => onView('settings')}>
+                        Choose
+                    </button>
+                </div>
+            </div>
+        )
+    }
+
     return (
         <>
             <div className="consent-head">
                 <span className="consent-icon">
-                    <CookieIcon size={22} />
+                    <CookieIcon size={20} />
                 </span>
                 <div>
                     <SheetTitle className="consent-title">Your privacy</SheetTitle>
                     <p>
-                        {view === 'intro'
-                            ? 'We use a few tools to keep this site running and to understand how it is used, so we can improve it. You decide what is allowed. '
-                            : 'Choose what may run on this site. You can change it at any time. '}
+                        Choose what may run on this site. You can change it at any time.{' '}
                         <Link href="/privacy">Privacy policy</Link>
                     </p>
                 </div>
             </div>
 
-            {view === 'settings' ? (
-                <ul className="consent-categories">
-                    {consentCategories.map(category => (
-                        <li key={category.id}>
-                            <div className="consent-row">
-                                <button
-                                    type="button"
-                                    className="consent-toggle"
-                                    aria-expanded={expanded === category.id}
-                                    aria-controls={`consent-${category.id}`}
-                                    onClick={() =>
-                                        setExpanded(expanded === category.id ? null : category.id)
-                                    }>
-                                    <span>{category.label}</span>
-                                    <AltArrowDownIcon size={16} aria-hidden="true" />
-                                </button>
-                                <Switch
-                                    aria-label={category.label}
-                                    checked={category.required || draft.analytics}
-                                    disabled={category.required}
-                                    onCheckedChange={checked => setDraft({ analytics: checked })}
-                                />
-                            </div>
-                            <div
-                                id={`consent-${category.id}`}
-                                className="consent-detail"
-                                hidden={expanded !== category.id}>
-                                <p>{category.description}</p>
-                                <p>{category.details}</p>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            ) : null}
+            <ul className="consent-categories">
+                {consentCategories.map(category => (
+                    <li key={category.id}>
+                        <div className="consent-row">
+                            <button
+                                type="button"
+                                className="consent-toggle"
+                                aria-expanded={expanded === category.id}
+                                aria-controls={`consent-${category.id}`}
+                                onClick={() =>
+                                    setExpanded(expanded === category.id ? null : category.id)
+                                }>
+                                <span>{category.label}</span>
+                                <AltArrowDownIcon size={16} aria-hidden="true" />
+                            </button>
+                            <Switch
+                                aria-label={category.label}
+                                checked={category.required || draft.analytics}
+                                disabled={category.required}
+                                onCheckedChange={checked => setDraft({ analytics: checked })}
+                            />
+                        </div>
+                        <div
+                            id={`consent-${category.id}`}
+                            className="consent-detail"
+                            hidden={expanded !== category.id}>
+                            <p>{category.description}</p>
+                            <p>{category.details}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
 
             <div className="consent-actions">
-                <Button className="consent-primary" onClick={() => onApply({ analytics: true })}>
-                    Accept all
-                </Button>
-                {view === 'intro' ? (
-                    <Button className="consent-secondary" onClick={() => onView('settings')}>
-                        Customize
-                    </Button>
-                ) : (
-                    <Button className="consent-secondary" onClick={() => onApply(draft)}>
-                        Save preferences
-                    </Button>
-                )}
-                <Button className="consent-tertiary" onClick={() => onApply({ analytics: false })}>
-                    Decline all
+                <Button className="consent-choice" onClick={() => onApply(draft)}>
+                    Save choices
                 </Button>
             </div>
         </>

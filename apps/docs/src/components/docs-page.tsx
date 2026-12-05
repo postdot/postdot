@@ -11,6 +11,7 @@ import type { source } from '@/lib/source'
 
 import { OpenAPIPage } from './api-page'
 import { DocsFeedback } from './docs-feedback'
+import { ThemedProductImage } from './product-image'
 
 type Page = NonNullable<ReturnType<typeof source.getPage>>
 type Preloaded = OpenAPIPageProps_Preloaded['preloaded']
@@ -27,6 +28,7 @@ export function DocsPageView({ page, preloaded }: { page: Page; preloaded?: Prel
             Steps,
             Tab,
             Tabs,
+            ThemedProductImage,
             OpenAPIPage: (props: ComponentProps<typeof OpenAPIPage>) => (
                 <OpenAPIPage {...(preloaded ? { preloaded } : {})} {...props} />
             ),

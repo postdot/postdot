@@ -46,7 +46,7 @@ for (const phrase of [
     'Choose a project',
     'Review your draft',
     'Schedule it',
-    '/docs/automation/#create-a-draft-for-review',
+    '/docs/automation#create-a-draft-for-review',
 ]) {
     if (!lesson.includes(phrase)) throw new Error(`Missing lesson content: ${phrase}`)
 }

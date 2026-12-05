@@ -11,8 +11,8 @@ and media is stored under `/data/media`.
 This guide covers the default single-replica SQLite stack on Docker Swarm. If you
 want multiple Swarm replicas and rolling updates, run Postdot with PostgreSQL
 (`POSTDOT_DATABASE_URL`) and S3-compatible media storage (`POSTDOT_MEDIA_STORE=s3`);
-see [PostgreSQL operations](/docs/postgresql/). For standalone single-node
-deployment, see the [Docker Compose installation guide](/docs/installation/).
+see [PostgreSQL operations](/docs/postgresql). For standalone single-node
+deployment, see the [Docker Compose installation guide](/docs/installation).
 
 ## Swarm architecture constraints (SQLite profile)
 
@@ -248,8 +248,8 @@ the `.runtime.lock`, and start the new image with existing data intact.
 
 ## Enable Assistant
 
-Starting in alpha.10, you can enable [Assistant](/docs/assistant/#set-it-up) in
-Studio or supply its initial model through [environment variables](/docs/assistant/#configure-it-from-scripts).
+Starting in alpha.10, you can enable [Assistant](/docs/assistant#set-it-up) in
+Studio or supply its initial model through [environment variables](/docs/assistant#configure-it-from-scripts).
 Keep `/data/assistant` on the persistent data volume, or mount persistent storage
 at `POSTDOT_ASSISTANT_DIRECTORY` if you override that location. One replica needs
 no relay configuration.
@@ -258,7 +258,7 @@ With PostgreSQL and S3 media from `0.1.0-alpha.13`, connect the tasks
 to a private overlay network so they can reach the elected task on its Postdot port.
 Use an encrypted overlay or a private network you trust, since relay requests carry
 browser sessions. If the default address selects the wrong interface, provide a
-separate [internal origin](/docs/provider-configuration/#assistant-deployment-settings)
+separate [internal origin](/docs/provider-configuration#assistant-deployment-settings)
 for each task. The service's virtual IP load-balances and cannot select the leader.
 
 Use a shared volume with cross-host file locking and durable writes to retain

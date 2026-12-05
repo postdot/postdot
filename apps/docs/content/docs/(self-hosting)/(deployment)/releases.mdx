@@ -8,7 +8,7 @@ description: Published images, changes, source revisions and validated upgrade p
 The updated manual publication workflow attaches a versioned Studio archive to
 new releases, alongside the installation files and `SHA256SUMS`. It extracts the
 static files from the immutable image and records their version/source identity.
-See [separate Studio hosting](/docs/studio-hosting/#use-a-release-archive) for
+See [separate Studio hosting](/docs/studio-hosting#use-a-release-archive) for
 verification and deployment. `0.1.0-alpha.8` is the first release with one; releases
 through `0.1.0-alpha.7` were published before that addition and do not include it.
 
@@ -116,7 +116,7 @@ command and the MCP `test_assistant_settings` tool have been removed.
 
 ### Changes
 
-- The [Assistant](/docs/assistant/) composer turns `@` references into chips that move and
+- The [Assistant](/docs/assistant) composer turns `@` references into chips that move and
   delete as one unit. Drop or paste images inline: each is uploaded to the project's media
   library and, when the conversation's model accepts images, sent to it in order with your
   text. Administrators mark which models on an OpenAI-compatible server accept images.
@@ -156,7 +156,7 @@ the alpha.13 executable. This release adds no database migration.
 
 ### Changes
 
-- [Assistant](/docs/assistant/) now works on PostgreSQL and S3 installations, including
+- [Assistant](/docs/assistant) now works on PostgreSQL and S3 installations, including
   single-replica deployments where it previously appeared disabled. Once configured, the
   elected PostgreSQL leader hosts conversations, and other servers verify the browser
   session and relay `/api/assistant*` requests to it with HMAC-signed requests that the
@@ -164,7 +164,7 @@ the alpha.13 executable. This release adds no database migration.
   address when peers cannot use the default interface.
 - `GET /api/assistant` reports why the Assistant is unavailable, and Studio distinguishes
   missing setup from a leader handover or server-side failure, directing administrators to
-  [Diagnostics](/docs/diagnostics/), which shows where conversations run and the last
+  [Diagnostics](/docs/diagnostics), which shows where conversations run and the last
   runtime or relay error.
 - Dictation and platform setup explain server-side outages instead of sending
   administrators back to configuration, and CLI (`@postdot/cli`) and MCP diagnostics
@@ -180,7 +180,7 @@ its configured Assistant without deployment changes. With more than one replica,
 becomes available once an upgraded server holds leadership. Keep the existing transcript
 directory and back it up separately before upgrading; for continuity across leader changes on
 several replicas, configure
-[shared transcript storage with reliable cross-host file locking and private relay access](/docs/assistant/#where-conversations-are-stored).
+[shared transcript storage with reliable cross-host file locking and private relay access](/docs/assistant#where-conversations-are-stored).
 
 ## 0.1.0-alpha.12
 
@@ -196,7 +196,7 @@ several replicas, configure
 
 ### Changes
 
-- Configure several [assistant](/docs/assistant/) provider connections (OpenAI, Anthropic,
+- Configure several [assistant](/docs/assistant) provider connections (OpenAI, Anthropic,
   Google Gemini, OpenRouter and OpenAI-compatible servers), each with its own encrypted API
   key, server address, enabled models and limits, and switch provider, model and supported
   reasoning level per conversation from the composer picker.
@@ -244,7 +244,7 @@ restores that configuration without retaining deleted or rotated keys.
 
 ### Changes
 
-- Attach media from the project library to an [assistant](/docs/assistant/) message, or upload
+- Attach media from the project library to an [assistant](/docs/assistant) message, or upload
   new files into the library from the same window. The assistant sees names and descriptions,
   not file bytes, and can add them to a new draft or to a post's shared content.
 - Optional dictation through OpenAI or an OpenAI-compatible transcription server, set up in
@@ -280,14 +280,14 @@ administrator enables it.
 
 ### Changes
 
-- Optional [assistant](/docs/assistant/): connect OpenAI, Anthropic, Google Gemini, OpenRouter
+- Optional [assistant](/docs/assistant): connect OpenAI, Anthropic, Google Gemini, OpenRouter
   or an OpenAI-compatible model server, choose the models people can use, and set limits. Work
   in Studio and Assistant modes, open a page beside the conversation, keep several
   conversations, mention projects, posts, publications and channels with `@`, and see post
   previews, publication lists, calendar extracts, charts and choices in answers. Every change
   to delivery, deletion or sharing waits for your approval, and the assistant acts with your
   own access.
-- Signed project [webhooks](/docs/webhooks/) for post and publication events, with ordered
+- Signed project [webhooks](/docs/webhooks) for post and publication events, with ordered
   retries for up to three days, a pause and an alert. The n8n node adds a Postdot Trigger.
 - Two-factor authentication with backup codes and trusted devices, passkeys, and OpenID
   Connect single sign-on. Administrators can require two-factor authentication.
@@ -448,7 +448,7 @@ this container release does not publish a new npm version.
 - Connect Instagram professional accounts using newer Meta applications through
   Unified Login. Configure the Meta app and its Business Login configuration ID
   before connecting. Existing direct Instagram Login support remains available
-  for eligible applications. See [Instagram setup](/docs/providers/instagram/).
+  for eligible applications. See [Instagram setup](/docs/providers/instagram).
 - Preserve verified Instagram token lifetimes, including confirmed non-expiring
   Unified credentials, without assigning a guessed expiry or simulating renewal.
   Expiring Unified credentials require reconnection when they expire.
@@ -457,11 +457,11 @@ this container release does not publish a new npm version.
   separated when the signed-in account changes.
 - Improve project navigation, publication details and archive/recovery workflows,
   refresh authentication/onboarding pages, and copy internal publication links.
-- Explain [provider setup effort](/docs/providers/setup-effort/) before connecting:
+- Explain [provider setup effort](/docs/providers/setup-effort) before connecting:
   credentials, automatic registration, developer applications and reviewed API
   products have different requirements on a self-hosted instance.
-- Document [application data](/docs/application-privacy/) and
-  [data deletion](/docs/delete-application-data/), including shared resources,
+- Document [application data](/docs/application-privacy) and
+  [data deletion](/docs/delete-application-data), including shared resources,
   external publications and the instance operator's responsibilities.
 
 ### Upgrade from 0.1.0-alpha.5
@@ -494,7 +494,7 @@ this container release does not publish a new npm version.
 - Connect an MCP-compatible assistant to your instance at `/mcp`. The endpoint uses
   your API keys, shows only the 72 tools a key may use, and asks for explicit
   confirmation before anything that can change what is published, when or where.
-  See [Connect an agent with MCP](/docs/mcp/). Set `POSTDOT_MCP_ENABLED=false` to
+  See [Connect an agent with MCP](/docs/mcp). Set `POSTDOT_MCP_ENABLED=false` to
   turn it off.
 
 ### Upgrade from 0.1.0-alpha.4
@@ -527,7 +527,7 @@ still accepted (deprecated, with a warning), API keys and saved webhook profiles
 continue to work, and migration 0026 updates stored identities. Native checks on both
 platforms upgraded an alpha.3 data set that used the old names, then restored the
 pre-update backup with the previous executable. Follow
-[Move from the Postbot names](/docs/installation/#move-from-the-postbot-names), and
+[Move from the Postbot names](/docs/installation#move-from-the-postbot-names), and
 back up the database and media first.
 
 ## 0.1.0-alpha.3
@@ -543,7 +543,7 @@ back up the database and media first.
 
 - Channels, profiles, connections and credentials belong to a workspace. Projects use
   them through explicit attachments, with a single managing project that can be
-  transferred. See [sharing a channel](/docs/shared-channels/).
+  transferred. See [sharing a channel](/docs/shared-channels).
 - See other projects' use of a shared channel on the calendar, anonymously when you
   cannot read them.
 - Set optional daily, weekly and minimum-interval cadence limits, confirm a changed
@@ -589,7 +589,7 @@ also restored the pre-update backup with the previous executable, verified the
 original data and confirmed recovery hold blocks writes. No new database migration
 is included in this release.
 
-Follow the [update procedure](/docs/installation/#update-and-rollback), back up
+Follow the [update procedure](/docs/installation#update-and-rollback), back up
 database/media and retain deployment secrets separately. Restore with the matching
 previous image if needed; changing the image alone does not reverse migrations or
 remote publication effects. Anonymous image retrieval is verified. Version tags
@@ -600,7 +600,7 @@ remain immutable, with no `latest` alias.
 This first public alpha provides Studio, the HTTP API and a source-checkout CLI.
 It supports project-owned channels, media, drafts, scheduling, review and durable
 publication tracking. Provider-native formats, analytics and conversations have
-[different coverage](/docs/providers/provider-capabilities/). MCP and mobile clients are not
+[different coverage](/docs/providers/provider-capabilities). MCP and mobile clients are not
 shipped. Configuration, contracts and migrations may change.
 
 - Image: `ghcr.io/postdot/postdot:0.1.0-alpha.1`
@@ -612,7 +612,7 @@ shipped. Configuration, contracts and migrations may change.
 
 Anonymous manifest retrieval verified the same digest and both platform entries.
 No `latest` alias exists. Version tags are immutable; pin the digest when exact
-content matters. Use the [installation guide](/docs/installation/) for Compose.
+content matters. Use the [installation guide](/docs/installation) for Compose.
 
 There is no earlier public image, so no previous-release upgrade has been
 validated. Back up database/media and preserve deployment secrets separately

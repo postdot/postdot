@@ -26,7 +26,7 @@ converted automatically at startup.
   accounts are stored encrypted with that key, and sessions depend on the auth
   secret.
 - **A backup.** On SQLite, run `backup --media` as described in
-  [Installation](/docs/installation/#backup-and-restoration). On PostgreSQL, use
+  [Installation](/docs/installation#backup-and-restoration). On PostgreSQL, use
   `pg_dump`. The commands below never change the source, but keep the backup
   until the new installation is verified.
 - **An empty target.** A PostgreSQL database that you created empty, owned by
@@ -55,7 +55,7 @@ file, the media and, here, the export.
     `{"exported":"/data/transfer/export","engine":"sqlite","tables":70,"rows":3154}`.
 
 2. Change `.env` to the new configuration: add `POSTDOT_DATABASE_URL`, and the
-   S3 settings from [S3-compatible media storage](/docs/installation/#s3-compatible-media-storage)
+   S3 settings from [S3-compatible media storage](/docs/installation#s3-compatible-media-storage)
    with a **new** `POSTDOT_MEDIA_STORE_ID`, for example `primary-media`. The
    media store ID names where each file lives; the media transfer needs the new
    store to have its own ID. Do not start the server yet.

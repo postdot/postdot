@@ -7,7 +7,7 @@ A channel describes what a destination accepts. Its publisher connection is a
 separate responsibility: a valid content profile does not establish connection
 readiness or delivery success. Manual channels need no publisher.
 
-To reuse a destination across projects, follow [Share a channel](/docs/shared-channels/).
+To reuse a destination across projects, follow [Share a channel](/docs/shared-channels).
 That guide also covers cadence, management transfer and moving pending work.
 
 ## Publish a platform by hand
@@ -146,7 +146,7 @@ the same intentional scheduling and outcome review as another automatic channel.
 ### Retract a published version
 
 Retraction is opt-in. Save and activate a custom profile with an
-`execution.retraction` value using the [profile commands](/docs/cli-reference/).
+`execution.retraction` value using the [profile commands](/docs/cli-reference).
 The published channel version uses its recorded profile. To retract a version
 sent before you enabled this option, use your receiver's own controls.
 
@@ -184,5 +184,5 @@ logo.
 
 The image follows the workspace-owned channel across its attached projects. Only
 a channel manager can change it; an editor grant on another attached project is
-insufficient. [Image formats, limits and storage](/docs/projects/#identity-images)
+insufficient. [Image formats, limits and storage](/docs/projects#identity-images)
 are the same as for project and workspace images.

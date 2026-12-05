@@ -13,7 +13,7 @@ const links = [
     { href: '/features', label: 'Product' },
     { href: '/alternatives', label: 'Alternatives' },
     { href: '/blog', label: 'Blog' },
-    { href: '/docs/', label: 'Documentation' },
+    { href: '/docs', label: 'Documentation' },
 ]
 
 export function PublicHeader() {
@@ -45,7 +45,7 @@ export function PublicHeader() {
                     <Button
                         nativeButton={false}
                         className="home-action home-header-install"
-                        render={<Link href="/docs/installation/" />}>
+                        render={<Link href="/docs/installation" />}>
                         Install
                     </Button>
                     <div className="home-mobile-menu">
@@ -80,7 +80,7 @@ export function PublicHeader() {
                                     className="home-action home-navigation-install"
                                     render={
                                         <Link
-                                            href="/docs/installation/"
+                                            href="/docs/installation"
                                             onClick={() => setMenuOpen(false)}
                                         />
                                     }>

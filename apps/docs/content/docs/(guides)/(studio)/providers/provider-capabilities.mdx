@@ -1,12 +1,37 @@
 ---
 title: Provider capabilities
-description: Compare implemented content and engagement surfaces without assuming universal provider parity.
+description: Which networks Postdot publishes to, and what each one supports.
 ---
 
-Providers accept different content and expose different engagement data. Inspect
-the selected channel's active profile and connection in Studio before preparing
-a publication. The table describes implemented support; it is not proof of live
-acceptance for every format, account entitlement or permission grant.
+Postdot publishes to ten networks, plus manual and custom HTTP channels. Each network's API
+decides what is possible, so formats, stats and comments differ. The
+[connection guides](/docs/providers) list the account each network needs.
+
+## At a glance
+
+| Network     | Publish | Stats and comments |
+| ----------- | ------- | ------------------ |
+| Bluesky     | Yes     | Yes                |
+| Mastodon    | Yes     | Yes                |
+| X           | Yes     | Yes, opt-in        |
+| LinkedIn    | Yes     | With approved app  |
+| Facebook    | Yes     | Yes                |
+| Instagram   | Yes     | Yes                |
+| YouTube     | Yes     | No                 |
+| Telegram    | Yes     | No                 |
+| Discord     | Yes     | No                 |
+| DEV.to      | Yes     | Yes                |
+| Manual      | You     | You                |
+| Custom HTTP | Yes     | No                 |
+
+Manual channels have no connection: Postdot reminds you when a post is due and you publish it
+yourself, then record the result. TikTok, Pinterest, Threads and Google Business Profile are
+not supported yet.
+
+## Formats and engagement in detail
+
+Before you prepare a post, check the channel's rules and connection in Studio: an account
+type or a missing permission can narrow what a network accepts.
 
 | Destination | Publishing                                                | Saved performance / conversations                                                                                    |
 | ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -23,20 +48,20 @@ acceptance for every format, account entitlement or permission grant.
 | Manual      | Record your own delivery result                           | No native provider collector                                                                                         |
 | Custom HTTP | Profile-defined request and response interpretation       | No native provider collector                                                                                         |
 
-[First comments](/docs/first-comments/) are a separate automatic-delivery feature
+[First comments](/docs/first-comments) are a separate automatic-delivery feature
 for native Bluesky, Mastodon, Facebook Page, Instagram and X publications. They do
 not add comment support to every destination or turn the stored conversation view
 into an account-wide inbox.
 
 Existing channels keep their rules until you update them (see
-[update built-in requirements](/docs/channels/#update-built-in-requirements)). Selected publication versions
+[update built-in requirements](/docs/channels#update-built-in-requirements)). Selected publication versions
 retain their historical profiles. Adapt a pending draft explicitly when it
 should use the new capabilities.
 
 Facebook's ten-photo limit is Postdot's application envelope, not a universal
 provider maximum. A link and photo attachments remain separate Facebook formats.
-See [Instagram](/docs/providers/instagram/#publishing-and-media-requirements) and
-[Bluesky link cards](/docs/providers/bluesky/#add-a-link-card) for format details.
+See [Instagram](/docs/providers/instagram#publishing-and-media-requirements) and
+[Bluesky link cards](/docs/providers/bluesky#add-a-link-card) for format details.
 
 ## Pin a published post
 
@@ -237,5 +262,5 @@ Provider application permissions, account type, connection state and public medi
 reachability can constrain a working integration. Synthetic tests establish local
 protocol behavior; a real delivery verifies only the account/format tested.
 Do not infer entitlement or free provider reads from an OAuth grant alone.
-See [connections](/docs/providers/) and
-[deployment configuration](/docs/provider-configuration/) for setup boundaries.
+See [connections](/docs/providers) and
+[deployment configuration](/docs/provider-configuration) for setup boundaries.

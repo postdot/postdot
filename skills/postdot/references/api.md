@@ -56,7 +56,7 @@ images, dictation audio (up to 12 MiB) and MCP keep their own bounds.
   deliveries. Use `webhooks show|update|rotate-secret` or
   `get_webhook`, `update_webhook`, and `rotate_webhook_secret`.
   Confirm MCP updates and rotations before calling. See
-  the [webhook guide](https://postdot.app/docs/webhooks/) for event names.
+  the [webhook guide](https://postdot.app/docs/webhooks) for event names.
 - Use an installation administrator’s key with `instance:admin` and no project
   restriction for sign-in, Diagnostics, platform applications and assistant model
   settings. The Assistant API exposes `GET` and `PUT /api/settings/assistant`
@@ -107,8 +107,8 @@ the CLI or the provider analytics tools in MCP to read metric history.
 
 Use `postdot posts trash` or MCP `list_trashed_posts` to find recoverable posts.
 For platform edit, pin, removal, comments, repost or like operations, read the
-[CLI reference](https://postdot.app/docs/cli-reference/) or
-[MCP reference](https://postdot.app/docs/mcp/) and check the publication's current
+[CLI reference](https://postdot.app/docs/cli-reference) or
+[MCP reference](https://postdot.app/docs/mcp) and check the publication's current
 capabilities. Confirm the exact target and content before dispatch. Reuse an
 action's request ID after an uncertain result when its contract supports that.
 The legacy single-provider Assistant fields and test alias were removed in alpha.15.

@@ -51,7 +51,7 @@ export function PublicError({
                             Back home
                         </Button>
                     </div>
-                    <Link className="home-error-docs" href="/docs/">
+                    <Link className="home-error-docs" href="/docs">
                         Open the documentation
                     </Link>
                 </div>

@@ -5,6 +5,7 @@ import {
     postdotComparison,
 } from '@/lib/alternatives'
 
+import { ThemedProductImage } from './product-image'
 import { Link } from './site-link'
 
 import './comparison.css'
@@ -33,6 +34,36 @@ export function ComparisonOverview({ item }: { item: Alternative }) {
                     </ul>
                 </div>
             </div>
+        </section>
+    )
+}
+
+/** The next step right after the fit summary: see Studio and install it. */
+export function ComparisonTry() {
+    return (
+        <section className="comparison-try" aria-labelledby="try-postdot">
+            <div className="comparison-try-copy">
+                <h2 id="try-postdot">Try Postdot on your own machine</h2>
+                <p>
+                    One Docker container, with your posts and media in one volume. Install it in a
+                    few commands, add a manual channel and plan your next post before you connect
+                    any account.
+                </p>
+                <div className="comparison-try-actions">
+                    <Link href="/docs/installation" className="home-action">
+                        Install Postdot
+                    </Link>
+                    <Link
+                        href="/docs/providers/provider-capabilities"
+                        className="home-action home-action-secondary">
+                        Supported networks
+                    </Link>
+                </div>
+            </div>
+            <ThemedProductImage
+                name="compose"
+                alt="Postdot Studio: one post prepared for four channels, with a preview for each"
+            />
         </section>
     )
 }

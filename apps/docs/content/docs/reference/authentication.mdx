@@ -72,7 +72,7 @@ access to all projects in addition to `project:manage` and workspace management 
   mint or update sibling keys for the same owner, but cannot grant a wider
   project scope or any capability outside the calling key's effective ceiling.
 
-Follow the [draft-only CLI walkthrough](/docs/automation/#create-a-draft-for-review)
+Follow the [draft-only CLI walkthrough](/docs/automation#create-a-draft-for-review)
 for a complete example with limited permissions.
 
 ## Shared-channel access
@@ -102,7 +102,7 @@ Ordinary authorized machine calls need no extra human-session ceremony.
 Channel listings and workspace project usages are filtered by current access.
 Calendar occupancy intentionally exposes anonymous times and states for unreadable
 attached projects. It excludes their drafts and does not expose titles, content
-or names. See [shared channels](/docs/shared-channels/) before granting that use.
+or names. See [shared channels](/docs/shared-channels) before granting that use.
 A hidden resource may return `404`; requesting a wider key does not replace live
 project or channel authority.
 
@@ -123,15 +123,15 @@ The following operations still require a human browser session:
 - **Personal sign-in factors:** turning two-factor authentication on or off, backup
   codes and passkeys. API keys never ask for a code and keep working when an
   administrator requires two-factor authentication; see
-  [Sign-in and security](/docs/sign-in-and-security/).
+  [Sign-in and security](/docs/sign-in-and-security).
 - **Realtime Server-Sent Events (SSE) streams** and browser-specific session routes.
 
 For key provisioning with Studio files disabled or on a fresh instance, see
-[API-only administration](/docs/studio-hosting/#provision-an-api-key-without-studio).
+[API-only administration](/docs/studio-hosting#provision-an-api-key-without-studio).
 
 Provider credentials are separate from Postdot API keys. A Bluesky authorization
 or a Discord bot token connects a publishing destination; it does not authenticate
-a script to the Postdot API. See [provider connections](/docs/providers/) for those
+a script to the Postdot API. See [provider connections](/docs/providers) for those
 workflows.
 
 ## Native HTTP sessions
@@ -227,4 +227,4 @@ prevents that integration from approving its own proposals.
 
 Direct scheduling requires `publication:dispatch` and the existing revision/state
 checks. An HTTP success confirms the requested operation, not provider delivery.
-See the approval-request operations in the [API reference](/docs/reference/).
+See the approval-request operations in the [API reference](/docs/reference).

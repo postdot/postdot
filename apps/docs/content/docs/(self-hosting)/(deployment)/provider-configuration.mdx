@@ -9,7 +9,7 @@ single-process self-hosted deployment while a particular provider may require a
 public callback or a public client document.
 
 Before configuring a developer application, compare
-[connection setup effort](/docs/providers/setup-effort/). Application creation,
+[connection setup effort](/docs/providers/setup-effort). Application creation,
 API product access and account authorization are separate steps; some product
 access requires provider approval or usage charges even on a self-hosted installation.
 
@@ -20,7 +20,7 @@ access requires provider approval or usage charges even on a self-hosted install
 - Keep provider application settings and connected account credentials separate.
   Provider applications are installation-wide; connected accounts and channels
   belong to a workspace from `0.1.0-alpha.3`, with explicit project use and
-  management rights; earlier images use project ownership. See [shared channels](/docs/shared-channels/).
+  management rights; earlier images use project ownership. See [shared channels](/docs/shared-channels).
 - Administrators can also store provider applications in Studio (**Settings → Installation →
   Platforms**). From `0.1.0-alpha.12`, **Disable** on an active application first shows how
   many connected channels and projects use it, since publishing and reconnecting through it
@@ -40,7 +40,7 @@ requires a public web client or callback.
 
 Manage models, limits and dictation in Studio, the API, MCP or the CLI.
 The model and dictation environment variables supply initial values until you save
-settings. See [Assistant configuration](/docs/assistant/#configure-it-from-scripts).
+settings. See [Assistant configuration](/docs/assistant#configure-it-from-scripts).
 
 | Variable                         | Default                                                                                                                                                     | Purpose                                                                                                                                     |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,7 +58,7 @@ internal HTTPS endpoint that routes directly to that server.
 
 Postdot can let people sign in through the operator's OpenID Connect identity provider.
 Administrators configure it in Studio (**Settings → Installation → Sign-in and security**),
-and it takes effect without a restart; see [Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
+and it takes effect without a restart; see [Sign-in and security](/docs/sign-in-and-security#single-sign-on-with-your-identity-provider).
 To provide the first settings from the deployment instead, set `POSTDOT_OIDC_ISSUER` and
 `POSTDOT_OIDC_CLIENT_ID`, plus `POSTDOT_OIDC_CLIENT_SECRET` for a confidential client,
 `POSTDOT_OIDC_LABEL` for the button and `POSTDOT_OIDC_AUTO_CREATE=true` to create accounts
@@ -202,7 +202,7 @@ the comments panel until reconnected.
 
 ## YouTube
 
-Follow the [YouTube setup guide](/docs/providers/youtube/#set-up-the-google-application)
+Follow the [YouTube setup guide](/docs/providers/youtube#set-up-the-google-application)
 to register a Google web application and its exact API callback. The Postdot API
 sends the video to YouTube from its local or S3-compatible store. Keep the
 source file private and allow the API to make outbound HTTPS requests to
@@ -217,7 +217,7 @@ Provider setup remains provider-specific:
   deployment will normally use HTTPS, while local provider rules must be
   checked against the provider's current application policy. X quote posts
   stay off until **Quote posts** is turned on for a stored X application, since X
-  grants quotes only on some API plans. See [X quotes](/docs/providers/x/#quote-a-post).
+  grants quotes only on some API plans. See [X quotes](/docs/providers/x#quote-a-post).
 - X bills API reads. Analytics collection and comment refreshes stay off until
   **Metered reads** is turned on for a stored X application.
 - LinkedIn comments, replies, reactions and analytics need Community Management

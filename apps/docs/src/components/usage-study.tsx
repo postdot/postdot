@@ -246,9 +246,9 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                 </motion.article>
             </div>
             <p className="usage-study-note">
-                <Link href="/docs/cli-reference/">CLI</Link> ·{' '}
-                <Link href="/docs/reference/">HTTP API</Link> · <Link href="/docs/mcp/">MCP</Link> ·{' '}
-                <Link href="/docs/n8n/">n8n</Link> ·{' '}
+                <Link href="/docs/cli-reference">CLI</Link> ·{' '}
+                <Link href="/docs/reference">HTTP API</Link> · <Link href="/docs/mcp">MCP</Link> ·{' '}
+                <Link href="/docs/n8n">n8n</Link> ·{' '}
                 <a href="https://github.com/postdot/postdot/tree/main/skills">Agent skills</a>
                 <br />
                 The mobile client is planned.

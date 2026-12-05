@@ -9,10 +9,10 @@ The standard image keeps serving Studio by default.
 
 Choose this option for API automation or to serve the static Studio through your
 own web server. Separating files does not remove the Postdot backend or change its
-[storage and instance limits](/docs/postgresql/).
+[storage and instance limits](/docs/postgresql).
 
 For a Cloudflare deployment, use the [static Studio and protected Worker proxy
-recipe](/docs/cloudflare-studio/), including its local qualification and hosted
+recipe](/docs/cloudflare-studio), including its local qualification and hosted
 acceptance checklist.
 
 ## Run without Studio files
@@ -62,7 +62,7 @@ Studio or signing into a cookie jar:
     ```
 
 2. **Offline provisioning with key issuance:** Stop Postdot and run [offline
-   provisioning](/docs/installation/#offline-administrator-provisioning) with
+   provisioning](/docs/installation#offline-administrator-provisioning) with
    `--issue-api-key` and `--api-key-output <path>` to write the minted key directly
    to a private file with restricted permissions:
 
@@ -109,14 +109,14 @@ then delete any temporary credentials or response files. Once provisioned, an AP
 key granted `api_key:manage`, `workspace:manage`, `project:access_manage`, or
 `instance:admin` can administer keys, members, invitations, workspaces, and
 settings over the API, CLI, or MCP without a browser session. See
-[authentication](/docs/reference/authentication/) for the remaining session-only
+[authentication](/docs/reference/authentication) for the remaining session-only
 operations (such as interactive provider OAuth callbacks and password changes) and
-[the CLI](/docs/cli-reference/) for administrative commands.
+[the CLI](/docs/cli-reference) for administrative commands.
 
 Without a Studio destination, invitation pages, notification links and interactive
 publisher OAuth return pages have no interface to display. Use non-OAuth provider
 connections or API-key workflows where available, and [offline account
-recovery](/docs/operations/#recover-an-existing-account-password) when an
+recovery](/docs/operations#recover-an-existing-account-password) when an
 administrator password is lost.
 
 ## Serve Studio separately
@@ -129,7 +129,7 @@ have that archive; use their matching source when an asset is absent.
 ### Use a release archive
 
 Read the installed API's `GET /api/version` or use the
-[release identification command](/docs/installation/#identify-the-installed-release).
+[release identification command](/docs/installation#identify-the-installed-release).
 In a new empty directory on Linux, replace the version below with that exact
 release, without the `v` prefix:
 
@@ -208,7 +208,7 @@ headers, and bypass caching for every API/OAuth response. Retain signed-media
 expiry checks. Forward SSE bodies as streams, allow upload bodies up to your
 configured media limit, and stop upstream streams when clients disconnect.
 
-Configure [trusted proxy addresses](/docs/reverse-proxy/#trusted-proxy-addresses)
+Configure [trusted proxy addresses](/docs/reverse-proxy#trusted-proxy-addresses)
 with `POSTDOT_TRUSTED_PROXIES`. Postdot verifies the connected peer before using
 the forwarded chain for authentication quotas and session IP tracking. Forwarding
 headers alone does not establish that trust. Quotas remain local to each API
@@ -218,7 +218,7 @@ process; qualify shared ingress limits separately for multiple replicas.
 
 This example assumes TLS certificates already exist and the backend listens on
 `127.0.0.1:3000`. Install the matching Studio build at `/srv/postdot/studio`.
-Use the [reverse-proxy guide](/docs/reverse-proxy/) for TLS and network setup.
+Use the [reverse-proxy guide](/docs/reverse-proxy) for TLS and network setup.
 
 ```nginx
 server {

@@ -62,7 +62,7 @@ are immutable; use a new version for corrected executables.
 When a person lost both their authenticator app and backup codes, the operator
 runs the offline `account reset-two-factor --email <address>` command in the
 stopped container, as for password recovery. It keeps a pre-change backup and
-writes an audit entry. Steps: https://postdot.app/docs/operations/#reset-two-factor-authentication-for-an-account
+writes an audit entry. Steps: https://postdot.app/docs/operations#reset-two-factor-authentication-for-an-account
 
 ## Alpha.10 upgrade
 
@@ -72,7 +72,7 @@ pre-upgrade backup and deployment secrets.
 ## Assistant conversations
 
 On releases through `0.1.0-alpha.12`, use the SQLite or PostgreSQL with local-media
-profile for [Assistant](https://postdot.app/docs/assistant/) conversations.
+profile for [Assistant](https://postdot.app/docs/assistant) conversations.
 From `0.1.0-alpha.13`, the elected server hosts conversations in PostgreSQL and S3
 installations. One replica needs no additional relay configuration. With several
 replicas, use a peer-reachable private address for each server. Override the detected

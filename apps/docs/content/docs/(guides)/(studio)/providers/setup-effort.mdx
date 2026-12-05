@@ -32,19 +32,19 @@ The table describes the publishing connections implemented in Postdot. Check the
 linked platform documentation and your developer console for current eligibility,
 charges and limits before committing to a deployment.
 
-| Destination and use                                          | Setup in Postdot                                                           | Provider preparation and access barrier                                                                                                                         |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [DEV.to account](/docs/providers/devto/)                     | Account API key                                                            | Generate the key in account settings; no separate OAuth app or callback in this flow                                                                            |
-| Telegram channel                                             | Bot token and channel reference                                            | Create a bot through BotFather, then make it a channel administrator with posting rights                                                                        |
-| [Mastodon account](/docs/providers/mastodon/)                | Instance origin and OAuth authorization                                    | Postdot registers the app on that instance; its operator must allow registration and the requested access                                                       |
-| [Bluesky account](/docs/providers/bluesky/)                  | Administrator-configured OAuth profile, then account authorization         | Client registration uses metadata rather than a developer portal; a remote deployment needs public HTTPS metadata and callback configuration                    |
-| [Discord server channel](/docs/providers/discord/)           | Bot token and channel ID                                                   | Manually create a Discord developer app/bot, install it in the server and grant channel permissions                                                             |
-| [LinkedIn member profile](/docs/providers/linkedin/)         | Configured OAuth app, then member authorization                            | Create an app and enable Share on LinkedIn plus the identity product; confirm that the app has the requested permissions                                        |
-| [LinkedIn organization page](/docs/providers/linkedin/)      | Configured OAuth app, account authorization and organization ID            | Community Management access is reviewed; page administration alone does not grant the API product                                                               |
-| [X account](/docs/providers/x/)                              | Configured OAuth 2.0 app, then account authorization                       | Developer/API access and publishing/media permissions must be available; check the current usage charges and entitlement in X's developer console               |
-| Facebook Page                                                | Configured Meta OAuth app, Page discovery and selection                    | The account must manage the Page and the app must have the required access; own-business access and external-business access have different review requirements |
-| [Instagram professional account](/docs/providers/instagram/) | Meta app, Unified Login configuration, portfolio and account authorization | Business or Creator account and eligible portfolio/application setup; Standard Access and Advanced Access serve different audiences                             |
-| [YouTube channel](/docs/providers/youtube/)                  | Google OAuth application, then YouTube channel authorization               | Enable YouTube Data API v3 and register the exact redirect URI. External Testing grants expire. Verification depends on the application's audience and scopes.  |
+| Destination and use                                         | Setup in Postdot                                                           | Provider preparation and access barrier                                                                                                                         |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [DEV.to account](/docs/providers/devto)                     | Account API key                                                            | Generate the key in account settings; no separate OAuth app or callback in this flow                                                                            |
+| Telegram channel                                            | Bot token and channel reference                                            | Create a bot through BotFather, then make it a channel administrator with posting rights                                                                        |
+| [Mastodon account](/docs/providers/mastodon)                | Instance origin and OAuth authorization                                    | Postdot registers the app on that instance; its operator must allow registration and the requested access                                                       |
+| [Bluesky account](/docs/providers/bluesky)                  | Administrator-configured OAuth profile, then account authorization         | Client registration uses metadata rather than a developer portal; a remote deployment needs public HTTPS metadata and callback configuration                    |
+| [Discord server channel](/docs/providers/discord)           | Bot token and channel ID                                                   | Manually create a Discord developer app/bot, install it in the server and grant channel permissions                                                             |
+| [LinkedIn member profile](/docs/providers/linkedin)         | Configured OAuth app, then member authorization                            | Create an app and enable Share on LinkedIn plus the identity product; confirm that the app has the requested permissions                                        |
+| [LinkedIn organization page](/docs/providers/linkedin)      | Configured OAuth app, account authorization and organization ID            | Community Management access is reviewed; page administration alone does not grant the API product                                                               |
+| [X account](/docs/providers/x)                              | Configured OAuth 2.0 app, then account authorization                       | Developer/API access and publishing/media permissions must be available; check the current usage charges and entitlement in X's developer console               |
+| Facebook Page                                               | Configured Meta OAuth app, Page discovery and selection                    | The account must manage the Page and the app must have the required access; own-business access and external-business access have different review requirements |
+| [Instagram professional account](/docs/providers/instagram) | Meta app, Unified Login configuration, portfolio and account authorization | Business or Creator account and eligible portfolio/application setup; Standard Access and Advanced Access serve different audiences                             |
+| [YouTube channel](/docs/providers/youtube)                  | Google OAuth application, then YouTube channel authorization               | Enable YouTube Data API v3 and register the exact redirect URI. External Testing grants expire. Verification depends on the application's audience and scopes.  |
 
 A manual channel needs no provider credential. You prepare the destination's
 content in Postdot and record the result after publishing it yourself. A custom
@@ -91,7 +91,7 @@ Check eligibility before spending time on an organization connection.
 2. Check whether your account and application qualify for its API product. Treat
    provider approval and budget as prerequisites when they apply.
 3. Configure only the required application, origins and credentials. Follow the
-   [deployment guide](/docs/provider-configuration/) and the provider-specific
+   [deployment guide](/docs/provider-configuration) and the provider-specific
    connection instructions.
 4. Verify the connected identity, then check one supported publication when you
    are ready to send it. A successful login does not prove media access or every
@@ -99,7 +99,7 @@ Check eligibility before spending time on an organization connection.
 
 If the required API access is unavailable, use a manual channel for that
 destination instead of assuming that a Postdot setting can unlock it. The
-[capability table](/docs/providers/provider-capabilities/) describes content
+[capability table](/docs/providers/provider-capabilities) describes content
 support separately from these connection requirements.
 
 ## Platform references

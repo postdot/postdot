@@ -7,10 +7,10 @@
 <p align="center">Self-hosted social publishing for you and your agents.</p>
 
 <p align="center">
-  <a href="https://postdot.app/docs/installation/">Get started</a> ·
+  <a href="https://postdot.app/docs/installation">Get started</a> ·
   <a href="https://postdot.app">Website</a> ·
-  <a href="https://postdot.app/docs/">Documentation</a> ·
-  <a href="https://postdot.app/docs/releases/">Release notes</a> ·
+  <a href="https://postdot.app/docs">Documentation</a> ·
+  <a href="https://postdot.app/docs/releases">Release notes</a> ·
   <a href="https://x.com/postdotapp">X</a>
 </p>
 
@@ -21,10 +21,10 @@ browser, connect your agent, or build publishing into your own workflows.
 
 - **Publishing:** separate text, media and schedules for each destination, with
   automated and manual channels in the same calendar. View channel-specific previews
-  and manage published posts on [supported platforms](https://postdot.app/docs/providers/provider-capabilities/).
+  and manage published posts on [supported platforms](https://postdot.app/docs/providers/provider-capabilities).
 - **Organization:** projects, shared channels, a media library and a publication queue.
-- **Integrations:** [CLI](integrations/cli/), [API](https://postdot.app/docs/reference/),
-  [MCP](https://postdot.app/docs/mcp/), [webhooks](https://postdot.app/docs/webhooks/),
+- **Integrations:** [CLI](integrations/cli/), [API](https://postdot.app/docs/reference),
+  [MCP](https://postdot.app/docs/mcp), [webhooks](https://postdot.app/docs/webhooks),
   [agent skills](skills/) and [n8n](integrations/n8n/).
 - **Assistant:** find posts, ask for drafts, attach library media or paste images,
   optionally dictate messages and review schedules in private conversations alongside
@@ -32,33 +32,33 @@ browser, connect your agent, or build publishing into your own workflows.
   Anthropic, Google Gemini, OpenRouter or your own server) from the conversation. Changes
   to delivery, media added to existing posts and changes in other projects wait for your
   approval
-  ([guide](https://postdot.app/docs/assistant/)).
+  ([guide](https://postdot.app/docs/assistant)).
 - **Sign-in:** two-factor authentication, passkeys and single sign-on with your own
-  identity provider, [configured in Studio](https://postdot.app/docs/sign-in-and-security/).
+  identity provider, [configured in Studio](https://postdot.app/docs/sign-in-and-security).
 - **Languages:** English, French, Spanish and German in Studio.
 
 ## Self-hosting
 
 Use SQLite or PostgreSQL with the same Docker image. Keep media locally or in
-S3-compatible storage, and [move between them](https://postdot.app/docs/transfer/)
+S3-compatible storage, and [move between them](https://postdot.app/docs/transfer)
 as your setup changes. The dashboard, API, scheduler and publication worker run
-in one service; [coordinated Postdot servers](https://postdot.app/docs/postgresql/) are
+in one service; [coordinated Postdot servers](https://postdot.app/docs/postgresql) are
 available with PostgreSQL and S3.
 
-Keep [Assistant transcripts](https://postdot.app/docs/assistant/#where-conversations-are-stored)
+Keep [Assistant transcripts](https://postdot.app/docs/assistant#where-conversations-are-stored)
 on persistent storage and back them up separately.
 
-Start with the [Docker Compose guide](https://postdot.app/docs/installation/)
-and check the [account requirements](https://postdot.app/docs/provider-configuration/)
+Start with the [Docker Compose guide](https://postdot.app/docs/installation)
+and check the [account requirements](https://postdot.app/docs/provider-configuration)
 for the platforms you want to connect. When something fails, Studio's
-[Diagnostics](https://postdot.app/docs/diagnostics/) page checks the installation and
+[Diagnostics](https://postdot.app/docs/diagnostics) page checks the installation and
 prepares a report you can share. Postdot is in alpha;
-[release notes](https://postdot.app/docs/releases/) cover changes and upgrades.
+[release notes](https://postdot.app/docs/releases) cover changes and upgrades.
 
 ## Development and support
 
 [Contributing](CONTRIBUTING.md) ·
-[Development setup](https://postdot.app/docs/contributing/) ·
+[Development setup](https://postdot.app/docs/contributing) ·
 [Report a bug](https://github.com/postdot/postdot/issues) ·
 [Discussions](https://github.com/postdot/postdot/discussions) ·
 [Security](SECURITY.md)

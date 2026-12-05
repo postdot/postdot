@@ -380,7 +380,7 @@ jobs:
                           process.env.RELEASE_NOTES.trim(),
                           '',
                           '## Install',
-                          '[Docker Compose guide](https://postdot.app/docs/installation/) · [Release record](https://postdot.app/docs/releases/)',
+                          '[Docker Compose guide](https://postdot.app/docs/installation) · [Release record](https://postdot.app/docs/releases)',
                           '',
                           `Image: \`ghcr.io/postdot/postdot:${version}\``,
                           `Pinned image: \`ghcr.io/postdot/postdot@${digest}\``,
@@ -393,7 +393,7 @@ jobs:
                           '',
                           'CLI and n8n packages have their own versions and release process.',
                           'The attached Studio archive contains the static files extracted from this image and its exact source/version metadata.',
-                          '[Separate Studio hosting](https://postdot.app/docs/studio-hosting/)',
+                          '[Separate Studio hosting](https://postdot.app/docs/studio-hosting)',
                       ].join('\n')
                       await github.rest.repos.createRelease({
                           ...context.repo,

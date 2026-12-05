@@ -9,8 +9,8 @@ place an HTTPS reverse proxy on the host or ingress network in front of Postdot 
 terminate TLS, provide automatic certificates, and forward client requests.
 
 For initial single-node container deployment, follow the
-[Docker Compose installation guide](/docs/installation/). For OAuth callback domains and
-external reachability constraints, see [provider configuration](/docs/provider-configuration/).
+[Docker Compose installation guide](/docs/installation). For OAuth callback domains and
+external reachability constraints, see [provider configuration](/docs/provider-configuration).
 
 Postdot instances discourage search engine indexing by default: `/robots.txt`
 disallows crawling, HTTP responses include `X-Robots-Tag: noindex, nofollow`, and
@@ -212,7 +212,7 @@ Before exposing a fresh installation publicly, complete the first-account setup
 using the one-time bootstrap token written to `/data/bootstrap-token` (or set
 `POSTDOT_BOOTSTRAP_TOKEN`, `POSTDOT_BOOTSTRAP_TOKEN_FILE`, or
 `POSTDOT_BOOTSTRAP_TOKEN_HASH` before the first start). See
-[Installation step 3](/docs/installation/#3-create-the-administrator-account).
+[Installation step 3](/docs/installation#3-create-the-administrator-account).
 
 ## Trusted proxy addresses
 
@@ -306,7 +306,7 @@ curl -N --cookie session.cookies -H "Accept: text/event-stream" \
 ```
 
 Use a private cookie jar from a signed-in human session and replace `PROJECT_ID`
-with an accessible project. See [session provisioning](/docs/studio-hosting/#provision-an-api-key-without-studio)
+with an accessible project. See [session provisioning](/docs/studio-hosting#provision-an-api-key-without-studio)
 for the cookie-jar procedure. Events should arrive as work changes; idle streams
 send heartbeats. `/ready` is a JSON readiness probe and does not exercise streaming.
 

@@ -164,7 +164,7 @@ says what changed after approval, and asks you to review it again.
 
 The Assistant can remember how you like it to work: your language, tone, post length, format,
 audience or scheduling habits. It applies them in every later conversation, and agents connected
-through [MCP](/docs/mcp/) can read them too.
+through [MCP](/docs/mcp) can read them too.
 
 Memory is off until an administrator allows it for the installation and you turn it on. When you
 ask the Assistant to remember something, or correct the same thing twice in a conversation, it
@@ -203,7 +203,7 @@ Creating an unscheduled draft in the project you are working in can happen witho
 External links in answers show their destination host and open in a new tab.
 
 When you send your first message, Postdot creates an API key named **Studio assistant** in
-**Settings**, **API keys** (see [Authentication](/docs/reference/authentication/)). The assistant acts through it, so its actions appear in history as
+**Settings**, **API keys** (see [Authentication](/docs/reference/authentication)). The assistant acts through it, so its actions appear in history as
 yours. The key can read projects and manage and deliver publications, nothing else: no
 access settings, no other API keys, no installation settings.
 
@@ -310,7 +310,7 @@ happens at the provider or on your model server.
 
 Each conversation has a durable file in the person’s storage under the `assistant` folder,
 `/data/assistant` in the standard Compose installation. `POSTDOT_ASSISTANT_DIRECTORY` moves
-it. The [backup command](/docs/installation/#backup-and-restoration) does not include these
+it. The [backup command](/docs/installation#backup-and-restoration) does not include these
 files. Back up the assistant folder separately if you plan to restore conversation transcripts.
 
 With PostgreSQL and S3 media, the elected Postdot server opens the conversation files.
@@ -323,7 +323,7 @@ on every server. The filesystem must support SQLite's cross-host file locks and 
 writes. With separate volumes, each server sees only the transcript files on its own volume.
 During a handover, Studio can briefly show that the Assistant is unavailable. Installation
 administrators can check which server owns conversations and see the last runtime error in
-[Diagnostics](/docs/diagnostics/).
+[Diagnostics](/docs/diagnostics).
 
 ## Configure it from scripts
 
@@ -390,4 +390,4 @@ postdot assistant memory list --project PROJECT_ID
 ```
 
 Conversations themselves are part of Studio: an agent outside Postdot uses the
-[MCP endpoint](/docs/mcp/) with its own API key instead.
+[MCP endpoint](/docs/mcp) with its own API key instead.

@@ -53,9 +53,8 @@ export function AlternativesIndex() {
                         alongside automated ones.
                     </p>
                     <p>
-                        Read the{' '}
-                        <Link href="/docs/first-publication/">first-publication guide</Link> to try
-                        the workflow, or{' '}
+                        Read the <Link href="/docs/first-publication">first-publication guide</Link>{' '}
+                        to try the workflow, or{' '}
                         <Link href="/features">explore publishing with Postdot</Link>.
                     </p>
                 </section>

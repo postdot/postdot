@@ -9,29 +9,29 @@ These pages are generated from the same Elysia route definitions as the server.
 
 ## Start with a workflow
 
-For a complete draft workflow, follow the [CLI guide](/docs/automation/).
-For direct HTTP access, read [authentication](/docs/reference/authentication/), then
+For a complete draft workflow, follow the [CLI guide](/docs/automation).
+For direct HTTP access, read [authentication](/docs/reference/authentication), then
 inspect the operations you need:
 
-- [List your projects](/docs/reference/projects/listProjects/).
-- [List project channels](/docs/reference/channels/listProjectChannels/).
-- [Create a post and its destination drafts](/docs/reference/posts/createPost/).
+- [List your projects](/docs/reference/projects/listProjects).
+- [List project channels](/docs/reference/channels/listProjectChannels).
+- [Create a post and its destination drafts](/docs/reference/posts/createPost).
 
 API-key permissions and project roles still apply. The authentication guide
-explains [how to read security declarations](/docs/reference/authentication/#read-authentication-in-the-reference),
+explains [how to read security declarations](/docs/reference/authentication#read-authentication-in-the-reference),
 including operations that accept only a human session.
 
 ## Configure the Studio assistant
 
 Manage provider connections with
-[List assistant connections](/docs/reference/configuration/listAssistantConnections/),
-[Create assistant connection](/docs/reference/configuration/createAssistantConnection/),
-[Update assistant connection](/docs/reference/configuration/updateAssistantConnection/),
-[Delete assistant connection](/docs/reference/configuration/deleteAssistantConnection/) and
-[Test assistant connection](/docs/reference/configuration/testAssistantConnection/). Read or update
+[List assistant connections](/docs/reference/configuration/listAssistantConnections),
+[Create assistant connection](/docs/reference/configuration/createAssistantConnection),
+[Update assistant connection](/docs/reference/configuration/updateAssistantConnection),
+[Delete assistant connection](/docs/reference/configuration/deleteAssistantConnection) and
+[Test assistant connection](/docs/reference/configuration/testAssistantConnection). Read or update
 the installation default (`defaultConnectionId`, `defaultModel`), enabled switch and limits with
-[Get assistant settings](/docs/reference/configuration/getAssistantSettings/) and
-[Save assistant settings](/docs/reference/configuration/saveAssistantSettings/).
+[Get assistant settings](/docs/reference/configuration/getAssistantSettings) and
+[Save assistant settings](/docs/reference/configuration/saveAssistantSettings).
 
 From alpha.11, dictation uses separate routes under `/api/settings/assistant/transcription`
 (`GET`, `PUT`, and `POST /api/settings/assistant/transcription/test`).
@@ -52,7 +52,7 @@ a request exceeds the limit.
 ```
 
 Streaming media uploads have a separate size limit. Get the current limit from
-[Get project media upload policy](/docs/reference/media/getProjectMediaUploadPolicy/).
+[Get project media upload policy](/docs/reference/media/getProjectMediaUploadPolicy).
 Identity images, avatars, dictation recordings (up to 12 MiB) and MCP also have separate limits.
 
 ## Use your instance
