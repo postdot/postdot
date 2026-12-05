@@ -6,6 +6,7 @@
  *
  *     bun run screenshots
  *     bun run screenshots -- --only calendar,queue   # a subset of the views
+ *     bun run screenshots -- --out /tmp/product      # write WebP/AVIF to another folder
  *     bun run screenshots -- --keep-png /tmp/shots   # also keep the lossless captures
  *
  * The postdot-release skill (documentation step) asks for this before every release.
@@ -21,9 +22,9 @@
  *    scheduled, a draft and one manual post that is due.
  * 3. Opens Studio in Chromium with the clock frozen at {@link FROZEN_NOW}, in light and in
  *    dark, and captures the calendar, queue, composer and post at 1440 and 390 px.
- *    The server clock cannot be moved, so the demo month lies
- *    years ahead of it: every scheduled time is valid when it is created, and the picture
- *    does not change from one run to the next (nothing shows a real date or time).
+ *    The server clock cannot be moved, so the demo month lies years ahead of it, and the
+ *    capture route normalizes the demo user/workspace/project ids (which seed avatars and
+ *    monogram hues) and published timestamps so two runs produce identical images.
  * 4. Encodes each capture to the WebP and AVIF files the site references, using the view,
  *    theme and, for mobile and detail captures, a suffix before the theme.
  *
@@ -55,6 +56,71 @@ const outputDirectory = join(rootDirectory, 'apps/docs/public/product')
 /** Wednesday 14 March 2035, 09:30 UTC: the "today" of every picture. */
 const FROZEN_NOW = Date.UTC(2035, 2, 14, 9, 30)
 const DEMO_PASSWORD = 'field-notes-demo-password'
+
+/**
+ * Fixed demo entity ids presented to Studio during capture. Production derives
+ * user avatars and workspace/project monogram hues deterministically from each
+ * entity's id, so keeping those ids constant here keeps every run identical
+ * without altering production identity behavior.
+ */
+export const DEMO_IDENTITIES = {
+    userId: '00000000-0000-4000-8000-000000000000',
+    workspaceId: '00000000-0000-4000-8000-000000000001',
+    projectId: '00000000-0000-4000-8000-000000000003',
+} as const
+
+export interface DemoIdentityMap {
+    readonly userId: string
+    readonly workspaceId: string
+    readonly projectId: string
+}
+
+/** Replace demo ids with real ids (outbound) or real ids with demo ids (inbound). */
+export function rewriteDemoIds(
+    text: string,
+    real: DemoIdentityMap,
+    direction: 'to-real' | 'to-demo'
+): string {
+    const pairs: readonly (readonly [string, string])[] =
+        direction === 'to-real'
+            ? [
+                  [DEMO_IDENTITIES.userId, real.userId],
+                  [DEMO_IDENTITIES.workspaceId, real.workspaceId],
+                  [DEMO_IDENTITIES.projectId, real.projectId],
+              ]
+            : [
+                  [real.userId, DEMO_IDENTITIES.userId],
+                  [real.workspaceId, DEMO_IDENTITIES.workspaceId],
+                  [real.projectId, DEMO_IDENTITIES.projectId],
+              ]
+    let result = text
+    for (const [from, to] of pairs) {
+        if (from !== to && result.includes(from)) result = result.replaceAll(from, to)
+    }
+    return result
+}
+
+/**
+ * Normalize published timestamps to the demo's scheduled March 2035 timestamps
+ * so the post view never displays the wall-clock time of the seeding run.
+ */
+export function normalizeDemoTimestamps(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(normalizeDemoTimestamps)
+    if (value === null || typeof value !== 'object') return value
+    const record = value as Record<string, unknown>
+    const next: Record<string, unknown> = {}
+    for (const [key, entry] of Object.entries(record)) {
+        next[key] = normalizeDemoTimestamps(entry)
+    }
+    if (
+        next.state === 'published' &&
+        typeof next.scheduledAt === 'number' &&
+        typeof next.publishedAt === 'number'
+    ) {
+        next.publishedAt = next.scheduledAt
+    }
+    return next
+}
 
 type Theme = 'light' | 'dark'
 const themes: readonly Theme[] = ['light', 'dark']
@@ -366,7 +432,7 @@ async function waitForUrl(url: string, timeoutMs: number): Promise<void> {
 // ---------------------------------------------------------------------------------------
 
 interface Seeded {
-    readonly projectId: string
+    readonly identities: DemoIdentityMap
     readonly publishedChannelId: string
     /** A cover the composer view attaches, as a person would from their disk. */
     readonly attachment: Buffer
@@ -402,11 +468,20 @@ async function renderCover(browser: Browser, hue: number, line: string): Promise
 
 async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
     const api = await request.newContext({ baseURL: webOrigin })
-    await send(api, 'POST', '/api/auth/sign-up/email', {
+    const signedUp = await send<{ user?: { id: string } }>(api, 'POST', '/api/auth/sign-up/email', {
         name: 'Avery Morgan',
         email: 'avery.morgan@example.test',
         password: DEMO_PASSWORD,
     })
+    let userId = signedUp.user?.id
+    if (userId === undefined) {
+        const sessionResponse = await api.get('/api/auth/get-session')
+        if (!sessionResponse.ok()) {
+            throw new Error(`GET /api/auth/get-session answered ${sessionResponse.status()}`)
+        }
+        userId = ((await sessionResponse.json()) as { user?: { id: string } }).user?.id
+    }
+    if (userId === undefined) throw new Error('The demo user id was not returned')
     const { workspace } = await send<{ workspace: { id: string } }>(
         api,
         'POST',
@@ -473,7 +548,7 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
     }
 
     let publishedChannelId: string | undefined
-    for (const post of demoPosts) {
+    for (const [postIndex, post] of demoPosts.entries()) {
         const first = Date.UTC(2035, 2, post.day, post.hour, post.minute ?? 0)
         const imageId = post.image === undefined ? undefined : assetIds[post.image]
         const created = await send<{ publications: { id: string; channelId: string }[] }>(
@@ -502,18 +577,19 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
                 })),
             }
         )
-        for (const publication of created.publications) {
+        for (const [publicationIndex, publication] of created.publications.entries()) {
             if (post.status === 'published') {
                 if (publication.channelId === channelIds.get('mastodon') && imageId) {
                     publishedChannelId ??= publication.id
                 }
+                const channelKey = post.channels[publicationIndex] ?? `channel-${publicationIndex}`
                 // Recorded by hand: nothing reaches a real platform.
                 await send(
                     api,
                     'POST',
                     `/api/projects/${projectId}/publications/${publication.id}/publish`,
                     {
-                        externalUrl: `https://example.test/field-notes/${publication.id.slice(0, 8)}`,
+                        externalUrl: `https://example.test/field-notes/post-${postIndex + 1}-${channelKey}`,
                     }
                 )
             }
@@ -540,7 +616,12 @@ async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
     const storageState = await api.storageState()
     await api.dispose()
     if (!publishedChannelId) throw new Error('No published Mastodon example was seeded')
-    return { projectId, publishedChannelId, attachment: covers[0]!, storageState }
+    return {
+        identities: { userId, workspaceId: workspace.id, projectId },
+        publishedChannelId,
+        attachment: covers[0]!,
+        storageState,
+    }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -576,14 +657,21 @@ async function newContext(
     return context
 }
 
-/** No skeleton, spinner, toast or pending request, and the fonts are in. */
+/** No skeleton, spinner, toast or pending request, and the fonts and images are in. */
 async function settle(page: Page): Promise<void> {
+    await page.mouse.move(0, 0)
+    await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    })
     await page.evaluate(() => document.fonts.ready)
     await page.waitForFunction(
         () =>
             document.querySelectorAll(
                 '[data-slot="skeleton"], .animate-pulse, .animate-spin, [aria-busy="true"], [data-sonner-toast], [data-slot="toast"]'
             ).length === 0
+    )
+    await page.evaluate(() =>
+        Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {})))
     )
     await page.waitForTimeout(800)
 }
@@ -616,36 +704,96 @@ async function openView(page: Page, projectId: string, path: string): Promise<vo
     await page.getByRole('link', { name: 'Overview', exact: true }).first().waitFor()
 }
 
+function isAbandonedRouteError(error: unknown): boolean {
+    return /disposed|closed|ended/i.test(String(error))
+}
+
 async function takeView(
     context: BrowserContext,
     seeded: Seeded,
     view: View,
     theme: Theme
 ): Promise<Shot[]> {
-    const { projectId } = seeded
+    const { identities } = seeded
     const page = await context.newPage()
     await page.clock.setFixedTime(FROZEN_NOW)
-    // Manual posts whose time has passed at the frozen "now" are due. The server keeps its
-    // real clock, which is years behind the demo month, so it lists none: answer with the
-    // real posts it returned, selected by the frozen clock.
-    await page.route(`**/api/projects/${projectId}/publications/due`, async route => {
-        const listing = await route.fetch({
-            url: new URL(`/api/projects/${projectId}/publications`, route.request().url()).href,
-        })
-        const body = (await listing.json()) as {
-            publications: { deliveryMode: string; state: string; scheduledAt: number | null }[]
+    await page.route('**/api/**', async route => {
+        const request = route.request()
+        const requestUrl = request.url()
+        const realUrl = rewriteDemoIds(requestUrl, identities, 'to-real')
+        const pathname = new URL(requestUrl).pathname
+
+        // SSE streams and binary media uploads/content never carry JSON ids to rewrite.
+        if (
+            pathname.endsWith('/events') ||
+            (request.method() === 'PUT' && pathname.includes('/media/uploads/'))
+        ) {
+            await route.continue({ url: realUrl }).catch(error => {
+                if (!isAbandonedRouteError(error)) throw error
+            })
+            return
         }
-        await route.fulfill({
-            json: {
-                publications: body.publications.filter(
-                    publication =>
-                        publication.deliveryMode === 'manual' &&
-                        publication.state === 'scheduled' &&
-                        publication.scheduledAt !== null &&
-                        publication.scheduledAt <= FROZEN_NOW
-                ),
-            },
-        })
+
+        // Manual posts whose time has passed at the frozen "now" are due. The server keeps its
+        // real clock, which is years behind the demo month, so it lists none: answer with the
+        // real posts it returned, selected by the frozen clock.
+        if (pathname === `/api/projects/${DEMO_IDENTITIES.projectId}/publications/due`) {
+            try {
+                const listing = await route.fetch({
+                    url: new URL(`/api/projects/${identities.projectId}/publications`, requestUrl)
+                        .href,
+                })
+                const text = rewriteDemoIds(await listing.text(), identities, 'to-demo')
+                const body = normalizeDemoTimestamps(JSON.parse(text)) as {
+                    publications: {
+                        deliveryMode: string
+                        state: string
+                        scheduledAt: number | null
+                    }[]
+                }
+                await route.fulfill({
+                    json: {
+                        publications: body.publications.filter(
+                            publication =>
+                                publication.deliveryMode === 'manual' &&
+                                publication.state === 'scheduled' &&
+                                publication.scheduledAt !== null &&
+                                publication.scheduledAt <= FROZEN_NOW
+                        ),
+                    },
+                })
+            } catch (error) {
+                if (!isAbandonedRouteError(error)) throw error
+            }
+            return
+        }
+
+        const requestContentType = request.headers()['content-type'] ?? ''
+        const rawBody = requestContentType.includes('application/json') ? request.postData() : null
+        const rewrittenPostData =
+            rawBody === null ? undefined : rewriteDemoIds(rawBody, identities, 'to-real')
+
+        try {
+            const response = await route.fetch({
+                url: realUrl,
+                ...(rewrittenPostData === undefined ? {} : { postData: rewrittenPostData }),
+            })
+            const contentType = response.headers()['content-type'] ?? ''
+            if (!contentType.includes('application/json')) {
+                await route.fulfill({ response })
+                return
+            }
+            const rawResponse = await response.text()
+            if (rawResponse.trim() === '') {
+                await route.fulfill({ response, body: rawResponse })
+                return
+            }
+            const rewritten = rewriteDemoIds(rawResponse, identities, 'to-demo')
+            const normalized = normalizeDemoTimestamps(JSON.parse(rewritten))
+            await route.fulfill({ response, json: normalized })
+        } catch (error) {
+            if (!isAbandonedRouteError(error)) throw error
+        }
     })
     try {
         return await capture(page, seeded, view, theme)
@@ -661,7 +809,7 @@ async function takeView(
 }
 
 async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Promise<Shot[]> {
-    const { projectId } = seeded
+    const projectId = DEMO_IDENTITIES.projectId
     const shots: Shot[] = []
     const full = async (name: View | `${View}-mobile`) =>
         shots.push({
@@ -714,6 +862,19 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
     } else if (view === 'post') {
         await openView(page, projectId, `publications/${seeded.publishedChannelId}`)
         await page.getByText('Field Notes on Mastodon', { exact: true }).first().waitFor()
+        await page.waitForFunction(
+            () => {
+                const uploads = Array.from(document.querySelectorAll('img')).filter(image =>
+                    image.currentSrc.includes('/media/')
+                )
+                return (
+                    uploads.length >= 1 &&
+                    uploads.every(image => image.complete && image.naturalWidth > 0)
+                )
+            },
+            undefined,
+            { timeout: 20_000 }
+        )
         await settle(page)
         await full('post')
         await page.setViewportSize(MOBILE)
@@ -752,6 +913,12 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
             undefined,
             { timeout: 20_000 }
         )
+        // Wait for the composer's debounced draft autosave to finish so the capture
+        // never catches a transient "Saving…" state between runs.
+        await page
+            .locator('#new-publication-autosave-status')
+            .filter({ hasText: 'Draft saved' })
+            .waitFor({ timeout: 20_000 })
         await settle(page)
         await full('compose')
         await page.setViewportSize(MOBILE)
@@ -772,13 +939,17 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
 // Encoding
 // ---------------------------------------------------------------------------------------
 
-async function encode(shot: Shot, keepPng: string | undefined): Promise<string[]> {
+async function encode(
+    shot: Shot,
+    targetDirectory: string,
+    keepPng: string | undefined
+): Promise<string[]> {
     const scratch = await mkdtemp(join(tmpdir(), 'postdot-shot-'))
     try {
         const png = join(scratch, `${shot.file}.png`)
         await writeFile(png, shot.png)
-        const webp = join(outputDirectory, `${shot.file}.webp`)
-        const avif = join(outputDirectory, `${shot.file}.avif`)
+        const webp = join(targetDirectory, `${shot.file}.webp`)
+        const avif = join(targetDirectory, `${shot.file}.avif`)
         await Bun.$`magick ${png} -strip -define webp:method=6 -quality 80 ${webp}`.quiet()
         await Bun.$`avifenc --jobs all --speed 4 --min 20 --max 42 ${png} ${avif}`.quiet()
         if (keepPng !== undefined) await Bun.write(join(keepPng, `${shot.file}.png`), shot.png)
@@ -803,11 +974,15 @@ async function main(): Promise<void> {
             throw new Error(`Unknown view "${name}"; choose from ${viewNames.join(', ')}`)
         }
     }
+    const targetDirectory = resolve(option('--out') ?? outputDirectory)
+    await mkdir(targetDirectory, { recursive: true })
     const keepPng = option('--keep-png')
     if (keepPng !== undefined) await mkdir(keepPng, { recursive: true })
 
     const installation = await startInstallation()
-    const browser = await chromium.launch()
+    const browser = await chromium.launch({
+        args: ['--disable-gpu', '--num-raster-threads=1', '--font-render-hinting=none'],
+    })
     try {
         const seeded = await seed(browser, installation.webOrigin)
         const written: string[] = []
@@ -820,7 +995,8 @@ async function main(): Promise<void> {
             )
             for (const view of selected) {
                 const shots = await takeView(context, seeded, view, theme)
-                for (const shot of shots) written.push(...(await encode(shot, keepPng)))
+                for (const shot of shots)
+                    written.push(...(await encode(shot, targetDirectory, keepPng)))
             }
             await context.close()
         }
@@ -832,4 +1008,4 @@ async function main(): Promise<void> {
     }
 }
 
-await main()
+if (import.meta.main) await main()
