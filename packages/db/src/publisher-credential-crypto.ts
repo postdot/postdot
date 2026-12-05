@@ -3,6 +3,7 @@ import {
     encryptedSecretEnvelopeVersion,
     SecretCipherError,
     type EncryptedSecretEnvelope,
+    type SecretKeyOptions,
 } from './encrypted-secret-crypto'
 
 export const publisherCredentialEnvelopeVersion = encryptedSecretEnvelopeVersion
@@ -45,10 +46,7 @@ export interface PublisherCredentialCipher {
     decrypt(context: PublisherSecretContext, envelope: EncryptedPublisherSecret): Promise<string>
 }
 
-export interface CreatePublisherCredentialCipherOptions {
-    readonly keyId: string
-    readonly key: Uint8Array
-}
+export type CreatePublisherCredentialCipherOptions = SecretKeyOptions
 
 export function createPublisherCredentialCipher(
     options: CreatePublisherCredentialCipherOptions
@@ -57,8 +55,7 @@ export function createPublisherCredentialCipher(
     try {
         cipher = createSecretCipher({
             domain: 'postdot.publisher-secret',
-            keyId: options.keyId,
-            key: options.key,
+            ...options,
         })
     } catch (error) {
         throw toPublisherCipherError(error)

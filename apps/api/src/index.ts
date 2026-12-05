@@ -18,6 +18,7 @@ import {
     createInstallationTrashSettingsStore,
     createManualStore,
     createSecretCipher,
+    initializeStoredSecretKey,
 } from '@postdot/db'
 import {
     createLocalCoordination,
@@ -47,7 +48,6 @@ import {
     createPostdotConfig,
     createPostdotMaintenanceConfig,
     createPostdotTransferConfig,
-    decodeHexKey,
     defaultMaxMediaObjectBytes,
     type PostdotConfig,
 } from './config'
@@ -96,6 +96,7 @@ import {
     createShutdownHandler,
     type MutableShutdownDependencies,
 } from './shutdown'
+import { loadStoredSecretKeys, runStoredSecretCommand } from './stored-secret-maintenance'
 import { initializeTelemetry } from './telemetry'
 import { isTransferCommand, runTransferCommand } from './transfer'
 import { createVideoPosterExtractor, createVideoPosterRuntime } from './video-posters'
@@ -231,17 +232,28 @@ async function startServer(config = createPostdotConfig()) {
         return
     }
     // PostgreSQL and S3: several servers; one elected leader runs the runtimes.
+    const lock = await acquirePostgresInstanceLock(config.database.url, {
+        shared: true,
+        onLost: () => lose('The shared server lock'),
+    })
     const coordination = createPostgresCoordination(config.database.url)
+    const closeTopology = async () => {
+        try {
+            await coordination.close()
+        } finally {
+            await lock.close()
+        }
+    }
     try {
         await startServerWithRuntimeLock(config, dependencies, () => shutdownRequested, {
             coordination,
             assistantCoordination: coordination,
             topology: { engine: 'postgres', media, instances: 'multiple' },
             lose,
-            closeTopology: () => coordination.close(),
+            closeTopology,
         })
     } catch (error) {
-        await coordination.close()
+        await closeTopology()
         throw error
     }
 }
@@ -305,6 +317,10 @@ async function startServerWithRuntimeLock(
             `[postdot-migrations] the database has migrations from a newer release: ${migrations.newer.join(', ')}`
         )
     }
+    const secretKey = await initializeStoredSecretKey(
+        database,
+        loadStoredSecretKeys(config.security)
+    )
     const access = createAccessStore(database)
     const installationProblems = createInstallationProblemsStore(database)
     const problemRecorder = createSafeProblemRecorder(
@@ -331,8 +347,7 @@ async function startServerWithRuntimeLock(
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
         domain: 'postdot.installation-assistant',
-        keyId: config.security.publisherEncryptionKeyId,
-        key: decodeHexKey(config.security.publisherEncryptionKey),
+        ...secretKey,
     })
     const assistantMemoryStore = createAssistantMemoryStore(database)
     const assistantSettings = await createAssistantSettingsService({
@@ -348,8 +363,7 @@ async function startServerWithRuntimeLock(
             database,
             createSecretCipher({
                 domain: 'postdot.installation-transcription',
-                keyId: config.security.publisherEncryptionKeyId,
-                key: decodeHexKey(config.security.publisherEncryptionKey),
+                ...secretKey,
             })
         ),
         ...(config.assistant.transcription === undefined
@@ -362,8 +376,7 @@ async function startServerWithRuntimeLock(
         database,
         createSecretCipher({
             domain: 'postdot.assistant-people',
-            keyId: config.security.publisherEncryptionKeyId,
-            key: decodeHexKey(config.security.publisherEncryptionKey),
+            ...secretKey,
         })
     )
     const emailSettings = await createEmailSettingsService({
@@ -371,8 +384,7 @@ async function startServerWithRuntimeLock(
             database,
             createSecretCipher({
                 domain: 'postdot.installation-email',
-                keyId: config.security.publisherEncryptionKeyId,
-                key: decodeHexKey(config.security.publisherEncryptionKey),
+                ...secretKey,
             })
         ),
         initial: config.email?.smtp,
@@ -385,8 +397,7 @@ async function startServerWithRuntimeLock(
             database,
             createSecretCipher({
                 domain: 'postdot.installation-oidc',
-                keyId: config.security.publisherEncryptionKeyId,
-                key: decodeHexKey(config.security.publisherEncryptionKey),
+                ...secretKey,
             })
         ),
         authBaseURL: config.auth.baseURL,
@@ -630,8 +641,11 @@ async function startServerWithRuntimeLock(
     const publisher = createPublisherRuntime(database, {
         apiOrigin: config.auth.baseURL,
         webOrigin: config.web.origin,
-        publisherEncryptionKey: decodeHexKey(config.security.publisherEncryptionKey),
-        publisherEncryptionKeyId: config.security.publisherEncryptionKeyId,
+        publisherEncryptionKey: secretKey.key,
+        publisherEncryptionKeyId: secretKey.keyId,
+        ...(secretKey.readKeys === undefined
+            ? {}
+            : { publisherEncryptionReadKeys: secretKey.readKeys }),
         linkedin: config.publishers.linkedin,
         bluesky: config.publishers.bluesky,
         mastodon: { fetcher: mastodonFetcher },
@@ -964,6 +978,14 @@ if (import.meta.main) {
     const args = Bun.argv.slice(2)
     if (printReleaseVersion(args) || printMaintenanceHelp(args)) {
         // Help must not load configuration, open storage or start the server.
+    } else if (args[0] === 'secret-keys') {
+        try {
+            await runStoredSecretCommand(args.slice(1), createPostdotConfig())
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Secret key maintenance failed'
+            console.error(`[postdot-maintenance] ${message}`)
+            process.exitCode = 1
+        }
     } else if (args[0] === 'account') {
         try {
             await runMaintenanceCommand(args)

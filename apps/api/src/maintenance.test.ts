@@ -48,7 +48,15 @@ it('runs preview maintenance only against an existing offline database and relea
     }
 })
 
-for (const command of ['', 'backup', 'restore', 'recovery', 'media-previews', 'account']) {
+for (const command of [
+    '',
+    'backup',
+    'restore',
+    'recovery',
+    'media-previews',
+    'account',
+    'secret-keys',
+]) {
     for (const flag of ['--help', '-h']) {
         it(`shows ${command || 'global'} ${flag} without configuration, storage access or account prompts`, async () => {
             const directory = await mkdtemp(join(tmpdir(), 'postdot-maintenance-help-'))
@@ -87,6 +95,7 @@ for (const command of ['', 'backup', 'restore', 'recovery', 'media-previews', 'a
                             'recovery',
                             'media-previews',
                             'account',
+                            'secret-keys',
                         ]) {
                             expect(stdout).toContain(name)
                         }

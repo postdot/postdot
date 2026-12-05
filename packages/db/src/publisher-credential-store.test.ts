@@ -12,6 +12,7 @@ import { createPublisherCredentialCipher } from './publisher-credential-crypto'
 import { createPublisherCredentialStore } from './publisher-credential-store'
 import { createPublisherStore } from './publisher-store'
 import { describeSchema } from './sql/schema-introspection'
+import { rotateStoredSecrets } from './stored-secret-rotation'
 import {
     closeTestDatabase,
     fromDbRow,
@@ -102,6 +103,47 @@ describe('publisher credential store', () => {
             }
         }
     )
+
+    it('rotates all secrets that share a publisher credential envelope', async () => {
+        const { database, project, store } = await createFixture()
+        try {
+            const secrets = {
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+                providerSession: '{"dpopJwk":"private-provider-state"}',
+            }
+            const result = await store.createPublisherCredential({
+                projectId: project.project.id,
+                connectedByActorId: project.actor.id,
+                providerId: 'linkedin',
+                externalAccountId: 'member-rotation',
+                ...secrets,
+            })
+            if (result.kind !== 'created') throw new Error('Expected credential creation')
+            const key = new Uint8Array(32).fill(2)
+            const rotated = await rotateStoredSecrets(
+                database,
+                {
+                    initialKeyId: 'primary',
+                    keys: new Map([
+                        ['primary', new Uint8Array(32).fill(1)],
+                        ['rotated', key],
+                    ]),
+                },
+                'rotated'
+            )
+            expect(rotated.remaining).toBe(0)
+            const newStore = createPublisherCredentialStore(database, {
+                cipher: createPublisherCredentialCipher({ keyId: 'rotated', key }),
+                now: () => now,
+            })
+            const read = () =>
+                newStore.resolvePublisherCredentialSecrets(project.project.id, result.credential.id)
+            expect(await read()).toEqual(secrets)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
 
     it('stores project-owned encrypted secrets while exposing metadata separately', async () => {
         const fixture = await createFixture()

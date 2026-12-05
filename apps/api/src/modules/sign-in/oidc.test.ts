@@ -100,10 +100,10 @@ async function accessSummary(app: App, cookie: string) {
 }
 
 describe('single sign-on with the installation identity provider', () => {
-    const oidc = () => ({
-        issuerUrl: provider.issuer,
-        clientId: provider.clientId,
-        clientSecret: provider.clientSecret,
+    const oidc = (identityProvider = provider) => ({
+        issuerUrl: identityProvider.issuer,
+        clientId: identityProvider.clientId,
+        clientSecret: identityProvider.clientSecret,
         allowAutoCreate: false,
     })
 
@@ -116,7 +116,71 @@ describe('single sign-on with the installation identity provider', () => {
             const { location, cookie } = await signInWithProvider(app)
             expect(location).toBe('/dashboard')
             expect((await accessSummary(app, cookie)).status).toBe(200)
+            const retained = () =>
+                database.sql
+                    .statement(`
+                select account_id, access_token, refresh_token,
+                       access_token_expires_at, refresh_token_expires_at
+                from account where provider_id = 'postdot-oidc'
+            `)
+                    .values()
+            const expected = [['admin-sub', null, null, null, null]]
+            expect(await retained()).toEqual(expected)
+
+            const repeated = await signInWithProvider(app)
+            expect(repeated.location).toBe('/dashboard')
+            expect(await retained()).toEqual(expected)
+
+            const logout = await app.handle(
+                new Request(`${baseURL}/api/auth/sign-out`, {
+                    method: 'POST',
+                    headers: {
+                        cookie: repeated.cookie,
+                        origin: baseURL,
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({ disableRedirect: true }),
+                })
+            )
+            expect(logout.status).toBe(200)
+            const { url } = (await logout.json()) as { url: string }
+            const destination = new URL(url)
+            expect(`${destination.origin}${destination.pathname}`).toBe(`${provider.issuer}/logout`)
+            const hint = destination.searchParams.get('id_token_hint')
+            expect(hint).not.toBeNull()
+            const stored = await database.sql
+                .statement<{ id_token: string }>(
+                    "select id_token from account where provider_id = 'postdot-oidc'"
+                )
+                .get()
+            expect(stored?.id_token).toBeTruthy()
+            expect(stored?.id_token).not.toContain(hint!)
+            expect((await fetch(destination)).status).toBe(200)
+            expect((await accessSummary(app, repeated.cookie)).status).toBe(401)
+            expect(await retained()).toEqual(expected)
         } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('keeps no tokens when the provider has no logout endpoint', async () => {
+        const database = (await openTestDatabase()).database
+        const localProvider = await startFakeOidcProvider({ logout: false })
+        try {
+            const app = await createFixture(database, oidc(localProvider))
+            await signUp(app, 'admin@example.test')
+            localProvider.setUser({ sub: 'person', email: 'admin@example.test', name: 'Admin' })
+            const { location } = await signInWithProvider(app)
+            expect(location).toBe('/dashboard')
+            const retained = await database.sql
+                .statement(`
+                select access_token, refresh_token, id_token
+                from account where provider_id = 'postdot-oidc'
+            `)
+                .values()
+            expect(retained).toEqual([[null, null, null]])
+        } finally {
+            await localProvider.close()
             await closeTestDatabase(database)
         }
     })

@@ -4,6 +4,7 @@ import {
     jsonExtractTextSql,
     type DatabaseHandle,
     type SecretCipher,
+    type StoredSecretGroup,
 } from '@postdot/db'
 
 export interface YouTubeUploadClaim {
@@ -411,4 +412,20 @@ export function createYouTubeUploadCheckpointStore(
             }
         },
     }
+}
+
+export const youtubeUploadSecretGroup: StoredSecretGroup = {
+    table: 'youtube_upload_checkpoints',
+    domain: 'postdot.youtube-upload-session',
+    key: 'session_key_id',
+    version: null,
+    identity: ['project_id', 'job_id'],
+    recordId: 'execution_revision_id',
+    columns: [
+        {
+            ciphertext: 'session_ciphertext',
+            nonce: 'session_nonce',
+            purpose: ['$project_id', '$job_id', 'youtube-upload-session'],
+        },
+    ],
 }

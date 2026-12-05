@@ -22,6 +22,7 @@ export interface PublisherRuntimeBaseOptions {
     readonly webOrigin: string
     readonly publisherEncryptionKey: Uint8Array
     readonly publisherEncryptionKeyId: string
+    readonly publisherEncryptionReadKeys?: ReadonlyMap<string, Uint8Array>
     readonly now?: () => number
     readonly createId?: () => string
 }
@@ -29,19 +30,19 @@ export type PublisherRuntimeOptions = PublisherRuntimeBaseOptions & ProviderRunt
 export function createPublisherRuntime(database: DatabaseHandle, options: PublisherRuntimeOptions) {
     const now = options.now ?? Date.now
     const createId = options.createId ?? (() => crypto.randomUUID())
-    const cipher = createPublisherCredentialCipher({
+    const keys = {
         keyId: options.publisherEncryptionKeyId,
         key: options.publisherEncryptionKey,
-    })
+        ...(options.publisherEncryptionReadKeys === undefined
+            ? {}
+            : { readKeys: options.publisherEncryptionReadKeys }),
+    }
+    const cipher = createPublisherCredentialCipher(keys)
     const applicationCipher = createSecretCipher({
         domain: 'postdot.provider-application',
-        keyId: options.publisherEncryptionKeyId,
-        key: options.publisherEncryptionKey,
+        ...keys,
     })
-    const webhookSecretCipher = createWebhookSecretCipher({
-        keyId: options.publisherEncryptionKeyId,
-        key: options.publisherEncryptionKey,
-    })
+    const webhookSecretCipher = createWebhookSecretCipher(keys)
     const providerApplicationStore = createProviderApplicationStore(database, {
         policies: providerApplicationPolicies,
         cipher: applicationCipher,

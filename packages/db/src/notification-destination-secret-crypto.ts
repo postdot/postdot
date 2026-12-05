@@ -2,6 +2,7 @@ import {
     createSecretCipher,
     encryptedSecretEnvelopeVersion,
     type EncryptedSecretEnvelope,
+    type SecretKeyOptions,
     type SecretCipher,
 } from './encrypted-secret-crypto'
 
@@ -10,17 +11,13 @@ export const notificationDestinationSecretEnvelopeVersion = encryptedSecretEnvel
 export type EncryptedNotificationDestinationSecret = EncryptedSecretEnvelope
 export type NotificationDestinationSecretCipher = SecretCipher
 
-export interface CreateNotificationDestinationSecretCipherOptions {
-    readonly keyId: string
-    readonly key: Uint8Array
-}
+export type CreateNotificationDestinationSecretCipherOptions = SecretKeyOptions
 
 export function createNotificationDestinationSecretCipher(
     options: CreateNotificationDestinationSecretCipherOptions
 ): NotificationDestinationSecretCipher {
     return createSecretCipher({
         domain: 'postdot.notification-destination-secret',
-        keyId: options.keyId,
-        key: options.key,
+        ...options,
     })
 }

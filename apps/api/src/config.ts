@@ -103,6 +103,7 @@ const environmentDefinitions = {
     POSTDOT_MEDIA_PUBLIC_URL_SECRET: env.secret({ example: exampleMediaPublicUrlSecret }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY: env.hexSecret({ example: examplePublisherEncryptionKey }),
     POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: env.string({ defaultValue: 'v1', minLength: 1 }),
+    POSTDOT_SECRET_KEYRING_FILE: env.optionalString({ minLength: 1 }),
     LINKEDIN_COMMUNITY_MANAGEMENT: env.boolean({ defaultValue: false }),
     LINKEDIN_CLIENT_ID: env.optionalString({ minLength: 1 }),
     LINKEDIN_CLIENT_SECRET: env.optionalString({ minLength: 1 }),
@@ -259,6 +260,7 @@ export interface PostdotConfig {
         readonly mediaPublicUrlSecret: string
         readonly publisherEncryptionKey: string
         readonly publisherEncryptionKeyId: string
+        readonly secretKeyringFile?: string
     }
     readonly publishers: {
         readonly instagram?: { readonly configId: string }
@@ -631,6 +633,9 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             mediaPublicUrlSecret: environment.POSTDOT_MEDIA_PUBLIC_URL_SECRET,
             publisherEncryptionKey: environment.POSTDOT_PUBLISHER_ENCRYPTION_KEY,
             publisherEncryptionKeyId: environment.POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID,
+            ...(environment.POSTDOT_SECRET_KEYRING_FILE === undefined
+                ? {}
+                : { secretKeyringFile: environment.POSTDOT_SECRET_KEYRING_FILE }),
         },
         publishers: {
             ...(instagramConfigId === undefined

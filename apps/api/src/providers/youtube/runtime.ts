@@ -41,6 +41,9 @@ export function createYouTubeRuntime({
                 domain: 'postdot.youtube-upload-session',
                 keyId: options.publisherEncryptionKeyId,
                 key: options.publisherEncryptionKey,
+                ...(options.publisherEncryptionReadKeys === undefined
+                    ? {}
+                    : { readKeys: options.publisherEncryptionReadKeys }),
             }),
             now
         ),

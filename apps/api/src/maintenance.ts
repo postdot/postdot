@@ -23,6 +23,12 @@ import {
 import { transferUsage } from './transfer'
 
 const maintenanceUsage = {
+    'secret-keys': `Usage: bun /app/postdot.js secret-keys verify
+       bun /app/postdot.js secret-keys rotate --to <key-id> [--max-batches <count>]
+
+Stop every Postdot server first. Load extra keys from POSTDOT_SECRET_KEYRING_FILE.
+Verify authenticates every stored secret and counts groups outside the active key.
+Repeat rotate with the same key ID to resume.`,
     backup: `Usage: bun /app/postdot.js backup --output <path> [--media] [--database <path>]
 
 Create a database backup, or a database and media bundle with --media.
@@ -64,6 +70,7 @@ Commands:
   restore         Restore a backup while the server is stopped
   recovery        Inspect, enable or resume recovery hold
   media-previews  Generate missing image previews offline
+  secret-keys     Verify or rotate stored encryption keys offline
   account         Bootstrap an administrator or recover an account offline
   export          Export the database to an engine-neutral directory
   import          Import an export into an empty database

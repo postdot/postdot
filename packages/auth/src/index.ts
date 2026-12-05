@@ -4,6 +4,7 @@ import { createAccessStore, type AccessStore, type DatabaseHandle } from '@postd
 import { APIError, betterAuth, type Auth, type BetterAuthOptions } from 'better-auth'
 import { hashPassword } from 'better-auth/crypto'
 
+import { protectOidcLogout, retainOidcLogoutHint } from './oidc-account-tokens'
 import {
     createPostdotAuthPlugins,
     postdotOidcProviderId,
@@ -483,6 +484,7 @@ export function createAuth(
         ...betterAuthOptions,
         appName: 'Postdot',
         account: {
+            storeAccountCookie: false,
             accountLinking: {
                 enabled: true,
                 // A sign-in from the identity provider joins the Postdot account with the
@@ -502,7 +504,10 @@ export function createAuth(
                 // but it is not part of the public hook type in 1.7 yet.
                 const authContext = context as typeof context & {
                     readonly path?: string
+                    readonly context: Parameters<typeof protectOidcLogout>[0]
                 }
+
+                if (authContext.path === '/sign-out') protectOidcLogout(authContext.context)
 
                 if (emailDeliveryAvailable?.() === false) {
                     if (authContext.path === '/request-password-reset') {
@@ -732,7 +737,16 @@ export function createAuth(
             },
             account: {
                 create: {
-                    before: async account => {
+                    before: async (account, context) => {
+                        const allowed =
+                            account.providerId === postdotOidcProviderId
+                                ? {
+                                      data: {
+                                          ...account,
+                                          ...(await retainOidcLogoutHint(account, context)),
+                                      },
+                                  }
+                                : true
                         // A claimed instance must not reject later account links. The
                         // user hook above has already closed public user creation; this
                         // hook only performs the atomic first-account claim while the
@@ -743,21 +757,29 @@ export function createAuth(
                                 const result = await access.claimFirstAccountInCurrentTransaction({
                                     userId: account.userId,
                                 })
-                                return result.kind === 'claimed'
+                                return result.kind === 'claimed' ? allowed : false
                             }
                             await access.ensureTestAdminMembershipInCurrentTransaction({
                                 userId: account.userId,
                             })
-                            return true
+                            return allowed
                         }
 
-                        if ((await access.getInstanceState()).state !== 'claimable') return true
+                        if ((await access.getInstanceState()).state !== 'claimable') return allowed
 
                         const result = await access.claimFirstAccountInCurrentTransaction({
                             userId: account.userId,
                         })
-                        return result.kind === 'claimed'
+                        return result.kind === 'claimed' ? allowed : false
                     },
+                },
+                update: {
+                    before: async (account, context) => ({
+                        data:
+                            account.providerId === postdotOidcProviderId || isOidcCallback(context)
+                                ? { ...account, ...(await retainOidcLogoutHint(account, context)) }
+                                : account,
+                    }),
                 },
             },
         },

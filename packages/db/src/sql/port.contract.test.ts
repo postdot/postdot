@@ -13,6 +13,7 @@ import {
     closePostgresDatabase,
     createPostgresDatabase,
 } from '../client'
+import { openQuiescedDatabase } from '../transfer/quiescence'
 import { isUniqueConstraintError } from './dialect'
 import { postgresTestUrl, testEngines, type OpenedTestDatabase } from './test-engines'
 
@@ -287,6 +288,31 @@ describe.skipIf(postgresTestUrl === undefined)('PostgreSQL instance lock', () =>
         }
         const again = await acquirePostgresInstanceLock(postgresTestUrl!)
         await again.close()
+    })
+
+    test('allows shared servers and excludes offline maintenance in both directions', async () => {
+        const profile = { engine: 'postgres', url: postgresTestUrl! } as const
+        const first = await acquirePostgresInstanceLock(profile.url, { shared: true })
+        try {
+            const second = await acquirePostgresInstanceLock(profile.url, { shared: true })
+            try {
+                await expect(openQuiescedDatabase(profile, { mustExist: true })).rejects.toThrow(
+                    'A Postdot server is running'
+                )
+            } finally {
+                await second.close()
+            }
+        } finally {
+            await first.close()
+        }
+        const maintenance = await openQuiescedDatabase(profile, { mustExist: true })
+        try {
+            await expect(
+                acquirePostgresInstanceLock(profile.url, { shared: true })
+            ).rejects.toThrow('offline maintenance owns this database')
+        } finally {
+            await maintenance.close()
+        }
     })
 
     test('reports a lock lost with its connection', async () => {

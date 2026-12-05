@@ -1,4 +1,4 @@
-import type { ThreadReceiptValidationInput } from '@postdot/db'
+import type { StoredSecretGroup, ThreadReceiptValidationInput } from '@postdot/db'
 
 import type { PostPublishCheckFactory } from '../modules/workflow/post-publish-checks'
 import { blueskyModule, createBlueskyAdapters } from './bluesky/module'
@@ -24,6 +24,7 @@ import {
     youtubeModule,
 } from './youtube/module'
 import { createYouTubeRuntime, type YouTubeRuntimeOptions } from './youtube/runtime'
+import { youtubeUploadSecretGroup } from './youtube/upload-checkpoints'
 
 export const serverProviders = [
     linkedinModule,
@@ -37,6 +38,8 @@ export const serverProviders = [
     xModule,
     youtubeModule,
 ] as const
+// Provider-owned tables with envelopes that stored secret key rotation must re-encrypt.
+export const providerStoredSecretGroups: readonly StoredSecretGroup[] = [youtubeUploadSecretGroup]
 export const providerApplicationPolicies = serverProviders.flatMap(provider =>
     'application' in provider ? [provider.application] : []
 )
