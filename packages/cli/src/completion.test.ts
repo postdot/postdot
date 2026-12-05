@@ -31,7 +31,7 @@ test('completes the real command tree and inherited options without invoking han
     ])
     expect(complete('publications', 'save', '--quote-approval', 'f')).toEqual(['followers'])
     expect(complete('channels', 'create', '--execution-mode', '')).toEqual(['automatic', 'manual'])
-    expect(complete('channels', 'upgrade-profile', '--profile', 'x')).toEqual(['x'])
+    expect(complete('channels', 'upgrade-profile', '--preset', 'x')).toEqual(['x'])
     expect(complete('media', 'upload', '--p')).toEqual(['--profile', '--project'])
     expect(complete('media', 'upload', '--')).toContain('--file')
     expect(complete('publications', 'show', '--')).not.toContain('--file')

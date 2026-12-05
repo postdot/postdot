@@ -1846,3 +1846,81 @@ for (const [args, route, query, body] of fixtures) {
         }
     })
 }
+
+test('channels create sends the channel preset and keeps the selected connection profile', async () => {
+    const received: { route: string; authorization: string | null; body: unknown }[] = []
+    const server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        async fetch(request) {
+            received.push({
+                route: `${request.method} ${new URL(request.url).pathname}`,
+                authorization: request.headers.get('authorization'),
+                body: await request.json().catch(() => null),
+            })
+            return Response.json({ ok: true })
+        },
+    })
+    const configDir = mkdtempSync(join(tmpdir(), 'postdot-cli-channel-preset-'))
+    writeFileSync(
+        join(configDir, 'config.json'),
+        JSON.stringify({
+            version: 1,
+            selected: 'work',
+            profiles: [{ name: 'work', origin: server.url.origin }],
+        })
+    )
+    writeFileSync(
+        join(configDir, 'credentials.json'),
+        JSON.stringify([
+            { profile: 'work', origin: server.url.origin, token: 'postdot_profile_key' },
+        ]),
+        { mode: 0o600 }
+    )
+    const environment = [
+        'POSTDOT_API_KEY',
+        'POSTDOT_PROFILE',
+        'POSTDOT_URL',
+        'POSTDOT_PROJECT',
+        'POSTDOT_CONFIG_DIR',
+    ] as const
+    const saved = environment.map(key => [key, process.env[key]] as const)
+    for (const key of environment) delete process.env[key]
+    const stdout = process.stdout.write
+    process.stdout.write = (() => true) as typeof stdout
+    const create = (profileArgs: readonly string[]) =>
+        createProgram({ jsonErrors: true }).parseAsync(
+            [
+                '--config-dir',
+                configDir,
+                ...profileArgs,
+                'channels',
+                'create',
+                '--project',
+                'test-projectId',
+                '--name',
+                'Manual',
+                '--preset',
+                'manual-message',
+            ],
+            { from: 'user' }
+        )
+    try {
+        await create(['--profile', 'work'])
+        await create([])
+    } finally {
+        process.stdout.write = stdout
+        for (const [key, value] of saved) {
+            if (value === undefined) delete process.env[key]
+            else process.env[key] = value
+        }
+        rmSync(configDir, { recursive: true, force: true })
+        await server.stop(true)
+    }
+    const request = {
+        route: 'POST /api/projects/test-projectId/channels',
+        authorization: 'Bearer postdot_profile_key',
+        body: { name: 'Manual', profile: 'manual-message' },
+    }
+    expect(received).toEqual([request, request])
+})

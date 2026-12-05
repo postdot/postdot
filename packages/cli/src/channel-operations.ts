@@ -83,7 +83,7 @@ export function registerChannelOperations(program: Command) {
         )
         command.requiredOption('--name <value>', 'Name')
         command.addOption(
-            new Option('--profile <value>', 'Built-in channel profile preset').choices([
+            new Option('--preset <value>', 'Built-in channel profile preset').choices([
                 'manual-message',
                 'linkedin',
                 'bluesky',
@@ -106,7 +106,7 @@ export function registerChannelOperations(program: Command) {
         runOperation<{
             name: string
             executionMode?: 'automatic' | 'manual'
-            profile?:
+            preset?:
                 | 'manual-message'
                 | 'linkedin'
                 | 'bluesky'
@@ -121,7 +121,7 @@ export function registerChannelOperations(program: Command) {
         }>(command, 'project', ({ client, projectId, options }) =>
             client.api.projects({ projectId }).channels.post({
                 name: options.name,
-                profile: options.profile,
+                profile: options.preset,
                 executionMode: options.executionMode,
             })
         )
@@ -339,8 +339,8 @@ export function registerChannelOperations(program: Command) {
         command.requiredOption('--channel <value>', 'Channel id')
         command.addOption(
             new Option(
-                '--profile <value>',
-                'Platform profile for a channel published by hand with generic rules'
+                '--preset <value>',
+                'Platform profile preset for a channel published by hand with generic rules'
             ).choices([
                 'linkedin',
                 'bluesky',
@@ -356,7 +356,7 @@ export function registerChannelOperations(program: Command) {
         )
         runOperation<{
             channel: string
-            profile?:
+            preset?:
                 | 'linkedin'
                 | 'bluesky'
                 | 'mastodon'
@@ -372,7 +372,7 @@ export function registerChannelOperations(program: Command) {
                 .projects({ projectId })
                 .channels({ channelId: options.channel })
                 .profile.upgrade.post(
-                    options.profile === undefined ? undefined : { profile: options.profile }
+                    options.preset === undefined ? undefined : { profile: options.preset }
                 )
         )
     }
