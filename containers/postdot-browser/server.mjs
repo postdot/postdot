@@ -111,14 +111,14 @@ const server = createServer(async (request, response) => {
         return
     }
     try {
-        const { id, key, action, actor, ...input } = await readInput(request)
-        if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(key)) {
+        const { id, profileKey, action, actor, ...input } = await readInput(request)
+        if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(profileKey)) {
             throw new RequestError(400, 'Invalid browser session')
         }
         if (!['studio', 'assistant'].includes(actor)) {
             throw new RequestError(400, 'Invalid browser actor')
         }
-        const result = await profiles.run(id, Buffer.from(key, 'hex'), async profile => {
+        const result = await profiles.run(id, Buffer.from(profileKey, 'hex'), async profile => {
             if (actor === 'studio' && action === 'take') {
                 profile.takenUntil = Date.now() + 60_000
                 return {}
@@ -138,6 +138,9 @@ const server = createServer(async (request, response) => {
             }
             try {
                 const output = await operation(profile.page, input)
+                if (actor === 'studio' && action !== 'screenshot') {
+                    profile.takenUntil = Date.now() + 60_000
+                }
                 return { ...output, taken }
             } catch {
                 throw new RequestError(422, 'The browser could not complete this action')

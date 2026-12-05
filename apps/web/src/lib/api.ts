@@ -1838,6 +1838,26 @@ export const api = {
             )
         )
     },
+    async getChannelAssistantInstruction(projectId: string, channelId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['assistant-instruction'].get()
+        )
+    },
+    async setChannelAssistantInstruction(
+        projectId: string,
+        channelId: string,
+        settings: { instruction: string; browserProfile: string } | null
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['assistant-instruction'].put({ settings })
+        )
+    },
     async getChannelCadence(projectId: string, channelId: string) {
         return unwrap(
             await client.api.projects({ projectId }).channels({ channelId }).cadence.get()

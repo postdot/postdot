@@ -21,6 +21,8 @@ export function createAssistantBrowserRoutes(options: {
     browser?: AssistantBrowser
     enabled: () => boolean
     origins: readonly string[]
+    requiresTwoFactorSetup: (userId: string) => Promise<boolean>
+    initializeAccess: (userId: string) => Promise<void>
 }) {
     return new Elysia({ name: 'postdot-assistant-browser' }).post(
         '/api/assistant/browser',
@@ -28,6 +30,9 @@ export function createAssistantBrowserRoutes(options: {
         async ({ request }) => {
             const userId = await assistantUserId(options.auth, request)
             if (userId === null) return assistantUnauthorized()
+            if (await options.requiresTwoFactorSetup(userId)) {
+                return new Response(null, { status: 403 })
+            }
             if (!options.browser || !options.enabled()) return new Response(null, { status: 404 })
             const origin = request.headers.get('origin')
             if (!origin || !options.origins.includes(origin)) {
@@ -51,6 +56,7 @@ export function createAssistantBrowserRoutes(options: {
             // Only pointer coordinates are accepted from the live display.
             delete args.selector
             try {
+                if (action === 'take') await options.initializeAccess(userId)
                 const result = await options.browser(userId, profile, 'studio', action, args)
                 return Response.json(result, { headers: { 'cache-control': 'no-store' } })
             } catch (error) {

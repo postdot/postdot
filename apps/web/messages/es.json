@@ -3964,5 +3964,18 @@
     "platform_review_repost_added": "Republicado",
     "platform_review_repost_removed": "Republicación deshecha",
     "publication_engagement_visibility_restricted": "Solo puedes republicar publicaciones públicas o sin listar.",
-    "platform_review_quote": "Publicación con cita"
+    "platform_review_quote": "Publicación con cita",
+    "assistant_browser_title": "Navegador",
+    "assistant_browser_description": "Sigue el trabajo del asistente o toma el control para iniciar sesión.",
+    "assistant_browser_session": "Sesión del navegador",
+    "assistant_browser_watch": "Ver",
+    "assistant_browser_return": "Devolver el control",
+    "assistant_browser_take": "Tomar el control",
+    "assistant_browser_address": "Dirección web",
+    "assistant_browser_go": "Ir",
+    "assistant_browser_page": "Página del navegador",
+    "assistant_browser_error": "El navegador no pudo completar esta acción.",
+    "assistant_due_description": "El asistente sigue esta instrucción cuando llega la hora de publicar. Bórrala para publicar a mano.",
+    "assistant_due_action": "Instrucción del asistente",
+    "assistant_due_example": "Publica este post en mi blog y guarda su dirección."
 }

@@ -9,6 +9,7 @@ import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
     createAssistantConnectionsStore,
+    createAssistantDueStore,
     createAssistantMemoryStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
@@ -53,6 +54,7 @@ import {
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
 import { createAssistantBrowser } from './modules/assistant/browser'
+import { createAssistantDueRuntime } from './modules/assistant/due-runtime'
 import type { AssistantLeadership } from './modules/assistant/leadership'
 import { defaultAssistantInternalUrl } from './modules/assistant/relay'
 import type { AssistantRuntime } from './modules/assistant/runtime'
@@ -329,6 +331,12 @@ async function startServerWithRuntimeLock(
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
     let assistantRuntime: AssistantRuntime | undefined
+    const assistantDueRuntime = createAssistantDueRuntime({
+        store: createAssistantDueStore(database),
+        current: () => assistantLeadership?.current() ?? assistantRuntime,
+        enabled: () => config.assistant.browser !== undefined,
+        onError: () => console.error('[postdot-assistant] due publication runtime error'),
+    })
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
         domain: 'postdot.installation-assistant',
@@ -431,6 +439,7 @@ async function startServerWithRuntimeLock(
             void notificationProjection.runProjects(projectIds)
             void emailRuntime?.runProjects(projectIds)
             webhookRuntime?.enqueue(projectIds)
+            assistantDueRuntime.wake()
         },
         resolveUserIdsForProjects: projectIds => notifications.listUserIdsForProjects(projectIds),
         onError: error => {
@@ -710,6 +719,7 @@ async function startServerWithRuntimeLock(
     })
     metrics?.bindScheduler(worker.scheduler)
     dependencies.stopWorker = async () => {
+        await assistantDueRuntime.stop()
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
@@ -835,6 +845,7 @@ async function startServerWithRuntimeLock(
     // Start runtimes together, then recheck shutdown after their async setup.
     resumeRuntimes = async () => {
         webhookRuntime?.start()
+        assistantDueRuntime.start()
         await Promise.all([
             worker.start(),
             ...postPublishSchedulers.map(check => check.start()),

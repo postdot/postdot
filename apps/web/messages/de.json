@@ -3964,5 +3964,18 @@
     "platform_review_repost_added": "Erneut geteilt",
     "platform_review_repost_removed": "Erneutes Teilen rückgängig gemacht",
     "publication_engagement_visibility_restricted": "Sie können nur öffentliche oder nicht gelistete Beiträge erneut teilen.",
-    "platform_review_quote": "Zitatbeitrag"
+    "platform_review_quote": "Zitatbeitrag",
+    "assistant_browser_title": "Webbrowser",
+    "assistant_browser_description": "Verfolgen Sie die Arbeit des Assistenten oder übernehmen Sie die Steuerung zur Anmeldung.",
+    "assistant_browser_session": "Browsersitzung",
+    "assistant_browser_watch": "Anzeigen",
+    "assistant_browser_return": "Steuerung zurückgeben",
+    "assistant_browser_take": "Steuerung übernehmen",
+    "assistant_browser_address": "Webadresse",
+    "assistant_browser_go": "Aufrufen",
+    "assistant_browser_page": "Browserseite",
+    "assistant_browser_error": "Der Browser konnte diese Aktion nicht abschließen.",
+    "assistant_due_description": "Der Assistent folgt dieser Anweisung zum geplanten Zeitpunkt. Lösche sie, um von Hand zu veröffentlichen.",
+    "assistant_due_action": "Anweisung für den Assistenten",
+    "assistant_due_example": "Veröffentlichen Sie diesen Post in meinem Blog und speichern Sie seine Adresse."
 }

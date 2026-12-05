@@ -1,6 +1,6 @@
 ---
 title: Assistant
-description: Ask Postdot in your own words to find, draft, reschedule or cancel posts, with your approval before anything changes what gets published.
+description: Use the Assistant in Studio to find, draft and schedule posts or publish to your own site with the browser prototype.
 ---
 
 {/* cspell:ignore Ollama openrouter qwen Speaches LocalAI */}
@@ -43,6 +43,29 @@ On a phone, **Open** goes to the page and **Back to conversation** takes you bac
 
 **Stop** ends the current answer. Each conversation runs one answer at a time and shows the
 same transcript in every tab.
+
+## Publish to your blog with the browser prototype
+
+From a Postdot source checkout, set `POSTDOT_BROWSER_URL=http://postdot-browser:8080`
+and `POSTDOT_BROWSER_TOKEN` to a random secret of at least 32 characters in `.env`.
+Start Postdot with `docker compose --profile browser up -d --build` and connect an
+Assistant model.
+
+1. In **Assistant**, open **Browser**. Enter a session name such as `my-blog` and
+   choose **Watch**. Choose **Take control**, open your blog’s editor and sign in.
+   Choose **Return control** when the editor is ready.
+2. In your project’s channel menu, open **Assistant instruction** on a channel you
+   publish to by hand. Use the same session name and enter an instruction such as
+   “Publish this post on my blog at https://blog.example.com and record its address.”
+3. Schedule a publication for that channel. At the scheduled time, look in
+   Assistant history for the run. Open the publication to check its recorded
+   address. Clear the instruction to handle future publications yourself.
+
+A saved instruction authorizes the Assistant to use that browser session when the
+publication is due. The browser reaches public web addresses. Use it with a site
+and account you control. Sign in through **Take control** if the site ends your
+session. If an answer stops midway through publishing, check your blog before
+trying again.
 
 ## Find a conversation
 

@@ -13,6 +13,8 @@ import type {
 } from '@earendil-works/pi-durable'
 import {
     isAssistantMemorySnapshot,
+    parseAssistantPublishedUrl,
+    parseAssistantReferences,
     isProjectGuidelineSnapshot,
     type ProjectGuidelineSnapshot,
     readAssistantBlock,
@@ -22,7 +24,12 @@ import {
     type AssistantMemorySnapshot,
 } from '@postdot/core'
 // Type-only: erased at build time, so pi is not loaded until first use.
-import type { AssistantConversationRow, AssistantConversationStore } from '@postdot/db'
+import type {
+    AssistantConversationRow,
+    AssistantConversationStore,
+    AssistantDueEvent,
+    AssistantDueStore,
+} from '@postdot/db'
 
 import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
 import {
@@ -142,6 +149,8 @@ export interface AssistantRuntimeOptions {
     readonly memory?: AssistantMemoryService
     readonly guidelines?: ProjectGuidelineService
     readonly browser?: AssistantBrowser
+    readonly due?: AssistantDueStore
+    readonly canPublishDue?: (projectId: string, userId: string) => Promise<boolean>
 }
 
 const postActionTools = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
@@ -458,6 +467,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
     async function openConversation(record: AssistantConversationRow): Promise<OpenConversation> {
         const { userId, id, connectionId, model, reasoningLevel } = record
+        const due = await options.due?.run(userId, id)
         const current = config()
         const selected = resolveAssistantSelection(current, connectionId, model)
         const enabled = selected !== undefined
@@ -545,6 +555,72 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 },
             })
         )
+        async function duePublication() {
+            if (!due) return null
+            const current = await options.due?.run(userId, id)
+            if (current?.active !== 1 || !(await options.canPublishDue?.(due.projectId, userId)))
+                return null
+            const client = await createAssistantApi(userId)
+            if (!client) return null
+            const path =
+                '/api/projects/' +
+                encodeURIComponent(due.projectId) +
+                '/publications/' +
+                encodeURIComponent(due.publicationId)
+            const read = await client.api.call('GET', path + '/editor')
+            return read.status === 200 ? { client, path, body: read.body } : null
+        }
+        const dueTools = due
+            ? [
+                  lib.durable.defineTool({
+                      name: 'read_due_publication',
+                      description: 'Read the exact manual publication assigned to this run.',
+                      parameters: { type: 'object', properties: {}, additionalProperties: false },
+                      async execute(): Promise<ToolExecutionResult> {
+                          const result = await duePublication()
+                          return result
+                              ? {
+                                    output: [
+                                        {
+                                            type: 'text',
+                                            text: untrustedData(
+                                                'publication',
+                                                JSON.stringify(result.body)
+                                            ),
+                                        },
+                                    ],
+                                }
+                              : toolText('The publication changed or access was removed.')
+                      },
+                  }),
+                  lib.durable.defineTool({
+                      name: 'publish_manual_publication',
+                      description:
+                          'After publishing on the website, record that post’s public URL.',
+                      parameters: {
+                          type: 'object',
+                          properties: { url: { type: 'string' } },
+                          required: ['url'],
+                          additionalProperties: false,
+                      },
+                      async execute(args: { url: string }): Promise<ToolExecutionResult> {
+                          const url = parseAssistantPublishedUrl(args.url)
+                          if (!url) return toolText('Use a valid HTTP or HTTPS address.')
+                          const result = await duePublication()
+                          if (!result)
+                              return toolText('The publication changed or access was removed.')
+                          const published = await result.client.api.call(
+                              'POST',
+                              result.path + '/publish',
+                              { externalUrl: url }
+                          )
+                          return published.status === 200
+                              ? { output: [{ type: 'text', text: 'Recorded as published.' }] }
+                              : toolText('Postdot could not record the publication.')
+                      },
+                  }),
+              ]
+            : []
         const browser = options.browser
         const browserTools = browser
             ? assistantBrowserTools.map(([action, description, fields]) =>
@@ -561,6 +637,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               ...Object.fromEntries(
                                   fields.map(field => [field, { type: 'string' }])
                               ),
+                              ...(action === 'click'
+                                  ? {
+                                        selector: { type: 'string' },
+                                        x: { type: 'number' },
+                                        y: { type: 'number' },
+                                    }
+                                  : {}),
                           },
                           required: [...fields],
                           additionalProperties: false,
@@ -570,6 +653,32 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           if (token === null) return toolText('The assistant has no access.')
                           const { profile, ...input } = args
                           try {
+                              if (due) {
+                                  if (!(await duePublication())) {
+                                      return toolText(
+                                          'The publication changed or access was removed.'
+                                      )
+                                  }
+                              } else {
+                                  const client = await createAssistantApi(userId)
+                                  if (
+                                      !client ||
+                                      (await client.api.call('GET', '/api/projects')).status !== 200
+                                  ) {
+                                      return toolText('The assistant has no access.')
+                                  }
+                              }
+                              if (due && action === 'upload') {
+                                  const [media] =
+                                      typeof input.media === 'string'
+                                          ? parseAssistantReferences(input.media)
+                                          : []
+                                  if (media?.projectId !== due.projectId) {
+                                      return toolText(
+                                          'Choose media from the publication’s project.'
+                                      )
+                                  }
+                              }
                               const request =
                                   action === 'upload'
                                       ? await browserUpload(
@@ -581,7 +690,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       : input
                               const result = await browser(
                                   userId,
-                                  typeof profile === 'string' ? profile : 'default',
+                                  due?.browserProfile ??
+                                      (typeof profile === 'string' ? profile : 'default'),
                                   'assistant',
                                   action,
                                   request
@@ -1103,9 +1213,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             registry.install({
                 ...postdotExtension,
                 tools: [
-                    ...postdotTools,
+                    ...(due ? dueTools : postdotTools),
                     ...browserTools,
-                    ...memoryToolDefinitions.filter(
+                    ...(due ? [] : memoryToolDefinitions).filter(
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
                 ],
@@ -1641,12 +1751,56 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return serialize(() => remove(userId, id))
         },
 
+        async wake(event: AssistantDueEvent): Promise<void> {
+            if (!options.due || !options.browser || !options.settings.current()) return
+            const current = options.settings.current()
+            if (!current) return
+            const id = randomUUID()
+            if (!(await options.due.claim(event, id))) return
+            await index.create(
+                event.userId,
+                id,
+                current.defaultModel,
+                now(),
+                current.defaultConnectionId,
+                null
+            )
+            const request = [
+                'Scheduled manual publication.',
+                'Read the assigned publication with read_due_publication before using the browser.',
+                'Follow the saved instruction below. After confirming the external post is live,',
+                'record its public address with publish_manual_publication.',
+                'If publishing may have succeeded but you could not verify it, report what happened.',
+                '',
+                event.instruction,
+            ].join('\n')
+            try {
+                await this.send(event.userId, id, request, event.projectId, undefined, true)
+            } catch (error) {
+                if (
+                    error instanceof AssistantBusyError ||
+                    error instanceof AssistantStoppingError
+                ) {
+                    await options.due.unclaim(event.eventId, id)
+                    await this.remove(event.userId, id)
+                    return
+                }
+                report(error)
+                await index.provisionalTitle(
+                    event.userId,
+                    id,
+                    'Scheduled publication could not start'
+                )
+                notifyHistory(event.userId)
+            }
+        },
         async send(
             userId: string,
             id: string,
             text: string,
             projectId?: string,
-            choiceEntryId?: string
+            choiceEntryId?: string,
+            background = false
         ) {
             // Images load before the shared queue, in parallel and each with a timeout, so a slow
             // read never holds up other people's conversations.
@@ -1661,7 +1815,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     throw new AssistantModelError(
                         'This model was disabled. Choose an enabled model to continue.'
                     )
-                await options.credentials.ensure(userId)
+                if (!background) await options.credentials.ensure(userId)
                 const assistant = await open(userId, id)
                 if ((await runningCount(keyFor(userId, id))) >= settings.limits.maxRunning)
                     throw new AssistantBusyError(

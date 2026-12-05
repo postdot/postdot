@@ -14,6 +14,7 @@ import {
 } from '@postdot/custom-http'
 import {
     createAssistantConversationStore,
+    createAssistantDueStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createResourceLifecycleStore,
@@ -774,6 +775,9 @@ export function createApp({
 }: PostdotAppOptions) {
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
+    const assistantSecuritySettings =
+        securitySettings ??
+        createInstallationSecuritySettingsStore(database, { now: manualStoreOptions?.now })
     const assistantAccess = access ?? createAccessStore(database)
     const memoryStore = createAssistantMemoryStore(database)
     const guidelines = createProjectGuidelineService({
@@ -803,17 +807,24 @@ export function createApp({
         onEvent: event => console.info(`[postdot-assistant-memory] ${JSON.stringify(event)}`),
     })
 
+    const assistantCredentials =
+        assistant &&
+        createAssistantCredentials({
+            auth,
+            people: assistant.people,
+            capabilities: async () => assistantKeyCapabilities,
+        })
+
     function startAssistant(
         settings: NonNullable<PostdotAppOptions['assistant']>
     ): AssistantRuntime {
         return createAssistantRuntime({
             conversations: createAssistantConversationStore(database),
             settings: settings.settings,
-            credentials: createAssistantCredentials({
-                auth,
-                people: settings.people,
-                capabilities: async () => assistantKeyCapabilities,
-            }),
+            credentials: assistantCredentials!,
+            due: createAssistantDueStore(database),
+            canPublishDue: (projectId, userId) =>
+                assistantAccess.canAccessProject(projectId, userId, 'editor'),
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,
@@ -976,6 +987,11 @@ export function createApp({
                 auth,
                 enabled: configured,
                 origins: accountOrigins ?? [],
+                requiresTwoFactorSetup: userId =>
+                    assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                initializeAccess: async userId => {
+                    await assistantCredentials?.ensure(userId)
+                },
                 ...(assistant?.browser === undefined ? {} : { browser: assistant.browser }),
             })
         )
