@@ -1,6 +1,13 @@
 {
     "$schema": "https://turbo.build/schema.json",
     "ui": "tui",
+    "globalDependencies": [
+        "tsconfig.json",
+        "bunfig.toml",
+        "oxfmt.config.ts",
+        "oxlint.config.ts",
+        "scripts/i18n-*.ts"
+    ],
     "tasks": {
         "build": {
             "dependsOn": ["^build"],

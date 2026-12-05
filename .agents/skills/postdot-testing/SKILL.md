@@ -98,8 +98,18 @@ focus, live updates, several tabs or people, real browser APIs.
   edited browser scenarios, and spelling. Documentation-only changes get spelling and
   whitespace only. Use `--plan` to preview, `--no-e2e` to skip browsers, `--e2e-full` for
   the whole matrix.
-- PR CI is the broad proof: build, footprint budget, every unit test on both engines, the
-  browser matrix and container recovery. Do not run them locally to "be safe".
+- The **Verify** check reports on every PR. Root and guidance prose gets spelling and
+  whitespace checks. Packaged distribution notices use the full suite. Changes to
+  the docs application get its build and affected workspace checks. Integration
+  changes get the independent npm package workflow where its paths match.
+- Studio-only PRs also run affected workspace checks, Web and client on PostgreSQL,
+  the full browser matrix, the production build and footprint budget, and container
+  recovery. Edits limited to Studio component, library or UI unit tests run static and unit checks
+  on the affected workspaces and Web and client on PostgreSQL. Backend changes run the entire CI suite, including PostgreSQL
+  parity and upgrade acceptance. Unknown paths use the full suite.
+- Pushes to `main`, `release/**` and `validation/**`, and PRs from or into release
+  branches, always run every job. Add the `ci:full` label to run every job on any PR.
+  GitHub starts a new run when the label changes. Leave the broad proof to CI.
 - Never rerun CI or push again only to get green. Read the failed log
   (`gh run view <id> --log-failed`, artifacts for Playwright traces) and fix the cause.
 - A flaky test is a defect. Find the cause (shared state, ordering, timing, a real race in

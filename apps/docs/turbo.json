@@ -1,7 +1,11 @@
 {
     "extends": ["//"],
     "tasks": {
+        "typecheck": {
+            "cache": false
+        },
         "build": {
+            "cache": false,
             "outputs": ["dist/**", ".tanstack/**", ".source/**"]
         }
     }

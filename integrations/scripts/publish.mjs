@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -9,6 +9,7 @@ import {
     packageDirectories,
     registryPackage,
     verifyPackage,
+    waitForPublishedReleases,
 } from './release-files.mjs'
 
 async function reportOidcExchangeDiagnostics(manifests) {
@@ -110,23 +111,29 @@ try {
 } finally {
     writeFileSync(planFile, `${JSON.stringify(document, null, 2)}\n`)
 }
-// Staged approval happens on npm, outside Changesets publish. Once both versions
-// exist publicly, Changesets can record any missing package-qualified tags.
-const published = await Promise.all(
-    manifests.map(async manifest => {
-        const metadata = await registryPackage(manifest.name)
-        return Boolean(metadata?.versions?.[manifest.version])
-    })
-)
-if (published.every(Boolean)) {
-    changeset(['git-tag'])
+
+// Changesets creates local tags for successful publishes. Wait for the public
+// metadata before pushing them, without blocking n8n on initial CLI staging.
+const releases = ready.plan.flat()
+await waitForPublishedReleases(releases)
+if (releases.length > 0) {
     execFileSync(
         'git',
         [
             'push',
+            '--atomic',
             'origin',
-            ...manifests.map(manifest => `refs/tags/${manifest.name}@${manifest.version}`),
+            ...releases.map(({ name, version }) => `refs/tags/${name}@${version}`),
         ],
         { stdio: 'inherit' }
     )
+}
+
+// A retry after npm accepted a version cannot infer its publication commit from
+// the current checkout. Require a provenance-backed repair if its tag is missing.
+for (const { name, version } of manifests) {
+    if (!registered.get(name)?.versions?.[version]) continue
+    const tag = `${name}@${version}`
+    if (spawnSync('git', ['show-ref', '--verify', '--quiet', `refs/tags/${tag}`]).status !== 0)
+        throw new Error(`Missing tag ${tag}. Verify npm publication provenance before creating it.`)
 }
