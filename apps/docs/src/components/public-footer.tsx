@@ -1,14 +1,14 @@
-import GitHub from '~icons/logos/github-icon'
-import LinkedIn from '~icons/logos/linkedin-icon'
-import X from '~icons/logos/x'
+import GitHubIcon from '~icons/ph/github-logo'
 
 import { requestConsentPrompt } from '@/lib/consent'
+import { projectLinks, socialProfiles } from '@/lib/project-links'
 
 import { PostdotLogo } from './brand'
 import { CookieIcon } from './cookie-icon'
 import { PublicMaterial } from './public-material'
 import { PublicWordmark } from './public-wordmark'
 import { Link } from './site-link'
+import { SocialIcon } from './social-icon'
 
 export function PublicFooter() {
     return (
@@ -47,26 +47,23 @@ export function PublicFooter() {
                     <div className="home-footer-social">
                         <h2>Find Postdot</h2>
                         <a
-                            href="https://github.com/postdot/postdot"
+                            href={projectLinks.github}
                             className="home-footer-social-link"
                             rel="noopener noreferrer">
-                            <GitHub width="20" height="20" aria-hidden="true" />
+                            <GitHubIcon width="20" height="20" aria-hidden="true" />
                             GitHub
                         </a>
-                        <a
-                            href="https://x.com/postdotapp"
-                            className="home-footer-social-link"
-                            rel="noopener noreferrer"
-                            aria-label="Postdot on X (@postdotapp)">
-                            <X width="18" height="18" aria-hidden="true" />X
-                        </a>
-                        <span
-                            className="home-footer-social-unavailable"
-                            aria-disabled="true"
-                            title="Project account not available">
-                            <LinkedIn width="20" height="20" aria-hidden="true" />
-                            LinkedIn
-                        </span>
+                        {socialProfiles.map(profile => (
+                            <a
+                                key={profile.network}
+                                href={profile.url}
+                                className="home-footer-social-link"
+                                rel="noopener noreferrer"
+                                aria-label={`Postdot on ${profile.label}`}>
+                                <SocialIcon network={profile.network} size={20} />
+                                {profile.label}
+                            </a>
+                        ))}
                     </div>
                 </nav>
             </div>
