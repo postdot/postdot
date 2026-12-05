@@ -63,7 +63,7 @@ export const postdotComparison: Record<ComparisonKey, ComparisonValue> = {
         'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook and Instagram; formats vary by provider.',
         '/docs/providers/provider-capabilities'
     ),
-    languages: value('English, French, Spanish and German in Studio.', '/docs/releases'),
+    languages: value('English, French, Spanish, German and Italian in Studio.', '/docs/releases'),
     agents: value('CLI, HTTP API, MCP and installable agent skills.', '/docs/automation'),
     n8n: value(
         'Community node for self-hosted n8n: list projects/channels, create text drafts and read publications.',
@@ -107,7 +107,7 @@ export const alternatives: Alternative[] = [
         postdotFit: [
             'Reuse one destination across several projects without duplicating its connection.',
             'Plan manual submissions alongside automated publications.',
-            'Give collaborators scoped access and use Studio in English, French, Spanish or German.',
+            'Give collaborators scoped access and use Studio in English, French, Spanish, German or Italian.',
         ],
         otherFit: [
             'Publish to a wider network catalog, including YouTube, TikTok and Pinterest.',

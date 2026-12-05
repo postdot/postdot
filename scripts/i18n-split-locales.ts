@@ -6,7 +6,8 @@ const PARAGLIDE_DIR = join(WEB_ROOT, 'src/paraglide')
 const MESSAGES_DIR = join(PARAGLIDE_DIR, 'messages')
 const LOCALES_DIR = join(WEB_ROOT, 'src/locales')
 
-const NON_BASE_LOCALES = ['fr', 'es', 'de'] as const
+const NON_BASE_LOCALES = ['fr', 'es', 'de', 'it'] as const
+type NonBaseLocale = (typeof NON_BASE_LOCALES)[number]
 
 export async function splitLocales(): Promise<void> {
     try {
@@ -19,19 +20,15 @@ export async function splitLocales(): Promise<void> {
             return
         }
 
-        const localeCatalogEntries: Record<(typeof NON_BASE_LOCALES)[number], string[]> = {
-            fr: [],
-            es: [],
-            de: [],
-        }
+        const localeCatalogEntries = Object.fromEntries(
+            NON_BASE_LOCALES.map(loc => [loc, [] as string[]])
+        ) as Record<NonBaseLocale, string[]>
 
-        const needsRegistryForLocale: Record<(typeof NON_BASE_LOCALES)[number], boolean> = {
-            fr: false,
-            es: false,
-            de: false,
-        }
+        const needsRegistryForLocale = Object.fromEntries(
+            NON_BASE_LOCALES.map(loc => [loc, false])
+        ) as Record<NonBaseLocale, boolean>
 
-        for (const filename of jsFiles) {
+        fileLoop: for (const filename of jsFiles) {
             const id = filename.replace(/\.js$/, '')
             const filePath = join(MESSAGES_DIR, filename)
             const content = await readFile(filePath, 'utf8')
@@ -44,67 +41,50 @@ export async function splitLocales(): Promise<void> {
             // Header before en
             const header = content.slice(0, enStart).trimEnd()
 
-            // 2. Locate fr
-            const frPrefix = `\nconst fr_${id} = `
-            const frStart = content.indexOf(frPrefix, enStart)
-            if (frStart === -1) continue
+            // 2. Locate each non-base locale in declaration order; each body ends where the
+            // next one starts.
+            const starts: { prefixEnd: number; start: number }[] = []
+            let searchFrom = enStart
+            for (const loc of NON_BASE_LOCALES) {
+                const prefix = `\nconst ${loc}_${id} = `
+                const start = content.indexOf(prefix, searchFrom)
+                if (start === -1) continue fileLoop
+                starts.push({ start, prefixEnd: start + prefix.length })
+                searchFrom = start
+            }
 
             const enCode = content
-                .slice(enStart + enPrefix.length, frStart)
+                .slice(enStart + enPrefix.length, starts[0]!.start)
                 .trim()
                 .replace(/;+$/, '')
 
-            // 3. Locate es
-            const esPrefix = `\nconst es_${id} = `
-            const esStart = content.indexOf(esPrefix, frStart)
-            if (esStart === -1) continue
-
-            const frCode = content
-                .slice(frStart + frPrefix.length, esStart)
-                .trim()
-                .replace(/;+$/, '')
-
-            // 4. Locate de
-            const dePrefix = `\nconst de_${id} = `
-            const deStart = content.indexOf(dePrefix, esStart)
-            if (deStart === -1) continue
-
-            const esCode = content
-                .slice(esStart + esPrefix.length, deStart)
-                .trim()
-                .replace(/;+$/, '')
-
-            // 5. Locate export section (after de)
-            const exportIdx = content.indexOf(`export const ${id} = `, deStart)
+            // 3. Locate export section (after the last locale)
+            const lastStart = starts.at(-1)!.start
+            const exportIdx = content.indexOf(`export const ${id} = `, lastStart)
             if (exportIdx === -1) continue
 
             // Find the comment right before export const {id}
             const commentStart = content.lastIndexOf('/**', exportIdx)
-            const deEnd = commentStart !== -1 ? commentStart : exportIdx
-            const deCode = content
-                .slice(deStart + dePrefix.length, deEnd)
-                .trim()
-                .replace(/;+$/, '')
+            const lastEnd = commentStart !== -1 ? commentStart : exportIdx
 
             // Save translations
-            const locCodes = { fr: frCode, es: esCode, de: deCode }
-            for (const loc of NON_BASE_LOCALES) {
-                const code = locCodes[loc]
+            NON_BASE_LOCALES.forEach((loc, index) => {
+                const end = index + 1 < starts.length ? starts[index + 1]!.start : lastEnd
+                const code = content.slice(starts[index]!.prefixEnd, end).trim().replace(/;+$/, '')
                 if (code.includes('registry.')) {
                     needsRegistryForLocale[loc] = true
                 }
                 localeCatalogEntries[loc].push(`    ${JSON.stringify(id)}: ${code},`)
-            }
+            })
 
             // Extract export section: from commentStart (or exportIdx) to end
             const exportSection = content.slice(commentStart !== -1 ? commentStart : exportIdx)
 
             // Replace the body of export const {id}
             const oldBodyPattern = new RegExp(
-                `\\tif \\(locale === "fr"\\) return fr_${id}\\(inputs\\)\\n` +
-                    `\\tif \\(locale === "es"\\) return es_${id}\\(inputs\\)\\n` +
-                    `\\tif \\(locale === "de"\\) return de_${id}\\(inputs\\)\\n` +
-                    `\\treturn en_${id}\\(inputs\\)`
+                NON_BASE_LOCALES.map(
+                    loc => `\\tif \\(locale === "${loc}"\\) return ${loc}_${id}\\(inputs\\)\\n`
+                ).join('') + `\\treturn en_${id}\\(inputs\\)`
             )
 
             const newBody =

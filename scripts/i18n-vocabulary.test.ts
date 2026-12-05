@@ -74,8 +74,18 @@ describe('i18n-vocabulary guard', () => {
             },
             emptyAllowlist
         )
+        const itViolations = findVocabularyViolations(
+            'it',
+            {
+                it_profile: 'Profilo del canale',
+                it_review: 'Richiede revisione',
+                it_json: 'Incolla il JSON',
+            },
+            emptyAllowlist
+        )
         /* cspell:enable */
         expect(frViolations.map(v => v.key)).toEqual(['fr_rev', 'fr_tag', 'fr_ws'])
+        expect(itViolations.map(v => v.key)).toEqual(['it_profile', 'it_json'])
     })
 
     test('honors allowlist entries and requires non-empty reasons', () => {
