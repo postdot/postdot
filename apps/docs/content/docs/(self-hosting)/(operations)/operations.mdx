@@ -15,9 +15,10 @@ recipient. You keep the private identity on the recovery side.
   and a second protected location. Losing every copy makes the encrypted backups unreadable.
 - Save the release tag or image digest, Compose configuration and storage settings.
   Keep deployment secrets in a separately protected vault, including `BETTER_AUTH_SECRET`,
-  `POSTDOT_MEDIA_PUBLIC_URL_SECRET`, and the original `POSTDOT_PUBLISHER_ENCRYPTION_KEY`
-  and its key ID if configured. Keep old identities and deployment keys for as long as
-  you retain backups that need them. A replacement publisher key cannot read old credentials.
+  `POSTDOT_MEDIA_PUBLIC_URL_SECRET`, and the ID and key material of every stored secret
+  key the backups use: `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, its key ID and any keys in
+  `POSTDOT_SECRET_KEYRING_FILE`. Keep old identities and keys for as long as you retain
+  backups that need them. Restoring encrypted records requires the keys that encrypted them.
 - Configure an AWS CLI profile named `backup` for a private bucket on a separate system.
   Give the backup host upload access to its own prefix and use separate recovery access
   for downloads. Use a different bucket and credentials from the live media store.
@@ -236,6 +237,64 @@ docker compose up -d --no-build --wait
 Then inspect and resume through Administration or with an All-projects
 `instance:admin` API key. A successful status/readiness check alone is not
 acknowledgement of possible external effects.
+
+## Rotate the stored secret key
+
+Use the server's offline maintenance command to rotate the key for stored publisher
+credentials, delivery secrets and installation settings. Keep the existing key and
+its ID in `POSTDOT_PUBLISHER_ENCRYPTION_KEY` and
+`POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID` while preparing the rotation.
+
+1. Stop every Postdot server and worker, including replicas with PostgreSQL and S3.
+   Disable automatic restarts for the maintenance window. Use the same release for
+   maintenance and for the restart. Make a backup with the
+   [recovery set procedure](#prepare-a-complete-recovery-set) and retain its keys.
+2. Generate 32 random bytes with `openssl rand -hex 32`. Put the result in a private
+   JSON file that maps a new ID to the 64 hexadecimal characters. For example, use the
+   ID `key-2026-12` as the property name and the generated value as its string value.
+   Restrict the file to the operator and the Postdot process that reads it. Mount it
+   read-only in the maintenance container and set `POSTDOT_SECRET_KEYRING_FILE` to
+   the path inside the container. Keep the file and its contents out of Git and logs.
+3. Run the rotation and verify it using the same database configuration and both keys.
+
+    ```sh
+    docker compose run --rm --no-deps postdot secret-keys rotate --to key-2026-12
+    docker compose run --rm --no-deps postdot secret-keys verify
+    ```
+
+    On both SQLite and PostgreSQL, `verify` reports the active key ID and `remaining`.
+    A value of zero means every stored envelope authenticated with the active key.
+    The command saves the active key ID in the database. The environment key ID
+    seeds this setting on first startup.
+
+4. Once verification reports zero, set `POSTDOT_PUBLISHER_ENCRYPTION_KEY` and
+   `POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID` to the new key and its ID. Remove the new
+   key from the key file, and remove the key file setting if no other keys remain.
+   Verify again with only the new key before starting the servers. Take and test a
+   fresh backup.
+
+If rotation stops after committing a batch, leave both keys available and rerun
+the same rotation command. Postdot authenticates existing envelopes before changing
+them and resumes from the remaining rows. After a forced SQLite stop, confirm every
+process using the database has exited before removing the exact stale
+`.runtime.lock` marker reported by the command.
+
+On its first start with this feature, a server authenticates every stored secret
+with the configured keys before saving the active key ID. If a secret fails, the
+server stops and names its table. Add the key that encrypted it to the key file.
+
+Keep each retired key for as long as a backup that needs it exists. To restore a
+backup taken during rotation, supply both keys, run `secret-keys verify` against
+the restored data and repeat the rotation before retiring either key. Older backups
+without an active key setting use the saved deployment key ID.
+
+### Single sign-on account tokens
+
+Upgrade all Postdot servers before accepting new sign-ins. The database migration
+clears previously stored OIDC tokens. Postdot discards provider access and refresh tokens after
+sign-in. When the identity provider advertises a logout endpoint, Postdot
+keeps an encrypted ID token as the logout hint. A fresh sign-in restores that hint
+after upgrade. Keep `BETTER_AUTH_SECRET` with your deployment secrets.
 
 ## Recover an existing account password
 
