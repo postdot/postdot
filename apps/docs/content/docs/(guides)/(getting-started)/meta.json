@@ -1,6 +1,6 @@
 {
     "title": "Getting started",
     "defaultOpen": true,
-    "pages": ["first-publication"],
+    "pages": ["[Install Postdot](/docs/installation)", "first-publication"],
     "icon": "book"
 }

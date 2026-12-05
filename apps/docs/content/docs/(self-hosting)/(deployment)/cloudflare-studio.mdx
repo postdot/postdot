@@ -25,7 +25,7 @@ Use two hostnames:
   valid certificate and the secret check below. It must not route back to the Worker.
 
 Keep the raw API port private. The repository's Compose file already binds it to
-loopback. Start with [separate Studio hosting](/docs/studio-hosting/) and set:
+loopback. Start with [separate Studio hosting](/docs/studio-hosting) and set:
 
 ```dotenv
 POSTDOT_WEB_ENABLED=false
@@ -36,7 +36,7 @@ POSTDOT_TRUSTED_PROXIES=127.0.0.1/32
 
 That proxy address assumes host Nginx connects to the loopback API port. A container
 gateway may be the actual socket peer; use the
-[trusted proxy verification procedure](/docs/reverse-proxy/#trusted-proxy-addresses)
+[trusted proxy verification procedure](/docs/reverse-proxy#trusted-proxy-addresses)
 for your network. Do not trust Cloudflare's entire address range as a substitute
 for authenticating your own Worker.
 
@@ -88,7 +88,7 @@ bun run build:studio:cloudflare
 The output is `scripts/studio-cloudflare/dist`, including distribution notices,
 robots exclusion and static response headers. It contains no API or server secrets.
 
-If your release includes a [Studio archive](/docs/studio-hosting/#use-a-release-archive),
+If your release includes a [Studio archive](/docs/studio-hosting#use-a-release-archive),
 download, verify and extract it first. With the matching source checkout for the
 Worker recipe, you can prepare its assets without compiling the frontend:
 

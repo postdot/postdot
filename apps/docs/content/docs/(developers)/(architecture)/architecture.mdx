@@ -12,7 +12,7 @@ second running service.
 
 `POSTDOT_WEB_ENABLED=false` disables only Studio file serving. An external static
 Studio can use the same public HTTPS origin through a streaming proxy; see
-[API-only and separate Studio hosting](/docs/studio-hosting/). Database and worker
+[API-only and separate Studio hosting](/docs/studio-hosting). Database and worker
 topology stay on the backend.
 
 Provider authorization and credentials stay on the server. A client submits work
@@ -33,5 +33,5 @@ The database and media store are separate responsibilities. Local and S3 media
 adapters implement the same narrow storage contract. Originals remain the files
 used for publication; generated previews serve display needs.
 
-See [apps and packages](/docs/packages/) for the code map and
-[Self-hosting](/docs/self-hosting/) for deployment instructions.
+See [apps and packages](/docs/packages) for the code map and
+[Self-hosting](/docs/self-hosting) for deployment instructions.

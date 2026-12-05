@@ -35,7 +35,7 @@ If the API port is occupied, set `PORT` and `BETTER_AUTH_URL` in `apps/api/.env`
 and the same API origin in `POSTDOT_API_ORIGIN` in `apps/web/.env`. Keep
 `POSTDOT_WEB_ORIGIN` equal to the actual Studio development origin. For Bluesky
 loopback OAuth, use one consistent loopback literal as described in
-[provider configuration](/docs/provider-configuration/).
+[provider configuration](/docs/provider-configuration).
 
 The running API exposes `/openapi` and `/openapi/json`. `/health` checks process
 liveness; `/ready` reports database/runtime readiness. A restored application can
@@ -107,7 +107,7 @@ isolated API, database and media paths.
 
 ## Maintain an installation
 
-Use [operations](/docs/operations/) for backup, recovery hold, password recovery
+Use [operations](/docs/operations) for backup, recovery hold, password recovery
 and maintenance. Do not reset a database containing useful data to bypass a
 migration mismatch. Instance data, provider credentials and user sessions are
 not development fixtures.

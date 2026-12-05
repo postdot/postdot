@@ -1,58 +1,42 @@
 ---
 title: Installation
-description: Install Postdot with Docker Compose and configure persistent storage.
+description: Run Postdot on your own machine or server with Docker Compose in a few commands.
 ---
 
-Postdot runs its API, dashboard, publication worker and scheduler in one Bun
-container. SQLite and local media share one persistent volume. The current release is
-`0.1.0-alpha.16`. This guide uses release-matched Compose/configuration files and the public
-`ghcr.io/postdot/postdot:0.1.0-alpha.16` image, accepted on Linux AMD64 and ARM64.
-Upgrade from `0.1.0-alpha.14` and restoration of its pre-update backup have been
-validated on both platforms; see the [release record](/docs/releases/). For cluster
-orchestration environments, see the [Kubernetes guide](/docs/kubernetes/) or the
-[Docker Swarm guide](/docs/docker-swarm/).
+Run Postdot with Docker Compose. Studio, the API, the scheduler and the publication worker
+share one container, and your posts and media stay in one volume you can back up. You need
+Docker Engine with Compose v2.20 or newer, curl and OpenSSL. You don't need Bun or a copy of
+the source code.
+
+Postdot is in alpha: back up before each upgrade and read the [release notes](/docs/releases)
+first. The current release is `0.1.0-alpha.16`.
 
 ## First installation
 
-Before starting, have these available:
+### 1. Configure the instance
 
-- Docker Engine with Compose v2.20 or newer.
-- curl to download the deployment files.
-- OpenSSL to generate the deployment secrets.
-
-Create a new installation directory and download both files from the image's
-[source revision](https://github.com/postdot/postdot/tree/1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93):
+Create a folder, download the two deployment files of this release and write a `.env` file
+with three new secrets:
 
 ```sh
-mkdir postdot
-cd postdot
+mkdir postdot && cd postdot
 POSTDOT_SOURCE=1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93
 curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
 curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
-```
-
-Run subsequent commands from this directory. Installing the published image does
-not require a source checkout or Bun on the host.
-
-### 1. Configure the instance
-
-```sh
 cp compose.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
 chmod 600 .env
-openssl rand -hex 32
-openssl rand -hex 32
-openssl rand -hex 32
 ```
 
-Paste the three generated values into the empty `BETTER_AUTH_SECRET`,
-`POSTDOT_MEDIA_PUBLIC_URL_SECRET` and `POSTDOT_PUBLISHER_ENCRYPTION_KEY` entries,
-respectively. Use independent values and retain this file securely. Losing the
-publisher key makes stored connection credentials unusable; replacing it is not
-an ordinary configuration update.
+Run the next commands from this folder. Keep a copy of `.env` somewhere safe and out of Git.
+If you lose `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot can no longer read the credentials of
+your connected channels. Never share the output of `docker compose config`: it prints these
+secrets.
 
-The defaults serve [http://127.0.0.1:3000](http://127.0.0.1:3000). If this port is occupied, change
-`POSTDOT_HTTP_PORT` and the ports in **both** origin variables. Keep `.env` out of
-Git and never publish the output of `docker compose config`, which includes secrets.
+Postdot answers on [http://127.0.0.1:3000](http://127.0.0.1:3000). If that port is taken,
+change `POSTDOT_HTTP_PORT` and the port in **both** origin variables in `.env`.
 
 ### 2. Pull, start and check readiness
 
@@ -64,14 +48,38 @@ docker compose up -d --no-build --wait
 curl --fail http://127.0.0.1:3000/ready
 ```
 
-The readiness request must succeed before you continue. If startup fails, inspect
-`docker compose logs --tail 100 postdot` before changing the configuration.
+When the last command succeeds, Postdot is running. If startup fails, read
+`docker compose logs --tail 100 postdot` before you change the configuration.
 
-For reproducible content, replace the tag in `POSTDOT_IMAGE` with
+### 3. Create the administrator account
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) and create the first account. The setup
+page asks for a one-time token that Postdot wrote to its data volume on first start:
+
+```sh
+docker compose exec postdot cat /data/bootstrap-token
+```
+
+This account becomes the administrator, sign-up closes and the token stops working. To
+choose the token yourself, set `POSTDOT_BOOTSTRAP_TOKEN` (or `POSTDOT_BOOTSTRAP_TOKEN_FILE`)
+in `.env` before the first start.
+
+Then create a project and a channel. A manual channel lets you plan and schedule posts before
+you connect any social account; [your first publication](/docs/first-publication) walks
+through it. Invite other people from Studio.
+
+### Pin and verify this release
+
+The image `ghcr.io/postdot/postdot:0.1.0-alpha.16` is published for Linux AMD64 and ARM64,
+and each release is checked on both by upgrading the previous release's data and restoring
+its backup. The [release notes](/docs/releases) link to those runs.
+
+To pin the exact content, replace the tag in `POSTDOT_IMAGE` with
 `ghcr.io/postdot/postdot@sha256:fc7dc7fad87a00357debc79ea4a71ee5bb2d1dca25e62b7ea76d4aac34185432`.
-See the [release record](/docs/releases/) for its matching source and limits.
+The deployment files above come from the image's
+[source revision](https://github.com/postdot/postdot/tree/1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93).
 
-To build from source instead, obtain the full repository in a separate directory:
+To build the image yourself, clone the repository in a separate folder:
 
 ```sh
 git clone https://github.com/postdot/postdot.git postdot-source
@@ -79,26 +87,9 @@ cd postdot-source
 git checkout 1b0a84b9c674fe125d4e3e356f91ee9bb9f2eb93
 ```
 
-Repeat the configuration step there, leave `POSTDOT_IMAGE` unset, run
-`docker compose build`, then `docker compose up -d --wait`. The default remains
-`postdot:local`. This alternative requires Git and the full checkout; the two
-files downloaded above are sufficient only for the published image.
-
-### 3. Create the administrator account
-
-Open the dashboard and create the first account. The setup page asks for a
-one-time bootstrap token, which Postdot writes to its data volume on first start:
-
-```sh
-docker compose exec postdot cat /data/bootstrap-token
-```
-
-The first account becomes the installation administrator; public signup then
-closes and the token stops working. To choose the token yourself, set
-`POSTDOT_BOOTSTRAP_TOKEN` (or `POSTDOT_BOOTSTRAP_TOKEN_FILE`) in `.env` before the
-first start. Create your project and first channel.
-A manual channel lets you prepare and schedule content without configuring a
-provider account. Invite additional users through the application.
+Create `.env` there as in step 1, leave `POSTDOT_IMAGE` unset, run `docker compose build`,
+then `docker compose up -d --wait`. The image is tagged `postdot:local`. For a cluster, see
+the [Kubernetes](/docs/kubernetes) and [Docker Swarm](/docs/docker-swarm) guides.
 
 ### Offline administrator provisioning
 
@@ -135,7 +126,7 @@ starting a server. A configured instance or an occupied runtime lock causes it t
 refuse. Repeating the command does not reset the account or change its password.
 Sign in through the dashboard, then remove the private provisioning file when you
 no longer need it. For an existing account, use the interactive
-[password recovery procedure](/docs/operations/#recover-an-existing-account-password).
+[password recovery procedure](/docs/operations#recover-an-existing-account-password).
 
 ### Public HTTPS deployment
 
@@ -144,9 +135,9 @@ reverse proxy on the host in front of it. Set `BETTER_AUTH_URL` and
 `POSTDOT_WEB_ORIGIN` to the same public HTTPS origin before starting. For ready-to-use
 configurations with Caddy, Nginx, or Traefik (including Let's Encrypt TLS termination,
 Server-Sent Events (SSE) streaming, and upload request limits), see the
-[reverse proxy deployment guide](/docs/reverse-proxy/). Complete initial account setup
+[reverse proxy deployment guide](/docs/reverse-proxy). Complete initial account setup
 before exposing the installation. Provider OAuth and media delivery have additional
-reachability requirements: see [provider requirements](/docs/provider-configuration/).
+reachability requirements: see [provider requirements](/docs/provider-configuration).
 
 ## Persistent data and ordinary operation
 
@@ -170,14 +161,14 @@ settings, Diagnostics and Assistant storage.
 
 ### Optional Assistant
 
-From alpha.10, configure an [assistant model in Studio](/docs/assistant/#set-it-up)
+From alpha.10, configure an [assistant model in Studio](/docs/assistant#set-it-up)
 or seed it with the commented `POSTDOT_ASSISTANT_*` settings in `compose.env.example`.
 The service can use a hosted provider or a reachable OpenAI-compatible model server.
 One Compose service can host conversations with either storage profile. With PostgreSQL
 and S3 media, the elected server hosts conversations and the others relay to it,
 available from `0.1.0-alpha.13`.
 
-From alpha.11, [dictation](/docs/assistant/#set-up-dictation) is a separate, optional
+From alpha.11, [dictation](/docs/assistant#set-up-dictation) is a separate, optional
 transcription model, off by default. Seed it with the commented
 `POSTDOT_ASSISTANT_TRANSCRIPTION_*` settings or set it in Studio. Postdot keeps no audio:
 each recording is held in memory for one request and discarded once its text returns.
@@ -190,7 +181,7 @@ separately with Postdot stopped if you need to retain conversations.
 
 For several Compose containers on a private network, the relay uses each container's
 network address and `PORT` by default. If the default route between containers is
-unreachable, set [`POSTDOT_ASSISTANT_INTERNAL_URL`](/docs/provider-configuration/#assistant-deployment-settings)
+unreachable, set [`POSTDOT_ASSISTANT_INTERNAL_URL`](/docs/provider-configuration#assistant-deployment-settings)
 to a separate internal origin for each container. Mount the same persistent transcript
 directory on all eligible servers to retain conversations when the leader changes.
 
@@ -228,7 +219,7 @@ new tab; if the difference remains, deploy matching Studio/API releases. Missing
 metadata, including legacy or unversioned builds, makes the comparison unavailable
 unless a known field already differs. Matching identities do not negotiate API
 compatibility or establish application trust. See the
-[source-build settings](/docs/studio-hosting/#build-from-source) when preparing
+[source-build settings](/docs/studio-hosting#build-from-source) when preparing
 separate assets.
 
 `/health` checks availability, and the OpenAPI schema version describes the API;
@@ -291,7 +282,7 @@ Choose it once and keep it stable across restarts, updates and maintenance comma
 Changing it can make existing media inaccessible. Changing bucket, prefix or
 storage backend does **not** migrate stored objects or update saved media records.
 To move the media of an existing instance, use the `media transfer` command
-described in [Move between SQLite and PostgreSQL](/docs/transfer/).
+described in [Move between SQLite and PostgreSQL](/docs/transfer).
 
 Compose passes `.env` to both the server and maintenance commands. SQLite still
 uses the persistent `/data` volume when media uses S3. After configuration, upload
@@ -333,13 +324,13 @@ With local media, one server runs per database: a second server started against
 the same PostgreSQL database stops with an error instead of sharing it. With
 PostgreSQL **and** S3-compatible media, several servers may share the database,
 for availability and rolling updates. See
-[PostgreSQL operations](/docs/postgresql/) for that setup, backups and upgrades.
+[PostgreSQL operations](/docs/postgresql) for that setup, backups and upgrades.
 
 With PostgreSQL, the `backup` and `restore` commands below do not apply: they work
 on the SQLite file. Back up the database with your PostgreSQL tooling (for example
 `pg_dump`) together with the media storage, and keep the encryption key separately
 as described below. To move an existing instance between SQLite and PostgreSQL,
-see [Move between SQLite and PostgreSQL](/docs/transfer/).
+see [Move between SQLite and PostgreSQL](/docs/transfer).
 
 ## Resource use
 
@@ -396,7 +387,7 @@ hold**: sign in, inspect recovered publications and provider-side effects, then
 explicitly resume through Administration. Restoring local history cannot undo
 remote publications and may otherwise repeat work performed after the snapshot.
 For off-host bundles and externally restored databases, follow the
-[backup and restoration boundary](/docs/operations/).
+[backup and restoration boundary](/docs/operations).
 
 ## Update and rollback
 

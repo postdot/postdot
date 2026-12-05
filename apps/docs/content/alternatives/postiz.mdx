@@ -15,7 +15,7 @@ channel configuration; each project keeps its own content and access.
 Shared cadence and occupied time slots help the projects plan around each other.
 People who cannot read another project's content see its occupied times without its
 post text or project name. You can collaborate on a destination without opening
-every campaign to everyone who uses it. The [shared-channel guide](/docs/shared-channels/)
+every campaign to everyone who uses it. The [shared-channel guide](/docs/shared-channels)
 shows the workflow.
 
 Postiz organizes channels into [customer groups](https://docs.postiz.com/general/channels/customers),
@@ -33,7 +33,7 @@ at different levels.
 People join a Postdot installation by invitation. They can protect their sign-in with an
 authenticator app or a passkey, and an administrator can require two-factor authentication
 or connect the team's identity provider (OpenID Connect) from Studio, without changing the
-deployment. See [sign-in and security](/docs/sign-in-and-security/).
+deployment. See [sign-in and security](/docs/sign-in-and-security).
 
 ## Manual publishing and review
 
@@ -44,7 +44,7 @@ publish it yourself, record the result in the same queue as automated publicatio
 
 That is useful when one announcement needs an automated LinkedIn post and a manually
 submitted community version. The community submission remains part of the campaign
-instead of becoming a separate reminder. Read about [manual publishing](/features/manual-publishing/).
+instead of becoming a separate reminder. Read about [manual publishing](/features/manual-publishing).
 
 Postiz has a useful alternative for external review: [public preview links](https://docs.postiz.com/general/approvals)
 let a client read a post and leave comments without a Postiz account. Its guide
@@ -59,11 +59,11 @@ projects and channels, prepare a source post and adapt its destination publicati
 You can review the saved drafts in Studio before scheduling them. The agent works
 with the same content you edit in the web app.
 
-In alpha.10, Postdot also offers an [Assistant inside Studio](/docs/assistant/) with
+In alpha.10, Postdot also offers an [Assistant inside Studio](/docs/assistant) with
 models you configure across one or more providers. It can look up scheduled work or create drafts
 and asks for permission before making delivery changes.
 
-The [Postdot n8n node](/docs/n8n/) supports a specific editorial handoff: discover a
+The [Postdot n8n node](/docs/n8n) supports a specific editorial handoff: discover a
 project and channel, create an unscheduled text draft, and read its saved publication.
 For example, turn a release event from another system into a draft waiting in Studio.
 The node is for self-hosted n8n; the HTTP API supports broader custom workflows.
@@ -77,7 +77,7 @@ you grant access, and where the person reviewing the result will work.
 
 Postdot's documented provider connections cover Bluesky, Mastodon, DEV.to, Discord,
 X, LinkedIn, Telegram, Facebook, Instagram and YouTube. It also supports manual channels and
-custom HTTP publishers. A connection's [content profile](/docs/providers/provider-capabilities/)
+custom HTTP publishers. A connection's [content profile](/docs/providers/provider-capabilities)
 defines its formats: Instagram accepts a JPEG image or carousel, and Facebook supports
 Page text, a link or a photo. Telegram supports several message and media forms.
 
@@ -105,12 +105,12 @@ and integrations together, with no paid feature edition.
 
 Postdot runs one application service with independent database and media choices:
 SQLite or PostgreSQL, and local files or S3-compatible storage. Postiz's self-hosted
-stack uses PostgreSQL, Redis and Temporal. The [idle-memory experiment](/blog/postdot-postiz-idle-memory/)
+stack uses PostgreSQL, Redis and Temporal. The [idle-memory experiment](/blog/postdot-postiz-idle-memory)
 examines that deployment difference in detail.
 
 ## Try your publishing workflow
 
-[Install Postdot](/docs/installation/), create a workspace and projects, then attach a
+[Install Postdot](/docs/installation), create a workspace and projects, then attach a
 channel where you need it. Add a manual destination and prepare the next announcement
-in both forms. The [first-publication guide](/docs/first-publication/) takes you from
+in both forms. The [first-publication guide](/docs/first-publication) takes you from
 an empty project to reviewed and scheduled content.

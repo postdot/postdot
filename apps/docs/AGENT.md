@@ -30,7 +30,7 @@ installs several copies of `fumadocs-core`, and `tsconfig.json` pins one for typ
 The site is live at postdot.app and indexable.
 Analytics: anonymous audience (`/s.js`) always; session replay and heatmaps
 (`/p.js`, `/r.js`) only after the reader allows them (`src/lib/consent.ts`,
-panel with Accept all / Customize / Decline all, per-category switches defined in
+compact panel with equal Allow / Decline and a Choose link, per-category switches in
 `consentCategories`, a floating button and the footer reopen it); a change of choice
 reloads the page. Do not use the words record or replay in the panel (the privacy
 page explains them). Solar has no cookie icon (saoudi-h/solar-icons#631): icons Solar lacks come from

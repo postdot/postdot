@@ -20,6 +20,9 @@ Parenthesized content folders organize the tree without changing existing URLs.
 For example `(guides)/(studio)/media.mdx` still serves `/docs/media/`. Each area is
 marked `root: true`; `pagesIndex` identifies overviews whose filename is not index.
 Do not create two index files that resolve to the same public URL.
+Getting started links to Installation through a `[text](url)` entry in its `meta.json`;
+the page itself stays in Self-hosting. `ThemedProductImage` (MDX) shows a `public/product`
+capture in the reader's theme.
 
 Future guides should be added where the reader would look for them, not as another
 root item. Split providers into their own folder once individual setup guides are
@@ -123,6 +126,8 @@ route annotations and examples rather than hand-editing generated MDX.
 Bun's HTMLRewriter, resolves local links against their page, and verifies target
 files, HTML fragment IDs and downloadable assets. It never calls a server or
 checks third-party URLs. Encoded fragments and relative page links are supported.
+A local link that ends with a slash fails: the host drops the slash with a temporary
+redirect, so links name the final URL (`/docs/installation`, `/docs/mcp#connect`).
 Run `bun run check:links` to inspect an existing export. The focused utility test
 uses temporary files and exercises missing-page and missing-anchor failures.
 

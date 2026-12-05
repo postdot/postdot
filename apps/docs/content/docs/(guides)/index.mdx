@@ -1,47 +1,67 @@
 ---
-title: Guides
-description: Prepare, review and publish from Studio or with your agent.
+title: Postdot documentation
+description: Install Postdot, connect your networks and publish from Studio or with your agent.
 ---
 
-Use these guides to work in a Postdot project. If your installation is not ready,
-start with [self-hosting](/docs/installation/). Otherwise, open Studio and choose
-the task you need.
+Postdot is a self-hosted social publishing app. Write a post once, adapt it for each network,
+schedule it and follow what went live, in Studio in your browser or through your agent, the
+CLI or the API. It runs on your own server as one Docker container.
+
+## Start here
+
+<Cards>
+    <Card title="Install Postdot" href="/docs/installation">
+        Run it with Docker Compose in a few commands, then create your administrator account.
+    </Card>
+    <Card title="Publish your first post" href="/docs/first-publication">
+        Already running? Create a draft, review it and choose when it goes live.
+    </Card>
+    <Card title="Check your networks" href="/docs/providers/provider-capabilities">
+        Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord and DEV.to,
+        plus channels you publish by hand.
+    </Card>
+    <Card title="Connect your agent" href="/docs/mcp">
+        Let an MCP assistant prepare drafts with a key limited to the projects you choose.
+    </Card>
+</Cards>
+
+<ThemedProductImage
+    name="compose"
+    alt="Postdot Studio: one post prepared for Mastodon, LinkedIn, Bluesky and Telegram, with a preview for each"
+/>
 
 ## Work with publications
 
 <Cards>
-    <Card title="Your first publication" href="/docs/first-publication/">
-        Create a draft in Studio or with your agent, review it and choose when it goes live.
-    </Card>
-    <Card title="Connect a network" href="/docs/providers/">
+    <Card title="Connect a network" href="/docs/providers">
         Set up your publishing account and check the requirements for each provider.
     </Card>
-    <Card title="Posts and destinations" href="/docs/concepts/">
+    <Card title="Posts and destinations" href="/docs/concepts">
         Understand how one source supports separate content and schedules for each destination.
     </Card>
-    <Card title="Add images and videos" href="/docs/media/">
+    <Card title="Add images and videos" href="/docs/media">
         Import files, attach them to a publication and manage their use in the project.
     </Card>
 </Cards>
 
 ## Work with Assistant
 
-[Use Assistant in Studio](/docs/assistant/) to find work and prepare drafts with a
+[Use Assistant in Studio](/docs/assistant) to find work and prepare drafts with a
 model your administrator enables.
 
 ## Connect your tools
 
 Use the same projects and publications from your agent, terminal or workflows.
 
-- [API and CLI walkthrough](/docs/automation/): create a draft for review.
-- [MCP](/docs/mcp/): connect your agent to your installation.
-- [n8n](/docs/n8n/): create drafts from workflow inputs and subscribe to project events with Postdot Trigger.
-- [CLI reference](/docs/cli-reference/): commands, options and examples.
+- [API and CLI walkthrough](/docs/automation): create a draft for review.
+- [MCP](/docs/mcp): connect your agent to your installation.
+- [n8n](/docs/n8n): create drafts from workflow inputs and subscribe to project events with Postdot Trigger.
+- [CLI reference](/docs/cli-reference): commands, options and examples.
 
 ## Manage your installation or contribute
 
-[Self-hosting](/docs/self-hosting/) covers deployment, storage, backups and updates.
-[Development](/docs/development/) covers integrations and contributions to the code.
-The [API reference](/docs/reference/) describes HTTP operations and authentication.
+[Self-hosting](/docs/self-hosting) covers deployment, storage, backups and updates.
+[Development](/docs/development) covers integrations and contributions to the code.
+The [API reference](/docs/reference) describes HTTP operations and authentication.
 
-For destinations used across projects, see [Share a channel](/docs/shared-channels/).
+For destinations used across projects, see [Share a channel](/docs/shared-channels).

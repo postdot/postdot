@@ -8,14 +8,14 @@ agent connects to that URL with an API key. There is nothing to install beside t
 agent, so it works against a remote instance. MCP is available from `0.1.0-alpha.5`.
 
 The agent acts as the key's owner, inside the projects and actions you gave the key.
-It cannot do anything the same key could not do through the [API](/docs/automation/).
+It cannot do anything the same key could not do through the [API](/docs/automation).
 
 ## Connect
 
 Create a key in Studio under **Settings**, then **API keys**. Limit it to the
 projects the agent needs, and grant only the actions it should have. A key limited
 to `project:read` and `publication:manage` can read and prepare drafts but cannot
-schedule or publish. See [authentication](/docs/reference/authentication/) for every
+schedule or publish. See [authentication](/docs/reference/authentication) for every
 action.
 
 Add the server to your assistant. The endpoint uses HTTP, and the key travels as a
@@ -154,7 +154,7 @@ image keeps the website and restores the monogram.
 ## What is not offered
 
 - Publication media files cannot be sent through MCP. Import media from a public
-  URL, or upload it in Studio or with the [CLI](/docs/cli-reference/). Identity
+  URL, or upload it in Studio or with the [CLI](/docs/cli-reference). Identity
   images support bounded base64 uploads as described above.
 - Interactive third-party OAuth browser connections (such as LinkedIn, Bluesky, X,
   Facebook, Instagram, or Mastodon) stay in Studio. MCP can configure runtime
@@ -183,13 +183,13 @@ With an administrator's `instance:admin` key, call `list_assistant_connections`,
 is offered, its `defaultConnectionId` and `defaultModel`, and its limits. `list_assistant_models`
 lists known catalog models with their context windows and supported reasoning levels. Pass
 `confirm: true` on writes and removals. Conversations are available in Studio. See
-[Assistant setup](/docs/assistant/#set-it-up).
+[Assistant setup](/docs/assistant#set-it-up).
 
 Dictation in the assistant composer has its own tools from alpha.11:
 `get_transcription_settings`, `save_transcription_settings` (with `enabled`, `provider`,
 `baseUrl`, `model`, `maxSeconds` and an optional `apiKey`, plus `confirm: true`) and
 `test_transcription_settings`, which sends one second of silence without saving. Postdot keeps
-no audio. See [Set up dictation](/docs/assistant/#set-up-dictation).
+no audio. See [Set up dictation](/docs/assistant#set-up-dictation).
 
 ## Apply the user's saved preferences
 
@@ -200,4 +200,4 @@ agreement, `save_assistant_memory`, `update_assistant_memory`, `delete_assistant
 `clear_assistant_memories` change them (`confirm: true`), and `get_assistant_memory_settings` and
 `save_assistant_memory_settings` read or set the user's switch. The key needs `memory:read` or
 `memory:write` unless it allows every action. See
-[Remember your preferences](/docs/assistant/#remember-your-preferences).
+[Remember your preferences](/docs/assistant#remember-your-preferences).

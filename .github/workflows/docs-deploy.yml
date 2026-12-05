@@ -10,6 +10,9 @@ on:
             - packages/**
             - bun.lock
             - .github/workflows/docs-deploy.yml
+    # Daily rebuild from main keeps the build-time GitHub star count fresh.
+    schedule:
+        - cron: '17 5 * * *'
     workflow_dispatch:
 
 permissions:

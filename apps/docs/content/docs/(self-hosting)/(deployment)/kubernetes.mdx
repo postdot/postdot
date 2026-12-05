@@ -11,8 +11,8 @@ stored under `/data/media`.
 This guide covers the default single-replica SQLite deployment on Kubernetes. To run
 multiple pods with rolling updates, use PostgreSQL (`POSTDOT_DATABASE_URL`) and
 S3-compatible media storage (`POSTDOT_MEDIA_STORE=s3`); see
-[PostgreSQL operations](/docs/postgresql/). For Docker Compose or standalone container
-installation, see the [Docker Compose installation guide](/docs/installation/).
+[PostgreSQL operations](/docs/postgresql). For Docker Compose or standalone container
+installation, see the [Docker Compose installation guide](/docs/installation).
 
 ## Architecture constraints (SQLite profile)
 
@@ -347,8 +347,8 @@ Store backup bundles securely outside the Kubernetes cluster.
 
 ## Enable Assistant
 
-Starting in alpha.10, you can enable [Assistant](/docs/assistant/#set-it-up) in
-Studio or supply its initial model through [environment variables](/docs/assistant/#configure-it-from-scripts).
+Starting in alpha.10, you can enable [Assistant](/docs/assistant#set-it-up) in
+Studio or supply its initial model through [environment variables](/docs/assistant#configure-it-from-scripts).
 Keep `/data/assistant` on the persistent data volume, or mount persistent storage
 at `POSTDOT_ASSISTANT_DIRECTORY` if you override that location. One replica needs
 no relay configuration.
@@ -376,4 +376,4 @@ route a relay request to the elected pod.
 If a different pod may lead, use a shared `ReadWriteMany` volume with cross-host file
 locking and durable writes for the entire transcript directory. With per-pod volumes,
 transcripts stay on the volume where they were written. Use
-[Diagnostics](/docs/diagnostics/) to check handover and reachability.
+[Diagnostics](/docs/diagnostics) to check handover and reachability.

@@ -10,7 +10,7 @@ same commands without reconstructing HTTP requests.
 Install the [Postdot agent skills](https://github.com/postdot/postdot/tree/main/skills)
 for first-alpha self-hosting, API-backed workflows and troubleshooting. The skills
 work without a development checkout. Assistants that speak MCP can connect directly to
-your instance; see [Connect an agent with MCP](/docs/mcp/).
+your instance; see [Connect an agent with MCP](/docs/mcp).
 Install the public CLI with Node.js 24 or later:
 
 ```sh
@@ -21,12 +21,12 @@ postdot --help
 With Bun, use `bunx --bun --package @postdot/cli postdot --help` and replace
 `postdot` in the commands below with `bunx --bun --package @postdot/cli postdot`.
 The public package works without a Postdot source checkout.
-For workflow automation, [use the Postdot node in n8n](/docs/n8n/).
+For workflow automation, [use the Postdot node in n8n](/docs/n8n).
 
 ## Create a draft for review
 
 You need a running instance, permission to edit a project and a connected Bluesky
-channel for the example below. If needed, [connect Bluesky](/docs/providers/bluesky/)
+channel for the example below. If needed, [connect Bluesky](/docs/providers/bluesky)
 through Studio first.
 
 <Steps>
@@ -136,7 +136,7 @@ postdot publications show --project "$PROJECT_ID" --publication "$PUBLICATION_ID
 There is deliberately no `scheduledAt` in the input. `automatic` selects the
 channel's eventual delivery method; it does not authorize a send by itself.
 The publication remains an unscheduled draft. Return to **Queue** in Studio to
-review it, following [your first publication](/docs/first-publication/#4-review-in-studio).
+review it, following [your first publication](/docs/first-publication#4-review-in-studio).
 
 </Step>
 </Steps>
@@ -180,11 +180,11 @@ a human session; non-OAuth channel connections, access administration, workspace
 lifecycle, API-key management, and instance settings can be automated with a key
 that holds the matching capabilities and live roles.
 
-See the [CLI reference](/docs/cli-reference/) for media, revision checks, lifecycle
+See the [CLI reference](/docs/cli-reference) for media, revision checks, lifecycle
 and administrative commands. Source-checkout administration also provides
-[shared-channel commands](/docs/cli-reference/#share-and-manage-channels),
+[shared-channel commands](/docs/cli-reference#share-and-manage-channels),
 including cadence confirmation and pending-publication moves. Sharing needs `channel:share` and live
 underlying authority; it does not expand a draft-only key's publication actions. API integrations can add unscheduled destinations to an existing source
-through the [API reference](/docs/reference/). Source revision checks and explicit
+through the [API reference](/docs/reference). Source revision checks and explicit
 confirmation protect existing content; this does not propagate source edits into
 already prepared targets.

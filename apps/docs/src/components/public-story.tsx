@@ -65,7 +65,7 @@ export function PublicStory() {
                             Studio, the API, scheduler and publication worker run together. SQLite
                             and local media need no separate database or queue service.
                         </p>
-                        <Link href="/docs/installation/">Install with Docker Compose</Link>
+                        <Link href="/docs/installation">Install with Docker Compose</Link>
                     </div>
                     <div>
                         <h3>Use your existing infrastructure</h3>
@@ -73,7 +73,7 @@ export function PublicStory() {
                             Connect PostgreSQL and S3, or run coordinated Postdot servers with both.
                             The same image includes the tools to transfer your data.
                         </p>
-                        <Link href="/docs/postgresql/">PostgreSQL deployment</Link>
+                        <Link href="/docs/postgresql">PostgreSQL deployment</Link>
                     </div>
                 </div>
             </section>
@@ -84,15 +84,15 @@ export function PublicStory() {
                 <PublicEntrance kind="copy" className="home-questions-intro">
                     <h2 id="questions-title">Before you get started.</h2>
                     <nav className="home-questions-guides" aria-label="Get started with Postdot">
-                        <Link href="/docs/installation/">
+                        <Link href="/docs/installation">
                             Installation guide
                             <ArrowRightIcon size={17} aria-hidden="true" />
                         </Link>
-                        <Link href="/docs/automation/">
+                        <Link href="/docs/automation">
                             API & automation
                             <ArrowRightIcon size={17} aria-hidden="true" />
                         </Link>
-                        <Link href="/docs/assistant/">
+                        <Link href="/docs/assistant">
                             Assistant in Studio
                             <ArrowRightIcon size={17} aria-hidden="true" />
                         </Link>

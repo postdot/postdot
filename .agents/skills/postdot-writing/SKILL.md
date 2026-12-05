@@ -5,8 +5,8 @@ description: Draft, edit or review Postdot documentation and authored API explan
 
 # Postdot writing
 
-This is a small, evolving project layer. It does not establish a finished brand
-voice. Extend it from owner feedback and observed writing problems, not imagined
+The project voice lives in the root `PERSONA.md`; read it first. This skill covers page
+craft. Extend it from owner feedback and observed writing problems, not imagined
 preferences or a growing list of forbidden words.
 
 ## Use the existing skills

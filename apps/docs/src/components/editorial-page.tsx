@@ -4,7 +4,7 @@ import { type ComponentProps, type ReactNode, use } from 'react'
 import { getAlternative } from '@/lib/alternatives'
 import { type EditorialPage, type EditorialSection, getEditorialSection } from '@/lib/editorial'
 
-import { ComparisonMatrix, ComparisonOverview } from './comparison'
+import { ComparisonMatrix, ComparisonOverview, ComparisonTry } from './comparison'
 import { PublicFooter } from './public-footer'
 import { PublicHeader } from './public-header'
 import { Link } from './site-link'
@@ -139,6 +139,7 @@ export function EditorialArticle({
                                 ))}
                         </nav>
                         <ComparisonOverview item={alternative} />
+                        <ComparisonTry />
                         <ComparisonMatrix item={alternative} />
                     </>
                 ) : null}
@@ -157,7 +158,7 @@ export function EditorialArticle({
                                     </a>
                                 ))}
                         </nav>
-                        <Link href="/docs/installation/" className="home-action">
+                        <Link href="/docs/installation" className="home-action">
                             Install Postdot
                         </Link>
                     </aside>

@@ -280,6 +280,8 @@ reviews it.
 
 ## Proposed batches
 
+Batch 1 shipped in SITE-962, plus a daily docs deploy that refreshes the star count.
+
 1. First 5 minutes (ship first): rewrite the top of Installation (purpose, needs, copy-paste
    quickstart, provenance at the end), compact consent bar, docs overview page with capture
    and three paths, Installation in Getting started, at-a-glance network list on Provider

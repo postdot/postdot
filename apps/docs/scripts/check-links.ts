@@ -82,6 +82,11 @@ export async function checkExportLinks(directory: string): Promise<{
             if (seen.has(signature)) continue
             seen.add(signature)
             checked += 1
+            // The host drops a trailing slash with a temporary redirect: link the final URL.
+            if (url.pathname !== '/' && url.pathname.endsWith('/')) {
+                failures.push(`${path}: trailing slash redirects ${href}`)
+                continue
+            }
             let target: string
             let fragment: string
             try {

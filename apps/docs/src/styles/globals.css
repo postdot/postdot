@@ -109,3 +109,27 @@ html:not(.dark) .text-yellow-600.font-mono {
 .dark [style*='6A737D'] {
     --shiki-dark: #8b949e !important;
 }
+
+/* Documentation screenshots in the reader's theme (`ThemedProductImage`). */
+.themed-product-image {
+    display: block;
+    margin-block: 1.5rem 2rem;
+}
+.themed-product-image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    border-radius: 3px;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 10%);
+}
+.themed-product-image .themed-product-dark,
+.dark .themed-product-image .themed-product-light {
+    display: none;
+}
+.dark .themed-product-image .themed-product-dark {
+    display: block;
+}
+.dark .themed-product-image img {
+    box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+}

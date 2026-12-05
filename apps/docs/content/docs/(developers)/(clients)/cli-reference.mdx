@@ -139,7 +139,7 @@ Studio shows it under the post; `posts pending-quotes list` returns it with its 
 postdot posts compose --project "$PROJECT_ID" --post "$POST_ID" --input composition.json --json
 ```
 
-Use the [composition request contract](/docs/reference/posts/savePostComposition/)
+Use the [composition request contract](/docs/reference/posts/savePostComposition)
 for `composition.json`: the inspected `expectedSourceRevision`, optional
 `sourceContent`, and a `publications` array containing publication IDs and their
 `expectedRevision` values. You can include channel content and delivery settings
@@ -337,7 +337,7 @@ collection and `project:read` for saved observations.
 X meters reads. Enable **Metered reads** on the connected application before
 refreshing either comments or analytics. LinkedIn requires Community Management
 approval. Member comments also need the restricted feed grant. See the
-[X](/docs/providers/x/) and [LinkedIn](/docs/providers/linkedin/) setup guides.
+[X](/docs/providers/x) and [LinkedIn](/docs/providers/linkedin) setup guides.
 
 ### Quote a post
 
@@ -503,7 +503,7 @@ publication.
 
 Use `channels sharing` to inspect the channel revision, managing project, and
 available actions. Use `workspaces channels list` for the authorized workspace view.
-Read [Share a channel](/docs/shared-channels/) for the effect of each action.
+Read [Share a channel](/docs/shared-channels) for the effect of each action.
 
 ```sh
 postdot channels sharing --project "$PROJECT_ID" --channel "$CHANNEL_ID" --json
@@ -522,7 +522,7 @@ pass `--last-attachment archive`. For workspace-level operations, use
 Keys need `channel:share` for attachment, withdrawal and management transfer.
 The server checks the key's scope and the owner's authority on each affected
 project. Use `channel:manage` to upgrade the active channel rules or configure
-cadence. See [authentication](/docs/reference/authentication/#shared-channel-access).
+cadence. See [authentication](/docs/reference/authentication#shared-channel-access).
 
 ```sh
 postdot channels profile --project "$PROJECT_ID" --channel "$CHANNEL_ID" --json
@@ -633,12 +633,12 @@ cadence exceptions do not transfer.
 A stale draft, source, target, schedule or destination profile fails before the
 original is cancelled. Inspect before resubmitting. Moving requires an editor
 role and `publication:manage`; moving scheduled work additionally requires
-`publication:dispatch`. Read the complete [move request and responses](/docs/reference/publications/movePublication/)
+`publication:dispatch`. Read the complete [move request and responses](/docs/reference/publications/movePublication)
 for HTTP clients.
 
 ## Retire a project or workspace
 
-See [archive and delete](/docs/projects/) for the data and external effects of
+See [archive and delete](/docs/projects) for the data and external effects of
 retiring a project or workspace.
 
 Read the impact before changing a resource:
@@ -714,7 +714,7 @@ with its global `--token` API-key flag.
 
 `settings single-sign-on get` prints the redirect URL to register in the provider. Saving
 checks the provider's OpenID configuration and takes effect without a restart; see
-[Sign-in and security](/docs/sign-in-and-security/#single-sign-on-with-your-identity-provider).
+[Sign-in and security](/docs/sign-in-and-security#single-sign-on-with-your-identity-provider).
 
 The webhooks, diagnostics and sign-in and assistant settings commands above require
 an alpha.10 server and a CLI release that includes the commands.
@@ -733,15 +733,15 @@ default; catalog providers keep the capability their catalog declares. `connecti
 
 `settings assistant models --provider openrouter` lists the models Postdot knows with their
 context window and supported reasoning levels. Pass provider keys with `--api-key-file` or
-`--api-key-stdin`. See [Assistant](/docs/assistant/#set-it-up).
+`--api-key-stdin`. See [Assistant](/docs/assistant#set-it-up).
 
 From alpha.11, the address of an OpenAI-compatible model server is `--server-url`, for the
 assistant and for dictation; `--base-url` always names the Postdot server. Dictation commands
 (`settings assistant transcription`) need an alpha.11 server; see
-[Set up dictation](/docs/assistant/#set-up-dictation).
+[Set up dictation](/docs/assistant#set-up-dictation).
 
 The offline `account reset-two-factor` command is part of the server image, not of this
-CLI; see [Operations](/docs/operations/#reset-two-factor-authentication-for-an-account).
+CLI; see [Operations](/docs/operations#reset-two-factor-authentication-for-an-account).
 
 ## Project and publication operations
 

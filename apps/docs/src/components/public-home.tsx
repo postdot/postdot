@@ -49,8 +49,8 @@ export function PublicHome() {
                                 content, adapt each destination and manage what goes live.
                             </p>
                             <div className="home-actions">
-                                <Action href="/docs/installation/">Self-host Postdot</Action>
-                                <Action secondary href="/docs/">
+                                <Action href="/docs/installation">Self-host Postdot</Action>
+                                <Action secondary href="/docs">
                                     Explore the docs
                                 </Action>
                             </div>

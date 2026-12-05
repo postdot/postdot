@@ -41,37 +41,37 @@ const value = (text: string, source: string, unverified = false): ComparisonValu
 export const postdotComparison: Record<ComparisonKey, ComparisonValue> = {
     organization: value(
         'Workspaces containing projects, groups and project-scoped access.',
-        '/docs/application-privacy/'
+        '/docs/application-privacy'
     ),
     sharing: value(
         'One channel and connection reused across projects, with shared cadence and occupied times.',
-        '/docs/shared-channels/'
+        '/docs/shared-channels'
     ),
     manual: value(
         'Prepare, schedule and record publications you deliver yourself.',
-        '/features/manual-publishing/'
+        '/features/manual-publishing'
     ),
     people: value(
         'Workspace owner, admin or member; project owner, editor or viewer; groups and invitations.',
-        '/docs/application-privacy/'
+        '/docs/application-privacy'
     ),
     review: value(
         'Draft review in Studio, explicit scheduling and permission-controlled publishing.',
-        '/docs/automation/#create-a-draft-for-review'
+        '/docs/automation#create-a-draft-for-review'
     ),
     networks: value(
         'Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook and Instagram; formats vary by provider.',
-        '/docs/providers/provider-capabilities/'
+        '/docs/providers/provider-capabilities'
     ),
-    languages: value('English, French, Spanish and German in Studio.', '/docs/releases/'),
-    agents: value('CLI, HTTP API, MCP and installable agent skills.', '/docs/automation/'),
+    languages: value('English, French, Spanish and German in Studio.', '/docs/releases'),
+    agents: value('CLI, HTTP API, MCP and installable agent skills.', '/docs/automation'),
     n8n: value(
         'Community node for self-hosted n8n: list projects/channels, create text drafts and read publications.',
-        '/docs/n8n/'
+        '/docs/n8n'
     ),
     insights: value(
         'Saved provider observations for Bluesky, Mastodon and DEV.to; Bluesky/Mastodon conversations.',
-        '/docs/providers/provider-capabilities/'
+        '/docs/providers/provider-capabilities'
     ),
     model: value(
         'AGPL-3.0-only application, with no paid feature edition or per-seat license.',
@@ -79,7 +79,7 @@ export const postdotComparison: Record<ComparisonKey, ComparisonValue> = {
     ),
     hosting: value(
         'One application service. SQLite or PostgreSQL; local or S3-compatible media, chosen independently.',
-        '/docs/installation/'
+        '/docs/installation'
     ),
 }
 
