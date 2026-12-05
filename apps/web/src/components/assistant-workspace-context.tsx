@@ -54,6 +54,7 @@ function useWorkspace(userId: string) {
                 connections?: AssistantPickerConnection[]
                 models?: AssistantModel[]
                 /** Present when the administrator enabled dictation. */
+                browserEnabled?: boolean
                 transcription?: { maxSeconds: number }
             }
             const reason = data?.reason
@@ -473,6 +474,7 @@ function useWorkspace(userId: string) {
         clearDraft(id: string, sent: string) {
             setDrafts(current => (current[id] === sent ? { ...current, [id]: '' } : current))
         },
+        browserEnabled: status.data?.browserEnabled === true,
         transcription: status.data?.transcription,
         showAssistant,
         showStudio,

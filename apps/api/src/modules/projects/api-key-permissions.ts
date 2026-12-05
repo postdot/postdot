@@ -530,7 +530,7 @@ export function requiredApiKeyCapability(
         }
 
         // Sharing is its own capability: it grants no connection management, dispatch or secret access.
-        if (detail[1] === 'cadence' && detail.length === 2)
+        if (['cadence', 'assistant-instruction'].includes(detail[1] ?? '') && detail.length === 2)
             return normalizedMethod === 'GET'
                 ? 'project:read'
                 : normalizedMethod === 'PUT'

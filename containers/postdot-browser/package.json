@@ -1,0 +1,9 @@
+{
+    "name": "postdot-browser",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "ipaddr.js": "2.2.0",
+        "playwright-core": "1.61.1"
+    }
+}

@@ -1,3 +1,4 @@
+# cspell:ignore tmpfs
 services:
     postdot:
         image: ${POSTDOT_IMAGE:-${POSTBOT_IMAGE:-postdot:local}}
@@ -20,7 +21,39 @@ services:
             LOG_PRETTY: 'false'
         volumes:
             - postdot-data:/data
+        networks:
+            - default
+            - browser-control
+
+    postdot-browser:
+        profiles: [browser]
+        build: ./containers/postdot-browser
+        init: true
+        stop_grace_period: 30s
+        environment:
+            POSTDOT_BROWSER_TOKEN: ${POSTDOT_BROWSER_TOKEN:-}
+            POSTDOT_BROWSER_CONTROL_INTERFACE: control0
+        cap_add:
+            - NET_ADMIN
+        cap_drop:
+            - NET_RAW
+        tmpfs:
+            - /run/chromium:size=512m,mode=0711
+            - /tmp:size=64m
+        shm_size: 256m
+        volumes:
+            - browser-profiles:/profiles
+        networks:
+            browser-control:
+                interface_name: control0
+            browser-egress: {}
 
 volumes:
     postdot-data:
         name: ${POSTDOT_DATA_VOLUME:-postdot-data}
+    browser-profiles:
+
+networks:
+    browser-control:
+        internal: true
+    browser-egress:

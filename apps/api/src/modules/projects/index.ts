@@ -1,6 +1,6 @@
 import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
-import type { ResourceLifecycleStore } from '@postdot/db'
+import { createAssistantDueStore, type ResourceLifecycleStore } from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
 import type {
     AnalyticsStore,
@@ -368,7 +368,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         taxonomyRoutes,
         options.manualStore,
         options.access,
-        options.onWorkScheduled
+        options.onWorkScheduled,
+        createAssistantDueStore(options.database)
     )
     const channelProfileRoutes = registerChannelProfileRoutes(
         channelRoutes,

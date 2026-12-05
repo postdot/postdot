@@ -24,6 +24,7 @@ import {
 } from '@/components/assistant-activity'
 import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
+import { AssistantBrowser } from '@/components/assistant-browser'
 import { AssistantContextWidget } from '@/components/assistant-context-widget'
 import { AssistantDictation } from '@/components/assistant-dictation'
 import {
@@ -422,8 +423,11 @@ export function AssistantConversation({
                 <h1 className="min-w-0 truncate text-sm font-semibold">
                     {active?.title || m.assistant_title()}
                 </h1>
-                {controls ? (
-                    <div className="flex shrink-0 items-center gap-1">{controls}</div>
+                {workspace.browserEnabled || controls ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                        {workspace.browserEnabled && visible ? <AssistantBrowser /> : null}
+                        {controls}
+                    </div>
                 ) : null}
             </header>
             <div

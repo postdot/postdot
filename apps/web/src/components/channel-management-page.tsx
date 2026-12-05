@@ -32,6 +32,8 @@ import type { PublisherCallbackResult } from '@/lib/publisher-connection-feedbac
 import * as m from '@/paraglide/messages.js'
 import { providerCallbackCopy, type ProviderSelection } from '@/providers/connection-callbacks'
 
+import { useAssistantWorkspace } from './assistant-workspace-context'
+import { ChannelAssistantInstruction } from './channel-assistant-instruction'
 import { ChannelCadenceDialog } from './channel-cadence-dialog'
 
 interface ChannelManagementPageProps {
@@ -80,6 +82,8 @@ export function ChannelManagementPage({
         }) ||
             readPublicationRecovery(project.id, session.user.id) !== null)
     const [profileChannel, setProfileChannel] = useState<Channel | null>(null)
+    const { browserEnabled } = useAssistantWorkspace()
+    const [instructionChannel, setInstructionChannel] = useState<Channel | null>(null)
     const [cadenceChannel, setCadenceChannel] = useState<Channel | null>(null)
     const [sharingChannel, setSharingChannel] = useState<Channel | null>(null)
     const [platformChannel, setPlatformChannel] = useState<Channel | null>(null)
@@ -170,6 +174,7 @@ export function ChannelManagementPage({
                         onEditProfile={setProfileChannel}
                         onLifecycleAction={(action, channel) => setLifecycle({ action, channel })}
                         onCadence={setCadenceChannel}
+                        onAssistantInstruction={browserEnabled ? setInstructionChannel : undefined}
                         onShare={canEditProject ? setSharingChannel : undefined}
                         onChoosePlatform={canEditProject ? setPlatformChannel : undefined}
                         onPublisherConnected={onPublisherConnected}
@@ -195,6 +200,13 @@ export function ChannelManagementPage({
                     pending={pending}
                     onClose={() => setPlatformChannel(null)}
                     onConvert={onConvertChannel}
+                />
+            ) : null}
+            {instructionChannel ? (
+                <ChannelAssistantInstruction
+                    channel={instructionChannel}
+                    projectId={project.id}
+                    onClose={() => setInstructionChannel(null)}
                 />
             ) : null}
             {cadenceChannel ? (
