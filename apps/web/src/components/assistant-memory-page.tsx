@@ -39,6 +39,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { InstallationSettingLink } from '@/components/installation-setting-link'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -82,7 +83,7 @@ function failure(caught: unknown): string {
  */
 export function AssistantMemoryPage() {
     const { locale } = useLanguage()
-    const { projects } = useDashboardGlobal()
+    const { isInstanceAdmin, projects } = useDashboardGlobal()
     const workspace = useAssistantWorkspace()
     const client = useQueryClient()
     const settings = useQuery({ queryKey: settingsKey, queryFn: api.getAssistantMemorySettings })
@@ -362,9 +363,20 @@ export function AssistantMemoryPage() {
                                 icon={<NotebookBookmarkIcon />}
                                 title={m.memory_switch_title()}
                                 description={
-                                    installationOff
-                                        ? m.memory_installation_off()
-                                        : m.memory_switch_description()
+                                    !installationOff ? (
+                                        m.memory_switch_description()
+                                    ) : isInstanceAdmin ? (
+                                        <>
+                                            {m.memory_installation_off_admin()}{' '}
+                                            <InstallationSettingLink
+                                                hash="assistant-memory-settings-title"
+                                                to="/dashboard/settings/assistant">
+                                                {m.memory_installation_off_admin_link()}
+                                            </InstallationSettingLink>
+                                        </>
+                                    ) : (
+                                        m.memory_installation_off()
+                                    )
                                 }
                                 control={
                                     <Switch

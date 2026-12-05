@@ -178,37 +178,48 @@ export function PublicationQueuePage({
         filter === 'cancelled'
             ? filter
             : undefined
-    const useServerQueue =
-        serverState !== undefined ||
-        tagIds.length > 0 ||
-        sort !== 'queue' ||
-        channelId !== undefined
-    const queueQuery = useInfiniteQuery({
-        queryKey: [
-            ...projectQueryKeys.publicationQueues(project.id),
-            serverState ?? 'all',
-            channelId,
-            sort,
-            tagIds.join('\u0000'),
-        ],
-        queryFn: ({ pageParam }) =>
-            api.listPublications(project.id, {
-                cursor: pageParam,
+    const scopeUsesServer = tagIds.length > 0 || sort !== 'queue' || channelId !== undefined
+    const useServerQueue = serverState !== undefined || scopeUsesServer
+    function publicationQueueQuery(state: typeof serverState, enabled: boolean) {
+        return {
+            queryKey: [
+                ...projectQueryKeys.publicationQueues(project.id),
+                state ?? 'all',
                 channelId,
-                limit: 100,
                 sort,
-                state: serverState,
-                tagIds: tagIds.length > 0 ? tagIds : undefined,
-            }),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: page => page.nextCursor ?? undefined,
-        enabled: useServerQueue,
-        staleTime: Number.POSITIVE_INFINITY,
-        retry: 1,
-    })
+                tagIds.join('\u0000'),
+            ],
+            queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
+                api.listPublications(project.id, {
+                    cursor: pageParam,
+                    channelId,
+                    limit: 100,
+                    sort,
+                    state,
+                    tagIds: tagIds.length > 0 ? tagIds : undefined,
+                }),
+            initialPageParam: undefined as string | undefined,
+            getNextPageParam: (page: { nextCursor: string | null }) => page.nextCursor ?? undefined,
+            enabled,
+            staleTime: Number.POSITIVE_INFINITY,
+            retry: 1,
+        }
+    }
+    const queueQuery = useInfiniteQuery(publicationQueueQuery(serverState, useServerQueue))
+    // Action required spans every state, so its count never reads the state-filtered page:
+    // otherwise selecting Drafts or Published would hide the counter and shift the tabs.
+    const scopeQuery = useInfiniteQuery(
+        publicationQueueQuery(undefined, serverState !== undefined && scopeUsesServer)
+    )
     const queuePublications = useServerQueue
         ? (queueQuery.data?.pages.flatMap(page => page.publications) ?? [])
         : publications
+    const scopePublications =
+        serverState === undefined
+            ? queuePublications
+            : scopeUsesServer
+              ? (scopeQuery.data?.pages.flatMap(page => page.publications) ?? [])
+              : publications
     const queueSummary = useServerQueue
         ? (queueQuery.data?.pages[0]?.summary ?? publicationSummary)
         : publicationSummary
@@ -220,8 +231,11 @@ export function PublicationQueuePage({
     const cancelledCount = queueSummary.cancelled ?? 0
     const filterCounts: Record<QueueFilter, number> = {
         all: Math.max(0, queueSummary.total - cancelledCount),
-        attention: filterQueuePublications(taggedPublications, duePublicationIds, 'attention')
-            .length,
+        attention: filterQueuePublications(
+            filterQueueByTags(scopePublications, tagIds),
+            duePublicationIds,
+            'attention'
+        ).length,
         draft: draftCount,
         scheduled: queueSummary.scheduled,
         published: queueSummary.published ?? 0,

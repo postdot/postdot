@@ -435,6 +435,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                             />
                             <NotificationEmailPreferences
                                 key={projectId}
+                                onNavigate={() => setOpen(false)}
                                 projectId={projectId}
                                 projectName={
                                     projects.find(project => project.id === projectId)?.name ?? null
