@@ -33,7 +33,7 @@ async function readBody(request: IncomingMessage): Promise<string> {
  * and JWKS. Never use it outside tests: it checks nothing beyond the client secret.
  */
 export async function startFakeOidcProvider(
-    options: { readonly host?: string } = {}
+    options: { readonly host?: string; readonly logout?: boolean } = {}
 ): Promise<FakeOidcProvider> {
     const host = options.host ?? '127.0.0.1'
     const clientId = 'postdot-test-client'
@@ -43,6 +43,7 @@ export async function startFakeOidcProvider(
     const jwk = { ...publicKey.export({ format: 'jwk' }), kid: keyId, alg: 'RS256', use: 'sig' }
     let user: FakeOidcUser = { sub: 'user-1', email: 'person@example.test', name: 'Person' }
     const codes = new Map<string, { readonly nonce?: string; readonly user: FakeOidcUser }>()
+    const logoutHints = new Set<string>()
     let issuer = ''
 
     const sign = (claims: Record<string, unknown>) => {
@@ -65,6 +66,9 @@ export async function startFakeOidcProvider(
                     authorization_endpoint: `${issuer}/authorize`,
                     token_endpoint: `${issuer}/token`,
                     userinfo_endpoint: `${issuer}/userinfo`,
+                    ...(options.logout === false
+                        ? {}
+                        : { end_session_endpoint: `${issuer}/logout` }),
                     jwks_uri: `${issuer}/jwks`,
                     response_types_supported: ['code'],
                     subject_types_supported: ['public'],
@@ -76,6 +80,12 @@ export async function startFakeOidcProvider(
                     ],
                     code_challenge_methods_supported: ['S256'],
                 })
+            }
+            if (url.pathname === '/logout') {
+                const hint = url.searchParams.get('id_token_hint')
+                return hint && logoutHints.delete(hint)
+                    ? json(200, { signedOut: true })
+                    : json(400, { error: 'invalid_id_token_hint' })
             }
             if (url.pathname === '/jwks') return json(200, { keys: [jwk] })
             if (url.pathname === '/authorize') {
@@ -110,21 +120,24 @@ export async function startFakeOidcProvider(
                 if (grant === undefined) return json(400, { error: 'invalid_grant' })
                 codes.delete(form.get('code') ?? '')
                 const now = Math.floor(Date.now() / 1000)
+                const idToken = sign({
+                    iss: issuer,
+                    sub: grant.user.sub,
+                    aud: clientId,
+                    iat: now,
+                    exp: now + 300,
+                    ...(grant.nonce === undefined ? {} : { nonce: grant.nonce }),
+                    email: grant.user.email,
+                    email_verified: grant.user.emailVerified ?? true,
+                    name: grant.user.name,
+                })
+                logoutHints.add(idToken)
                 return json(200, {
                     access_token: `access-${grant.user.sub}`,
+                    refresh_token: `refresh-${grant.user.sub}`,
                     token_type: 'Bearer',
                     expires_in: 3600,
-                    id_token: sign({
-                        iss: issuer,
-                        sub: grant.user.sub,
-                        aud: clientId,
-                        iat: now,
-                        exp: now + 300,
-                        ...(grant.nonce === undefined ? {} : { nonce: grant.nonce }),
-                        email: grant.user.email,
-                        email_verified: grant.user.emailVerified ?? true,
-                        name: grant.user.name,
-                    }),
+                    id_token: idToken,
                 })
             }
             if (url.pathname === '/userinfo') {
