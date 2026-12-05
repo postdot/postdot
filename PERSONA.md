@@ -1,66 +1,58 @@
 # Project Persona
 
-Status: draft, seeded 2026-12-05 from existing repository files. Not yet a reviewed
-voice contract; a documentation voice review refines it.
-Scope: prose written for people, meaning public documentation under
-`apps/docs/content/docs/`, public site and README text, Studio copy, transactional
-email and release notes. Internal protocol records keep the rules in `AGENT.md`.
-Provenance: every rule below is observed in the named source; none is a new
-preference.
+Status: voice approved by the owner on 2026-12-05 (docs review, SITE-961); other rules are
+observed in the cited source.
+Scope: prose for people: public docs, site and README text, Studio copy, transactional
+email, release notes and CLI help. Internal records follow `AGENT.md`.
 
-## Observed rules
+## Voice
 
-- Reader-facing prose is English (`AGENT.md`). Studio copy also exists in `fr`,
-  `es` and `de` through translation catalogs.
-- Address the person, name their action, then the result they should see
-  (`apps/docs/PUBLIC-STYLE.md`; `first-publication.mdx`, `concepts.mdx`).
-- Give each page a one-sentence description of what the reader does or
-  understands (`apps/docs/content/docs/**/*.mdx` frontmatter).
-- Use concrete scenes and worked examples, such as one collection announcement
-  adapted for Bluesky and LinkedIn, instead of adjectives (`concepts.mdx`).
-- Keep Studio vocabulary: Post, Publication, Channel, Channel version, Content
-  rules, Draft, Scheduled, Published, Failed, Needs attention. Never target,
-  payload, contract, profile, promotion, revision or schema, and never JSON
-  (`ADR-103`, `DESIGN.md`).
-- Prefer review, draft, destination, schedule and result over vague productivity
-  language (`apps/docs/PUBLIC-STYLE.md`).
-- No em dash or en dash: use a period, colon, comma or hyphen
-  (`.agents/skills/postdot-writing/SKILL.md`; enforced for Studio catalogs by
-  `apps/web/src/lib/copy-typography.test.ts`).
-- Studio copy also avoids semicolon chains, exclamation marks, emoji, ASCII
-  ellipsis and straight quotes, and denies inflated terms (seamless, effortless,
-  robust, leverage, streamline, powerful, unlock, elevate, delve, crucial,
-  comprehensive, utilize, facilitate) and filler (feel free, don’t worry, note
-  that, simply, easily, please) (`copy-typography.test.ts`).
-- Start directly. No promotional opening, mechanical contrast, repeated
-  reassurance, restated conclusion, section eyebrows or decorative arrows
-  (`postdot-writing`).
-- Keep technical names, field labels, prerequisites and effect boundaries exact
-  where a general prose heuristic would shorten them (`postdot-writing`).
-- Match length to the task instead of giving every page one outline
-  (`postdot-writing`).
-- No superlatives, fake customer proof, internal launch status, or claims that
-  imply an embedded content-generating AI (`apps/docs/PUBLIC-STYLE.md`).
-- Open source is a product characteristic, not a license sales pitch, and demo
-  data is labelled as an example (`apps/docs/PUBLIC-STYLE.md`).
-- Proposed copy stays provisional until the owner reviews it. A prose score is
-  not evidence of quality (`postdot-writing`, `apps/docs/DOCUMENTATION.md`).
-- Worklogs, generated endpoint files and ordinary chat replies are outside this
-  contract (`postdot-writing`).
+A calm operator who has run Postdot, sitting next to the reader.
 
-## Observed usage, not yet a rule
+- Purpose first, proof after: what the reader gets, then how, then how it was checked.
+- Active voice with real actors: you, Postdot, your agent, your administrator.
+- Recommend one path; offer the others after it.
+- State the alpha status honestly, once per page, with what it means for the reader.
+- Concrete examples over adjectives, such as one announcement adapted for two networks.
+- Warm, not chatty: no jokes, no hype.
 
-- The 48 public documentation pages use American forms (organization, initialize,
-  license) and no contractions. `DESIGN.md` writes colour when naming the palette.
+Before: "This guide uses release-matched Compose/configuration files and the public image,
+accepted on Linux AMD64 and ARM64." After: "Run Postdot with Docker Compose. Your posts and
+media stay in one volume you can back up."
 
-## Open questions
+## Rules
 
-- Spelling variant: the pages read American, but no file states the choice and
-  `cspell.json` sets only `en`.
-- Degree of informality, and whether guides should accept contractions.
-- How much explanation a first-time reader needs, and the balance of screenshots
-  and text.
-- Whether landing and marketing copy keeps its own voice: `PUBLIC-STYLE.md` is an
-  owner-approved narrative candidate whose exact words stay candidates, and
-  landing decisions remain open in `DESIGN.md`.
-- Release notes, transactional email and CLI help have no accepted voice example.
+- English; Studio also ships `fr`, `es` and `de` catalogs (`AGENT.md`).
+- Address the person, name their action, then the result they see (`PUBLIC-STYLE.md`).
+- Each docs page has a one-sentence description of what the reader does or learns.
+- Studio vocabulary: Post, Publication, Channel, Channel version, Content rules, Draft,
+  Scheduled, Published, Failed, Needs attention. Never target, payload, contract, profile,
+  promotion, revision, schema or JSON (`ADR-103`).
+- Prefer review, draft, destination, schedule and result over productivity language.
+- No em or en dash: use a period, colon, comma or hyphen (`postdot-writing`).
+- Studio copy (`copy-typography.test.ts`): no semicolon chains, exclamation marks, emoji,
+  ASCII ellipsis or straight quotes; none of seamless, effortless, robust, leverage,
+  streamline, powerful, unlock, elevate, delve, crucial, comprehensive, utilize, facilitate,
+  feel free, don’t worry, note that, simply, easily, please.
+- Start directly: no promotional opening, mechanical contrast, repeated reassurance,
+  restated conclusion, section eyebrow or decorative arrow (`postdot-writing`).
+- Keep technical names, labels, prerequisites and effect boundaries exact.
+- Match length to the task; pages do not share one outline.
+- No superlatives, fake customer proof, internal launch status or implied embedded AI
+  writer. Open source is a characteristic, not a license pitch. Label demo data as an
+  example (`PUBLIC-STYLE.md`).
+- Copy stays provisional until the owner reviews it; a prose score is not quality evidence.
+- Worklogs, generated endpoint files and chat replies are out of scope.
+
+## Settled questions (2026-12-05)
+
+- Spelling: American, as the docs already read, so search and spellcheck use one variant.
+- Contractions: yes in guides, site, email and CLI help (you'll, don't), because they
+  make the operator voice natural; no in API reference and legal text. No slang.
+- Depth: the shortest working path and its result first; provenance, options and edge
+  cases in later sections. A screenshot where interface fidelity matters, text elsewhere.
+- Landing: the same narrator in shorter sentences; headlines may be fragments.
+  `PUBLIC-STYLE.md` governs composition, not a second voice.
+- Release notes: reader-facing change, then upgrade steps, then proof (digest, runs).
+  Email: one purpose, a subject that names the action. CLI help: imperative and terse,
+  with exact flags.
