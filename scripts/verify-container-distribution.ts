@@ -1,8 +1,8 @@
 export {}
 
 /** Verify the distribution material inside the actual candidate image. */
-const source = Bun.file('/app/licenses/sources/ffmpeg-9.0.2.tar.xz')
-const expected = '8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e'
+const source = Bun.file('/app/licenses/sources/ffmpeg-9.0.3.tar.xz')
+const expected = 'ca9648b3add91f598ae8fecdddc18d8e58adc210efff22fd14a3ed39664aa7da'
 const actual = new Bun.CryptoHasher('sha256').update(await source.arrayBuffer()).digest('hex')
 if (actual !== expected) throw new Error('Packaged FFmpeg source differs from the compiled archive')
 for (const path of [

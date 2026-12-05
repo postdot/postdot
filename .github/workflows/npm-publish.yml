@@ -46,7 +46,7 @@ jobs:
             run:
                 working-directory: integrations
         steps:
-            - uses: actions/checkout@v6.0.2
+            - uses: actions/checkout@v7.0.1
               with:
                   fetch-depth: 0
             - name: Hold publication while changesets wait for the release pull request
@@ -105,7 +105,7 @@ jobs:
               run: npm run pack:release
             - name: Retain the reviewed release archives and integrity plan
               if: inputs.mode == 'bootstrap-cli' || steps.pending.outputs.publish == 'true'
-              uses: actions/upload-artifact@v6
+              uses: actions/upload-artifact@v7
               with:
                   name: npm-release-${{ github.sha }}-${{ inputs.mode || 'release' }}
                   path: integrations/.artifacts/npm

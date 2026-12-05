@@ -225,16 +225,14 @@ async function prepareDiscordMedia(input: {
 
     const prepared: PreparedDiscordAttachment[] = []
     for (const targetMedia of input.target.media) {
-        if (
-            !(
-                (targetMedia.family === 'image' &&
-                    (targetMedia.contentType === 'image/jpeg' ||
-                        targetMedia.contentType === 'image/png')) ||
-                (input.allowVideo &&
-                    targetMedia.family === 'video' &&
-                    targetMedia.contentType === 'video/mp4')
-            )
-        ) {
+        if (!(
+            (targetMedia.family === 'image' &&
+                (targetMedia.contentType === 'image/jpeg' ||
+                    targetMedia.contentType === 'image/png')) ||
+            (input.allowVideo &&
+                targetMedia.family === 'video' &&
+                targetMedia.contentType === 'video/mp4')
+        )) {
             await abortPreparedMedia({
                 store: input.providerMediaDeliveryStore,
                 projectId: input.target.projectId,

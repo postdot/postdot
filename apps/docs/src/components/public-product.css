@@ -4,16 +4,16 @@
 }
 .home-hero .home-product-scene.home-studio-tour {
     height: 200svh;
-    padding: 0 max(24px, calc((100vw - 1200px)/2)) 40px;
+    padding: 0 max(24px, calc((100vw - 1200px) / 2)) 40px;
     margin: 0;
     position: relative;
 }
 .home-tour-sticky {
     --tour-caption-height: 112px;
-    --tour-image-height: min(calc((100vw - 48px)/1.44), 833.33px, calc(100svh - 256px));
+    --tour-image-height: min(calc((100vw - 48px) / 1.44), 833.33px, calc(100svh - 256px));
     position: sticky;
-    top: calc(50svh - (var(--tour-image-height) + var(--tour-caption-height))/2 + 28px);
-    width: min(100%, 1200px, calc((100svh - 256px)*1.44));
+    top: calc(50svh - (var(--tour-image-height) + var(--tour-caption-height)) / 2 + 28px);
+    width: min(100%, 1200px, calc((100svh - 256px) * 1.44));
     margin: auto;
 }
 .home-tour-slides {

@@ -8,7 +8,7 @@ includes the 2026-12-04 installation inventory and supplementary upstream texts.
 
 ## Collected files
 
-- `JavaScript-dependencies.LICENSE`: full shipped notice files from 651 of 673
+- `JavaScript-dependencies.LICENSE`: full shipped notice files from 648 of 669
   installed production dependency packages (distinct name/version pairs).
   Collection starts at every workspace's `dependencies`, walks installed
   `dependencies` and `optionalDependencies` using the declaring package's actual
@@ -128,7 +128,7 @@ SHA-256 values for the retained standalone texts:
 - `Bluesky-symbols.LICENSE`: `67d4cc159fec22b2c88998ed6dac344d8e1d20f55aff903686745b0c7df1e5c0`
 - `CC0.LICENSE`: `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`
 - `Flag-icons.LICENSE`: `8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea`
-- `JavaScript-dependencies.LICENSE`: `51f4bf89f280ea20b0763eb70d427b8b08f9b2aff122d9be26d6b7dcf00b882e`
+- `JavaScript-dependencies.LICENSE`: `b1e93149bf4e152738e44e06f893ee0ef26f88afbc556dd015761cc23ad2d94a`
 - `MP4Box.LICENSE`: `ebad0332150a08f37389158289d93ab2f70b0ee8717d1db9b3d002febc6c5047`
 - `Material-symbols.LICENSE`: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
 - `Provider-logos.LICENSE`: `36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673`
@@ -149,8 +149,8 @@ SHA-256 values for the retained standalone texts:
 
 ## Corresponding decoder source in the image
 
-Candidate images now retain the exact unmodified FFmpeg 9.0.2 source archive at
-`/app/licenses/sources/ffmpeg-9.0.2.tar.xz`. Its SHA-256 is
+Candidate images now retain the exact unmodified FFmpeg 9.0.3 source archive at
+`/app/licenses/sources/ffmpeg-9.0.3.tar.xz`. Its SHA-256 is
 `8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e`,
 the same archive checked before compilation in the Dockerfile.
 `FFmpeg-build.txt`, `FFmpeg-config.h` and `FFmpeg-config.mak` retain the actual
