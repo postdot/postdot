@@ -66,6 +66,16 @@ describe('verify:changed path classification', () => {
         expect(result.deferred.some(item => item.includes('browser'))).toBe(false)
     })
 
+    test('a workspace source or Turbo config runs the root Turbo input guard', () => {
+        const scriptTests = ['scripts/turbo-global-inputs.test.ts']
+        const guard = 'bun test ./scripts/turbo-global-inputs.test.ts'
+        expect(commands(plan(['apps/docs/vite.config.ts'], { scriptTests }))).toContain(guard)
+        expect(commands(plan(['apps/docs/turbo.json'], { scriptTests }))).toContain(guard)
+        expect(
+            commands(plan(['apps/docs/content/docs/guides/first-post.mdx'], { scriptTests }))
+        ).not.toContain(guard)
+    })
+
     test('a provider package checks itself and its dependents without PostgreSQL', () => {
         const result = plan(['packages/mastodon/src/removal.ts'])
         expect(result.kind).toBe('targeted')

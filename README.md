@@ -58,10 +58,10 @@ and the [release notes](https://postdot.app/docs/releases) cover changes and upg
 
 ## Help, feedback and contributing
 
-Something missing, or not working as you expect?
-[Open an issue](https://github.com/postdot/postdot/issues/new/choose). Every issue gets a reply
-quickly, and problems are fixed in the next release. [Get help](https://postdot.app/docs/help)
-lists what to include.
+Postdot grows with the people who use it. Something missing, or not working as you expect?
+[Open an issue](https://github.com/postdot/postdot/issues/new/choose): we read every one and do
+our best to respond and fix things fast. Your feedback, suggestions and reports shape what comes
+next. [Get help](https://postdot.app/docs/help) lists what to include.
 
 [Contributing](CONTRIBUTING.md) ·
 [Development setup](https://postdot.app/docs/contributing) ·

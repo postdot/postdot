@@ -5,7 +5,7 @@ body:
     - type: markdown
       attributes:
           value: |
-              Thanks for telling us. Every report gets a reply quickly, and fixes ship in the next release.
+              Thanks for taking the time. We read every report and do our best to fix problems fast.
               You don't need to know the cause: what you did and what happened is enough to start.
               Remove API keys, passwords, tokens and private content before you submit.
     - type: textarea

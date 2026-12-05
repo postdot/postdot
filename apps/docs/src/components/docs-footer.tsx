@@ -13,8 +13,9 @@ export function DocsFooter() {
         <footer className="docs-footer">
             <p className="docs-footer-invite">
                 Something missing, or not working as you expect?{' '}
-                <a href={`${projectLinks.github}/issues/new/choose`}>Open an issue on GitHub</a>.
-                Every issue gets a reply quickly, and problems are fixed in the next release.
+                <a href={`${projectLinks.github}/issues/new/choose`}>Open an issue on GitHub</a>. We
+                read every one and do our best to respond fast. Your feedback shapes what comes
+                next.
             </p>
             <nav aria-label="Project" className="docs-footer-links">
                 <Link href="/docs/help">Get help</Link>

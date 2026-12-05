@@ -15,6 +15,8 @@ A calm operator who has run Postdot, sitting next to the reader.
 - State the 0.x status honestly, once per page at most, with what it means for the reader.
 - Concrete examples over adjectives, such as one announcement adapted for two networks.
 - Warm, not chatty: no jokes, no hype.
+- Promise effort, never delays: "we do our best to respond fast", no fixed reply or fix
+  time. Invite feedback, suggestions and reports so readers shape the project.
 
 Before: "This guide uses release-matched Compose/configuration files and the public image,
 accepted on Linux AMD64 and ARM64." After: "Run Postdot with Docker Compose. Your posts and

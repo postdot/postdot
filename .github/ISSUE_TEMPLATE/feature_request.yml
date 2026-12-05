@@ -5,7 +5,7 @@ body:
     - type: markdown
       attributes:
           value: |
-              Thanks for asking. Every request gets a reply quickly, and we tell you where it fits in the plan.
+              Thanks for the idea. Requests like yours decide what Postdot does next.
               Describe the work you are trying to do; the solution can come later.
     - type: textarea
       id: need

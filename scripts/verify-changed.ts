@@ -103,6 +103,29 @@ const SCRIPT_OWNERS: readonly { readonly pattern: string; readonly directory: st
 
 const ROOT_SOURCE_PATTERNS = ['scripts/**', 'e2e/**', 'playwright.config.ts'] as const
 
+/**
+ * Root tests that guard workspace files rather than a script of their own. A change to a
+ * matching path runs them even when nothing under `scripts/` changed: a workspace config
+ * that starts importing a root file must still pass the Turbo input guard.
+ */
+const REPOSITORY_GUARDS: readonly {
+    readonly test: string
+    readonly patterns: readonly string[]
+}[] = [
+    {
+        test: 'scripts/turbo-global-inputs.test.ts',
+        patterns: [
+            'apps/**/*.ts',
+            'apps/**/*.tsx',
+            'packages/**/*.ts',
+            'packages/**/*.tsx',
+            'turbo.json',
+            'apps/*/turbo.json',
+            'packages/*/turbo.json',
+        ],
+    },
+]
+
 function isGuidance(path: string) {
     return GUIDANCE_PATTERNS.some(pattern => matchesPattern(path, pattern))
 }
@@ -336,8 +359,13 @@ export function planVerification(input: PlanInput): Plan {
         )
     }
 
+    const guards = REPOSITORY_GUARDS.filter(
+        guard =>
+            input.scriptTests.includes(guard.test) &&
+            paths.some(path => guard.patterns.some(pattern => matchesPattern(path, pattern)))
+    ).map(guard => guard.test)
     const scriptTests = [
-        ...new Set(paths.flatMap(path => scriptTestsFor(path, input.scriptTests))),
+        ...new Set([...paths.flatMap(path => scriptTestsFor(path, input.scriptTests)), ...guards]),
     ].filter(path => !deleted.has(path))
     if (scriptTests.length > 0)
         steps.push({
