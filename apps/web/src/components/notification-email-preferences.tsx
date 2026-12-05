@@ -4,16 +4,21 @@ import { Switch } from '@postdot/ui/components/switch'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { InstallationSettingLink } from '@/components/installation-setting-link'
 import { api, formatApiError } from '@/lib/api'
+import { useDashboardGlobal } from '@/lib/dashboard-context'
 import * as m from '@/paraglide/messages.js'
 
 export function NotificationEmailPreferences({
+    onNavigate,
     projectId,
     projectName,
 }: {
+    onNavigate?: () => void
     projectId: string | null
     projectName: string | null
 }) {
+    const { isInstanceAdmin } = useDashboardGlobal()
     const [verificationRequested, setVerificationRequested] = useState(false)
     const [working, setWorking] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -64,13 +69,27 @@ export function NotificationEmailPreferences({
                         {m.notification_email_title({ project: projectName ?? projectId })}
                     </FieldTitle>
                     <FieldDescription>
-                        {value === undefined
-                            ? m.common_loading()
-                            : !value.available
-                              ? m.notification_email_unavailable()
-                              : !value.verified
-                                ? m.notification_email_verify()
-                                : m.notification_email_description({ email: value.email ?? '' })}
+                        {value === undefined ? (
+                            m.common_loading()
+                        ) : !value.available ? (
+                            isInstanceAdmin ? (
+                                <>
+                                    {m.notification_email_unavailable_admin()}{' '}
+                                    <InstallationSettingLink
+                                        onNavigate={onNavigate}
+                                        hash="smtp-title"
+                                        to="/dashboard/settings/email">
+                                        {m.notification_email_settings_link()}
+                                    </InstallationSettingLink>
+                                </>
+                            ) : (
+                                m.notification_email_unavailable()
+                            )
+                        ) : !value.verified ? (
+                            m.notification_email_verify()
+                        ) : (
+                            m.notification_email_description({ email: value.email ?? '' })
+                        )}
                     </FieldDescription>
                 </FieldContent>
                 <Switch
@@ -112,7 +131,19 @@ export function NotificationEmailPreferences({
             ) : null}
             {value?.lastDeliveryState === 'failed' || value?.lastDeliveryState === 'ambiguous' ? (
                 <p role="status" className="mt-2 text-sm text-state-failed">
-                    {m.notification_email_delivery_failed()}
+                    {isInstanceAdmin ? (
+                        <>
+                            {m.notification_email_delivery_failed_admin()}{' '}
+                            <InstallationSettingLink
+                                onNavigate={onNavigate}
+                                hash="smtp-title"
+                                to="/dashboard/settings/email">
+                                {m.notification_email_settings_link()}
+                            </InstallationSettingLink>
+                        </>
+                    ) : (
+                        m.notification_email_delivery_failed()
+                    )}
                 </p>
             ) : null}
             {error !== null || query.isError ? (
