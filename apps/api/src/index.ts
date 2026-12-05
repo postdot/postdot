@@ -279,10 +279,10 @@ async function startServerWithRuntimeLock(
     shutdownRequested: () => boolean,
     server: ServerTopology
 ) {
-    const telemetry = initializeTelemetry()
-    if (telemetry.status.enabled) {
-        dependencies.flushTelemetry = () => telemetry.shutdown()
-    }
+    const telemetryReady = initializeTelemetry()
+    dependencies.flushTelemetry = async () => (await telemetryReady).shutdown()
+    const telemetry = await telemetryReady
+    if (shutdownRequested()) return
     const { coordination } = server
     let resumeRuntimes: (() => Promise<void>) | undefined
     // Recovery holds are written by the SQLite restore command; PostgreSQL is

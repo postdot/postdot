@@ -184,6 +184,9 @@ jobs:
                   else
                       bunx turbo run build --filter=@postdot/docs
                   fi
+            - name: Check idle API resident memory
+              if: needs.scope.outputs.product == 'true'
+              run: bun scripts/measure-footprint.ts --api-only --check
             - name: Archive the production web build
               if: needs.scope.outputs.product == 'true'
               run: tar -czf "$RUNNER_TEMP/web-dist.tgz" -C apps/web dist

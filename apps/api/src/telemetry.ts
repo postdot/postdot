@@ -1,22 +1,6 @@
 import { context, logs, propagation, trace, type Logger as OtelLogger } from '@opentelemetry/api'
-import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
-import { W3CTraceContextPropagator } from '@opentelemetry/core'
-import { OTLPLogExporter as OTLPLogHttpExporter } from '@opentelemetry/exporter-logs-otlp-http'
-import { OTLPLogExporter as OTLPLogProtoExporter } from '@opentelemetry/exporter-logs-otlp-proto'
-import { OTLPTraceExporter as OTLPTraceHttpExporter } from '@opentelemetry/exporter-trace-otlp-http'
-import { OTLPTraceExporter as OTLPTraceProtoExporter } from '@opentelemetry/exporter-trace-otlp-proto'
-import {
-    detectResources,
-    resourceAttributesEnvDetector,
-    resourceFromAttributes,
-    serviceNameEnvDetector,
-} from '@opentelemetry/resources'
-import {
-    BatchLogRecordProcessor,
-    LoggerProvider,
-    SimpleLogRecordProcessor,
-} from '@opentelemetry/sdk-logs'
-import { BatchSpanProcessor, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
+import type { LoggerProvider } from '@opentelemetry/sdk-logs'
+import type { TracerProvider } from '@opentelemetry/sdk-trace'
 
 import type { EnvironmentSource } from './environment'
 
@@ -46,7 +30,7 @@ export interface TelemetryHandle {
     shutdown(timeoutMs?: number): Promise<void>
 }
 
-interface ParsedTelemetryEnv {
+export interface ParsedTelemetryEnv {
     readonly status: TelemetryStatusSummary
     readonly baseEndpoint: string | null
     readonly tracesEndpoint: string | null
@@ -155,13 +139,6 @@ function sanitizeEndpointUrl(url: URL): string {
     return clone.toString()
 }
 
-function joinSignalPath(baseUrlString: string, signalSuffix: string): string {
-    const url = new URL(baseUrlString)
-    const basePath = url.pathname.replace(/\/+$/, '')
-    url.pathname = `${basePath}/${signalSuffix}`
-    return url.toString()
-}
-
 /**
  * Returns a redacted summary of the OpenTelemetry export state from standard `OTEL_*` variables.
  * Never includes `OTEL_EXPORTER_OTLP_HEADERS`, URL userinfo, paths, or query parameters.
@@ -182,7 +159,9 @@ export function getActiveTelemetry(): TelemetryHandle | null {
  * Initializes OpenTelemetry trace and log export when enabled by `OTEL_*` environment variables.
  * When disabled or unconfigured, registers no providers, processors, or context managers.
  */
-export function initializeTelemetry(options: TelemetryInitOptions = {}): TelemetryHandle {
+export async function initializeTelemetry(
+    options: TelemetryInitOptions = {}
+): Promise<TelemetryHandle> {
     const parsed = parseTelemetryEnv(options.env ?? process.env)
     if (!parsed.status.enabled) {
         return {
@@ -194,58 +173,8 @@ export function initializeTelemetry(options: TelemetryInitOptions = {}): Telemet
         }
     }
 
-    const contextManager = new AsyncLocalStorageContextManager()
-    contextManager.enable()
-    context.setGlobalContextManager(contextManager)
-    propagation.setGlobalPropagator(new W3CTraceContextPropagator())
-
-    const detected = detectResources({
-        detectors: [resourceAttributesEnvDetector, serviceNameEnvDetector],
-    })
-    const resource = resourceFromAttributes({
-        'service.name': parsed.status.serviceName,
-    }).merge(detected)
-
-    const resolvedTracesUrl =
-        parsed.tracesEndpoint ??
-        (parsed.baseEndpoint ? joinSignalPath(parsed.baseEndpoint, 'v1/traces') : null)
-    const resolvedLogsUrl =
-        parsed.logsEndpoint ??
-        (parsed.baseEndpoint ? joinSignalPath(parsed.baseEndpoint, 'v1/logs') : null)
-
-    let tracerProvider: TracerProvider | null = null
-    if (resolvedTracesUrl !== null) {
-        const traceExporter =
-            parsed.status.protocol === 'http/json'
-                ? new OTLPTraceHttpExporter({ url: resolvedTracesUrl })
-                : new OTLPTraceProtoExporter({ url: resolvedTracesUrl })
-        const spanProcessor = options.simpleProcessors
-            ? new SimpleSpanProcessor({ exporter: traceExporter })
-            : new BatchSpanProcessor({ exporter: traceExporter })
-        tracerProvider = new TracerProvider({
-            resource,
-            spanProcessors: [spanProcessor],
-        })
-        trace.setGlobalTracerProvider(tracerProvider)
-    }
-
-    let loggerProvider: LoggerProvider | null = null
-    let otelLogger: OtelLogger | null = null
-    if (resolvedLogsUrl !== null) {
-        const logExporter =
-            parsed.status.protocol === 'http/json'
-                ? new OTLPLogHttpExporter({ url: resolvedLogsUrl })
-                : new OTLPLogProtoExporter({ url: resolvedLogsUrl })
-        const logProcessor = options.simpleProcessors
-            ? new SimpleLogRecordProcessor({ exporter: logExporter })
-            : new BatchLogRecordProcessor({ exporter: logExporter })
-        loggerProvider = new LoggerProvider({
-            resource,
-            processors: [logProcessor],
-        })
-        logs.setGlobalLoggerProvider(loggerProvider)
-        otelLogger = loggerProvider.getLogger('postdot-api')
-    }
+    const { startTelemetryProviders } = await import('./telemetry-providers')
+    const { tracerProvider, loggerProvider, otelLogger } = startTelemetryProviders(parsed, options)
 
     let shutdownPromise: Promise<void> | null = null
     const handle: TelemetryHandle = {
