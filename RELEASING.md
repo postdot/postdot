@@ -27,7 +27,9 @@ Everything for a release lands in one pull request from `release/<version>`:
    `bun run release:preflight --version <version>` checks the rest mechanically,
    including that Bun is the latest stable and that nothing is outdated beyond the
    recorded deferrals.
-4. A repository admin authorizes the head SHA. "Publish container release" publishes that head.
+4. The owner's request to release authorizes it. Once CI is green on the exact head, the
+   agent dispatches "Publish container release" with a repository admin's credentials, and
+   the workflow publishes that head.
 5. `bun run release:pins` fills in the digest and points every pin at the new release,
    in the same pull request.
 6. Merge with a merge commit (never squash, the tag must stay on `main`). The push to
@@ -44,4 +46,4 @@ release pull request versions them.
 - From 1.0, a known exploitable advisory. Before 1.0 an advisory can be accepted when the
   owner agrees, the release worklog and the deferred-work issue document it, and the release
   notes name it under **Known issue**.
-- No owner approval of the exact SHA to publish.
+- No owner request for the release, or CI not green on the exact head to publish.

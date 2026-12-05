@@ -99,7 +99,7 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
   a response field, assert its expected value for migrated data in
   `production-container-upgrade.py` and preserve strict comparison of existing fields.
 
-## 3. Verify and authorize the exact head
+## 3. Verify the exact head
 
 - Keep the branch current with main. Wait for CI, including **Verify** and **Upgrade
   from the previous release**, and review the npm package check when it runs.
@@ -112,23 +112,27 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
   social preview. After confirmation run `bun run release:preflight --confirm-brand`,
   commit, then check CI and rerun preflight on that head. The owner may instead accept
   it as a known failure for this release; record that in the release worklog.
-- Mark the PR ready (the publish workflow refuses a draft) and give the owner the
-  version, exact SHA, preflight results and known risks. A repository admin can
-  authorize the SHA by dispatching the workflow. For a delegated dispatch, the admin
-  must submit an approving GitHub review on that SHA.
+- The owner's request to release is the approval: there is no separate per-SHA
+  approval step. Once CI and the online preflight are green on the exact head, mark the
+  PR ready (the publish workflow refuses a draft) and publish that head. Ask the owner
+  only for a decision the checks cannot make, such as an advisory to accept or a
+  `github.brand` failure, and record their answer in the release worklog.
+- The workflow's gate stays: it publishes only when dispatched by a repository admin,
+  or for a delegated dispatch when a repository admin submitted an approving GitHub
+  review on that SHA.
 
 ## 4. Publish and merge
 
-- Dispatch **Publish container release** from `main` with the approved `source_sha`,
+- Dispatch **Publish container release** from `main` with the verified head as `source_sha`,
   `image_tag`, release notes, previous image digest and visibility acknowledgement.
   The workflow checks approval, CI, branch ancestry and unused tags, then runs
-  native AMD64 and ARM64 acceptance. If acceptance fails, fix the PR, rerun CI and
-  obtain approval for the new SHA. If publication fails after push, inspect GHCR and
+  native AMD64 and ARM64 acceptance. If acceptance fails, fix the PR, wait for CI on the
+  new head and publish that one. If publication fails after push, inspect GHCR and
   the GitHub Release before retrying. The workflow rejects an existing version tag.
 - Take the digest and run URL from the successful workflow. Run
   `bun run release:pins --version <version> --digest <sha256:digest> --source <sha> --run <url>`.
   Add `- [Source integration CI](<run URL>).` after the publication link, using the
-  successful `pull_request` CI run on the approved SHA. The npm publication run only
+  successful `pull_request` CI run on the published SHA. The npm publication run only
   exists after the merge, so it goes in the worklog, not in the release section.
   Commit the pins in the same PR and wait for CI. CLI pins
   that refer to npm `latest` still track the currently published package.

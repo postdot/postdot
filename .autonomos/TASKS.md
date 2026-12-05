@@ -5,12 +5,11 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[RELEASE-994]** Publish Postdot 0.2.0 `Priority: 🟠` `Complexity: M` [Worklog](worklogs/2026-12-05-RELEASE-994.md)
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 ## Current direction
 
-The current published image is `0.2.0` (`87a3982b`, `RELEASE-994`), the first release
+The current published image is `0.2.0` (`87a3982b`, RELEASE-994), the first release
 without a prerelease suffix, with native AMD64/ARM64 upgrade and restoration acceptance from
 `0.1.0-alpha.16`. It ships with `@postdot/cli` `0.1.0` and `@postdot/n8n-nodes-postdot`
 `0.1.0`. Manual platform channels, structured threads, X and LinkedIn analytics and platform review
