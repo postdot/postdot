@@ -1,5 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 
+import { latestRelease } from '@/lib/latest-release'
+
 import { PublicDestinations } from './public-destinations'
 import { PublicFooter } from './public-footer'
 import { PublicHeader } from './public-header'
@@ -54,9 +56,12 @@ export function PublicHome() {
                                     Explore the docs
                                 </Action>
                             </div>
-                            <p className="home-alpha">
-                                <strong>Alpha.</strong> Available as a Docker image for Linux AMD64
-                                and ARM64.
+                            <p className="home-release">
+                                <Link href="/docs/releases">
+                                    <strong>{latestRelease.version}</strong>
+                                    {latestRelease.released ? `, ${latestRelease.released}` : ''}
+                                </Link>
+                                . A Docker image for Linux AMD64 and ARM64.
                             </p>
                         </div>
                         <PublicProduct />

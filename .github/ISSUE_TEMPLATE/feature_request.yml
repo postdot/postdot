@@ -1,0 +1,27 @@
+name: Something is missing
+description: A network, a format, an action or a setting you need for your work.
+labels: [enhancement]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for asking. Every request gets a reply quickly, and we tell you where it fits in the plan.
+              Describe the work you are trying to do; the solution can come later.
+    - type: textarea
+      id: need
+      attributes:
+          label: What do you need?
+          description: What you are trying to do, and where Postdot stops you today.
+          placeholder: I publish the same announcement to Threads and I copy it by hand each time.
+      validations:
+          required: true
+    - type: textarea
+      id: outcome
+      attributes:
+          label: What would good look like?
+          description: Optional. How you would know it works for you.
+    - type: textarea
+      id: details
+      attributes:
+          label: Anything else
+          description: Links to the platform's API, examples from other tools, or screenshots.

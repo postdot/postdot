@@ -30,7 +30,7 @@ const { values: options } = parseArgs({
 })
 const { standalone, released, image, package: packageSpec } = options
 assert.ok(!released || !standalone, 'Published npm acceptance does not build standalone source')
-assert.match(packageSpec, /^@postdot\/cli@\d+\.\d+\.\d+-alpha\.\d+$/)
+assert.match(packageSpec, /^@postdot\/cli@\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$/)
 assert.ok(
     !options['shell-completion'] ||
         (!standalone &&

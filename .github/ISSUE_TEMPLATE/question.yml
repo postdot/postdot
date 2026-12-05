@@ -1,0 +1,20 @@
+name: A question
+description: How to do something, or whether Postdot fits what you have in mind.
+labels: [question]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Ask away. Questions get a reply quickly, and the answer often improves the docs too.
+    - type: textarea
+      id: question
+      attributes:
+          label: Your question
+          placeholder: Can two projects share one LinkedIn page and keep separate calendars?
+      validations:
+          required: true
+    - type: textarea
+      id: context
+      attributes:
+          label: Context
+          description: Optional. Your setup, what you tried, or the page of the docs you were reading.

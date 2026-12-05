@@ -12,7 +12,7 @@ A calm operator who has run Postdot, sitting next to the reader.
 - Purpose first, proof after: what the reader gets, then how, then how it was checked.
 - Active voice with real actors: you, Postdot, your agent, your administrator.
 - Recommend one path; offer the others after it.
-- State the alpha status honestly, once per page, with what it means for the reader.
+- State the 0.x status honestly, once per page at most, with what it means for the reader.
 - Concrete examples over adjectives, such as one announcement adapted for two networks.
 - Warm, not chatty: no jokes, no hype.
 
@@ -29,6 +29,8 @@ media stay in one volume you can back up."
   Scheduled, Published, Failed, Needs attention. Never target, payload, contract, profile,
   promotion, revision, schema or JSON (`ADR-103`).
 - Prefer review, draft, destination, schedule and result over productivity language.
+- The reader's Postdot is an installation (or "your Postdot"), never an instance; a
+  Mastodon instance stays an instance. Code names such as `instance:admin` stay exact.
 - No em or en dash: use a period, colon, comma or hyphen (`postdot-writing`).
 - Studio copy (`copy-typography.test.ts`): no semicolon chains, exclamation marks, emoji,
   ASCII ellipsis or straight quotes; none of seamless, effortless, robust, leverage,

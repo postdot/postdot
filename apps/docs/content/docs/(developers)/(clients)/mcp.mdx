@@ -3,9 +3,9 @@ title: Connect an agent with MCP
 description: Let an MCP-compatible assistant read and prepare your Postdot work with a scoped API key.
 ---
 
-Postdot serves the Model Context Protocol itself, at `/mcp` on your instance. An
+Postdot serves the Model Context Protocol itself, at `/mcp` on your installation. An
 agent connects to that URL with an API key. There is nothing to install beside the
-agent, so it works against a remote instance. MCP is available from `0.1.0-alpha.5`.
+agent, so it works against a remote installation.
 
 The agent acts as the key's owner, inside the projects and actions you gave the key.
 It cannot do anything the same key could not do through the [API](/docs/automation).
@@ -46,18 +46,18 @@ no longer needs it; the next call fails immediately.
 
 The tool list follows the key. An agent only sees the tools permitted by the
 key's capabilities and its owner's live roles; project-scoped keys never see
-workspace or instance administration tools.
+workspace or installation administration tools.
 
-| Area                   | Examples                                                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Workspaces             | List, inspect, create, archive/restore/delete workspaces, manage workspace teams and workspace invitations                  |
-| Projects and access    | List and create projects, update timezone, archive or restore, manage project members, user/team grants, and invitations    |
-| Channels & connections | List channels and connections, attach non-OAuth credentials (`custom-http`, `devto`, `discord`, `telegram`), share, cadence |
-| Posts and publications | Create posts and drafts, edit drafts, adopt profile changes, move pending work, cancel, reschedule, approve or reject       |
-| Delivery               | Promote drafts, publish or retry, reconcile an ambiguous outcome                                                            |
-| Tags and media         | Tags, media library, import from a URL, request deletion, restore                                                           |
-| Analytics              | Read stored analytics, refresh provider analytics                                                                           |
-| API keys & instance    | List, mint, update, and revoke your API keys; manage instance members, invitations, SMTP email, recovery, and OAuth apps    |
+| Area                    | Examples                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Workspaces              | List, inspect, create, archive/restore/delete workspaces, manage workspace teams and workspace invitations                   |
+| Projects and access     | List and create projects, update timezone, archive or restore, manage project members, user/team grants, and invitations     |
+| Channels & connections  | List channels and connections, attach non-OAuth credentials (`custom-http`, `devto`, `discord`, `telegram`), share, cadence  |
+| Posts and publications  | Create posts and drafts, edit drafts, adopt profile changes, move pending work, cancel, reschedule, approve or reject        |
+| Delivery                | Promote drafts, publish or retry, reconcile an ambiguous outcome                                                             |
+| Tags and media          | Tags, media library, import from a URL, request deletion, restore                                                            |
+| Analytics               | Read stored analytics, refresh provider analytics                                                                            |
+| API keys & installation | List, mint, update, and revoke your API keys; manage installation members, invitations, SMTP email, recovery, and OAuth apps |
 
 Inspect a webhook with `get_webhook`. Use `update_webhook` to replace its destination
 URL or event list, and `rotate_webhook_secret` to issue a new signing secret.
@@ -118,7 +118,7 @@ If a quote post was published, include its platform identifier.
 ### Confirmation and secret handling
 
 Calls that can change what is published, when or where, as well as administrative,
-access, API-key, workspace, connection, approval, and instance-settings mutations
+access, API-key, workspace, connection, approval, and installation-settings mutations
 require `confirm: true`. Without it Postdot executes nothing and tells the agent
 to ask you first. Creating a post with automatic delivery or a scheduled time
 counts; creating unscheduled drafts does not.
@@ -170,7 +170,7 @@ image keeps the website and restores the monogram.
 ## Operate it
 
 The endpoint is on by default. Set `POSTDOT_MCP_ENABLED=false` to turn it off. It
-holds no session or state, so any number of instances can serve it behind a proxy.
+holds no session or state, so any number of Postdot servers can serve it behind a proxy.
 Browser origins other than your Postdot address are refused. Requests, and
 responses beyond 100,000 characters, are bounded.
 
@@ -185,7 +185,7 @@ lists known catalog models with their context windows and supported reasoning le
 `confirm: true` on writes and removals. Conversations are available in Studio. See
 [Assistant setup](/docs/assistant#set-it-up).
 
-Dictation in the assistant composer has its own tools from alpha.11:
+Dictation in the assistant composer has its own tools:
 `get_transcription_settings`, `save_transcription_settings` (with `enabled`, `provider`,
 `baseUrl`, `model`, `maxSeconds` and an optional `apiKey`, plus `confirm: true`) and
 `test_transcription_settings`, which sends one second of silence without saving. Postdot keeps

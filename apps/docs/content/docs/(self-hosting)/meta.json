@@ -1,6 +1,6 @@
 {
     "title": "Self-hosting",
-    "description": "Install and operate your own instance.",
+    "description": "Install and run your own Postdot.",
     "root": true,
     "pages": ["self-hosting", "(deployment)", "(operations)"],
     "pagesIndex": "self-hosting",

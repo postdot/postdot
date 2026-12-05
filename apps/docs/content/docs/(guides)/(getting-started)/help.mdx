@@ -1,0 +1,55 @@
+---
+title: Get help
+description: Report a problem, ask for a missing feature or ask a question, and know what to expect.
+---
+
+If something doesn't work as you expect, or Postdot is missing something you need, tell us on
+GitHub. Every issue gets a reply quickly, problems are fixed in the next release, and missing
+features are planned in the open where you can follow them.
+
+## Open an issue
+
+[Open an issue on GitHub](https://github.com/postdot/postdot/issues/new/choose) and choose the
+form that fits:
+
+<Cards>
+    <Card
+        title="Something doesn't work"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        A step fails, a post doesn't go out, or Studio shows something wrong.
+    </Card>
+    <Card
+        title="Something is missing"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        A network, a format, an action or a setting you need for your work.
+    </Card>
+    <Card
+        title="A question"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        How to do something, or whether Postdot fits what you have in mind.
+    </Card>
+</Cards>
+
+A short issue is better than none. You don't need to know the cause: describe what you did,
+what you expected and what happened instead.
+
+## What to include
+
+- The Postdot version. Studio shows it in the installation settings, and
+  `docker compose run --rm --no-deps postdot --version` prints it
+  ([identify the installed release](/docs/installation#identify-the-installed-release)).
+- How you run it: Docker Compose, Kubernetes or Docker Swarm, with SQLite or PostgreSQL.
+- For a problem, the steps that lead to it and the error you see.
+- When it helps, a [Diagnostics](/docs/diagnostics) report. It leaves out secrets and post
+  content, but read it before you share it.
+
+Remove API keys, passwords, tokens and private content from anything you paste.
+
+## Other ways to reach us
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions) for ideas and open-ended
+  conversations.
+- A security problem goes through a private report, never a public issue: follow the
+  [security policy](https://github.com/postdot/postdot/security/policy).
+- Follow releases and news on [X](https://x.com/postdotapp) and
+  [YouTube](https://www.youtube.com/@postdotapp).

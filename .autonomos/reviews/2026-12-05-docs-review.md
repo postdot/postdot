@@ -281,6 +281,7 @@ reviews it.
 ## Proposed batches
 
 Batch 1 shipped in SITE-962, plus a daily docs deploy that refreshes the star count.
+Batch 2 shipped in SITE-963, with the 0.x stability promise and GitHub issue forms.
 
 1. First 5 minutes (ship first): rewrite the top of Installation (purpose, needs, copy-paste
    quickstart, provenance at the end), compact consent bar, docs overview page with capture

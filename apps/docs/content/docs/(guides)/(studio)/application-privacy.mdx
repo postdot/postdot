@@ -1,12 +1,12 @@
 ---
 title: Application data and privacy
-description: Understand what a Postdot instance stores, where it sends data, and who to contact.
+description: Understand what a Postdot installation stores, where it sends data, and who to contact.
 ---
 
-A Postdot instance stores the accounts, publishing work and connections used by
-its team. The person or organization running that instance controls its database,
+A Postdot installation stores the accounts, publishing work and connections used by
+its team. The person or organization running that installation controls its database,
 media storage, hosting, logs and backups. Contact that operator for the privacy
-policy and data requests that apply to your instance.
+policy and data requests that apply to your installation.
 
 This page describes the software's data handling. The
 [postdot.app website privacy policy](/privacy) covers the documentation website;
@@ -24,7 +24,7 @@ it does not identify the operator or retention rules for another installation.
 | Publication outcomes, external media IDs and activity records     | Show delivery results, coordinate work and preserve its history |
 
 Provider credentials and application secrets are encrypted in the database using
-the instance's configured encryption key. This does not encrypt every database
+the installation's configured encryption key. This does not encrypt every database
 field or uploaded file. The operator must protect the database, storage and keys.
 
 ## Who can access data
@@ -43,7 +43,7 @@ installation.
 
 When you connect a publishing account, the destination platform handles its own
 login and consent. Postdot receives the authorization result and stores the
-credentials needed for the connection on the instance's server. You enter your
+credentials needed for the connection on the installation's server. You enter your
 Facebook or Instagram password on Meta's login screen, not in Postdot's
 connection form.
 
@@ -53,12 +53,12 @@ and a signed HTTPS URL from which its servers can fetch the selected JPEG. The
 resulting Instagram post is subject to Meta's own data handling and account
 controls.
 
-If email is configured, the instance's email service processes messages such as
+If email is configured, the installation's email service processes messages such as
 invitations and password recovery. Reverse proxies, hosting services and any
 operator-added monitoring can also process connection or request information.
 Their configuration and retention depend on the installation.
 
-Using a self-hosted instance does not send its database or publishing content to
+Using a self-hosted installation does not send its database or publishing content to
 the postdot.app documentation publisher. Opening this documentation website is a
 separate interaction covered by its website policy.
 
@@ -71,19 +71,19 @@ or already published post.
 
 Shared resources, removal receipts, media cleanup and backups have different
 lifecycles. The operator determines backup and log retention and must explain
-those periods in the instance's policy. Postdot does not set a universal deletion
+those periods in the installation's policy. Postdot does not set a universal deletion
 deadline for every installation.
 
 Follow [Delete application data](/docs/delete-application-data) to choose the
 appropriate removal action or send a request to your operator.
 
-## Contact the operator of your instance
+## Contact the operator of your installation
 
 Use the support or privacy contact provided by the organization running the
 Postdot address where you sign in. If you do not know that contact, ask the person
-who invited you or your workspace administrator to identify the instance
-operator. Include the instance URL and the account or workspace involved so the
+who invited you or your workspace administrator to identify the installation
+operator. Include the installation URL and the account or workspace involved so the
 request reaches the right installation. Do not send passwords or access tokens.
 
-Operators can use the [privacy-policy checklist](/docs/operations#publish-an-instance-privacy-policy)
+Operators can use the [privacy-policy checklist](/docs/operations#publish-an-installation-privacy-policy)
 to document their own identity, processing choices and request procedure.

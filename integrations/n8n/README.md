@@ -8,7 +8,7 @@ and schedule the publication in Postdot Studio.
 [Example workflow](https://raw.githubusercontent.com/postdot/postdot/main/integrations/n8n/examples/create-draft.json) ·
 [Install Postdot](https://postdot.app/docs/installation/)
 
-This alpha community node works with **self-hosted n8n**. It is not verified for
+This community node works with **self-hosted n8n**. It is not verified for
 n8n Cloud. It creates text drafts and reads projects, channels and publications;
 use Studio to add media, schedule and publish.
 

@@ -338,7 +338,7 @@ See the [Assistant guide](https://postdot.app/docs/assistant/) for setup and sup
 
 ## Help and license
 
-This package is in alpha. See the [CLI reference](https://postdot.app/docs/cli-reference/)
+This package follows Postdot's 0.x [stability](https://postdot.app/docs/stability) rules. See the [CLI reference](https://postdot.app/docs/cli-reference/)
 for the command reference and [GitHub Discussions](https://github.com/postdot/postdot/discussions)
 for questions. When reporting an issue, include CLI and server versions and remove
 credentials and private content.

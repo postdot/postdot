@@ -23,6 +23,8 @@ export interface ReleaseSection {
     digest: string | null
     source: string | null
     cli: string | null
+    /** Publication date as written, such as `December 5, 2026`; `null` while pending. */
+    released: string | null
     body: string
 }
 
@@ -251,6 +253,7 @@ export function parseReleaseSections(content: string): ReleaseSection[] {
             digest: /Manifest digest:\s*`(sha256:[0-9a-f]{64})`/.exec(body)?.[1] ?? null,
             source: /\[Matching source\]\([^)]*\/tree\/([0-9a-f]{40})\)/.exec(body)?.[1] ?? null,
             cli: /`@postdot\/cli`\s+`([^`]+)`/.exec(body)?.[1] ?? null,
+            released: /^- Released: (?!pending)(.+)$/m.exec(body)?.[1]?.trim() ?? null,
             body,
         }
     })
@@ -331,9 +334,19 @@ export function replacePin(content: string, pattern: RegExp, value: string): str
     })
 }
 
+/** Writes a publication date the way release sections show it: `December 5, 2026` (UTC). */
+export function formatReleaseDate(date: Date): string {
+    return new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        timeZone: 'UTC',
+    }).format(date)
+}
+
 /**
- * Fills the pending section of `version` in `releases.mdx` with the published digest,
- * source, publication run and package versions.
+ * Fills the pending section of `version` in `releases.mdx` with the publication date,
+ * published digest, source, publication run and package versions.
  */
 export function completeReleaseSection(
     content: string,
@@ -344,6 +357,8 @@ export function completeReleaseSection(
         run: string
         cli: string
         n8n: string
+        /** Publication date, written as `formatReleaseDate` returns it. */
+        released: string
     }
 ): string {
     const section = parseReleaseSections(content).find(entry => entry.version === release.version)
@@ -351,7 +366,11 @@ export function completeReleaseSection(
     if (section.digest !== null) {
         throw new Error(`${RELEASES_FILE}: ${release.version} already has a digest`)
     }
+    if (!/^- Released: pending$/m.test(section.body)) {
+        throw new Error(`${RELEASES_FILE}: ${release.version} needs a "- Released: pending" line`)
+    }
     const filled = section.body
+        .replace(/^- Released: pending$/m, `- Released: ${release.released}`)
         .replace(/Manifest digest:\s*`?pending`?/, `Manifest digest: \`${release.digest}\``)
         .replace(
             /\[Matching source\]\(([^)]*\/tree\/)(?:pending|[0-9a-f]{40})\)/,

@@ -9,8 +9,6 @@ A webhook sends a project's events to an address you choose, as they happen. An
 automation or an agent can then react: post a manual publication where Postdot cannot,
 warn a team when a delivery fails, or start a review flow when a post is created.
 
-Webhooks are available from `0.1.0-alpha.10`.
-
 ## Webhook or custom HTTP channel?
 
 Both send HTTP requests, for different jobs:
@@ -29,7 +27,7 @@ endpoint URL and choose the events. Manual posts due, published, failed and
 unconfirmed results are selected by default.
 
 Postdot shows the signing secret once. Copy it into your tool: it is what proves a
-request came from your instance. **New secret** in the webhook's menu replaces it; the
+request came from your installation. **New secret** in the webhook's menu replaces it; the
 previous secret keeps working for 24 hours so you can switch without losing events.
 
 Only project owners manage webhooks. API keys need the `webhook:manage` capability for the
@@ -37,7 +35,7 @@ project.
 
 The endpoint must use HTTPS. Plain HTTP is accepted only for an address your
 administrator allowed as a private destination, for example an n8n instance on the same
-network. Addresses inside the instance's network are refused otherwise.
+network. Addresses inside the installation's network are refused otherwise.
 
 ## Events
 

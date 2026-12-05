@@ -8,12 +8,13 @@ share one container, and your posts and media stay in one volume you can back up
 Docker Engine with Compose v2.20 or newer, curl and OpenSSL. You don't need Bun or a copy of
 the source code.
 
-Postdot is in alpha: back up before each upgrade and read the [release notes](/docs/releases)
-first. The current release is `0.1.0-alpha.16`.
+Postdot is on 0.x: each release is tested on upgrade, and a minor version can still change
+how things work, with migration notes. Back up before each upgrade and read the
+[release notes](/docs/releases) first; [stability](/docs/stability) explains the promise. The current release is `0.1.0-alpha.16`.
 
 ## First installation
 
-### 1. Configure the instance
+### 1. Configure the installation
 
 Create a folder, download the two deployment files of this release and write a `.env` file
 with three new secrets:
@@ -49,7 +50,9 @@ curl --fail http://127.0.0.1:3000/ready
 ```
 
 When the last command succeeds, Postdot is running. If startup fails, read
-`docker compose logs --tail 100 postdot` before you change the configuration.
+`docker compose logs --tail 100 postdot` before you change the configuration. Still stuck?
+[Open an issue](https://github.com/postdot/postdot/issues/new/choose) with that output: you get
+a reply quickly, and [get help](/docs/help) lists what else to include.
 
 ### 3. Create the administrator account
 
@@ -120,9 +123,9 @@ docker compose run --rm --no-deps \
 docker compose up -d --wait
 ```
 
-The command initializes a new database or claims an existing unclaimed instance.
+The command initializes a new database or claims an existing unclaimed installation.
 It creates the first installation administrator and closes public signup, without
-starting a server. A configured instance or an occupied runtime lock causes it to
+starting a server. A configured installation or an occupied runtime lock causes it to
 refuse. Repeating the command does not reset the account or change its password.
 Sign in through the dashboard, then remove the private provisioning file when you
 no longer need it. For an existing account, use the interactive
@@ -281,7 +284,7 @@ able to reach the endpoint; `localhost` inside it refers to the container itself
 Choose it once and keep it stable across restarts, updates and maintenance commands.
 Changing it can make existing media inaccessible. Changing bucket, prefix or
 storage backend does **not** migrate stored objects or update saved media records.
-To move the media of an existing instance, use the `media transfer` command
+To move the media of an existing installation, use the `media transfer` command
 described in [Move between SQLite and PostgreSQL](/docs/transfer).
 
 Compose passes `.env` to both the server and maintenance commands. SQLite still
@@ -329,7 +332,7 @@ for availability and rolling updates. See
 With PostgreSQL, the `backup` and `restore` commands below do not apply: they work
 on the SQLite file. Back up the database with your PostgreSQL tooling (for example
 `pg_dump`) together with the media storage, and keep the encryption key separately
-as described below. To move an existing instance between SQLite and PostgreSQL,
+as described below. To move an existing installation between SQLite and PostgreSQL,
 see [Move between SQLite and PostgreSQL](/docs/transfer).
 
 ## Resource use

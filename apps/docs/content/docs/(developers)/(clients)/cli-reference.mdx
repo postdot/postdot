@@ -3,7 +3,7 @@ title: CLI reference
 description: Inspect destination contracts, manage drafts and media, and control publication state.
 ---
 
-Install `@postdot/cli` to operate a remote instance without a source checkout:
+Install `@postdot/cli` to operate a remote installation without a source checkout:
 
 ```sh
 npm install --global @postdot/cli
@@ -679,7 +679,7 @@ fields. A `409` response means the client must resolve the stated conflict and
 review the impact again. Session users and authorized keys can inspect pending
 retirements at `GET /api/resource-removals`.
 
-## Administer instances, access, keys, and settings
+## Administer the installation, access, keys and settings
 
 Both `@postdot/cli` (`postdot`) and the source-checkout script (`bun run postdot`)
 expose administrative command groups governed by your API key's capability ceiling
@@ -687,7 +687,7 @@ and live roles:
 
 | Command group                                                                                                                | Purpose & required capability                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `instance status \| bootstrap`                                                                                               | Check setup readiness (`bootstrapMode`) or claim an unclaimed instance with optional `--issue-api-key`                                                                                                                                                                                         |
+| `instance status \| bootstrap`                                                                                               | Check setup readiness (`bootstrapMode`) or claim an unclaimed installation with optional `--issue-api-key`                                                                                                                                                                                     |
 | `api-keys list \| create \| update \| revoke`                                                                                | List, mint, update (`--projects` / `--all-projects`, `--actions` / `--all-actions`, `--no-expiry`), and revoke your API keys (`api_key:manage`)                                                                                                                                                |
 | `access summary \| members \| invitations`                                                                                   | Inspect membership, provision user or agent accounts (`members create --issue-api-key`), update roles/state, list/revoke member keys, and manage invitations (`instance:admin`)                                                                                                                |
 | `workspaces list \| show \| create \| impact \| archive \| restore \| delete`                                                | Create, inspect, and retire workspaces (`workspace:manage` with **All projects** scope)                                                                                                                                                                                                        |
@@ -748,7 +748,7 @@ CLI; see [Operations](/docs/operations#reset-two-factor-authentication-for-an-ac
 | Command group                  | Available actions                                                                                                                                       |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                           |
-| `search`, `categories`, `tags` | Find project content, manage instance categories, and manage project tags.                                                                              |
+| `search`, `categories`, `tags` | Find project content, manage installation categories, and manage project tags.                                                                          |
 | `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                           |
 | `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                      |
 | `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options.              |

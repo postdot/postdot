@@ -12,7 +12,7 @@ node version `0.1.0-alpha.4` on n8n **2.45.6**.
 
 ## 1. Install the package
 
-You need a Postdot instance that your n8n runtime can reach. As the n8n runtime
+You need a Postdot installation that your n8n runtime can reach. As the n8n runtime
 user, install the package in n8n's persistent nodes directory:
 
 ```sh
@@ -47,10 +47,10 @@ current project permissions. See [API authentication](/docs/reference/authentica
 
 In n8n, add a **Postdot API** credential:
 
-| Field       | Value                                                                   |
-| ----------- | ----------------------------------------------------------------------- |
-| Postdot URL | Your instance origin, such as `https://postdot.example`, without `/api` |
-| API Key     | The Postdot key secret                                                  |
+| Field       | Value                                                                       |
+| ----------- | --------------------------------------------------------------------------- |
+| Postdot URL | Your installation origin, such as `https://postdot.example`, without `/api` |
+| API Key     | The Postdot key secret                                                      |
 
 Store the key in this credential, outside workflow parameters and shared exports.
 The credential test reads your accessible projects and sends no publication.
@@ -66,7 +66,7 @@ from the source checkout, or add a Postdot node with **Resource: Post** and
 **Operation: Create Draft**.
 
 Select your Postdot credential on both Postdot nodes in the example. In **Draft
-settings**, replace `projectId` and `channelId` with IDs from your instance and
+settings**, replace `projectId` and `channelId` with IDs from your installation and
 enter the text you want to prepare. You can find IDs using the node's **Project /
 Get Many** and **Channel / Get Many** operations. When configuring a Postdot node
 directly, its project and channel fields also offer lists of accessible choices.

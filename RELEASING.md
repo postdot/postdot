@@ -21,8 +21,8 @@ Everything for a release lands in one pull request from `release/<version>`:
    open advisories, all at their latest compatible version. Record what you do not take
    in `.github/deferred-dependencies.json` with a reason, and check the hybrid TLS group
    from the candidate image against a controlled verifier ([#167]).
-2. Scope, release notes (`releases.mdx`, digest `pending`), documentation, skills and
-   package versions (`bun run release:version` consumes the changesets).
+2. Scope, release notes (`releases.mdx`, release date and digest `pending`), documentation,
+   skills and package versions (`bun run release:version` consumes the changesets).
 3. CI runs the full suites and upgrade acceptance against the previous release.
    `bun run release:preflight --version <version>` checks the rest mechanically,
    including that Bun is the latest stable and that nothing is outdated beyond the
@@ -41,6 +41,6 @@ release pull request versions them.
 ## What blocks a release
 
 - A failing `release:preflight` check, CI job or upgrade acceptance.
-- From the first release candidate, a known exploitable advisory. During the alpha an
-  advisory can be accepted when the release worklog documents it.
+- From 1.0, a known exploitable advisory. Before 1.0 an advisory can be accepted when the
+  release worklog documents it.
 - No owner approval of the exact SHA to publish.

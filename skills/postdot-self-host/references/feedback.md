@@ -1,4 +1,4 @@
-# Alpha operator feedback
+# Operator feedback
 
 Keep reports local unless the user asks to submit them. Explain encountered
 failures as well as workarounds; do not silently repair around a defect and call

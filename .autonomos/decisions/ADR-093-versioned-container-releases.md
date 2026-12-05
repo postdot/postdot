@@ -14,6 +14,11 @@ acceptance on both advertised architectures. Do not publish automatically on mai
 pushes, silently reduce platforms or reassign an existing version tag. Do not use a latest
 alias during the alpha period.
 
+Amendment (2026-12-05, owner): the release after `0.1.0-alpha.16` is `0.2.0`, without a
+prerelease suffix. Releases stay on 0.x: a minor bump marks a breaking change and comes
+with migration notes, a patch bump is compatible. The public stability page states the
+promise; there is still no `latest` alias.
+
 Publication requires explicit authorization. Public source and a successful
 candidate build alone do not authorize an image push or public package visibility.
 Verify actual package visibility and anonymous access independently of repository

@@ -1,4 +1,4 @@
-# Local incident or alpha feedback report
+# Local incident or operator feedback report
 
 Use a private working location chosen for the deployment. Combine observations
 about one underlying failure rather than generating duplicate issues.
@@ -24,7 +24,7 @@ Do not fill unknown values with guesses. A logged error is evidence of that erro
 not proof of root cause. If a workaround makes the task usable, still record the
 original failure. Preserve relevant evidence before changing state.
 
-A debug/alpha request permits attentive observation and reporting within scope;
+A debug or feedback request permits attentive observation and reporting within scope;
 it is not authorization for destructive probes or public disclosure. If a report
 should become a GitHub issue, show a sanitized draft and submit only when the
 user requests submission. Do not send private hostnames, customer content or

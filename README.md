@@ -52,14 +52,19 @@ Start with the [Docker Compose guide](https://postdot.app/docs/installation)
 and check the [account requirements](https://postdot.app/docs/provider-configuration)
 for the platforms you want to connect. When something fails, Studio's
 [Diagnostics](https://postdot.app/docs/diagnostics) page checks the installation and
-prepares a report you can share. Postdot is in alpha;
-[release notes](https://postdot.app/docs/releases) cover changes and upgrades.
+prepares a report you can share. Postdot is on 0.x: the
+[stability page](https://postdot.app/docs/stability) explains what each release promises,
+and the [release notes](https://postdot.app/docs/releases) cover changes and upgrades.
 
-## Development and support
+## Help, feedback and contributing
+
+Something missing, or not working as you expect?
+[Open an issue](https://github.com/postdot/postdot/issues/new/choose). Every issue gets a reply
+quickly, and problems are fixed in the next release. [Get help](https://postdot.app/docs/help)
+lists what to include.
 
 [Contributing](CONTRIBUTING.md) ·
 [Development setup](https://postdot.app/docs/contributing) ·
-[Report a bug](https://github.com/postdot/postdot/issues) ·
 [Discussions](https://github.com/postdot/postdot/discussions) ·
 [Security](SECURITY.md)
 

@@ -6,6 +6,7 @@
  *     --source <40 hex> --run https://github.com/postdot/postdot/actions/runs/<id>
  *
  * It fills the pending `releases.mdx` section of that version, then rewrites the pins.
+ * The release date is today in UTC; pass `--released YYYY-MM-DD` for another day.
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -15,6 +16,7 @@ import { parseArgs } from 'node:util'
 import {
     completeReleaseSection,
     findPinMismatches,
+    formatReleaseDate,
     latestPublishedRelease,
     PIN_RULES,
     RELEASES_FILE,
@@ -29,6 +31,7 @@ const { values } = parseArgs({
         digest: { type: 'string' },
         source: { type: 'string' },
         run: { type: 'string' },
+        released: { type: 'string' },
     },
 })
 
@@ -45,6 +48,13 @@ const version = required('version', /^\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$
 const digest = required('digest', /^sha256:[0-9a-f]{64}$/)
 const source = required('source', /^[0-9a-f]{40}$/)
 const run = required('run', /^https:\/\/github\.com\/postdot\/postdot\/actions\/runs\/\d+$/)
+if (values.released !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(values.released)) {
+    console.error('--released must be a date written YYYY-MM-DD')
+    process.exit(2)
+}
+const released = formatReleaseDate(
+    values.released ? new Date(`${values.released}T00:00:00Z`) : new Date()
+)
 
 const read = (file: string) => {
     const path = resolve(ROOT, file)
@@ -62,6 +72,7 @@ const releases = completeReleaseSection(read(RELEASES_FILE) ?? '', {
     run,
     cli,
     n8n,
+    released,
 })
 writeFileSync(resolve(ROOT, RELEASES_FILE), releases)
 const latest = latestPublishedRelease(releases)

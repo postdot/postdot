@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import {
     completeReleaseSection,
     findPinMismatches,
+    formatReleaseDate,
     latestPublishedRelease,
     parseReleaseSections,
     RELEASES_FILE,
@@ -24,12 +25,20 @@ test('every current release pin matches the latest release in releases.mdx', () 
     expect(findPinMismatches(latest, read, file => resolveRuleFiles(file, ROOT))).toEqual([])
 })
 
+test('every published release names its release date', () => {
+    const undated = parseReleaseSections(read(RELEASES_FILE) ?? '')
+        .filter(section => section.digest !== null && section.released === null)
+        .map(section => section.version)
+    expect(undated).toEqual([])
+})
+
 const RELEASES = `## Separate Studio assets
 
 Text.
 
 ## 0.1.0-alpha.16
 
+- Released: pending
 - Image: \`ghcr.io/postdot/postdot:0.1.0-alpha.16\`
 - Manifest digest: \`pending\`
 - [Matching source](https://github.com/postdot/postdot/tree/pending).
@@ -39,6 +48,7 @@ Text.
 
 ## 0.1.0-alpha.15
 
+- Released: December 3, 2026
 - Manifest digest: \`sha256:${'1'.repeat(64)}\`
 - [Matching source](https://github.com/postdot/postdot/tree/${'a'.repeat(40)}).
 - This release ships with \`@postdot/cli\` \`0.1.0-alpha.11\`.
@@ -65,7 +75,9 @@ test('completing the pending section publishes it as the latest release', () => 
         run: 'https://github.com/postdot/postdot/actions/runs/1',
         cli: '0.1.0-alpha.12',
         n8n: '0.1.0-alpha.7',
+        released: formatReleaseDate(new Date('2026-12-05T10:37:02Z')),
     })
+    expect(parseReleaseSections(completed)[0]?.released).toBe('December 5, 2026')
     expect(latestPublishedRelease(completed)).toEqual({
         version: '0.1.0-alpha.16',
         tag: '0.1.0-alpha.16',
@@ -84,6 +96,7 @@ test('completing the pending section publishes it as the latest release', () => 
             run: 'x',
             cli: 'x',
             n8n: 'x',
+            released: 'x',
         })
     ).toThrow('already has a digest')
 })

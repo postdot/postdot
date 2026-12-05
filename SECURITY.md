@@ -1,7 +1,8 @@
 # Security policy
 
-Postdot is a self-hosted application in an early stage: there is no stable release
-yet, and only the current `main` branch is supported. Fixes land there.
+Postdot is a self-hosted application on 0.x
+([stability](https://postdot.app/docs/stability)). Only the latest release is supported:
+fixes land on `main` and ship in the next release.
 
 ## Reporting a vulnerability
 

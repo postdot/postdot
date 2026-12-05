@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -7,12 +8,25 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import Icons from 'unplugin-icons/vite'
 import { defineConfig } from 'vite'
 
+import { latestPublishedRelease, parseReleaseSections } from '../../scripts/release/pins'
 import { collectDocsSlugs, collectEditorialPages, markdownOutputPath } from './scripts/docs-paths'
 import { fetchGitHubStars } from './scripts/github-stars'
 import { githubRepository } from './src/lib/project-links'
 
 const slugs = collectDocsSlugs()
 const githubStars = await fetchGitHubStars(githubRepository)
+// The releases page is the one place that names versions; the site reads the latest from it.
+const releasesPage = readFileSync(
+    new URL('./content/docs/(self-hosting)/(deployment)/releases.mdx', import.meta.url),
+    'utf8'
+)
+const latestVersion = latestPublishedRelease(releasesPage).version
+const latestRelease = {
+    version: latestVersion,
+    released:
+        parseReleaseSections(releasesPage).find(section => section.version === latestVersion)
+            ?.released ?? null,
+}
 
 export default defineConfig({
     server: { port: 5174 },
@@ -22,6 +36,7 @@ export default defineConfig({
         ),
         'import.meta.env.VITE_UMAMI_ID': JSON.stringify(process.env.POSTDOT_UMAMI_ID ?? ''),
         'import.meta.env.VITE_UMAMI_URL': JSON.stringify(process.env.POSTDOT_UMAMI_URL ?? ''),
+        'import.meta.env.VITE_LATEST_RELEASE': JSON.stringify(JSON.stringify(latestRelease)),
         'import.meta.env.VITE_GITHUB_STARS': JSON.stringify(githubStars?.toString() ?? ''),
     },
     resolve: {
