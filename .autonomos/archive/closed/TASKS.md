@@ -812,6 +812,6 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## Closed 2026-12-05
 
 - [x] **[SEC-985]** Audit post-quantum exposure `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05`
-- [x] **[CI-165]** Scope pull request checks and harden npm release tagging `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../../worklogs/2026-12-05-CI-165.md)
-- [x] **[SITE-961]** Review the docs first visit; add star button and social links `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../../worklogs/2026-12-05-SITE-961.md)
-- [x] **[META-952]** Upgrade Autonomos to 0.9.0 and migrate project voice into `PERSONA.md` `Priority: 🔵` `Complexity: M` `Completed: 2026-12-05` [Worklog](../../worklogs/2026-12-05-META-952.md)
+- [x] **[CI-165]** Scope pull request checks and harden npm release tagging `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-CI-165.md)
+- [x] **[SITE-961]** Review the docs first visit; add star button and social links `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-SITE-961.md)
+- [x] **[META-952]** Upgrade Autonomos to 0.9.0 and migrate project voice into `PERSONA.md` `Priority: 🔵` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-META-952.md)

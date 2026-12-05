@@ -1,5 +1,104 @@
 # @postdot/cli
 
+## 0.1.0
+
+### Minor Changes
+
+- 4f7227d: Configure assistant dictation with `postdot settings assistant transcription get`, `set` and
+  `test` on a Postdot alpha.11 server. The OpenAI-compatible server address of the assistant and
+  of dictation is now `--server-url`: `--base-url` always names the Postdot server.
+- 75aceb0: Manage multiple Studio assistant provider connections with `postdot settings assistant connections`
+  (`list`, `add`, `update`, `test` and `remove`), choose the installation default with
+  `--default-connection` and `--default-model` on `postdot settings assistant set`, and display
+  supported reasoning levels in `postdot settings assistant models`.
+- 79c3e35: Manage project webhooks, read installation diagnostics, and configure two-factor policy,
+  single sign-on and Studio assistant models on a Postdot alpha.10 server.
+- aa13468: Inspect and update webhooks, upgrade channel rules, and manage channel sharing,
+  project access, publication approvals, tags, and first comments from the CLI.
+  Check installation health, look up provider analytics history, and download,
+  restore, or delete project media. Connect DEV Community, Discord, Telegram, and
+  custom HTTP publishers using credentials from a file or stdin.
+- bb50f8d: Add identity image and website commands for projects, workspaces and channels, save a post's
+  text and several channel versions in one composition write, and undo a mistaken manual
+  publication record.
+- face0da: Publish a platform channel by hand: `channels create --profile x --execution-mode manual` keeps
+  the platform's limits, thread messages and preview while you post yourself and mark it published.
+  `channels upgrade-profile --profile <platform>` gives an existing channel published by hand with
+  generic rules the platform's profile; its drafts keep their text as the first message. Both need
+  a Postdot server that includes these channels.
+- a76490d: Add project guideline commands for reading and updating a project's shared voice, plus installation controls for guideline limits.
+- See which channels and projects use a platform application before turning it off with
+  `postdot settings provider-applications usage --application <id>`.
+- 7e4b0dc: Add offline Bash, Zsh and Fish completion for commands, options and declared choices. Generate a shell script with `postdot completion bash`, `postdot completion zsh` or `postdot completion fish`, then load it explicitly in your shell.
+
+### Patch Changes
+
+- 8e8783d: Describe the packages under Postdot's 0.x stability rules instead of as alpha software, and
+  link the stability page from the CLI README.
+- 7b7f1dd: Align public packages and validate npm trusted publishing via OIDC.
+- f0d74ee: Document the Assistant conversation runtime in `postdot diagnostics checks`. With a
+  server that supports this check, live checks and reports show where conversations
+  run and the last runtime or relay error.
+- 24eea2c: Add `postdot assistant memory list|add|edit|remove|export|clear|enable|disable` to manage the
+  preferences the Assistant remembers for you, `postdot settings assistant set --memory on|off`
+  with the four memory limits, `postdot settings assistant memory counts|erase` for administrators,
+  and the `memory:read` and `memory:write` API key actions. Requires a Postdot 0.1.0-alpha.15
+  server.
+
+  Add `postdot assistant memory status` to inspect the personal and installation switches.
+- 6d4685e: `postdot settings assistant` and `postdot settings assistant connections` accept `"images": true`
+  on a model in `--models` for an OpenAI-compatible server whose model reads images, and mark such
+  models with `[images]` when listing connections. Requires a Postdot 0.1.0-alpha.14 server.
+- 3116335: The Studio Assistant now requires approval before adding media to an existing post.
+  Approval cards show what the action affects, and external links in answers show their host.
+- 2b6c6c2: Add `posts pending-quotes list`, `posts pending-quotes add` and `posts pending-quotes remove` to
+  keep a quote from another account on a post until it is published and posted by hand.
+- 737d832: Add `publications platform-review list` and `publications platform-review resolve` to record the outcome of an uncertain action after checking the platform.
+- 83f052c: Add platform edit, pin and unpin, repost and undo repost, and like and unlike commands
+  for published channel versions. Expand remote removal beyond the initial three providers.
+  Support native quotes when saving channel drafts. X quotes and likes require the
+  installation's X API plan to allow them.
+- 36f6885: Add `postdot posts cancel --post <id>` to cancel every scheduled channel of a post in one step
+  (`--expected-publications` refuses when the scheduled set changed), and `postdot posts duplicate
+  --post <id>` to start a new draft post from a cancelled or published one. Requires a Postdot
+  0.1.0-alpha.15 server.
+- 8c1aa20: Add `postdot posts delete`, `posts restore`, `posts purge --confirm` and `posts trash` to move a
+  post to the trash, bring it back, delete it permanently and list the trash. Add `postdot projects
+  policy get|set --editors-remove-published on|off` and `postdot settings trash get|set
+  --post-retention-days <days>`, and the `publication:delete` API key action. Requires a Postdot
+  0.1.0-alpha.15 server.
+- 83f052c: Add Mastodon, Facebook and Instagram provider analytics. Expand comment snapshots,
+  replies and first comments on supported Facebook, Instagram and DEV channels.
+- 7ed2403: Release the public Postdot CLI for Node.js and Bun, with named server profiles, scoped API-key authentication, media operations and publication workflows through the existing API.
+- 76311ec: Improve package introductions, setup links and README navigation. Keep CLI connection
+  and first-draft instructions ahead of optional shell completion setup.
+- 83f052c: Expose project video retention settings and report provider-neutral upload checkpoints,
+  processing and source retention. Keep copied first comments when duplicating a post and
+  include the new publication lifecycle events in webhook responses.
+  Server errors redact credentials carried in provider request URLs and headers.
+- bd14ce2: Add `postdot publications remove-remote --publication <id> [--expected-external-id <id>] --confirm`
+  to delete a published Mastodon, X or Bluesky post on its platform, and the
+  `publication:remove_remote` API key action. Requires a Postdot 0.1.0-alpha.15 server.
+- 5106a76: Postdot Studio now shows per-conversation Assistant model usage and refreshes model and
+  conversation lists from the Assistant event stream. The Assistant CLI settings commands
+  continue to use the existing settings endpoints.
+- 40d76a4: Remove the legacy single-provider flags (`--provider`, `--server-url`, `--model`, `--models`,
+  `--context-window`, `--default-context-window`, `--api-key-file`, `--api-key-stdin`,
+  `--remove-api-key`) from `postdot settings assistant set` and remove `postdot settings assistant
+  test`. Manage provider connections with `postdot settings assistant connections
+  list|add|update|test|remove`. Add `--post <id>` to `postdot publications list`. Requires a Postdot
+  0.1.0-alpha.15 server.
+- be61abe: `posts create` and `posts compose` explain how to write threads, replies and quotes in their own
+  fields, and name the channels whose text still holds `[Post 1/3]`-style markers. The proposed
+  split is in `structureWarnings` with `--json`.
+- bb1edc5: Add manual X and LinkedIn analytics commands and provider application flags for metered
+  reads, Community Management approval, and restricted member-feed access.
+- 61b09ef: Add `postdot media retention get|set --temporary on|off` to choose whether a video moves to the
+  trash after confirmed delivery, `postdot settings media get|set` for the media budget
+  (`--max-source-bytes`, `--no-budget`) and temporary video retention (`--video-retention-days`),
+  and accept `--profile youtube` in `postdot channels create`. Requires a Postdot server with
+  YouTube publishing.
+
 ## 0.1.0-alpha.12
 
 ### Minor Changes
@@ -34,7 +133,7 @@
   with the four memory limits, `postdot settings assistant memory counts|erase` for administrators,
   and the `memory:read` and `memory:write` API key actions. Requires a Postdot 0.1.0-alpha.15
   server.
-  
+
   Add `postdot assistant memory status` to inspect the personal and installation switches.
 - 83f052c: Add platform edit, pin and unpin, repost and undo repost, and like and unlike commands
   for published channel versions. Expand remote removal beyond the initial three providers.

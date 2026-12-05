@@ -20,7 +20,7 @@ const { values: options } = parseArgs({
         standalone: { type: 'boolean', default: false },
         'node24-container': { type: 'boolean', default: false },
         'shell-completion': { type: 'boolean', default: false },
-        package: { type: 'string', default: '@postdot/cli@0.1.0-alpha.11' },
+        package: { type: 'string', default: '@postdot/cli@0.1.0-alpha.12' },
         image: {
             type: 'string',
             default:
