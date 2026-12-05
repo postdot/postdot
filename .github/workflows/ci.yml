@@ -2,100 +2,203 @@ name: CI
 
 on:
     pull_request:
+        types: [opened, synchronize, reopened, labeled, unlabeled, edited]
     push:
         branches:
             - main
             - validation/**
+            - release/**
 
 permissions:
     contents: read
 
 concurrency:
-    group: ci-${{ github.ref }}
-    cancel-in-progress: true
+    group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
     scope:
         name: Scope
         runs-on: ubuntu-latest
         outputs:
+            static: ${{ steps.scope.outputs.static }}
             product: ${{ steps.scope.outputs.product }}
+            docs: ${{ steps.scope.outputs.docs }}
+            postgres: ${{ steps.scope.outputs.postgres }}
+            recovery: ${{ steps.scope.outputs.recovery }}
             upgrade: ${{ steps.scope.outputs.upgrade }}
         steps:
-            - name: Check out repository
-              uses: actions/checkout@v6.0.2
+            - uses: actions/checkout@v6.0.2
               with:
                   fetch-depth: 0
 
-            # Documentation, agent guidance and the docs site cannot change the
-            # product runtime, so browser and container tests are skipped for them.
-            # Anything unknown, or a diff that cannot be computed, runs everything.
-            # Migrations and the server's responses decide whether an installation of the
-            # previous release still upgrades, so those changes run upgrade acceptance here
-            # instead of first failing in "Publish container release". Release branches
-            # always run it.
-            - name: Detect product changes
+            - name: Detect required checks
               id: scope
               env:
                   EVENT: ${{ github.event_name }}
-                  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-                  HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-                  HEAD_REF: ${{ github.head_ref || github.ref_name }}
+                  BASE: ${{ github.event.pull_request.base.sha }}
+                  HEAD_REF: ${{ github.head_ref }}
+                  BASE_REF: ${{ github.base_ref }}
+                  FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
               run: |
+                  static=full
                   product=true
+                  docs=true
+                  postgres=full
+                  recovery=true
                   upgrade=true
-                  range="$BASE..$HEAD"
-                  if [ "$EVENT" = pull_request ]; then
-                      range="$BASE...$HEAD"
-                  fi
-                  if files=$(git diff --no-renames --name-only "$range" -- 2>/dev/null) && [ -n "$files" ]; then
+
+                  # The checked-out PR merge commit includes the current target branch.
+                  # Only scope down after a successful, nonempty diff against that base.
+                  if [[ "$EVENT" == pull_request && "$FULL_LABEL" == false &&
+                        "$HEAD_REF" != release/* && "$BASE_REF" != release/* ]] &&
+                     git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/ci-paths" &&
+                     [[ -s "$RUNNER_TEMP/ci-paths" ]]; then
+                      static=prose
                       product=false
+                      docs=false
+                      postgres=none
+                      recovery=false
                       upgrade=false
-                      while IFS= read -r file; do
+                      while IFS= read -r -d '' file; do
+                          printf 'Changed path: %q\n' "$file"
                           case "$file" in
-                              apps/docs/*|docs/*|.agents/*|.claude/*|.autonomos/*|*.md|skills-lock.json|cspell*|.github/workflows/docs-deploy.yml) ;;
-                              *) product=true; echo "Product change: $file" ;;
+                              apps/docs/*)
+                                  docs=true
+                                  [[ "$static" != prose ]] || static=affected ;;
+                              .agents/*.md|.autonomos/*.md|.claude/*.md|docs/*.md)
+                                  ;;
+                              integrations/package.json|integrations/cli/package.json|integrations/.changeset/config.json)
+                                  # The CLI consumes integration release metadata.
+                                  static=full; product=true; postgres=full; recovery=true; upgrade=true ;;
+                              integrations/*)
+                                  # The independent npm packages workflow checks this workspace.
+                                  [[ "$static" != prose ]] || static=affected ;;
+                              e2e/fixtures/*)
+                                  # API unit tests read browser fixtures outside the Turbo graph.
+                                  static=full; product=true; postgres=full; recovery=true; upgrade=true ;;
+                              e2e/*)
+                                  [[ "$static" != prose ]] || static=affected
+                                  product=true ;;
+                              apps/web/src/components/*.test.ts|apps/web/src/components/*.test.tsx|apps/web/src/lib/*.test.ts|apps/web/src/lib/*.test.tsx|packages/ui/src/*.test.ts|packages/ui/src/*.test.tsx)
+                                  # Route files can enter the generated router regardless of suffix.
+                                  [[ "$static" != prose ]] || static=affected
+                                  [[ "$postgres" != none ]] || postgres=web ;;
+                              apps/web/*|packages/ui/*)
+                                  [[ "$static" != prose ]] || static=affected
+                                  product=true; recovery=true
+                                  [[ "$postgres" != none ]] || postgres=web ;;
+                              *)
+                                  # Docs imports the API's OpenAPI exporter outside the Turbo graph.
+                                  if [[ "$file" != */* && "$file" == *.md && "$file" != THIRD_PARTY_NOTICES.md ]]; then
+                                      continue
+                                  fi
+                                  static=full; product=true; postgres=full; recovery=true; upgrade=true ;;
                           esac
-                          case "$file" in
-                              *.md|*.test.ts|*.test.tsx) ;;
-                              packages/db/*|apps/api/*|packages/core/*|packages/auth/*|Dockerfile|.dockerignore|bun.lock|package.json|bunfig.toml|scripts/production-container-*|.github/workflows/ci.yml)
-                                  upgrade=true; echo "Upgrade-relevant change: $file" ;;
-                          esac
-                      done <<< "$files"
+                      done < "$RUNNER_TEMP/ci-paths"
                   fi
-                  case "$HEAD_REF" in release/*) upgrade=true ;; esac
-                  echo "product=$product" >> "$GITHUB_OUTPUT"
-                  echo "upgrade=$upgrade" >> "$GITHUB_OUTPUT"
+
+                  {
+                      echo "static=$static"
+                      echo "product=$product"
+                      echo "docs=$docs"
+                      echo "postgres=$postgres"
+                      echo "recovery=$recovery"
+                      echo "upgrade=$upgrade"
+                  } | tee -a "$GITHUB_OUTPUT"
+
+            - name: Check PR whitespace
+              if: github.event_name == 'pull_request'
+              env:
+                  BASE: ${{ github.event.pull_request.base.sha }}
+              run: git diff --check "$BASE" HEAD
+
+            - uses: ./.github/actions/ci-bun
+
+            - name: Check repository spelling
+              run: bun run lint:spelling
 
     static:
-        name: Static checks and build
+        name: Static checks and SQLite unit tests
+        needs: scope
+        if: needs.scope.outputs.static != 'prose'
         runs-on: ubuntu-latest
+        env:
+            TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
+            TURBO_SCM_HEAD: ${{ github.sha }}
         steps:
-            - name: Check out repository
-              uses: actions/checkout@v6.0.2
-
-            - name: Set up Bun
-              uses: oven-sh/setup-bun@v2.2.0
+            - uses: actions/checkout@v6.0.2
               with:
-                  bun-version-file: package.json
-
-            - name: Install dependencies
-              run: bun install --frozen-lockfile
+                  fetch-depth: 0
+            - uses: ./.github/actions/ci-bun
+            - uses: actions/cache@v5
+              with:
+                  path: .turbo/cache
+                  key: turbo-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+                  restore-keys: turbo-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-
 
             - name: Format, lint and types
-              run: bun run check:quick
+              env:
+                  SCOPE: ${{ needs.scope.outputs.static }}
+              run: |
+                  args=()
+                  if [[ "$SCOPE" == affected ]]; then args+=(--affected); fi
+                  bun run scripts/check-icon-buttons.ts
+                  bunx oxfmt --check scripts e2e package.json cspell.json turbo.json tsconfig.json bunfig.toml *.config.*
+                  bunx oxlint --deny-warnings scripts e2e *.config.*
+                  bunx tsc --noEmit
+                  bunx turbo run format "${args[@]}"
+                  bunx turbo run lint "${args[@]}"
+                  bunx turbo run typecheck "${args[@]}"
 
             - name: Unit tests
-              run: bun run test:unit
+              env:
+                  SCOPE: ${{ needs.scope.outputs.static }}
+              run: |
+                  args=()
+                  if [[ "$SCOPE" == affected ]]; then args+=(--affected); fi
+                  bunx turbo run test --concurrency=1 --cache=local: "${args[@]}"
+                  bun run test:scripts
 
-            - name: Build
-              run: bun run build
-
-            - name: Check anonymous JavaScript budget
-              run: bun scripts/measure-footprint.ts --web-only --check
+    build:
+        name: Build and check anonymous JavaScript budget
+        needs: scope
+        if: needs.scope.outputs.product == 'true' || needs.scope.outputs.docs == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6.0.2
+            - uses: ./.github/actions/ci-bun
+            - uses: actions/cache@v5
+              with:
+                  path: .turbo/cache
+                  key: turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+                  restore-keys: turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-
+            - name: Build product and documentation
+              env:
+                  PRODUCT: ${{ needs.scope.outputs.product }}
+              run: |
+                  if [[ "$PRODUCT" == true ]]; then
+                      bun run build
+                      bun scripts/measure-footprint.ts --web-only --check
+                  else
+                      bunx turbo run build --filter=@postdot/docs
+                  fi
+            - name: Archive the production web build
+              if: needs.scope.outputs.product == 'true'
+              run: tar -czf "$RUNNER_TEMP/web-dist.tgz" -C apps/web dist
+            - uses: actions/upload-artifact@v6
+              if: needs.scope.outputs.product == 'true'
+              with:
+                  name: web-dist
+                  path: ${{ runner.temp }}/web-dist.tgz
+                  if-no-files-found: error
+                  compression-level: 0
+                  retention-days: 7
 
     postgres:
         name: Unit tests on PostgreSQL
+        needs: scope
+        if: needs.scope.outputs.postgres != 'none'
         runs-on: ubuntu-latest
         services:
             postgres:
@@ -120,23 +223,20 @@ jobs:
             - name: Check out repository
               uses: actions/checkout@v6.0.2
 
-            - name: Set up Bun
-              uses: oven-sh/setup-bun@v2.2.0
-              with:
-                  bun-version-file: package.json
-
-            - name: Install dependencies
-              run: bun install --frozen-lockfile
+            - uses: ./.github/actions/ci-bun
 
             - name: Persistence and schema parity
+              if: needs.scope.outputs.postgres == 'full'
               working-directory: packages/db
               run: bun test
 
             - name: Authentication
+              if: needs.scope.outputs.postgres == 'full'
               working-directory: packages/auth
               run: bun test
 
             - name: API
+              if: needs.scope.outputs.postgres == 'full'
               working-directory: apps/api
               run: bun test
 
@@ -146,14 +246,16 @@ jobs:
                   (cd packages/client && bun test)
 
             - name: Release pins name the latest release
+              if: needs.scope.outputs.postgres == 'full'
               run: bun test scripts/release-pins.test.ts
 
             - name: API servers on PostgreSQL (single and several instances, profile transfer)
+              if: needs.scope.outputs.postgres == 'full'
               run: bun test scripts/postgres-profile.test.ts scripts/multi-instance.test.ts scripts/profile-transfer.test.ts
 
     e2e:
         name: Browser tests (${{ matrix.shard }}/5)
-        needs: scope
+        needs: [scope, build]
         if: needs.scope.outputs.product == 'true'
         runs-on: ubuntu-latest
         env:
@@ -169,16 +271,14 @@ jobs:
             - name: Check out repository
               uses: actions/checkout@v6.0.2
 
-            - name: Set up Bun
-              uses: oven-sh/setup-bun@v2.2.0
+            - uses: ./.github/actions/ci-bun
+
+            - uses: actions/download-artifact@v7
               with:
-                  bun-version-file: package.json
-
-            - name: Install dependencies
-              run: bun install --frozen-lockfile
-
-            - name: Build web application
-              run: bun run --cwd apps/web build
+                  name: web-dist
+                  path: ${{ runner.temp }}
+            - name: Restore the production web build
+              run: tar -xzf "$RUNNER_TEMP/web-dist.tgz" -C apps/web
 
             - name: Remove runner-only Google Chrome APT source
               run: |
@@ -187,6 +287,11 @@ jobs:
                           sudo rm -f "$source"
                       fi
                   done
+
+            - uses: actions/cache@v5
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
 
             - name: Install Playwright Chromium
               run: npx --no-install playwright install --with-deps chromium
@@ -215,13 +320,7 @@ jobs:
             - name: Check out repository
               uses: actions/checkout@v6.0.2
 
-            - name: Set up Bun
-              uses: oven-sh/setup-bun@v2.2.0
-              with:
-                  bun-version-file: package.json
-
-            - name: Install dependencies
-              run: bun install --frozen-lockfile
+            - uses: ./.github/actions/ci-bun
 
             - name: Remove runner-only Google Chrome APT source
               run: |
@@ -230,6 +329,11 @@ jobs:
                           sudo rm -f "$source"
                       fi
                   done
+
+            - uses: actions/cache@v5
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
 
             - name: Install Playwright Chromium
               run: npx --no-install playwright install --with-deps chromium
@@ -248,21 +352,26 @@ jobs:
     recovery:
         name: Production image backup and restore
         needs: scope
-        if: needs.scope.outputs.product == 'true'
+        if: needs.scope.outputs.recovery == 'true'
         runs-on: ubuntu-latest
         steps:
             - name: Check out repository
               uses: actions/checkout@v6.0.2
 
-            - name: Set up Bun
-              uses: oven-sh/setup-bun@v2.2.0
+            - uses: ./.github/actions/ci-bun
+
+            - uses: docker/setup-buildx-action@v3
+            - name: Build the recovery image
+              uses: docker/build-push-action@v6
               with:
-                  bun-version-file: package.json
-
-            - name: Install dependencies
-              run: bun install --frozen-lockfile
-
+                  context: .
+                  load: true
+                  tags: postdot:recovery
+                  cache-from: type=gha,scope=ci-image
+                  cache-to: type=gha,scope=ci-image,mode=max,ignore-error=true
             - name: Verify production image backup and restore
+              env:
+                  POSTDOT_CONTAINER_TEST_IMAGE: postdot:recovery
               run: bun run test:container:recovery
 
     upgrade:
@@ -277,8 +386,14 @@ jobs:
               with:
                   fetch-depth: 2
 
+            - uses: docker/setup-buildx-action@v3
             - name: Build the candidate image
-              run: docker build --tag postdot:upgrade-candidate .
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  load: true
+                  tags: postdot:upgrade-candidate
+                  cache-from: type=gha,scope=ci-image
 
             # A release PR updates the default after publishing. Continue testing
             # from the previous release on main through the final pins commit.
@@ -298,20 +413,23 @@ jobs:
 
     verify:
         name: Verify
-        needs: [scope, static, postgres, e2e, e2e-dev, recovery, upgrade]
+        needs: [scope, static, build, postgres, e2e, e2e-dev, recovery, upgrade]
         if: always()
         runs-on: ubuntu-latest
         steps:
-            - name: Require every needed job to pass
+            - name: Require every selected job to pass
               env:
-                  RESULTS: ${{ join(needs.*.result, ' ') }}
-                  UPGRADE_REQUIRED: ${{ needs.scope.outputs.upgrade }}
-                  UPGRADE_RESULT: ${{ needs.upgrade.result }}
+                  NEEDS: ${{ toJSON(needs) }}
               run: |
-                  echo "Results: $RESULTS"
-                  if [ "$UPGRADE_REQUIRED" = true ]; then
-                      test "$UPGRADE_RESULT" = success
-                  fi
-                  case " $RESULTS " in
-                      *" failure "*|*" cancelled "*) exit 1 ;;
-                  esac
+                  jq -e '
+                    .scope.outputs as $scope |
+                    def passed($required): .result == (if $required then "success" else "skipped" end);
+                    .scope.result == "success" and
+                    (.static | passed($scope.static != "prose")) and
+                    (.build | passed($scope.product == "true" or $scope.docs == "true")) and
+                    (.postgres | passed($scope.postgres != "none")) and
+                    (.e2e | passed($scope.product == "true")) and
+                    (."e2e-dev" | passed($scope.product == "true")) and
+                    (.recovery | passed($scope.recovery == "true")) and
+                    (.upgrade | passed($scope.upgrade == "true"))
+                  ' <<< "$NEEDS"

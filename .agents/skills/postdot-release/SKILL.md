@@ -98,7 +98,10 @@ Track the release in Autonomos.
 - Verify an anonymous GHCR pull and the GitHub Release assets
   (`compose.yaml`, `compose.env.example`, `SHA256SUMS` and the Studio archive).
 - Follow the published install guide in an empty directory. Check `/ready`, sign in
-  and create a post. Run the new CLI's `--version` and one authenticated command.
+  and create a post. The npm tarball can lag behind `npm view`. If the smoke install
+  returns a registry 404 after the version appears, retry the same pinned install
+  with backoff before diagnosing a packaging failure. Run the new CLI's `--version`
+  and one authenticated command.
 - Upgrade the team's instance using its infrastructure repository. Check `/ready`
   and Studio. Record results, deferred work, run links and digest, then hand the
   release links to the owner for announcements.

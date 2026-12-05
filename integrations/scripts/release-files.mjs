@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
@@ -80,4 +81,38 @@ export async function registryPackage(name) {
     if (response.status === 404) return null
     if (!response.ok) throw new Error(`Registry preflight failed (HTTP ${response.status})`)
     return response.json()
+}
+
+export async function waitForPublishedReleases(
+    releases,
+    readPackage = registryPackage,
+    backoff = [5, 10, 20, 40, 60, 60, 60, 60, 60, 60]
+) {
+    let pending = releases
+    for (const seconds of [0, ...backoff]) {
+        if (seconds > 0) await delay(seconds * 1000)
+        const results = await Promise.all(
+            pending.map(async release => {
+                try {
+                    const metadata = await readPackage(release.name)
+                    return metadata?.versions?.[release.version] ? null : release
+                } catch (error) {
+                    console.warn(
+                        `Registry check for ${release.name}@${release.version}: ${error.message}`
+                    )
+                    return release
+                }
+            })
+        )
+        pending = results.filter(Boolean)
+        if (pending.length === 0) return
+        console.warn(
+            `Waiting for npm visibility: ${pending.map(({ name, version }) => `${name}@${version}`).join(', ')}`
+        )
+    }
+
+    const names = pending.map(({ name, version }) => `${name}@${version}`).join(', ')
+    throw new Error(
+        `npm never confirmed ${names}. Check registry visibility and publication provenance before repairing the tags.`
+    )
 }

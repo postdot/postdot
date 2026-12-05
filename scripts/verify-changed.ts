@@ -3,8 +3,8 @@
  *
  * Reads the diff against `origin/main` (committed, staged, unstaged and untracked paths),
  * plans the proof CI would run for exactly those paths, prints each choice with its reason,
- * then runs it. PR CI remains the broad proof: the build, the footprint budget, the full
- * browser matrix and the container recovery are never run here.
+ * then runs it. CI owns the build, footprint budget and container recovery. The full
+ * browser matrix runs locally only when requested.
  *
  * Planning is a pure function of the changed paths so its classification is unit tested;
  * only `main` touches git, the file system, Docker and child processes.
@@ -43,7 +43,7 @@ export interface Plan {
     readonly kind: 'empty' | 'documentation' | 'targeted' | 'broad'
     readonly summary: string
     readonly steps: readonly Step[]
-    /** Proof this command leaves to PR CI, with the reason. */
+    /** Proof this command leaves to CI, with the reason. */
     readonly deferred: readonly string[]
 }
 
@@ -175,7 +175,7 @@ function changedScenarios(specs: readonly string[]): Step[] {
 }
 
 const LEFT_TO_CI = [
-    'production build and anonymous JavaScript budget (static job)',
+    'production build and anonymous JavaScript budget (build job)',
     'production image backup and restore (recovery job)',
 ] as const
 
@@ -445,7 +445,7 @@ export function formatPlan(plan: Plan, base: string): string {
             lines.push(`   and ${step.reasons.length - shown.length} more changed file(s)`)
     })
     if (plan.deferred.length > 0) {
-        lines.push('Left to PR CI:')
+        lines.push('Left to CI (subject to workflow scope):')
         for (const item of plan.deferred) lines.push(`  - ${item}`)
     }
     return lines.join('\n')
@@ -632,7 +632,7 @@ function main() {
             }
             console.log(`[${index + 1}/${plan.steps.length}] passed in ${seconds}s`)
         }
-        console.log('\nverify:changed passed. Push; PR CI runs the broad proof listed above.')
+        console.log('\nverify:changed passed. CI selects additional checks for this change.')
     } finally {
         stopPostgres()
     }
