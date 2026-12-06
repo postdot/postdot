@@ -25,6 +25,7 @@
         "**/.cspellcache*",
         "cspell-words.txt",
         "apps/docs/public/research/idle-memory-2026-11-12/postiz/**",
+        "containers/postdot-browser/seccomp.json",
         "licenses/*.LICENSE"
     ],
     "dictionaryDefinitions": [

@@ -127,6 +127,10 @@ const REPOSITORY_GUARDS: readonly {
             'packages/*/turbo.json',
         ],
     },
+    {
+        test: 'scripts/browser-sidecar.test.ts',
+        patterns: ['containers/postdot-browser/**', 'compose.yaml'],
+    },
 ]
 
 function isGuidance(path: string) {

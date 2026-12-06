@@ -842,6 +842,16 @@ try {
         console.log(
             'Production image started, created a media backup without server secrets, restored it, became ready, stopped gracefully with exit 0 and a released lock, and kept forced termination visible and fail-closed.'
         )
+        const browserVerify = spawnSync('bun', ['run', 'scripts/browser-container-verify.ts'], {
+            cwd: repositoryRoot,
+            stdio: 'inherit',
+        })
+        if (browserVerify.error !== undefined) throw browserVerify.error
+        if (browserVerify.status !== 0) {
+            throw new Error(
+                `Hardened browser sidecar verification failed with exit code ${browserVerify.status ?? 'unknown'}`
+            )
+        }
     }
 } finally {
     if (containerStarted) {
