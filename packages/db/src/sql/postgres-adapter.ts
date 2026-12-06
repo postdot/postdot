@@ -42,11 +42,31 @@ interface TransactionRoot {
 
 interface TransactionFrame {
     readonly root: TransactionRoot
+    readonly parent: TransactionFrame | undefined
     readonly executor: TransactionSQL
+    closed: boolean
     childActive: boolean
 }
 
 const transactionContext = new AsyncLocalStorage<TransactionFrame>()
+
+const CLOSED_TRANSACTION_MESSAGE = 'Cannot run a database operation after its transaction has ended'
+
+function isFrameClosed(frame: TransactionFrame): boolean {
+    if (frame.root.closed) return true
+    for (
+        let cursor: TransactionFrame | undefined = frame;
+        cursor !== undefined;
+        cursor = cursor.parent
+    ) {
+        if (cursor.closed) return true
+    }
+    return false
+}
+
+function closedTransactionError(): Error {
+    return new Error(CLOSED_TRANSACTION_MESSAGE)
+}
 
 const serializationFailures = new Set(['40001', '40P01'])
 
@@ -187,7 +207,7 @@ export class PostgresSqlDatabase implements SqlDatabase {
      * transaction and disappears if the connection is lost.
      */
     exclusive<T>(key: string, operation: () => Promise<T>): Promise<T> {
-        if (this.inTransaction())
+        if (this.#activeFrame() !== undefined)
             throw new Error('An exclusive section cannot run inside a transaction')
         return this.#exclusive.run(key, async () => {
             const connection = await this.#client.reserve()
@@ -206,7 +226,7 @@ export class PostgresSqlDatabase implements SqlDatabase {
     }
 
     afterCommit(callback: () => void, scope: SqlCommitScope = 'savepoint'): void {
-        const frame = this.#currentFrame()
+        const frame = this.#activeFrame()
         if (frame === undefined) callback()
         else frame.root.afterCommit.push({ callback, durable: scope === 'transaction' })
     }
@@ -217,7 +237,7 @@ export class PostgresSqlDatabase implements SqlDatabase {
         // already gives every mode the same outcome here.
         _mode: SqlTransactionMode = 'deferred'
     ): Promise<T> {
-        const frame = this.#currentFrame()
+        const frame = this.#activeFrame()
         if (frame !== undefined) return this.#savepoint(frame, operation)
 
         for (let attempt = 1; ; attempt++) {
@@ -228,12 +248,21 @@ export class PostgresSqlDatabase implements SqlDatabase {
                 else await this.#gate.acquireShared()
                 let result: T
                 try {
-                    result = (await this.#client.begin('isolation level serializable', tx =>
-                        transactionContext.run(
-                            { root, executor: tx, childActive: false },
-                            operation
-                        )
-                    )) as T
+                    result = (await this.#client.begin('isolation level serializable', async tx => {
+                        const outerFrame: TransactionFrame = {
+                            root,
+                            parent: undefined,
+                            executor: tx,
+                            closed: false,
+                            childActive: false,
+                        }
+                        try {
+                            return await transactionContext.run(outerFrame, operation)
+                        } finally {
+                            outerFrame.closed = true
+                            root.closed = true
+                        }
+                    })) as T
                 } finally {
                     root.closed = true
                     if (exclusive) this.#gate.releaseExclusive()
@@ -257,14 +286,21 @@ export class PostgresSqlDatabase implements SqlDatabase {
     }
 
     #executor(): Executor {
-        return this.#currentFrame()?.executor ?? this.#client
+        return this.#activeFrame()?.executor ?? this.#client
     }
 
     #currentFrame(): TransactionFrame | undefined {
         const frame = transactionContext.getStore()
-        return frame !== undefined && frame.root.owner === this && !frame.root.closed
+        return frame !== undefined && frame.root.owner === this && !isFrameClosed(frame)
             ? frame
             : undefined
+    }
+
+    #activeFrame(): TransactionFrame | undefined {
+        const frame = transactionContext.getStore()
+        if (frame === undefined || frame.root.owner !== this) return undefined
+        if (isFrameClosed(frame)) throw closedTransactionError()
+        return frame
     }
 
     async #savepoint<T>(frame: TransactionFrame, operation: () => Promise<T>): Promise<T> {
@@ -277,21 +313,33 @@ export class PostgresSqlDatabase implements SqlDatabase {
         const name = `postdot_sp_${++this.#savepointSequence}`
         const callbacks = root.afterCommit.length
         frame.childActive = true
+        const childFrame: TransactionFrame = {
+            root,
+            parent: frame,
+            executor,
+            closed: false,
+            childActive: false,
+        }
         try {
             await executor.unsafe(`savepoint ${name}`)
+            if (isFrameClosed(frame)) throw closedTransactionError()
             try {
-                const result = await transactionContext.run(
-                    { root, executor, childActive: false },
-                    operation
-                )
+                const result = await transactionContext.run(childFrame, operation)
+                childFrame.closed = true
+                if (isFrameClosed(frame)) throw closedTransactionError()
                 await executor.unsafe(`release savepoint ${name}`)
                 return result
             } catch (error) {
+                childFrame.closed = true
+                if (isFrameClosed(frame)) throw error
                 try {
                     await executor.unsafe(`rollback to savepoint ${name}`)
+                    if (isFrameClosed(frame)) throw error
                     await executor.unsafe(`release savepoint ${name}`)
                 } catch (cleanupError) {
-                    if (!isPostgresTransactionConflict(error)) throw cleanupError
+                    if (cleanupError === error) throw error
+                    if (!isFrameClosed(frame) && !isPostgresTransactionConflict(error))
+                        throw cleanupError
                 }
                 const kept = root.afterCommit.slice(callbacks).filter(entry => entry.durable)
                 root.afterCommit.length = callbacks
@@ -299,6 +347,7 @@ export class PostgresSqlDatabase implements SqlDatabase {
                 throw error
             }
         } finally {
+            childFrame.closed = true
             frame.childActive = false
         }
     }

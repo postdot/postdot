@@ -32,12 +32,31 @@ interface TransactionRoot {
 /** One frame per transaction or savepoint scope in the current async context. */
 interface TransactionFrame {
     readonly root: TransactionRoot
+    readonly parent: TransactionFrame | undefined
+    closed: boolean
     /** Set while a nested savepoint opened from this frame is running. */
     childActive: boolean
-    readonly children: Set<Promise<unknown>>
 }
 
 const transactionContext = new AsyncLocalStorage<TransactionFrame>()
+
+const CLOSED_TRANSACTION_MESSAGE = 'Cannot run a database operation after its transaction has ended'
+
+function isFrameClosed(frame: TransactionFrame): boolean {
+    if (frame.root.closed) return true
+    for (
+        let cursor: TransactionFrame | undefined = frame;
+        cursor !== undefined;
+        cursor = cursor.parent
+    ) {
+        if (cursor.closed) return true
+    }
+    return false
+}
+
+function closedTransactionError(): Error {
+    return new Error(CLOSED_TRANSACTION_MESSAGE)
+}
 
 class WriterGate {
     #held = false
@@ -116,13 +135,13 @@ export class SqliteSqlDatabase implements SqlDatabase {
 
     /** One process owns a SQLite database (runtime lock), so exclusion is in-process. */
     exclusive<T>(key: string, operation: () => Promise<T>): Promise<T> {
-        if (this.inTransaction())
+        if (this.#activeFrame() !== undefined)
             throw new Error('An exclusive section cannot run inside a transaction')
         return this.#exclusive.run(key, operation)
     }
 
     afterCommit(callback: () => void, scope: SqlCommitScope = 'savepoint'): void {
-        const frame = this.#currentFrame()
+        const frame = this.#activeFrame()
         if (frame === undefined) callback()
         else frame.root.afterCommit.push({ callback, durable: scope === 'transaction' })
     }
@@ -131,40 +150,33 @@ export class SqliteSqlDatabase implements SqlDatabase {
         operation: () => Promise<T>,
         mode: SqlTransactionMode = 'deferred'
     ): Promise<T> {
-        const frame = this.#currentFrame()
-        if (frame !== undefined) {
-            const child = this.#savepoint(frame, operation)
-            frame.children.add(child)
-            void child.then(
-                () => frame.children.delete(child),
-                () => frame.children.delete(child)
-            )
-            return child
-        }
+        const frame = this.#activeFrame()
+        if (frame !== undefined) return this.#savepoint(frame, operation)
 
         await this.#gate.acquire()
         const owned: TransactionRoot = { owner: this, closed: false, afterCommit: [] }
         const ownedFrame: TransactionFrame = {
             root: owned,
+            parent: undefined,
+            closed: false,
             childActive: false,
-            children: new Set(),
         }
         let result: T
         try {
             this.#client.run(`begin ${mode}`)
             try {
                 result = await transactionContext.run(ownedFrame, operation)
-                await this.#drainChildren(ownedFrame)
+                ownedFrame.closed = true
+                owned.closed = true
                 this.#client.run('commit')
             } catch (error) {
-                // Promise.all can reject while a sibling savepoint is still
-                // running. Keep ownership until it settles, so its writes
-                // cannot escape the rollback into autocommit.
-                await this.#drainChildren(ownedFrame)
+                ownedFrame.closed = true
+                owned.closed = true
                 if (this.#client.inTransaction) this.#client.run('rollback')
                 throw error
             }
         } finally {
+            ownedFrame.closed = true
             owned.closed = true
             this.#gate.release()
         }
@@ -175,13 +187,16 @@ export class SqliteSqlDatabase implements SqlDatabase {
 
     #currentFrame(): TransactionFrame | undefined {
         const frame = transactionContext.getStore()
-        return frame !== undefined && frame.root.owner === this && !frame.root.closed
+        return frame !== undefined && frame.root.owner === this && !isFrameClosed(frame)
             ? frame
             : undefined
     }
 
-    async #drainChildren(frame: TransactionFrame): Promise<void> {
-        while (frame.children.size > 0) await Promise.allSettled(frame.children)
+    #activeFrame(): TransactionFrame | undefined {
+        const frame = transactionContext.getStore()
+        if (frame === undefined || frame.root.owner !== this) return undefined
+        if (isFrameClosed(frame)) throw closedTransactionError()
+        return frame
     }
 
     async #savepoint<T>(frame: TransactionFrame, operation: () => Promise<T>): Promise<T> {
@@ -194,16 +209,23 @@ export class SqliteSqlDatabase implements SqlDatabase {
         const { root } = frame
         const callbacks = root.afterCommit.length
         frame.childActive = true
-        const childFrame: TransactionFrame = { root, childActive: false, children: new Set() }
+        const childFrame: TransactionFrame = {
+            root,
+            parent: frame,
+            closed: false,
+            childActive: false,
+        }
         try {
             this.#client.run(`savepoint ${name}`)
             try {
                 const result = await transactionContext.run(childFrame, operation)
-                await this.#drainChildren(childFrame)
+                childFrame.closed = true
+                if (isFrameClosed(frame)) throw closedTransactionError()
                 this.#client.run(`release ${name}`)
                 return result
             } catch (error) {
-                await this.#drainChildren(childFrame)
+                childFrame.closed = true
+                if (isFrameClosed(frame)) throw error
                 this.#client.run(`rollback to ${name}`)
                 this.#client.run(`release ${name}`)
                 // Callbacks registered by the rolled-back scope must not run,
@@ -214,12 +236,13 @@ export class SqliteSqlDatabase implements SqlDatabase {
                 throw error
             }
         } finally {
+            childFrame.closed = true
             frame.childActive = false
         }
     }
 
     async *#iterate<Row>(open: () => IterableIterator<Row>): AsyncGenerator<Row> {
-        if (this.#currentFrame() !== undefined) {
+        if (this.#activeFrame() !== undefined) {
             yield* open()
             return
         }
@@ -232,7 +255,13 @@ export class SqliteSqlDatabase implements SqlDatabase {
     }
 
     #execute<T>(operation: () => T): Promise<T> {
-        if (this.#currentFrame() !== undefined) {
+        let frame: TransactionFrame | undefined
+        try {
+            frame = this.#activeFrame()
+        } catch (error) {
+            return Promise.reject(error)
+        }
+        if (frame !== undefined) {
             try {
                 return Promise.resolve(operation())
             } catch (error) {

@@ -165,18 +165,91 @@ for (const engine of testEngines) {
         })
 
         test('refuses concurrent nested transactions in one transaction', async () => {
+            const entered = Promise.withResolvers<void>()
+            const release = Promise.withResolvers<void>()
+            let first!: Promise<unknown>
             await expect(
                 database.sql.transaction(async () => {
-                    await Promise.all([
-                        database.sql.transaction(async () => {
-                            await Bun.sleep(1)
-                            await insert('x')
-                        }),
-                        database.sql.transaction(() => insert('y')),
-                    ])
+                    first = database.sql.transaction(async () => {
+                        entered.resolve()
+                        await release.promise
+                        await insert('x')
+                    })
+                    await entered.promise
+                    await Promise.all([first, database.sql.transaction(() => insert('y'))])
                 })
             ).rejects.toThrow('Concurrent nested transactions are not supported')
+            release.resolve()
+            await expect(first).rejects.toThrow(
+                'Cannot run a database operation after its transaction has ended'
+            )
             expect(await values()).toEqual([])
+        })
+
+        test('refuses late nested writes after rollback', async () => {
+            const outerEntered = Promise.withResolvers<void>()
+            const outerRelease = Promise.withResolvers<void>()
+            let lateAfterOuterRollback!: Promise<unknown>
+            await expect(
+                database.sql.transaction(async () => {
+                    lateAfterOuterRollback = database.sql.transaction(async () => {
+                        outerEntered.resolve()
+                        await outerRelease.promise
+                        await insert('escaped-outer')
+                    })
+                    await outerEntered.promise
+                    throw new Error('outer rollback')
+                })
+            ).rejects.toThrow('outer rollback')
+            outerRelease.resolve()
+            await expect(lateAfterOuterRollback).rejects.toThrow(
+                'Cannot run a database operation after its transaction has ended'
+            )
+            expect(await values()).toEqual([])
+
+            const innerEntered = Promise.withResolvers<void>()
+            const innerRelease = Promise.withResolvers<void>()
+            let lateAfterSavepointRollback!: Promise<unknown>
+            await database.sql.transaction(async () => {
+                await insert('before')
+                await expect(
+                    database.sql.transaction(async () => {
+                        lateAfterSavepointRollback = (async () => {
+                            innerEntered.resolve()
+                            await innerRelease.promise
+                            await insert('escaped-savepoint')
+                        })()
+                        await innerEntered.promise
+                        throw new Error('savepoint rollback')
+                    })
+                ).rejects.toThrow('savepoint rollback')
+                innerRelease.resolve()
+                await expect(lateAfterSavepointRollback).rejects.toThrow(
+                    'Cannot run a database operation after its transaction has ended'
+                )
+                await insert('after')
+            })
+            expect(await values()).toEqual(['before', 'after'])
+        })
+
+        test('refuses late nested writes after commit', async () => {
+            const entered = Promise.withResolvers<void>()
+            const release = Promise.withResolvers<void>()
+            let lateAfterCommit!: Promise<unknown>
+            await database.sql.transaction(async () => {
+                await insert('committed')
+                lateAfterCommit = (async () => {
+                    entered.resolve()
+                    await release.promise
+                    await insert('after-commit')
+                })()
+                await entered.promise
+            })
+            release.resolve()
+            await expect(lateAfterCommit).rejects.toThrow(
+                'Cannot run a database operation after its transaction has ended'
+            )
+            expect(await values()).toEqual(['committed'])
         })
 
         test('keeps concurrent top-level transactions atomic', async () => {
