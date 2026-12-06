@@ -14,6 +14,8 @@ import {
 } from '@postdot/custom-http'
 import {
     createAssistantConversationStore,
+    createAssistantSearchStore,
+    type AssistantSearchStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createResourceLifecycleStore,
@@ -343,12 +345,14 @@ function createDomainApp({
     telegramFetcher,
     devtoFetcher,
     assistantMemory,
+    assistantSearch,
     guidelines,
 }: PostdotAppOptions & {
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
     assistantMemory?: AssistantMemoryService
+    assistantSearch?: AssistantSearchStore
 }) {
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
@@ -600,6 +604,7 @@ function createDomainApp({
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
+                ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 recovery,
                 manualStore,
                 publisher,
@@ -780,7 +785,9 @@ export function createApp({
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
         onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
     })
+    const assistantSearch = createAssistantSearchStore(database)
     const assistantMemory = createAssistantMemoryService({
+        eraseConversationSearch: assistantSearch.erase,
         store: memoryStore,
         access: assistantAccess,
         projectActive: async projectId => (await lifecycle.projectState(projectId)) === 'active',
@@ -805,6 +812,7 @@ export function createApp({
     ): AssistantRuntime {
         return createAssistantRuntime({
             conversations: createAssistantConversationStore(database),
+            search: assistantSearch,
             settings: settings.settings,
             credentials: createAssistantCredentials({
                 auth,
@@ -900,6 +908,7 @@ export function createApp({
         assistantRelay: relay,
         assistantState,
         assistantMemory,
+        ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
         notifications,
         emailAlerts,

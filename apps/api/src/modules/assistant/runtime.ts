@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, rm, stat } from 'node:fs/promises'
+import { mkdir, opendir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { setImmediate } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 
 import type { JsonValue } from '@earendil-works/chord/json'
@@ -22,7 +23,11 @@ import {
     type AssistantMemorySnapshot,
 } from '@postdot/core'
 // Type-only: erased at build time, so pi is not loaded until first use.
-import type { AssistantConversationRow, AssistantConversationStore } from '@postdot/db'
+import type {
+    AssistantConversationRow,
+    AssistantConversationStore,
+    AssistantSearchStore,
+} from '@postdot/db'
 
 import { GuidelineError, type ProjectGuidelineService } from '../projects/guidelines'
 import {
@@ -38,6 +43,7 @@ import {
     resolveAssistantToolProject,
     type AssistantApi,
 } from './assistant-tools'
+import { indexAssistantTranscript } from './conversation-search'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
 import {
@@ -120,6 +126,7 @@ import {
 export interface AssistantRuntimeOptions {
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly conversations: AssistantConversationStore
+    readonly search?: AssistantSearchStore
     readonly credentials: AssistantCredentials
     readonly directory: string
     /** On a shared volume, use rollback journaling so a successor can run on another host. */
@@ -259,6 +266,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const now = options.now ?? Date.now
     const idleCloseMs = options.idleCloseMs ?? 10 * 60_000
     const index = options.conversations
+    const search = options.search
     let tail: Promise<unknown> = Promise.resolve()
     let closing: Promise<void> | undefined
     let storageCloseFailed = false
@@ -364,6 +372,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             current.defaultConnectionId,
             null
         )
+        await syncSearch({ userId, id: 'legacy' }).catch(report)
     }
 
     async function row(userId: string, id: string): Promise<AssistantConversationRow> {
@@ -1118,6 +1127,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 if (activity) {
                     const last = latestAssistantMessageTime(value.entries)
                     if (last > 0) await index.activity(userId, id, last)
+                    await syncSearch({ userId, id }).catch(report)
                 }
                 if (activity || (pending !== undefined && pending !== pendingApproval))
                     notifyHistory(userId)
@@ -1241,6 +1251,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     async function remove(userId: string, id: string): Promise<void> {
         await row(userId, id)
         await close(keyFor(userId, id))
+        // Remove searchable copies before unlinking, even if deleting the record later fails.
+        await search?.discard({ userId, id })
         const file = storageFile(userId, id)
         await Promise.all(
             ['', '-wal', '-shm', '-journal'].map(suffix => rm(file + suffix, { force: true }))
@@ -1268,6 +1280,64 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             // Reporting never breaks the sweep.
         }
     }
+
+    async function syncSearch(key: { userId: string; id: string }) {
+        if (search === undefined) return
+        const file = storageFile(key.userId, key.id)
+        while (await indexAssistantTranscript(search, key, file)) await setImmediate()
+    }
+
+    async function adoptLegacySearch() {
+        const directory = await opendir(options.directory).catch(error => {
+            if (error.code !== 'ENOENT') throw error
+            return null
+        })
+        if (directory === null) return
+        for await (const entry of directory) {
+            if (closing !== undefined) return
+            const owner = /^([A-Za-z0-9_-]+)\.sqlite$/.exec(entry.name)?.[1]
+            if (owner !== undefined && entry.isFile())
+                await serialize(() => adopt(owner)).catch(report)
+        }
+    }
+
+    let backfilling = false
+    async function backfillSearch() {
+        if (search === undefined || backfilling || options.settings.current() === undefined) return
+        backfilling = true
+        try {
+            await adoptLegacySearch()
+            let after: { userId: string; id: string } | undefined
+            while (closing === undefined) {
+                const keys = await serialize(() => search.page(after))
+                if (keys.length === 0) return
+                for (const key of keys) {
+                    if (closing !== undefined) return
+                    const file = storageFile(key.userId, key.id)
+                    try {
+                        let more: boolean
+                        do {
+                            more = await serialize(() =>
+                                indexAssistantTranscript(search, key, file)
+                            )
+                            await setImmediate()
+                        } while (more && closing === undefined)
+                    } catch (error) {
+                        report(error)
+                    }
+                }
+                after = keys.at(-1)
+            }
+        } finally {
+            backfilling = false
+            if (closing === undefined) {
+                for (const watch of workspaceWatches) watch.notify('history')
+            }
+        }
+    }
+
+    // Repeat the bounded scan to recover a crash between committing a turn and indexing it.
+    queueMicrotask(() => void backfillSearch().catch(report))
 
     // Closes quiet harnesses each minute; deletes conversations past the retention each hour.
     let minutes = 0
@@ -1298,7 +1368,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 if (assistant && (await isRunning(assistant))) continue
                 await remove(record.userId, record.id)
             }
-        }).catch(report)
+        })
+            .then(backfillSearch)
+            .catch(report)
     }, 60_000)
     sweep.unref?.()
 

@@ -1322,7 +1322,7 @@
     "api_keys_actions_admin_group": "Administration and keys",
     "api_keys_admin_role_required": "Requires installation administrator role",
     "api_keys_anti_escalation_notice": "A key can never do more than you can.",
-    "api_keys_all_projects_required_notice": "Workspace and installation administration require “All projects” scope and are blocked on project-scoped keys.",
+    "api_keys_all_projects_required_notice": "These actions require “All projects”.",
     "api_keys_edit_actions": "Edit actions",
     "api_keys_edit_actions_title": "API key actions",
     "api_keys_save_actions": "Save actions",
@@ -3179,7 +3179,7 @@
     "common_unsaved_changes": "You have unsaved changes",
     "assistant_new_conversation": "New conversation",
     "assistant_untitled_conversation": "Untitled conversation",
-    "assistant_search_titles": "Search conversation titles",
+    "assistant_search_conversations": "Search conversations",
     "assistant_history_pinned": "Pinned",
     "assistant_history_today": "Today",
     "assistant_history_week": "This week",
@@ -3510,6 +3510,7 @@
     "memory_manage": "Actions for this preference",
     "memory_edit_title": "Edit preference",
     "memory_delete_title": "Delete this preference?",
+    "memory_search_erasure": "Earlier messages are removed from search.",
     "memory_delete_all_title": "Delete all your preferences?",
     "memory_delete_all_description": [
         {
@@ -3601,6 +3602,7 @@
     "assistant_action_remember": "Save a preference",
     "assistant_action_forget": "Delete preferences",
     "assistant_action_list_memories": "Read saved preferences",
+    "api_keys_action_read_conversations": "Read your Assistant conversations",
     "api_keys_action_read_memory": "Read your Assistant memory",
     "api_keys_action_write_memory": "Change your Assistant memory",
     "webhook_event_post_deleted": "Post deleted",

@@ -7,6 +7,9 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [x] **[AI-759]** Search Assistant conversations by content `Priority: 🟠` `Complexity: L` #198
+  [Worklog](worklogs/2026-12-06-AI-759.md)
+
 - [x] **[OPS-169]** Document encrypted backups and hybrid TLS `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-05-OPS-169.md)
 

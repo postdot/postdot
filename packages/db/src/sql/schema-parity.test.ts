@@ -52,6 +52,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0035_post_pending_quotes',
                     '0036_clear_oidc_account_tokens',
                     '0037_stored_secret_key',
+                    '0038_assistant_conversation_search',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

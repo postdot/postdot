@@ -46,10 +46,17 @@ same transcript in every tab.
 ## Find a conversation
 
 Choose **New conversation** in the Assistant sidebar. On a phone, open the menu to see the
-sidebar. The model names the conversation after the first exchange. Search titles in the
-sidebar, or use a conversation's menu to rename, pin or delete it. A dot marks a conversation
-with an approval waiting. To delete all conversations, open **Settings**, **Account**,
-then choose **Delete all conversations**.
+sidebar. The model names the conversation after the first exchange. Type a title or a word you
+remember in **Search conversations**. Title matches appear first. Choose a result with an
+excerpt to jump to that message. After an upgrade, older conversations appear in message
+search as Postdot indexes them.
+
+Use a conversation’s menu to rename, pin or delete it. A dot marks an approval waiting. To delete
+all conversations, open **Settings**, **Account**, and choose **Delete all conversations**.
+
+From the CLI, run `postdot assistant search "spring newsletter"`. The search also works through
+the [Assistant search API](/docs/reference/assistant/searchAssistantConversations) and the MCP
+tool `search_assistant_conversations`.
 
 Choose a model beside the composer. When several providers are connected, filter by provider
 on the side or search models by name. When the chosen provider and model support reasoning
@@ -280,7 +287,8 @@ Assistant memory is off by default. To let members use it:
 
 Each member still turns memory on for themselves. Turning it off for the installation stops reading
 and saving at once and keeps the saved preferences, so turning it on again restores them.
-**Delete all memories** erases every member's preferences after a confirmation.
+**Delete all memories** erases every member’s preferences and removes earlier messages from
+conversation search. The transcripts stay in the Assistant sidebar.
 
 Administrators see how many preferences each member saved, never their text. In **Settings →
 Installation → Access**, a member's menu offers **Delete Assistant memory**, for an erasure request

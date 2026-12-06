@@ -45,9 +45,32 @@ function line(entry: MemoryLine): string {
  * apply. API keys need `memory:read` or `memory:write` unless they allow every action.
  */
 export function registerAssistantMemoryCommands(program: Command) {
-    const memory = program
+    const assistant = program
         .command('assistant')
-        .description('Your Assistant: the preferences it remembers for you.')
+        .description('Search your Assistant conversations and manage saved preferences.')
+
+    assistant
+        .command('search <query>')
+        .description('Search the titles and messages of your Assistant conversations.')
+        .action(async (query: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.assistant.search.get({ query: { q: query } })
+            )
+            output(
+                body,
+                body.conversations
+                    .map(row =>
+                        [row.id, row.title, row.messageId ?? '', row.snippet ?? '']
+                            .map(value => value.replace(/\p{Cc}/gu, ' '))
+                            .join('\t')
+                    )
+                    .join('\n') || 'No matching conversations.',
+                options
+            )
+        })
+
+    const memory = assistant
         .command('memory')
         .description('List, add, change or delete the preferences the Assistant applies for you.')
 

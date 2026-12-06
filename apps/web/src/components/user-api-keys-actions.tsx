@@ -23,6 +23,7 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'media:permanently_delete',
     'analytics:refresh',
     'webhook:manage',
+    'conversation:read',
     'memory:read',
     'memory:write',
     'guidelines:read',
@@ -84,6 +85,8 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.guideline_cap_read()
         case 'guidelines:write':
             return m.guideline_cap_write()
+        case 'conversation:read':
+            return m.api_keys_action_read_conversations()
         case 'memory:read':
             return m.api_keys_action_read_memory()
         case 'memory:write':
@@ -112,7 +115,8 @@ export function ApiKeyActionAccessFieldset({
         scope === 'selected' &&
         projectScope === 'selected' &&
         (selectedCapabilities.includes('workspace:manage') ||
-            selectedCapabilities.includes('instance:admin'))
+            selectedCapabilities.includes('instance:admin') ||
+            selectedCapabilities.includes('conversation:read'))
     const showAntiEscalationNotice =
         scope === 'all' || selectedCapabilities.includes('api_key:manage')
 

@@ -11,6 +11,7 @@ import {
 import {
     assistantRequest,
     type AssistantHistoryRow,
+    type AssistantSearchResult,
     type AssistantModel,
     type AssistantPickerConnection,
     type AssistantReasoningLevel,
@@ -119,17 +120,26 @@ function useWorkspace(userId: string) {
     const [drafts, setDrafts] = useState<Record<string, string>>({})
     const [selected, setSelected] = useState<string>()
     const [historySearch, setHistorySearch] = useState('')
+    const [searchQuery, setSearchQuery] = useState('')
+    const [messageTarget, setMessageTarget] = useState<{ id: string; messageId: string }>()
+    const trimmedSearch = historySearch.trim()
+    useEffect(() => {
+        const timeout = setTimeout(() => setSearchQuery(trimmedSearch), 200)
+        return () => clearTimeout(timeout)
+    }, [trimmedSearch])
     const history = useQuery({
         queryKey: historyKey,
         enabled,
         queryFn: () => assistantRequest<{ conversations: AssistantHistoryRow[] }>('/conversations'),
     })
+    const searching = enabled && trimmedSearch !== '' && searchQuery === trimmedSearch
     const results = useQuery({
-        queryKey: ['assistant-history-search', userId, historySearch],
-        enabled: enabled && historySearch !== '',
-        queryFn: () =>
-            assistantRequest<{ conversations: AssistantHistoryRow[] }>(
-                `/conversations?q=${encodeURIComponent(historySearch)}`
+        queryKey: ['assistant-history-search', userId, searchQuery],
+        enabled: searching,
+        queryFn: ({ signal }) =>
+            assistantRequest<{ conversations: AssistantSearchResult[] }>(
+                `/search?q=${encodeURIComponent(searchQuery)}`,
+                { signal }
             ),
     })
     // A refetch of a status that never loaded reads as loading again: keep the last decision so
@@ -244,9 +254,10 @@ function useWorkspace(userId: string) {
     }
     async function refreshHistory() {
         await history.refetch()
-        if (historySearch) await results.refetch()
+        if (searching) await results.refetch()
     }
-    function selectConversation(id: string) {
+    function selectConversation(id: string, messageId?: string) {
+        setMessageTarget(messageId === undefined ? undefined : { id, messageId })
         readingPosition.current = Infinity
         setPendingSend(current => (current?.id === id ? current : null))
         setSelected(id)
@@ -485,8 +496,11 @@ function useWorkspace(userId: string) {
         },
         refreshStatus: status.refetch,
         invalidateStatus: () => client.invalidateQueries({ queryKey: statusKey, exact: true }),
-        history: historySearch ? (results.data?.conversations ?? []) : conversations,
-        historyError: history.isError || (historySearch !== '' && results.isError),
+        history: conversations,
+        historyError: trimmedSearch === '' ? history.isError : searching && results.isError,
+        searchResults: searching ? (results.data?.conversations ?? []) : [],
+        searchPending: enabled && trimmedSearch !== '' && (!searching || results.isPending),
+        messageTarget: messageTarget?.id === conversationId ? messageTarget : undefined,
         historySearch,
         setHistorySearch,
         active,

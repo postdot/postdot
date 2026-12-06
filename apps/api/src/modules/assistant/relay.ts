@@ -66,7 +66,7 @@ interface AssistantRelayOptions {
     readonly streamIdleTimeoutMs?: number
 }
 
-const assistantMemoryPath = /^\/api\/assistant\/(?:memories|memory-settings)(?:\/|$)/
+const sharedAssistantPath = /^\/api\/assistant\/(?:memories|memory-settings|search)(?:\/|$)/
 
 function isAssistantRoot(path: string) {
     return path === '/api/assistant' || path === '/api/assistant/'
@@ -266,8 +266,8 @@ export function createAssistantRelay(options: AssistantRelayOptions) {
         intercept(request: Request): Response | Promise<Response> | undefined {
             const { pathname, search } = new URL(request.url)
             if (!isAssistantRoot(pathname) && !pathname.startsWith('/api/assistant/')) return
-            // Memory lives in the database: every server answers it, with sessions or API keys.
-            if (assistantMemoryPath.test(pathname)) return
+            // Every server can serve shared database reads with sessions or API keys.
+            if (sharedAssistantPath.test(pathname)) return
             const path = pathname + search
             const statusRequest = request.method === 'GET' && isAssistantRoot(pathname)
             const forwarded = request.headers.get(relayHeader)

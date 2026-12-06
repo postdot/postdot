@@ -51,6 +51,17 @@ export async function describeSchema(database: DatabaseHandle): Promise<SchemaDe
         : describeSqlite(database)
 }
 
+// The logical search tables match across engines. Each engine has its own FTS machinery.
+const sqliteSearchObjects = new Set([
+    'assistant_search_fts',
+    'assistant_search_fts_data',
+    'assistant_search_fts_idx',
+    'assistant_search_fts_docsize', // cspell:disable-line
+    'assistant_search_fts_config',
+    'assistant_search_fts_insert',
+    'assistant_search_fts_delete',
+])
+
 const ignoredTables = new Set(['postdot_migrations', '__drizzle_migrations'])
 
 async function describeSqlite(database: DatabaseHandle): Promise<SchemaDescription> {
@@ -61,8 +72,11 @@ async function describeSqlite(database: DatabaseHandle): Promise<SchemaDescripti
              where name not like 'sqlite_%' and sql is not null order by name`
         )
         .all()
+    const portableObjects = objects.filter(object => !sqliteSearchObjects.has(object.name))
     const tables: Record<string, TableDescription> = {}
-    for (const object of objects.filter(o => o.type === 'table' && !ignoredTables.has(o.name))) {
+    for (const object of portableObjects.filter(
+        o => o.type === 'table' && !ignoredTables.has(o.name)
+    )) {
         const columns = await sql
             .statement<{
                 name: string
@@ -118,7 +132,7 @@ async function describeSqlite(database: DatabaseHandle): Promise<SchemaDescripti
         }
     }
     const views: Record<string, readonly string[]> = {}
-    for (const view of objects.filter(o => o.type === 'view')) {
+    for (const view of portableObjects.filter(o => o.type === 'view')) {
         views[view.name] = (
             await sql
                 .statement<{ name: string }>(`select name from pragma_table_info('${view.name}')`)
@@ -128,7 +142,7 @@ async function describeSqlite(database: DatabaseHandle): Promise<SchemaDescripti
     return {
         tables,
         views,
-        triggers: objects
+        triggers: portableObjects
             .filter(o => o.type === 'trigger')
             .map(o => o.name)
             .sort(),
@@ -222,6 +236,7 @@ async function describePostgres(database: DatabaseHandle): Promise<SchemaDescrip
             .all(table.name)
         const indexes: Record<string, IndexDescription> = {}
         for (const index of indexRows) {
+            if (index.name === 'assistant_search_fts_idx') continue
             const list = firstParenthesized(index.definition)
             indexes[index.name] = {
                 unique: index.unique === 1,

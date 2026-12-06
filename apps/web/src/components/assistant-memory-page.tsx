@@ -103,6 +103,7 @@ export function AssistantMemoryPage() {
     })
 
     const entries = memories.data?.memories ?? []
+    const count = entries.length
     const groups = useMemo(() => {
         const byScope = new Map<string, AssistantMemory[]>()
         for (const entry of entries) {
@@ -397,7 +398,7 @@ export function AssistantMemoryPage() {
                     memories.isError ? null : (
                         <SettingsLoadingState label={m.common_loading()} />
                     )
-                ) : entries.length === 0 ? (
+                ) : count === 0 ? (
                     <EmptyState
                         illustration="data"
                         title={m.memory_empty_title()}
@@ -623,7 +624,10 @@ export function AssistantMemoryPage() {
                         </DialogTitle>
                         <DialogDescription>
                             {toDelete === 'all' ? (
-                                m.memory_delete_all_description({ count: entries.length })
+                                <>
+                                    {m.memory_delete_all_description({ count })}{' '}
+                                    {m.memory_search_erasure()}
+                                </>
                             ) : (
                                 <bdi>{toDelete?.statement}</bdi>
                             )}
@@ -644,11 +648,16 @@ export function AssistantMemoryPage() {
                             variant="destructive"
                             disabled={pending}
                             onClick={() =>
-                                void run(() =>
-                                    toDelete === 'all'
-                                        ? api.clearAssistantMemories()
-                                        : api.deleteAssistantMemory(toDelete!.id)
-                                ).then(done => {
+                                void run(async () => {
+                                    if (toDelete === 'all') {
+                                        await api.clearAssistantMemories()
+                                        await client.invalidateQueries({
+                                            queryKey: ['assistant-history-search'],
+                                        })
+                                    } else {
+                                        await api.deleteAssistantMemory(toDelete!.id)
+                                    }
+                                }).then(done => {
                                     if (done) setToDelete(null)
                                 })
                             }>

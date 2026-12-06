@@ -1,4 +1,5 @@
 import {
+    displayAssistantReferences,
     isProjectGuidelineSnapshot,
     readAssistantBlock,
     type AssistantApprovalSnapshot,
@@ -123,6 +124,32 @@ function textOf(content: unknown): string {
         .filter(part => isRecord(part) && part.type === 'text' && typeof part.text === 'string')
         .map(part => (part as { text: string }).text)
         .join('')
+}
+
+/**
+ * Search accepts only visible text from committed turns. Provider errors, thinking,
+ * tool arguments and results, context lines and compaction summaries stay out.
+ */
+export function assistantIndexedText(entry: unknown): { text: string; timestamp: number } | null {
+    if (!isRecord(entry) || !Array.isArray(entry.model)) return null
+    const message = entry.model[0]
+    if (!isRecord(message) || typeof message.timestamp !== 'number') return null
+    if (
+        !(entry.kind === 'pi.user' && message.role === 'user') &&
+        !(
+            entry.kind === 'pi.assistant' &&
+            message.role === 'assistant' &&
+            message.stopReason !== 'error' &&
+            message.stopReason !== 'aborted'
+        )
+    )
+        return null
+    const text = textOf(message.content)
+        .replace(contextPrefix, '')
+        .replace(notePrefix, '')
+        .replace(/^\[Studio choice: \d+\]\n/, '')
+        .trim()
+    return text ? { text: displayAssistantReferences(text), timestamp: message.timestamp } : null
 }
 
 function thinkingOf(content: unknown): {

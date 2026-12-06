@@ -213,7 +213,8 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                         <DialogDescription>
                             {m.memory_settings_delete_all_description({
                                 count: saved.entryCount,
-                            })}
+                            })}{' '}
+                            {m.memory_search_erasure()}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

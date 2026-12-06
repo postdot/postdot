@@ -1499,6 +1499,7 @@ describe('Postdot API', () => {
                 '/api/assistant/memories/{memoryId}',
                 '/api/assistant/memory-settings',
                 '/api/settings/assistant/memories',
+                '/api/assistant/search',
                 '/api/access',
                 '/api/access/members',
                 '/api/access/members/{userId}',

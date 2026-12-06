@@ -239,13 +239,28 @@ export function AssistantConversation({
     const sendingRef = useRef(false)
     const transcript = useRef<HTMLDivElement>(null)
 
+    const messageTarget = workspace.messageTarget
+    const reachedTarget = useRef<typeof messageTarget>(undefined)
+
     useLayoutEffect(() => {
         const element = transcript.current
-        if (visible && element)
-            element.scrollTop = Number.isFinite(readingPosition.current)
-                ? readingPosition.current
-                : element.scrollHeight
-    }, [visible, readingPosition, state, workspace.pendingSendStartedAt])
+        if (!visible || !element) return
+        if (messageTarget !== undefined && messageTarget !== reachedTarget.current) {
+            const message = element.querySelector<HTMLElement>(
+                `[data-assistant-message="${CSS.escape(messageTarget.messageId)}"]`
+            )
+            if (message === null) return
+            reachedTarget.current = messageTarget
+            message.focus({ preventScroll: true })
+            element.scrollTop +=
+                message.getBoundingClientRect().top - element.getBoundingClientRect().top - 16
+            readingPosition.current = element.scrollTop
+            return
+        }
+        element.scrollTop = Number.isFinite(readingPosition.current)
+            ? readingPosition.current
+            : element.scrollHeight
+    }, [visible, readingPosition, state, workspace.pendingSendStartedAt, messageTarget])
 
     async function send(event?: FormEvent, choice?: { entryId: string; option: string }) {
         event?.preventDefault()
@@ -711,7 +726,10 @@ function EntryRow({
         )
     if (entry.role === 'user') {
         return (
-            <li className="ml-8 flex flex-col items-end gap-1.5 self-end">
+            <li
+                data-assistant-message={entry.id}
+                tabIndex={-1}
+                className="ml-8 flex flex-col items-end gap-1.5 self-end">
                 <AssistantUserMessage text={entry.text} />
             </li>
         )
@@ -723,7 +741,7 @@ function EntryRow({
             </li>
         ) : null
     return (
-        <li>
+        <li data-assistant-message={entry.id} tabIndex={-1}>
             <AssistantMarkdown text={displayAssistantReferences(entry.text)} />
         </li>
     )

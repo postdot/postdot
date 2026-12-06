@@ -636,3 +636,5 @@ export { createPublicationRemoteEditStore } from './publication-remote-edit-stor
 export { createPublicationRemotePinStore } from './publication-remote-pin-store'
 
 export { createPublicationPlatformReviewStore } from './publication-platform-review-store'
+
+export { createAssistantSearchStore, type AssistantSearchStore } from './assistant-search-store'

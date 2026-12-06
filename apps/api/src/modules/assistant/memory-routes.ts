@@ -282,7 +282,9 @@ export function registerAssistantMemoryRoutes<const Routes extends Record<string
                     operationId: 'clearAssistantMemories',
                     summary: "Delete all the caller's Assistant preferences",
                     description:
-                        'Hard-deletes every saved preference of the caller at once. Requires `confirm=true`.',
+                        'Hard-deletes the caller’s preferences and removes earlier messages from ' +
+                        'conversation search for an all-projects key or a session. ' +
+                        'Requires `confirm=true`.',
                     tags: ['Assistant memory'],
                 },
             },
@@ -536,7 +538,9 @@ export function registerAssistantMemoryRoutes<const Routes extends Record<string
                     operationId: 'eraseAssistantMemories',
                     summary: "Erase one member's Assistant memory, or everyone's",
                     description:
-                        'For an erasure request or offboarding: with `userId`, deletes that member’s preferences; without it, deletes every member’s. Requires `confirm=true`.',
+                        'Deletes preferences and removes earlier messages from search ' +
+                        'for the member specified by `userId` or every member when omitted. ' +
+                        'Requires `confirm=true`.',
                     tags: ['Configuration'],
                 },
             },
