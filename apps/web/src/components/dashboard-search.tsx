@@ -107,7 +107,8 @@ export function DashboardSearch({
     workspaceId: string | null
 }) {
     const navigate = useNavigate()
-    const { isInstanceAdmin, onWorkspaceChange, projects, workspaces } = useDashboardGlobal()
+    const { enabledLabsFeatures, isInstanceAdmin, onWorkspaceChange, projects, workspaces } =
+        useDashboardGlobal()
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
     const [scope, setScope] = useState<SearchScope>('all')
@@ -187,6 +188,7 @@ export function DashboardSearch({
     }, [open, needle, selectedProject, searchesContent, searchKind, attempt])
 
     const viewer: SettingsViewer = {
+        enabledLabsFeatures,
         isInstanceAdmin,
         projectId,
         projectRole,

@@ -415,6 +415,24 @@ export const api = {
         return unwrap(await client.api.settings.assistant.transcription.test.post(input))
     },
 
+    async getWebSearchSettings() {
+        return unwrap(await client.api.settings.assistant['web-search'].get())
+    },
+
+    async saveWebSearchSettings(
+        input: Parameters<(typeof client.api.settings)['assistant']['web-search']['put']>[0]
+    ) {
+        return unwrap(await client.api.settings.assistant['web-search'].put(input))
+    },
+
+    async testWebSearchSettings(
+        input: Parameters<
+            (typeof client.api.settings)['assistant']['web-search']['test']['post']
+        >[0]
+    ) {
+        return unwrap(await client.api.settings.assistant['web-search'].test.post(input))
+    },
+
     // Assistant memory (ADR-106): the person's own preferences.
     async listAssistantMemories(project?: string) {
         return unwrap(

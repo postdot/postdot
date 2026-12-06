@@ -51,6 +51,17 @@ export function createInstallationTranscriptionSettingsStore(
     })
 }
 
+/** Assistant web search: the search service, its key and the SearXNG address (SPEC-019). */
+export function createInstallationWebSearchSettingsStore(
+    database: DatabaseHandle,
+    cipher: SecretCipher
+) {
+    return createEncryptedSettingsStore(database, cipher, {
+        table: 'installation_web_search_settings',
+        purpose: 'web-search-configuration',
+    })
+}
+
 /** One encrypted JSON record per installation, read and replaced as a whole. */
 function createEncryptedSettingsStore(
     database: DatabaseHandle,
@@ -61,6 +72,7 @@ function createEncryptedSettingsStore(
             | 'installation_oidc_settings'
             | 'installation_assistant_settings'
             | 'installation_transcription_settings'
+            | 'installation_web_search_settings'
         readonly purpose: string
     }
 ) {

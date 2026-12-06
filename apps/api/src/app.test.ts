@@ -35,6 +35,8 @@ import {
     createTranscriptionSettingsService,
     type TranscriptionSettingsService,
 } from './modules/assistant/transcription'
+import { createWebPageFetcher } from './modules/assistant/web-fetch'
+import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
 import { createEmailSettingsService, type EmailSettingsService } from './modules/email/settings'
 import { createPostdotMetrics } from './modules/metrics/metrics'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
@@ -151,6 +153,7 @@ async function createFixture(
         }
         readonly allowAdditionalSignups?: boolean
         readonly transcription?: TranscriptionSettingsService
+        readonly webSearch?: NonNullable<Parameters<typeof createApp>[0]['assistant']>['webSearch']
         readonly assistant?: Parameters<typeof createApp>[0]['assistant']
     } = {}
 ) {
@@ -208,6 +211,7 @@ async function createFixture(
                           memoryStore: createAssistantMemoryStore(database),
                       }),
                       transcription: options.transcription,
+                      ...(options.webSearch === undefined ? {} : { webSearch: options.webSearch }),
                       people: {} as AssistantPeopleStore,
                       directory: 'assistant',
                       origin: baseURL,
@@ -1494,6 +1498,8 @@ describe('Postdot API', () => {
                 '/api/settings/assistant/models',
                 '/api/settings/assistant/transcription',
                 '/api/settings/assistant/transcription/test',
+                '/api/settings/assistant/web-search',
+                '/api/settings/assistant/web-search/test',
                 '/api/assistant/memories',
                 '/api/assistant/memories/export',
                 '/api/assistant/memories/{memoryId}',
@@ -6908,6 +6914,136 @@ it('lets administrators configure dictation through the API without exposing the
                 })
             ).status
         ).toBe(403)
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('lets only administrators configure web search behind its labs switch, and never returns the key', async () => {
+    const transcription = await createTranscriptionSettingsService({ store: memoryStore() })
+    const searched: string[] = []
+    const network = {
+        resolveHostname: async () => [{ address: '203.0.114.10', family: 4 as const }],
+        requester: {
+            async request(input: { readonly url: URL }) {
+                searched.push(input.url.origin)
+                return {
+                    status: 200,
+                    headers: { 'content-type': 'application/json' },
+                    body: '{"results":[{"title":"A","url":"https://a.example/","snippet":"s","site_name":"A"}]}',
+                    bodyTruncated: false,
+                }
+            },
+        },
+    }
+    const settings = await createWebSearchSettingsService({ store: memoryStore() })
+    const { app, access, database } = await createFixture({
+        transcription,
+        webSearch: {
+            settings,
+            searcher: createWebSearcher({ network }),
+            pages: createWebPageFetcher({ ownOrigins: [baseURL] }),
+        },
+        allowAdditionalSignups: true,
+    })
+    try {
+        const cookie = await signUp(app, 'search-admin@postdot.local')
+        const path = '/api/settings/assistant/web-search'
+        const input = {
+            provider: 'tinyfish',
+            searxngUrl: '',
+            apiKey: 'FAKE_SEARCH_KEY',
+        }
+        const labs = (enabled: boolean) =>
+            jsonRequest(app, '/api/settings/labs', cookie, {
+                method: 'PUT',
+                body: JSON.stringify({ features: [{ id: 'assistant-web-search', enabled }] }),
+            })
+        // The Labs switch is off by default: the settings stay hidden, even from administrators.
+        for (const [method, target] of [
+            ['GET', path],
+            ['PUT', path],
+            ['POST', `${path}/test`],
+        ] as const) {
+            const hidden = await jsonRequest(app, target, cookie, {
+                method,
+                ...(method === 'GET' ? {} : { body: JSON.stringify(input) }),
+            })
+            expect(hidden.status).toBe(403)
+            expect(await hidden.json()).toMatchObject({
+                error: { code: 'labs_feature_disabled', featureId: 'assistant-web-search' },
+            })
+        }
+        expect(settings.view().source).toBe('none')
+        expect((await labs(true)).status).toBe(200)
+
+        expect(await (await jsonRequest(app, path, cookie)).json()).toEqual({
+            provider: 'tinyfish',
+            searxngUrl: '',
+            searchesPerDay: 100,
+            pageReadsPerDay: 300,
+            hasApiKey: false,
+            ready: false,
+            source: 'none',
+        })
+        const missing = await jsonRequest(app, `${path}/test`, cookie, {
+            method: 'POST',
+            body: JSON.stringify({ ...input, apiKey: undefined }),
+        })
+        expect(missing.status).toBe(400)
+        expect(await missing.json()).toMatchObject({
+            error: { code: 'web_search_missing_api_key' },
+        })
+        const overBudget = await jsonRequest(app, path, cookie, {
+            method: 'PUT',
+            body: JSON.stringify({ ...input, searchesPerDay: 0 }),
+        })
+        expect(overBudget.status).toBe(422)
+        const save = await jsonRequest(app, path, cookie, {
+            method: 'PUT',
+            body: JSON.stringify(input),
+        })
+        expect(save.status).toBe(200)
+        const saved = await save.text()
+        expect(saved).not.toContain('FAKE_SEARCH_KEY')
+        expect(JSON.parse(saved)).toMatchObject({ ready: true, hasApiKey: true })
+        expect(settings.current()).toEqual({ provider: 'tinyfish', apiKey: 'FAKE_SEARCH_KEY' })
+
+        const check = await jsonRequest(app, `${path}/test`, cookie, {
+            method: 'POST',
+            body: JSON.stringify({ ...input, apiKey: undefined }),
+        })
+        expect(await check.json()).toMatchObject({ ok: true, results: 1 })
+        expect(searched).toEqual(['https://api.search.tinyfish.ai'])
+
+        const memberCookie = await signUpFixtureAdditionalUser(app, 'search-member@postdot.local')
+        const memberId = (await access.listInstanceMemberships()).find(
+            member => member.email === 'search-member@postdot.local'
+        )!.userId
+        await jsonRequest(app, `/api/access/members/${memberId}`, cookie, {
+            method: 'PATCH',
+            body: JSON.stringify({ role: 'member' }),
+        })
+        expect((await jsonRequest(app, path, memberCookie)).status).toBe(403)
+        for (const [method, target] of [
+            ['PUT', path],
+            ['POST', `${path}/test`],
+        ] as const)
+            expect(
+                (
+                    await jsonRequest(app, target, memberCookie, {
+                        method,
+                        body: JSON.stringify({ ...input, apiKey: null }),
+                    })
+                ).status
+            ).toBe(403)
+        expect(searched).toHaveLength(1)
+        expect(settings.current()).toEqual({ provider: 'tinyfish', apiKey: 'FAKE_SEARCH_KEY' })
+
+        // Turning the switch off hides the settings again; the saved service is kept.
+        expect((await labs(false)).status).toBe(200)
+        expect((await jsonRequest(app, path, cookie)).status).toBe(403)
+        expect(settings.current()).toEqual({ provider: 'tinyfish', apiKey: 'FAKE_SEARCH_KEY' })
     } finally {
         await closeTestDatabase(database)
     }

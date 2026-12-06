@@ -1332,6 +1332,13 @@ export const assistantTools: readonly AssistantToolSpec[] = [
                     ...mediaParameter,
                     description: `${mediaParameter.description} Attached in this order.`,
                 },
+                sources: {
+                    type: 'array',
+                    items: { type: 'string', maxLength: 2048 },
+                    maxItems: 10,
+                    description:
+                        'Addresses from web_search or web_fetch results this draft relies on. Studio shows them next to the draft with their retrieval date; they are never added to the post.',
+                },
             },
             required: ['project', 'text', 'channels'],
             additionalProperties: false,

@@ -44,6 +44,7 @@ export function assistantBlockHref(block: AssistantBlock): string | undefined {
                 to: block.to?.toString(),
             })
         case 'choices':
+        case 'web-sources':
             return undefined
     }
 }

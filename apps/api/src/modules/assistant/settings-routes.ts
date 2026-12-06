@@ -1,6 +1,7 @@
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { labsFeatureDisabledError } from '../labs/gate'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 import { listCatalogModels, testConnection } from './provider'
@@ -24,6 +25,14 @@ import {
     transcriptionSettingsSchema,
     type TranscriptionSettingsService,
 } from './transcription'
+import {
+    WebSearchSettingsError,
+    testWebSearch,
+    webSearchSettingsInputSchema,
+    webSearchSettingsSchema,
+    type WebSearcher,
+    type WebSearchSettingsService,
+} from './web-search'
 
 const denied = {
     error: { code: 'forbidden', message: 'An installation administrator role is required' },
@@ -90,6 +99,60 @@ const transcriptionUnavailable = {
     error: { code: 'unavailable', message: 'Dictation configuration is unavailable' },
 }
 
+const invalidWebSearch = Type.Object({
+    error: Type.Object({
+        code: Type.Union([
+            Type.Literal('web_search_missing_api_key'),
+            Type.Literal('web_search_invalid_searxng_url'),
+        ]),
+        message: Type.String(),
+    }),
+})
+const webSearchErrorCode = Type.Union([
+    Type.Literal('unauthorized'),
+    Type.Literal('payment_required'),
+    Type.Literal('rate_limited'),
+    Type.Literal('invalid_query'),
+    Type.Literal('unavailable'),
+    Type.Literal('invalid_response'),
+])
+const webSearchTestSchema = Type.Union([
+    Type.Object({
+        ok: Type.Literal(true),
+        latencyMs: Type.Integer(),
+        results: Type.Integer({ minimum: 0 }),
+    }),
+    Type.Object({ ok: Type.Literal(false), code: webSearchErrorCode, message: Type.String() }),
+])
+const webSearchLabsFeature = 'assistant-web-search'
+/** Not an administrator, or the Labs switch is off (`labs_feature_disabled` with `featureId`). */
+const webSearchForbidden = Type.Object({
+    error: Type.Object({
+        code: Type.String(),
+        message: Type.String(),
+        featureId: Type.Optional(Type.String()),
+    }),
+})
+const webSearchUnavailable = {
+    error: { code: 'unavailable', message: 'Web search configuration is unavailable' },
+}
+
+function invalidSearch(error: WebSearchSettingsError) {
+    return {
+        error: { code: `web_search_${error.reason}` as const, message: error.message },
+    }
+}
+
+/**
+ * What the web search settings routes need: the saved settings, the shared searcher and the
+ * Labs switch `assistant-web-search`, which hides the settings while it is off.
+ */
+export interface WebSearchAdministration {
+    readonly settings: WebSearchSettingsService
+    readonly searcher: WebSearcher
+    readonly enabled: () => Promise<boolean>
+}
+
 function invalidDictation(error: TranscriptionSettingsError) {
     return {
         error: { code: `transcription_${error.reason}` as const, message: error.message },
@@ -120,7 +183,8 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
     app: AuthenticatedElysia<Routes>,
     access: AccessStore,
     service?: AssistantSettingsService,
-    transcription?: TranscriptionSettingsService
+    transcription?: TranscriptionSettingsService,
+    webSearch?: WebSearchAdministration
 ) {
     return app
         .get(
@@ -464,6 +528,102 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                 } catch (error) {
                     if (!(error instanceof TranscriptionSettingsError)) throw error
                     return status(400, invalidDictation(error))
+                }
+            }
+        )
+        .get(
+            '/api/settings/assistant/web-search',
+            {
+                auth: true,
+                response: {
+                    200: webSearchSettingsSchema,
+                    401: errorResponse,
+                    403: webSearchForbidden,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'getWebSearchSettings',
+                    summary:
+                        'Read the assistant web search settings: search service, address and budgets',
+                    description:
+                        'Web search is a Labs feature: these routes answer 403 `labs_feature_disabled` until an administrator turns on `assistant-web-search`. The TinyFish API key is never returned; `hasApiKey` tells whether one is stored.',
+                    tags: ['Configuration'],
+                },
+            },
+            async ({ user, status }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                if (!webSearch) return status(503, webSearchUnavailable)
+                if (!(await webSearch.enabled()))
+                    return status(403, labsFeatureDisabledError(webSearchLabsFeature))
+                return webSearch.settings.view()
+            }
+        )
+        .put(
+            '/api/settings/assistant/web-search',
+            {
+                auth: true,
+                body: webSearchSettingsInputSchema,
+                response: {
+                    200: webSearchSettingsSchema,
+                    400: invalidWebSearch,
+                    401: errorResponse,
+                    403: webSearchForbidden,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'saveWebSearchSettings',
+                    summary: 'Save the assistant web search settings',
+                    description:
+                        'Choose TinyFish (needs an API key) or a SearXNG server you run (`searxngUrl`, which may be a private address), and the daily budgets for searches and page reads. Omit `apiKey` or a budget to keep it; send `apiKey: null` to remove the key. Only public search terms leave Postdot, and queries are not logged. Needs the Labs feature `assistant-web-search`.',
+                    tags: ['Configuration'],
+                },
+            },
+            async ({ user, body, status }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                if (!webSearch) return status(503, webSearchUnavailable)
+                if (!(await webSearch.enabled()))
+                    return status(403, labsFeatureDisabledError(webSearchLabsFeature))
+                try {
+                    return await webSearch.settings.save(body)
+                } catch (error) {
+                    if (!(error instanceof WebSearchSettingsError)) throw error
+                    return status(400, invalidSearch(error))
+                }
+            }
+        )
+        .post(
+            '/api/settings/assistant/web-search/test',
+            {
+                auth: true,
+                body: webSearchSettingsInputSchema,
+                response: {
+                    200: webSearchTestSchema,
+                    400: invalidWebSearch,
+                    401: errorResponse,
+                    403: webSearchForbidden,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'testWebSearchSettings',
+                    summary: 'Check that a search service answers, without saving',
+                    description:
+                        'Sends one fixed public query with the given settings (the stored key when `apiKey` is omitted) and reports whether the service answered and how many results it returned.',
+                    tags: ['Configuration'],
+                },
+            },
+            async ({ user, body, status }) => {
+                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
+                if (!webSearch) return status(503, webSearchUnavailable)
+                if (!(await webSearch.enabled()))
+                    return status(403, labsFeatureDisabledError(webSearchLabsFeature))
+                try {
+                    return await testWebSearch(
+                        webSearch.searcher,
+                        webSearch.settings.candidate(body)
+                    )
+                } catch (error) {
+                    if (!(error instanceof WebSearchSettingsError)) throw error
+                    return status(400, invalidSearch(error))
                 }
             }
         )

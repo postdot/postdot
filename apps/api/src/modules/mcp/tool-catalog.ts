@@ -236,6 +236,19 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         openWorld: true,
         guidance: 'Sends one second of silence to the transcription model; saves nothing.',
     },
+    { operationId: 'getWebSearchSettings' },
+    {
+        operationId: 'saveWebSearchSettings',
+        confirm: true,
+        guidance:
+            'Updates web search for the Studio assistant: the search service (tinyfish with an API key, or searxng with searxngUrl, the address of a SearXNG server the installation runs) and the daily budgets searchesPerDay and pageReadsPerDay. Omit apiKey or a budget to keep it. Needs the Labs feature assistant-web-search, which save_labs_settings turns on. Only public search terms leave Postdot.',
+    },
+    {
+        operationId: 'testWebSearchSettings',
+        readOnly: true,
+        openWorld: true,
+        guidance: 'Sends one fixed public query to the search service; saves nothing.',
+    },
     { operationId: 'getSingleSignOnSettings' },
     {
         operationId: 'saveSingleSignOnSettings',

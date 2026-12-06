@@ -105,7 +105,11 @@ import { createAssistantRelay, type AssistantRelay } from './modules/assistant/r
 import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
 import type { AssistantSettingsService } from './modules/assistant/settings'
+import type { WebSearchAdministration } from './modules/assistant/settings-routes'
 import type { TranscriptionSettingsService } from './modules/assistant/transcription'
+import type { WebPageFetcher } from './modules/assistant/web-fetch'
+import type { WebSearcher, WebSearchSettingsService } from './modules/assistant/web-search'
+import { createAssistantWebAccess, createWebUsage } from './modules/assistant/web-tools'
 import {
     createDiagnosticsChecksService,
     type AssistantDiagnosticsState,
@@ -122,6 +126,7 @@ import {
     createIdentityImageResolver,
     type IdentityImageResolver,
 } from './modules/identity-images/resolver'
+import { isLabsFeatureEnabled } from './modules/labs/gate'
 import { createMcpRoutes } from './modules/mcp/routes'
 import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
@@ -185,6 +190,12 @@ export interface PostdotAppOptions {
         readonly settings: AssistantSettingsService
         /** Dictation in the composer (SPEC-019); absent in tests that do not need it. */
         readonly transcription?: TranscriptionSettingsService
+        /** Web search and page reading (SPEC-019); absent in tests that do not need it. */
+        readonly webSearch?: {
+            readonly settings: WebSearchSettingsService
+            readonly searcher: WebSearcher
+            readonly pages: WebPageFetcher
+        }
         readonly people: AssistantPeopleStore
         readonly directory: string
         /** The API's public origin, for in-process tool requests. */
@@ -244,6 +255,7 @@ export interface PostdotAppOptions {
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
     readonly transcriptionSettings?: TranscriptionSettingsService
+    readonly webSearch?: WebSearchAdministration
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -317,6 +329,7 @@ function createDomainApp({
     oidcSettings,
     assistantSettings,
     transcriptionSettings,
+    webSearch,
     recovery,
     analytics,
     providerAnalytics,
@@ -608,6 +621,7 @@ function createDomainApp({
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
                 ...(transcriptionSettings === undefined ? {} : { transcriptionSettings }),
+                ...(webSearch === undefined ? {} : { webSearch }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
                 recovery,
@@ -787,6 +801,21 @@ export function createApp({
 }: PostdotAppOptions) {
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
+    const resolvedLabsSettings =
+        labsSettings ??
+        createInstallationLabsSettingsStore(database, { now: manualStoreOptions?.now })
+    // Web search (SPEC-019) is a Labs feature: the switch gates both tools and their settings.
+    const webSearchEnabled = () =>
+        isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-web-search')
+    const webUsage = createWebUsage()
+    const webSearchAdministration =
+        assistant?.webSearch === undefined
+            ? undefined
+            : {
+                  settings: assistant.webSearch.settings,
+                  searcher: assistant.webSearch.searcher,
+                  enabled: webSearchEnabled,
+              }
     const assistantAccess = access ?? createAccessStore(database)
     const memoryStore = createAssistantMemoryStore(database)
     const guidelines = createProjectGuidelineService({
@@ -835,6 +864,17 @@ export function createApp({
             origin: settings.origin,
             memory: assistantMemory,
             guidelines,
+            ...(settings.webSearch === undefined
+                ? {}
+                : {
+                      web: createAssistantWebAccess({
+                          enabled: webSearchEnabled,
+                          settings: settings.webSearch.settings,
+                          searcher: settings.webSearch.searcher,
+                          pages: settings.webSearch.pages,
+                          usage: webUsage,
+                      }),
+                  }),
             dispatch: (request): Promise<Response> => app.handle(request),
             postActionTransaction: createPostActionTransaction(database.sql),
             onError(error) {
@@ -910,7 +950,7 @@ export function createApp({
         access,
         securitySettings,
         trashSettings,
-        labsSettings,
+        labsSettings: resolvedLabsSettings,
         installationProblems,
         mediaStore,
         mediaDriver,
@@ -930,6 +970,7 @@ export function createApp({
         ...(assistant?.transcription === undefined
             ? {}
             : { transcriptionSettings: assistant.transcription }),
+        ...(webSearchAdministration === undefined ? {} : { webSearch: webSearchAdministration }),
         recovery,
         analytics,
         providerAnalytics,

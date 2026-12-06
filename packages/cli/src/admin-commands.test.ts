@@ -71,6 +71,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'models',
         'set',
         'transcription',
+        'web-search',
     ])
     expect(
         completionCandidates(program, ['postdot', 'settings', 'provider-applications', ''], 3)
@@ -639,6 +640,87 @@ test('settings assistant transcription keeps omitted values and reads the key fr
                     ])
                 )
                 expect(bodies[2]).toMatchObject({ baseUrl: 'http://other-speaches:8000/v1' })
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings assistant web-search matches the API and keeps omitted values', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-web-search-'))
+    const keyFile = join(dir, 'search-key')
+    writeFileSync(keyFile, 'tf-test-key-not-real\n')
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const bodies: unknown[] = []
+    const current = {
+        provider: 'tinyfish',
+        searxngUrl: 'http://searxng:8080',
+        searchesPerDay: 100,
+        pageReadsPerDay: 300,
+        hasApiKey: false,
+        source: 'none',
+    }
+    try {
+        await withMockServer(
+            async (request, url) => {
+                if (url.pathname === '/api/settings/assistant/web-search') {
+                    if (request.method === 'GET') return jsonResponse(current)
+                    const body = (await request.json()) as Record<string, unknown>
+                    bodies.push(body)
+                    return jsonResponse({ ...current, ...body, hasApiKey: true, apiKey: undefined })
+                }
+                if (url.pathname === '/api/settings/assistant/web-search/test') {
+                    bodies.push(await request.json())
+                    return jsonResponse({
+                        ok: false,
+                        code: 'payment_required',
+                        message: 'No credits',
+                    })
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, '--json', ...args],
+                        { from: 'user' }
+                    )
+                const shown = await captureStdout(() =>
+                    run(['settings', 'assistant', 'web-search', 'get'])
+                )
+                expect(JSON.parse(shown)).toEqual(current)
+                await captureStdout(() =>
+                    run([
+                        'settings',
+                        'assistant',
+                        'web-search',
+                        'set',
+                        '--searches-per-day',
+                        '40',
+                        '--api-key-file',
+                        keyFile,
+                    ])
+                )
+                expect(bodies[0]).toEqual({
+                    provider: 'tinyfish',
+                    searxngUrl: 'http://searxng:8080',
+                    searchesPerDay: 40,
+                    apiKey: 'tf-test-key-not-real',
+                })
+                await expect(
+                    run(['settings', 'assistant', 'web-search', 'test', '--provider', 'searxng'])
+                ).rejects.toMatchObject({ code: 'web_search_unreachable' })
+                expect(bodies[1]).toEqual({
+                    provider: 'searxng',
+                    searxngUrl: 'http://searxng:8080',
+                })
+                await expect(
+                    run(['settings', 'assistant', 'web-search', 'set', '--provider', 'google'])
+                ).rejects.toThrow('Provider must be one of tinyfish, searxng.')
             }
         )
     } finally {

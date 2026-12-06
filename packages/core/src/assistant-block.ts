@@ -79,6 +79,18 @@ export const assistantBlockSchema = Type.Union([
         projectName: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
         replaced: Type.Integer({ minimum: 0, maximum: 100 }),
     }),
+    // Web pages a draft relies on, shown next to it (SPEC-019); never part of the post.
+    Type.Object({
+        kind: Type.Literal('web-sources'),
+        sources: Type.Array(
+            Type.Object({
+                url: Type.String({ minLength: 1, maxLength: 2048, pattern: '^https?://' }),
+                title: Type.String({ minLength: 1, maxLength: 200 }),
+                retrievedAt: timestamp,
+            }),
+            { minItems: 1, maxItems: 10 }
+        ),
+    }),
 ])
 
 export type AssistantBlock = Static<typeof assistantBlockSchema>

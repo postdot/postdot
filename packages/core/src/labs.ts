@@ -2,8 +2,8 @@
  * Typed registry of experimental Labs features.
  *
  * Every Labs feature ships disabled by default and is toggled at runtime by an installation
- * administrator without a redeploy. The registry starts empty; experimental features register
- * themselves here with their stable identifier, display name, one-line description and status.
+ * administrator without a redeploy. Experimental features register themselves here with their
+ * stable identifier, display name, one-line description and status.
  */
 
 export type LabsFeatureStatus = 'experimental'
@@ -33,7 +33,15 @@ export interface LabsFeatureContext {
     readonly projectId?: string | null
 }
 
-export const labsFeatures = [] as const satisfies readonly LabsFeatureDefinition[]
+export const labsFeatures = [
+    {
+        id: 'assistant-web-search',
+        name: 'Assistant web search',
+        description:
+            'The Studio assistant can search the web and read public pages. Choose the search service in Settings > Assistant.',
+        status: 'experimental',
+    },
+] as const satisfies readonly LabsFeatureDefinition[]
 
 export type LabsFeatureId = (typeof labsFeatures)[number] extends never
     ? string

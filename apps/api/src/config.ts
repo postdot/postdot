@@ -138,6 +138,11 @@ const environmentDefinitions = {
     POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY: env.optionalString({ minLength: 1 }),
+    // Initial web search service; Studio, the API, MCP and the CLI replace it once saved. The
+    // feature itself is the Labs switch assistant-web-search (POSTDOT_LABS_ENABLED seeds it).
+    POSTDOT_ASSISTANT_WEB_SEARCH_PROVIDER: env.optionalEnum(['tinyfish', 'searxng']),
+    POSTDOT_ASSISTANT_WEB_SEARCH_API_KEY: env.optionalString({ minLength: 1 }),
+    POSTDOT_ASSISTANT_WEB_SEARCH_SEARXNG_URL: env.optionalString({ minLength: 1 }),
     // Where each person's conversation file lives; next to the SQLite database by default.
     POSTDOT_ASSISTANT_DIRECTORY: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_INTERNAL_URL: env.optionalString({ minLength: 1 }),
@@ -323,6 +328,12 @@ export interface PostdotConfig {
             readonly model: string
             readonly apiKey?: string
         }
+        /** Initial web search service from the environment; saved settings replace it. */
+        readonly webSearch?: {
+            readonly provider: 'tinyfish' | 'searxng'
+            readonly searxngUrl?: string
+            readonly apiKey?: string
+        }
     }
     readonly web: {
         readonly enabled: boolean
@@ -441,7 +452,10 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
     const directory =
         environment.POSTDOT_ASSISTANT_DIRECTORY ??
         join(dirname(environment.DB_FILE_NAME), 'assistant')
-    const transcription = createTranscriptionConfig(environment)
+    const seeded = {
+        ...createTranscriptionConfig(environment),
+        ...createWebSearchConfig(environment),
+    }
     const rawInternalUrl = environment.POSTDOT_ASSISTANT_INTERNAL_URL
     const internalUrl = rawInternalUrl === undefined ? undefined : URL.parse(rawInternalUrl)
     if (
@@ -460,7 +474,7 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
         ...(internalUrl === undefined ? {} : { internalUrl: internalUrl.origin }),
     }
     const model = environment.POSTDOT_ASSISTANT_MODEL
-    if (model === undefined) return { ...deployment, ...transcription }
+    if (model === undefined) return { ...deployment, ...seeded }
     const provider =
         environment.POSTDOT_ASSISTANT_PROVIDER ??
         (environment.POSTDOT_ASSISTANT_BASE_URL === undefined ? undefined : 'openai-compatible')
@@ -470,7 +484,7 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
         )
     return {
         ...deployment,
-        ...transcription,
+        ...seeded,
         initial: {
             provider,
             model,
@@ -506,6 +520,24 @@ function createTranscriptionConfig(
             provider,
             model,
             ...(baseUrl === undefined ? {} : { baseUrl }),
+            ...(apiKey === undefined ? {} : { apiKey }),
+        },
+    }
+}
+
+function createWebSearchConfig(
+    environment: PostdotEnvironment
+): Pick<PostdotConfig['assistant'], 'webSearch'> {
+    const searxngUrl = environment.POSTDOT_ASSISTANT_WEB_SEARCH_SEARXNG_URL
+    const apiKey = environment.POSTDOT_ASSISTANT_WEB_SEARCH_API_KEY
+    const provider =
+        environment.POSTDOT_ASSISTANT_WEB_SEARCH_PROVIDER ??
+        (searxngUrl !== undefined ? 'searxng' : apiKey !== undefined ? 'tinyfish' : undefined)
+    if (provider === undefined) return {}
+    return {
+        webSearch: {
+            provider,
+            ...(searxngUrl === undefined ? {} : { searxngUrl }),
             ...(apiKey === undefined ? {} : { apiKey }),
         },
     }

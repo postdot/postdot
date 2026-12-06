@@ -178,6 +178,12 @@ transcription model, off by default. Seed it with the commented
 each recording is held in memory for one request and discarded once its text returns.
 Migration 0014 adds the encrypted dictation settings.
 
+[Web search](/docs/web-search) for the Assistant is an optional Labs feature, off until an
+administrator turns on `assistant-web-search`. Seed the service with the commented
+`POSTDOT_ASSISTANT_WEB_SEARCH_*` settings or set it in Studio. Migration 0040 adds its encrypted
+settings. Postdot does not bundle a search engine:
+use TinyFish with an API key, or point it at a SearXNG server you already run.
+
 Compose stores transcripts in `/data/assistant` by default. If you set
 `POSTDOT_ASSISTANT_DIRECTORY`, keep it on a writable persistent volume. The Postdot
 backup command covers the application database and can include media. Copy the transcript directory

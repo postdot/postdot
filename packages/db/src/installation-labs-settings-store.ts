@@ -9,15 +9,19 @@ import {
 import type { DatabaseHandle } from './client'
 
 export interface LabsFeatureToggleInput {
-    readonly id: LabsFeatureId
+    /** Any identifier: unregistered ones are refused with UnknownLabsFeatureError. */
+    readonly id: string
     readonly enabled: boolean
 }
 
 export interface InstallationLabsSettingsStore {
     /** Lists every registered Labs feature with its effective enabled state. */
     list(context?: LabsFeatureContext): Promise<readonly LabsFeatureState[]>
-    /** Returns true when a registered Labs feature is enabled in the given context. */
-    isEnabled(featureId: LabsFeatureId, context?: LabsFeatureContext): Promise<boolean>
+    /**
+     * Returns true when a registered Labs feature is enabled in the given context; any other
+     * identifier is false. Server code checks features through the typed gate in the API.
+     */
+    isEnabled(featureId: string, context?: LabsFeatureContext): Promise<boolean>
     /** Returns sorted identifiers of all registered Labs features enabled in the given context. */
     enabledFeatureIds(context?: LabsFeatureContext): Promise<readonly string[]>
     /** Saves one or more installation-wide feature switches and returns the full updated list. */

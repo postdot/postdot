@@ -19,6 +19,17 @@ const queryKey = ['installation-labs-settings'] as const
 
 type LabsSettingsData = Awaited<ReturnType<typeof api.getLabsSettings>>
 
+/** Studio copy for known features; the API's English text covers any other. */
+const featureCopy: Record<
+    string,
+    { readonly name: () => string; readonly description: () => string }
+> = {
+    'assistant-web-search': {
+        name: m.labs_feature_assistant_web_search_name,
+        description: m.labs_feature_assistant_web_search_description,
+    },
+}
+
 /**
  * Runtime switches for experimental Labs features. Toggling a switch takes effect at once
  * without a redeploy and refreshes Studio's access state so gated surfaces appear or hide.
@@ -89,12 +100,14 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
             <SettingsCard>
                 {data.features.map(feature => {
                     const switchId = `labs-feature-${feature.id}`
+                    const copy = featureCopy[feature.id]
+                    const name = copy?.name() ?? feature.name
                     return (
                         <SettingsRow
                             key={feature.id}
                             control={
                                 <Switch
-                                    aria-label={feature.name}
+                                    aria-label={name}
                                     checked={feature.enabled}
                                     disabled={pendingId !== null}
                                     id={switchId}
@@ -103,7 +116,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                             }
                             description={
                                 <>
-                                    <span>{feature.description}</span>{' '}
+                                    <span>{copy?.description() ?? feature.description}</span>{' '}
                                     <span className="text-muted-foreground/80">
                                         {m.labs_settings_experimental_note()}
                                     </span>
@@ -111,7 +124,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                             }
                             htmlFor={switchId}
                             icon={<FlaskIcon />}
-                            title={feature.name}
+                            title={name}
                         />
                     )
                 })}

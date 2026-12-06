@@ -5,6 +5,7 @@ import { AssistantSettingsForm } from '@/components/assistant-settings-form'
 import { InstallationSettingsPage } from '@/components/installation-settings-page'
 import { ProjectGuidelineLimitsForm } from '@/components/project-guideline-limits-form'
 import { TranscriptionSettingsForm } from '@/components/transcription-settings-form'
+import { WebSearchSettingsForm } from '@/components/web-search-settings-form'
 import { validateConfigurationSettingsSearch } from '@/lib/configuration-settings-search'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -23,6 +24,7 @@ function AssistantSettingsRoute() {
             description={m.installation_assistant_description()}>
             <AssistantSettingsForm />
             <TranscriptionSettingsForm />
+            <WebSearchSettingsForm />
             <AssistantMemorySettingsForm />
             <ProjectGuidelineLimitsForm />
         </InstallationSettingsPage>
