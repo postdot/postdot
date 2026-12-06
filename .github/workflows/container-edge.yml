@@ -1,0 +1,74 @@
+name: Publish edge container image
+
+on:
+    push:
+        branches:
+            - main
+    workflow_dispatch:
+
+concurrency:
+    group: postdot-container-edge
+    cancel-in-progress: true
+
+jobs:
+    publish-edge:
+        name: Build and publish GHCR edge image
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - name: Check out main
+              uses: actions/checkout@v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Compute edge tags
+              id: meta
+              env:
+                  SOURCE_SHA: ${{ github.sha }}
+              run: |
+                  short_sha="${SOURCE_SHA:0:7}"
+                  echo "short_sha=$short_sha" >> "$GITHUB_OUTPUT"
+                  echo "image_version=edge-$short_sha" >> "$GITHUB_OUTPUT"
+
+            - name: Build and publish the edge multi-platform image
+              id: build
+              uses: ./.github/actions/publish-container-image
+              with:
+                  image_version: ${{ steps.meta.outputs.image_version }}
+                  source_sha: ${{ github.sha }}
+                  actor: ${{ github.actor }}
+                  token: ${{ secrets.GITHUB_TOKEN }}
+                  tags: |
+                      ghcr.io/postdot/postdot:edge
+                      ghcr.io/postdot/postdot:${{ steps.meta.outputs.image_version }}
+
+            - name: Verify both platforms in the published edge manifest
+              env:
+                  IMAGE: ghcr.io/postdot/postdot:${{ steps.meta.outputs.image_version }}
+              run: |
+                  docker buildx imagetools inspect "$IMAGE" --raw > manifest.json
+                  jq -e 'any(.manifests[]; .platform.os == "linux" and .platform.architecture == "amd64")' manifest.json
+                  jq -e 'any(.manifests[]; .platform.os == "linux" and .platform.architecture == "arm64")' manifest.json
+
+            - name: Record the edge image publication
+              if: always()
+              env:
+                  IMAGE_VERSION: ${{ steps.meta.outputs.image_version }}
+                  IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+                  SOURCE_SHA: ${{ github.sha }}
+              run: |
+                  docker logout ghcr.io
+                  {
+                    echo '# Postdot edge container image'
+                    echo
+                    echo "Moving tag: \`ghcr.io/postdot/postdot:edge\`"
+                    echo "Immutable tag: \`ghcr.io/postdot/postdot:$IMAGE_VERSION\`"
+                    echo "Source commit: $SOURCE_SHA"
+                    if [ -n "$IMAGE_DIGEST" ]; then
+                      echo "Manifest digest: $IMAGE_DIGEST"
+                    fi
+                    echo 'Built from main for testing without the release upgrade acceptance suite. Not for production installations.'
+                  } >> "$GITHUB_STEP_SUMMARY"

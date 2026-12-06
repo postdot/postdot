@@ -40,6 +40,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'help_docs',
             'identity_image', // Image is the native French noun too.
             'release_studio',
+            'labs_settings_title',
             'auth_board_source_label',
             'media_info_usage_source',
             'search_posts',
@@ -127,6 +128,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         new Set([
             'media_accessibility_badge',
             'release_studio',
+            'labs_settings_title',
             'channel_bluesky_profile',
             'channel_devto_profile',
             'channel_discord_profile',
@@ -188,6 +190,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'help_community_title',
             'identity_website', // Website is used in German as well.
             'release_studio',
+            'labs_settings_title',
             'theme_option_system',
             'editor_constraint_source',
             'channel_bluesky_profile',
@@ -345,6 +348,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'thread_count',
             'delivery_range',
             'release_studio',
+            'labs_settings_title',
             'release_api',
             'help_community_title',
             'passkeys_unnamed',

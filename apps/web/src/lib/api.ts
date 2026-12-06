@@ -2087,6 +2087,20 @@ export const api = {
         return unwrap(await client.api.settings.media.put(input))
     },
 
+    async getLabsSettings() {
+        return unwrap(await client.api.settings.labs.get())
+    },
+
+    async saveLabsSettings(
+        features: readonly { readonly id: string; readonly enabled: boolean }[]
+    ) {
+        return unwrap(
+            await client.api.settings.labs.put({
+                features: features.map(feature => ({ id: feature.id, enabled: feature.enabled })),
+            })
+        )
+    },
+
     async deleteDraftPublication(projectId: string, publicationId: string) {
         return unwrap(
             await client.api.projects({ projectId }).publications({ publicationId }).delete()

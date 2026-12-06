@@ -54,6 +54,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'assistant',
         'email',
         'help',
+        'labs',
         'media',
         'provider-applications',
         'recovery',
@@ -1217,6 +1218,68 @@ test('settings provider-applications update turns X quote posts on and off witho
                 await expect(run([...update, '--application', 'app-x'])).rejects.toMatchObject({
                     code: 'invalid_input',
                 })
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings labs commands list, enable, and disable experimental features', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-labs-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const writes: unknown[] = []
+    let enabled = false
+    const feature = () => ({
+        id: 'assistant-web-search',
+        name: 'Assistant web search',
+        description: 'Let the Studio assistant search the public web.',
+        status: 'experimental' as const,
+        enabled,
+        scope: 'installation' as const,
+        updatedAt: enabled ? 1_800_000_000_000 : null,
+    })
+    try {
+        await withMockServer(
+            async (request, url) => {
+                if (url.pathname === '/api/settings/labs' && request.method === 'GET') {
+                    return jsonResponse({ features: [feature()] })
+                }
+                if (url.pathname === '/api/settings/labs' && request.method === 'PUT') {
+                    const body = (await request.json()) as {
+                        features: { id: string; enabled: boolean }[]
+                    }
+                    writes.push(body)
+                    enabled = body.features[0]?.enabled ?? enabled
+                    return jsonResponse({ features: [feature()] })
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[]) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, '--json', ...args],
+                        { from: 'user' }
+                    )
+                const listed = JSON.parse(
+                    await captureStdout(() => run(['settings', 'labs', 'list']))
+                ) as { features: { id: string; enabled: boolean }[] }
+                expect(listed.features).toHaveLength(1)
+                expect(listed.features[0]?.enabled).toBe(false)
+
+                await captureStdout(() =>
+                    run(['settings', 'labs', 'enable', 'assistant-web-search'])
+                )
+                await captureStdout(() =>
+                    run(['settings', 'labs', 'disable', 'assistant-web-search'])
+                )
+                expect(writes).toEqual([
+                    { features: [{ id: 'assistant-web-search', enabled: true }] },
+                    { features: [{ id: 'assistant-web-search', enabled: false }] },
+                ])
             }
         )
     } finally {

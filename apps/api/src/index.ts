@@ -15,6 +15,7 @@ import {
     createInstallationTranscriptionSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
+    createInstallationLabsSettingsStore,
     createInstallationTrashSettingsStore,
     createManualStore,
     createSecretCipher,
@@ -534,6 +535,9 @@ async function startServerWithRuntimeLock(
     const trashSettings = createInstallationTrashSettingsStore(database, {
         initialPostRetentionDays: config.trash.initialPostRetentionDays,
     })
+    const labsSettings = createInstallationLabsSettingsStore(database, {
+        initialEnabledFeatures: config.labs.initialEnabledFeatures,
+    })
     const postTrash = createManualStore(database)
     const mediaMaintenance = createMediaReconciliationRuntime(
         {
@@ -750,6 +754,7 @@ async function startServerWithRuntimeLock(
         accountOrigins: [config.web.origin, config.auth.baseURL],
         mcp: { enabled: config.mcp.enabled },
         trashSettings,
+        labsSettings,
         assistant: {
             settings: assistantSettings,
             transcription: transcriptionSettings,

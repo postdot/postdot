@@ -53,6 +53,24 @@ give the date, changes and exact image to pin for each release.
 Only the latest release receives fixes. Report a vulnerability privately as described in the
 [security policy](https://github.com/postdot/postdot/security/policy).
 
+## Testing unreleased changes: `edge` and Labs
+
+Everything merges to `main`, and you can test upcoming work in two ways without waiting for a
+release:
+
+- **Labs switches.** Experimental features ship turned off by default. An installation
+  administrator can turn them on or off at runtime in Studio (**Settings > General > Labs**),
+  through the API, MCP, or `postdot settings labs`, without redeploying. Labs features may
+  change or disappear before they graduate to a normal feature. `POSTDOT_LABS_ENABLED` can seed
+  initial feature identifiers on first start; once an administrator saves a switch, the saved
+  setting wins.
+- **The `edge` container image.** Every push to `main` builds and publishes
+  `ghcr.io/postdot/postdot:edge` along with an immutable `ghcr.io/postdot/postdot:edge-<short-sha>`
+  tag for Linux AMD64 and ARM64. Unlike numbered releases, `edge` moves on every push and skips
+  the previous-release upgrade and backup-restoration suite. Use `edge` only on a test
+  installation where you can afford to reset or restore from a backup. Postdot still publishes
+  no `latest` tag, so production installations stay on the version you chose.
+
 ## Something missing or broken?
 
 [Open an issue on GitHub](https://github.com/postdot/postdot/issues/new/choose). We read every

@@ -1,0 +1,54 @@
+/**
+ * Typed registry of experimental Labs features.
+ *
+ * Every Labs feature ships disabled by default and is toggled at runtime by an installation
+ * administrator without a redeploy. The registry starts empty; experimental features register
+ * themselves here with their stable identifier, display name, one-line description and status.
+ */
+
+export type LabsFeatureStatus = 'experimental'
+
+export type LabsFeatureScope = 'installation'
+
+export interface LabsFeatureDefinition {
+    readonly id: string
+    readonly name: string
+    readonly description: string
+    readonly status: LabsFeatureStatus
+}
+
+export interface LabsFeatureState extends LabsFeatureDefinition {
+    readonly enabled: boolean
+    readonly scope: LabsFeatureScope
+    /** null while the feature still uses its initial value (environment seed or default off). */
+    readonly updatedAt: number | null
+}
+
+/**
+ * Evaluation context for a Labs feature switch. Today every switch is installation-wide;
+ * accepting an optional project identifier lets a future release narrow a switch to specific
+ * projects without changing call sites.
+ */
+export interface LabsFeatureContext {
+    readonly projectId?: string | null
+}
+
+export const labsFeatures = [] as const satisfies readonly LabsFeatureDefinition[]
+
+export type LabsFeatureId = (typeof labsFeatures)[number] extends never
+    ? string
+    : (typeof labsFeatures)[number]['id']
+
+export function getLabsFeatureDefinition(
+    id: string,
+    registry: readonly LabsFeatureDefinition[] = labsFeatures
+): LabsFeatureDefinition | undefined {
+    return registry.find(feature => feature.id === id)
+}
+
+export function isRegisteredLabsFeature(
+    id: string,
+    registry: readonly LabsFeatureDefinition[] = labsFeatures
+): boolean {
+    return getLabsFeatureDefinition(id, registry) !== undefined
+}

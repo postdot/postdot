@@ -1508,6 +1508,7 @@ describe('Postdot API', () => {
                 '/api/access/invitations',
                 '/api/access/invitations/{invitationId}',
                 '/api/access/invitations/accept',
+                '/api/settings/labs',
                 '/api/api-keys',
                 '/api/api-keys/{keyId}',
                 '/api/workspaces',
