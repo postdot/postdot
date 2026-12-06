@@ -21,6 +21,9 @@ import {
     matchesPattern,
     resolveAffectedScenarios,
 } from './e2e-affected'
+import { startPostgres } from './postgres-test-server'
+
+export { startPostgres }
 
 export interface Workspace {
     readonly name: string
@@ -559,54 +562,6 @@ function run(command: readonly string[], cwd: string, env: NodeJS.ProcessEnv) {
 function capture(command: readonly string[]) {
     const result = spawnSync(command[0]!, command.slice(1), { encoding: 'utf8' })
     return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' }
-}
-
-/** A disposable PostgreSQL 18 server, the version CI uses, removed when verification ends. */
-export function startPostgres(): { url: string; stop: () => void } {
-    const name = `postdot-verify-${process.pid}-${Date.now().toString(36)}`
-    const started = capture([
-        'docker',
-        'run',
-        '--detach',
-        '--rm',
-        '--name',
-        name,
-        '--env',
-        'POSTGRES_USER=postdot',
-        '--env',
-        'POSTGRES_PASSWORD=postdot',
-        '--env',
-        'POSTGRES_DB=postdot',
-        '--publish',
-        '127.0.0.1::5432',
-        'postgres:18',
-        '-c',
-        'max_connections=300',
-    ])
-    if (started.status !== 0)
-        throw new Error(
-            `PostgreSQL proof needs Docker or POSTDOT_TEST_POSTGRES_URL: ${started.stderr.trim()}`
-        )
-    const stop = () => void capture(['docker', 'rm', '--force', name])
-    const port = capture(['docker', 'port', name, '5432/tcp']).stdout.trim().split(':').at(-1)
-    for (let attempt = 0; attempt < 120; attempt += 1) {
-        // pg_isready answers before the init scripts finish; a real query proves readiness.
-        const ready = capture([
-            'docker',
-            'exec',
-            name,
-            'psql',
-            '--username=postdot',
-            '--dbname=postdot',
-            '--host=127.0.0.1',
-            '--command=select 1',
-        ])
-        if (ready.status === 0)
-            return { url: `postgres://postdot:postdot@127.0.0.1:${port}/postdot`, stop }
-        Bun.sleepSync(500)
-    }
-    stop()
-    throw new Error('The disposable PostgreSQL server did not become ready')
 }
 
 function main() {

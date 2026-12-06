@@ -204,58 +204,16 @@ jobs:
         needs: scope
         if: needs.scope.outputs.postgres != 'none'
         runs-on: ubuntu-latest
-        services:
-            postgres:
-                image: postgres:18
-                env:
-                    POSTGRES_USER: postdot
-                    POSTGRES_PASSWORD: postdot
-                    POSTGRES_DB: postdot
-                ports:
-                    - 5432:5432
-                options: >-
-                    --health-cmd "pg_isready -U postdot"
-                    --health-interval 5s
-                    --health-timeout 5s
-                    --health-retries 10
-        env:
-            # The suites select their engine from these variables (ADR-097);
-            # each test receives its own disposable database on this server.
-            POSTDOT_TEST_ENGINE: postgres
-            POSTDOT_TEST_POSTGRES_URL: postgres://postdot:postdot@localhost:5432/postdot
         steps:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
 
             - uses: ./.github/actions/ci-bun
 
-            - name: Persistence and schema parity
-              if: needs.scope.outputs.postgres == 'full'
-              working-directory: packages/db
-              run: bun test
-
-            - name: Authentication
-              if: needs.scope.outputs.postgres == 'full'
-              working-directory: packages/auth
-              run: bun test
-
-            - name: API
-              if: needs.scope.outputs.postgres == 'full'
-              working-directory: apps/api
-              run: bun test
-
-            - name: Web and client
-              run: |
-                  (cd apps/web && bun run test)
-                  (cd packages/client && bun test)
-
-            - name: Release pins name the latest release
-              if: needs.scope.outputs.postgres == 'full'
-              run: bun test scripts/release-pins.test.ts
-
-            - name: API servers on PostgreSQL (single and several instances, profile transfer)
-              if: needs.scope.outputs.postgres == 'full'
-              run: bun test scripts/postgres-profile.test.ts scripts/multi-instance.test.ts scripts/profile-transfer.test.ts
+            - name: Run PostgreSQL unit test suites
+              env:
+                  SCOPE: ${{ needs.scope.outputs.postgres }}
+              run: bun scripts/run-postgres-ci.ts --start-postgres --scope="$SCOPE"
 
     e2e:
         name: Browser tests (${{ matrix.shard }}/5)
